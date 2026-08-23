@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "932828475300",
+    "project_id": "outbreak-e4215",
+    "storage_bucket": "outbreak-e4215.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:932828475300:android:16b84c26b6cafa0af89b31",
+        "android_client_info": {
+          "package_name": "com.outbreak.unity"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "932828475300-o8d62e3ouami8cs7vj6nh2j7qc5tsq6h.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdOQSk1UxFPvoi_IV92Rj6984HUvWthRA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "932828475300-o8d62e3ouami8cs7vj6nh2j7qc5tsq6h.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "932828475300-djvv4dkr8cak41900evt3vkc9u32i2vc.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.outbreak.game"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
