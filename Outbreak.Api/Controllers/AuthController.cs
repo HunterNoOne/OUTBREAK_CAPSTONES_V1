@@ -6,7 +6,8 @@ using Outbreak.Api.Services;
 namespace Outbreak.Api.Controllers;
 
 /// <summary>
-/// Handles Firebase Authentication for OUTBREAK players.
+/// Handles player authentication, email/password login, email OTP registration,
+/// duplicate email checking, Google Sign-In, and Firestore profile synchronization.
 /// </summary>
 [ApiController]
 [Route("api/auth")]
@@ -23,35 +24,33 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Verify a Firebase ID Token and return (or create) the player's profile.
+    /// Authenticate directly with Email and Password.
+    /// Returns Firebase ID Token and user profile with current ELO rating.
     /// </summary>
-    /// <remarks>
-    /// The Unity client obtains a Firebase ID Token via Firebase Authentication
-    /// (Email/Password sign-in), then sends it here. The backend verifies the token
-    /// with Firebase Admin SDK and upserts the player's record in Firestore.
-    ///
-    /// **Firestore Upsert logic:**
-    /// - First login  → creates `users/{uid}` with `eloRating = 1000`, `isNewUser = true`
-    /// - Return visit → updates `lastLoginAt` + `avatarUrl`, returns `isNewUser = false`
-    /// </remarks>
-    /// <param name="request">Request body containing the Firebase ID Token.</param>
-    /// <returns>User profile DTO on success.</returns>
-    /// <response code="200">Token verified. Returns user profile.</response>
-    /// <response code="400">Missing or empty idToken field.</response>
-    /// <response code="401">Token is invalid, expired, or revoked.</response>
-    /// <response code="500">Unexpected server error.</response>
+    [HttpPost("login")]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Login([FromBody] LoginRequest request)
+    {
+        var (success, message, data) = await _authService.LoginWithEmailPasswordAsync(request);
+
+        if (!success || data == null)
+            return BadRequest(new { error = message });
+
+        return Ok(data);
+    }
+
+    /// <summary>
+    /// Verify a standard Firebase ID Token and retrieve or upsert player profile.
+    /// </summary>
     [HttpPost("verify")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Verify([FromBody] AuthVerifyRequest request)
     {
-        // ── Basic validation ───────────────────────────────────────────────────
         if (string.IsNullOrWhiteSpace(request.IdToken))
-        {
             return BadRequest(new { error = "idToken is required." });
-        }
 
         try
         {
@@ -66,8 +65,66 @@ public class AuthController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected error during auth verify.");
-            return StatusCode(StatusCodes.Status500InternalServerError,
-                new { error = "An unexpected error occurred. Please try again." });
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "An unexpected error occurred." });
         }
+    }
+
+    /// <summary>
+    /// Authenticate via Google Sign-In (ID Token) with automatic account linking if the email already exists.
+    /// </summary>
+    [HttpPost("google")]
+    [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.IdToken))
+            return BadRequest(new { error = "idToken is required." });
+
+        try
+        {
+            UserProfileDto profile = await _authService.LoginWithGoogleAsync(request.IdToken);
+            return Ok(profile);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error during Google login: {Message}", ex.Message);
+            return BadRequest(new { error = $"Xác thực Google thất bại: {ex.Message}" });
+        }
+    }
+
+    /// <summary>
+    /// Step 1 of Email Registration: Check for duplicate email, generate 6-digit OTP code, and email it to the user.
+    /// </summary>
+    [HttpPost("register-send-otp")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RegisterSendOtp([FromBody] RegisterSendOtpRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email))
+            return BadRequest(new { error = "Email không được để trống." });
+
+        var (success, message) = await _authService.SendRegistrationOtpAsync(request.Email, request.Username);
+
+        if (!success)
+            return BadRequest(new { error = message });
+
+        return Ok(new { success = true, message });
+    }
+
+    /// <summary>
+    /// Step 2 of Email Registration: Verify OTP code, create Firebase Auth account, and create Firestore user profile.
+    /// </summary>
+    [HttpPost("register-confirm")]
+    [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RegisterConfirm([FromBody] RegisterConfirmRequest request)
+    {
+        var (success, message, profile) = await _authService.ConfirmRegistrationAsync(request);
+
+        if (!success || profile == null)
+            return BadRequest(new { error = message });
+
+        return Ok(profile);
     }
 }

@@ -23,9 +23,11 @@ builder.Services.AddSingleton(_ =>
 );
 
 // ── Application Services ───────────────────────────────────────────────────
+builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 // ── ASP.NET Core ───────────────────────────────────────────────────────────
+builder.Services.AddHttpClient();
 builder.Services.AddControllers();
 builder.Services.AddAuthorization();
 builder.Services.AddEndpointsApiExplorer();

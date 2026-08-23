@@ -1,117 +1,201 @@
 using System.Collections;
-using Firebase.Auth;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Connects the Login UI to FirebaseAuthManager.
-///
-/// INSPECTOR SETUP:
-///   1. Attach this script to the "LoginPanel" GameObject in LoginScene.
-///   2. Drag the UI elements below into the Inspector fields.
-///   3. Wire up Button.onClick events (or leave them empty — this script handles them in code).
-///
-/// HIERARCHY EXPECTED:
-///   Canvas
-///   └── LoginPanel  [this script]
-///       ├── EmailField      (TMP_InputField)
-///       ├── PasswordField   (TMP_InputField, contentType = Password)
-///       ├── LoginBtn        (Button)
-///       ├── RegisterBtn     (Button)
-///       └── StatusText      (TextMeshProUGUI)
+/// Controller for the Login and OTP Registration UI.
+/// Manages Tab switching, Email OTP countdown, Google Sign-In, and feedback messages.
 /// </summary>
 public class LoginUIController : MonoBehaviour
 {
-    // ── Inspector Fields ───────────────────────────────────────────────────
-    [Header("Input Fields")]
-    [SerializeField] private TMP_InputField emailField;
-    [SerializeField] private TMP_InputField passwordField;
+    [Header("Tabs")]
+    [SerializeField] private GameObject loginTab;
+    [SerializeField] private GameObject registerTab;
+    [SerializeField] private Button tabLoginBtn;
+    [SerializeField] private Button tabRegisterBtn;
 
-    [Header("Buttons")]
-    [SerializeField] private Button loginBtn;
-    [SerializeField] private Button registerBtn;
+    [Header("Login Tab Fields")]
+    [SerializeField] private TMP_InputField loginEmailField;
+    [SerializeField] private TMP_InputField loginPasswordField;
+    [SerializeField] private Button loginSubmitBtn;
+    [SerializeField] private Button googleLoginBtn;
 
-    [Header("Feedback")]
+    [Header("Register Tab Fields")]
+    [SerializeField] private TMP_InputField regEmailField;
+    [SerializeField] private TMP_InputField regUsernameField;
+    [SerializeField] private TMP_InputField regPasswordField;
+    [SerializeField] private TMP_InputField regOtpField;
+    [SerializeField] private Button sendOtpBtn;
+    [SerializeField] private TextMeshProUGUI sendOtpBtnText;
+    [SerializeField] private Button regSubmitBtn;
+
+    [Header("Feedback & Status")]
     [SerializeField] private TextMeshProUGUI statusText;
 
     [Header("Scene Transition")]
-    [Tooltip("Name of the scene to load after successful login.")]
     [SerializeField] private string nextSceneName = "LobbyScene";
+
+    private Coroutine _otpCooldownCoroutine;
 
     // ── Lifecycle ──────────────────────────────────────────────────────────
 
     private void OnEnable()
     {
-        FirebaseAuthManager.OnLoginSuccess += HandleLoginSuccess;
-        FirebaseAuthManager.OnLoginFailed  += HandleLoginFailed;
+        FirebaseAuthManager.OnLoginSuccess    += HandleLoginSuccess;
+        FirebaseAuthManager.OnLoginFailed     += HandleAuthFailed;
+        FirebaseAuthManager.OnOtpSent         += HandleOtpSent;
+        FirebaseAuthManager.OnOtpSendFailed   += HandleAuthFailed;
+        FirebaseAuthManager.OnRegisterSuccess += HandleRegisterSuccess;
+        FirebaseAuthManager.OnRegisterFailed  += HandleAuthFailed;
     }
 
     private void OnDisable()
     {
-        FirebaseAuthManager.OnLoginSuccess -= HandleLoginSuccess;
-        FirebaseAuthManager.OnLoginFailed  -= HandleLoginFailed;
+        FirebaseAuthManager.OnLoginSuccess    -= HandleLoginSuccess;
+        FirebaseAuthManager.OnLoginFailed     -= HandleAuthFailed;
+        FirebaseAuthManager.OnOtpSent         -= HandleOtpSent;
+        FirebaseAuthManager.OnOtpSendFailed   -= HandleAuthFailed;
+        FirebaseAuthManager.OnRegisterSuccess -= HandleRegisterSuccess;
+        FirebaseAuthManager.OnRegisterFailed  -= HandleAuthFailed;
     }
 
     private void Start()
     {
-        loginBtn?.onClick.AddListener(OnLoginClicked);
-        registerBtn?.onClick.AddListener(OnRegisterClicked);
+        // Tab buttons
+        tabLoginBtn?.onClick.AddListener(ShowLoginTab);
+        tabRegisterBtn?.onClick.AddListener(ShowRegisterTab);
+
+        // Action buttons
+        loginSubmitBtn?.onClick.AddListener(OnLoginSubmitClicked);
+        googleLoginBtn?.onClick.AddListener(OnGoogleLoginClicked);
+        sendOtpBtn?.onClick.AddListener(OnSendOtpClicked);
+        regSubmitBtn?.onClick.AddListener(OnRegisterSubmitClicked);
+
+        // Default to Login Tab
+        ShowLoginTab();
         SetStatus("", Color.white);
     }
 
-    // ── Button Handlers ────────────────────────────────────────────────────
+    // ── Tab Navigation ─────────────────────────────────────────────────────
 
-    private void OnLoginClicked()
+    public void ShowLoginTab()
     {
-        if (!Validate()) return;
-        SetStatus("Đang đăng nhập...", Color.yellow);
-        SetButtonsInteractable(false);
-        FirebaseAuthManager.Instance.LoginWithEmail(emailField.text.Trim(), passwordField.text);
+        if (loginTab) loginTab.SetActive(true);
+        if (registerTab) registerTab.SetActive(false);
+        SetStatus("", Color.white);
     }
 
-    private void OnRegisterClicked()
+    public void ShowRegisterTab()
     {
-        if (!Validate()) return;
-        SetStatus("Đang đăng ký...", Color.yellow);
+        if (loginTab) loginTab.SetActive(false);
+        if (registerTab) registerTab.SetActive(true);
+        SetStatus("", Color.white);
+    }
+
+    // ── Action Handlers ────────────────────────────────────────────────────
+
+    private void OnLoginSubmitClicked()
+    {
+        string email = loginEmailField ? loginEmailField.text.Trim() : "";
+        string pass  = loginPasswordField ? loginPasswordField.text : "";
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(pass))
+        {
+            SetStatus("Vui lòng nhập đầy đủ Email và Mật khẩu.", Color.red);
+            return;
+        }
+
+        SetStatus("Đang đăng nhập...", Color.yellow);
         SetButtonsInteractable(false);
-        FirebaseAuthManager.Instance.RegisterWithEmail(emailField.text.Trim(), passwordField.text);
+        FirebaseAuthManager.Instance.LoginWithEmail(email, pass);
+    }
+
+    private void OnGoogleLoginClicked()
+    {
+        SetStatus("Đang mở trình duyệt để đăng nhập Google...", Color.yellow);
+        SetButtonsInteractable(false);
+        FirebaseAuthManager.Instance.LoginWithGoogle();
+    }
+
+    private void OnSendOtpClicked()
+    {
+        string email    = regEmailField ? regEmailField.text.Trim() : "";
+        string username = regUsernameField ? regUsernameField.text.Trim() : "";
+
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+        {
+            SetStatus("Vui lòng nhập địa chỉ Email hợp lệ để nhận mã OTP.", Color.red);
+            return;
+        }
+
+        SetStatus("Đang kiểm tra email và gửi mã OTP...", Color.yellow);
+        if (sendOtpBtn) sendOtpBtn.interactable = false;
+        FirebaseAuthManager.Instance.SendRegisterOtp(email, username);
+    }
+
+    private void OnRegisterSubmitClicked()
+    {
+        string email    = regEmailField ? regEmailField.text.Trim() : "";
+        string username = regUsernameField ? regUsernameField.text.Trim() : "";
+        string pass     = regPasswordField ? regPasswordField.text : "";
+        string otp      = regOtpField ? regOtpField.text.Trim() : "";
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(pass))
+        {
+            SetStatus("Vui lòng nhập Email và Mật khẩu.", Color.red);
+            return;
+        }
+
+        if (pass.Length < 6)
+        {
+            SetStatus("Mật khẩu phải có ít nhất 6 ký tự.", Color.red);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
+        {
+            SetStatus("Vui lòng nhập mã OTP gồm 6 chữ số.", Color.red);
+            return;
+        }
+
+        SetStatus("Đang xác thực OTP và tạo tài khoản...", Color.yellow);
+        SetButtonsInteractable(false);
+        FirebaseAuthManager.Instance.ConfirmRegisterWithOtp(email, pass, username, otp);
     }
 
     // ── Event Callbacks ────────────────────────────────────────────────────
 
-    private void HandleLoginSuccess(FirebaseUser user)
+    private void HandleLoginSuccess(UserProfileData profile)
     {
-        SetStatus($"Chào mừng, {GameSession.CurrentUser?.username ?? user.DisplayName}!", Color.green);
-        Debug.Log($"[LoginUI] Login success → loading {nextSceneName}");
-
-        // Brief pause so the player sees the success message before scene change
-        StartCoroutine(LoadNextScene(1.2f));
+        SetStatus($"Đăng nhập thành công! Chào mừng {profile.username}.", Color.green);
+        StartCoroutine(LoadNextScene(1.0f));
     }
 
-    private void HandleLoginFailed(string error)
+    private void HandleRegisterSuccess(UserProfileData profile)
+    {
+        SetStatus($"Đăng ký thành công! Chào mừng {profile.username}.", Color.green);
+        StartCoroutine(LoadNextScene(1.0f));
+    }
+
+    private void HandleOtpSent(string message)
+    {
+        SetStatus(message, Color.green);
+        if (sendOtpBtn) sendOtpBtn.interactable = false;
+        if (_otpCooldownCoroutine != null) StopCoroutine(_otpCooldownCoroutine);
+        _otpCooldownCoroutine = StartCoroutine(StartOtpCooldown(60));
+    }
+
+    private void HandleAuthFailed(string error)
     {
         SetStatus(error, Color.red);
         SetButtonsInteractable(true);
+        if (sendOtpBtn && _otpCooldownCoroutine == null)
+            sendOtpBtn.interactable = true;
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────
-
-    private bool Validate()
-    {
-        if (string.IsNullOrWhiteSpace(emailField.text))
-        {
-            SetStatus("Vui lòng nhập email.", Color.red);
-            return false;
-        }
-        if (string.IsNullOrWhiteSpace(passwordField.text))
-        {
-            SetStatus("Vui lòng nhập mật khẩu.", Color.red);
-            return false;
-        }
-        return true;
-    }
 
     private void SetStatus(string message, Color color)
     {
@@ -122,13 +206,30 @@ public class LoginUIController : MonoBehaviour
 
     private void SetButtonsInteractable(bool value)
     {
-        if (loginBtn)    loginBtn.interactable    = value;
-        if (registerBtn) registerBtn.interactable = value;
+        if (loginSubmitBtn) loginSubmitBtn.interactable = value;
+        if (googleLoginBtn) googleLoginBtn.interactable = value;
+        if (regSubmitBtn)   regSubmitBtn.interactable   = value;
+    }
+
+    private IEnumerator StartOtpCooldown(int seconds)
+    {
+        int remaining = seconds;
+        while (remaining > 0)
+        {
+            if (sendOtpBtnText) sendOtpBtnText.text = $"Gửi lại ({remaining}s)";
+            yield return new WaitForSeconds(1f);
+            remaining--;
+        }
+
+        if (sendOtpBtnText) sendOtpBtnText.text = "Gửi Mã OTP";
+        if (sendOtpBtn) sendOtpBtn.interactable = true;
+        _otpCooldownCoroutine = null;
     }
 
     private IEnumerator LoadNextScene(float delay)
     {
         yield return new WaitForSeconds(delay);
-        SceneManager.LoadScene(nextSceneName);
+        if (!string.IsNullOrEmpty(nextSceneName))
+            SceneManager.LoadScene(nextSceneName);
     }
 }

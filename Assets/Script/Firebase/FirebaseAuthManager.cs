@@ -6,30 +6,25 @@ using Firebase.Extensions;
 using UnityEngine;
 
 /// <summary>
-/// Manages Firebase Email/Password authentication for OUTBREAK (PC/Windows build).
-///
-/// Usage — attach to the "GameManagers" GameObject in LoginScene.
-/// FirebaseManager.cs must also be on the same object (it initialises the Firebase App first).
-///
-/// Event flow:
-///   OnLoginSuccess  → FirebaseUser  (uid, email, displayName, photoUrl)
-///   OnLoginFailed   → string error message
-///   OnLogout        → (no args)
+/// Manages Firebase Authentication, OTP registration, and Google Sign-In for OUTBREAK.
+/// Attach to the "GameManagers" GameObject in LoginScene.
 /// </summary>
 public class FirebaseAuthManager : MonoBehaviour
 {
-    // ── Events (bind in LoginUIController or any listener) ────────────────
-    public static event Action<FirebaseUser> OnLoginSuccess;
-    public static event Action<string>       OnLoginFailed;
-    public static event Action               OnLogout;
+    // ── Events ─────────────────────────────────────────────────────────────
+    public static event Action<UserProfileData> OnLoginSuccess;
+    public static event Action<string>          OnLoginFailed;
+    public static event Action<string>          OnOtpSent;
+    public static event Action<string>          OnOtpSendFailed;
+    public static event Action<UserProfileData> OnRegisterSuccess;
+    public static event Action<string>          OnRegisterFailed;
+    public static event Action                  OnLogout;
 
     // ── Singleton ──────────────────────────────────────────────────────────
     public static FirebaseAuthManager Instance { get; private set; }
 
     private FirebaseAuth _auth;
     private bool         _firebaseReady;
-
-    // ── Lifecycle ──────────────────────────────────────────────────────────
 
     private void Awake()
     {
@@ -40,8 +35,6 @@ public class FirebaseAuthManager : MonoBehaviour
 
     private void Start()
     {
-        // Wait for Firebase dependencies to be resolved (FirebaseManager handles this),
-        // then initialise the auth instance.
         FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
         {
             if (task.Result == DependencyStatus.Available)
@@ -57,33 +50,12 @@ public class FirebaseAuthManager : MonoBehaviour
         });
     }
 
-    // ── Public Methods ─────────────────────────────────────────────────────
+    // ══════════════════════════════════════════════════════════════════════
+    // 1. EMAIL / PASSWORD LOGIN
+    // ══════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Register a new account with email + password, then auto-login.
-    /// Triggers OnLoginSuccess or OnLoginFailed.
-    /// </summary>
-    public async void RegisterWithEmail(string email, string password)
-    {
-        if (!AssertReady()) return;
-
-        try
-        {
-            AuthResult result = await _auth.CreateUserWithEmailAndPasswordAsync(email, password);
-            Debug.Log($"[FirebaseAuthManager] Registered: {result.User.Email}");
-            await HandleLoginSuccess(result.User);
-        }
-        catch (FirebaseException ex)
-        {
-            string msg = FriendlyError(ex);
-            Debug.LogWarning($"[FirebaseAuthManager] Register failed: {msg}");
-            OnLoginFailed?.Invoke(msg);
-        }
-    }
-
-    /// <summary>
-    /// Sign in with email + password.
-    /// Triggers OnLoginSuccess or OnLoginFailed.
+    /// Sign in with standard email and password.
     /// </summary>
     public async void LoginWithEmail(string email, string password)
     {
@@ -93,7 +65,19 @@ public class FirebaseAuthManager : MonoBehaviour
         {
             AuthResult result = await _auth.SignInWithEmailAndPasswordAsync(email, password);
             Debug.Log($"[FirebaseAuthManager] Signed in: {result.User.Email}");
-            await HandleLoginSuccess(result.User);
+            string idToken = await result.User.TokenAsync(forceRefresh: false);
+
+            if (ApiManager.Instance != null)
+            {
+                UserProfileData profile = await ApiManager.Instance.PostAuthVerifyAsync(idToken);
+                if (profile != null)
+                {
+                    OnLoginSuccess?.Invoke(profile);
+                    return;
+                }
+            }
+
+            OnLoginFailed?.Invoke("Không thể kết nối đến máy chủ game. Vui lòng thử lại.");
         }
         catch (FirebaseException ex)
         {
@@ -103,81 +87,127 @@ public class FirebaseAuthManager : MonoBehaviour
         }
     }
 
+    // ══════════════════════════════════════════════════════════════════════
+    // 2. GOOGLE SIGN-IN
+    // ══════════════════════════════════════════════════════════════════════
+
     /// <summary>
-    /// Sign out the current user and clear GameSession.
+    /// Starts Google Sign-In flow (opens browser & loopback listener).
+    /// </summary>
+    public async void LoginWithGoogle()
+    {
+        if (GoogleAuthHelper.Instance == null)
+        {
+            Debug.LogError("[FirebaseAuthManager] GoogleAuthHelper component missing.");
+            OnLoginFailed?.Invoke("Tính năng đăng nhập Google chưa sẵn sàng.");
+            return;
+        }
+
+        Debug.Log("[FirebaseAuthManager] Initiating Google Sign-In...");
+        string googleIdToken = await GoogleAuthHelper.Instance.StartGoogleSignInAsync();
+
+        if (string.IsNullOrEmpty(googleIdToken))
+        {
+            OnLoginFailed?.Invoke("Đăng nhập Google đã bị hủy hoặc hết thời gian.");
+            return;
+        }
+
+        Debug.Log("[FirebaseAuthManager] Google Token acquired, sending to backend...");
+
+        if (ApiManager.Instance != null)
+        {
+            UserProfileData profile = await ApiManager.Instance.PostGoogleAuthAsync(googleIdToken);
+            if (profile != null)
+            {
+                OnLoginSuccess?.Invoke(profile);
+                return;
+            }
+        }
+
+        OnLoginFailed?.Invoke("Không thể xác thực tài khoản Google với máy chủ.");
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // 3. EMAIL OTP REGISTRATION
+    // ══════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Step 1: Check duplicate email and send OTP.
+    /// </summary>
+    public async void SendRegisterOtp(string email, string username)
+    {
+        if (ApiManager.Instance == null)
+        {
+            OnOtpSendFailed?.Invoke("Máy chủ chưa sẵn sàng. Vui lòng thử lại.");
+            return;
+        }
+
+        var (success, message) = await ApiManager.Instance.PostRegisterSendOtpAsync(email, username);
+        if (success)
+        {
+            OnOtpSent?.Invoke(message);
+        }
+        else
+        {
+            OnOtpSendFailed?.Invoke(message);
+        }
+    }
+
+    /// <summary>
+    /// Step 2: Confirm registration with OTP code.
+    /// </summary>
+    public async void ConfirmRegisterWithOtp(string email, string password, string username, string otp)
+    {
+        if (ApiManager.Instance == null)
+        {
+            OnRegisterFailed?.Invoke("Máy chủ chưa sẵn sàng. Vui lòng thử lại.");
+            return;
+        }
+
+        var (success, message, profile) = await ApiManager.Instance.PostRegisterConfirmAsync(email, password, username, otp);
+        if (success && profile != null)
+        {
+            // Auto login to Firebase Auth locally if possible
+            if (_auth != null)
+            {
+                try { await _auth.SignInWithEmailAndPasswordAsync(email, password); }
+                catch { /* non-blocking */ }
+            }
+
+            OnRegisterSuccess?.Invoke(profile);
+        }
+        else
+        {
+            OnRegisterFailed?.Invoke(message);
+        }
+    }
+
+    /// <summary>
+    /// Sign out and clear session.
     /// </summary>
     public void Logout()
     {
-        if (_auth == null) return;
-        _auth.SignOut();
+        if (_auth != null) _auth.SignOut();
         GameSession.Clear();
         Debug.Log("[FirebaseAuthManager] Signed out.");
         OnLogout?.Invoke();
     }
 
-    /// <summary>
-    /// Returns the Firebase ID Token (JWT) for the currently signed-in user.
-    /// Pass this to ApiManager.PostAuthVerifyAsync().
-    /// Returns null if no user is signed in.
-    /// </summary>
-    public async Task<string> GetIdTokenAsync()
-    {
-        if (_auth?.CurrentUser == null)
-        {
-            Debug.LogWarning("[FirebaseAuthManager] GetIdTokenAsync called but no user is signed in.");
-            return null;
-        }
-        return await _auth.CurrentUser.TokenAsync(forceRefresh: false);
-    }
-
     // ── Private Helpers ────────────────────────────────────────────────────
-
-    /// <summary>
-    /// After a successful Firebase sign-in:
-    /// 1. Fetch the ID Token.
-    /// 2. Call the backend POST /api/auth/verify.
-    /// 3. Fire OnLoginSuccess.
-    /// </summary>
-    private async Task HandleLoginSuccess(FirebaseUser user)
-    {
-        string idToken = await user.TokenAsync(forceRefresh: false);
-        Debug.Log($"[FirebaseAuthManager] ID Token acquired (length={idToken?.Length}).");
-
-        // ── Call backend ───────────────────────────────────────────────────
-        if (ApiManager.Instance != null)
-        {
-            UserProfileData profile = await ApiManager.Instance.PostAuthVerifyAsync(idToken);
-            if (profile == null)
-            {
-                OnLoginFailed?.Invoke("Could not reach the game server. Please try again.");
-                return;
-            }
-        }
-        else
-        {
-            // ApiManager not present: store token anyway (offline/test mode)
-            Debug.LogWarning("[FirebaseAuthManager] ApiManager not found — skipping backend verify.");
-            GameSession.FirebaseIdToken = idToken;
-        }
-
-        OnLoginSuccess?.Invoke(user);
-    }
 
     private bool AssertReady()
     {
         if (_firebaseReady) return true;
-        const string msg = "Firebase is not ready yet. Please wait.";
+        const string msg = "Firebase chưa sẵn sàng. Vui lòng đợi trong giây lát.";
         Debug.LogWarning($"[FirebaseAuthManager] {msg}");
         OnLoginFailed?.Invoke(msg);
         return false;
     }
 
-    /// <summary>Map Firebase error codes to player-friendly Vietnamese messages.</summary>
     private static string FriendlyError(FirebaseException ex)
     {
         return ex.ErrorCode switch
         {
-            // Email/Password errors
             (int)AuthError.WrongPassword         => "Mật khẩu không đúng. Vui lòng thử lại.",
             (int)AuthError.UserNotFound          => "Tài khoản không tồn tại.",
             (int)AuthError.InvalidEmail          => "Địa chỉ email không hợp lệ.",
@@ -185,7 +215,7 @@ public class FirebaseAuthManager : MonoBehaviour
             (int)AuthError.WeakPassword          => "Mật khẩu quá yếu (tối thiểu 6 ký tự).",
             (int)AuthError.TooManyRequests       => "Quá nhiều yêu cầu. Vui lòng thử lại sau.",
             (int)AuthError.NetworkRequestFailed  => "Lỗi kết nối mạng. Kiểm tra internet.",
-            _                                    => $"Đăng nhập thất bại: {ex.Message}"
+            _                                    => $"Lỗi: {ex.Message}"
         };
     }
-}
+}
