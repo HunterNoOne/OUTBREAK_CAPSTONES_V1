@@ -4,4 +4,7 @@ using UnityEngine;
 public struct NetworkInputData : INetworkInput
 {
     public Vector2 Move;
+    public float Yaw;
+    public NetworkBool Jump;
 }
+

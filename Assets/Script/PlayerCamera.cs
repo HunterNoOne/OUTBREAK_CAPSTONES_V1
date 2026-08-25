@@ -25,13 +25,30 @@ public class PlayerCamera : NetworkBehaviour
 
     private void Start()
     {
+        if (playerCamera == null)
+            playerCamera = GetComponentInChildren<Camera>(true);
+
+        if (playerCamera == null)
+            playerCamera = Camera.main;
+
         if (!HasInputAuthority)
         {
-            playerCamera.gameObject.SetActive(false);
+            if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
+                playerCamera.gameObject.SetActive(false);
             return;
         }
 
-        playerCamera.gameObject.SetActive(true);
+        if (playerCamera != null)
+        {
+            playerCamera.gameObject.SetActive(true);
+            playerCamera.tag = "MainCamera";
+
+            // If the player has its own camera, disable any separate scene camera to avoid conflicts
+            if (Camera.main != null && Camera.main != playerCamera)
+            {
+                Camera.main.gameObject.SetActive(false);
+            }
+        }
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
