@@ -16,43 +16,15 @@ namespace OUTBREAK.Lobby
         {
             if (!runner.IsServer) return;
 
-            var allPlayers = Object.FindObjectsOfType<LobbyPlayer3D>();
-            if (allPlayers.Length == 0)
-            {
-                // Fallback: assign roles directly from runner.ActivePlayers
-                Debug.LogWarning("[RoleAssigner] No LobbyPlayer3D found — assigning roles from runner.ActivePlayers.");
-                AssignFromActivePlayerList(runner);
-                return;
-            }
-
-            List<LobbyPlayer3D> playersList = new List<LobbyPlayer3D>(allPlayers);
-            Shuffle(playersList);
-
             PlayerRoleRegistry.Clear();
+
+            List<PlayerRef> playersList = new List<PlayerRef>(runner.ActivePlayers);
+            Shuffle(playersList);
 
             int dcaCount = 0;
             int infectedCount = 0;
 
-            foreach (var p in playersList)
-            {
-                PlayerRole role;
-                if (dcaCount < 1)       { role = PlayerRole.DCA;      dcaCount++; }
-                else if (infectedCount < 2) { role = PlayerRole.Infected; infectedCount++; }
-                else                    { role = PlayerRole.Survivor; }
-
-                p.Role = role;
-                if (p.Object != null)
-                    PlayerRoleRegistry.SetRole(p.Object.InputAuthority, role);
-                Debug.Log($"[RoleAssigner] {p.PlayerName} → {role}");
-            }
-        }
-
-        private static void AssignFromActivePlayerList(NetworkRunner runner)
-        {
-            PlayerRoleRegistry.Clear();
-            int dcaCount = 0, infectedCount = 0;
-
-            foreach (PlayerRef player in runner.ActivePlayers)
+            foreach (PlayerRef player in playersList)
             {
                 PlayerRole role;
                 if (dcaCount < 1)          { role = PlayerRole.DCA;      dcaCount++; }
@@ -60,9 +32,21 @@ namespace OUTBREAK.Lobby
                 else                       { role = PlayerRole.Survivor; }
 
                 PlayerRoleRegistry.SetRole(player, role);
-                Debug.Log($"[RoleAssigner] Player {player} → {role}");
+                Debug.Log($"[RoleAssigner] Đã gán Role cho Player [{player}] → {role}");
+            }
+
+            // Sync with any LobbyPlayer3D in the scene for UI if present
+            var lobbyPlayers = Object.FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
+            foreach (var lp in lobbyPlayers)
+            {
+                if (lp.Object != null)
+                {
+                    PlayerRef pRef = lp.Object.InputAuthority != PlayerRef.None ? lp.Object.InputAuthority : lp.Object.StateAuthority;
+                    lp.Role = PlayerRoleRegistry.GetRole(pRef);
+                }
             }
         }
+
 
         private static void Shuffle<T>(IList<T> list)
         {

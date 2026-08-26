@@ -37,7 +37,7 @@ namespace OUTBREAK.Lobby
             Cursor.visible = true;
 
             if (networkManager == null)
-                networkManager = FindObjectOfType<NetWorkManager>();
+                networkManager = Object.FindAnyObjectByType<NetWorkManager>();
 
             // Subscribe to network events
             if (networkManager != null)
@@ -182,6 +182,9 @@ namespace OUTBREAK.Lobby
             }
         }
 
+        [Header("Map Selection")]
+        [SerializeField] private MapSelectionUI mapSelectionUI;
+
         private void OnStartGameClicked()
         {
             if (networkManager == null || networkManager.runner == null || !networkManager.runner.IsServer)
@@ -192,8 +195,18 @@ namespace OUTBREAK.Lobby
 
             RoleAssigner.AutoAssignRoles(networkManager.runner);
 
-            const string scenePath = "Assets/Scenes/Trieu/GameScene.unity";
+            string scenePath = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
+                ? mapSelectionUI.CurrentMap.ScenePath
+                : "Assets/Scenes/Trieu/GameScene.unity";
+
             int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
+
+            if (sceneIndex == -1)
+            {
+                // Fallback to GameScene
+                scenePath = "Assets/Scenes/Trieu/GameScene.unity";
+                sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
+            }
 
             if (sceneIndex == -1)
             {
@@ -203,9 +216,10 @@ namespace OUTBREAK.Lobby
                 return;
             }
 
-            Debug.Log($"[LobbyUI] Loading GameScene (index={sceneIndex})...");
+            Debug.Log($"[LobbyUI] Loading {scenePath} (index={sceneIndex})...");
             networkManager.runner.LoadScene(SceneRef.FromIndex(sceneIndex));
         }
+
 
         private void ShowMenuPanel()
         {

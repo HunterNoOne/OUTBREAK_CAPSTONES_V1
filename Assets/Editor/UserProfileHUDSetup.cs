@@ -9,7 +9,7 @@ public class UserProfileHUDSetup : EditorWindow
     public static void SetupProfileHUD()
     {
         // 1. Find or create Canvas
-        Canvas canvas = FindObjectOfType<Canvas>();
+        Canvas canvas = Object.FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             GameObject canvasObj = new GameObject("Canvas");

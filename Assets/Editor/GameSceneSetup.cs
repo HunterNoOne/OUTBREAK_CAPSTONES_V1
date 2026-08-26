@@ -33,7 +33,7 @@ namespace OUTBREAK.Game.Editor
             CreateSpawnArea(environmentObj.transform, "SpawnArea_Survivor", new Vector3(40, 0.01f, -40), Color.green, PlayerRole.Survivor);
             
             // 5. Setup a basic directional light if none exists
-            if (FindObjectOfType<Light>() == null)
+            if (Object.FindAnyObjectByType<Light>() == null)
             {
                 GameObject lightObj = new GameObject("Directional Light");
                 Light light = lightObj.AddComponent<Light>();

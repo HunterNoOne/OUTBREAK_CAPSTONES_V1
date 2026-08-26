@@ -103,37 +103,45 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         if (!runner.IsServer) return;
 
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        Vector3 spawnPos = (currentScene.Contains("GameScene") || currentScene.Contains("Game"))
-            ? GetSpawnPosition(player)
-            : new Vector3(0f, 1f, 0f);
+        var (spawnPos, spawnRot) = (currentScene.Contains("GameScene") || currentScene.Contains("Game"))
+            ? GetSpawnTransform(player)
+            : (new Vector3(0f, 1f, 0f), Quaternion.identity);
 
-        NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, Quaternion.identity, player);
+        NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, spawnRot, player);
         Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] tại {spawnPos} (Scene: {currentScene})");
     }
 
-    private Vector3 GetSpawnPosition(PlayerRef player)
+
+    private (Vector3 pos, Quaternion rot) GetSpawnTransform(PlayerRef player)
     {
         OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
 
-        // Look for tagged spawn points in the scene
-        string tagName = role switch
+        // 1. Use MapSpawnManager in the scene if available
+        if (OUTBREAK.Game.MapSpawnManager.Instance != null)
         {
-            OUTBREAK.Core.PlayerRole.DCA      => "SpawnPoint_DCA",
-            OUTBREAK.Core.PlayerRole.Infected => "SpawnPoint_Infected",
-            _                                 => "SpawnPoint_Survivor"
-        };
-
-        GameObject spawnObj = GameObject.Find(tagName);
-        if (spawnObj != null)
-        {
-            Debug.Log($"[NetWorkManager] Spawning {player} ({role}) at {spawnObj.transform.position}");
-            return spawnObj.transform.position;
+            return OUTBREAK.Game.MapSpawnManager.Instance.GetSpawnTransform(role, player.PlayerId);
         }
 
-        // Fallback: spread along x-axis
-        Debug.LogWarning($"[NetWorkManager] SpawnPoint not found for role {role}. Using fallback.");
-        return new Vector3(player.PlayerId * 2f, 1f, 0f);
+        // 2. Try finding SpawnPoint or SpawnArea by role name
+        GameObject spawnObj = GameObject.Find($"SpawnPoint_{role}") ?? GameObject.Find($"SpawnArea_{role}");
+        if (spawnObj != null)
+        {
+            Vector3 pos = spawnObj.transform.position + Vector3.up * 1.2f;
+            return (pos, spawnObj.transform.rotation);
+        }
+
+        // 3. Fallback coordinates for each role area
+        Vector3 fallbackPos = role switch
+        {
+            OUTBREAK.Core.PlayerRole.DCA      => new Vector3(0f, 1.2f, 40f),
+            OUTBREAK.Core.PlayerRole.Infected => new Vector3(-40f, 1.2f, -40f),
+            _                                 => new Vector3(40f, 1.2f, -40f)
+        };
+
+        return (fallbackPos, Quaternion.identity);
     }
+
+
 
 
 
@@ -272,13 +280,45 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         Debug.Log($"[NetWorkManager] OnSceneLoadDone: {currentScene} (IsServer: {runner.IsServer})");
 
-        // Spawn player characters if we are Server/Host and loaded GameScene
-        if (runner.IsServer && (currentScene.Contains("GameScene") || currentScene.Contains("Game")))
+        // Hide loading screen smoothly
+        OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.5f);
+
+        // Spawn player characters if we are Server/Host and loaded a gameplay map
+        if (runner.IsServer && (currentScene.Contains("GameScene") || currentScene.Contains("Game") || currentScene.Contains("Map")))
         {
+            // Remove any leftover PlayerController objects from previous scenes
+            foreach (var oldPlayer in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+            {
+                if (oldPlayer.Object != null && oldPlayer.Object.IsValid)
+                {
+                    runner.Despawn(oldPlayer.Object);
+                }
+            }
+
+            // Refresh MapSpawnManager if present in the loaded scene
+            if (OUTBREAK.Game.MapSpawnManager.Instance != null)
+            {
+                OUTBREAK.Game.MapSpawnManager.Instance.CollectSpawnPoints();
+            }
+
             foreach (PlayerRef player in runner.ActivePlayers)
             {
-                Vector3 spawnPos = GetSpawnPosition(player);
-                NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, Quaternion.identity, player);
+                var (spawnPos, spawnRot) = GetSpawnTransform(player);
+                NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, spawnRot, player);
+
+                // Ensure CharacterController is aligned with the spawn position
+                if (spawnedPlayer != null)
+                {
+                    var cc = spawnedPlayer.GetComponent<CharacterController>();
+                    if (cc != null)
+                    {
+                        cc.enabled = false;
+                        spawnedPlayer.transform.position = spawnPos;
+                        spawnedPlayer.transform.rotation = spawnRot;
+                        cc.enabled = true;
+                    }
+                }
+
                 Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] (Role: {OUTBREAK.Game.PlayerRoleRegistry.GetRole(player)}) tại {spawnPos}");
             }
         }
@@ -287,5 +327,46 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnSceneLoadStart(NetworkRunner runner)
     {
         Debug.Log($"[NetWorkManager] OnSceneLoadStart");
+
+        // Auto-create a minimal LoadingScreen if none was setup in the Lobby scene
+        if (OUTBREAK.Game.LoadingScreenManager.Instance == null)
+        {
+            Debug.LogWarning("[NetWorkManager] LoadingScreenManager không tìm thấy trong scene! Hãy chạy OUTBREAK > 2. Setup Lobby & Loading Screen UI để thiết lập đúng cách.");
+
+            // Create a simple fullscreen overlay as fallback
+            var canvas = new UnityEngine.GameObject("[LoadingScreen_Auto]");
+            var c = canvas.AddComponent<UnityEngine.Canvas>();
+            c.renderMode = UnityEngine.RenderMode.ScreenSpaceOverlay;
+            c.sortingOrder = 999;
+            canvas.AddComponent<UnityEngine.UI.CanvasScaler>();
+            canvas.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            UnityEngine.Object.DontDestroyOnLoad(canvas);
+
+            var overlay = new UnityEngine.GameObject("LoadingOverlay");
+            overlay.transform.SetParent(canvas.transform, false);
+            var overlayRect = overlay.AddComponent<UnityEngine.RectTransform>();
+            overlayRect.anchorMin = UnityEngine.Vector2.zero;
+            overlayRect.anchorMax = UnityEngine.Vector2.one;
+            overlayRect.sizeDelta = UnityEngine.Vector2.zero;
+            var img = overlay.AddComponent<UnityEngine.UI.Image>();
+            img.color = new UnityEngine.Color(0.04f, 0.05f, 0.08f, 1f);
+            var cg = overlay.AddComponent<UnityEngine.CanvasGroup>();
+
+            var mgr = overlay.AddComponent<OUTBREAK.Game.LoadingScreenManager>();
+
+            // Short delay before Show so Awake runs first
+            StartCoroutine(AutoShowLoading(mgr));
+        }
+        else
+        {
+            OUTBREAK.Game.LoadingScreenManager.Instance.ShowLoading("Đang Vào Trận Đấu...", "Đang chuẩn bị khu vực chiến đấu và đồng bộ vị trí Role.");
+        }
+    }
+
+    private System.Collections.IEnumerator AutoShowLoading(OUTBREAK.Game.LoadingScreenManager mgr)
+    {
+        yield return null; // Wait one frame for Awake()
+        mgr.ShowLoading("Đang Vào Trận Đấu...", "Đang chuẩn bị khu vực chiến đấu và đồng bộ vị trí Role.");
     }
 }
+
