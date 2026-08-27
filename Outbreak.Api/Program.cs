@@ -9,23 +9,30 @@ var builder = WebApplication.CreateBuilder(args);
 // Firebase Service Account
 // =====================================================
 
-var firebaseJson = Environment.GetEnvironmentVariable(
-    "FIREBASE_SERVICE_ACCOUNT"
-);
+var firebaseJson = Environment.GetEnvironmentVariable("FIREBASE_SERVICE_ACCOUNT");
+
+if (string.IsNullOrWhiteSpace(firebaseJson))
+{
+    var firebaseFile = "/app/firebase-service-account.json";
+
+    if (File.Exists(firebaseFile))
+    {
+        firebaseJson = File.ReadAllText(firebaseFile);
+    }
+}
 
 if (string.IsNullOrWhiteSpace(firebaseJson))
 {
     throw new InvalidOperationException(
-        "FIREBASE_SERVICE_ACCOUNT is not configured."
+        "FIREBASE_SERVICE_ACCOUNT is not configured and firebase-service-account.json was not found."
     );
 }
-
-var googleCredential =
-    GoogleCredential.FromJson(firebaseJson);
 
 // =====================================================
 // Firebase Admin SDK
 // =====================================================
+
+var googleCredential = GoogleCredential.FromJson(firebaseJson);
 
 FirebaseApp.Create(new AppOptions
 {

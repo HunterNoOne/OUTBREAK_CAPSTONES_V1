@@ -19,6 +19,8 @@
 **/bin/
 **/obj/
 firebase-service-account.json
+firebase.env
+
 # Rider
 *.DotSettings.user
 .utmp/

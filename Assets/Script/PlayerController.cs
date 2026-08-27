@@ -20,6 +20,10 @@ public class PlayerController : NetworkBehaviour
 
     public override void FixedUpdateNetwork()
     {
+        
+        if (!Runner.IsServer)
+            return;
+
         if (!GetInput(out NetworkInputData inputData))
             return;
 
@@ -74,4 +78,4 @@ public class PlayerController : NetworkBehaviour
         }
     }
 }
-
+

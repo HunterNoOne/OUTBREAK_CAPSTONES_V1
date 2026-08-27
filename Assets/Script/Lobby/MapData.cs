@@ -31,7 +31,7 @@ namespace OUTBREAK.Lobby
             {
                 MapId = 1,
                 MapName = "Map 2: Trạm Nghiên Cứu (Research Facility)",
-                ScenePath = "Assets/Scenes/Trieu/GameScene.unity", // Point to GameScene for now or customizable
+                ScenePath = "Assets/Scenes/Trieu/GameScene.unity", 
                 Description = "Phòng thí nghiệm ngầm với các hành lang hẹp và nhiều khúc cua.",
                 ThemeColor = new Color(0.7f, 0.2f, 0.2f, 1f)
             },
@@ -39,7 +39,7 @@ namespace OUTBREAK.Lobby
             {
                 MapId = 2,
                 MapName = "Map 3: Khu Rừng Đêm (Dark Forest)",
-                ScenePath = "Assets/Scenes/Trieu/GameScene.unity", // Point to GameScene for now or customizable
+                ScenePath = "Assets/Scenes/Trieu/GameScene.unity", 
                 Description = "Khu vực ngoài trời âm u, tầm nhìn hạn chế trong bóng đêm.",
                 ThemeColor = new Color(0.2f, 0.5f, 0.2f, 1f)
             }
