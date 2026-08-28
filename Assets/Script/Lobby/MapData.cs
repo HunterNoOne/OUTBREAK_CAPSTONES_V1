@@ -22,17 +22,17 @@ namespace OUTBREAK.Lobby
             new MapInfo
             {
                 MapId = 0,
-                MapName = "Map 1: Khu Vực Thử Nghiệm (Outbreak Core)",
-                ScenePath = "Assets/Scenes/Trieu/GameScene.unity",
-                Description = "Khu vực rộng lớn với các điểm tập kết DCA, Infected và Survivor.",
+                MapName = "Map 1: Cơ Sở Y Tế (Medical Facility)",
+                ScenePath = "Assets/Scenes/Map1_MedicalFacility.unity",
+                Description = "Cơ sở cách ly khẩn cấp với các phòng thí nghiệm, phòng bệnh và máy chủ.",
                 ThemeColor = new Color(0.15f, 0.4f, 0.7f, 1f)
             },
             new MapInfo
             {
                 MapId = 1,
-                MapName = "Map 2: Trạm Nghiên Cứu (Research Facility)",
-                ScenePath = "Assets/Scenes/Trieu/GameScene.unity", // Point to GameScene for now or customizable
-                Description = "Phòng thí nghiệm ngầm với các hành lang hẹp và nhiều khúc cua.",
+                MapName = "Map 2: Viện Nghiên Cứu (Bio-Research)",
+                ScenePath = "Assets/Scenes/Map2_BioResearch.unity",
+                Description = "Khu nghiên cứu công nghệ sinh học và trạm điều phối lưới điện.",
                 ThemeColor = new Color(0.7f, 0.2f, 0.2f, 1f)
             },
             new MapInfo
