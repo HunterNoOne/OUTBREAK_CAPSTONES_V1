@@ -395,6 +395,63 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 146104617}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &172488768
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4796145994605920045, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_Name
+      value: Wood Door
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -9.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 20.470074
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 180
+      objectReference: {fileID: 0}
+    - target: {fileID: 6736762175997510326, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 363d97ae655363b47915f8164334183a, type: 3}
 --- !u!1 &199132187
 GameObject:
   m_ObjectHideFlags: 0
@@ -2296,13 +2353,30 @@ MonoBehaviour:
   promptMessage: "T\u01B0\u01A1ng t\xE1c"
   maxInteractionDistance: 3
   doorHinge: {fileID: 0}
-  openEulerAngles: {x: 0, y: 90, z: 0}
+  doorPanel: {fileID: 0}
+  doorHandle: {fileID: 0}
+  doorFrame: {fileID: 0}
+  hingeSide: 0
+  autoAnchorToFrame: 1
+  customHingeOffset: {x: -0.45, y: 0, z: 0}
+  openAngle: 90
+  openSide: 0
   closedEulerAngles: {x: 0, y: 0, z: 0}
   smoothSpeed: 8
+  animateHandle: 1
+  handleTurnEuler: {x: 0, y: 0, z: -25}
+  handleReturnSpeed: 8
+  startLocked: 0
+  lockedMessage: "C\u1EEDa \u0111\xE3 b\u1ECB kh\xF3a!"
+  audioSource: {fileID: 0}
+  openAudio: {fileID: 0}
+  closeAudio: {fileID: 0}
+  lockedAudio: {fileID: 0}
   _NetworkedIsOpen:
     _value: 0
   _NetworkedIsLocked:
     _value: 0
+  _NetworkedOpenAngle: 0
 --- !u!65 &1142453917
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -4141,3 +4215,4 @@ SceneRoots:
   - {fileID: 1142453920}
   - {fileID: 139772276}
   - {fileID: 611248006}
+  - {fileID: 172488768}
