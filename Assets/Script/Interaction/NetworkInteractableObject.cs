@@ -9,7 +9,7 @@ namespace Outbreak.Interaction
         [SerializeField] protected InteractType interactionType = InteractType.Instant;
         [SerializeField] protected float holdDuration = 2.0f;
         [SerializeField] protected string promptMessage = "Tương tác";
-        [SerializeField] protected float maxInteractionDistance = 3.0f;
+        [SerializeField] protected float maxInteractionDistance = 4.5f;
 
         public virtual InteractType InteractionType => interactionType;
         public virtual float HoldDuration => holdDuration;
@@ -26,8 +26,22 @@ namespace Outbreak.Interaction
 
         public virtual bool CanInteract(PlayerController player)
         {
-            if (player == null) return false;
-            float dist = Vector3.Distance(transform.position, player.transform.position);
+            if (player == null) return true; // Cho phép tương tác khi offline không truyền playerController
+
+            Vector3 playerPos = player.transform.position;
+            Collider col = GetComponent<Collider>() ?? GetComponentInChildren<Collider>();
+            
+            float dist;
+            if (col != null)
+            {
+                Vector3 closestPoint = col.ClosestPoint(playerPos);
+                dist = Vector3.Distance(closestPoint, playerPos);
+            }
+            else
+            {
+                dist = Vector3.Distance(transform.position, playerPos);
+            }
+
             return dist <= maxInteractionDistance;
         }
 

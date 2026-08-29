@@ -6,13 +6,15 @@ public class PlayerInteractionDetector : NetworkBehaviour
 {
     [Header("Detection Settings")]
     [SerializeField] private float detectRadius = 2.5f;
-    [SerializeField] private float rayDistance = 3.0f;
+    [SerializeField] private float rayDistance = 3.5f;
     [SerializeField] private LayerMask interactableLayer = ~0; // Mặc định quét mọi layer hoặc Interactable layer
 
     private PlayerController playerController;
     private IInteractable currentInteractable;
     private float currentHoldTimer = 0f;
     private bool isHolding = false;
+
+    public bool IsLocalPlayer => (Object == null || !Object.IsValid) || HasInputAuthority;
 
     private void Awake()
     {
@@ -34,7 +36,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private void Update()
     {
         // Fallback khi test local Scene không chạy qua Fusion Runner (Object == null hoặc chưa Spawn)
-        if (Object == null || !Object.IsValid)
+        if (Object == null || !Object.IsValid || Runner == null || !Runner.IsRunning)
         {
             DetectInteractable();
             HandleInteractionInput(Time.deltaTime);
@@ -46,25 +48,36 @@ public class PlayerInteractionDetector : NetworkBehaviour
         IInteractable found = null;
         Camera cam = Camera.main;
 
-        // 1. Ưu tiên Raycast từ chính giữa tâm ngắm Camera
-        if (cam != null)
+        // 1. Raycast từ vị trí tầm mắt / ngực nhân vật theo hướng nhìn của Camera (tránh bị lệch khoảng cách 3rd person)
+        Vector3 rayOrigin = transform.position + Vector3.up * 1.2f;
+        Vector3 rayDirection = cam != null ? cam.transform.forward : transform.forward;
+        Ray ray = new Ray(rayOrigin, rayDirection);
+
+        if (Physics.Raycast(ray, out RaycastHit hit, rayDistance, interactableLayer, QueryTriggerInteraction.Collide))
         {
-            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            if (Physics.Raycast(ray, out RaycastHit hit, rayDistance, interactableLayer, QueryTriggerInteraction.Collide))
+            // Bỏ qua chính collider của người chơi
+            if (!hit.transform.IsChildOf(transform))
             {
-                found = hit.collider.GetComponentInParent<IInteractable>();
+                found = hit.collider.GetComponentInParent<IInteractable>()
+                     ?? hit.collider.GetComponent<IInteractable>()
+                     ?? hit.collider.GetComponentInChildren<IInteractable>();
             }
         }
 
         // 2. Nếu raycast không trúng, quét Sphere quanh nhân vật
         if (found == null)
         {
-            Collider[] colliders = Physics.OverlapSphere(transform.position, detectRadius, interactableLayer, QueryTriggerInteraction.Collide);
+            Collider[] colliders = Physics.OverlapSphere(transform.position + Vector3.up * 0.8f, detectRadius, interactableLayer, QueryTriggerInteraction.Collide);
             float closestDist = float.MaxValue;
 
             foreach (var col in colliders)
             {
-                var interactable = col.GetComponentInParent<IInteractable>();
+                if (col.transform.IsChildOf(transform)) continue;
+
+                var interactable = col.GetComponentInParent<IInteractable>()
+                                ?? col.GetComponent<IInteractable>()
+                                ?? col.GetComponentInChildren<IInteractable>();
+
                 if (interactable != null && interactable.CanInteract(playerController))
                 {
                     float d = Vector3.Distance(transform.position, col.transform.position);
@@ -115,11 +128,19 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
         else if (currentInteractable != null)
         {
-            // Kiểm tra tính hợp lệ liên tục
+            // Kiểm tra tính hợp lệ liên tục và cập nhật prompt động (ví dụ đổi giữa Mở và Đóng)
             if (!currentInteractable.CanInteract(playerController))
             {
                 currentInteractable = null;
                 if (InteractionUI.Instance != null) InteractionUI.Instance.Hide();
+            }
+            else if (!isHolding && InteractionUI.Instance != null)
+            {
+                InteractionUI.Instance.ShowPrompt(
+                    currentInteractable.GetInteractionPrompt(playerController),
+                    currentInteractable.InteractionType == InteractType.Hold,
+                    0f
+                );
             }
         }
     }
@@ -146,12 +167,15 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
         catch { }
 
-        try
+        if (!isKeyDown && !wasPressedThisFrame)
         {
-            if (Input.GetKey(KeyCode.E)) isKeyDown = true;
-            if (Input.GetKeyDown(KeyCode.E)) wasPressedThisFrame = true;
+            try
+            {
+                if (Input.GetKey(KeyCode.E)) isKeyDown = true;
+                if (Input.GetKeyDown(KeyCode.E)) wasPressedThisFrame = true;
+            }
+            catch { }
         }
-        catch { }
 
         if (currentInteractable.InteractionType == InteractType.Instant)
         {
@@ -231,7 +255,10 @@ public class PlayerInteractionDetector : NetworkBehaviour
     {
         if (Runner != null && Runner.TryFindObject(targetNetworkId, out NetworkObject netObj))
         {
-            var interactable = netObj.GetComponent<IInteractable>();
+            var interactable = netObj.GetComponent<IInteractable>()
+                            ?? netObj.GetComponentInChildren<IInteractable>()
+                            ?? netObj.GetComponentInParent<IInteractable>();
+
             if (interactable != null && interactable.CanInteract(playerController))
             {
                 interactable.OnInteract(playerController);
