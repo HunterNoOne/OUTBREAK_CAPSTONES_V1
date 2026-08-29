@@ -51,6 +51,12 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
 
+        if (runner != null)
+        {
+            runner.ProvideInput = true;
+            runner.AddCallbacks(this);
+        }
+
         var result = await runner.StartGame(new StartGameArgs()
         {
             GameMode = GameMode.Host,
@@ -60,6 +66,11 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (result.Ok)
         {
+            if (runner != null)
+            {
+                runner.ProvideInput = true;
+                runner.AddCallbacks(this);
+            }
             Debug.Log($"Room {roomCode} Created");
             OnRoomCreated?.Invoke(roomCode);
         }
@@ -77,6 +88,12 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
 
+        if (runner != null)
+        {
+            runner.ProvideInput = true;
+            runner.AddCallbacks(this);
+        }
+
         var result = await runner.StartGame(new StartGameArgs()
         {
             GameMode = GameMode.Client,
@@ -86,6 +103,11 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (result.Ok)
         {
+            if (runner != null)
+            {
+                runner.ProvideInput = true;
+                runner.AddCallbacks(this);
+            }
             Debug.Log($"Joined {roomCode} successfully!");
             OnRoomJoined?.Invoke(roomCode);
         }
@@ -97,48 +119,113 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    public static Vector3 SnapToGround(Vector3 sourcePos)
+    {
+        Vector3 rayOrigin = new Vector3(sourcePos.x, sourcePos.y + 10f, sourcePos.z);
+        if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 50f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            return new Vector3(sourcePos.x, hit.point.y + 1.01f, sourcePos.z);
+        }
+
+        return new Vector3(sourcePos.x, sourcePos.y + 1.05f, sourcePos.z);
+    }
+
     public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
     {
         Debug.Log($"[NetWorkManager] {player} Joined session");
         if (!runner.IsServer) return;
 
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        var (spawnPos, spawnRot) = (currentScene.Contains("GameScene") || currentScene.Contains("Game"))
-            ? GetSpawnTransform(player)
-            : (new Vector3(0f, 1f, 0f), Quaternion.identity);
+        var (spawnPos, spawnRot) = GetSpawnTransform(runner, player);
 
         NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, spawnRot, player);
+        if (spawnedPlayer != null)
+        {
+            var cc = spawnedPlayer.GetComponent<CharacterController>();
+            if (cc != null)
+            {
+                cc.enabled = false;
+                spawnedPlayer.transform.position = spawnPos;
+                spawnedPlayer.transform.rotation = spawnRot;
+                cc.enabled = true;
+            }
+        }
+
         Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] tại {spawnPos} (Scene: {currentScene})");
     }
 
-
-    private (Vector3 pos, Quaternion rot) GetSpawnTransform(PlayerRef player)
+    private (Vector3 pos, Quaternion rot) GetSpawnTransform(NetworkRunner runner, PlayerRef player)
     {
-        OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
 
-        // 1. Use MapSpawnManager in the scene if available
-        if (OUTBREAK.Game.MapSpawnManager.Instance != null)
+        // 1. Game scene (Gameplay map)
+        if (currentScene.Contains("GameScene") || currentScene.Contains("Game") || currentScene.Contains("Map"))
         {
-            return OUTBREAK.Game.MapSpawnManager.Instance.GetSpawnTransform(role, player.PlayerId);
+            OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
+
+            if (OUTBREAK.Game.MapSpawnManager.Instance != null)
+            {
+                return OUTBREAK.Game.MapSpawnManager.Instance.GetSpawnTransform(role, player.PlayerId);
+            }
+
+            GameObject spawnObj = GameObject.Find($"SpawnPoint_{role}") ?? GameObject.Find($"SpawnArea_{role}");
+            if (spawnObj != null)
+            {
+                return (SnapToGround(spawnObj.transform.position), spawnObj.transform.rotation);
+            }
+
+            Vector3 fallbackPos = role switch
+            {
+                OUTBREAK.Core.PlayerRole.DCA      => new Vector3(0f, 0f, 40f),
+                OUTBREAK.Core.PlayerRole.Infected => new Vector3(-40f, 0f, -40f),
+                _                                 => new Vector3(40f, 0f, -40f)
+            };
+
+            return (SnapToGround(fallbackPos), Quaternion.identity);
         }
 
-        // 2. Try finding SpawnPoint or SpawnArea by role name
-        GameObject spawnObj = GameObject.Find($"SpawnPoint_{role}") ?? GameObject.Find($"SpawnArea_{role}");
-        if (spawnObj != null)
+        // 2. Lobby scene (e.g. Trieu_LobbyScene)
+        int playerIndex = 0;
+        if (runner != null && runner.ActivePlayers != null)
         {
-            Vector3 pos = spawnObj.transform.position + Vector3.up * 1.2f;
-            return (pos, spawnObj.transform.rotation);
+            int idx = 0;
+            foreach (var p in runner.ActivePlayers)
+            {
+                if (p == player)
+                {
+                    playerIndex = idx;
+                    break;
+                }
+                idx++;
+            }
         }
 
-        // 3. Fallback coordinates for each role area
-        Vector3 fallbackPos = role switch
-        {
-            OUTBREAK.Core.PlayerRole.DCA      => new Vector3(0f, 1.2f, 40f),
-            OUTBREAK.Core.PlayerRole.Infected => new Vector3(-40f, 1.2f, -40f),
-            _                                 => new Vector3(40f, 1.2f, -40f)
-        };
+        // Look for dedicated lobby spawn points: Spawn_0, Spawn_1, Spawn_2, Spawn_3
+        GameObject lobbyPoint = GameObject.Find($"Spawn_{playerIndex}")
+                             ?? GameObject.Find($"Spawn_{player.PlayerId % 4}")
+                             ?? GameObject.Find("Spawn_0");
 
-        return (fallbackPos, Quaternion.identity);
+        if (lobbyPoint != null)
+        {
+            return (SnapToGround(lobbyPoint.transform.position), lobbyPoint.transform.rotation);
+        }
+
+        GameObject container = GameObject.Find("Lobby_SpawnPoints");
+        if (container != null && container.transform.childCount > 0)
+        {
+            int childIdx = playerIndex % container.transform.childCount;
+            Transform child = container.transform.GetChild(childIdx);
+            return (SnapToGround(child.position), child.rotation);
+        }
+
+        // 3. DoorTesting or generic scene fallback
+        GameObject testSpawn = GameObject.Find("SpawnPoint") ?? GameObject.Find("Spawn");
+        if (testSpawn != null)
+        {
+            return (SnapToGround(testSpawn.transform.position), testSpawn.transform.rotation);
+        }
+
+        return (SnapToGround(Vector3.zero), Quaternion.identity);
     }
 
 
@@ -217,40 +304,22 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         NetworkInputData data = new NetworkInputData();
 
-        Vector2 move = Vector2.zero;
+        var (move, jump, yaw) = PlayerController.ReadDirectLocalInput();
 
-        if (Keyboard.current != null)
+        bool isQTEActive = Outbreak.Interaction.QTE.QTEManager.Instance != null && Outbreak.Interaction.QTE.QTEManager.Instance.IsActive;
+
+        bool interact = false;
+        try
         {
-            if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed)
-                move.y += 1f;
-
-            if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)
-                move.y -= 1f;
-
-            if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
-                move.x += 1f;
-
-            if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
-                move.x -= 1f;
-
-            bool isQTEActive = Outbreak.Interaction.QTE.QTEManager.Instance != null && Outbreak.Interaction.QTE.QTEManager.Instance.IsActive;
-
-            // Chỉ cho phép Jump khi không mở QTE và không đang giữ phím E
-            if (Keyboard.current.spaceKey.isPressed && !isQTEActive && !Keyboard.current.eKey.isPressed)
-                data.Jump = true;
-
-            if (Keyboard.current.eKey.isPressed)
-                data.Interact = true;
+            if (Keyboard.current != null && Keyboard.current.eKey.isPressed) interact = true;
+            if (!interact && Input.GetKey(KeyCode.E)) interact = true;
         }
+        catch { }
 
         data.Move = move;
-
-        // Camera Yaw for directional movement relative to view angle
-        Camera cam = Camera.main;
-        if (cam != null)
-        {
-            data.Yaw = cam.transform.eulerAngles.y;
-        }
+        data.Jump = jump && !isQTEActive && !interact;
+        data.Interact = interact;
+        data.Yaw = yaw;
 
         input.Set(data);
     }
@@ -309,7 +378,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
             foreach (PlayerRef player in runner.ActivePlayers)
             {
-                var (spawnPos, spawnRot) = GetSpawnTransform(player);
+                var (spawnPos, spawnRot) = GetSpawnTransform(runner, player);
                 NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, spawnRot, player);
 
                 // Ensure CharacterController is aligned with the spawn position

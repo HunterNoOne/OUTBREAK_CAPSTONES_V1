@@ -120,13 +120,26 @@ namespace OUTBREAK.Lobby
                 return;
             }
 
-            // If we are in the room, holding LeftAlt unlocks the cursor
+            // If we are in the room, holding LeftAlt / RightAlt unlocks the cursor
             bool isAltPressed = false;
             
-            // Fix for Unity's New Input System
-            if (UnityEngine.InputSystem.Keyboard.current != null)
+            try
             {
-                isAltPressed = UnityEngine.InputSystem.Keyboard.current.leftAltKey.isPressed;
+                if (UnityEngine.InputSystem.Keyboard.current != null)
+                {
+                    isAltPressed = UnityEngine.InputSystem.Keyboard.current.leftAltKey.isPressed ||
+                                   UnityEngine.InputSystem.Keyboard.current.rightAltKey.isPressed;
+                }
+            }
+            catch { }
+
+            if (!isAltPressed)
+            {
+                try
+                {
+                    isAltPressed = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+                }
+                catch { }
             }
 
             if (isAltPressed)

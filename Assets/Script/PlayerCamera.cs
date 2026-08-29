@@ -22,9 +22,28 @@ public class PlayerCamera : NetworkBehaviour
     private float yaw = 0f;
     private float pitch = 20f;
 
-    public bool IsLocalPlayer => (Object == null || !Object.IsValid) || HasInputAuthority;
+    public bool IsLocalPlayer
+    {
+        get
+        {
+            if (Object == null || !Object.IsValid || Runner == null || !Runner.IsRunning)
+                return true; // Offline / local editor mode
+
+            return HasInputAuthority || (Runner.IsServer && Object.InputAuthority == Runner.LocalPlayer);
+        }
+    }
 
     private void Start()
+    {
+        SetupCamera();
+    }
+
+    public override void Spawned()
+    {
+        SetupCamera();
+    }
+
+    private void SetupCamera()
     {
         if (playerCamera == null)
             playerCamera = GetComponentInChildren<Camera>(true);
@@ -32,35 +51,42 @@ public class PlayerCamera : NetworkBehaviour
         if (playerCamera == null)
             playerCamera = Camera.main;
 
-        // Nếu là remote player trên mạng -> tắt camera của họ để không xung đột
-        if (!IsLocalPlayer)
+        if (IsLocalPlayer)
         {
-            if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
-                playerCamera.gameObject.SetActive(false);
-            return;
-        }
-
-        if (playerCamera != null)
-        {
-            playerCamera.gameObject.SetActive(true);
-            playerCamera.tag = "MainCamera";
-
-            // If the player has its own camera, disable any separate scene camera to avoid conflicts
-            if (Camera.main != null && Camera.main != playerCamera)
+            if (playerCamera != null)
             {
-                Camera.main.gameObject.SetActive(false);
+                playerCamera.gameObject.SetActive(true);
+                playerCamera.tag = "MainCamera";
+
+                // Disable any background scene camera to give control to the player's 3rd-person camera
+                Camera[] allCams = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
+                foreach (var cam in allCams)
+                {
+                    if (cam != playerCamera && !cam.transform.IsChildOf(transform))
+                    {
+                        cam.gameObject.SetActive(false);
+                    }
+                }
+            }
+
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+        else
+        {
+            // Remote player: disable camera to prevent interference
+            if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
+            {
+                playerCamera.gameObject.SetActive(false);
             }
         }
-
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
     }
 
     private void Update()
     {
         if (!IsLocalPlayer) return;
 
-        // Cho phép nhấn Escape để mở khóa chuột khi cần test UI / Editor
+        // Toggle mouse cursor lock with Escape
         try
         {
             if ((Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape))
@@ -117,27 +143,17 @@ public class PlayerCamera : NetworkBehaviour
         yaw += mouseDelta.x * mouseSensitivity;
         pitch -= mouseDelta.y * mouseSensitivity;
 
-        pitch = Mathf.Clamp(
-            pitch,
-            minPitch,
-            maxPitch
-        );
+        pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
     }
 
     private void FollowPlayer()
     {
         if (playerCamera == null) return;
 
-        Quaternion rotation =
-            Quaternion.Euler(pitch, yaw, 0f);
+        Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+        Vector3 cameraPosition = transform.position + rotation * offset;
 
-        Vector3 cameraPosition =
-            transform.position + rotation * offset;
-
-        playerCamera.transform.position =
-            cameraPosition;
-
-        playerCamera.transform.rotation =
-            rotation;
+        playerCamera.transform.position = cameraPosition;
+        playerCamera.transform.rotation = rotation;
     }
 }

@@ -49,6 +49,22 @@ namespace OUTBREAK.Game
         }
 
         /// <summary>
+        /// Snaps a position cleanly on top of any floor collider beneath it.
+        /// CharacterController with height 2 and center 0 requires transform Y = floor_Y + 1.02f for feet to be on the floor.
+        /// </summary>
+        public static Vector3 SnapToGround(Vector3 sourcePos)
+        {
+            Vector3 rayOrigin = new Vector3(sourcePos.x, sourcePos.y + 10f, sourcePos.z);
+            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 50f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                return new Vector3(sourcePos.x, hit.point.y + 1.01f, sourcePos.z);
+            }
+
+            // Fallback: If no raycast hit, offset source by 1.05m
+            return new Vector3(sourcePos.x, sourcePos.y + 1.05f, sourcePos.z);
+        }
+
+        /// <summary>
         /// Gets the spawn transform (position & rotation) for a given player role.
         /// Cycles through multiple spawn points if more than one exists for that role.
         /// </summary>
@@ -59,27 +75,26 @@ namespace OUTBREAK.Game
                 int index = _spawnIndices[role] % points.Count;
                 _spawnIndices[role]++;
                 var pt = points[index];
-                return (pt.Position, pt.Rotation);
+                return (SnapToGround(pt.Position), pt.Rotation);
             }
 
             // Fallback: search by GameObject name pattern (SpawnPoint_DCA, SpawnArea_DCA, etc.)
             GameObject legacyObj = GameObject.Find($"SpawnPoint_{role}") ?? GameObject.Find($"SpawnArea_{role}");
             if (legacyObj != null)
             {
-                Vector3 pos = legacyObj.transform.position + Vector3.up * 1f;
-                return (pos, Quaternion.identity);
+                return (SnapToGround(legacyObj.transform.position), legacyObj.transform.rotation);
             }
 
             // Default coordinate fallback
             Vector3 defaultCoord = role switch
             {
-                PlayerRole.DCA      => new Vector3(0f, 1.2f, 40f),
-                PlayerRole.Infected => new Vector3(-40f, 1.2f, -40f),
-                _                   => new Vector3(40f + (playerIndexFallback * 2f), 1.2f, -40f)
+                PlayerRole.DCA      => new Vector3(0f, 0f, 40f),
+                PlayerRole.Infected => new Vector3(-40f, 0f, -40f),
+                _                   => new Vector3(40f + (playerIndexFallback * 2f), 0f, -40f)
             };
 
             Debug.LogWarning($"[MapSpawnManager] Không tìm thấy RoleSpawnPoint cho {role}. Sử dụng vị trí mặc định {defaultCoord}");
-            return (defaultCoord, Quaternion.identity);
+            return (SnapToGround(defaultCoord), Quaternion.identity);
         }
     }
 }
