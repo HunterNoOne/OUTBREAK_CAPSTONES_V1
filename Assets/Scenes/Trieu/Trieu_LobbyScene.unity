@@ -6746,8 +6746,46 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4796145994605920045, guid: 363d97ae655363b47915f8164334183a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 559624305063623413}
   m_SourcePrefab: {fileID: 100100000, guid: 363d97ae655363b47915f8164334183a, type: 3}
+--- !u!1 &559624305063623411 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4796145994605920045, guid: 363d97ae655363b47915f8164334183a, type: 3}
+  m_PrefabInstance: {fileID: 559624305063623410}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &559624305063623412 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3171397112433417956, guid: 363d97ae655363b47915f8164334183a, type: 3}
+  m_PrefabInstance: {fileID: 559624305063623410}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 559624305063623411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13b1a75cd201fcd458f0ef38ff74f544, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.DoorInteractable
+--- !u!114 &559624305063623413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 559624305063623411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 2527291298
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 559624305063623412}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
