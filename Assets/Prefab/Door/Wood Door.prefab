@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6736762175997510326}
   - component: {fileID: 3171397112433417956}
+  - component: {fileID: 4796145994605920046}
   m_Layer: 0
   m_Name: Wood Door
   m_TagString: Untagged
@@ -76,6 +77,25 @@ MonoBehaviour:
   _NetworkedIsLocked:
     _value: 0
   _NetworkedOpenAngle: 0
+--- !u!114 &4796145994605920046
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4796145994605920045}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 0
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 3171397112433417956}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1001 &556352362272880636
 PrefabInstance:
   m_ObjectHideFlags: 0

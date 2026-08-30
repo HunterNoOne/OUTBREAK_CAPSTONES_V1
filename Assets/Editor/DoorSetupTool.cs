@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using Fusion;
 using Outbreak.Interaction;
 
 namespace Outbreak.EditorTools
@@ -221,7 +222,8 @@ namespace Outbreak.EditorTools
             rootCol.size = new Vector3(1.6f, 2.4f, 1.2f);
             rootCol.center = new Vector3(0f, 1.1f, 0f);
 
-            // 6. Thêm script DoorInteractable và cấu hình liên kết
+            // 6. Thêm NetworkObject và DoorInteractable cấu hình liên kết
+            var netObj = doorRoot.AddComponent<NetworkObject>();
             var doorInteractable = doorRoot.AddComponent<DoorInteractable>();
             
             // Cấu hình qua SerializedObject để đảm bảo Unity Inspector lưu đúng tham chiếu

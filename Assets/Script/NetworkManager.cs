@@ -57,10 +57,24 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             runner.AddCallbacks(this);
         }
 
+        int activeSceneIndex = UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex;
+        if (activeSceneIndex < 0)
+        {
+            string scenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            activeSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
+        }
+
+        var sceneInfo = new NetworkSceneInfo();
+        if (activeSceneIndex >= 0)
+        {
+            sceneInfo.AddSceneRef(SceneRef.FromIndex(activeSceneIndex), UnityEngine.SceneManagement.LoadSceneMode.Additive);
+        }
+
         var result = await runner.StartGame(new StartGameArgs()
         {
             GameMode = GameMode.Host,
             SessionName = roomCode,
+            Scene = sceneInfo,
             SceneManager = sceneManager
         });
 
@@ -71,7 +85,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 runner.ProvideInput = true;
                 runner.AddCallbacks(this);
             }
-            Debug.Log($"Room {roomCode} Created");
+            Debug.Log($"Room {roomCode} Created (Scene: {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name})");
             OnRoomCreated?.Invoke(roomCode);
         }
         else

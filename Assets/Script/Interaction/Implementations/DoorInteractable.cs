@@ -78,6 +78,8 @@ namespace Outbreak.Interaction
         private Quaternion initialHandleLocalRotation = Quaternion.identity;
         private float currentHandleAngle = 0f;
         private bool isInitialized = false;
+        private bool lastRenderIsOpen = false;
+        private bool hasRenderStateInitialized = false;
 
         public bool IsOpen
         {
@@ -150,11 +152,19 @@ namespace Outbreak.Interaction
         public override void Spawned()
         {
             base.Spawned();
+            if (!isInitialized)
+            {
+                InitializeDoor();
+            }
+
             if (Runner != null && Runner.IsServer)
             {
                 NetworkedIsLocked = startLocked;
                 NetworkedOpenAngle = GetTargetOpenAngle(null);
             }
+
+            lastRenderIsOpen = IsOpen;
+            hasRenderStateInitialized = true;
         }
 
         private void Reset()
@@ -436,20 +446,15 @@ namespace Outbreak.Interaction
                 return;
             }
 
-            // Kích hoạt hiệu ứng gạt tay nắm cửa
-            currentHandleAngle = 25f;
-
             if (!IsOpen)
             {
                 CurrentOpenAngle = GetTargetOpenAngle(player);
                 IsOpen = true;
-                PlayAudio(openAudio);
                 Debug.Log($"[DoorInteractable] Mở cửa {name} thành công (Góc xoay mục tiêu: {CurrentOpenAngle}° - Bản lề giữ chắc trên DoorFrame)");
             }
             else
             {
                 IsOpen = false;
-                PlayAudio(closeAudio);
                 Debug.Log($"[DoorInteractable] Đóng cửa {name} thành công");
             }
         }
@@ -469,10 +474,25 @@ namespace Outbreak.Interaction
 
         private void AnimateDoor(float dt)
         {
+            bool currentOpen = IsOpen;
+
+            // Đồng bộ hiệu ứng gạt tay nắm và âm thanh đóng/mở khi trạng thái IsOpen thay đổi trên tất cả máy (Host + Client)
+            if (!hasRenderStateInitialized)
+            {
+                lastRenderIsOpen = currentOpen;
+                hasRenderStateInitialized = true;
+            }
+            else if (currentOpen != lastRenderIsOpen)
+            {
+                lastRenderIsOpen = currentOpen;
+                currentHandleAngle = 25f;
+                PlayAudio(currentOpen ? openAudio : closeAudio);
+            }
+
             // 1. Xoay cánh cửa quanh trục bản lề (DoorHinge) được gắn chắc trên DoorFrame
             if (doorHinge != null)
             {
-                Vector3 targetEuler = IsOpen
+                Vector3 targetEuler = currentOpen
                     ? new Vector3(closedEulerAngles.x, closedEulerAngles.y + CurrentOpenAngle, closedEulerAngles.z)
                     : closedEulerAngles;
 
