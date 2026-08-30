@@ -236,7 +236,8 @@ namespace OUTBREAK.Lobby.Editor
 
             CanvasGroup cg = loadObj.AddComponent<CanvasGroup>();
             cg.alpha = 0f;
-            loadObj.SetActive(false);
+            cg.blocksRaycasts = false;
+            loadObj.SetActive(true);
 
             LoadingScreenManager manager = loadObj.AddComponent<LoadingScreenManager>();
 

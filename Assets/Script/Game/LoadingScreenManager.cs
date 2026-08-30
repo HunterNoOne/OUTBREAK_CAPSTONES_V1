@@ -102,7 +102,16 @@ namespace OUTBREAK.Game
         /// </summary>
         public void HideLoading(float extraDelay = 0f)
         {
-            if (!_isLoading) return;
+            if (!_isLoading)
+            {
+                if (canvasGroup != null)
+                {
+                    canvasGroup.alpha = 0f;
+                    canvasGroup.gameObject.SetActive(false);
+                    canvasGroup.blocksRaycasts = false;
+                }
+                return;
+            }
 
             if (_fadeCoroutine != null) StopCoroutine(_fadeCoroutine);
             _fadeCoroutine = StartCoroutine(HideRoutine(extraDelay));

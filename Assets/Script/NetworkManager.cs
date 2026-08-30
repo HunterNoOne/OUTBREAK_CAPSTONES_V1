@@ -57,24 +57,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             runner.AddCallbacks(this);
         }
 
-        int activeSceneIndex = UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex;
-        if (activeSceneIndex < 0)
-        {
-            string scenePath = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
-            activeSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
-        }
-
-        var sceneInfo = new NetworkSceneInfo();
-        if (activeSceneIndex >= 0)
-        {
-            sceneInfo.AddSceneRef(SceneRef.FromIndex(activeSceneIndex), UnityEngine.SceneManagement.LoadSceneMode.Additive);
-        }
-
         var result = await runner.StartGame(new StartGameArgs()
         {
             GameMode = GameMode.Host,
             SessionName = roomCode,
-            Scene = sceneInfo,
             SceneManager = sceneManager
         });
 
@@ -415,47 +401,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnSceneLoadStart(NetworkRunner runner)
     {
-        Debug.Log($"[NetWorkManager] OnSceneLoadStart");
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        Debug.Log($"[NetWorkManager] OnSceneLoadStart (Current scene: {currentScene})");
 
-        // Auto-create a minimal LoadingScreen if none was setup in the Lobby scene
-        if (OUTBREAK.Game.LoadingScreenManager.Instance == null)
-        {
-            Debug.LogWarning("[NetWorkManager] LoadingScreenManager không tìm thấy trong scene! Hãy chạy OUTBREAK > 2. Setup Lobby & Loading Screen UI để thiết lập đúng cách.");
-
-            // Create a simple fullscreen overlay as fallback
-            var canvas = new UnityEngine.GameObject("[LoadingScreen_Auto]");
-            var c = canvas.AddComponent<UnityEngine.Canvas>();
-            c.renderMode = UnityEngine.RenderMode.ScreenSpaceOverlay;
-            c.sortingOrder = 999;
-            canvas.AddComponent<UnityEngine.UI.CanvasScaler>();
-            canvas.AddComponent<UnityEngine.UI.GraphicRaycaster>();
-            UnityEngine.Object.DontDestroyOnLoad(canvas);
-
-            var overlay = new UnityEngine.GameObject("LoadingOverlay");
-            overlay.transform.SetParent(canvas.transform, false);
-            var overlayRect = overlay.AddComponent<UnityEngine.RectTransform>();
-            overlayRect.anchorMin = UnityEngine.Vector2.zero;
-            overlayRect.anchorMax = UnityEngine.Vector2.one;
-            overlayRect.sizeDelta = UnityEngine.Vector2.zero;
-            var img = overlay.AddComponent<UnityEngine.UI.Image>();
-            img.color = new UnityEngine.Color(0.04f, 0.05f, 0.08f, 1f);
-            var cg = overlay.AddComponent<UnityEngine.CanvasGroup>();
-
-            var mgr = overlay.AddComponent<OUTBREAK.Game.LoadingScreenManager>();
-
-            // Short delay before Show so Awake runs first
-            StartCoroutine(AutoShowLoading(mgr));
-        }
-        else
+        if (OUTBREAK.Game.LoadingScreenManager.Instance != null)
         {
             OUTBREAK.Game.LoadingScreenManager.Instance.ShowLoading("Đang Vào Trận Đấu...", "Đang chuẩn bị khu vực chiến đấu và đồng bộ vị trí Role.");
         }
-    }
-
-    private System.Collections.IEnumerator AutoShowLoading(OUTBREAK.Game.LoadingScreenManager mgr)
-    {
-        yield return null; // Wait one frame for Awake()
-        mgr.ShowLoading("Đang Vào Trận Đấu...", "Đang chuẩn bị khu vực chiến đấu và đồng bộ vị trí Role.");
     }
 }
 

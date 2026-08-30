@@ -51,6 +51,9 @@ public class PlayerCamera : NetworkBehaviour
         if (playerCamera == null)
             playerCamera = Camera.main;
 
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        bool isLobby = currentScene.Contains("Lobby") || currentScene.Contains("Login");
+
         if (IsLocalPlayer)
         {
             if (playerCamera != null)
@@ -58,19 +61,30 @@ public class PlayerCamera : NetworkBehaviour
                 playerCamera.gameObject.SetActive(true);
                 playerCamera.tag = "MainCamera";
 
-                // Disable any background scene camera to give control to the player's 3rd-person camera
-                Camera[] allCams = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
-                foreach (var cam in allCams)
+                // In gameplay scene, disable background scene cameras to give control to player camera
+                if (!isLobby)
                 {
-                    if (cam != playerCamera && !cam.transform.IsChildOf(transform))
+                    Camera[] allCams = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
+                    foreach (var cam in allCams)
                     {
-                        cam.gameObject.SetActive(false);
+                        if (cam != playerCamera && !cam.transform.IsChildOf(transform))
+                        {
+                            cam.gameObject.SetActive(false);
+                        }
                     }
                 }
             }
 
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            if (!isLobby)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
         }
         else
         {
@@ -85,6 +99,12 @@ public class PlayerCamera : NetworkBehaviour
     private void Update()
     {
         if (!IsLocalPlayer) return;
+
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (currentScene.Contains("Lobby") || currentScene.Contains("Login"))
+        {
+            return;
+        }
 
         // Toggle mouse cursor lock with Escape
         try

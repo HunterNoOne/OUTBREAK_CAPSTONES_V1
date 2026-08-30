@@ -113,45 +113,8 @@ namespace OUTBREAK.Lobby
 
         private void HandleCursorLock()
         {
-            if (menuPanel != null && menuPanel.activeSelf)
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-                return;
-            }
-
-            // If we are in the room, holding LeftAlt / RightAlt unlocks the cursor
-            bool isAltPressed = false;
-            
-            try
-            {
-                if (UnityEngine.InputSystem.Keyboard.current != null)
-                {
-                    isAltPressed = UnityEngine.InputSystem.Keyboard.current.leftAltKey.isPressed ||
-                                   UnityEngine.InputSystem.Keyboard.current.rightAltKey.isPressed;
-                }
-            }
-            catch { }
-
-            if (!isAltPressed)
-            {
-                try
-                {
-                    isAltPressed = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-                }
-                catch { }
-            }
-
-            if (isAltPressed)
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
-            else
-            {
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
 
         private void OnCreateRoomClicked()
