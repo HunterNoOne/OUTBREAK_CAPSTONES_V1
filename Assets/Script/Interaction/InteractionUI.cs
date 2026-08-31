@@ -7,7 +7,25 @@ namespace Outbreak.Interaction
 {
     public class InteractionUI : MonoBehaviour
     {
-        public static InteractionUI Instance { get; private set; }
+        private static InteractionUI _instance;
+        public static InteractionUI Instance
+        {
+            get
+            {
+                if (_instance == null)
+                {
+                    _instance = FindAnyObjectByType<InteractionUI>();
+                    if (_instance == null)
+                    {
+                        var go = new GameObject("InteractionUI");
+                        _instance = go.AddComponent<InteractionUI>();
+                        DontDestroyOnLoad(go);
+                    }
+                }
+                return _instance;
+            }
+            private set => _instance = value;
+        }
 
         [Header("UI References")]
         [SerializeField] private GameObject rootContainer;
@@ -17,15 +35,23 @@ namespace Outbreak.Interaction
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            if (_instance != null && _instance != this)
             {
                 Destroy(gameObject);
                 return;
             }
-            Instance = this;
+            _instance = this;
 
             EnsureUIElements();
             Hide();
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this)
+            {
+                _instance = null;
+            }
         }
 
         private void EnsureUIElements()

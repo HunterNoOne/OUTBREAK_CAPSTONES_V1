@@ -28,6 +28,14 @@ namespace OUTBREAK.Game
             CollectSpawnPoints();
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         public void CollectSpawnPoints()
         {
             _spawnPointsByRole.Clear();

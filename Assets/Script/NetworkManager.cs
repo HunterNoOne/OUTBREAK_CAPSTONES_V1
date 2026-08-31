@@ -47,6 +47,14 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
     public async void StartHostWithCode(string roomCode)
     {
         var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
@@ -356,7 +364,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         Debug.Log($"[NetWorkManager] OnSceneLoadDone: {currentScene} (IsServer: {runner.IsServer})");
 
         // Hide loading screen smoothly
-        OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.5f);
+        if (OUTBREAK.Game.LoadingScreenManager.Instance != null)
+        {
+            OUTBREAK.Game.LoadingScreenManager.Instance.HideLoading(0.5f);
+        }
 
         // Spawn player characters if we are Server/Host and loaded a gameplay map
         if (runner.IsServer && (currentScene.Contains("GameScene") || currentScene.Contains("Game") || currentScene.Contains("Map")))

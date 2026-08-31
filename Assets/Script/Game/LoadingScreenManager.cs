@@ -11,7 +11,16 @@ namespace OUTBREAK.Game
     /// </summary>
     public class LoadingScreenManager : MonoBehaviour
     {
-        public static LoadingScreenManager Instance { get; private set; }
+        private static LoadingScreenManager _instance;
+        public static LoadingScreenManager Instance
+        {
+            get
+            {
+                if (_instance == null) return null;
+                return _instance;
+            }
+            private set => _instance = value;
+        }
 
         [Header("UI Components")]
         [SerializeField] private CanvasGroup canvasGroup;
@@ -43,13 +52,13 @@ namespace OUTBREAK.Game
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            if (_instance != null && _instance != this)
             {
                 Destroy(gameObject);
                 return;
             }
 
-            Instance = this;
+            _instance = this;
             DontDestroyOnLoad(gameObject);
 
             if (canvasGroup == null)
@@ -60,6 +69,14 @@ namespace OUTBREAK.Game
                 canvasGroup.alpha = 0f;
                 canvasGroup.gameObject.SetActive(false);
                 canvasGroup.blocksRaycasts = false;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this)
+            {
+                _instance = null;
             }
         }
 
@@ -79,6 +96,7 @@ namespace OUTBREAK.Game
 
         public void ShowLoading(string mapTitle = "Đang Tải Bản Đồ...", string description = "")
         {
+            if (this == null || gameObject == null) return;
             _isLoading = true;
             _showTime  = Time.unscaledTime;
 
@@ -102,6 +120,7 @@ namespace OUTBREAK.Game
         /// </summary>
         public void HideLoading(float extraDelay = 0f)
         {
+            if (this == null || gameObject == null) return;
             if (!_isLoading)
             {
                 if (canvasGroup != null)

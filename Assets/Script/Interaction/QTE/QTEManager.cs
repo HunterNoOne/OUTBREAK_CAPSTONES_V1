@@ -61,6 +61,14 @@ namespace Outbreak.Interaction.QTE
             HideQTE();
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         public void StartSkillCheck(float difficultyMultiplier, Action<QTEResult> callback)
         {
             if (isActive) return;

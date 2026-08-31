@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class PlayerCamera : NetworkBehaviour
@@ -19,8 +20,16 @@ public class PlayerCamera : NetworkBehaviour
     [SerializeField]
     private float maxPitch = 60f;
 
+    [Header("Movement Bobbing Settings")]
+    [SerializeField] private bool enableMovementBob = true;
+    [SerializeField] private float bobFrequency = 8f;
+    [SerializeField] private float bobAmount = 0.04f;
+
     private float yaw = 0f;
     private float pitch = 20f;
+    private float bobTimer = 0f;
+
+    private bool isCursorToggledByEscape = false;
 
     public bool IsLocalPlayer
     {
@@ -51,40 +60,30 @@ public class PlayerCamera : NetworkBehaviour
         if (playerCamera == null)
             playerCamera = Camera.main;
 
-        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        bool isLobby = currentScene.Contains("Lobby") || currentScene.Contains("Login");
-
         if (IsLocalPlayer)
         {
+            yaw = transform.eulerAngles.y;
+            pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+
             if (playerCamera != null)
             {
                 playerCamera.gameObject.SetActive(true);
                 playerCamera.tag = "MainCamera";
 
-                // In gameplay scene, disable background scene cameras to give control to player camera
-                if (!isLobby)
+                // In all scenes (Trieu_LobbyScene, GameScene, DoorTesting, etc.), disable other scene cameras so local player camera has full view
+                Camera[] allCams = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
+                foreach (var cam in allCams)
                 {
-                    Camera[] allCams = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
-                    foreach (var cam in allCams)
+                    if (cam != playerCamera && !cam.transform.IsChildOf(transform))
                     {
-                        if (cam != playerCamera && !cam.transform.IsChildOf(transform))
-                        {
-                            cam.gameObject.SetActive(false);
-                        }
+                        cam.gameObject.SetActive(false);
                     }
                 }
             }
 
-            if (!isLobby)
-            {
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
-            else
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
+            // Lock cursor by default so mouse look is ready immediately
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
         else
         {
@@ -100,30 +99,90 @@ public class PlayerCamera : NetworkBehaviour
     {
         if (!IsLocalPlayer) return;
 
-        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (currentScene.Contains("Lobby") || currentScene.Contains("Login"))
-        {
-            return;
-        }
+        HandleCursorState();
+    }
 
-        // Toggle mouse cursor lock with Escape
+    /// <summary>
+    /// Checks if the Alt key (Left Alt, Right Alt, or AltGr) is currently pressed down.
+    /// Supports both New Input System and Legacy Input System across all scenes and builds.
+    /// </summary>
+    public static bool IsAltHeld()
+    {
+        // New Input System
         try
         {
-            if ((Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape))
+            if (Keyboard.current != null)
             {
-                Cursor.lockState = (Cursor.lockState == CursorLockMode.Locked) ? CursorLockMode.None : CursorLockMode.Locked;
-                Cursor.visible = (Cursor.lockState != CursorLockMode.Locked);
-            }
-            else if ((Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) || Input.GetMouseButtonDown(0))
-            {
-                if (Cursor.lockState != CursorLockMode.Locked)
+                if (Keyboard.current.leftAltKey.isPressed ||
+                    Keyboard.current.rightAltKey.isPressed ||
+                    Keyboard.current.altKey.isPressed)
                 {
-                    Cursor.lockState = CursorLockMode.Locked;
-                    Cursor.visible = false;
+                    return true;
                 }
             }
         }
         catch { }
+
+        // Legacy Input System fallback
+        try
+        {
+            if (Input.GetKey(KeyCode.LeftAlt) ||
+                Input.GetKey(KeyCode.RightAlt) ||
+                Input.GetKey(KeyCode.AltGr))
+            {
+                return true;
+            }
+        }
+        catch { }
+
+        return false;
+    }
+
+    private void HandleCursorState()
+    {
+        // 1. While Alt is held, cursor is always free and visible so user can interact with UI in all scenes
+        if (IsAltHeld())
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+
+        // 2. Toggle cursor lock with Escape
+        try
+        {
+            if ((Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.Escape))
+            {
+                isCursorToggledByEscape = !isCursorToggledByEscape;
+            }
+        }
+        catch { }
+
+        // 3. Left click locks cursor back if not holding Alt and not clicking on a selectable UI element
+        try
+        {
+            if ((Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) || Input.GetMouseButtonDown(0))
+            {
+                bool isClickingUI = EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null;
+                if (!isClickingUI && isCursorToggledByEscape)
+                {
+                    isCursorToggledByEscape = false;
+                }
+            }
+        }
+        catch { }
+
+        // Apply cursor state when Alt is not held
+        if (isCursorToggledByEscape)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
     }
 
     private void LateUpdate()
@@ -137,11 +196,13 @@ public class PlayerCamera : NetworkBehaviour
 
     private void RotateCamera()
     {
-        if (Cursor.lockState != CursorLockMode.Locked)
+        // Do not rotate camera while holding Alt or when cursor is unlocked
+        if (Cursor.lockState != CursorLockMode.Locked || IsAltHeld())
             return;
 
         Vector2 mouseDelta = Vector2.zero;
 
+        // Try New Input System
         try
         {
             if (Mouse.current != null)
@@ -151,6 +212,7 @@ public class PlayerCamera : NetworkBehaviour
         }
         catch { }
 
+        // Fallback to Legacy Input System if New Input System gave zero or is not active
         if (mouseDelta == Vector2.zero)
         {
             try
@@ -170,10 +232,48 @@ public class PlayerCamera : NetworkBehaviour
     {
         if (playerCamera == null) return;
 
+        // Subtle procedural head bobbing when player is moving
+        Vector3 bobOffset = Vector3.zero;
+        if (enableMovementBob)
+        {
+            var (move, _, _) = PlayerController.ReadDirectLocalInput();
+            if (move.sqrMagnitude > 0.01f)
+            {
+                bobTimer += Time.deltaTime * bobFrequency;
+                float bobY = Mathf.Sin(bobTimer) * bobAmount;
+                float bobX = Mathf.Cos(bobTimer * 0.5f) * (bobAmount * 0.5f);
+                bobOffset = new Vector3(bobX, bobY, 0f);
+            }
+            else
+            {
+                bobTimer = 0f;
+            }
+        }
+
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-        Vector3 cameraPosition = transform.position + rotation * offset;
+        Vector3 cameraPosition = transform.position + rotation * (offset + bobOffset);
 
         playerCamera.transform.position = cameraPosition;
         playerCamera.transform.rotation = rotation;
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!IsLocalPlayer) return;
+
+        if (hasFocus && !IsAltHeld() && !isCursorToggledByEscape)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (IsLocalPlayer)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
     }
 }

@@ -511,6 +511,11 @@ namespace Outbreak.Interaction
 
         private void PlayAudio(AudioClip clip)
         {
+            if (audioSource == null)
+            {
+                audioSource = GetComponent<AudioSource>();
+            }
+
             if (audioSource != null && clip != null)
             {
                 audioSource.PlayOneShot(clip);

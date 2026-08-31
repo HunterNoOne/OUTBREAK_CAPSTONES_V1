@@ -99,8 +99,6 @@ namespace OUTBREAK.Lobby
 
         private void Update()
         {
-            HandleCursorLock();
-
             // Only show Start Game button if we are the Host (Server)
             if (btnStartGame != null)
             {
@@ -109,12 +107,6 @@ namespace OUTBREAK.Lobby
                     && networkManager.runner.IsServer;
                 btnStartGame.gameObject.SetActive(isHost);
             }
-        }
-
-        private void HandleCursorLock()
-        {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
         }
 
         private void OnCreateRoomClicked()
