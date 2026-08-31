@@ -130,12 +130,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             return (pos, spawnObj.transform.rotation);
         }
 
-        // 3. Fallback coordinates for each role area
         Vector3 fallbackPos = role switch
         {
-            OUTBREAK.Core.PlayerRole.DCA      => new Vector3(0f, 1.2f, 40f),
             OUTBREAK.Core.PlayerRole.Infected => new Vector3(-40f, 1.2f, -40f),
-            _                                 => new Vector3(40f, 1.2f, -40f)
+            _                                 => new Vector3(0f, 1.2f, 40f)  // DCA & Survivor
         };
 
         return (fallbackPos, Quaternion.identity);
@@ -233,8 +231,14 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
                 move.x -= 1f;
 
-            if (Keyboard.current.spaceKey.isPressed)
+            bool isQTEActive = Outbreak.Interaction.QTE.QTEManager.Instance != null && Outbreak.Interaction.QTE.QTEManager.Instance.IsActive;
+
+            // Chỉ cho phép Jump khi không mở QTE và không đang giữ phím E
+            if (Keyboard.current.spaceKey.isPressed && !isQTEActive && !Keyboard.current.eKey.isPressed)
                 data.Jump = true;
+
+            if (Keyboard.current.eKey.isPressed)
+                data.Interact = true;
         }
 
         data.Move = move;

@@ -16,16 +16,28 @@ public class ApiManager : MonoBehaviour
     [SerializeField] private string apiBaseUrl = "http://localhost:5126";
 
     // ── Singleton ──────────────────────────────────────────────────────────
-    public static ApiManager Instance { get; private set; }
+    private static ApiManager _instance;
+    public static ApiManager Instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                _instance = FindObjectOfType<ApiManager>();
+            }
+            return _instance;
+        }
+        private set => _instance = value;
+    }
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
+        if (_instance != null && _instance != this)
         {
-            Destroy(gameObject);
+            Destroy(this);
             return;
         }
-        Instance = this;
+        _instance = this;
         DontDestroyOnLoad(gameObject);
     }
 
@@ -203,6 +215,60 @@ public class ApiManager : MonoBehaviour
         catch (Exception ex)
         {
             return (false, $"Lỗi parse dữ liệu người dùng: {ex.Message}", null);
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // 4. VALIDATE SESSION (Heartbeat / Multi-device Check)
+    // ══════════════════════════════════════════════════════════════════════
+
+   
+    public async Task<(bool isValid, string message)> PostValidateSessionAsync(string uid, string sessionId)
+    {
+        if (string.IsNullOrEmpty(uid) || string.IsNullOrEmpty(sessionId))
+        {
+            Debug.LogWarning($"[ApiManager] ValidateSession skipped: uid='{uid}', sessionId='{sessionId}'");
+            return (false, "UID hoặc SessionId rỗng.");
+        }
+
+        string url  = $"{GetBaseUrl()}/api/auth/validate-session";
+        string body = $"{{\"uid\":\"{EscapeJson(uid)}\",\"sessionId\":\"{EscapeJson(sessionId)}\"}}";
+
+        Debug.Log($"[ApiManager] ValidateSession POST uid={uid}, sessionId={sessionId}");
+
+        using UnityWebRequest req = new UnityWebRequest(url, "POST");
+        req.uploadHandler   = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
+        req.downloadHandler = new DownloadHandlerBuffer();
+        req.SetRequestHeader("Content-Type", "application/json");
+        req.certificateHandler = new AcceptAllCertificates();
+
+        var op = req.SendWebRequest();
+        while (!op.isDone) await Task.Yield();
+
+        string responseText = req.downloadHandler.text;
+        Debug.Log($"[ApiManager] ValidateSession response: {responseText}");
+
+        if (req.result != UnityWebRequest.Result.Success)
+        {
+            string err = ExtractErrorMessage(responseText, req.error);
+            Debug.LogError($"[ApiManager] ValidateSession request failed: {err}");
+            // Treat network errors as valid (don't kick on connectivity issues)
+            return (true, "Network error - assuming valid.");
+        }
+
+        try
+        {
+            // Response format: { "isValid": bool, "message": string }
+            // Use case-insensitive search to be safe
+            bool isValid = responseText.IndexOf("\"isValid\":true", StringComparison.OrdinalIgnoreCase) >= 0
+                        || responseText.IndexOf("\"isValid\": true", StringComparison.OrdinalIgnoreCase) >= 0;
+            Debug.Log($"[ApiManager] ValidateSession isValid={isValid}");
+            return (isValid, isValid ? "OK" : "Session không hợp lệ.");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[ApiManager] ValidateSession parse error: {ex.Message}");
+            return (true, "Parse error - assuming valid.");
         }
     }
 

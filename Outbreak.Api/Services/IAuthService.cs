@@ -32,4 +32,10 @@ public interface IAuthService
     /// Validates the OTP code, creates a Firebase Auth account, and creates a Firestore profile document.
     /// </summary>
     Task<(bool Success, string Message, UserProfileDto? Profile)> ConfirmRegistrationAsync(RegisterConfirmRequest request);
+
+    /// <summary>
+    /// Validates whether the given sessionId matches the active session stored in Firestore.
+    /// Used for single device session enforcement.
+    /// </summary>
+    Task<ValidateSessionResponse> ValidateSessionAsync(ValidateSessionRequest request);
 }
