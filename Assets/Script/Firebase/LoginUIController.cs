@@ -49,6 +49,7 @@ public class LoginUIController : MonoBehaviour
         FirebaseAuthManager.OnOtpSendFailed   += HandleAuthFailed;
         FirebaseAuthManager.OnRegisterSuccess += HandleRegisterSuccess;
         FirebaseAuthManager.OnRegisterFailed  += HandleAuthFailed;
+        SessionManager.OnSessionKicked        += HandleSessionKicked;
     }
 
     private void OnDisable()
@@ -59,6 +60,13 @@ public class LoginUIController : MonoBehaviour
         FirebaseAuthManager.OnOtpSendFailed   -= HandleAuthFailed;
         FirebaseAuthManager.OnRegisterSuccess -= HandleRegisterSuccess;
         FirebaseAuthManager.OnRegisterFailed  -= HandleAuthFailed;
+        SessionManager.OnSessionKicked        -= HandleSessionKicked;
+    }
+
+    private void HandleSessionKicked(string reason)
+    {
+        SetStatus(reason, Color.red);
+        SetButtonsInteractable(true);
     }
 
     private void Start()

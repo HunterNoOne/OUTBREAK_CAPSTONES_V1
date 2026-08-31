@@ -9,11 +9,13 @@ namespace Outbreak.Api.DTOs.Auth;
 /// <param name="AvatarUrl">Profile photo URL (from Firebase provider or empty string).</param>
 /// <param name="EloRating">Current ELO rating. Defaults to 1000 for new users.</param>
 /// <param name="IsNewUser">True if this is the first login (account just created in Firestore).</param>
+/// <param name="SessionId">Unique active session identifier to prevent concurrent logins on multiple devices.</param>
 public record UserProfileDto(
     string Uid,
     string Username,
     string Email,
     string AvatarUrl,
     double EloRating,
-    bool IsNewUser
+    bool IsNewUser,
+    string SessionId = ""
 );

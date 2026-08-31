@@ -130,12 +130,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             return (pos, spawnObj.transform.rotation);
         }
 
-        // 3. Fallback coordinates for each role area
         Vector3 fallbackPos = role switch
         {
-            OUTBREAK.Core.PlayerRole.DCA      => new Vector3(0f, 1.2f, 40f),
             OUTBREAK.Core.PlayerRole.Infected => new Vector3(-40f, 1.2f, -40f),
-            _                                 => new Vector3(40f, 1.2f, -40f)
+            _                                 => new Vector3(0f, 1.2f, 40f)  // DCA & Survivor
         };
 
         return (fallbackPos, Quaternion.identity);

@@ -13,4 +13,5 @@ public class UserProfileData
     public string avatarUrl;
     public double eloRating;
     public bool   isNewUser;
+    public string sessionId;
 }

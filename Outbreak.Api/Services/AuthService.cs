@@ -109,6 +109,7 @@ public class AuthService : IAuthService
 
         _logger.LogInformation("VerifyAndUpsert: uid={Uid}, email={Email}, provider={Provider}", uid, email, provider);
 
+        string newSessionId = Guid.NewGuid().ToString("N");
         DocumentReference docRef = _firestoreDb.Collection("users").Document(uid);
         DocumentSnapshot  snap   = await docRef.GetSnapshotAsync();
 
@@ -119,31 +120,33 @@ public class AuthService : IAuthService
             isNewUser = true;
             var newUser = new Dictionary<string, object>
             {
-                ["uid"]         = uid,
-                ["username"]    = displayName,
-                ["email"]       = email,
-                ["avatarUrl"]   = string.IsNullOrEmpty(photoUrl) ? $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}" : photoUrl,
-                ["eloRating"]   = 1000.0,
-                ["createdAt"]   = Timestamp.GetCurrentTimestamp(),
-                ["lastLoginAt"] = Timestamp.GetCurrentTimestamp(),
-                ["provider"]    = provider,
+                ["uid"]             = uid,
+                ["username"]        = displayName,
+                ["email"]           = email,
+                ["avatarUrl"]       = string.IsNullOrEmpty(photoUrl) ? $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}" : photoUrl,
+                ["eloRating"]       = 1000.0,
+                ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
+                ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
+                ["activeSessionId"] = newSessionId,
+                ["provider"]        = provider,
             };
 
             await docRef.SetAsync(newUser);
-            _logger.LogInformation("Created new user profile uid={Uid}", uid);
+            _logger.LogInformation("Created new user profile uid={Uid} with sessionId={SessionId}", uid, newSessionId);
         }
         else
         {
             isNewUser = false;
             var updates = new Dictionary<string, object>
             {
-                ["lastLoginAt"] = Timestamp.GetCurrentTimestamp(),
+                ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
+                ["activeSessionId"] = newSessionId,
             };
             if (!string.IsNullOrEmpty(photoUrl))
                 updates["avatarUrl"] = photoUrl;
 
             await docRef.UpdateAsync(updates);
-            _logger.LogInformation("Updated user uid={Uid}", uid);
+            _logger.LogInformation("Updated user uid={Uid} with new activeSessionId={SessionId}", uid, newSessionId);
         }
 
         DocumentSnapshot finalSnap = await docRef.GetSnapshotAsync();
@@ -153,7 +156,8 @@ public class AuthService : IAuthService
             finalSnap.GetValue<string>("email"),
             finalSnap.GetValue<string>("avatarUrl"),
             finalSnap.GetValue<double>("eloRating"),
-            isNewUser
+            isNewUser,
+            newSessionId
         );
     }
 
@@ -192,6 +196,7 @@ public class AuthService : IAuthService
 
         _logger.LogInformation("LoginWithGoogle: uid={Uid}, email={Email}", uid, email);
 
+        string newSessionId = Guid.NewGuid().ToString("N");
         DocumentReference targetDocRef = _firestoreDb.Collection("users").Document(uid);
         DocumentSnapshot  directSnap   = await targetDocRef.GetSnapshotAsync();
 
@@ -201,7 +206,8 @@ public class AuthService : IAuthService
         {
             var updates = new Dictionary<string, object>
             {
-                ["lastLoginAt"] = Timestamp.GetCurrentTimestamp(),
+                ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
+                ["activeSessionId"] = newSessionId,
             };
             if (!string.IsNullOrEmpty(photoUrl))
                 updates["avatarUrl"] = photoUrl;
@@ -222,8 +228,9 @@ public class AuthService : IAuthService
 
                 var linkUpdates = new Dictionary<string, object>
                 {
-                    ["lastLoginAt"] = Timestamp.GetCurrentTimestamp(),
-                    ["linkedGoogleUid"] = uid
+                    ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
+                    ["linkedGoogleUid"] = uid,
+                    ["activeSessionId"] = newSessionId,
                 };
                 if (!string.IsNullOrEmpty(photoUrl))
                     linkUpdates["avatarUrl"] = photoUrl;
@@ -236,14 +243,15 @@ public class AuthService : IAuthService
                 isNewUser = true;
                 var newUser = new Dictionary<string, object>
                 {
-                    ["uid"]         = uid,
-                    ["username"]    = displayName,
-                    ["email"]       = email,
-                    ["avatarUrl"]   = string.IsNullOrEmpty(photoUrl) ? $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}" : photoUrl,
-                    ["eloRating"]   = 1000.0,
-                    ["createdAt"]   = Timestamp.GetCurrentTimestamp(),
-                    ["lastLoginAt"] = Timestamp.GetCurrentTimestamp(),
-                    ["provider"]    = "google.com",
+                    ["uid"]             = uid,
+                    ["username"]        = displayName,
+                    ["email"]           = email,
+                    ["avatarUrl"]       = string.IsNullOrEmpty(photoUrl) ? $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}" : photoUrl,
+                    ["eloRating"]       = 1000.0,
+                    ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
+                    ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
+                    ["activeSessionId"] = newSessionId,
+                    ["provider"]        = "google.com",
                 };
                 await targetDocRef.SetAsync(newUser);
                 _logger.LogInformation("Created new Google user profile uid={Uid}", uid);
@@ -254,14 +262,15 @@ public class AuthService : IAuthService
             isNewUser = true;
             var newUser = new Dictionary<string, object>
             {
-                ["uid"]         = uid,
-                ["username"]    = displayName,
-                ["email"]       = email,
-                ["avatarUrl"]   = photoUrl,
-                ["eloRating"]   = 1000.0,
-                ["createdAt"]   = Timestamp.GetCurrentTimestamp(),
-                ["lastLoginAt"] = Timestamp.GetCurrentTimestamp(),
-                ["provider"]    = "google.com",
+                ["uid"]             = uid,
+                ["username"]        = displayName,
+                ["email"]           = email,
+                ["avatarUrl"]       = photoUrl,
+                ["eloRating"]       = 1000.0,
+                ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
+                ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
+                ["activeSessionId"] = newSessionId,
+                ["provider"]        = "google.com",
             };
             await targetDocRef.SetAsync(newUser);
         }
@@ -273,7 +282,8 @@ public class AuthService : IAuthService
             finalSnap.GetValue<string>("email"),
             finalSnap.GetValue<string>("avatarUrl"),
             finalSnap.GetValue<double>("eloRating"),
-            isNewUser
+            isNewUser,
+            newSessionId
         );
     }
 
@@ -397,17 +407,19 @@ public class AuthService : IAuthService
             return (false, $"Đăng ký thất bại trên Firebase: {ex.Message}", null);
         }
 
+        string newSessionId = Guid.NewGuid().ToString("N");
         string avatarUrl = $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}";
         var newUser = new Dictionary<string, object>
         {
-            ["uid"]         = userRecord.Uid,
-            ["username"]    = displayName,
-            ["email"]       = email,
-            ["avatarUrl"]   = avatarUrl,
-            ["eloRating"]   = 1000.0,
-            ["createdAt"]   = Timestamp.GetCurrentTimestamp(),
-            ["lastLoginAt"] = Timestamp.GetCurrentTimestamp(),
-            ["provider"]    = "password",
+            ["uid"]             = userRecord.Uid,
+            ["username"]        = displayName,
+            ["email"]           = email,
+            ["avatarUrl"]       = avatarUrl,
+            ["eloRating"]       = 1000.0,
+            ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
+            ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
+            ["activeSessionId"] = newSessionId,
+            ["provider"]        = "password",
         };
 
         await _firestoreDb.Collection("users").Document(userRecord.Uid).SetAsync(newUser);
@@ -419,10 +431,52 @@ public class AuthService : IAuthService
             email,
             avatarUrl,
             1000.0,
-            true
+            true,
+            newSessionId
         );
 
         return (true, "Đăng ký tài khoản thành công!", profile);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // 6. VALIDATE SESSION (Single Device Enforcement)
+    // ══════════════════════════════════════════════════════════════════════
+
+    /// <inheritdoc/>
+    public async Task<ValidateSessionResponse> ValidateSessionAsync(ValidateSessionRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Uid) || string.IsNullOrWhiteSpace(request.SessionId))
+            return new ValidateSessionResponse(false, "UID hoặc SessionId không hợp lệ.");
+
+        try
+        {
+            DocumentReference docRef = _firestoreDb.Collection("users").Document(request.Uid);
+            DocumentSnapshot snap = await docRef.GetSnapshotAsync();
+
+            if (!snap.Exists)
+                return new ValidateSessionResponse(false, "Người dùng không tồn tại.");
+
+            if (!snap.TryGetValue<string>("activeSessionId", out var currentSessionId))
+            {
+                // If not set yet, consider valid and update it
+                await docRef.UpdateAsync("activeSessionId", request.SessionId);
+                return new ValidateSessionResponse(true, "Session valid.");
+            }
+
+            if (string.Equals(currentSessionId, request.SessionId, StringComparison.Ordinal))
+            {
+                return new ValidateSessionResponse(true, "Session valid.");
+            }
+
+            _logger.LogWarning("Session mismatch for uid={Uid}. Incoming={Incoming}, Current={Current}", 
+                request.Uid, request.SessionId, currentSessionId);
+            return new ValidateSessionResponse(false, "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error validating session for uid={Uid}", request.Uid);
+            return new ValidateSessionResponse(false, "Lỗi kiểm tra phiên đăng nhập.");
+        }
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────

@@ -13,11 +13,21 @@ var firebaseJson = Environment.GetEnvironmentVariable("FIREBASE_SERVICE_ACCOUNT"
 
 if (string.IsNullOrWhiteSpace(firebaseJson))
 {
-    var firebaseFile = "/app/firebase-service-account.json";
-
-    if (File.Exists(firebaseFile))
+    var searchPaths = new[]
     {
-        firebaseJson = File.ReadAllText(firebaseFile);
+        Path.Combine(AppContext.BaseDirectory, "firebase-service-account.json"),
+        Path.Combine(Directory.GetCurrentDirectory(), "firebase-service-account.json"),
+        "firebase-service-account.json",
+        "/app/firebase-service-account.json"
+    };
+
+    foreach (var path in searchPaths)
+    {
+        if (File.Exists(path))
+        {
+            firebaseJson = File.ReadAllText(path);
+            break;
+        }
     }
 }
 

@@ -48,34 +48,34 @@ namespace OUTBREAK.Game
             Debug.Log($"[MapSpawnManager] Đã tìm thấy {points.Length} điểm spawn trong Scene ({string.Join(", ", _spawnPointsByRole.Select(kv => $"{kv.Key}: {kv.Value.Count}"))})");
         }
 
-        /// <summary>
-        /// Gets the spawn transform (position & rotation) for a given player role.
-        /// Cycles through multiple spawn points if more than one exists for that role.
-        /// </summary>
         public (Vector3 position, Quaternion rotation) GetSpawnTransform(PlayerRole role, int playerIndexFallback = 0)
         {
-            if (_spawnPointsByRole.TryGetValue(role, out var points) && points.Count > 0)
+            PlayerRole lookupRole = role;
+            if (role == PlayerRole.Survivor && !_spawnPointsByRole.ContainsKey(PlayerRole.Survivor))
+                lookupRole = PlayerRole.DCA;
+
+            if (_spawnPointsByRole.TryGetValue(lookupRole, out var points) && points.Count > 0)
             {
-                int index = _spawnIndices[role] % points.Count;
-                _spawnIndices[role]++;
+                int index = _spawnIndices[lookupRole] % points.Count;
+                _spawnIndices[lookupRole]++;
                 var pt = points[index];
                 return (pt.Position, pt.Rotation);
             }
 
-            // Fallback: search by GameObject name pattern (SpawnPoint_DCA, SpawnArea_DCA, etc.)
-            GameObject legacyObj = GameObject.Find($"SpawnPoint_{role}") ?? GameObject.Find($"SpawnArea_{role}");
+
+            GameObject legacyObj = GameObject.Find($"SpawnPoint_{role}")
+                                ?? GameObject.Find($"SpawnArea_{role}")
+                                ?? (role == PlayerRole.Survivor ? GameObject.Find("SpawnPoint_DCA") ?? GameObject.Find("SpawnArea_DCA") : null);
             if (legacyObj != null)
             {
                 Vector3 pos = legacyObj.transform.position + Vector3.up * 1f;
                 return (pos, Quaternion.identity);
             }
 
-            // Default coordinate fallback
             Vector3 defaultCoord = role switch
             {
-                PlayerRole.DCA      => new Vector3(0f, 1.2f, 40f),
                 PlayerRole.Infected => new Vector3(-40f, 1.2f, -40f),
-                _                   => new Vector3(40f + (playerIndexFallback * 2f), 1.2f, -40f)
+                _                   => new Vector3(0f, 1.2f, 40f)   // DCA & Survivor cùng vị trí
             };
 
             Debug.LogWarning($"[MapSpawnManager] Không tìm thấy RoleSpawnPoint cho {role}. Sử dụng vị trí mặc định {defaultCoord}");

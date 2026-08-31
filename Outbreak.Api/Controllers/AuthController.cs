@@ -127,4 +127,17 @@ public class AuthController : ControllerBase
 
         return Ok(profile);
     }
+
+    /// <summary>
+    /// Check whether the client's session ID is still the active session on Firestore.
+    /// If another device logged in, this returns isValid: false.
+    /// </summary>
+    [HttpPost("validate-session")]
+    [ProducesResponseType(typeof(ValidateSessionResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ValidateSession([FromBody] ValidateSessionRequest request)
+    {
+        var response = await _authService.ValidateSessionAsync(request);
+        return Ok(response);
+    }
 }

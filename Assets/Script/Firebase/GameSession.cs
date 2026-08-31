@@ -13,6 +13,9 @@ public static class GameSession
     /// </summary>
     public static string FirebaseIdToken { get; set; }
 
+    /// <summary>The active session ID for single-device verification.</summary>
+    public static string SessionId => CurrentUser?.sessionId;
+
     /// <summary>True when a user is authenticated and profile has been loaded.</summary>
     public static bool IsAuthenticated => CurrentUser != null && !string.IsNullOrEmpty(FirebaseIdToken);
 
