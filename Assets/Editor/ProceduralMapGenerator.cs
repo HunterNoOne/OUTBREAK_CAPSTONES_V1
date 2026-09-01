@@ -11,7 +11,7 @@ namespace OUTBREAK.Editor
     public enum DoorwaySide { None, North, South, East, West }
 
     /// <summary>
-    /// Professional Asymmetrical Map Generator for OUTBREAK (Expanded 80m x 80m Grid, Aligned Corridors, Hollow Rooms & NavMesh Auto-Bake).
+    /// Professional Identity V-style Asymmetrical Level Generator for OUTBREAK (100m x 100m Organic Layout, Main Facility Complex, Kiting Shacks, Pallet Ruins & NavMesh Auto-Bake).
     /// </summary>
     public static class ProceduralMapGenerator
     {
@@ -19,7 +19,7 @@ namespace OUTBREAK.Editor
         public static void CreateAndBuildSceneMap1()
         {
             Scene newScene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            BuildSimpleMap1();
+            BuildIdentityVMap1();
             
             string sceneDir = "Assets/Scenes";
             if (!AssetDatabase.IsValidFolder(sceneDir))
@@ -30,19 +30,19 @@ namespace OUTBREAK.Editor
             string scenePath = "Assets/Scenes/Map1_MedicalFacility.unity";
             EditorSceneManager.SaveScene(newScene, scenePath);
             AddSceneToBuildSettings(scenePath);
-            Debug.Log($"<color=#50E3C2>[OUTBREAK] Đã tạo Scene Map 1 (Quy mô 80m x 80m, Hành lang rộng 5m + Auto-Bake) tại '{scenePath}'!</color>");
+            Debug.Log($"<color=#50E3C2>[OUTBREAK] Đã tạo Scene Map 1 (Chuẩn Identity V 100m x 100m, Tòa nhà chính đa gian, Nhà nhỏ Shack, Cụm phế tích Kiting) tại '{scenePath}'!</color>");
         }
 
         [MenuItem("OUTBREAK/2. Create Dedicated Scene for Map 2 (Map2_BioResearch.unity)", false, 2)]
         public static void CreateAndBuildSceneMap2()
         {
             Scene newScene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            BuildSimpleMap2();
+            BuildIdentityVMap2();
 
             string scenePath = "Assets/Scenes/Map2_BioResearch.unity";
             EditorSceneManager.SaveScene(newScene, scenePath);
             AddSceneToBuildSettings(scenePath);
-            Debug.Log($"<color=#50E3C2>[OUTBREAK] Đã tạo Scene Map 2 (Quy mô 80m x 80m, Hành lang chữ H 5m + Auto-Bake) tại '{scenePath}'!</color>");
+            Debug.Log($"<color=#50E3C2>[OUTBREAK] Đã tạo Scene Map 2 (Chuẩn Identity V 100m x 100m, Viện nghiên cứu lõi sinh học, Mê cung ống dẫn hóa chất, Tháp làm mát) tại '{scenePath}'!</color>");
         }
 
         [MenuItem("OUTBREAK/3. Auto-Bake NavMesh cho Scene Hiện Tại", false, 3)]
@@ -89,155 +89,198 @@ namespace OUTBREAK.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        [MenuItem("OUTBREAK/Procedural Generator/1. Build Simple Map 1 (Medical Facility Floorplan)", false, 10)]
-        public static void BuildSimpleMap1()
+        // ══════════════════════════════════════════════════════════════════════════
+        // ── MAP 1: BỆNH VIỆN CÁCH LY TRUNG TÂM (SACRED QUARANTINE HOSPITAL - 100x100m) ──
+        // ══════════════════════════════════════════════════════════════════════════
+        [MenuItem("OUTBREAK/Procedural Generator/1. Build Identity V Map 1 (Quarantine Hospital)", false, 10)]
+        public static void BuildIdentityVMap1()
         {
-            GameObject root = new GameObject("[MAP_1] Medical_Facility_Hollow");
-            Undo.RegisterCreatedObjectUndo(root, "Build Simple Map 1");
+            GameObject root = new GameObject("[MAP_1] Sacred_Quarantine_Hospital");
+            Undo.RegisterCreatedObjectUndo(root, "Build Identity V Map 1");
 
-            // 1. Sàn bản đồ mở rộng (80m x 80m)
-            CreatePlane("Ground_Floor", new Vector3(40f, 0f, 40f), new Vector3(8f, 1f, 8f), ColorHex("#1A202C"), root.transform);
+            // 1. Sàn bản đồ chuẩn Identity V (100m x 100m = 10,000 m²)
+            CreatePlane("Ground_Courtyard", new Vector3(50f, 0f, 50f), new Vector3(10f, 1f, 10f), ColorHex("#1A202C"), root.transform);
 
-            // 2. TƯỜNG BIÊN CHẶN MAP (Cao 5m bao quanh 80m x 80m)
+            // 2. TƯỜNG BIÊN BAO QUANH KHUÔN VIÊN (Cao 5m)
             GameObject boundaryRoot = new GameObject("Boundary_Perimeter_Walls");
             boundaryRoot.transform.SetParent(root.transform);
-            CreateWallSegment("Bound_West", new Vector3(0f, 2.5f, 40f), new Vector3(0.8f, 5f, 80f), ColorHex("#2D3748"), boundaryRoot.transform);
-            CreateWallSegment("Bound_East", new Vector3(80f, 2.5f, 40f), new Vector3(0.8f, 5f, 80f), ColorHex("#2D3748"), boundaryRoot.transform);
-            // Tường Bắc (Chừa Cổng Phụ Side Gate tại X = 23.5..28.5m)
-            CreateWallSegment("Bound_North_L", new Vector3(11.75f, 2.5f, 80f), new Vector3(23.5f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
-            CreateWallSegment("Bound_North_R", new Vector3(54.25f, 2.5f, 80f), new Vector3(51.5f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
-            // Tường Nam (Chừa Cổng Chính Main Gate tại X = 51.5..56.5m)
-            CreateWallSegment("Bound_South_L", new Vector3(25.75f, 2.5f, 0f), new Vector3(51.5f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
-            CreateWallSegment("Bound_South_R", new Vector3(68.25f, 2.5f, 0f), new Vector3(23.5f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_West", new Vector3(0f, 2.5f, 50f), new Vector3(0.8f, 5f, 100f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_East", new Vector3(100f, 2.5f, 50f), new Vector3(0.8f, 5f, 100f), ColorHex("#2D3748"), boundaryRoot.transform);
+            // Tường Bắc (Chừa Cổng Đông Bắc tại X = 80..88m)
+            CreateWallSegment("Bound_North_L", new Vector3(40f, 2.5f, 100f), new Vector3(80f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_North_R", new Vector3(94f, 2.5f, 100f), new Vector3(12f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
+            // Tường Nam (Chừa Cổng Tây Nam tại X = 12..20m)
+            CreateWallSegment("Bound_South_L", new Vector3(6f, 2.5f, 0f), new Vector3(12f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_South_R", new Vector3(60f, 2.5f, 0f), new Vector3(80f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
 
-            // 3. CÁC PHÒNG RỖNG RỘNG RÃI (Hollow Rooms with Open Doorways & Kiting Vaults)
-            GameObject roomsRoot = new GameObject("Hollow_Rooms");
-            roomsRoot.transform.SetParent(root.transform);
+            // 3. ZONE A: TÒA NHÀ BỆNH VIỆN TRUNG TÂM (Main Hospital Complex 36m x 28m)
+            GameObject hospitalComplex = new GameObject("Zone_A_MainHospitalComplex");
+            hospitalComplex.transform.SetParent(root.transform);
+            // Sảnh Chính
+            CreateHollowRoom(hospitalComplex.transform, "Room_MainLobby", new Vector3(40f, 0f, 40f), 18f, 16f, 4f, DoorwaySide.South, DoorwaySide.East, ColorHex("#DD6B20"));
+            // Khu Buồng Cách Ly ICU
+            CreateHollowRoom(hospitalComplex.transform, "Room_ICU_Isolation", new Vector3(40f, 0f, 58f), 18f, 16f, 4f, DoorwaySide.North, DoorwaySide.West, ColorHex("#ED8936"));
+            // Phòng Phẫu Thuật & Xét Nghiệm
+            CreateHollowRoom(hospitalComplex.transform, "Room_Surgery_Lab", new Vector3(60f, 0f, 40f), 18f, 16f, 4f, DoorwaySide.West, DoorwaySide.South, ColorHex("#DD6B20"));
+            // Phòng Máy Chủ & Hồ Sơ Y Tế
+            CreateHollowRoom(hospitalComplex.transform, "Room_Server_Records", new Vector3(60f, 0f, 58f), 18f, 16f, 4f, DoorwaySide.North, DoorwaySide.East, ColorHex("#ED8936"));
 
-            // Cột Tây (X = 4..24 -> Tâm X = 14, Rộng 20m)
-            CreateHollowRoom(roomsRoot.transform, "Room_Office_1", new Vector3(14f, 0f, 74f), 20f, 10f, 3.5f, DoorwaySide.East, DoorwaySide.None, ColorHex("#ED8936"));
-            CreateHollowRoom(roomsRoot.transform, "Room_LabA", new Vector3(14f, 0f, 56f), 20f, 14f, 3.5f, DoorwaySide.East, DoorwaySide.North, ColorHex("#ED8936"));
-            CreateHollowRoom(roomsRoot.transform, "Room_Lab1", new Vector3(14f, 0f, 31f), 20f, 16f, 3.5f, DoorwaySide.East, DoorwaySide.None, ColorHex("#DD6B20"));
-            CreateHollowRoom(roomsRoot.transform, "Room_Armory", new Vector3(14f, 0f, 9f), 20f, 10f, 3.5f, DoorwaySide.North, DoorwaySide.None, ColorHex("#DD6B20"));
+            // 4. ZONE B: CĂN NHÀ NHỎ KITING QUỐC DÂN (Classic Kiting Shack ở góc Tây Bắc)
+            GameObject kitingShack = new GameObject("Zone_B_KitingShack");
+            kitingShack.transform.SetParent(root.transform);
+            CreateHollowRoom(kitingShack.transform, "Room_KitingShack", new Vector3(18f, 0f, 82f), 14f, 12f, 3.5f, DoorwaySide.East, DoorwaySide.South, ColorHex("#D69E2E"));
 
-            // Cột Giữa (X = 28..52 -> Tâm X = 40, Rộng 24m)
-            CreateHollowRoom(roomsRoot.transform, "Room_Storage_North", new Vector3(40f, 0f, 74f), 24f, 10f, 3.5f, DoorwaySide.South, DoorwaySide.East, ColorHex("#DD6B20"));
-            CreateHollowRoom(roomsRoot.transform, "Room_ServerRoom", new Vector3(40f, 0f, 56f), 24f, 14f, 3.5f, DoorwaySide.South, DoorwaySide.East, ColorHex("#DD6B20"));
-            CreateHollowRoom(roomsRoot.transform, "Room_MainCellB", new Vector3(40f, 0f, 31f), 24f, 16f, 3.5f, DoorwaySide.North, DoorwaySide.West, ColorHex("#ED8936"));
-            CreateHollowRoom(roomsRoot.transform, "Room_MechBay", new Vector3(40f, 0f, 9f), 24f, 10f, 3.5f, DoorwaySide.North, DoorwaySide.None, ColorHex("#DD6B20"));
+            // 5. ZONE C: TRẠM BIẾN ÁP & KHO ĐIỆN (Power Substation ở góc Đông Bắc)
+            GameObject substationZone = new GameObject("Zone_C_PowerSubstation");
+            substationZone.transform.SetParent(root.transform);
+            CreateHollowRoom(substationZone.transform, "Room_PowerSubstation", new Vector3(82f, 0f, 82f), 16f, 14f, 3.5f, DoorwaySide.West, DoorwaySide.South, ColorHex("#A0AEC0"));
 
-            // Cột Đông (X = 56..76 -> Tâm X = 66, Rộng 20m)
-            CreateHollowRoom(roomsRoot.transform, "Room_MainControl", new Vector3(66f, 0f, 74f), 20f, 10f, 3.5f, DoorwaySide.South, DoorwaySide.West, ColorHex("#ED8936"));
-            CreateHollowRoom(roomsRoot.transform, "Room_DataCenter", new Vector3(66f, 0f, 56f), 20f, 14f, 3.5f, DoorwaySide.West, DoorwaySide.None, ColorHex("#ED8936"));
-            CreateHollowRoom(roomsRoot.transform, "Room_MainHall", new Vector3(66f, 0f, 31f), 20f, 16f, 3.5f, DoorwaySide.West, DoorwaySide.South, ColorHex("#DD6B20"));
-            CreateHollowRoom(roomsRoot.transform, "Room_Office_2", new Vector3(66f, 0f, 9f), 20f, 10f, 3.5f, DoorwaySide.West, DoorwaySide.None, ColorHex("#ED8936"));
+            // 6. ZONE D: BỐT GÁC DCA & TRẠM KHỬ TRÙNG (Decontamination Post ở góc Đông Nam)
+            GameObject dcaPost = new GameObject("Zone_D_DeconGuardPost");
+            dcaPost.transform.SetParent(root.transform);
+            CreateHollowRoom(dcaPost.transform, "Room_DeconPost", new Vector3(82f, 0f, 20f), 16f, 14f, 3.5f, DoorwaySide.North, DoorwaySide.West, ColorHex("#DD6B20"));
 
-            // 4. HÀNH LANG RỘNG RÃI (Rộng 5m - Chạy mượt mà, nối thẳng 2 Cổng Thoát)
-            GameObject corridorsRoot = new GameObject("Corridors");
-            corridorsRoot.transform.SetParent(root.transform);
-            CreateCorridor(corridorsRoot.transform, "Corridor_West", new Vector3(26f, 0.02f, 47f), new Vector3(5f, 0.04f, 66f)); // Nối thẳng Cổng Phụ Bắc
-            CreateCorridor(corridorsRoot.transform, "Corridor_East", new Vector3(54f, 0.02f, 33f), new Vector3(5f, 0.04f, 66f)); // Nối thẳng Cổng Chính Nam
-            CreateCorridor(corridorsRoot.transform, "Corridor_NorthCross", new Vector3(51f, 0.02f, 66.5f), new Vector3(50f, 0.04f, 5f));
-            CreateCorridor(corridorsRoot.transform, "Corridor_MiddleCross", new Vector3(40f, 0.02f, 44f), new Vector3(33f, 0.04f, 5f));
-            CreateCorridor(corridorsRoot.transform, "Corridor_SouthCross", new Vector3(29f, 0.02f, 16.5f), new Vector3(50f, 0.04f, 5f));
+            // 7. ZONE E: KHU PHẾ TÍCH & BÃI XE CẤP CỨU (Outdoor Ruins & Ambulance Looping Yard)
+            GameObject ruinsYard = new GameObject("Zone_E_AmbulanceRuinsYard");
+            ruinsYard.transform.SetParent(root.transform);
+            // Các cụm tường phế tích chữ L kiting ngoài trời
+            CreateLRuin(ruinsYard.transform, "Ruin_L_West", new Vector3(18f, 0f, 48f), 12f, 8f, ColorHex("#4A5568"));
+            CreateLRuin(ruinsYard.transform, "Ruin_L_South", new Vector3(22f, 0f, 22f), 14f, 10f, ColorHex("#4A5568"));
+            CreateLRuin(ruinsYard.transform, "Ruin_L_East", new Vector3(80f, 0f, 50f), 10f, 10f, ColorHex("#4A5568"));
+            // Các chướng ngại vật thùng pallet kiting
+            CreateObstacleCrate(ruinsYard.transform, "Ambulance_Debris_1", new Vector3(16f, 1f, 55f), new Vector3(3f, 2f, 6f));
+            CreateObstacleCrate(ruinsYard.transform, "Ambulance_Debris_2", new Vector3(26f, 1f, 28f), new Vector3(6f, 2f, 3f));
+            CreateObstacleCrate(ruinsYard.transform, "Container_Block_East", new Vector3(75f, 1.5f, 50f), new Vector3(3f, 3f, 7f));
 
-            // 5. 6 MÁY PHÁT ĐIỆN (Nằm chính giữa lòng các phòng)
+            // 8. ĐƯỜNG MÒN NỐI CÁC KHU VỰC (Main Courtyard Pathways)
+            GameObject pathsRoot = new GameObject("Courtyard_Pathways");
+            pathsRoot.transform.SetParent(root.transform);
+            CreateCorridor(pathsRoot.transform, "Path_NorthGate", new Vector3(84f, 0.02f, 92f), new Vector3(6f, 0.04f, 16f)); // Dẫn ra Cổng Bắc
+            CreateCorridor(pathsRoot.transform, "Path_SouthGate", new Vector3(16f, 0.02f, 8f), new Vector3(6f, 0.04f, 16f));  // Dẫn ra Cổng Nam
+            CreateCorridor(pathsRoot.transform, "Path_MainSpine", new Vector3(50f, 0.02f, 50f), new Vector3(6f, 0.04f, 80f));
+            CreateCorridor(pathsRoot.transform, "Path_Crossway", new Vector3(50f, 0.02f, 50f), new Vector3(80f, 0.04f, 6f));
+
+            // 9. 6 MÁY PHÁT ĐIỆN PHÂN BỔ TỰ NHIÊN (Natural Generator Distribution)
             GameObject genRoot = new GameObject("Generators");
             genRoot.transform.SetParent(root.transform);
-            CreateGeneratorNode(genRoot.transform, "Generator_1_MainHall", new Vector3(66f, 0.8f, 31f), 1);
-            CreateGeneratorNode(genRoot.transform, "Generator_2_LabA", new Vector3(14f, 0.8f, 56f), 2);
-            CreateGeneratorNode(genRoot.transform, "Generator_3_ServerRoom", new Vector3(40f, 0.8f, 56f), 3);
-            CreateGeneratorNode(genRoot.transform, "Generator_4_MainCellB", new Vector3(40f, 0.8f, 31f), 4);
-            CreateGeneratorNode(genRoot.transform, "Generator_5_MainControl", new Vector3(66f, 0.8f, 74f), 5);
-            CreateGeneratorNode(genRoot.transform, "Generator_6_StorageN", new Vector3(40f, 0.8f, 74f), 6);
+            CreateGeneratorNode(genRoot.transform, "GEN_1_MainLobby", new Vector3(40f, 0.8f, 40f), 1);       // Tòa nhà chính (Nam)
+            CreateGeneratorNode(genRoot.transform, "GEN_2_SurgeryLab", new Vector3(60f, 0.8f, 40f), 2);      // Tòa nhà chính (Đông)
+            CreateGeneratorNode(genRoot.transform, "GEN_3_KitingShack", new Vector3(18f, 0.8f, 82f), 3);     // Căn nhà nhỏ Kiting Shack
+            CreateGeneratorNode(genRoot.transform, "GEN_4_PowerSubstation", new Vector3(82f, 0.8f, 82f), 4); // Trạm biến áp Bắc
+            CreateGeneratorNode(genRoot.transform, "GEN_5_WestRuins", new Vector3(18f, 0.8f, 48f), 5);       // Bãi phế tích Tây
+            CreateGeneratorNode(genRoot.transform, "GEN_6_DeconPost", new Vector3(82f, 0.8f, 20f), 6);       // Trạm khử trùng Đông Nam
 
-            // 6. 2 CỬA THOÁT
+            // 10. 2 CỔNG THOÁT HIỂM ĐỐI XỨNG GÓC (North-East & South-West Exit Gates)
             GameObject gatesRoot = new GameObject("Exit_Gates");
             gatesRoot.transform.SetParent(root.transform);
-            CreateGateNode(gatesRoot.transform, "Gate_MainGate_South", new Vector3(54f, 2f, 0f), "MAIN GATE");
-            CreateGateNode(gatesRoot.transform, "Gate_SideGate_North", new Vector3(26f, 2f, 80f), "SIDE GATE");
+            CreateGateNode(gatesRoot.transform, "Gate_NorthEastGate", new Vector3(84f, 2.5f, 100f), "NORTH-EAST GATE");
+            CreateGateNode(gatesRoot.transform, "Gate_SouthWestGate", new Vector3(16f, 2.5f, 0f), "SOUTH-WEST GATE");
 
-            // 7. Auto-Bake NavMesh
+            // 11. HỆ THỐNG SPAWN POINTS TỰ NHIÊN
+            SetupOrganicSpawnPoints();
+
+            // 12. Auto-Bake NavMesh cho toàn bộ khuôn viên 100m x 100m
             NavMeshSurface surface = root.AddComponent<NavMeshSurface>();
             surface.BuildNavMesh();
 
-            MapEditorTools.SetupMapSpawnPoints();
-
-            Debug.Log("<color=#50E3C2>[OUTBREAK] Đã sinh xong Map 1 mở rộng (80m x 80m): Hành lang rộng 5m thông suốt và ĐÃ BAKE NAVMESH TỰ ĐỘNG!</color>");
+            Debug.Log("<color=#50E3C2>[OUTBREAK] Đã tạo xong Map 1 chuẩn Identity V (100m x 100m): Tòa nhà trung tâm, Shack Kiting, Phế tích ngoài trời và ĐÃ BAKE NAVMESH!</color>");
             Selection.activeGameObject = root;
         }
 
-        [MenuItem("OUTBREAK/Procedural Generator/2. Build Simple Map 2 (Bio-Research Floorplan)", false, 20)]
-        public static void BuildSimpleMap2()
+        // ══════════════════════════════════════════════════════════════════════════
+        // ── MAP 2: VIỆN NGHIÊN CỨU & MÊ CUNG SINH HỌC (BIO-RESEARCH DOME - 100x100m) ──
+        // ══════════════════════════════════════════════════════════════════════════
+        [MenuItem("OUTBREAK/Procedural Generator/2. Build Identity V Map 2 (Bio-Research Dome)", false, 20)]
+        public static void BuildIdentityVMap2()
         {
-            GameObject root = new GameObject("[MAP_2] Bio_Research_Hollow");
-            Undo.RegisterCreatedObjectUndo(root, "Build Simple Map 2");
+            GameObject root = new GameObject("[MAP_2] Bio_Research_Containment_Dome");
+            Undo.RegisterCreatedObjectUndo(root, "Build Identity V Map 2");
 
-            // 1. Sàn bản đồ mở rộng (80m x 80m)
-            CreatePlane("Ground_Floor", new Vector3(40f, 0f, 40f), new Vector3(8f, 1f, 8f), ColorHex("#1A202C"), root.transform);
+            // 1. Sàn bản đồ mở rộng (100m x 100m)
+            CreatePlane("Ground_Complex", new Vector3(50f, 0f, 50f), new Vector3(10f, 1f, 10f), ColorHex("#1A202C"), root.transform);
 
-            // 2. TƯỜNG BIÊN CHẶN MAP (Chừa Cửa Tây tại Z = 37.5..42.5m và Cửa Đông tại Z = 37.5..42.5m)
+            // 2. TƯỜNG BIÊN CHẶN MAP (Chừa Cổng Tây tại Z = 46..54m và Cổng Đông tại Z = 46..54m)
             GameObject boundaryRoot = new GameObject("Boundary_Perimeter_Walls");
             boundaryRoot.transform.SetParent(root.transform);
-            CreateWallSegment("Bound_North", new Vector3(40f, 2.5f, 80f), new Vector3(80f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
-            CreateWallSegment("Bound_South", new Vector3(40f, 2.5f, 0f), new Vector3(80f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_North", new Vector3(50f, 2.5f, 100f), new Vector3(100f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_South", new Vector3(50f, 2.5f, 0f), new Vector3(100f, 5f, 0.8f), ColorHex("#2D3748"), boundaryRoot.transform);
             // Tường Tây
-            CreateWallSegment("Bound_West_Bot", new Vector3(0f, 2.5f, 18.75f), new Vector3(0.8f, 5f, 37.5f), ColorHex("#2D3748"), boundaryRoot.transform);
-            CreateWallSegment("Bound_West_Top", new Vector3(0f, 2.5f, 61.25f), new Vector3(0.8f, 5f, 37.5f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_West_Bot", new Vector3(0f, 2.5f, 23f), new Vector3(0.8f, 5f, 46f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_West_Top", new Vector3(0f, 2.5f, 77f), new Vector3(0.8f, 5f, 46f), ColorHex("#2D3748"), boundaryRoot.transform);
             // Tường Đông
-            CreateWallSegment("Bound_East_Bot", new Vector3(80f, 2.5f, 18.75f), new Vector3(0.8f, 5f, 37.5f), ColorHex("#2D3748"), boundaryRoot.transform);
-            CreateWallSegment("Bound_East_Top", new Vector3(80f, 2.5f, 61.25f), new Vector3(0.8f, 5f, 37.5f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_East_Bot", new Vector3(100f, 2.5f, 23f), new Vector3(0.8f, 5f, 46f), ColorHex("#2D3748"), boundaryRoot.transform);
+            CreateWallSegment("Bound_East_Top", new Vector3(100f, 2.5f, 77f), new Vector3(0.8f, 5f, 46f), ColorHex("#2D3748"), boundaryRoot.transform);
 
-            // 3. CÁC PHÒNG RỖNG CÁNH TÂY & CÁNH ĐÔNG (Rộng rãi 22m)
-            GameObject roomsRoot = new GameObject("Hollow_Rooms");
-            roomsRoot.transform.SetParent(root.transform);
+            // 3. ZONE A: VIỆN NGHIÊN CỨU LÕI TRUNG TÂM (Central Containment Complex 36m x 30m)
+            GameObject bioComplex = new GameObject("Zone_A_CentralContainmentComplex");
+            bioComplex.transform.SetParent(root.transform);
+            // Buồng Chứa Mẫu Vật Lõi (Specimen Core)
+            CreateHollowRoom(bioComplex.transform, "Room_Specimen_Core", new Vector3(40f, 0f, 40f), 18f, 18f, 4.5f, DoorwaySide.West, DoorwaySide.North, ColorHex("#D69E2E"));
+            // Phòng Thí Nghiệm Đột Biến Alpha
+            CreateHollowRoom(bioComplex.transform, "Room_BioLab_Alpha", new Vector3(40f, 0f, 60f), 18f, 18f, 4.5f, DoorwaySide.East, DoorwaySide.South, ColorHex("#ED8936"));
+            // Phòng Điều Khiển Phản Ứng (Reactor Control)
+            CreateHollowRoom(bioComplex.transform, "Room_Reactor_Control", new Vector3(60f, 0f, 40f), 18f, 18f, 4.5f, DoorwaySide.North, DoorwaySide.South, ColorHex("#A0AEC0"));
+            // Buồng Tắm Khử Trùng Áp Suất (Decon Airlock)
+            CreateHollowRoom(bioComplex.transform, "Room_Decon_Airlock", new Vector3(60f, 0f, 60f), 18f, 18f, 4.5f, DoorwaySide.West, DoorwaySide.East, ColorHex("#D69E2E"));
 
-            // Cánh Tây (X = 4..26 -> Tâm X = 15, Rộng 22m)
-            CreateHollowRoom(roomsRoot.transform, "Room_LabAlpha", new Vector3(15f, 0f, 61f), 22f, 18f, 3.5f, DoorwaySide.East, DoorwaySide.South, ColorHex("#D69E2E"));
-            CreateHollowRoom(roomsRoot.transform, "Room_Containment", new Vector3(15f, 0f, 47f), 22f, 8f, 3.5f, DoorwaySide.East, DoorwaySide.None, ColorHex("#ED8936"));
-            CreateHollowRoom(roomsRoot.transform, "Room_Decon", new Vector3(15f, 0f, 33f), 22f, 8f, 3.5f, DoorwaySide.East, DoorwaySide.None, ColorHex("#D69E2E"));
-            CreateHollowRoom(roomsRoot.transform, "Room_RU1", new Vector3(15f, 0f, 19f), 22f, 18f, 3.5f, DoorwaySide.East, DoorwaySide.None, ColorHex("#A0AEC0"));
+            // 4. ZONE B: NHÀ BIẾN ÁP KITING (Transformer Shack ở Tây Nam)
+            GameObject transShack = new GameObject("Zone_B_TransformerShack");
+            transShack.transform.SetParent(root.transform);
+            CreateHollowRoom(transShack.transform, "Room_TransformerShack", new Vector3(18f, 0f, 18f), 14f, 12f, 3.5f, DoorwaySide.North, DoorwaySide.East, ColorHex("#ED8936"));
 
-            // Cánh Đông (X = 54..76 -> Tâm X = 65, Rộng 22m)
-            CreateHollowRoom(roomsRoot.transform, "Room_Control", new Vector3(65f, 0f, 61f), 22f, 18f, 3.5f, DoorwaySide.West, DoorwaySide.South, ColorHex("#A0AEC0"));
-            CreateHollowRoom(roomsRoot.transform, "Room_Transformer", new Vector3(65f, 0f, 47f), 22f, 8f, 3.5f, DoorwaySide.West, DoorwaySide.None, ColorHex("#ED8936"));
-            CreateHollowRoom(roomsRoot.transform, "Room_Cooling", new Vector3(65f, 0f, 33f), 22f, 8f, 3.5f, DoorwaySide.West, DoorwaySide.None, ColorHex("#D69E2E"));
-            CreateHollowRoom(roomsRoot.transform, "Room_Distribution", new Vector3(65f, 0f, 19f), 22f, 18f, 3.5f, DoorwaySide.West, DoorwaySide.None, ColorHex("#ED8936"));
+            // 5. ZONE C: THÁP LÀM MÁT KHẨN CẤP (Coolant Tower ở Đông Bắc)
+            GameObject coolantZone = new GameObject("Zone_C_CoolantTower");
+            coolantZone.transform.SetParent(root.transform);
+            CreateHollowRoom(coolantZone.transform, "Room_CoolantTower", new Vector3(82f, 0f, 82f), 18f, 16f, 4f, DoorwaySide.South, DoorwaySide.West, ColorHex("#D69E2E"));
 
-            // 4. HÀNH LANG XUYÊN TÂM NỐI 2 CỔNG (Rộng 5m - Chuẩn Chữ H Hoàn Hảo)
+            // 6. ZONE D: HẦM MẪU VẬT & TRẠM GÁC (Specimen Vault ở Đông Nam)
+            GameObject vaultZone = new GameObject("Zone_D_SpecimenVault");
+            vaultZone.transform.SetParent(root.transform);
+            CreateHollowRoom(vaultZone.transform, "Room_SpecimenVault", new Vector3(82f, 0f, 18f), 16f, 14f, 3.5f, DoorwaySide.North, DoorwaySide.West, ColorHex("#ED8936"));
+
+            // 7. ZONE E: MÊ CUNG ỐNG DẪN & BÃI HÓA CHẤT (Pipe Maze & Chemical Ruins ở Tây Bắc)
+            GameObject pipeMaze = new GameObject("Zone_E_ChemicalPipeMaze");
+            pipeMaze.transform.SetParent(root.transform);
+            CreateLRuin(pipeMaze.transform, "Chemical_Wall_L1", new Vector3(20f, 0f, 75f), 14f, 10f, ColorHex("#4A5568"));
+            CreateLRuin(pipeMaze.transform, "Chemical_Wall_L2", new Vector3(24f, 0f, 52f), 12f, 8f, ColorHex("#4A5568"));
+            CreateObstacleCrate(pipeMaze.transform, "Chemical_Tank_1", new Vector3(18f, 1.5f, 65f), new Vector3(4f, 3f, 4f));
+            CreateObstacleCrate(pipeMaze.transform, "Chemical_Tank_2", new Vector3(75f, 1.5f, 50f), new Vector3(4f, 3f, 4f));
+
+            // 8. ĐƯỜNG NỐI XUYÊN TÂM 2 CỔNG (Central Crossway)
             GameObject corridorsRoot = new GameObject("Corridors");
             corridorsRoot.transform.SetParent(root.transform);
-            CreateCorridor(corridorsRoot.transform, "Corridor_MainCrossway", new Vector3(40f, 0.02f, 40f), new Vector3(80f, 0.04f, 5f)); // Nối thẳng Cổng Tây sang Cổng Đông
-            CreateCorridor(corridorsRoot.transform, "Corridor_WestSpine", new Vector3(29f, 0.02f, 40f), new Vector3(5f, 0.04f, 68f));    // Cột hành lang Tây
-            CreateCorridor(corridorsRoot.transform, "Corridor_EastSpine", new Vector3(51f, 0.02f, 40f), new Vector3(5f, 0.04f, 68f));    // Cột hành lang Đông
+            CreateCorridor(corridorsRoot.transform, "Corridor_MainCrossway", new Vector3(50f, 0.02f, 50f), new Vector3(100f, 0.04f, 6f)); // Nối thẳng Cổng Tây sang Cổng Đông
+            CreateCorridor(corridorsRoot.transform, "Corridor_WestSpine", new Vector3(28f, 0.02f, 50f), new Vector3(6f, 0.04f, 80f));
+            CreateCorridor(corridorsRoot.transform, "Corridor_EastSpine", new Vector3(72f, 0.02f, 50f), new Vector3(6f, 0.04f, 80f));
 
-            // 5. 6 MÁY PHÁT ĐIỆN (Nằm chính giữa lòng các phòng)
+            // 9. 6 MÁY PHÁT ĐIỆN PHÂN BỔ HỢP LÝ
             GameObject genRoot = new GameObject("Generators");
             genRoot.transform.SetParent(root.transform);
-            CreateGeneratorNode(genRoot.transform, "Gen_1_LabAlpha", new Vector3(15f, 0.8f, 61f), 1);
-            CreateGeneratorNode(genRoot.transform, "Gen_2_Containment", new Vector3(15f, 0.8f, 47f), 2);
-            CreateGeneratorNode(genRoot.transform, "Gen_3_Decon", new Vector3(15f, 0.8f, 33f), 3);
-            CreateGeneratorNode(genRoot.transform, "Gen_4_Control", new Vector3(65f, 0.8f, 61f), 4);
-            CreateGeneratorNode(genRoot.transform, "Gen_5_Transformer", new Vector3(65f, 0.8f, 47f), 5);
-            CreateGeneratorNode(genRoot.transform, "Gen_6_Distrib", new Vector3(65f, 0.8f, 19f), 6);
+            CreateGeneratorNode(genRoot.transform, "GEN_1_SpecimenCore", new Vector3(40f, 0.8f, 40f), 1);     // Viện trung tâm
+            CreateGeneratorNode(genRoot.transform, "GEN_2_BioLabAlpha", new Vector3(40f, 0.8f, 60f), 2);      // Viện trung tâm (Đột biến)
+            CreateGeneratorNode(genRoot.transform, "GEN_3_TransformerShack", new Vector3(18f, 0.8f, 18f), 3); // Nhà biến áp Shack
+            CreateGeneratorNode(genRoot.transform, "GEN_4_CoolantTower", new Vector3(82f, 0.8f, 82f), 4);     // Tháp làm mát
+            CreateGeneratorNode(genRoot.transform, "GEN_5_ChemicalMaze", new Vector3(20f, 0.8f, 75f), 5);     // Mê cung hóa chất
+            CreateGeneratorNode(genRoot.transform, "GEN_6_SpecimenVault", new Vector3(82f, 0.8f, 18f), 6);    // Hầm mẫu vật
 
-            // 6. 2 CỬA THOÁT (Tây & Đông)
+            // 10. 2 CỬA THOÁT (Tây & Đông)
             GameObject gatesRoot = new GameObject("Exit_Gates");
             gatesRoot.transform.SetParent(root.transform);
-            CreateGateNode(gatesRoot.transform, "Gate_WestGate", new Vector3(0f, 2f, 40f), "WEST GATE");
-            CreateGateNode(gatesRoot.transform, "Gate_EastGate", new Vector3(80f, 2f, 40f), "EAST GATE");
+            CreateGateNode(gatesRoot.transform, "Gate_WestGate", new Vector3(0f, 2.5f, 50f), "WEST GATE");
+            CreateGateNode(gatesRoot.transform, "Gate_EastGate", new Vector3(100f, 2.5f, 50f), "EAST GATE");
 
-            // 7. Auto-Bake NavMesh
+            // 11. HỆ THỐNG SPAWN POINTS TỰ NHIÊN
+            SetupOrganicSpawnPoints();
+
+            // 12. Auto-Bake NavMesh
             NavMeshSurface surface = root.AddComponent<NavMeshSurface>();
             surface.BuildNavMesh();
 
-            MapEditorTools.SetupMapSpawnPoints();
-
-            Debug.Log("<color=#50E3C2>[OUTBREAK] Đã sinh xong Map 2 mở rộng (80m x 80m): Hành lang chữ H rộng 5m và ĐÃ BAKE NAVMESH TỰ ĐỘNG!</color>");
+            Debug.Log("<color=#50E3C2>[OUTBREAK] Đã tạo xong Map 2 chuẩn Identity V (100m x 100m): Lõi sinh học, Tháp làm mát, Mê cung hóa chất và ĐÃ BAKE NAVMESH!</color>");
             Selection.activeGameObject = root;
         }
 
-        // ── CORE ROOM BUILDER (Tạo phòng rỗng có 4 tường, có cửa ra vào rộng 3.0m và cửa sổ kiting) ──
+        // ── CORE ROOM & RUIN BUILDERS ──
         private static void CreateHollowRoom(Transform parent, string name, Vector3 center, float widthX, float lengthZ, float heightY, DoorwaySide doorSide, DoorwaySide windowSide, Color roomColor)
         {
             GameObject room = new GameObject(name);
@@ -255,22 +298,45 @@ namespace OUTBREAK.Editor
             floor.transform.localScale = new Vector3(widthX / 10f, 1f, lengthZ / 10f);
             SetColor(floor, roomColor, "RoomFloor_" + name);
 
-            // Tường Bắc (Z = center.z + halfZ)
+            // 4 Tường phòng
             BuildRoomWallSide(room.transform, "Wall_North", new Vector3(center.x, 0f, center.z + halfZ), widthX, heightY, wallThickness, true, doorSide == DoorwaySide.North, windowSide == DoorwaySide.North, roomColor);
-            // Tường Nam (Z = center.z - halfZ)
             BuildRoomWallSide(room.transform, "Wall_South", new Vector3(center.x, 0f, center.z - halfZ), widthX, heightY, wallThickness, true, doorSide == DoorwaySide.South, windowSide == DoorwaySide.South, roomColor);
-            // Tường Tây (X = center.x - halfX)
             BuildRoomWallSide(room.transform, "Wall_West", new Vector3(center.x - halfX, 0f, center.z), lengthZ, heightY, wallThickness, false, doorSide == DoorwaySide.West, windowSide == DoorwaySide.West, roomColor);
-            // Tường Đông (X = center.x + halfX)
             BuildRoomWallSide(room.transform, "Wall_East", new Vector3(center.x + halfX, 0f, center.z), lengthZ, heightY, wallThickness, false, doorSide == DoorwaySide.East, windowSide == DoorwaySide.East, roomColor);
+        }
+
+        private static void CreateLRuin(Transform parent, string name, Vector3 cornerPos, float lenX, float lenZ, Color color)
+        {
+            GameObject ruin = new GameObject(name);
+            ruin.transform.SetParent(parent);
+            ruin.transform.position = cornerPos;
+
+            // Nhánh 1 theo trục X
+            CreateWallSegment("Wall_Arm_X", new Vector3(cornerPos.x + lenX / 2f, 1.75f, cornerPos.z), new Vector3(lenX, 3.5f, 0.4f), color, ruin.transform);
+            // Nhánh 2 theo trục Z
+            CreateWallSegment("Wall_Arm_Z", new Vector3(cornerPos.x, 1.75f, cornerPos.z + lenZ / 2f), new Vector3(0.4f, 3.5f, lenZ), color, ruin.transform);
+
+            // Bệ cửa sổ kiting trên nhánh Z (Window Vault)
+            Vector3 sillPos = new Vector3(cornerPos.x, 0.4f, cornerPos.z + lenZ / 2f);
+            GameObject sill = CreateWallSegment("VaultSill_L", sillPos, new Vector3(0.6f, 0.8f, 2.5f), ColorHex("#ECC94B"), ruin.transform);
+            sill.tag = "Interactable";
+        }
+
+        private static void CreateObstacleCrate(Transform parent, string name, Vector3 pos, Vector3 size)
+        {
+            GameObject crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crate.name = name;
+            crate.transform.SetParent(parent);
+            crate.transform.position = pos;
+            crate.transform.localScale = size;
+            SetColor(crate, ColorHex("#4A5568"), "Obstacle_Crate");
         }
 
         private static void BuildRoomWallSide(Transform parent, string wallName, Vector3 midPos, float length, float height, float thickness, bool isHorizontalX, bool hasDoor, bool hasWindow, Color color)
         {
             if (hasDoor)
             {
-                // Cắt 1 khoảng cửa ra vào rộng 3.0m ở giữa
-                float doorWidth = 3.0f;
+                float doorWidth = 3.2f;
                 float segLen = Mathf.Max(0.5f, (length - doorWidth) / 2f);
                 float offset = (doorWidth + segLen) / 2f;
 
@@ -281,15 +347,13 @@ namespace OUTBREAK.Editor
                 CreateWallSegment(wallName + "_Left", pos1, scale, color, parent);
                 CreateWallSegment(wallName + "_Right", pos2, scale, color, parent);
 
-                // Lanh-tô trên đầu cửa
                 Vector3 lintelPos = new Vector3(midPos.x, height - 0.4f, midPos.z);
                 Vector3 lintelScale = isHorizontalX ? new Vector3(doorWidth, 0.8f, thickness) : new Vector3(thickness, 0.8f, doorWidth);
-                CreateWallSegment(wallName + "_DoorLintel", lintelPos, lintelScale, color, parent);
+                CreateWallSegment(wallName + "_Lintel", lintelPos, lintelScale, color, parent);
             }
             else if (hasWindow)
             {
-                // Cắt 1 khoảng cửa sổ kiting (cao 0.8m từ sàn để nhân vật nhảy qua)
-                float winWidth = 2.5f;
+                float winWidth = 2.8f;
                 float segLen = Mathf.Max(0.5f, (length - winWidth) / 2f);
                 float offset = (winWidth + segLen) / 2f;
 
@@ -300,7 +364,6 @@ namespace OUTBREAK.Editor
                 CreateWallSegment(wallName + "_Left", pos1, scale, color, parent);
                 CreateWallSegment(wallName + "_Right", pos2, scale, color, parent);
 
-                // Bệ cửa sổ thấp 0.8m để nhảy kiting (Window Vault)
                 Vector3 sillPos = new Vector3(midPos.x, 0.4f, midPos.z);
                 Vector3 sillScale = isHorizontalX ? new Vector3(winWidth, 0.8f, thickness) : new Vector3(thickness, 0.8f, winWidth);
                 GameObject sill = CreateWallSegment(wallName + "_VaultSill", sillPos, sillScale, ColorHex("#ECC94B"), parent);
@@ -308,7 +371,6 @@ namespace OUTBREAK.Editor
             }
             else
             {
-                // Bức tường liền kín
                 Vector3 pos = new Vector3(midPos.x, height / 2f, midPos.z);
                 Vector3 scale = isHorizontalX ? new Vector3(length, height, thickness) : new Vector3(thickness, height, length);
                 CreateWallSegment(wallName, pos, scale, color, parent);
@@ -346,14 +408,14 @@ namespace OUTBREAK.Editor
             genBody.name = "Body";
             genBody.transform.SetParent(genRoot.transform);
             genBody.transform.localPosition = Vector3.zero;
-            genBody.transform.localScale = new Vector3(2.0f, 1.0f, 2.0f);
+            genBody.transform.localScale = new Vector3(2.2f, 1.2f, 2.2f);
             SetColor(genBody, ColorHex("#ECC94B"), "Generator_Yellow");
 
             GameObject lightTop = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             lightTop.name = "WarningLight_Red";
             lightTop.transform.SetParent(genRoot.transform);
-            lightTop.transform.localPosition = new Vector3(0f, 1.1f, 0f);
-            lightTop.transform.localScale = new Vector3(0.6f, 0.6f, 0.6f);
+            lightTop.transform.localPosition = new Vector3(0f, 1.3f, 0f);
+            lightTop.transform.localScale = new Vector3(0.7f, 0.7f, 0.7f);
             SetColor(lightTop, ColorHex("#E53E3E"), "Light_Red");
         }
 
@@ -367,7 +429,7 @@ namespace OUTBREAK.Editor
             gate.name = "GatePillar";
             gate.transform.SetParent(gateRoot.transform);
             gate.transform.localPosition = Vector3.zero;
-            gate.transform.localScale = new Vector3(4f, 4.5f, 6f);
+            gate.transform.localScale = new Vector3(5f, 5f, 6f);
             SetColor(gate, ColorHex("#38A169"), "ExitGate_Green");
         }
 
@@ -380,6 +442,51 @@ namespace OUTBREAK.Editor
             p.transform.localScale = scale;
             SetColor(p, color, "Ground_Dark");
             return p;
+        }
+
+        private static void SetupOrganicSpawnPoints()
+        {
+            MapSpawnManager spawnManager = Object.FindAnyObjectByType<MapSpawnManager>();
+            if (spawnManager == null)
+            {
+                GameObject managerObj = new GameObject("[MapSpawnManager]");
+                spawnManager = managerObj.AddComponent<MapSpawnManager>();
+            }
+
+            GameObject spawnContainer = GameObject.Find("RoleSpawnPoints");
+            if (spawnContainer == null)
+            {
+                spawnContainer = new GameObject("RoleSpawnPoints");
+            }
+
+            // Xóa spawn points cũ nếu có
+            for (int i = spawnContainer.transform.childCount - 1; i >= 0; i--)
+            {
+                Object.DestroyImmediate(spawnContainer.transform.GetChild(i).gameObject);
+            }
+
+            // 4 Điểm xuất phát Survivor tại 4 góc rìa bản đồ
+            CreateSpawnPointNode(spawnContainer.transform, "Spawn_Survivor_1", PlayerRole.Survivor, new Vector3(12f, 0.5f, 15f));
+            CreateSpawnPointNode(spawnContainer.transform, "Spawn_Survivor_2", PlayerRole.Survivor, new Vector3(88f, 0.5f, 15f));
+            CreateSpawnPointNode(spawnContainer.transform, "Spawn_Survivor_3", PlayerRole.Survivor, new Vector3(15f, 0.5f, 85f));
+            CreateSpawnPointNode(spawnContainer.transform, "Spawn_Survivor_4", PlayerRole.Survivor, new Vector3(85f, 0.5f, 85f));
+
+            // Điểm xuất phát Infected tại khu trung tâm săn đuổi
+            CreateSpawnPointNode(spawnContainer.transform, "Spawn_Infected_Main", PlayerRole.Infected, new Vector3(50f, 0.5f, 50f));
+
+            // Điểm quan sát chỉ huy DCA
+            CreateSpawnPointNode(spawnContainer.transform, "Spawn_DCA_Command", PlayerRole.DCA, new Vector3(50f, 0.5f, 20f));
+
+            spawnManager.CollectSpawnPoints();
+        }
+
+        private static void CreateSpawnPointNode(Transform parent, string name, PlayerRole role, Vector3 pos)
+        {
+            GameObject sp = new GameObject(name);
+            sp.transform.SetParent(parent);
+            sp.transform.position = pos;
+            RoleSpawnPoint point = sp.AddComponent<RoleSpawnPoint>();
+            point.TargetRole = role;
         }
 
         private static void SetColor(GameObject obj, Color color, string matName)
@@ -400,7 +507,7 @@ namespace OUTBREAK.Editor
             }
             if (!AssetDatabase.IsValidFolder(folder))
             {
-                AssetDatabase.CreateFolder("Assets/Materials", "MapBlockout");
+                AssetDatabase.CreateFolder("Assets", "MapBlockout");
             }
 
             string matPath = $"{folder}/Mat_{name}.mat";
