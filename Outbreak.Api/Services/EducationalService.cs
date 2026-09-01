@@ -32,19 +32,31 @@ public sealed class EducationalService
         bool aiGenerated = false;
         var rng          = new Random();
 
-        // 1. Kiểm tra kho Firestore trước
+        // 1. Đọc cấu hình động từ Firestore system_config/ai_settings
+        bool dynamicAiEnabled = true;
+        int  dynamicAiChance  = 10;
+        try
+        {
+            var configSnap = await _db.Collection("system_config").Document("ai_settings").GetSnapshotAsync(ct);
+            if (configSnap.Exists)
+            {
+                if (configSnap.TryGetValue<bool>("aiEnabled", out var ae)) dynamicAiEnabled = ae;
+                if (configSnap.TryGetValue<int>("aiChancePercent", out var ac)) dynamicAiChance = ac;
+            }
+        }
+        catch { /* fallback mặc định */ }
+
+        // 2. Kiểm tra kho Firestore trước
         var pool = await FetchFromFirestoreAsync(50, category, ct);
         QuizQuestionDto[]? questions = null;
 
-        // Quyết định có cần gọi AI không:
-        // - Kho thiếu câu hỏi (< SessionSize)
-        // - Hoặc xác suất 10% (rng.Next(100) < 10) khi useAi = true
-        bool shouldTriggerAi = useAi && (pool.Length < SessionSize || rng.Next(100) < 10);
+        // Quyết định có cần gọi AI không dựa trên cài đặt từ Dashboard:
+        bool shouldTriggerAi = useAi && dynamicAiEnabled && (pool.Length < SessionSize || rng.Next(100) < dynamicAiChance);
 
         if (shouldTriggerAi)
         {
-            _logger.LogInformation("[Educational] Triggering Gemini AI (Reason: {Reason})",
-                pool.Length < SessionSize ? "Pool under threshold" : "10% Random Chance");
+            _logger.LogInformation("[Educational] Triggering Gemini AI (Reason: {Reason}, Chance: {Chance}%)",
+                pool.Length < SessionSize ? "Pool under threshold" : "Dashboard Chance", dynamicAiChance);
 
             questions   = await _ai.GenerateQuestionsAsync(SessionSize, category, ct);
             aiGenerated = questions is { Length: > 0 };

@@ -96,10 +96,26 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 // =====================================================
+// CORS (Cho phép Web Dashboard gọi API)
+// =====================================================
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAdminWeb", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+// =====================================================
 // Build
 // =====================================================
 
 var app = builder.Build();
+
+app.UseCors("AllowAdminWeb");
 
 // =====================================================
 // Swagger
