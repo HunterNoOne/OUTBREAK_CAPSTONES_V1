@@ -11,6 +11,65 @@ public class PlayerController : NetworkBehaviour
 
     [Networked] private float verticalVelocity { get; set; }
 
+    // ── In-Match Skill Points (Educational Quiz reward) ───────────────────
+    /// <summary>
+    /// Điểm Kỹ Năng tích lũy TRONG TRẬN bằng cách hoàn thành Educational Quiz (>= 8/10).
+    /// Được đồng bộ qua mạng tới tất cả client.
+    /// Dùng làm điều kiện tại Bàn Chế Tạo (Crafting Table) trong trận.
+    /// </summary>
+    [Networked]
+    public int SkillPoints { get; private set; }
+
+    /// <summary>Event kích hoạt trên client cục bộ khi SkillPoints thay đổi (dùng cập nhật HUD).</summary>
+    public System.Action<int> OnSkillPointsUpdated;
+
+    private ChangeDetector _changeDetector;
+
+    public override void Spawned()
+    {
+        _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
+    }
+
+    public override void Render()
+    {
+        foreach (var change in _changeDetector.DetectChanges(this))
+        {
+            switch (change)
+            {
+                case nameof(SkillPoints):
+                    OnSkillPointsUpdated?.Invoke(SkillPoints);
+                    break;
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    /// [InputAuthority → StateAuthority] Cộng Skill Point cho nhân vật.
+    /// Gọi từ QuizUIController sau khi server xác nhận Passed = true.
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    public void RPC_AddSkillPoint(int amount = 1)
+    {
+        SkillPoints += amount;
+        Debug.Log($"[PlayerController] SkillPoints += {amount} → {SkillPoints}");
+    }
+
+    /// <summary>
+    /// Kiểm tra và tiêu hao Skill Point tại Crafting Table.
+    /// Chỉ thực thi trên Host (HasStateAuthority).
+    /// </summary>
+    /// <returns>true nếu đủ điểm và đã trừ thành công.</returns>
+    public bool TryConsumeSkillPoint(int amount = 1)
+    {
+        if (!HasStateAuthority) return false;
+        if (SkillPoints < amount) return false;
+        SkillPoints -= amount;
+        Debug.Log($"[PlayerController] SkillPoints consumed {amount} → {SkillPoints}");
+        return true;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+
     private CharacterController characterController;
 
     private void Awake()
@@ -20,7 +79,6 @@ public class PlayerController : NetworkBehaviour
 
     public override void FixedUpdateNetwork()
     {
-        
         if (!Runner.IsServer)
             return;
 
@@ -78,4 +136,3 @@ public class PlayerController : NetworkBehaviour
         }
     }
 }
-

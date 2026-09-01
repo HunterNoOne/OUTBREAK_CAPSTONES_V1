@@ -1,0 +1,130 @@
+using Fusion;
+using UnityEngine;
+using Outbreak.Interaction;
+
+/// <summary>
+/// Trạm Kiến Thức Y Tế trong map (Knowledge Terminal).
+/// Người chơi bấm phím E để mở giao diện Quiz 10 câu (30s/câu).
+/// Kế thừa IInteractable + NetworkBehaviour để đồng bộ trạng thái qua mạng.
+/// </summary>
+public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
+{
+    // ── Inspector Settings ────────────────────────────────────────────────
+    [Header("Terminal Settings")]
+    [Tooltip("Chủ đề câu hỏi lọc từ API (để trống = random)")]
+    [SerializeField] private string quizCategory = "";
+
+    [Tooltip("Số lần tối đa mỗi nhân vật có thể dùng terminal này trong 1 trận")]
+    [SerializeField] private int maxUsesPerPlayer = 1;
+
+    [Tooltip("Thời gian chờ (giây) trước khi terminal sẵn sàng lại cho người chơi khác")]
+    [SerializeField] private float globalCooldownSeconds = 60f;
+
+    [Header("Visual Feedback")]
+    [SerializeField] private Renderer terminalRenderer;  // Renderer của model terminal
+    [SerializeField] private Material matReady;          // Màu xanh: sẵn sàng
+    [SerializeField] private Material matCooldown;       // Màu vàng: đang chờ
+
+    // ── Networked State ───────────────────────────────────────────────────
+    /// <summary>
+    /// Tick Photon Fusion khi terminal hoạt động lại (=0 nghĩa là sẵn sàng).
+    /// </summary>
+    [Networked] private int CooldownEndTick { get; set; }
+
+    // ── Local Player State ────────────────────────────────────────────────
+    private int _localUsesThisMatch = 0;
+
+    // ── QuizUI Reference ──────────────────────────────────────────────────
+    private QuizUIController _quizUI;
+
+    // ─────────────────────────────────────────────────────────────────────
+    // IInteractable Implementation
+    // ─────────────────────────────────────────────────────────────────────
+
+    public InteractType InteractionType => InteractType.Instant;
+    public float HoldDuration => 0f;
+
+    public string GetInteractionPrompt(PlayerController player)
+    {
+        if (_localUsesThisMatch >= maxUsesPerPlayer)
+            return $"Trạm đã dùng tối đa {maxUsesPerPlayer} lần trong trận.";
+
+        if (IsOnCooldown())
+            return "Terminal đang làm mới... (Chờ chút)";
+
+        return "[E] Truy cập Trạm Kiến Thức Y Tế";
+    }
+
+    public bool CanInteract(PlayerController player)
+    {
+        if (player == null) return false;
+        if (_localUsesThisMatch >= maxUsesPerPlayer) return false;
+        if (IsOnCooldown()) return false;
+        return true;
+    }
+
+    public void OnInteract(PlayerController player)
+    {
+        if (!CanInteract(player)) return;
+
+        // Tìm QuizUIController trong Scene
+        if (_quizUI == null)
+            _quizUI = QuizUIController.Instance;
+
+        if (_quizUI == null)
+        {
+#if UNITY_2023_1_OR_NEWER
+            _quizUI = FindFirstObjectByType<QuizUIController>(FindObjectsInactive.Include);
+#else
+            _quizUI = FindObjectOfType<QuizUIController>(true);
+#endif
+        }
+
+        if (_quizUI == null)
+        {
+            Debug.LogError("[KnowledgeTerminal] QuizUIController không tìm thấy trong scene! Hãy đảm bảo GameObject QuizCanvas (hoặc Prefab Quiz) đã được đưa vào Scene.");
+            return;
+        }
+
+        _localUsesThisMatch++;
+
+        // Host đặt cooldown (tính từ tick hiện tại)
+        if (HasStateAuthority)
+        {
+            int cooldownTicks = Mathf.RoundToInt(globalCooldownSeconds / Runner.DeltaTime);
+            CooldownEndTick = Runner.Tick + cooldownTicks;
+        }
+
+        // Cập nhật visual ngay lập tức trên local
+        UpdateVisual();
+
+        // Mở UI Quiz
+        _quizUI.OpenQuiz(player, quizCategory);
+        Debug.Log($"[KnowledgeTerminal] Opened quiz for player. Uses this match: {_localUsesThisMatch}/{maxUsesPerPlayer}");
+    }
+
+    public void OnHoldProgress(PlayerController player, float progress) { /* Không dùng (Instant) */ }
+
+    public void OnCancelInteract(PlayerController player) { /* Không dùng (Instant) */ }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Networking & Visual
+    // ─────────────────────────────────────────────────────────────────────
+
+    public override void Render()
+    {
+        UpdateVisual();
+    }
+
+    private bool IsOnCooldown()
+    {
+        if (Runner == null) return false;
+        return CooldownEndTick > 0 && Runner.Tick < CooldownEndTick;
+    }
+
+    private void UpdateVisual()
+    {
+        if (terminalRenderer == null) return;
+        terminalRenderer.material = IsOnCooldown() ? matCooldown : matReady;
+    }
+}

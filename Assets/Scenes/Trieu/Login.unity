@@ -4160,6 +4160,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SessionManager
   checkInterval: 5
   loginSceneName: Login
+  apiBaseUrl: http://localhost:5126
 --- !u!1 &1564184976
 GameObject:
   m_ObjectHideFlags: 0
