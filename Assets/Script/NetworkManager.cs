@@ -240,8 +240,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (Keyboard.current.eKey.isPressed)
                 data.Interact = true;
 
-            if (Keyboard.current.shiftKey.isPressed || Keyboard.current.escapeKey.isPressed)
+            if (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed)
+                data.Sprint = true;
                 data.Cancel = true;
+
+
+            if (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed)
+                data.SlowWalk = true;
         }
 
         data.Move = move;

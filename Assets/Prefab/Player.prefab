@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: -3196220250594781572}
   - component: {fileID: 6210178973874711257}
   - component: {fileID: 2902108340664257814}
+  - component: {fileID: 7463523119972454000}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -180,15 +181,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98b8e4256291c2f4bb169c6bafe81f41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  moveSpeed: 14
+  slowSpeed: 2
+  moveSpeed: 8
+  runSpeed: 12
   rotationSpeed: 15
   jumpForce: 6
   gravity: -18
-  _SkillPoints: 0
-  _IsSeated:
-    _value: 0
-  _IsSeatLocked:
-    _value: 0
 --- !u!114 &-3196220250594781572
 MonoBehaviour:
   m_ObjectHideFlags: 0

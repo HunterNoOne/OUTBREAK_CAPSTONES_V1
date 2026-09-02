@@ -8,5 +8,7 @@ public struct NetworkInputData : INetworkInput
     public NetworkBool Jump;
     public NetworkBool Interact;
     public NetworkBool Cancel;
+    public NetworkBool Sprint;
+    public NetworkBool SlowWalk;
 }
-
+
