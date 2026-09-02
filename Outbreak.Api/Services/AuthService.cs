@@ -125,6 +125,8 @@ public class AuthService : IAuthService
                 ["email"]           = email,
                 ["avatarUrl"]       = string.IsNullOrEmpty(photoUrl) ? $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}" : photoUrl,
                 ["eloRating"]       = 1000.0,
+                ["role"]            = "Player",
+                ["isBanned"]        = false,
                 ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
                 ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
                 ["activeSessionId"] = newSessionId,
@@ -150,6 +152,9 @@ public class AuthService : IAuthService
         }
 
         DocumentSnapshot finalSnap = await docRef.GetSnapshotAsync();
+        string role = finalSnap.TryGetValue<string>("role", out var r) ? r : "Player";
+        bool isBanned = finalSnap.TryGetValue<bool>("isBanned", out var b) && b;
+
         return new UserProfileDto(
             finalSnap.GetValue<string>("uid"),
             finalSnap.GetValue<string>("username"),
@@ -157,7 +162,9 @@ public class AuthService : IAuthService
             finalSnap.GetValue<string>("avatarUrl"),
             finalSnap.GetValue<double>("eloRating"),
             isNewUser,
-            newSessionId
+            newSessionId,
+            role,
+            isBanned
         );
     }
 

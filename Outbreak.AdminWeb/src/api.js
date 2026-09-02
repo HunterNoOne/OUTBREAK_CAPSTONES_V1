@@ -1,0 +1,33 @@
+import axios from 'axios';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5126';
+
+const api = axios.create({
+  baseURL: API_BASE,
+  timeout: 15000,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+// ── Admin API helpers ──────────────────────────────────────────────────
+export const adminApi = {
+  getStats:     ()            => api.get('/api/admin/stats').then(r => r.data),
+  
+  getUsers:     (search, role) => api.get('/api/admin/users', { params: { search, role, limit: 100 } }).then(r => r.data),
+  updateRole:   (uid, role)    => api.put(`/api/admin/users/${uid}/role`, { role }),
+  toggleBan:    (uid, isBanned)=> api.put(`/api/admin/users/${uid}/ban`, { isBanned }),
+  updateElo:    (uid, eloRating)=>api.put(`/api/admin/users/${uid}/elo`, { eloRating }),
+  
+  getAiConfig:    ()     => api.get('/api/admin/config/ai').then(r => r.data),
+  updateAiConfig: (cfg)  => api.put('/api/admin/config/ai', cfg),
+  
+  getQuizPool:      (category) => api.get('/api/admin/quiz/pool', { params: { category, limit: 200 } }).then(r => r.data),
+  generateBatch:    (count, category) => api.post('/api/admin/quiz/generate-batch', null, { params: { count, category } }).then(r => r.data),
+  deleteQuestion:   (contentId) => api.delete(`/api/admin/quiz/${contentId}`),
+  
+  getItems:     ()             => api.get('/api/admin/items').then(r => r.data),
+  updateItem:   (itemId, data) => api.put(`/api/admin/items/${itemId}`, data),
+  
+  getMatches:   (limit = 20)   => api.get('/api/admin/matches', { params: { limit } }).then(r => r.data),
+};
+
+export default api;

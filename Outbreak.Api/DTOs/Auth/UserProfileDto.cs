@@ -10,6 +10,8 @@ namespace Outbreak.Api.DTOs.Auth;
 /// <param name="EloRating">Current ELO rating. Defaults to 1000 for new users.</param>
 /// <param name="IsNewUser">True if this is the first login (account just created in Firestore).</param>
 /// <param name="SessionId">Unique active session identifier to prevent concurrent logins on multiple devices.</param>
+/// <param name="Role">Role của tài khoản: "Admin", "Manager", hoặc "Player".</param>
+/// <param name="IsBanned">Trạng thái tài khoản (true nếu bị khóa).</param>
 public record UserProfileDto(
     string Uid,
     string Username,
@@ -17,5 +19,7 @@ public record UserProfileDto(
     string AvatarUrl,
     double EloRating,
     bool IsNewUser,
-    string SessionId = ""
+    string SessionId = "",
+    string Role = "Player",
+    bool IsBanned = false
 );

@@ -68,6 +68,10 @@ builder.Services.AddSingleton(_ =>
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+// Educational / Quiz Services
+builder.Services.AddHttpClient<IAiQuizService, GeminiAiQuizService>();
+builder.Services.AddScoped<EducationalService>();
+
 // =====================================================
 // ASP.NET Core
 // =====================================================
@@ -92,10 +96,26 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 // =====================================================
+// CORS (Cho phép Web Dashboard gọi API)
+// =====================================================
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAdminWeb", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+// =====================================================
 // Build
 // =====================================================
 
 var app = builder.Build();
+
+app.UseCors("AllowAdminWeb");
 
 // =====================================================
 // Swagger
