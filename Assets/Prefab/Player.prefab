@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: -3196220250594781572}
   - component: {fileID: 6210178973874711257}
   - component: {fileID: 2902108340664257814}
+  - component: {fileID: 7463523119972454000}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -180,10 +181,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98b8e4256291c2f4bb169c6bafe81f41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  moveSpeed: 5
+  slowSpeed: 2
+  moveSpeed: 8
+  runSpeed: 12
   rotationSpeed: 15
   jumpForce: 6
   gravity: -18
+--- !u!114 &7463523119972454000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3610130617017546581}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2235e56a6e4d4be5ae146fbd4eb20453, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStamina
+  maxStamina: 100
+  drainPerSecond: 20
+  recoveryPerSecond: 15
+  runResumeThreshold: 20
 --- !u!114 &-3196220250594781572
 MonoBehaviour:
   m_ObjectHideFlags: 0

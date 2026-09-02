@@ -4,7 +4,9 @@ using UnityEngine;
 public class PlayerController : NetworkBehaviour
 {
     [Header("Movement Settings")]
-    [SerializeField] private float moveSpeed = 6f;
+    [SerializeField, Min(0f)] private float slowSpeed = 2f;
+    [SerializeField, Min(0f)] private float moveSpeed = 8f;
+    [SerializeField, Min(0f)] private float runSpeed = 12f;
     [SerializeField] private float rotationSpeed = 15f;
     [SerializeField] private float jumpForce = 6f;
     [SerializeField] private float gravity = -18f;
@@ -12,19 +14,48 @@ public class PlayerController : NetworkBehaviour
     [Networked] private float verticalVelocity { get; set; }
 
     private CharacterController characterController;
+    private PlayerStamina playerStamina;
+    private StaminaHUD boundStaminaHUD;
 
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
+        playerStamina = GetComponent<PlayerStamina>();
+    }
+
+    public override void Spawned()
+    {
+        BindLocalStaminaHUD();
+    }
+
+    public override void Render()
+    {
+        // Gameplay maps replace the lobby/game scene. Rebind when the previous
+        // HUD was destroyed and a new map HUD becomes available.
+        if (HasInputAuthority
+            && playerStamina != null
+            && (boundStaminaHUD == null || boundStaminaHUD.Source != playerStamina))
+        {
+            BindLocalStaminaHUD();
+        }
     }
 
     public override void FixedUpdateNetwork()
     {
-        
-        if (!Runner.IsServer)
+        if (!GetInput(out NetworkInputData inputData))
             return;
 
-        if (!GetInput(out NetworkInputData inputData))
+        // Stamina is simulated locally from the same input on each peer.
+        // It is intentionally not a [Networked] value and is not sent by RPC.
+        Vector2 moveInput = inputData.Move;
+        bool isMoving = moveInput.sqrMagnitude > 0.001f;
+        bool slowRequested = (bool)inputData.SlowWalk;
+        bool runRequested = (bool)inputData.Sprint && !slowRequested;
+        bool canRun = playerStamina != null
+            ? playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime)
+            : runRequested && isMoving;
+
+        if (!Runner.IsServer)
             return;
 
         bool isGrounded = characterController != null ? characterController.isGrounded : transform.position.y <= 0.05f;
@@ -44,17 +75,19 @@ public class PlayerController : NetworkBehaviour
         verticalVelocity += gravity * Runner.DeltaTime;
 
         // Horizontal Movement relative to camera Yaw
-        Vector2 moveInput = inputData.Move;
+        float currentMoveSpeed = slowRequested
+            ? slowSpeed
+            : canRun ? runSpeed : moveSpeed;
         Vector3 horizontalMove = Vector3.zero;
 
-        if (moveInput.sqrMagnitude > 0.001f)
+        if (isMoving)
         {
             if (moveInput.sqrMagnitude > 1f)
                 moveInput.Normalize();
 
             // Calculate movement vector relative to Camera horizontal angle (Yaw)
             Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
-            horizontalMove = cameraRotation * new Vector3(moveInput.x, 0f, moveInput.y) * moveSpeed;
+            horizontalMove = cameraRotation * new Vector3(moveInput.x, 0f, moveInput.y) * currentMoveSpeed;
 
             // Smoothly rotate the character model to face the movement direction
             Vector3 lookDirection = new Vector3(horizontalMove.x, 0f, horizontalMove.z);
@@ -76,6 +109,19 @@ public class PlayerController : NetworkBehaviour
         {
             transform.position += finalVelocity * Runner.DeltaTime;
         }
+    }
+
+    private void BindLocalStaminaHUD()
+    {
+        if (!HasInputAuthority || playerStamina == null)
+            return;
+
+        StaminaHUD staminaHUD = UnityEngine.Object.FindFirstObjectByType<StaminaHUD>();
+        if (staminaHUD == null)
+            return;
+
+        staminaHUD.Bind(playerStamina);
+        boundStaminaHUD = staminaHUD;
     }
 }
 

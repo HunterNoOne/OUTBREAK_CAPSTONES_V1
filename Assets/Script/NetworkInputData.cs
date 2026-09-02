@@ -7,5 +7,7 @@ public struct NetworkInputData : INetworkInput
     public float Yaw;
     public NetworkBool Jump;
     public NetworkBool Interact;
+    public NetworkBool Sprint;
+    public NetworkBool SlowWalk;
 }
-
+
