@@ -51,6 +51,7 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private void OnEnable()
     {
+        TryBindLocalPlayer();
         Subscribe();
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);
@@ -64,6 +65,9 @@ public sealed class StaminaHUD : MonoBehaviour
     private void Update()
     {
         if (source == null)
+            TryBindLocalPlayer();
+
+        if (source == null)
         {
             SetVisible(false);
             return;
@@ -71,6 +75,30 @@ public sealed class StaminaHUD : MonoBehaviour
 
         SetVisible(true);
         Refresh(false);
+    }
+
+    /// <summary>
+    /// Scene gameplay và Network Player có thể hoàn tất khởi tạo ở các frame
+    /// khác nhau. HUD tự thử bind lại cho đến khi tìm thấy đúng local Player.
+    /// </summary>
+    private void TryBindLocalPlayer()
+    {
+        PlayerController[] players = UnityEngine.Object.FindObjectsByType<PlayerController>(
+            FindObjectsInactive.Exclude,
+            FindObjectsSortMode.None);
+
+        foreach (PlayerController player in players)
+        {
+            if (player == null || !player.HasInputAuthority)
+                continue;
+
+            PlayerStamina stamina = player.GetComponent<PlayerStamina>();
+            if (stamina == null)
+                continue;
+
+            Bind(stamina);
+            return;
+        }
     }
 
     /// <summary>
