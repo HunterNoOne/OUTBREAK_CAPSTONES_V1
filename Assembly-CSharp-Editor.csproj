@@ -59,6 +59,7 @@
     <Compile Include="Assets\Editor\QuizUISetup.cs" />
     <Compile Include="Assets\Editor\QTEUISetup.cs" />
     <Compile Include="Assets\Editor\LobbyUISetup.cs" />
+    <Compile Include="Assets\Editor\HDRPAutoMaterialSetup.cs" />
     <Compile Include="Assets\Editor\UserProfileHUDSetup.cs" />
     <Compile Include="Assets\Editor\ProceduralMapGenerator.cs" />
   </ItemGroup>

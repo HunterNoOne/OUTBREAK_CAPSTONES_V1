@@ -23,6 +23,12 @@ public class PlayerController : NetworkBehaviour
     /// <summary>Event kích hoạt trên client cục bộ khi SkillPoints thay đổi (dùng cập nhật HUD).</summary>
     public System.Action<int> OnSkillPointsUpdated;
 
+    // ── Classroom Event ───────────────────────────────────────────────────
+    [Networked] public NetworkBool IsSeated { get; set; }
+    [Networked] public NetworkBool IsSeatLocked { get; set; }
+    public Outbreak.Game.Classroom.ClassroomDeskInteractable CurrentDesk { get; set; }
+
+
     private ChangeDetector _changeDetector;
 
     public override void Spawned()
@@ -85,6 +91,14 @@ public class PlayerController : NetworkBehaviour
         if (!GetInput(out NetworkInputData inputData))
             return;
 
+        // Cancel Seat
+        if (inputData.Cancel && IsSeated && !IsSeatLocked && CurrentDesk != null)
+        {
+            CurrentDesk.ReleaseSeat(Object.InputAuthority);
+            IsSeated = false;
+            CurrentDesk = null;
+        }
+
         bool isGrounded = characterController != null ? characterController.isGrounded : transform.position.y <= 0.05f;
 
         if (isGrounded && verticalVelocity < 0f)
@@ -93,7 +107,7 @@ public class PlayerController : NetworkBehaviour
         }
 
         // Jump logic
-        if (inputData.Jump && isGrounded)
+        if (inputData.Jump && isGrounded && !IsSeated)
         {
             verticalVelocity = jumpForce;
         }
@@ -105,7 +119,7 @@ public class PlayerController : NetworkBehaviour
         Vector2 moveInput = inputData.Move;
         Vector3 horizontalMove = Vector3.zero;
 
-        if (moveInput.sqrMagnitude > 0.001f)
+        if (moveInput.sqrMagnitude > 0.001f && !IsSeated)
         {
             if (moveInput.sqrMagnitude > 1f)
                 moveInput.Normalize();

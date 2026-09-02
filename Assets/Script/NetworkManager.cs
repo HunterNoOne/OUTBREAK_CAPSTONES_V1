@@ -239,6 +239,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
             if (Keyboard.current.eKey.isPressed)
                 data.Interact = true;
+
+            if (Keyboard.current.shiftKey.isPressed || Keyboard.current.escapeKey.isPressed)
+                data.Cancel = true;
         }
 
         data.Move = move;
