@@ -32,6 +32,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     private void Awake()
     {
+        // Keep game looping and processing network packets when window loses focus
+        Application.runInBackground = true;
+
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);

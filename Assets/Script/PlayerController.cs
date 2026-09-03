@@ -33,24 +33,6 @@ public class PlayerController : NetworkBehaviour
 
     private ChangeDetector _changeDetector;
 
-    public override void Spawned()
-    {
-        _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
-    }
-
-    public override void Render()
-    {
-        foreach (var change in _changeDetector.DetectChanges(this))
-        {
-            switch (change)
-            {
-                case nameof(SkillPoints):
-                    OnSkillPointsUpdated?.Invoke(SkillPoints);
-                    break;
-            }
-        }
-    }
-
     // ─────────────────────────────────────────────────────────────────────
     /// [InputAuthority → StateAuthority] Cộng Skill Point cho nhân vật.
     /// Gọi từ QuizUIController sau khi server xác nhận Passed = true.
@@ -90,11 +72,23 @@ public class PlayerController : NetworkBehaviour
 
     public override void Spawned()
     {
+        _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
         BindLocalStaminaHUD();
     }
 
     public override void Render()
     {
+        // Check for networked skill points changes
+        foreach (var change in _changeDetector.DetectChanges(this))
+        {
+            switch (change)
+            {
+                case nameof(SkillPoints):
+                    OnSkillPointsUpdated?.Invoke(SkillPoints);
+                    break;
+            }
+        }
+
         // Gameplay maps replace the lobby/game scene. Rebind when the previous
         // HUD was destroyed and a new map HUD becomes available.
         if (HasInputAuthority

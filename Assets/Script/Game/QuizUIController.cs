@@ -150,9 +150,14 @@ public class QuizUIController : MonoBehaviour
 
         // Hiện panel quiz, ẩn feedback & result
         gameObject.SetActive(true);
-        panelQuiz.SetActive(true);
-        panelFeedback.SetActive(false);
-        panelResult.SetActive(false);
+        if (panelQuiz != null && panelQuiz.transform.parent != null)
+        {
+            panelQuiz.transform.parent.gameObject.SetActive(true); // Đảm bảo QuizModalPanel (parent) bật
+        }
+        
+        if (panelQuiz != null) panelQuiz.SetActive(true);
+        if (panelFeedback != null) panelFeedback.SetActive(false);
+        if (panelResult != null) panelResult.SetActive(false);
 
         // Đảm bảo events được gán đầy đủ
         BindButtonEvents();

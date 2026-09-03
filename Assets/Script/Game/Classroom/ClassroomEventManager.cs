@@ -35,6 +35,9 @@ namespace Outbreak.Game.Classroom
         // List of all registered desks
         private List<ClassroomDeskInteractable> _desks = new List<ClassroomDeskInteractable>();
 
+        // Deferred quiz opening (set in RPC, consumed in Render on main thread)
+        private bool _pendingOpenQuiz = false;
+
         public void RegisterDesk(ClassroomDeskInteractable desk)
         {
             if (!_desks.Contains(desk))
@@ -110,6 +113,50 @@ namespace Outbreak.Game.Classroom
         {
             float remaining = StateTimer.IsRunning ? (StateTimer.RemainingTime(Runner) ?? 0f) : 0f;
             OnStateUpdated?.Invoke(CurrentState, remaining);
+
+            // Consume deferred quiz open request (set by RPC, safe to call MonoBehaviour here)
+            if (_pendingOpenQuiz)
+            {
+                _pendingOpenQuiz = false;
+
+                PlayerController localPlayer = null;
+                var allPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+                foreach (var p in allPlayers)
+                {
+                    if (p.Object.InputAuthority == Runner.LocalPlayer)
+                    {
+                        localPlayer = p;
+                        break;
+                    }
+                }
+
+                if (localPlayer != null)
+                {
+                    // Instance may be null if QuizCanvas starts inactive (Awake never ran).
+                    // Fallback: search including inactive objects and activate the canvas first.
+                    QuizUIController quizUI = QuizUIController.Instance;
+                    if (quizUI == null)
+                    {
+                        quizUI = FindFirstObjectByType<QuizUIController>(FindObjectsInactive.Include);
+                        if (quizUI != null)
+                        {
+                            // Activate the root canvas so it can be shown
+                            quizUI.gameObject.SetActive(true);
+                            Debug.Log("[ClassroomEvent] [Render] QuizCanvas was inactive, activated it.");
+                        }
+                    }
+
+                    if (quizUI != null)
+                    {
+                        Debug.Log("[ClassroomEvent] [Render] Mở Quiz cho local player!");
+                        quizUI.OpenQuiz(localPlayer, "");
+                    }
+                    else
+                    {
+                        Debug.LogError("[ClassroomEvent] [Render] Không tìm thấy QuizUIController trong scene! Hãy thêm QuizCanvas vào GameScene.");
+                    }
+                }
+            }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -123,12 +170,22 @@ namespace Outbreak.Game.Classroom
         {
             RPC_OnEventFinished();
 
+            // Server: reset all seated players' flags before opening quiz
+            var allPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+            foreach (var p in allPlayers)
+            {
+                p.IsSeated = false;
+                p.IsSeatLocked = false;
+            }
+
             // Evaluate who gets the quiz
+            Debug.Log($"[ClassroomEvent] FinishEvent: _desks count = {_desks.Count}");
             foreach (var desk in _desks)
             {
+                Debug.Log($"[ClassroomEvent] Desk '{desk.gameObject.name}' OccupyingPlayer = {desk.OccupyingPlayer}");
                 if (desk.OccupyingPlayer != PlayerRef.None)
                 {
-                    // Send RPC to that specific client to open Quiz
+                    Debug.Log($"[ClassroomEvent] Gọi Quiz cho player {desk.OccupyingPlayer}");
                     RPC_OpenQuizForPlayer(desk.OccupyingPlayer);
                 }
             }
@@ -144,36 +201,11 @@ namespace Outbreak.Game.Classroom
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_OpenQuizForPlayer([RpcTarget] PlayerRef player)
         {
-            // This runs on the specific client that got the seat
-            Debug.Log("[ClassroomEvent] Bạn đã giành được chỗ! Mở bảng Quiz.");
-            
-            // Find local PlayerController
-            PlayerController localPlayer = null;
-            var players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-            foreach (var p in players)
-            {
-                if (p.Object.InputAuthority == Runner.LocalPlayer)
-                {
-                    localPlayer = p;
-                    break;
-                }
-            }
+            Debug.Log($"[ClassroomEvent] RPC_OpenQuizForPlayer received. LocalPlayer={Runner.LocalPlayer}");
 
-            if (localPlayer != null)
-            {
-                // Release their seat lock so they can move after quiz
-                localPlayer.IsSeated = false;
-                localPlayer.IsSeatLocked = false;
-                
-                if (QuizUIController.Instance != null)
-                {
-                    QuizUIController.Instance.OpenQuiz(localPlayer, ""); 
-                }
-                else
-                {
-                    Debug.LogError("[ClassroomEvent] QuizUIController.Instance is null!");
-                }
-            }
+            // Only set a flag here — do NOT call MonoBehaviour/UI code inside simulation context.
+            // The actual quiz opening is deferred to Render() which runs on the main thread.
+            _pendingOpenQuiz = true;
         }
 
         private void LockAllSeatedPlayers()
