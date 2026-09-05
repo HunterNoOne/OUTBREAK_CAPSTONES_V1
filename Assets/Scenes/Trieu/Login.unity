@@ -4160,7 +4160,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SessionManager
   checkInterval: 5
   loginSceneName: Login
-  apiBaseUrl: http://localhost:5126
+  apiBaseUrl: https://outbreak-api.onrender.com/
 --- !u!1 &1564184976
 GameObject:
   m_ObjectHideFlags: 0
@@ -4902,7 +4902,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d55669b30d3e3c64ab812b32b79d6d01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ApiManager
-  apiBaseUrl: http://localhost:5126
+  apiBaseUrl: https://outbreak-api.onrender.com/
 --- !u!1 &1880158409
 GameObject:
   m_ObjectHideFlags: 0

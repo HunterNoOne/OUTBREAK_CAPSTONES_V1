@@ -104,15 +104,29 @@ public class PlayerController : NetworkBehaviour
         if (!GetInput(out NetworkInputData inputData))
             return;
 
-        // Stamina is simulated locally from the same input on each peer.
-        // It is intentionally not a [Networked] value and is not sent by RPC.
+
         Vector2 moveInput = inputData.Move;
         bool isMoving = moveInput.sqrMagnitude > 0.001f;
         bool slowRequested = (bool)inputData.SlowWalk;
         bool runRequested = (bool)inputData.Sprint && !slowRequested;
-        bool canRun = playerStamina != null
-            ? playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime)
-            : runRequested && isMoving;
+
+        bool canRun = false;
+        if (playerStamina != null)
+        {
+            if (Runner.IsForward)
+            {
+                canRun = playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime);
+            }
+            else
+            {
+                bool wantsRun = runRequested && isMoving && !slowRequested;
+                canRun = wantsRun && !playerStamina.IsExhausted && playerStamina.CurrentStamina > 0f;
+            }
+        }
+        else
+        {
+            canRun = runRequested && isMoving;
+        }
 
         if (!Runner.IsServer)
             return;

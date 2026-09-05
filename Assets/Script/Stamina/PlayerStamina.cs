@@ -2,6 +2,18 @@ using System;
 using UnityEngine;
 
 /// <summary>
+/// Trạng thái di chuyển hiện tại, tính bởi <see cref="PlayerStamina.UpdateStamina"/>.
+/// IsExhausted là cờ độc lập, có thể cộng dồn với bất kỳ state nào bên dưới.
+/// </summary>
+public enum MovementState
+{
+    Idle,
+    Walking,
+    Running,
+    SlowWalking
+}
+
+/// <summary>
 /// Quản lý thể lực cục bộ của một người chơi.
 /// Component này không chứa logic mạng; hệ thống di chuyển chỉ cần gọi
 /// UpdateStamina mỗi nhịp mô phỏng và dùng giá trị trả về để cho phép chạy.
@@ -20,10 +32,12 @@ public sealed class PlayerStamina : MonoBehaviour
         ? Mathf.Clamp01(CurrentStamina / maxStamina)
         : 0f;
 
-    public bool IsRunning { get; private set; }
+    public MovementState State { get; private set; } = MovementState.Idle;
     public bool IsExhausted { get; private set; }
-    public bool IsMoving { get; private set; }
-    public bool IsSilent { get; private set; }
+
+    public bool IsRunning => State == MovementState.Running;
+    public bool IsMoving => State != MovementState.Idle;
+    public bool IsSilent => State == MovementState.Idle || State == MovementState.SlowWalking;
 
     /// <summary>
     /// Phát ra khi thể lực hoặc trạng thái chạy thay đổi.
@@ -62,20 +76,15 @@ public sealed class PlayerStamina : MonoBehaviour
         float deltaTime)
     {
         deltaTime = Mathf.Max(0f, deltaTime);
-
-        float previousStamina = CurrentStamina;
-        bool wasRunning = IsRunning;
+float previousStamina = CurrentStamina;
+        MovementState previousState = State;
         bool wasExhausted = IsExhausted;
-        bool wasMoving = IsMoving;
-        bool wasSilent = IsSilent;
-
-        IsMoving = isMoving;
-        IsSilent = !isMoving || silentRequested;
 
         if (IsExhausted && CurrentStamina >= runResumeThreshold)
             IsExhausted = false;
 
-        bool canRun = runRequested && isMoving && !IsExhausted && CurrentStamina > 0f;
+        bool wantsRun = runRequested && isMoving && !silentRequested;
+        bool canRun = wantsRun && !IsExhausted && CurrentStamina > 0f;
 
         if (canRun)
         {
@@ -93,13 +102,17 @@ public sealed class PlayerStamina : MonoBehaviour
             CurrentStamina = Mathf.Min(maxStamina, CurrentStamina + recoveryPerSecond * deltaTime);
         }
 
-        IsRunning = canRun;
+        State = !isMoving
+            ? MovementState.Idle
+            : silentRequested
+                ? MovementState.SlowWalking
+                : canRun
+                    ? MovementState.Running
+                    : MovementState.Walking;
 
         if (!Mathf.Approximately(previousStamina, CurrentStamina)
-            || wasRunning != IsRunning
-            || wasExhausted != IsExhausted
-            || wasMoving != IsMoving
-            || wasSilent != IsSilent)
+            || previousState != State
+            || wasExhausted != IsExhausted)
         {
             Changed?.Invoke(this);
         }
@@ -110,10 +123,8 @@ public sealed class PlayerStamina : MonoBehaviour
     public void ResetStamina()
     {
         CurrentStamina = maxStamina;
-        IsRunning = false;
+        State = MovementState.Idle;
         IsExhausted = false;
-        IsMoving = false;
-        IsSilent = true;
         Changed?.Invoke(this);
     }
 }

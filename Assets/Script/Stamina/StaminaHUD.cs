@@ -51,61 +51,80 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private void OnEnable()
     {
-        Subscribe();
+        TryBindLocalPlayer();
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);
     }
 
-    private void OnDisable()
-    {
-        Unsubscribe();
-    }
+    private float findPlayerTimer = 0f;
 
     private void Update()
     {
         if (source == null)
         {
+            findPlayerTimer -= Time.deltaTime;
+            if (findPlayerTimer <= 0f)
+            {
+                findPlayerTimer = 0.5f; // Tối ưu: Chỉ tìm Player mỗi 0.5s thay vì mỗi frame
+                TryBindLocalPlayer();
+            }
+        }
+
+        // Ẩn UI nếu đang ở Lobby
+        if (IsInLobbyScene())
+        {
             SetVisible(false);
             return;
         }
 
+        // Luôn hiện UI khi ở trong màn chơi để dễ thiết kế/test, 
+        // ngay cả khi Player chưa kịp spawn.
         SetVisible(true);
-        Refresh(false);
+
+        // Chỉ cập nhật thông số khi đã tìm thấy Player
+        if (source != null)
+        {
+            Refresh(false);
+        }
     }
 
-    /// <summary>
-    /// Gắn HUD với PlayerStamina cần hiển thị.
-    /// Có thể gọi sau khi player được spawn.
-    /// </summary>
+
+    private static bool IsInLobbyScene()
+    {
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        return sceneName.Contains("Lobby");
+    }
+
+
+    private void TryBindLocalPlayer()
+    {
+        PlayerController[] players = UnityEngine.Object.FindObjectsByType<PlayerController>(
+            FindObjectsInactive.Exclude,
+            FindObjectsSortMode.None);
+
+        foreach (PlayerController player in players)
+        {
+            if (player == null || !player.HasInputAuthority)
+                continue;
+
+            PlayerStamina stamina = player.GetComponent<PlayerStamina>();
+            if (stamina == null)
+                continue;
+
+            Bind(stamina);
+            return;
+        }
+    }
+
     public void Bind(PlayerStamina stamina)
     {
         if (source == stamina)
             return;
 
-        Unsubscribe();
         source = stamina;
-        Subscribe();
 
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);
-    }
-
-    private void Subscribe()
-    {
-        if (source != null)
-            source.Changed += HandleStaminaChanged;
-    }
-
-    private void Unsubscribe()
-    {
-        if (source != null)
-            source.Changed -= HandleStaminaChanged;
-    }
-
-    private void HandleStaminaChanged(PlayerStamina stamina)
-    {
-        if (stamina == source)
-            Refresh(false);
     }
 
     private void Refresh(bool immediate)
@@ -167,8 +186,7 @@ public sealed class StaminaHUD : MonoBehaviour
                 (Mathf.Sin(Time.unscaledTime * exhaustedPulseSpeed) + 1f) * 0.5f);
             return pulsingColor;
         }
-
-        return normalizedStamina <= 0.25f ? warningColor : normalColor;
+return normalizedStamina <= 0.25f ? warningColor : normalColor;
     }
 
     private Color GetStateColor()
@@ -176,13 +194,15 @@ public sealed class StaminaHUD : MonoBehaviour
         if (source.IsExhausted)
             return exhaustedColor;
 
-        if (source.IsRunning)
-            return runningColor;
-
-        if (source.IsMoving && source.IsSilent)
-            return silentColor;
-
-        return source.CurrentStamina < source.MaxStamina ? recoveryColor : normalColor;
+        switch (source.State)
+        {
+            case MovementState.Running:
+                return runningColor;
+            case MovementState.SlowWalking:
+                return silentColor;
+            default:
+                return source.CurrentStamina < source.MaxStamina ? recoveryColor : normalColor;
+        }
     }
 
     private string GetStateLabel()
@@ -190,16 +210,17 @@ public sealed class StaminaHUD : MonoBehaviour
         if (source.IsExhausted)
             return "KIỆT SỨC";
 
-        if (source.IsRunning)
-            return "ĐANG CHẠY";
-
-        if (source.IsMoving && source.IsSilent)
-            return "ĐI CHẬM  |  IM LẶNG";
-
-        if (source.CurrentStamina < source.MaxStamina)
-            return "ĐANG HỒI PHỤC";
-
-        return source.IsMoving ? "DI CHUYỂN" : "ĐỨNG YÊN";
+        switch (source.State)
+        {
+            case MovementState.Running:
+                return "ĐANG CHẠY";
+            case MovementState.SlowWalking:
+                return "ĐI CHẬM  |  IM LẶNG";
+            case MovementState.Walking:
+                return source.CurrentStamina < source.MaxStamina ? "ĐANG HỒI PHỤC" : "DI CHUYỂN";
+            default:
+                return source.CurrentStamina < source.MaxStamina ? "ĐANG HỒI PHỤC" : "ĐỨNG YÊN";
+        }
     }
 
     private void SetVisible(bool visible)
