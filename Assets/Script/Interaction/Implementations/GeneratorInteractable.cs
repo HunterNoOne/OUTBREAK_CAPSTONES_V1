@@ -25,6 +25,8 @@ namespace Outbreak.Interaction
         [Networked] public float NetworkedRepairProgress { get; set; }
         [Networked] public NetworkBool NetworkedIsRepaired { get; set; }
         [Networked] public int NetworkedCurrentStage { get; set; }
+        [Networked] public int ActiveRepairersCount { get; set; }
+        [Networked] private float NetworkedFailCooldownTimer { get; set; }
 
         private float localRepairProgress = 0f;
         private bool localIsRepaired = false;
@@ -32,7 +34,6 @@ namespace Outbreak.Interaction
 
         // QTE & Cooldown Timers
         private float nextQTETimer = 0f;
-        private float failCooldownTimer = 0f; // Thời gian bị khóa sau khi chập điện
         private bool isQTEActive = false;
 
         public float RepairProgress
@@ -104,8 +105,8 @@ namespace Outbreak.Interaction
             if (IsRepaired)
                 return "Máy Phát Điện Đã Hoạt Động (100%)";
 
-            if (failCooldownTimer > 0f)
-                return $"Máy đang chập điện! ({failCooldownTimer:F1}s)";
+            if (NetworkedFailCooldownTimer > 0f)
+                return $"Máy đang chập điện! ({NetworkedFailCooldownTimer:F1}s)";
 
             int percent = Mathf.RoundToInt((RepairProgress / totalRepairTime) * 100f);
             int stage = Mathf.Min(CurrentStage + 1, totalStages);
@@ -115,19 +116,87 @@ namespace Outbreak.Interaction
         public override bool CanInteract(PlayerController player)
         {
             if (IsRepaired) return false;
-            if (failCooldownTimer > 0f) return false;
-            return base.CanInteract(player);
+            if (NetworkedFailCooldownTimer > 0f) return false;
+            if (player == null) return false;
+
+            // Tính khoảng cách tới bề mặt gần nhất thay vì tâm (tương tự DoorInteractable)
+            Vector3 playerPos = player.transform.position;
+            float minDist = Vector3.Distance(transform.position, playerPos);
+
+            Collider[] colliders = GetComponentsInChildren<Collider>();
+            foreach (var c in colliders)
+            {
+                if (c != null && c.enabled)
+                {
+                    Vector3 closest = c.ClosestPoint(playerPos);
+                    minDist = Mathf.Min(minDist, Vector3.Distance(closest, playerPos));
+                }
+            }
+
+            return minDist <= Mathf.Max(maxInteractionDistance, 3.5f);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_StartRepairing(PlayerRef player)
+        {
+            ActiveRepairersCount++;
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_StopRepairing(PlayerRef player)
+        {
+            ActiveRepairersCount = Mathf.Max(0, ActiveRepairersCount - 1);
+        }
+
+        public override void FixedUpdateNetwork()
+        {
+            if (!HasStateAuthority) return;
+
+            if (NetworkedFailCooldownTimer > 0f)
+            {
+                NetworkedFailCooldownTimer -= Runner.DeltaTime;
+                return; // Blocks repair while in cooldown
+            }
+
+            if (ActiveRepairersCount > 0 && !NetworkedIsRepaired)
+            {
+                // Multi-repair speed logic
+                float multiplier = 1f;
+                if (ActiveRepairersCount == 2) multiplier = 1.5f;
+                else if (ActiveRepairersCount >= 3) multiplier = 2.0f;
+
+                float stageThreshold = (float)(NetworkedCurrentStage + 1) / totalStages;
+
+                NetworkedRepairProgress = Mathf.Min(NetworkedRepairProgress + (Runner.DeltaTime * multiplier), totalRepairTime);
+
+                if (NetworkedRepairProgress >= stageThreshold * totalRepairTime && NetworkedCurrentStage < totalStages - 1)
+                {
+                    NetworkedCurrentStage++;
+                    Debug.Log($"[Generator] Đã hoàn thành và chốt mốc Stage {NetworkedCurrentStage}/{totalStages}!");
+                }
+
+                if (NetworkedRepairProgress >= totalRepairTime && !NetworkedIsRepaired)
+                {
+                    NetworkedIsRepaired = true;
+                    NetworkedCurrentStage = totalStages;
+
+                    // Notify EscapeManager if it exists
+                    if (Outbreak.Game.EscapeManager.Instance != null)
+                    {
+                        Outbreak.Game.EscapeManager.Instance.OnGeneratorRepaired();
+                    }
+                    
+                    Debug.Log("[Generator] Máy phát điện đã đạt 100% và HOÀN THÀNH thành công!");
+                }
+            }
         }
 
         public override void OnHoldProgress(PlayerController player, float progress)
         {
-            if (IsRepaired || failCooldownTimer > 0f) return;
+            // Do not update progress here anymore, the server handles it via RPCs and FixedUpdateNetwork.
+            if (IsRepaired || NetworkedFailCooldownTimer > 0f) return;
 
-            // Tiến độ tăng dựa trên frame time thực tế thay vì reset
-            float stageThreshold = (float)(CurrentStage + 1) / totalStages;
-            float currentNormalized = RepairProgress / totalRepairTime;
-
-            // Xử lý QTE timer khi người chơi đang giữ nút sửa
+            // Handle QTE locally while repairing
             if (!isQTEActive && QTEManager.Instance != null)
             {
                 nextQTETimer -= Time.deltaTime;
@@ -135,29 +204,6 @@ namespace Outbreak.Interaction
                 {
                     TriggerQTE(player);
                 }
-            }
-
-            // Tiến độ tăng đều
-            RepairProgress = Mathf.Min(RepairProgress + Time.deltaTime, totalRepairTime);
-
-            // Kiểm tra mốc Stage Checkpoint
-            if (RepairProgress >= stageThreshold * totalRepairTime && CurrentStage < totalStages - 1)
-            {
-                CurrentStage++;
-                Debug.Log($"[Generator] Đã hoàn thành và chốt mốc Stage {CurrentStage}/{totalStages}!");
-            }
-
-            // Tự động hoàn thành máy phát điện khi đạt 100%
-            if (RepairProgress >= totalRepairTime && !IsRepaired)
-            {
-                IsRepaired = true;
-                CurrentStage = totalStages;
-                if (isQTEActive && QTEManager.Instance != null)
-                {
-                    QTEManager.Instance.CancelQTE();
-                    isQTEActive = false;
-                }
-                Debug.Log("[Generator] Máy phát điện đã đạt 100% và HOÀN THÀNH thành công!");
             }
         }
 
@@ -176,19 +222,31 @@ namespace Outbreak.Interaction
 
         private void HandleQTEResult(PlayerController player, QTEResult result)
         {
-            float stageFloorProgress = ((float)CurrentStage / totalStages) * totalRepairTime;
+            // QTE results send an RPC to adjust progress securely on server
+            RPC_SubmitQTEResult(result);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_SubmitQTEResult(QTEResult result)
+        {
+            if (NetworkedIsRepaired) return;
+
+            float stageFloorProgress = ((float)NetworkedCurrentStage / totalStages) * totalRepairTime;
 
             switch (result)
             {
                 case QTEResult.Great:
-                    // Thưởng 5% tiến độ
-                    RepairProgress = Mathf.Min(RepairProgress + (greatBonusPercent * totalRepairTime), totalRepairTime);
+                    NetworkedRepairProgress = Mathf.Min(NetworkedRepairProgress + (greatBonusPercent * totalRepairTime), totalRepairTime);
                     Debug.Log("[Generator QTE] GREAT! +5% tiến độ!");
 
-                    if (RepairProgress >= totalRepairTime && !IsRepaired)
+                    if (NetworkedRepairProgress >= totalRepairTime && !NetworkedIsRepaired)
                     {
-                        IsRepaired = true;
-                        CurrentStage = totalStages;
+                        NetworkedIsRepaired = true;
+                        NetworkedCurrentStage = totalStages;
+                        if (Outbreak.Game.EscapeManager.Instance != null)
+                        {
+                            Outbreak.Game.EscapeManager.Instance.OnGeneratorRepaired();
+                        }
                         Debug.Log("[Generator] Máy phát điện đã đạt 100% và HOÀN THÀNH thành công!");
                     }
                     break;
@@ -198,16 +256,16 @@ namespace Outbreak.Interaction
                     break;
 
                 case QTEResult.Fail:
-                    // Phạt: Tụt 8% nhưng không tụt quá mốc Stage checkpoint đã đạt
-                    RepairProgress = Mathf.Max(RepairProgress - (failPenaltyPercent * totalRepairTime), stageFloorProgress);
-                    failCooldownTimer = 2.5f; // Khóa 2.5s
-                    TriggerExplosionFeedback();
+                    NetworkedRepairProgress = Mathf.Max(NetworkedRepairProgress - (failPenaltyPercent * totalRepairTime), stageFloorProgress);
+                    NetworkedFailCooldownTimer = 2.5f; // Khóa 2.5s
+                    RPC_TriggerExplosionFeedback();
                     Debug.LogWarning("[Generator QTE] FAIL! Máy nổ chập điện và phát tiếng động lớn!");
                     break;
             }
         }
 
-        private void TriggerExplosionFeedback()
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_TriggerExplosionFeedback()
         {
             if (explosionSparksVFX != null)
             {
@@ -219,8 +277,6 @@ namespace Outbreak.Interaction
             {
                 explosionAudio.Play();
             }
-
-            // TODO: Báo tiếng ồn (Noise Ping) cho quái vật / Infected gần đó
         }
 
         public override void OnCancelInteract(PlayerController player)
@@ -230,23 +286,16 @@ namespace Outbreak.Interaction
                 QTEManager.Instance.CancelQTE();
                 isQTEActive = false;
             }
-            // Không tụt về 0! Giữ nguyên tiến độ đã sửa
         }
 
         public override void OnInteract(PlayerController player)
         {
-            if (RepairProgress >= totalRepairTime)
-            {
-                IsRepaired = true;
-                CurrentStage = totalStages;
-                Debug.Log("[Generator] Đã hoàn thành 100% tất cả các giai đoạn sửa chữa!");
-            }
+            // Only handled by server now via FixedUpdateNetwork completing the repair.
         }
 
         public override void Render()
         {
             ApplyVisualAndAudioState();
-            UpdateCooldown();
         }
 
         private void Update()
@@ -254,15 +303,6 @@ namespace Outbreak.Interaction
             if (Object == null || !Object.IsValid)
             {
                 ApplyVisualAndAudioState();
-            }
-            UpdateCooldown();
-        }
-
-        private void UpdateCooldown()
-        {
-            if (failCooldownTimer > 0f)
-            {
-                failCooldownTimer -= Time.deltaTime;
             }
         }
 
