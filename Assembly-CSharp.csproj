@@ -52,6 +52,7 @@
     <Analyzer Include="C:\Users\THINKPAD T460\Documents\GitHub\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Script\DCA\SecurityCameraPoint.cs" />
     <Compile Include="Assets\Script\Interaction\QTE\QTEManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventHandler.cs" />
     <Compile Include="Assets\Script\Game\EscapeZone.cs" />
@@ -127,6 +128,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TeleType.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
+    <Compile Include="Assets\Script\DCA\SecurityCameraManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshProFloatingText.cs" />
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
     <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />

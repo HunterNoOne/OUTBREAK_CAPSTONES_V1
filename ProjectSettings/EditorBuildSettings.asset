@@ -17,9 +17,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Trieu/Map2_BioResearch.unity
     guid: d6709bb770f60134f81d2c50f13b632c
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Trieu/GameScene.unity
     guid: 69aaa87724abe3c4084f137974fc2877
+  - enabled: 1
+    path: Assets/Scenes/Khoa/Map1_MedicalFacility.unity
+    guid: 890cf1743501ad943aea954668bbfb23
+  - enabled: 1
+    path: Assets/Scenes/Khoa/Map2_BioResearch.unity
+    guid: f4a194c5fcbc66441b5f351ac39a2870
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
