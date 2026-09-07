@@ -6,7 +6,6 @@ namespace OUTBREAK.Game.Editor
 {
     public class GameSceneSetup : EditorWindow
     {
-        [MenuItem("OUTBREAK/Setup Game Scene (Tạm)", false, 30)]
         public static void SetupGameScene()
         {
             // Create a parent object to hold everything
