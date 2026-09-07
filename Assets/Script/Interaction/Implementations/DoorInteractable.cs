@@ -196,6 +196,12 @@ namespace Outbreak.Interaction
             IsOpen = !IsOpen;
             Debug.Log($"[Door] Trạng thái cửa thay đổi: {(IsOpen ? "Mở" : "Đóng")}");
 
+            if (Runner != null && Runner.IsServer)
+            {
+                PlayerRef sourcePlayer = player != null && player.Object != null ? player.Object.InputAuthority : default;
+                Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 100f, Outbreak.Game.NoiseType.DoorInteract, sourcePlayer);
+            }
+
             // Cập nhật UI prompt tức thì khi tương tác
             if (InteractionUI.Instance != null && player != null)
             {
