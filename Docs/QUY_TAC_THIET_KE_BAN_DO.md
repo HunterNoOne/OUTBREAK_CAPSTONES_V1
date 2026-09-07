@@ -37,35 +37,47 @@ Loại bỏ hoàn toàn các lỗi:
 - **6 Máy phát điện (GEN 1 - 6)**: Phải đặt ở các vị trí có nhận diện đặc thù (Inside OR, Inside ICU, Ambulance Yard, Decon Chamber, Shack, Bio-Core). Khoảng cách giữa 2 máy gần nhất phải $\ge 35\text{m}$ để tránh hiện tượng quái cắm trại (3-Gen Camp).
 - **2 Cổng thoát hiểm (Exit Gates)**: Luôn đặt ở 2 rìa đối diện của bản đồ, có lối tiếp cận thẳng từ hành lang chính và có không gian mở $15\text{m}$ phía trước cổng để giao tranh cuối trận.
 
-### 5. NGUYÊN TẮC QUY MÔ & TỰ ĐỘNG HÓA (Scale & NavMesh Automation)
-- **Quy mô chuẩn thi đấu**: Mặt bằng gốc $100\text{m} \times 100\text{m}$ được nhân với hệ số **Scale $2\times$ (Tổng diện tích $200\text{m} \times 200\text{m} = 40,000\,\text{m}^2$)**.
+### 5. NGUYÊN TẮC QUY MÔ & TỰ ĐỘNG HÓA (Native 160x160m & NavMesh Automation)
+- **Quy mô chuẩn thi đấu mở rộng**: Bản đồ được thiết kế trực tiếp theo tỷ lệ thực tế **Native $160\text{m} \times 160\text{m}$ (Tổng diện tích $25,600\,\text{m}^2$)**. Thiết kế Native giúp bảo toàn tỷ lệ vật lý cho CharacterController, loại bỏ hoàn toàn các lỗi méo mó va chạm khi dùng `localScale`.
+- **Mê cung rượt đuổi (Jungle Gyms & Looping Maze)**: Bố trí các cụm tường chữ L, chữ T xen kẽ, bãi xe cấp cứu đâm va, giàn ống dẫn khí, khối biến áp so le và các pallet gỗ/gờ cửa sổ $0.8\text{m}$ (Window Vault) để tạo ra các điểm mindgame kiting phong phú.
 - Mọi script sinh map phải tự động tạo `NavMeshSurface` và gọi `surface.BuildNavMesh()` để AI quái vật và NPC di chuyển được ngay lập tức mà không cần thao tác thủ công.
 
 ---
 
-## 📐 BẢNG ĐỐI CHIẾU THÔNG SỐ TỌA ĐỘ VÀ KẾT NỐI
+## 📐 BẢNG ĐỐI CHIẾU THÔNG SỐ TỌA ĐỘ VÀ KẾT NỐI CHUẨN NATIVE 160m x 160m
 
-### Map 1: Sacred Quarantine Hospital (Tọa độ gốc trước scale 2x)
+### Map 1: Sacred Quarantine Hospital (Quy mô Native 160m x 160m)
 | Khu Vực | Kích Thước (X x Z) | Tọa Độ Tâm | Điểm Nối Tiếp Giáp (Flush Connect) | Chức Năng |
 | :--- | :--- | :--- | :--- | :--- |
-| **Sảnh Tiếp Đón** | $24\text{m} \times 20\text{m}$ | `(36, 0, 30)` | Cửa Nam ($Z=20$) nối Đường Cổng Nam; Cửa Bắc ($Z=40$) nối Hành Lang Nội Bộ; Cửa Đông ($X=48$) nối Bãi Xe Cấp Cứu. | **GEN 1** |
-| **Khu Hồi Sức ICU** | $24\text{m} \times 24\text{m}$ | `(22, 0, 58)` | Cửa Nam ($Z=46$) mở vào Hành Lang Nội Bộ; Cửa Sổ Bắc ($Z=70$) nhảy ra Sân Tây Bắc. | **GEN 2** |
-| **Đại Phẫu Thuật** | $24\text{m} \times 24\text{m}$ | `(48, 0, 58)` | Cửa Nam ($Z=46$) mở vào Hành Lang Nội Bộ; Cửa Sổ Đông ($X=60$) nhảy ra Bãi Xe. | Educational Quiz |
-| **Buồng Áp Lực Âm** | $14\text{m} \times 20\text{m}$ | `(17, 0, 30)` | Cửa Đông ($X=24$) thông vào Sảnh; Cửa Bắc ($Z=40$) mở vào Hành Lang. | **GEN 5** |
-| **Kiting Shack** | $14\text{m} \times 14\text{m}$ | `(13, 0, 87)` | Cửa Đông ($X=20$) ra Lối đi Bắc; Cửa Sổ Nam ($Z=80$) nhìn ra bãi phế tích. | **GEN 3** |
-| **Viện Di Truyền** | $24\text{m} \times 22\text{m}$ | `(80, 0, 81)` | Cửa Tây ($X=68$) nối Đường Dạo Đông Bắc. | **GEN 4** |
-| **Bãi Xe Cấp Cứu** | $24\text{m} \times 20\text{m}$ | `(78, 0, 46)` | Tiếp giáp trực tiếp vách Đông của khối nhà phẫu thuật. | **GEN 6** |
+| **Sàn Toàn Khuôn Viên** | $160\text{m} \times 160\text{m}$ | `(80, 0, 80)` | Toàn bộ khuôn viên bệnh viện dã chiến | Ground |
+| **Sảnh Đón Tiếp & Phân Loại** | $35\text{m} \times 30\text{m}$ | `(62.5, 0, 45)` | Cửa Nam ($Z=30$) nối Tuyến vào Cổng Nam; Cửa Bắc ($Z=60$) nối Trục Hành Lang Xương Sống. | **GEN 1** |
+| **Trục Hành Lang Xương Sống** | $65\text{m} \times 8\text{m}$ | `(62.5, 0.02, 64)` | Trục giao thông trung tâm $X[30..95], Z[60..68]$ có 2 vách lửng cắt tầm nhìn (`X=52`, `X=73`). | Hành Lang |
+| **Khu Hồi Sức ICU** | $30\text{m} \times 32\text{m}$ | `(45, 0, 84)` | Cửa Nam ($Z=68$) thông vào Hành Lang; Cửa Sổ Bắc ($Z=100$) nhảy ra Cụm Mê Cung Jungle Gym Tây Bắc. | **GEN 2** |
+| **Phòng Đại Phẫu Thuật** | $30\text{m} \times 32\text{m}$ | `(80, 0, 84)` | Cửa Nam ($Z=68$) thông vào Hành Lang; Cửa Đông ($X=95$) mở ra Đại Lộ Cánh Đông. | Quiz & Phẫu Thuật |
+| **Buồng Áp Lực Âm** | $15\text{m} \times 30\text{m}$ | `(37.5, 0, 45)` | Cửa Bắc ($Z=60$) thông vào Hành Lang; Cửa Đông ($X=45$) thông sang Sảnh Tiếp Đón. | **GEN 5** |
+| **Cụm Mê Cung Jungle Gym** | 3 cụm chữ L ($16\text{m}, 18\text{m}, 14\text{m}$) | `(20, 0, 95)`, `(32, 0, 115)`, `(15, 0, 125)` | Vùng phế tích tường chữ L, gờ nhảy vault kiting kết nối giữa ICU và Kiting Shack. | Kiting Loop |
+| **Kiting Shack Tây Bắc** | $16\text{m} \times 16\text{m}$ | `(18, 0, 138)` | Cửa Đông ($X=26$) nhận lối đi từ phế tích; Cửa Sổ Nam ($Z=130$) nhảy ra sân mê cung. | **GEN 3** (Shack) |
+| **Bãi Xe Cấp Cứu Đông** | Bãi xe đâm va + Rào chắn | `(115, 0, 65)`, `(128, 0, 85)`, `(110, 0, 90)` | 2 xác xe cứu thương nghiêng ngả, pallet gỗ lật rơi và rào chắn chữ L. | **GEN 6** |
+| **Viện Di Truyền & Kho Mẫu** | $35\text{m} \times 35\text{m}$ | `(132.5, 0, 127.5)` | Cửa Tây ($X=115$) nối Đại Lộ Trục Bắc Cánh Đông. | **GEN 4** |
+| **Trạm Điện Biến Áp Phụ** | $30\text{m} \times 30\text{m}$ | `(130, 0, 30)` | Cửa Tây ($X=115$) nối Đại Lộ Đông; Cửa Bắc ($Z=45$) hướng về Bãi Xe Cấp Cứu. | Trạm Điện |
+| **Cổng Thoát Nam (South Gate)** | Rộng $8\text{m}$, cao $5.5\text{m}$ | `(60, 2.75, 0)` | Lệch tại $X=60$, nối thẳng vào Sảnh Tiếp Đón bằng đại lộ $8\text{m} \times 30\text{m}$. | Cổng Thoát 1 |
+| **Cổng Thoát Bắc (North Gate)** | Rộng $8\text{m}$, cao $5.5\text{m}$ | `(110, 2.75, 160)` | Lệch tại $X=110$, nối thẳng trục Đại lộ Cánh Đông $8\text{m} \times 92\text{m}$. | Cổng Thoát 2 |
 
 ---
 
-### Map 2: Bio-Research Containment Dome (Tọa độ gốc trước scale 2x)
+### Map 2: Bio-Research Containment Complex (Quy mô Native 160m x 160m)
 | Khu Vực | Kích Thước (X x Z) | Tọa Độ Tâm | Điểm Nối Tiếp Giáp (Flush Connect) | Chức Năng |
 | :--- | :--- | :--- | :--- | :--- |
-| **Sảnh An Ninh Tây** | $20\text{m} \times 24\text{m}$ | `(16, 0, 50)` | Cửa Tây ($X=6$) nối Cổng Tây; Cửa Đông ($X=26$) nối Buồng Khử Trùng Airlock. | Trạm An Ninh |
-| **Buồng Airlock** | $12\text{m} \times 12\text{m}$ | `(32, 0, 50)` | Cửa Tây ($X=26$) nối Sảnh An Ninh; Cửa Đông ($X=38$) nối Hành Lang Vùng Lõi. | Vòi xịt làm chậm |
-| **Lồng Mẫu Lõi Tròn** | $20\text{m} \times 20\text{m}$ | `(50, 0, 50)` | 4 cửa thông: Tây ra Airlock, Đông sang Điều Hành, Bắc lên Lab, Nam xuống Kho. | **GEN 1** (Bồn kính tròn) |
-| **Lab Đột Biến Gen** | $24\text{m} \times 22\text{m}$ | `(50, 0, 77)` | Cửa Nam ($Z=66$) nối Hành Lang Bắc của Lõi. | **GEN 2** |
-| **Kho Tổng Hợp Hóa Chất**| $24\text{m} \times 22\text{m}$ | `(50, 0, 23)` | Cửa Bắc ($Z=34$) nối Hành Lang Nam của Lõi. | **GEN 5** |
-| **Tháp Làm Mát** | $22\text{m} \times 22\text{m}$ | `(83, 0, 79)` | Cửa Nam ($Z=68$) nối Hành Lang Điều Hành. | **GEN 3** |
-| **Trạm Biến Áp Cao Thế** | $22\text{m} \times 22\text{m}$ | `(83, 0, 21)` | Cửa Bắc ($Z=32$) nối Hành Lang Điều Hành. | **GEN 6** |
-| **Điều Hành Lò Phản Ứng**| $20\text{m} \times 24\text{m}$ | `(84, 0, 50)` | Cửa Tây ($X=74$) nhận đường từ Lõi; Cửa Đông ($X=94$) mở ra Cổng Đông ($X=100$). | **GEN 4** & Quiz |
+| **Sàn Toàn Khu Tổ Hợp** | $160\text{m} \times 160\text{m}$ | `(80, 0, 80)` | Toàn bộ cơ sở nghiên cứu và kiểm soát dịch bệnh | Ground |
+| **Sảnh An Ninh Tây (Clean Zone)** | $30\text{m} \times 30\text{m}$ | `(25, 0, 80)` | Cửa Tây ($X=10$) nối lối vào Cổng Tây ($X=0$); Cửa Đông ($X=40$) nối Buồng Airlock. | Sảnh Kiểm Soát |
+| **Buồng Khử Trùng Airlock** | $16\text{m} \times 16\text{m}$ | `(48, 0, 80)` | Cửa Tây ($X=40$) nhận từ Sảnh; Cửa Đông ($X=56$) mở ra Vùng Lõi BSL-4. | Vòi xịt làm chậm |
+| **Vùng Lõi Mẫu Vật BSL-4** | $40\text{m} \times 40\text{m}$ | `(80, 0, 80)` | Buồng lõi vòm tròn chứa bồn mẫu vật đường kính $8\text{m}$ và 4 cột chịu lực $3\text{m} \times 3\text{m}$. | **GEN 1** (Core Loop) |
+| **Lab Đột Biến Gen Bắc** | $35\text{m} \times 35\text{m}$ | `(77.5, 0, 127.5)` | Cửa Nam ($Z=110$) nối Hành lang Bắc của Lõi ($8\text{m} \times 10\text{m}$). | **GEN 2** |
+| **Kho Hóa Chất Độc Hại Nam** | $35\text{m} \times 35\text{m}$ | `(77.5, 0, 32.5)` | Cửa Bắc ($Z=50$) nối Hành lang Nam của Lõi ($8\text{m} \times 10\text{m}$). | **GEN 5** |
+| **Mê Cung Giàn Ống Dẫn Tây Bắc** | 2 cụm chữ L ($18\text{m}, 16\text{m}$) + Container | `(25, 0, 115)`, `(40, 0, 130)`, `(25, 0, 135)` | Mê cung đường ống công nghiệp, gờ vượt rào và thùng hóa chất rò rỉ. | **GEN 4** (Pipe Maze) |
+| **Trung Tâm Điều Hành Lò Phản Ứng** | $30\text{m} \times 30\text{m}$ | `(130, 0, 80)` | Cửa Tây ($X=115$) nhận đường từ Lõi; Cửa Đông ($X=145$) đâm thẳng Cổng Đông ($X=160$). | Quiz & Điều Hành |
+| **Tháp Làm Mát Khổng Lồ** | $35\text{m} \times 40\text{m}$ | `(132.5, 0, 125)` | Cửa South ($Z=105$) nối Hành lang Điều Hành ($8\text{m} \times 10\text{m}$). | **GEN 3** |
+| **Mê Cung Biến Áp Cao Thế** | $35\text{m} \times 40\text{m}$ | `(132.5, 0, 35)` | Cửa North ($Z=55$) nối Hành lang Điều Hành; Chứa 2 khối biến áp so le $4\text{m} \times 12\text{m}$. | **GEN 6** |
+| **Cổng Thoát Tây (West Gate)** | Rộng $8\text{m}$, cao $5.5\text{m}$ | `(0, 2.75, 80)` | Đặt tại $Z=80$, mở thẳng vào trục đại lộ dẫn tới Sảnh An Ninh Tây. | Cổng Thoát 1 |
+| **Cổng Thoát Đông (East Gate)** | Rộng $8\text{m}$, cao $5.5\text{m}$ | `(160, 2.75, 80)` | Đặt tại $Z=80$, mở thẳng ra từ Trung Tâm Điều Hành Năng Lượng. | Cổng Thoát 2 |
+
