@@ -12,6 +12,13 @@ public class PlayerController : NetworkBehaviour
     [SerializeField] private float gravity = -18f;
 
     [Networked] private float verticalVelocity { get; set; }
+    
+    // Knockback & Stun
+    [Networked] private Vector3 _knockbackVelocity  { get; set; }
+    /// <summary>Thời gian stun còn lại (giây). Đếm ngược từng tick, 0 = tự do di chuyển.</summary>
+    [Networked] private float _stunTimeRemaining { get; set; }
+    
+    private OUTBREAK.Game.PlayerState _playerState;
 
     // ── In-Match Skill Points (Educational Quiz reward) ───────────────────
     /// <summary>
@@ -63,17 +70,22 @@ public class PlayerController : NetworkBehaviour
     private CharacterController characterController;
     private PlayerStamina playerStamina;
     private StaminaHUD boundStaminaHUD;
+    private PlayerStatusHUD boundStatusHUD;
+    private OUTBREAK.Game.PlayerStats _playerStats;
 
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
         playerStamina = GetComponent<PlayerStamina>();
+        _playerState = GetComponent<OUTBREAK.Game.PlayerState>();
+        _playerStats = GetComponent<OUTBREAK.Game.PlayerStats>();
     }
 
     public override void Spawned()
     {
         _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
         BindLocalStaminaHUD();
+        BindLocalStatusHUD();
     }
 
     public override void Render()
@@ -97,6 +109,13 @@ public class PlayerController : NetworkBehaviour
         {
             BindLocalStaminaHUD();
         }
+
+        if (HasInputAuthority
+            && _playerState != null
+            && (boundStatusHUD == null || boundStatusHUD.Source != _playerState))
+        {
+            BindLocalStatusHUD();
+        }
     }
 
     public override void FixedUpdateNetwork()
@@ -104,11 +123,27 @@ public class PlayerController : NetworkBehaviour
         if (!GetInput(out NetworkInputData inputData))
             return;
 
+        // Nếu đang bị choáng (Knockback), không nhận input di chuyển
+        // Dùng float đếm ngược thay TickTimer để tránh re-simulation bugs
+        bool isStunned = _stunTimeRemaining > 0f;
+        
+        bool isIncapacitated = false;
+        OUTBREAK.Game.DiseaseType currentDisease = OUTBREAK.Game.DiseaseType.None;
+        
+        if (_playerState != null)
+        {
+            isIncapacitated = _playerState.IsIncapacitated;
+            currentDisease = _playerState.CurrentDisease;
+        }
 
-        Vector2 moveInput = inputData.Move;
+        // Khi gục ngã: tùy bệnh mà có bò được hay không (DiseaseEffects)
+        bool crawlBlocked = isIncapacitated && OUTBREAK.Game.DiseaseEffects.BlocksCrawlWhenIncapacitated(currentDisease);
+        Vector2 moveInput = isStunned || crawlBlocked ? Vector2.zero : inputData.Move;
         bool isMoving = moveInput.sqrMagnitude > 0.001f;
         bool slowRequested = (bool)inputData.SlowWalk;
-        bool runRequested = (bool)inputData.Sprint && !slowRequested;
+        // Sprint bị chặn nếu bệnh không cho chạy
+        bool sprintAllowed = !OUTBREAK.Game.DiseaseEffects.BlocksSprint(currentDisease);
+        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed;
 
         bool canRun = false;
         if (playerStamina != null)
@@ -135,22 +170,43 @@ public class PlayerController : NetworkBehaviour
 
         if (isGrounded && verticalVelocity < 0f)
         {
-            verticalVelocity = -2f; // Slight downward pressure to keep character grounded on uneven surfaces
+            verticalVelocity = -2f;
         }
 
-        // Jump logic
-        if (inputData.Jump && isGrounded && !IsSeated)
+        // Đếm ngược stun mỗi tick (chỉ trên server)
+        if (_stunTimeRemaining > 0f)
+            _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
+
+        bool isStunned_physics = _stunTimeRemaining > 0f;
+
+        if (inputData.Jump && isGrounded && !IsSeated && !isStunned && !isIncapacitated
+            && !OUTBREAK.Game.DiseaseEffects.BlocksJump(currentDisease))
         {
             verticalVelocity = jumpForce;
         }
 
-        // Apply Gravity over time
         verticalVelocity += gravity * Runner.DeltaTime;
 
-        // Horizontal Movement relative to camera Yaw
-        float currentMoveSpeed = slowRequested
-            ? slowSpeed
-            : canRun ? runSpeed : moveSpeed;
+        float effectiveMoveSpeed = _playerStats != null ? _playerStats.MoveSpeed : moveSpeed;
+        float effectiveRunSpeed  = effectiveMoveSpeed * (runSpeed / moveSpeed);
+
+        float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;
+
+        // Gục ngã → bò chậm (DiseaseEffects quyết định bò hay đứng yên)
+        if (isIncapacitated)
+        {
+            baseMoveSpeed = slowSpeed * 0.5f;
+        }
+        // Lưu ý: DiseaseEffects.GetSpeedMultiplier đã được áp vào PlayerStats qua StatModifier
+        // nên không cần nhân thêm ở đây nữa.
+
+        // Decay knockback: chậm khi đang stun, nhanh khi hết stun
+        float decayRate = isStunned_physics ? 3f : 20f;
+        _knockbackVelocity = Vector3.Lerp(_knockbackVelocity, Vector3.zero, Runner.DeltaTime * decayRate);
+        if (_knockbackVelocity.magnitude < 0.05f)
+            _knockbackVelocity = Vector3.zero;
+
+        float currentMoveSpeed = baseMoveSpeed;
         Vector3 horizontalMove = Vector3.zero;
 
         if (isMoving)
@@ -172,7 +228,7 @@ public class PlayerController : NetworkBehaviour
         }
 
         // Combined velocity
-        Vector3 finalVelocity = horizontalMove + Vector3.up * verticalVelocity;
+        Vector3 finalVelocity = horizontalMove + Vector3.up * verticalVelocity + _knockbackVelocity;
 
         if (characterController != null && characterController.enabled)
         {
@@ -182,6 +238,21 @@ public class PlayerController : NetworkBehaviour
         {
             transform.position += finalVelocity * Runner.DeltaTime;
         }
+    }
+
+    public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
+    {
+        if (!HasStateAuthority) return;
+
+        // Tách Y khỏi horizontal để không override gravity
+        _knockbackVelocity = new Vector3(force.x, 0f, force.z);
+        if (force.y > 0f)
+            verticalVelocity = force.y;
+
+        // Clamp stun tối đa 1.5s — tránh bị khóa input quá lâu
+        _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 1.5f);
+
+        Debug.Log($"[PlayerController] Knockback applied: force={force.magnitude:F1} stun={_stunTimeRemaining:F2}s");
     }
 
     private void BindLocalStaminaHUD()
@@ -195,6 +266,19 @@ public class PlayerController : NetworkBehaviour
 
         staminaHUD.Bind(playerStamina);
         boundStaminaHUD = staminaHUD;
+    }
+
+    private void BindLocalStatusHUD()
+    {
+        if (!HasInputAuthority || _playerState == null)
+            return;
+
+        PlayerStatusHUD statusHUD = UnityEngine.Object.FindFirstObjectByType<PlayerStatusHUD>();
+        if (statusHUD == null)
+            return;
+
+        statusHUD.Bind(_playerState);
+        boundStatusHUD = statusHUD;
     }
 }
 

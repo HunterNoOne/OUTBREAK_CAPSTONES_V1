@@ -10,5 +10,6 @@ public struct NetworkInputData : INetworkInput
     public NetworkBool Cancel;
     public NetworkBool Sprint;
     public NetworkBool SlowWalk;
+    public NetworkBool Attack;
 }
 

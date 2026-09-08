@@ -272,6 +272,14 @@ public async void JoinRoomWithCode(string roomCode)
                 data.SlowWalk = true;
         }
 
+        if (Mouse.current != null)
+        {
+            if (Mouse.current.leftButton.isPressed)
+            {
+                data.Attack = true;
+            }
+        }
+
         data.Move = move;
 
         // Camera Yaw for directional movement relative to view angle

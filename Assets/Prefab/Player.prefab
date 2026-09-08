@@ -19,9 +19,13 @@ GameObject:
   - component: {fileID: 6210178973874711257}
   - component: {fileID: 2902108340664257814}
   - component: {fileID: -8822933739117891237}
-  m_Layer: 0
+  - component: {fileID: -5503432867847334888}
+  - component: {fileID: 4008667243557243328}
+  - component: {fileID: 5495829529125508243}
+  - component: {fileID: 6866917693266300596}
+  m_Layer: 3
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -168,6 +172,9 @@ MonoBehaviour:
   - {fileID: -3196220250594781572}
   - {fileID: 6210178973874711257}
   - {fileID: 2902108340664257814}
+  - {fileID: -5503432867847334888}
+  - {fileID: 5495829529125508243}
+  - {fileID: 6866917693266300596}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &5083944973353612433
 MonoBehaviour:
@@ -259,6 +266,79 @@ MonoBehaviour:
   drainPerSecond: 20
   recoveryPerSecond: 15
   runResumeThreshold: 20
+--- !u!114 &-5503432867847334888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3610130617017546581}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ff620d2aa2302c489730994ddbd6614, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.PlayerState
+  _DamagePercentage: 0
+  _CurrentDisease: 0
+  _IsIncapacitated:
+    _value: 0
+  _IncapacitationTimer: 0
+  _CurrentRole: 0
+  maxIncapacitationTime: 30
+  baseResistance: 100
+--- !u!114 &4008667243557243328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3610130617017546581}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88e97bf313052f849a5b6a886fdd25fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.PlayerStats
+  baseMoveSpeed: 8
+  baseResistance: 100
+  baseDamageMultiplier: 1
+  baseKnockbackReceived: 1
+  baseAttackRange: 2
+  baseAttackCooldown: 1
+  infectedProfile: {fileID: 11400000, guid: e280ff289b058d7459b2200c1d2362b4, type: 2}
+  survivorProfile: {fileID: 11400000, guid: 95a8960e02cd9a948a13da4013a435e3, type: 2}
+  dcaProfile: {fileID: 11400000, guid: e7930c9783cb58745845af927790c912, type: 2}
+--- !u!114 &5495829529125508243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3610130617017546581}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17b9b2322e267f64a9a6b14098d9e2e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.PlayerCombat
+  hitLayerMask:
+    serializedVersion: 2
+    m_Bits: 8
+--- !u!114 &6866917693266300596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3610130617017546581}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3cca56130006f146adacbec715fcc6a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.Implementations.RescueInteractable
+  interactionType: 0
+  holdDuration: 2
+  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  maxInteractionDistance: 3
+  percentToReduceOnRevive: 50
 --- !u!1 &4219614910723147736
 GameObject:
   m_ObjectHideFlags: 0
@@ -272,7 +352,7 @@ GameObject:
   - component: {fileID: 3914373767216566780}
   - component: {fileID: 1458437305828888859}
   - component: {fileID: 4833821016421388258}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Camera
   m_TagString: Untagged
   m_Icon: {fileID: 0}

@@ -62,6 +62,7 @@
     <Compile Include="Assets\Editor\HDRPAutoMaterialSetup.cs" />
     <Compile Include="Assets\Editor\UserProfileHUDSetup.cs" />
     <Compile Include="Assets\Editor\ProceduralMapGenerator.cs" />
+    <Compile Include="Assets\Editor\SetupPlayerStatusHUD.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\ExternalDependencyManager\Editor\1.2.188\Google.IOSResolver.dll" />

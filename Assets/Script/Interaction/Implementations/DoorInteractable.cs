@@ -201,12 +201,6 @@ namespace Outbreak.Interaction
                 PlayerRef sourcePlayer = player != null && player.Object != null ? player.Object.InputAuthority : default;
                 Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 100f, Outbreak.Game.NoiseType.DoorInteract, sourcePlayer);
             }
-
-            // Cập nhật UI prompt tức thì khi tương tác
-            if (InteractionUI.Instance != null && player != null)
-            {
-                InteractionUI.Instance.ShowPrompt(GetInteractionPrompt(player), false, 0f);
-            }
         }
 
         public override void Render()

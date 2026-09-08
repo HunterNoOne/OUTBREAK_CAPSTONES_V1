@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a93631ba9128d540b82a5d6ec462af7, type: 3}
+  m_Name: CombatProfile_Infected
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.CombatProfile
+  attackRange: 2
+  attackAngle: 90
+  attackCooldown: 1
+  damagePerHit: 25
+  isLethal: 1
+  diseaseToApply: 1
+  knockbackBaseForce: 8
+  stunDuration: 0.5
+  canHitInfected: 0
+  canHitSurvivor: 1
+  canHitDCA: 1

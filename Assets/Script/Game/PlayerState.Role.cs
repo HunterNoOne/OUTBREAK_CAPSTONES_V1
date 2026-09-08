@@ -1,0 +1,41 @@
+
+using Fusion;
+using UnityEngine;
+using OUTBREAK.Core;
+
+namespace OUTBREAK.Game
+{
+    public partial class PlayerState
+    {
+        internal void ConvertIntoInfected()
+        {
+            if (IsInfected) return;
+
+            Debug.Log($"[PlayerState.Role] {Object.InputAuthority} ({CurrentRole}) biến đổi thành Infected!");
+
+            // Cập nhật Registry trên Host (không networked)
+            PlayerRoleRegistry.SetRole(Object.InputAuthority, PlayerRole.Infected);
+
+            CurrentRole         = PlayerRole.Infected;
+            IsIncapacitated     = false;
+            IncapacitationTimer = 0f;
+            CurrentDisease      = DiseaseType.None;
+            DamagePercentage    = 0f;
+
+            // Xóa tất cả modifier (bệnh, buff cũ...)
+            _stats?.ClearAllModifiers();
+
+            // Thông báo toàn phòng để xử lý hiệu ứng
+            RPC_OnConverted(Object.InputAuthority);
+        }
+
+        // ─────────────────────────────────────────────────────────────────
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_OnConverted(PlayerRef convertedPlayer)
+        {
+            Debug.Log($"[PlayerState.Role] {convertedPlayer} đã biến thành Infected!");
+
+
+        }
+    }
+}
