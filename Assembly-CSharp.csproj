@@ -52,6 +52,7 @@
     <Analyzer Include="C:\Users\THINKPAD T460\Documents\GitHub\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Script\DCA\DCADashboardController.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraPoint.cs" />
     <Compile Include="Assets\Script\Interaction\QTE\QTEManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventHandler.cs" />
@@ -66,6 +67,7 @@
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
     <Compile Include="Assets\Script\Game\PlayerRoleRegistry.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\GeneratorInteractable.cs" />
+    <Compile Include="Assets\Script\DCA\DCAGeneratorStatusUI.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\EscapeDoorInteractable.cs" />
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />
@@ -89,8 +91,10 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />
+    <Compile Include="Assets\Script\DCA\AutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
     <Compile Include="Assets\Script\Firebase\FirestoreManager.cs" />
+    <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />

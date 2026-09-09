@@ -18,12 +18,15 @@ public class SecurityCameraManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI textCamName;
     [SerializeField] private TextMeshProUGUI textMapName;
     [SerializeField] private TextMeshProUGUI textRecStatus;
+    [Tooltip("Nút [C] Quay về Dashboard trên CCTV Canvas")]
+    [SerializeField] private UnityEngine.UI.Button btnReturnDashboard;
 
     [Header("State")]
     public bool isViewingCamera = false;
 
     private PlayerCamera localPlayerCamera;
     private Camera localPlayerActualCamera;
+    private Camera sceneFallbackCamera; // Camera dự phòng chống lỗi 'No cameras rendering'
     private PlayerController localPlayerController;
 
     private void Awake()
@@ -33,7 +36,7 @@ public class SecurityCameraManager : MonoBehaviour
 
     private void Start()
     {
-        // Tự động tìm kiếm nếu chưa kéo thả danh sách camera vào Inspector
+        // 1. Tự động tìm kiếm nếu chưa kéo thả danh sách camera vào Inspector
         if (cameras == null || cameras.Length == 0)
         {
             var found = FindObjectsByType<SecurityCameraPoint>(FindObjectsSortMode.None);
@@ -45,18 +48,31 @@ public class SecurityCameraManager : MonoBehaviour
             }
         }
 
-        // Tắt toàn bộ camera an ninh ban đầu
+        // Đảm bảo các camera an ninh xuất ra đúng Display 1
         if (cameras != null)
         {
             for (int i = 0; i < cameras.Length; i++)
             {
                 if (cameras[i] != null && cameras[i].CamComponent != null)
+                {
+                    cameras[i].CamComponent.targetDisplay = 0; // Display 1
                     cameras[i].CamComponent.gameObject.SetActive(false);
+                }
             }
+        }
+
+        // 2. Gắn sự kiện cho nút Quay về Dashboard trên CCTV Canvas
+        if (btnReturnDashboard != null)
+        {
+            btnReturnDashboard.onClick.RemoveAllListeners();
+            btnReturnDashboard.onClick.AddListener(CloseSecurityCamera);
         }
 
         if (cctvCanvas != null)
             cctvCanvas.SetActive(false);
+
+        // Lưu camera chính hiện tại làm fallback dự phòng
+        CacheSceneFallbackCamera();
 
         // Sử dụng OUTBREAK.Lobby để hiển thị tên map
         if (textMapName != null)
@@ -69,33 +85,41 @@ public class SecurityCameraManager : MonoBehaviour
 
     private void Update()
     {
-        // 1. Chỉ người chơi mang Role DCA mới có quyền truy cập hệ thống camera
+        // Chỉ người chơi mang Role DCA mới có quyền truy cập hệ thống camera
         if (!IsLocalPlayerDCA()) return;
 
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
 
-        // 2. Phím C: Bật / Tắt giao diện CCTV
-        if (keyboard.cKey.wasPressedThisFrame)
+        // Khi đang soi camera:
+        if (isViewingCamera)
         {
-            ToggleSecurityCamera();
-        }
-
-        // 3. Khi đang soi camera: Bấm Q và E để đổi góc nhìn
-        if (isViewingCamera && cameras != null && cameras.Length > 0)
-        {
-            if (keyboard.eKey.wasPressedThisFrame)
+            // 1. Bấm Q và E để đổi góc nhìn camera
+            if (cameras != null && cameras.Length > 0)
             {
-                SwitchCamera((currentCamIndex + 1) % cameras.Length);
+                if (keyboard.eKey.wasPressedThisFrame)
+                {
+                    SwitchCamera((currentCamIndex + 1) % cameras.Length);
+                }
+                else if (keyboard.qKey.wasPressedThisFrame)
+                {
+                    SwitchCamera((currentCamIndex - 1 + cameras.Length) % cameras.Length);
+                }
             }
-            else if (keyboard.qKey.wasPressedThisFrame)
+
+            // 2. Bấm phím C (hoặc F, Escape) để quay về Dashboard ngay lập tức
+            if (keyboard.cKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame)
             {
-                SwitchCamera((currentCamIndex - 1 + cameras.Length) % cameras.Length);
+                CloseSecurityCamera();
             }
         }
     }
 
-    public void ToggleSecurityCamera()
+    /// <summary>
+    /// Mở chế độ xem CCTV từ Dashboard.
+    /// Có cơ chế phòng chống triệt để lỗi "Display 1 No cameras rendering".
+    /// </summary>
+    public void OpenSecurityCamera()
     {
         if (cameras == null || cameras.Length == 0)
         {
@@ -103,38 +127,147 @@ public class SecurityCameraManager : MonoBehaviour
             return;
         }
 
-        isViewingCamera = !isViewingCamera;
         FindLocalPlayerComponents();
+        CacheSceneFallbackCamera();
 
-        if (isViewingCamera)
+        // Kiểm tra xem camera an ninh mục tiêu có sẵn sàng không trước khi tắt camera người chơi
+        currentCamIndex = Mathf.Clamp(currentCamIndex, 0, cameras.Length - 1);
+        Camera targetCctvCam = (cameras[currentCamIndex] != null) ? cameras[currentCamIndex].CamComponent : null;
+
+        if (targetCctvCam == null)
         {
-            // Tắt camera người chơi, bật Canvas CCTV
-            if (localPlayerCamera != null) localPlayerCamera.enabled = false;
-            if (localPlayerActualCamera != null) localPlayerActualCamera.enabled = false;
-            if (cctvCanvas != null) cctvCanvas.SetActive(true);
+            Debug.LogError($"[SecurityCameraManager] Camera tại index {currentCamIndex} bị thiếu Component Camera! Hủy thao tác để tránh lỗi No cameras rendering.");
+            return;
+        }
 
-            // Bật góc camera an ninh hiện tại
-            SwitchCamera(currentCamIndex);
+        isViewingCamera = true;
 
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+        // 1. Bật camera an ninh lên TRƯỚC
+        targetCctvCam.gameObject.SetActive(true);
+        targetCctvCam.enabled = true;
+        targetCctvCam.targetDisplay = 0; // Display 1
+
+        // 2. Tắt camera người chơi SAU KHI camera an ninh đã chạy an toàn
+        if (localPlayerCamera != null) localPlayerCamera.enabled = false;
+        if (localPlayerActualCamera != null) localPlayerActualCamera.enabled = false;
+        if (sceneFallbackCamera != null && sceneFallbackCamera != targetCctvCam) sceneFallbackCamera.enabled = false;
+
+        // 3. Bật Canvas CCTV
+        if (cctvCanvas != null) cctvCanvas.SetActive(true);
+
+        // Cập nhật thông tin UI
+        UpdateCameraUI(currentCamIndex);
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    /// <summary>
+    /// Đóng camera an ninh và quay về Dashboard.
+    /// Đảm bảo luôn bật lại Camera người chơi/Fallback TRƯỚC KHI tắt camera an ninh.
+    /// </summary>
+    public void CloseSecurityCamera()
+    {
+        if (!isViewingCamera) return;
+
+        isViewingCamera = false;
+
+        // 1. TÌM VÀ BẬT LẠI CAMERA NGƯỜI CHƠI / SCENE TRƯỚC TIÊN (Chống lỗi No cameras rendering)
+        FindLocalPlayerComponents();
+        bool restoredAnyCam = false;
+
+        if (localPlayerActualCamera != null)
+        {
+            localPlayerActualCamera.enabled = true;
+            localPlayerActualCamera.gameObject.SetActive(true);
+            restoredAnyCam = true;
+        }
+        if (localPlayerCamera != null)
+        {
+            localPlayerCamera.enabled = true;
+            restoredAnyCam = true;
+        }
+
+        // Nếu không có camera người chơi (ví dụ đang test scene lẻ trong Editor), bật Scene Fallback Camera
+        if (!restoredAnyCam)
+        {
+            if (sceneFallbackCamera == null) CacheSceneFallbackCamera();
+            if (sceneFallbackCamera != null)
+            {
+                sceneFallbackCamera.enabled = true;
+                sceneFallbackCamera.gameObject.SetActive(true);
+                restoredAnyCam = true;
+            }
+            else
+            {
+                // Tìm bất kỳ camera nào còn lại trong scene để cứu màn hình không bị đen
+                var anyCam = FindAnyObjectByType<Camera>(FindObjectsInactive.Include);
+                if (anyCam != null)
+                {
+                    anyCam.gameObject.SetActive(true);
+                    anyCam.enabled = true;
+                    restoredAnyCam = true;
+                }
+            }
+        }
+
+        // 2. TẮT CAMERA AN NINH SAU KHI ĐÃ CÓ CAMERA KHÁC HOẠT ĐỘNG
+        if (cameras != null && currentCamIndex >= 0 && currentCamIndex < cameras.Length && cameras[currentCamIndex] != null)
+        {
+            if (cameras[currentCamIndex].CamComponent != null)
+                cameras[currentCamIndex].CamComponent.gameObject.SetActive(false);
+        }
+
+        // 3. Ẩn Canvas CCTV
+        if (cctvCanvas != null) cctvCanvas.SetActive(false);
+
+        // 4. QUAY VỀ DASHBOARD: Mở lại Panel Dashboard và giữ chuột tự do
+        if (OUTBREAK.DCA.DCADashboardController.Instance != null)
+        {
+            OUTBREAK.DCA.DCADashboardController.Instance.OpenDashboard();
         }
         else
         {
-            // Tắt camera an ninh hiện tại an toàn tuyệt đối
-            if (cameras != null && currentCamIndex >= 0 && currentCamIndex < cameras.Length && cameras[currentCamIndex] != null)
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        Debug.Log("[SecurityCameraManager] Đã thoát Camera an ninh ➔ Quay về Dashboard thành công.");
+    }
+
+    private void CacheSceneFallbackCamera()
+    {
+        if (sceneFallbackCamera == null)
+        {
+            if (Camera.main != null)
             {
-                if (cameras[currentCamIndex].CamComponent != null)
-                    cameras[currentCamIndex].CamComponent.gameObject.SetActive(false);
+                sceneFallbackCamera = Camera.main;
             }
+            else
+            {
+                var cams = FindObjectsByType<Camera>(FindObjectsSortMode.None);
+                foreach (var c in cams)
+                {
+                    // Tránh lấy nhầm camera của SecurityCameraPoint
+                    if (c.GetComponentInParent<SecurityCameraPoint>() == null)
+                    {
+                        sceneFallbackCamera = c;
+                        break;
+                    }
+                }
+            }
+        }
+    }
 
-            // Ẩn Canvas CCTV, bật lại camera người chơi
-            if (cctvCanvas != null) cctvCanvas.SetActive(false);
-            if (localPlayerCamera != null) localPlayerCamera.enabled = true;
-            if (localPlayerActualCamera != null) localPlayerActualCamera.enabled = true;
-
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+    public void ToggleSecurityCamera()
+    {
+        if (isViewingCamera)
+        {
+            CloseSecurityCamera();
+        }
+        else
+        {
+            OpenSecurityCamera();
         }
     }
 
@@ -142,25 +275,37 @@ public class SecurityCameraManager : MonoBehaviour
     {
         if (cameras == null || cameras.Length == 0) return;
 
-        // Tắt camera cũ an toàn
-        if (currentCamIndex >= 0 && currentCamIndex < cameras.Length && cameras[currentCamIndex] != null)
+        int oldIndex = currentCamIndex;
+        currentCamIndex = Mathf.Clamp(newIndex, 0, cameras.Length - 1);
+
+        Camera targetCam = (cameras[currentCamIndex] != null) ? cameras[currentCamIndex].CamComponent : null;
+        if (targetCam == null)
         {
-            if (cameras[currentCamIndex].CamComponent != null)
-                cameras[currentCamIndex].CamComponent.gameObject.SetActive(false);
+            Debug.LogWarning($"[SecurityCameraManager] Không thể chuyển tới Cam #{currentCamIndex} vì thiếu Component Camera!");
+            return;
         }
 
-        // Chuyển sang camera mới
-        currentCamIndex = Mathf.Clamp(newIndex, 0, cameras.Length - 1);
-        if (cameras[currentCamIndex] != null)
-        {
-            if (cameras[currentCamIndex].CamComponent != null)
-            {
-                cameras[currentCamIndex].CamComponent.gameObject.SetActive(true);
-            }
+        // Bật camera mới lên trước
+        targetCam.gameObject.SetActive(true);
+        targetCam.enabled = true;
+        targetCam.targetDisplay = 0;
 
+        // Tắt camera cũ nếu khác camera mới
+        if (oldIndex != currentCamIndex && cameras[oldIndex] != null && cameras[oldIndex].CamComponent != null)
+        {
+            cameras[oldIndex].CamComponent.gameObject.SetActive(false);
+        }
+
+        UpdateCameraUI(currentCamIndex);
+    }
+
+    private void UpdateCameraUI(int index)
+    {
+        if (cameras != null && index >= 0 && index < cameras.Length && cameras[index] != null)
+        {
             if (textCamName != null)
             {
-                textCamName.text = $"{cameras[currentCamIndex].cameraCode} - {cameras[currentCamIndex].roomName.ToUpper()}";
+                textCamName.text = $"{cameras[index].cameraCode} - {cameras[index].roomName.ToUpper()}";
             }
         }
     }
