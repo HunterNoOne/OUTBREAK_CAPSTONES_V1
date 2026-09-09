@@ -72,6 +72,8 @@ public class PlayerController : NetworkBehaviour
     private StaminaHUD boundStaminaHUD;
     private PlayerStatusHUD boundStatusHUD;
     private OUTBREAK.Game.PlayerStats _playerStats;
+    private Outbreak.Inventory.InventoryManager _inventoryManager;
+    private Outbreak.UI.InventoryUIManager _boundInventoryUI;
 
     private void Awake()
     {
@@ -79,6 +81,7 @@ public class PlayerController : NetworkBehaviour
         playerStamina = GetComponent<PlayerStamina>();
         _playerState = GetComponent<OUTBREAK.Game.PlayerState>();
         _playerStats = GetComponent<OUTBREAK.Game.PlayerStats>();
+        _inventoryManager = GetComponent<Outbreak.Inventory.InventoryManager>();
     }
 
     public override void Spawned()
@@ -86,6 +89,7 @@ public class PlayerController : NetworkBehaviour
         _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
+        BindLocalInventoryUI();
     }
 
     public override void Render()
@@ -115,6 +119,12 @@ public class PlayerController : NetworkBehaviour
             && (boundStatusHUD == null || boundStatusHUD.Source != _playerState))
         {
             BindLocalStatusHUD();
+        }
+
+        // Rebind khi scene thay đổi (map mới) và UI bị destroy rồi tạo lại
+        if (HasInputAuthority && _inventoryManager != null && _boundInventoryUI == null)
+        {
+            BindLocalInventoryUI();
         }
     }
 
@@ -238,6 +248,30 @@ public class PlayerController : NetworkBehaviour
         {
             transform.position += finalVelocity * Runner.DeltaTime;
         }
+
+        // ── Inventory: chọn ô toolbar ──────────────────────────────────────
+        if (_inventoryManager != null && inputData.SelectedToolbarSlot >= 0)
+        {
+            _inventoryManager.SelectedSlotIndex = inputData.SelectedToolbarSlot;
+        }
+
+        // ── Inventory: Drop (G) ──────────────────────────────────────────
+        if (_inventoryManager != null && inputData.DropItem)
+        {
+            Camera cam = Camera.main;
+            Vector3 origin  = cam != null ? cam.transform.position : transform.position + Vector3.up * 1.5f;
+            Vector3 forward = cam != null ? cam.transform.forward  : transform.forward;
+            _inventoryManager.DropSelectedItem(origin, forward, isThrow: false);
+        }
+
+        // ── Inventory: Throw (Chuột phải) ─────────────────────────────────
+        if (_inventoryManager != null && inputData.ThrowItem)
+        {
+            Camera cam = Camera.main;
+            Vector3 origin  = cam != null ? cam.transform.position : transform.position + Vector3.up * 1.5f;
+            Vector3 forward = cam != null ? cam.transform.forward  : transform.forward;
+            _inventoryManager.DropSelectedItem(origin, forward, isThrow: true);
+        }
     }
 
     public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
@@ -279,6 +313,22 @@ public class PlayerController : NetworkBehaviour
 
         statusHUD.Bind(_playerState);
         boundStatusHUD = statusHUD;
+    }
+
+    private void BindLocalInventoryUI()
+    {
+        if (!HasInputAuthority || _inventoryManager == null)
+            return;
+
+        Outbreak.UI.InventoryUIManager inventoryUI =
+            UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
+        if (inventoryUI == null)
+            return;
+
+        inventoryUI.BindInventory(_inventoryManager);
+        _boundInventoryUI = inventoryUI;
+
+        Debug.Log("[PlayerController] InventoryUIManager bound to local player's InventoryManager.");
     }
 }
 

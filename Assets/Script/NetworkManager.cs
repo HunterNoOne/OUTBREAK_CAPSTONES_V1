@@ -264,12 +264,24 @@ public async void JoinRoomWithCode(string roomCode)
                 data.Interact = true;
 
             if (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed)
+            {
                 data.Sprint = true;
                 data.Cancel = true;
-
+            }
 
             if (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed)
                 data.SlowWalk = true;
+
+            // Phím G: Drop item
+            if (Keyboard.current.gKey.wasPressedThisFrame)
+                data.DropItem = true;
+
+            // Phím 1-4: chọn ô toolbar
+            data.SelectedToolbarSlot = -1; // không đổi nếu không nhấn
+            if (Keyboard.current.digit1Key.wasPressedThisFrame) data.SelectedToolbarSlot = 0;
+            if (Keyboard.current.digit2Key.wasPressedThisFrame) data.SelectedToolbarSlot = 1;
+            if (Keyboard.current.digit3Key.wasPressedThisFrame) data.SelectedToolbarSlot = 2;
+            if (Keyboard.current.digit4Key.wasPressedThisFrame) data.SelectedToolbarSlot = 3;
         }
 
         if (Mouse.current != null)
@@ -277,6 +289,12 @@ public async void JoinRoomWithCode(string roomCode)
             if (Mouse.current.leftButton.isPressed)
             {
                 data.Attack = true;
+            }
+
+            // Chuột phải (1 lần) = chọi đồ — tách khỏi Attack để tránh xung đột
+            if (Mouse.current.rightButton.wasPressedThisFrame)
+            {
+                data.ThrowItem = true;
             }
         }
 
