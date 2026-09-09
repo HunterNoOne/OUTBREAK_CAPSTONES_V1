@@ -8,9 +8,9 @@ namespace Outbreak.Game
         public static TaskManager Instance { get; private set; }
 
         [Header("Task Settings")]
-        [SerializeField] private int requiredTotalTasks = 3;
-        public int RequiredTotalTasks => requiredTotalTasks;
+        [SerializeField] private int initialRequiredTasks = 3;
 
+        [Networked] public int RequiredTotalTasks { get; set; }
         [Networked] public int CompletedTasks { get; set; }
         [Networked] public NetworkBool IsGameWon { get; set; }
 
@@ -25,6 +25,10 @@ namespace Outbreak.Game
         public override void Spawned()
         {
             _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
+            if (HasStateAuthority)
+            {
+                RequiredTotalTasks = initialRequiredTasks;
+            }
         }
 
         public override void Render()
@@ -48,12 +52,20 @@ namespace Outbreak.Game
             if (!HasStateAuthority) return;
 
             CompletedTasks += taskValue;
-            Debug.Log($"[TaskManager] Nhiệm vụ đã hoàn thành! ({CompletedTasks}/{requiredTotalTasks})");
+            Debug.Log($"[TaskManager] Nhiệm vụ đã hoàn thành! ({CompletedTasks}/{RequiredTotalTasks})");
 
-            if (CompletedTasks >= requiredTotalTasks && !IsGameWon)
+            if (CompletedTasks >= RequiredTotalTasks && !IsGameWon)
             {
                 TriggerGameWin();
             }
+        }
+
+        public void AddNewTask(int taskValue = 1)
+        {
+            if (!HasStateAuthority) return;
+            
+            RequiredTotalTasks += taskValue;
+            Debug.Log($"[TaskManager] Đã thêm nhiệm vụ mới! Tổng số cần thiết: {RequiredTotalTasks}");
         }
 
         public void TriggerGameWin()
