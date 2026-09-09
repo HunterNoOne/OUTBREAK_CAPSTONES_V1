@@ -77,6 +77,24 @@ namespace Outbreak.Inventory
 
         // ─────────────────────────────── Swap ────────────────────────────────
 
+        public void RequestSwapItems(int indexA, int indexB)
+        {
+            if (HasStateAuthority)
+            {
+                SwapItems(indexA, indexB);
+            }
+            else
+            {
+                RPC_RequestSwapItems(indexA, indexB);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestSwapItems(int indexA, int indexB)
+        {
+            SwapItems(indexA, indexB);
+        }
+
         public void SwapItems(int indexA, int indexB)
         {
             if (!HasStateAuthority) return;
@@ -91,14 +109,91 @@ namespace Outbreak.Inventory
             }
         }
 
+        // ─────────────────────────────── Use Item ────────────────────────────
+
+        public void RequestUseItem(int slotIndex)
+        {
+            if (HasStateAuthority)
+            {
+                UseItem(slotIndex);
+            }
+            else
+            {
+                RPC_RequestUseItem(slotIndex);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestUseItem(int slotIndex)
+        {
+            UseItem(slotIndex);
+        }
+
+        public bool UseItem(int slotIndex)
+        {
+            if (!HasStateAuthority) return false;
+            if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return false;
+
+            var item = Items[slotIndex];
+            if (item.IsEmpty) return false;
+
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(item.ItemId.ToString()) : null;
+            if (data == null) return false;
+
+            bool used = false;
+            var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
+            var stamina = GetComponent<PlayerStamina>();
+
+            if (data.itemType == ItemType.Consumable)
+            {
+                if (playerState != null)
+                {
+                    playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 30f);
+                    string lowerId = data.itemId.ToLower();
+                    if (lowerId.Contains("vaccine") || lowerId.Contains("cure"))
+                    {
+                        playerState.CurrentDisease = OUTBREAK.Game.DiseaseType.None;
+                    }
+                    used = true;
+                }
+
+                if (stamina != null)
+                {
+                    stamina.CurrentStamina = Mathf.Min(stamina.MaxStamina, stamina.CurrentStamina + 40f);
+                    used = true;
+                }
+            }
+            else
+            {
+                used = true;
+            }
+
+            if (used)
+            {
+                if (item.Amount > 1)
+                {
+                    var updated = new InventoryItem();
+                    updated.ItemId = item.ItemId;
+                    updated.Amount = item.Amount - 1;
+                    Items.Set(slotIndex, updated);
+                }
+                else
+                {
+                    RemoveItem(slotIndex);
+                }
+
+                RPC_NotifyInventoryChanged();
+                Debug.Log($"[InventoryManager] Đã sử dụng vật phẩm '{data.itemName}' ở ô {slotIndex}.");
+            }
+
+            return used;
+        }
+
         // ─────────────────────────────── Drop / Throw ────────────────────────
 
         /// <summary>
         /// Thả hoặc chọi item ở ô SelectedSlotIndex ra ngoài thế giới.
         /// </summary>
-        /// <param name="origin">Vị trí phát ra (vd: camera position)</param>
-        /// <param name="forward">Hướng nhìn của người chơi</param>
-        /// <param name="isThrow">true = chọi mạnh, false = thả nhẹ</param>
         public void DropSelectedItem(Vector3 origin, Vector3 forward, bool isThrow)
         {
             if (!HasStateAuthority) return;
@@ -138,12 +233,10 @@ namespace Outbreak.Inventory
                     float angle = isThrow ? data.throwAngle : 5f;
                     float force = isThrow ? data.throwForce : dropImpulse;
 
-                    // Góc ngẩng
                     Vector3 throwDir = Quaternion.AngleAxis(-angle, Vector3.Cross(forward, Vector3.up)) * forward;
                     rb.AddForce(throwDir.normalized * force, ForceMode.Impulse);
                 }
 
-                // Gán dữ liệu item cho interactable
                 var pickup = spawnedObj.GetComponent<Interaction.ItemPickupInteractable>();
                 if (pickup != null)
                 {
@@ -151,7 +244,6 @@ namespace Outbreak.Inventory
                 }
             }
 
-            // Giảm số lượng hoặc xóa ô
             if (item.Amount > 1)
             {
                 var updated = new InventoryItem();
