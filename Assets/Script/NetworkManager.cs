@@ -74,31 +74,51 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
-    public async void JoinRoomWithCode(string roomCode)
+public async void JoinRoomWithCode(string roomCode)
+{
+    roomCode = roomCode.Trim().ToUpperInvariant();
+
+    Debug.Log($"========== JOIN DEBUG ==========");
+    Debug.Log($"[JOIN] Room Code    = '{roomCode}'");
+    Debug.Log($"[JOIN] GameMode      = Client");
+    Debug.Log($"[JOIN] Runner        = {runner}");
+    Debug.Log($"[JOIN] IsRunning     = {runner.IsRunning}");
+    Debug.Log($"================================");
+
+    var sceneManager = GetComponent<NetworkSceneManagerDefault>();
+
+    if (sceneManager == null)
+        sceneManager = gameObject.AddComponent<NetworkSceneManagerDefault>();
+
+    var result = await runner.StartGame(new StartGameArgs()
     {
-        Debug.Log($"Joining {roomCode}...");
+        GameMode = GameMode.Client,
+        SessionName = roomCode,
+        SceneManager = sceneManager
+    });
 
-        var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
-
-        var result = await runner.StartGame(new StartGameArgs()
-        {
-            GameMode = GameMode.Client,
-            SessionName = roomCode,
-            SceneManager = sceneManager
-        });
-
-        if (result.Ok)
-        {
-            Debug.Log($"Joined {roomCode} successfully!");
-            OnRoomJoined?.Invoke(roomCode);
-        }
-        else
-        {
-            string reason = result.ShutdownReason.ToString();
-            Debug.LogError($"Join failed: {reason}");
-            OnJoinFailed?.Invoke(reason == "GameNotFound" ? "Không tìm thấy phòng! Kiểm tra lại mã Code." : $"Thất bại: {reason}");
-        }
+    if (result.Ok)
+    {
+        Debug.Log($"[JOIN SUCCESS] Session = '{roomCode}'");
+        OnRoomJoined?.Invoke(roomCode);
     }
+    else
+    {
+        Debug.LogError(
+            $"[JOIN FAILED] " +
+            $"Session='{roomCode}' " +
+            $"Reason={result.ShutdownReason}"
+        );
+
+        string reason = result.ShutdownReason.ToString();
+
+        OnJoinFailed?.Invoke(
+            reason == "GameNotFound"
+                ? "Không tìm thấy phòng! Kiểm tra lại mã Code."
+                : $"Thất bại: {reason}"
+        );
+    }
+}
 
     public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
     {
@@ -244,12 +264,38 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 data.Interact = true;
 
             if (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed)
+            {
                 data.Sprint = true;
                 data.Cancel = true;
-
+            }
 
             if (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed)
                 data.SlowWalk = true;
+
+            // Phím G: Drop item
+            if (Keyboard.current.gKey.wasPressedThisFrame)
+                data.DropItem = true;
+
+            // Phím 1-4: chọn ô toolbar
+            data.SelectedToolbarSlot = -1; // không đổi nếu không nhấn
+            if (Keyboard.current.digit1Key.wasPressedThisFrame) data.SelectedToolbarSlot = 0;
+            if (Keyboard.current.digit2Key.wasPressedThisFrame) data.SelectedToolbarSlot = 1;
+            if (Keyboard.current.digit3Key.wasPressedThisFrame) data.SelectedToolbarSlot = 2;
+            if (Keyboard.current.digit4Key.wasPressedThisFrame) data.SelectedToolbarSlot = 3;
+        }
+
+        if (Mouse.current != null)
+        {
+            if (Mouse.current.leftButton.isPressed)
+            {
+                data.Attack = true;
+            }
+
+            // Chuột phải (1 lần) = chọi đồ — tách khỏi Attack để tránh xung đột
+            if (Mouse.current.rightButton.wasPressedThisFrame)
+            {
+                data.ThrowItem = true;
+            }
         }
 
         data.Move = move;

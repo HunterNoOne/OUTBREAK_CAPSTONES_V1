@@ -35,6 +35,7 @@ namespace Outbreak.Interaction
         // QTE & Cooldown Timers
         private float nextQTETimer = 0f;
         private bool isQTEActive = false;
+        private float noiseTimer = 0f; // Thêm timer cho tiếng ồn khi sửa
 
         public float RepairProgress
         {
@@ -160,6 +161,22 @@ namespace Outbreak.Interaction
 
             if (ActiveRepairersCount > 0 && !NetworkedIsRepaired)
             {
+                // Phát tiếng ồn định kỳ mỗi 2 giây
+                noiseTimer += Runner.DeltaTime;
+                if (noiseTimer >= 0.1f)
+                {
+                    noiseTimer = 0f;
+                    Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 20f, Outbreak.Game.NoiseType.GeneratorRepairing);
+                }
+            }
+            else
+            {
+                noiseTimer = 0f; // Reset timer when no one is repairing
+            }
+            // ----------------------------------------
+
+            if (ActiveRepairersCount > 0 && !NetworkedIsRepaired)
+            {
                 // Multi-repair speed logic
                 float multiplier = 1f;
                 if (ActiveRepairersCount == 2) multiplier = 1.5f;
@@ -180,12 +197,13 @@ namespace Outbreak.Interaction
                     NetworkedIsRepaired = true;
                     NetworkedCurrentStage = totalStages;
 
-                    // Notify EscapeManager if it exists
-                    if (Outbreak.Game.EscapeManager.Instance != null)
+                    // Notify TaskManager if it exists
+                    if (Outbreak.Game.TaskManager.Instance != null)
                     {
-                        Outbreak.Game.EscapeManager.Instance.OnGeneratorRepaired();
+                        Outbreak.Game.TaskManager.Instance.CompleteTask(1);
                     }
                     
+                    Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.GeneratorComplete);
                     Debug.Log("[Generator] Máy phát điện đã đạt 100% và HOÀN THÀNH thành công!");
                 }
             }
@@ -193,7 +211,6 @@ namespace Outbreak.Interaction
 
         public override void OnHoldProgress(PlayerController player, float progress)
         {
-            // Do not update progress here anymore, the server handles it via RPCs and FixedUpdateNetwork.
             if (IsRepaired || NetworkedFailCooldownTimer > 0f) return;
 
             // Handle QTE locally while repairing
@@ -243,10 +260,12 @@ namespace Outbreak.Interaction
                     {
                         NetworkedIsRepaired = true;
                         NetworkedCurrentStage = totalStages;
-                        if (Outbreak.Game.EscapeManager.Instance != null)
+                        if (Outbreak.Game.TaskManager.Instance != null)
                         {
-                            Outbreak.Game.EscapeManager.Instance.OnGeneratorRepaired();
+                            Outbreak.Game.TaskManager.Instance.CompleteTask(1);
                         }
+                        
+                        Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.GeneratorComplete);
                         Debug.Log("[Generator] Máy phát điện đã đạt 100% và HOÀN THÀNH thành công!");
                     }
                     break;
@@ -259,6 +278,7 @@ namespace Outbreak.Interaction
                     NetworkedRepairProgress = Mathf.Max(NetworkedRepairProgress - (failPenaltyPercent * totalRepairTime), stageFloorProgress);
                     NetworkedFailCooldownTimer = 2.5f; // Khóa 2.5s
                     RPC_TriggerExplosionFeedback();
+                    Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 30f, Outbreak.Game.NoiseType.GeneratorFail);
                     Debug.LogWarning("[Generator QTE] FAIL! Máy nổ chập điện và phát tiếng động lớn!");
                     break;
             }

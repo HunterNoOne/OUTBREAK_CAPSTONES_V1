@@ -24,6 +24,22 @@ namespace OUTBREAK.Lobby
             int dcaCount = 0;
             int infectedCount = 0;
 
+            // 1. Kiểm tra Test Mode Override
+            PlayerRef hostRef = runner.LocalPlayer; // Server/Host thường là LocalPlayer ở đây
+            bool useTestMode = RoleTestOverride.Instance != null && RoleTestOverride.Instance.enableTestMode;
+
+            if (useTestMode && playersList.Contains(hostRef))
+            {
+                PlayerRole forcedRole = RoleTestOverride.Instance.forceHostRole;
+                PlayerRoleRegistry.SetRole(hostRef, forcedRole);
+                playersList.Remove(hostRef);
+                Debug.Log($"[RoleAssigner] TEST MODE: Đã ép Role cho Host [{hostRef}] → {forcedRole}");
+                
+                if (forcedRole == PlayerRole.DCA) dcaCount++;
+                else if (forcedRole == PlayerRole.Infected) infectedCount++;
+            }
+
+            // 2. Gán Role ngẫu nhiên cho các người chơi còn lại
             foreach (PlayerRef player in playersList)
             {
                 PlayerRole role;
@@ -32,7 +48,7 @@ namespace OUTBREAK.Lobby
                 else                       { role = PlayerRole.Survivor; }
 
                 PlayerRoleRegistry.SetRole(player, role);
-                Debug.Log($"[RoleAssigner] Đã gán Role cho Player [{player}] → {role}");
+                Debug.Log($"[RoleAssigner] Đã gán Role ngẫu nhiên cho Player [{player}] → {role}");
             }
 
             // Sync with any LobbyPlayer3D in the scene for UI if present
