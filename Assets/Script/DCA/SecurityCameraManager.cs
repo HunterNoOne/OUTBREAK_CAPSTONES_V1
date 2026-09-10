@@ -134,7 +134,7 @@ public class SecurityCameraManager : MonoBehaviour
                 }
             }
 
-            // Phím C hoặc F hoặc Escape: Quay về Màn hình TV 6 camera
+            // Phím C: Quay về Màn hình TV 6 camera
             if (keyboard.cKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame)
             {
                 ReturnToTVGrid();
@@ -142,7 +142,7 @@ public class SecurityCameraManager : MonoBehaviour
         }
         else if (currentViewState == CamViewState.MultiViewTV)
         {
-            // Phím C hoặc F hoặc Escape: Quay về DCA Dashboard
+            // Phím F: Quay về DCA Dashboard
             if (keyboard.cKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame)
             {
                 CloseAllCameraViewsToDashboard();
