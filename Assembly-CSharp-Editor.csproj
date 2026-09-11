@@ -661,14 +661,6 @@
       <HintPath>Assets\ExternalDependencyManager\Editor\1.2.188\Google.IOSResolver.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Tripolygon.UModelerX.Editor.MCP">
-      <HintPath>Library\PackageCache\com.tripolygon.umodeler-x@a46669f805a9\Editor\MCP\Tripolygon.UModelerX.Editor.MCP.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Tripolygon.UModelerX.Editor">
-      <HintPath>Library\PackageCache\com.tripolygon.umodeler-x@a46669f805a9\Editor\Tripolygon.UModelerX.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="Unity.Plastic.Antlr3.Runtime">
       <HintPath>Library\PackageCache\com.unity.collab-proxy@0b1559bcd34e\Lib\Editor\Unity.Plastic.Antlr3.Runtime.dll</HintPath>
       <Private>False</Private>
@@ -699,10 +691,6 @@
     </Reference>
     <Reference Include="Firebase.Firestore">
       <HintPath>Assets\Firebase\Plugins\Firebase.Firestore.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Tripolygon.UModelerX.Runtime">
-      <HintPath>Library\PackageCache\com.tripolygon.umodeler-x@a46669f805a9\Runtime\Tripolygon.UModelerX.Runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Google.VersionHandler">
@@ -745,16 +733,8 @@
       <HintPath>Assets\Photon\Fusion\Assemblies\Fusion.Runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="ICSharpCode.SharpZipLib">
-      <HintPath>Library\PackageCache\com.tripolygon.umodeler-x@a46669f805a9\Editor\3rdParty\SharpZip\ICSharpCode.SharpZipLib.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="unityplastic">
       <HintPath>Library\PackageCache\com.unity.collab-proxy@0b1559bcd34e\Lib\Editor\unityplastic.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="MessagePackDLL">
-      <HintPath>Library\PackageCache\com.tripolygon.umodeler-x@a46669f805a9\Editor\3rdParty\MessagePack\MessagePackDLL.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualScripting.Antlr3.Runtime">
@@ -789,16 +769,8 @@
       <HintPath>Assets\Firebase\Plugins\Google.MiniJson.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="WebP">
-      <HintPath>Library\PackageCache\com.tripolygon.umodeler-x@a46669f805a9\Editor\3rdParty\WebP\WebP.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="Firebase.Editor">
       <HintPath>Assets\Firebase\Editor\Firebase.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Tripolygon.UModelerX.Editor.DevMCP">
-      <HintPath>Library\PackageCache\com.tripolygon.umodeler-x@a46669f805a9\Editor\DevMCP\Tripolygon.UModelerX.Editor.DevMCP.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="mscorlib">
@@ -1393,10 +1365,6 @@
       <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Shared.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Tripolygon.UModelerX.PureCode.Editor">
-      <HintPath>Library\ScriptAssemblies\Tripolygon.UModelerX.PureCode.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="Unity.Searcher.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Searcher.Editor.dll</HintPath>
       <Private>False</Private>
@@ -1583,10 +1551,6 @@
     </Reference>
     <Reference Include="Unity.RenderPipelines.Core.Editor.Shared">
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Editor.Shared.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Tripolygon.UModelerX.Runtime.PureCode">
-      <HintPath>Library\ScriptAssemblies\Tripolygon.UModelerX.Runtime.PureCode.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.InferenceEngine.iOSBLAS">
