@@ -358,6 +358,7 @@ MonoBehaviour:
   itemDatabase: {fileID: 11400000, guid: f301527cadf123e468ca7d30b9ca8b51, type: 2}
   dropOffset: 1.2
   dropImpulse: 2
+  giveTestItemsOnSpawn: 1
 --- !u!1 &4219614910723147736
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using Outbreak.Inventory;
 
 public class PlayerController : NetworkBehaviour
 {
@@ -90,6 +91,13 @@ public class PlayerController : NetworkBehaviour
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
         BindLocalInventoryUI();
+
+        // Tự động sinh 3 đồng đội Test Dummy để test tính năng Item tác động đồng đội
+        if (HasStateAuthority && FindAnyObjectByType<Outbreak.Test.TestTeammateSpawner>() == null)
+        {
+            var spawnerObj = new GameObject("TestTeammateSpawner");
+            spawnerObj.AddComponent<Outbreak.Test.TestTeammateSpawner>();
+        }
     }
 
     public override void Render()
@@ -258,19 +266,40 @@ public class PlayerController : NetworkBehaviour
         // ── Inventory: Drop (G) ──────────────────────────────────────────
         if (_inventoryManager != null && inputData.DropItem)
         {
-            Camera cam = Camera.main;
-            Vector3 origin  = cam != null ? cam.transform.position : transform.position + Vector3.up * 1.5f;
-            Vector3 forward = cam != null ? cam.transform.forward  : transform.forward;
+            Vector3 origin  = transform.position + Vector3.up * 1.2f;
+            Vector3 forward = transform.forward;
             _inventoryManager.DropSelectedItem(origin, forward, isThrow: false);
         }
 
         // ── Inventory: Throw (Chuột phải) ─────────────────────────────────
         if (_inventoryManager != null && inputData.ThrowItem)
         {
-            Camera cam = Camera.main;
-            Vector3 origin  = cam != null ? cam.transform.position : transform.position + Vector3.up * 1.5f;
-            Vector3 forward = cam != null ? cam.transform.forward  : transform.forward;
+            Vector3 origin  = transform.position + Vector3.up * 1.2f;
+            Vector3 forward = transform.forward;
             _inventoryManager.DropSelectedItem(origin, forward, isThrow: true);
+        }
+
+        // ── Inventory: Use Item (Phím F hoặc Click chuột trái khi cầm đồ tiêu hao) ─
+        if (_inventoryManager != null)
+        {
+            bool wantsUse = (bool)inputData.UseItem;
+            if (inputData.Attack && _inventoryManager.SelectedSlotIndex >= 0 && _inventoryManager.SelectedSlotIndex < InventoryManager.INVENTORY_SIZE)
+            {
+                var held = _inventoryManager.Items[_inventoryManager.SelectedSlotIndex];
+                if (!held.IsEmpty && _inventoryManager.itemDatabase != null)
+                {
+                    var d = _inventoryManager.itemDatabase.GetById(held.ItemId.ToString());
+                    if (d != null && d.itemType == ItemType.Consumable)
+                    {
+                        wantsUse = true;
+                    }
+                }
+            }
+
+            if (wantsUse)
+            {
+                _inventoryManager.UseSelectedItem();
+            }
         }
     }
 

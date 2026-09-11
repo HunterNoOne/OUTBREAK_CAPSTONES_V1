@@ -93,5 +93,19 @@ namespace OUTBREAK.Game
 
             Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} được cứu!");
         }
+
+        public void CureDisease(float damageReduced = 20f)
+        {
+            if (!HasStateAuthority) return;
+
+            CurrentDisease   = DiseaseType.None;
+            DamagePercentage = Mathf.Max(0f, DamagePercentage - damageReduced);
+
+            // Xóa toàn bộ debuff tốc độ và knockback do bệnh gây ra
+            _stats?.RemoveModifier("Disease_SpeedMult");
+            _stats?.RemoveModifier("Disease_KnockbackMult");
+
+            Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} đã được tiêm Vaccine giải độc thành công!");
+        }
     }
 }

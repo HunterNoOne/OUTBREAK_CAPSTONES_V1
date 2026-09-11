@@ -127,4 +127,22 @@ float previousStamina = CurrentStamina;
         IsExhausted = false;
         Changed?.Invoke(this);
     }
+
+    /// <summary>
+    /// Hồi một lượng thể lực (ví dụ khi sử dụng vật phẩm tiêu hao).
+    /// </summary>
+    public void RestoreStamina(float amount)
+    {
+        if (amount <= 0f) return;
+        float previousStamina = CurrentStamina;
+        CurrentStamina = Mathf.Min(maxStamina, CurrentStamina + amount);
+
+        if (IsExhausted && CurrentStamina >= runResumeThreshold)
+            IsExhausted = false;
+
+        if (!Mathf.Approximately(previousStamina, CurrentStamina))
+        {
+            Changed?.Invoke(this);
+        }
+    }
 }

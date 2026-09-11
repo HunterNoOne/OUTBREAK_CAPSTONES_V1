@@ -18,7 +18,7 @@ namespace Outbreak.Inventory
         public ItemData GetById(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
-            return items.Find(x => x != null && x.itemId == id);
+            return items.Find(x => x != null && string.Equals(x.itemId, id, System.StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>Toàn bộ danh sách item (readonly).</summary>

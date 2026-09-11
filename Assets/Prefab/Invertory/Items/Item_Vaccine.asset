@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: Item_Vaccine
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_vaccine
+  itemName: "\u1ED0ng Ti\xEAm Vaccine"
+  description: "H\xF3a gi\u1EA3i virus l\xE2y nhi\u1EC5m, ch\u1EEFa kh\u1ECFi c\xE1c
+    tri\u1EC7u ch\u1EE9ng T\xEA Li\u1EC7t ho\u1EB7c Suy Y\u1EBFu."
+  icon: {fileID: 21300000, guid: d1a7b002a1b2c3d4e5f6000000000002, type: 3}
+  maxStack: 2
+  itemType: 0
+  dropPrefab: {fileID: 2443009635877455608, guid: 4ccb3389ef14423ebd1d981986e47a75, type: 3}
+  throwForce: 10
+  throwAngle: 15
