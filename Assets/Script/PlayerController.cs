@@ -75,6 +75,8 @@ public class PlayerController : NetworkBehaviour
     private Outbreak.Inventory.InventoryManager _inventoryManager;
     private Outbreak.UI.InventoryUIManager _boundInventoryUI;
 
+    public Outbreak.Inventory.InventoryManager Inventory => _inventoryManager;
+
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();

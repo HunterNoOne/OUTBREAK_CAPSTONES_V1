@@ -36,6 +36,7 @@ namespace OUTBREAK.Lobby
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
+            networkManager = NetWorkManager.Instance;
             if (networkManager == null)
                 networkManager = Object.FindAnyObjectByType<NetWorkManager>();
 

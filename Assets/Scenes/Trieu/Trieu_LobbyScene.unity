@@ -5231,6 +5231,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69d18d95e5547141a8f75384fd224d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetWorkManager
+  lobbySceneName: Trieu_LobbyScene
   runner: {fileID: 2142430024}
   playerPrefab:
     RawGuidValue: c8b5d3148b1138d4680991ad890c34c3

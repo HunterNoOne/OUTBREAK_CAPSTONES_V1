@@ -13,6 +13,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public event Action OnDisconnectedFromRoom;
 
     [SerializeField]
+    private string lobbySceneName = "Lobby";
+
+    [SerializeField]
     public NetworkRunner runner;
 
     [SerializeField]
@@ -25,6 +28,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             await runner.Shutdown();
             OnDisconnectedFromRoom?.Invoke();
             Debug.Log("[NetWorkManager] Disconnected from room.");
+            UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
         }
     }
 
@@ -52,6 +56,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public async void StartHostWithCode(string roomCode)
     {
+        if (runner == null)
+        {
+            runner = gameObject.AddComponent<NetworkRunner>();
+            runner.ProvideInput = true;
+            runner.AddCallbacks(this);
+        }
+
         var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
 
         var result = await runner.StartGame(new StartGameArgs()
@@ -77,6 +88,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 public async void JoinRoomWithCode(string roomCode)
 {
     roomCode = roomCode.Trim().ToUpperInvariant();
+
+    if (runner == null)
+    {
+        runner = gameObject.AddComponent<NetworkRunner>();
+        runner.ProvideInput = true;
+        runner.AddCallbacks(this);
+    }
 
     Debug.Log($"========== JOIN DEBUG ==========");
     Debug.Log($"[JOIN] Room Code    = '{roomCode}'");
@@ -202,11 +220,20 @@ public async void JoinRoomWithCode(string roomCode)
 
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
+        Debug.Log($"[NetWorkManager] OnShutdown: {shutdownReason}");
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != lobbySceneName)
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
+        }
     }
 
     public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
     {
-
+        Debug.Log($"[NetWorkManager] OnDisconnectedFromServer: {reason}");
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != lobbySceneName)
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
+        }
     }
 
     public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token)

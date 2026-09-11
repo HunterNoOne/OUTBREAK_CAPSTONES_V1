@@ -60,7 +60,20 @@ public class PlayerCamera : NetworkBehaviour
         if (!HasInputAuthority)
             return;
 
-        RotateCamera();
+        bool isAltPressed = Keyboard.current != null && Keyboard.current.leftAltKey.isPressed;
+
+        if (isAltPressed)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            RotateCamera();
+        }
+
         FollowPlayer();
     }
 

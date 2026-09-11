@@ -75,6 +75,44 @@ namespace Outbreak.Inventory
             }
         }
 
+        public bool HasItem(string itemId, out int index)
+        {
+            index = -1;
+            for (int i = 0; i < INVENTORY_SIZE; i++)
+            {
+                if (!Items[i].IsEmpty && Items[i].ItemId.ToString() == itemId)
+                {
+                    index = i;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public void ConsumeItem(int index, int amount = 1)
+        {
+            if (!HasStateAuthority) return;
+
+            if (index >= 0 && index < INVENTORY_SIZE)
+            {
+                var item = Items[index];
+                if (!item.IsEmpty)
+                {
+                    if (item.Amount > amount)
+                    {
+                        item.Amount -= amount;
+                        Items.Set(index, item);
+                    }
+                    else
+                    {
+                        RemoveItem(index);
+                        return; // RemoveItem already calls RPC_NotifyInventoryChanged
+                    }
+                    RPC_NotifyInventoryChanged();
+                }
+            }
+        }
+
         // ─────────────────────────────── Swap ────────────────────────────────
 
         public void SwapItems(int indexA, int indexB)
