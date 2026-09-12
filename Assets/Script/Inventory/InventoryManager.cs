@@ -346,6 +346,7 @@ namespace Outbreak.Inventory
                     RemoveItem(slotIndex);
                 }
 
+                RPC_NotifyItemUsed();
                 RPC_NotifyInventoryChanged();
                 Debug.Log($"[InventoryManager] Đã sử dụng vật phẩm '{data.itemName}' ở ô {slotIndex}.");
             }
@@ -492,6 +493,16 @@ namespace Outbreak.Inventory
         }
 
         // ─────────────────────────────── RPC ─────────────────────────────────
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyItemUsed()
+        {
+            var heldVisual = GetComponentInChildren<Outbreak.Visual.PlayerHeldItemVisual>();
+            if (heldVisual != null)
+            {
+                heldVisual.TriggerUseAnimation();
+            }
+        }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_NotifyInventoryChanged()

@@ -301,6 +301,11 @@ public class PlayerController : NetworkBehaviour
             if (wantsUse)
             {
                 _inventoryManager.UseSelectedItem();
+                var heldVisual = GetComponentInChildren<Outbreak.Visual.PlayerHeldItemVisual>();
+                if (heldVisual != null)
+                {
+                    heldVisual.TriggerUseAnimation();
+                }
             }
         }
     }
