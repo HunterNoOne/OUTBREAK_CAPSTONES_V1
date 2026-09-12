@@ -89,6 +89,21 @@ namespace Outbreak.EditorTools
             fillRect.offsetMin = Vector2.zero;
             fillRect.offsetMax = Vector2.zero;
 
+            // Crosshair Dot (Tâm ngắm chấm tròn ở giữa màn hình)
+            GameObject crosshairGO = new GameObject("CrosshairDot", typeof(RectTransform), typeof(Image));
+            crosshairGO.transform.SetParent(canvasGO.transform, false);
+            RectTransform crosshairRect = crosshairGO.GetComponent<RectTransform>();
+            crosshairRect.anchorMin = new Vector2(0.5f, 0.5f);
+            crosshairRect.anchorMax = new Vector2(0.5f, 0.5f);
+            crosshairRect.pivot = new Vector2(0.5f, 0.5f);
+            crosshairRect.anchoredPosition = Vector2.zero;
+            crosshairRect.sizeDelta = new Vector2(7f, 7f);
+
+            Image crosshairImg = crosshairGO.GetComponent<Image>();
+            crosshairImg.sprite = Outbreak.Interaction.InteractionUI.GetOrCreateCircleSprite(32);
+            crosshairImg.color = new Color(1f, 1f, 1f, 0.9f);
+            crosshairImg.raycastTarget = false;
+
             // Setup serialize fields qua SerializedObject
             var uiComp = root.GetComponent<Outbreak.Interaction.InteractionUI>();
             SerializedObject so = new SerializedObject(uiComp);
@@ -96,12 +111,14 @@ namespace Outbreak.EditorTools
             so.FindProperty("promptText").objectReferenceValue = promptText;
             so.FindProperty("progressFillImage").objectReferenceValue = fillImage;
             so.FindProperty("progressContainer").objectReferenceValue = barContainer;
+            so.FindProperty("crosshairImage").objectReferenceValue = crosshairImg;
             so.ApplyModifiedProperties();
 
             Undo.RegisterCreatedObjectUndo(root, "Create Interaction HUD");
+            Undo.RegisterCreatedObjectUndo(crosshairGO, "Create Crosshair Dot");
             Selection.activeGameObject = root;
 
-            Debug.Log("[InteractionUISetup] Đã tạo thành công Interaction HUD Canvas với Text và Progress Bar!");
+            Debug.Log("[InteractionUISetup] Đã tạo thành công Interaction HUD Canvas với Text, Progress Bar và Crosshair Dot!");
         }
     }
 }

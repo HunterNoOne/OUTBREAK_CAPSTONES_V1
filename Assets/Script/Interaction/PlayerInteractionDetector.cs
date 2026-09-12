@@ -44,23 +44,51 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private void DetectInteractable()
     {
         IInteractable found = null;
+        bool isAimingAtInteractable = false;
         Camera cam = Camera.main;
 
-        // 1. Ưu tiên Raycast từ chính giữa tâm ngắm Camera
+        // 1. Ưu tiên Raycast từ chính giữa tâm ngắm Camera (Crosshair ở Viewport (0.5, 0.5))
         if (cam != null)
         {
             Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            if (Physics.Raycast(ray, out RaycastHit hit, rayDistance, interactableLayer, QueryTriggerInteraction.Collide))
+            // Quét tia từ Camera xuyên qua tâm ngắm (độ dài 40m để xuyên tới sàn/vật phẩm phía trước nhân vật)
+            RaycastHit[] hits = Physics.RaycastAll(ray, 40f, interactableLayer, QueryTriggerInteraction.Collide);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (var hit in hits)
             {
+                // Bỏ qua collider của chính bản thân người chơi
+                if (hit.collider.transform.IsChildOf(transform) || hit.collider.gameObject == gameObject)
+                    continue;
+
                 var candidate = hit.collider.GetComponentInParent<IInteractable>();
-                if (candidate != null && IsInteractableInRange(candidate))
+                if (candidate != null)
                 {
-                    found = candidate;
+                    // Khoảng cách từ người chơi đến vật thể được nhắm tới
+                    float distToPlayer = Vector3.Distance(transform.position, hit.collider.transform.position);
+                    if (distToPlayer <= 8f)
+                    {
+                        isAimingAtInteractable = true;
+                    }
+
+                    if (IsInteractableInRange(candidate))
+                    {
+                        found = candidate;
+                    }
+                    break;
+                }
+                else
+                {
+                    // Nếu gặp vật cản kiên cố che khuất (tường, chướng ngại vật) thì dừng tia ngắm
+                    if (!hit.collider.isTrigger)
+                    {
+                        break;
+                    }
                 }
             }
         }
 
-        // 2. Nếu raycast không trúng, quét Sphere quanh nhân vật
+        // 2. Nếu raycast không trúng, quét Sphere quanh nhân vật (hỗ trợ nhặt đồ dưới chân/sau lưng)
         if (found == null)
         {
             Collider[] colliders = Physics.OverlapSphere(transform.position, detectRadius, interactableLayer, QueryTriggerInteraction.Collide);
@@ -68,6 +96,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
             foreach (var col in colliders)
             {
+                if (col.transform.IsChildOf(transform) || col.gameObject == gameObject)
+                    continue;
+
                 var interactable = col.GetComponentInParent<IInteractable>();
                 if (interactable != null && IsInteractableInRange(interactable))
                 {
@@ -81,6 +112,13 @@ public class PlayerInteractionDetector : NetworkBehaviour
             }
         }
 
+        // Cập nhật màu tâm ngắm: đỏ tươi khi gặp đồ vật hoặc thứ tương tác được, trắng khi bình thường
+        bool highlightCrosshair = isAimingAtInteractable || (found != null && IsInteractableInRange(found));
+        if (InteractionUI.Instance != null)
+        {
+            InteractionUI.Instance.SetCrosshairState(highlightCrosshair);
+        }
+
         // Nếu đang trong quá trình giữ phím (isHolding), giữ nguyên mục tiêu hiện tại miễn là vẫn trong tầm tương tác
         if (isHolding && currentInteractable != null)
         {
@@ -89,6 +127,10 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 CancelHold();
                 currentInteractable = null;
                 if (InteractionUI.Instance != null) InteractionUI.Instance.Hide();
+            }
+            else
+            {
+                if (InteractionUI.Instance != null) InteractionUI.Instance.SetCrosshairState(true);
             }
             return;
         }

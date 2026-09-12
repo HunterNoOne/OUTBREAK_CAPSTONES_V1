@@ -377,23 +377,42 @@ namespace Outbreak.Inventory
                 return;
             }
 
-            // 1. Kiểm tra vật cản/tường phía trước mặt để tránh spawn vật phẩm xuyên tường/ngoài map
-            float actualDistance = dropOffset;
-            if (Physics.Raycast(origin, forward.normalized, out RaycastHit wallHit, dropOffset + 0.3f, ~0, QueryTriggerInteraction.Ignore))
+            Vector3 flatForward = new Vector3(forward.x, 0f, forward.z).normalized;
+            if (flatForward.sqrMagnitude < 0.001f)
+                flatForward = transform.forward;
+
+            // 1. Khoảng cách spawn an toàn thoát hẳn bên ngoài collider của người chơi (bán kính CharacterController ~0.5m)
+            float minSafeDist = 0.85f;
+            float desiredDist = isThrow ? 1.15f : 0.95f;
+            float actualDistance = desiredDist;
+
+            // Kiểm tra chướng ngại vật/tường phía trước mặt
+            // Bắt đầu ray từ ngoài bán kính người chơi (0.55m) để tránh hit trúng collider của chính nhân vật
+            float rayStartOffset = 0.55f;
+            Vector3 rayStart = origin + flatForward * rayStartOffset;
+            float rayDist = desiredDist - rayStartOffset + 0.3f;
+
+            if (Physics.Raycast(rayStart, flatForward, out RaycastHit wallHit, rayDist, ~0, QueryTriggerInteraction.Ignore))
             {
-                actualDistance = Mathf.Max(0.3f, wallHit.distance - 0.35f);
+                if (!wallHit.collider.transform.IsChildOf(transform) && wallHit.collider.gameObject != gameObject)
+                {
+                    actualDistance = Mathf.Max(minSafeDist, rayStartOffset + wallHit.distance - 0.25f);
+                }
             }
 
-            // 2. Tính tọa độ spawn an toàn (tránh spawn quá cao hoặc chìm dưới sàn)
-            Vector3 spawnPos = origin + forward.normalized * actualDistance + Vector3.up * 0.15f;
+            // 2. Tính tọa độ spawn
+            Vector3 spawnPos = origin + flatForward * actualDistance;
 
-            // Kiểm tra sàn nhà phía dưới: đảm bảo không spawn dưới sàn
+            // Kiểm tra sàn nhà: nếu điểm spawn quá sát sàn hoặc dưới sàn thì nâng lên tối thiểu 0.15m
             if (Physics.Raycast(spawnPos, Vector3.down, out RaycastHit floorHit, 3f, ~0, QueryTriggerInteraction.Ignore))
             {
-                spawnPos.y = Mathf.Max(spawnPos.y, floorHit.point.y + 0.15f);
+                if (!floorHit.collider.transform.IsChildOf(transform) && floorHit.collider.gameObject != gameObject)
+                {
+                    spawnPos.y = Mathf.Max(spawnPos.y, floorHit.point.y + 0.15f);
+                }
             }
 
-            Quaternion spawnRot = Quaternion.LookRotation(forward);
+            Quaternion spawnRot = Quaternion.LookRotation(flatForward);
 
             // 3. Spawn prefab lên mạng
             NetworkObject spawnedObj = Runner.Spawn(
@@ -408,14 +427,14 @@ namespace Outbreak.Inventory
                 return;
             }
 
-            // 4. Bỏ qua va chạm giữa người chơi và vật phẩm vừa rơi ra (tránh CharacterController ép vật phẩm xuyên sàn)
-            Collider[] playerColliders = GetComponentsInChildren<Collider>();
-            Collider[] itemColliders = spawnedObj.GetComponentsInChildren<Collider>();
+            // 4. Bỏ qua va chạm giữa người chơi và vật phẩm vừa rơi ra (tránh CharacterController ép kẹt/đẩy văng)
+            Collider[] playerColliders = GetComponentsInChildren<Collider>(true);
+            Collider[] itemColliders = spawnedObj.GetComponentsInChildren<Collider>(true);
             foreach (var pc in playerColliders)
             {
                 foreach (var ic in itemColliders)
                 {
-                    if (pc != null && ic != null)
+                    if (pc != null && ic != null && pc.enabled && ic.enabled)
                     {
                         Physics.IgnoreCollision(pc, ic, true);
                     }
@@ -426,20 +445,25 @@ namespace Outbreak.Inventory
             var rb = spawnedObj.GetComponent<Rigidbody>();
             if (rb != null)
             {
+                rb.isKinematic = false;
                 rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-                rb.linearDamping = 1f;
+                rb.linearDamping = 0.5f;
 
                 if (isThrow)
                 {
                     float angle = data.throwAngle > 0f ? data.throwAngle : 15f;
-                    float force = data.throwForce > 0f ? data.throwForce : 8f;
-                    Vector3 throwDir = Quaternion.AngleAxis(-angle, Vector3.Cross(forward, Vector3.up)) * forward;
-                    rb.AddForce(throwDir.normalized * force, ForceMode.Impulse);
+                    float force = data.throwForce > 0f ? data.throwForce : 10f;
+                    // Hướng ném chếch lên angle độ về phía trước mặt
+                    Vector3 throwDir = (flatForward + Vector3.up * Mathf.Tan(angle * Mathf.Deg2Rad)).normalized;
+                    rb.linearVelocity = throwDir * force;
+                    rb.angularVelocity = new Vector3(UnityEngine.Random.Range(-3f, 3f), UnityEngine.Random.Range(-3f, 3f), UnityEngine.Random.Range(-3f, 3f));
                 }
                 else
                 {
                     // Khi thả nhẹ (phím G): chỉ áp lực đẩy nhỏ về phía trước để item rơi tự nhiên xuống sàn
-                    rb.AddForce(forward.normalized * dropImpulse, ForceMode.Impulse);
+                    Vector3 dropDir = (flatForward * 0.6f + Vector3.down * 0.4f).normalized;
+                    rb.linearVelocity = dropDir * dropImpulse;
+                    rb.angularVelocity = Vector3.zero;
                 }
             }
 

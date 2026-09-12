@@ -266,17 +266,19 @@ public class PlayerController : NetworkBehaviour
         // ── Inventory: Drop (G) ──────────────────────────────────────────
         if (_inventoryManager != null && inputData.DropItem)
         {
-            Vector3 origin  = transform.position + Vector3.up * 1.2f;
-            Vector3 forward = transform.forward;
-            _inventoryManager.DropSelectedItem(origin, forward, isThrow: false);
+            Vector3 aimForward = Quaternion.Euler(0f, inputData.Yaw, 0f) * Vector3.forward;
+            transform.rotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
+            Vector3 origin  = transform.position + Vector3.up * 1.0f;
+            _inventoryManager.DropSelectedItem(origin, aimForward, isThrow: false);
         }
 
         // ── Inventory: Throw (Chuột phải) ─────────────────────────────────
         if (_inventoryManager != null && inputData.ThrowItem)
         {
-            Vector3 origin  = transform.position + Vector3.up * 1.2f;
-            Vector3 forward = transform.forward;
-            _inventoryManager.DropSelectedItem(origin, forward, isThrow: true);
+            Vector3 aimForward = Quaternion.Euler(0f, inputData.Yaw, 0f) * Vector3.forward;
+            transform.rotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
+            Vector3 origin  = transform.position + Vector3.up * 1.3f;
+            _inventoryManager.DropSelectedItem(origin, aimForward, isThrow: true);
         }
 
         // ── Inventory: Use Item (Phím F hoặc Click chuột trái khi cầm đồ tiêu hao) ─
