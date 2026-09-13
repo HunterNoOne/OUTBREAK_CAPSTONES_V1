@@ -10,23 +10,60 @@ namespace OUTBREAK.Game
         {
             if (!HasStateAuthority) return;
 
+            UpdateFrenzyMeter();
+
             if (IsIncapacitated)
             {
                 // Đếm ngược, hết giờ → biến đổi
                 if (IncapacitationTimer > 0f)
                 {
                     IncapacitationTimer -= Runner.DeltaTime;
+
+                    // Cảnh báo sắp biến đổi — chỉ bắn 1 lần mỗi đợt gục ngã
+                    if (!_hasFiredConversionWarning && IncapacitationTimer <= conversionWarningTime)
+                    {
+                        _hasFiredConversionWarning = true;
+                        OnConversionWarning?.Invoke();
+                    }
+
                     if (IncapacitationTimer <= 0f)
                         ConvertIntoInfected();
                 }
             }
             else
             {
-                // DOT — Sát thương liên tục từ bệnh (Bleeding...)
-                float dot = DiseaseEffects.GetDamageOverTimePerSecond(CurrentDisease);
+                // DOT — Sát thương liên tục theo TẦNG bệnh hiện tại. Tầng cao hơn (đã tích lũy % lớn hơn)
+                // sẽ có DOT nặng hơn — đây là phần cốt lõi của cơ chế "build-up phân tầng": bệnh tự leo
+                // thang mức độ nghiêm trọng theo thời gian, không cần đợi bị đánh thêm.
+                StatusTier tier = GetCurrentTierData(out int tierIndex);
+                float dot = tierIndex >= 0 ? tier.damageOverTimePerSecond : 0f;
+
                 if (dot > 0f)
+                {
                     DamagePercentage += dot * Runner.DeltaTime;
+
+                    // % vừa tăng có thể đẩy sang tầng mới ngay trong lúc DOT tick (không cần bị đánh lại)
+                    ApplyDiseaseModifiers();
+
+                    float resistance = _stats != null ? _stats.Resistance : baseResistance;
+                    if (DamagePercentage >= resistance)
+                        EnterIncapacitated();
+                }
             }
+        }
+
+        // ─────────────────────────────────────────────────────────────────
+        /// <summary>
+        /// FrenzyMeter tăng dần khi TỔNG DamagePercentage vượt ngưỡng nguy kịch (staminaStressThreshold2),
+        /// bất kể đang mắc bệnh gì — tự giảm dần khi tụt xuống dưới ngưỡng. Chạy mỗi tick, độc lập với
+        /// DOT/Incapacitated, để phản ánh đúng "đang trong tình trạng nguy kịch bao lâu".
+        /// </summary>
+        private void UpdateFrenzyMeter()
+        {
+            bool inCriticalStress = !IsIncapacitated && !IsInfected && DamagePercentage >= StaminaStressThreshold2;
+
+            float delta = (inCriticalStress ? FrenzyGainPerSecond : -FrenzyDecayPerSecond) * Runner.DeltaTime;
+            FrenzyMeter = Mathf.Clamp(FrenzyMeter + delta, 0f, 100f);
         }
 
        
@@ -36,16 +73,16 @@ namespace OUTBREAK.Game
             if (IsInfected)        return; // Infected không nhận đòn lethal
             if (IsIncapacitated)   return; // Đang gục không nhận thêm
 
-            DamagePercentage += damageAdded * (_stats != null ? _stats.DamageMultiplier : 1f);
+            DamagePercentage += damageAdded;
 
             if (disease != DiseaseType.None)
             {
                 CurrentDisease = disease;
-
-                // Áp modifier bệnh vào PlayerStats (nếu có)
-                if (_stats != null)
-                    ApplyDiseaseModifiers(disease);
             }
+
+            // Luôn kiểm tra lại tầng sau khi % thay đổi — dù đòn đánh này không lây bệnh mới,
+            // % tích lũy tăng vẫn có thể đẩy bệnh đang mắc sang tầng nặng hơn.
+            ApplyDiseaseModifiers();
 
             // Gục ngã khi % vượt ngưỡng kháng
             float resistance = _stats != null ? _stats.Resistance : baseResistance;
@@ -54,27 +91,49 @@ namespace OUTBREAK.Game
         }
 
         // ─────────────────────────────────────────────────────────────────
-        private void ApplyDiseaseModifiers(DiseaseType disease)
+        /// <summary>
+        /// Tra tầng bệnh hiện tại (theo CurrentDisease + DamagePercentage) và áp modifier tương ứng
+        /// vào PlayerStats. Chỉ thực sự gỡ/áp lại modifier khi TẦNG THAY ĐỔI (tránh gọi
+        /// AddModifier/RemoveModifier lãng phí mỗi tick khi vẫn đứng yên trong 1 tầng).
+        /// </summary>
+        private void ApplyDiseaseModifiers()
         {
+            if (_stats == null) return;
+
+            StatusTier tier = GetCurrentTierData(out int tierIndex);
+
+            if (tierIndex == _lastAppliedTierIndex) return; // Chưa đổi tầng, không cần làm gì thêm
+            _lastAppliedTierIndex = tierIndex;
+
             _stats.RemoveModifier("Disease_SpeedMult");
             _stats.RemoveModifier("Disease_KnockbackMult");
 
-            float speedMult     = DiseaseEffects.GetSpeedMultiplier(disease) - 1f; // Chuyển về delta
-            float knockbackMult = DiseaseEffects.GetKnockbackReceivedMultiplier(disease) - 1f;
+            if (tierIndex < 0) return; // Không mắc bệnh / chưa vào tầng nào → chỉ cần gỡ modifier cũ
 
-            if (!Mathf.Approximately(speedMult, 0f))
-                _stats.AddModifier(new StatModifier("Disease_SpeedMult", StatType.MoveSpeed, speedMult));
+            float speedDelta     = tier.speedMultiplier - 1f;               // Compute() dùng dạng delta (total += value)
+            float knockbackDelta = tier.knockbackReceivedMultiplier - 1f;
 
-            if (!Mathf.Approximately(knockbackMult, 0f))
-                _stats.AddModifier(new StatModifier("Disease_KnockbackMult", StatType.KnockbackReceived, knockbackMult));
+            if (!Mathf.Approximately(speedDelta, 0f))
+                _stats.AddModifier(new StatModifier("Disease_SpeedMult", StatType.MoveSpeed, speedDelta));
+
+            if (!Mathf.Approximately(knockbackDelta, 0f))
+                _stats.AddModifier(new StatModifier("Disease_KnockbackMult", StatType.KnockbackReceived, knockbackDelta));
+
+            Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} → Tầng bệnh mới: {CurrentDisease} #{tierIndex} ({tier.tierName})");
         }
 
         // ─────────────────────────────────────────────────────────────────
         private void EnterIncapacitated()
         {
             IsIncapacitated     = true;
-            IncapacitationTimer = maxIncapacitationTime;
-            Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} ({CurrentRole}) bị gục ngã!");
+
+            // Thời gian gục ngã thay đổi theo TẦNG bệnh đang mắc lúc gục (tầng nặng → mau hết giờ hơn).
+            StatusTier tier = GetCurrentTierData(out int tierIndex);
+            float incapMultiplier = tierIndex >= 0 ? tier.incapacitationTimeMultiplier : 1f;
+            IncapacitationTimer = maxIncapacitationTime * incapMultiplier;
+
+            _hasFiredConversionWarning = false;
+            Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} ({CurrentRole}) bị gục ngã! (timer={IncapacitationTimer:F1}s, disease={CurrentDisease}, tier={tierIndex})");
         }
 
 
@@ -84,12 +143,19 @@ namespace OUTBREAK.Game
 
             IsIncapacitated     = false;
             IncapacitationTimer = 0f;
-            DamagePercentage    = Mathf.Max(0f, DamagePercentage - percentToReduce);
-            CurrentDisease      = DiseaseType.None;
+            _hasFiredConversionWarning = false;
 
-            // Xóa modifier bệnh khi được cứu
-            _stats?.RemoveModifier("Disease_SpeedMult");
-            _stats?.RemoveModifier("Disease_KnockbackMult");
+            // Luôn kéo về dưới ngưỡng gục (Resistance) sau khi cứu, không phụ thuộc số liệu
+            // percentToReduce được tune tay — tránh trường hợp cứu xong vẫn còn đủ % để gục lại ngay.
+            float resistance = _stats != null ? _stats.Resistance : baseResistance;
+            float reduced    = DamagePercentage - percentToReduce;
+            DamagePercentage = Mathf.Clamp(reduced, 0f, Mathf.Max(0f, resistance - 1f));
+
+            CurrentDisease      = DiseaseType.None;
+            FrenzyMeter         = 0f; // Được cứu → hết nguy kịch, reset luôn thanh Kích động
+
+            // Xóa hết tầng bệnh + modifier liên quan khi được cứu
+            ApplyDiseaseModifiers();
 
             Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} được cứu!");
         }

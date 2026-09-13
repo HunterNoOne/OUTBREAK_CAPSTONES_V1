@@ -264,8 +264,9 @@ public async void JoinRoomWithCode(string roomCode)
                 data.Interact = true;
 
             if (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed)
+            {
                 data.Sprint = true;
-                data.Cancel = true;
+            }
 
 
             if (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed)

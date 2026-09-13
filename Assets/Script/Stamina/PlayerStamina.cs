@@ -69,14 +69,21 @@ public sealed class PlayerStamina : MonoBehaviour
     /// <param name="silentRequested">Người chơi đang giữ nút đi chậm/im lặng.</param>
     /// <param name="isMoving">Có input di chuyển hợp lệ.</param>
     /// <param name="deltaTime">Thời gian của nhịp mô phỏng.</param>
+    /// <param name="drainMultiplier">Hệ số nhân tốc độ hao thể lực khi Sprint (1 = bình thường). Dùng cho hiệu ứng "% tổn thương cao → hao nhanh hơn".</param>
+    /// <param name="regenMultiplier">Hệ số nhân tốc độ hồi thể lực khi không Sprint (1 = bình thường). Dùng cho hiệu ứng "% tổn thương cao → hồi chậm hơn".</param>
     public bool UpdateStamina(
         bool runRequested,
         bool silentRequested,
         bool isMoving,
-        float deltaTime)
+        float deltaTime,
+        float drainMultiplier = 1f,
+        float regenMultiplier = 1f)
     {
         deltaTime = Mathf.Max(0f, deltaTime);
-float previousStamina = CurrentStamina;
+        drainMultiplier = Mathf.Max(0f, drainMultiplier);
+        regenMultiplier = Mathf.Max(0f, regenMultiplier);
+
+        float previousStamina = CurrentStamina;
         MovementState previousState = State;
         bool wasExhausted = IsExhausted;
 
@@ -88,7 +95,7 @@ float previousStamina = CurrentStamina;
 
         if (canRun)
         {
-            CurrentStamina = Mathf.Max(0f, CurrentStamina - drainPerSecond * deltaTime);
+            CurrentStamina = Mathf.Max(0f, CurrentStamina - drainPerSecond * drainMultiplier * deltaTime);
 
             if (CurrentStamina <= 0f)
             {
@@ -99,7 +106,7 @@ float previousStamina = CurrentStamina;
         }
         else
         {
-            CurrentStamina = Mathf.Min(maxStamina, CurrentStamina + recoveryPerSecond * deltaTime);
+            CurrentStamina = Mathf.Min(maxStamina, CurrentStamina + recoveryPerSecond * regenMultiplier * deltaTime);
         }
 
         State = !isMoving

@@ -10,6 +10,7 @@ namespace OUTBREAK.Game
         internal void ConvertIntoInfected()
         {
             if (IsInfected) return;
+            if (!IsIncapacitated) return; // Phòng race-condition: vừa được cứu đúng lúc timer hết giờ
 
             Debug.Log($"[PlayerState.Role] {Object.InputAuthority} ({CurrentRole}) biến đổi thành Infected!");
 
@@ -21,6 +22,8 @@ namespace OUTBREAK.Game
             IncapacitationTimer = 0f;
             CurrentDisease      = DiseaseType.None;
             DamagePercentage    = 0f;
+            FrenzyMeter         = 0f;
+            _lastAppliedTierIndex = -1; // Reset tracker tầng bệnh — Infected không mắc bệnh
 
             // Xóa tất cả modifier (bệnh, buff cũ...)
             _stats?.ClearAllModifiers();

@@ -23,7 +23,7 @@ namespace OUTBREAK.Lobby
             {
                 MapId = 0,
                 MapName = "Map 1: Cơ Sở Y Tế (Medical Facility)",
-                ScenePath = "Assets/Scenes/Trieu/Map1_MedicalFacility.unity",
+                ScenePath = "Assets/Scenes/Phuc/Map1_MedicalFacility 1.unity",
                 Description = "Cơ sở cách ly khẩn cấp với các phòng thí nghiệm, phòng bệnh và máy chủ.",
                 ThemeColor = new Color(0.15f, 0.4f, 0.7f, 1f)
             },
@@ -31,17 +31,9 @@ namespace OUTBREAK.Lobby
             {
                 MapId = 1,
                 MapName = "Map 2: Viện Nghiên Cứu (Bio-Research)",
-                ScenePath = "Assets/Scenes/Trieu/Map2_BioResearch.unity",
+                ScenePath = "Assets/Scenes/Phuc/Map2_BioResearch 1.unity",
                 Description = "Khu nghiên cứu công nghệ sinh học và trạm điều phối lưới điện.",
                 ThemeColor = new Color(0.7f, 0.2f, 0.2f, 1f)
-            },
-            new MapInfo
-            {
-                MapId = 2,
-                MapName = "Map 3: Khu Rừng Đêm (Dark Forest)",
-                ScenePath = "Assets/Scenes/Trieu/GameScene.unity", 
-                Description = "Khu vực ngoài trời âm u, tầm nhìn hạn chế trong bóng đêm.",
-                ThemeColor = new Color(0.2f, 0.5f, 0.2f, 1f)
             }
         };
 
