@@ -17,6 +17,13 @@ namespace OUTBREAK.Game
         [Networked] public float        IncapacitationTimer { get; set; }
 
         /// <summary>
+        /// Thanh đo Kích động (0-100), tự tăng khi DamagePercentage vượt <see cref="staminaStressThreshold2"/>
+        /// và tự giảm khi tụt xuống dưới — KHÔNG thay thế CurrentDisease, chỉ là hiệu ứng phụ trực quan
+        /// cho biết người chơi đang trong tình trạng nguy kịch bao lâu. Xem PlayerState.Combat.cs.
+        /// </summary>
+        [Networked] public float FrenzyMeter { get; set; }
+
+        /// <summary>
         /// Role hiện tại trong trận — nguồn dữ liệu duy nhất (networked).
         /// Thay đổi khi Survivor bị biến thành Infected.
         /// Lắng nghe thay đổi qua event <see cref="OnRoleChanged"/>.
@@ -28,6 +35,18 @@ namespace OUTBREAK.Game
         public Action<bool>               OnIncapacitatedChanged;
         public Action<PlayerRole>         OnRoleChanged;
 
+        /// <summary>Bắn 1 lần khi IncapacitationTimer tụt xuống dưới <see cref="conversionWarningTime"/> — HUD có thể lắng nghe để cảnh báo "sắp biến đổi".</summary>
+        public Action OnConversionWarning;
+
+        /// <summary>
+        /// Bắn khi tầng bệnh (Status Tier) hiện tại thay đổi — dùng cho HUD cập nhật icon/tên/VFX.
+        /// tierIndex = -1 nghĩa là không mắc bệnh / chưa đạt tầng nào.
+        /// </summary>
+        public Action<DiseaseType, int, StatusTier> OnTierChanged;
+
+        /// <summary>Bắn khi FrenzyMeter thay đổi — HUD dùng để cập nhật thanh Kích động.</summary>
+        public Action<float> OnFrenzyMeterChanged;
+
         // ── Helpers ──────────────────────────────────────────────────────
         public bool IsInfected => CurrentRole == PlayerRole.Infected;
         public bool IsSurvivor => CurrentRole == PlayerRole.Survivor;
@@ -36,10 +55,37 @@ namespace OUTBREAK.Game
         // ── Config ───────────────────────────────────────────────────────
         [SerializeField] private float maxIncapacitationTime = 30f;
         [SerializeField] private float baseResistance        = 100f;
+        [Tooltip("Còn bao nhiêu giây trước khi biến đổi thì bắn cảnh báo OnConversionWarning.")]
+        [SerializeField] private float conversionWarningTime = 5f;
+
+        [Tooltip("Bảng cấu hình hệ thống status build-up phân tầng (Assets → Create → OUTBREAK → Disease Tier Profile). " +
+                 "Nếu để trống, hệ thống fallback về hành vi cũ (không phân tầng).")]
+        [SerializeField] private DiseaseTierProfile tierProfile;
+
+        // ── Global Stamina Stress (theo TỔNG DamagePercentage, bất kể đang mắc bệnh gì) ──────
+        [Header("Thể lực theo % tổn thương (áp dụng bất kể đang mắc bệnh gì)")]
+        [Tooltip("Từ ngưỡng này (%): vẫn chạy Sprint được, nhưng hao thể lực nhanh hơn + hồi chậm hơn.")]
+        [SerializeField] private float staminaStressThreshold1 = 50f;
+        [SerializeField] private float staminaDrainMultiplierStage1 = 1.5f;
+        [SerializeField] private float staminaRegenMultiplierStage1 = 0.6f;
+
+        [Tooltip("Từ ngưỡng này (%): Sprint tuột thể lực rất nhanh + hồi rất chậm, kèm FrenzyMeter tăng dần.")]
+        [SerializeField] private float staminaStressThreshold2 = 75f;
+        [SerializeField] private float staminaDrainMultiplierStage2 = 3f;
+        [SerializeField] private float staminaRegenMultiplierStage2 = 0.3f;
+
+        [Header("Frenzy Meter (kích động dần khi ở ngưỡng nguy kịch)")]
+        [Tooltip("Tốc độ tăng FrenzyMeter (%/s) khi DamagePercentage >= staminaStressThreshold2.")]
+        [SerializeField] private float frenzyGainPerSecond = 6f;
+        [Tooltip("Tốc độ giảm FrenzyMeter (%/s) khi DamagePercentage tụt xuống dưới staminaStressThreshold2.")]
+        [SerializeField] private float frenzyDecayPerSecond = 10f;
 
         // ── References (internal, shared across partial files) ───────────
         private ChangeDetector _changeDetector;
         internal PlayerStats   _stats;  // internal = accessible to other partial files
+        private bool _hasFiredConversionWarning; // dùng trong PlayerState.Combat.cs
+        private int  _lastAppliedTierIndex = -1;  // Tier đã áp modifier lần gần nhất (HasStateAuthority side) — dùng trong PlayerState.Combat.cs
+        private int  _lastRenderedTierIndex = -1; // Tier đã bắn OnTierChanged lần gần nhất (mọi client) — dùng trong Render()
 
         // ── Lifecycle ────────────────────────────────────────────────────
         public override void Spawned()
@@ -70,8 +116,73 @@ namespace OUTBREAK.Game
                     case nameof(CurrentRole):
                         OnRoleChanged?.Invoke(CurrentRole);
                         break;
+                    case nameof(FrenzyMeter):
+                        OnFrenzyMeterChanged?.Invoke(FrenzyMeter);
+                        break;
                 }
             }
+
+            // Kiểm tra Tier mỗi Render (rẻ: chỉ 1 lần lookup trong asset) — chạy trên MỌI client
+            // (không chỉ StateAuthority) để HUD/VFX local luôn khớp đúng tầng bệnh hiện tại.
+            StatusTier renderedTier = GetCurrentTierData(out int renderedTierIndex);
+            if (renderedTierIndex != _lastRenderedTierIndex)
+            {
+                _lastRenderedTierIndex = renderedTierIndex;
+                OnTierChanged?.Invoke(CurrentDisease, renderedTierIndex, renderedTier);
+            }
         }
+
+        // ── Status Tier Helpers (dùng chung cho PlayerState.Combat.cs, PlayerController, HUD...) ──
+
+        /// <summary>
+        /// Tầng bệnh hiện tại dựa theo DamagePercentage + CurrentDisease, tra từ <see cref="tierProfile"/>.
+        /// tierIndex = -1 nếu không mắc bệnh hoặc chưa gán tierProfile.
+        /// </summary>
+        public StatusTier GetCurrentTierData(out int tierIndex)
+        {
+            if (tierProfile == null)
+            {
+                tierIndex = -1;
+                return StatusTier.Neutral;
+            }
+
+            return tierProfile.GetTier(CurrentDisease, DamagePercentage, out tierIndex);
+        }
+
+        /// <summary>Đã gán DiseaseTierProfile chưa — HUD dùng để quyết định dùng icon Tier thật hay fallback logic % cũ.</summary>
+        public bool HasTierProfile => tierProfile != null;
+
+        public bool CurrentTierBlocksSprint => GetCurrentTierData(out _).blocksSprint;
+        public bool CurrentTierBlocksJump => GetCurrentTierData(out _).blocksJump;
+        public bool CurrentTierBlocksCrawlWhenIncapacitated => GetCurrentTierData(out _).blocksCrawlWhenIncapacitated;
+
+        // ── Global Stamina Stress Helper ──────────────────────────────────
+        /// <summary>
+        /// Hệ số hao/hồi thể lực dựa theo TỔNG DamagePercentage (không quan tâm đang mắc bệnh gì) —
+        /// dùng để truyền vào PlayerStamina.UpdateStamina() ở PlayerController.
+        /// </summary>
+        public void GetStaminaMultipliers(out float drainMultiplier, out float regenMultiplier)
+        {
+            if (DamagePercentage >= staminaStressThreshold2)
+            {
+                drainMultiplier = staminaDrainMultiplierStage2;
+                regenMultiplier = staminaRegenMultiplierStage2;
+            }
+            else if (DamagePercentage >= staminaStressThreshold1)
+            {
+                drainMultiplier = staminaDrainMultiplierStage1;
+                regenMultiplier = staminaRegenMultiplierStage1;
+            }
+            else
+            {
+                drainMultiplier = 1f;
+                regenMultiplier = 1f;
+            }
+        }
+
+        /// <summary>Ngưỡng % để kích hoạt FrenzyMeter tăng dần — dùng lại trong PlayerState.Combat.cs.</summary>
+        internal float StaminaStressThreshold2 => staminaStressThreshold2;
+        internal float FrenzyGainPerSecond => frenzyGainPerSecond;
+        internal float FrenzyDecayPerSecond => frenzyDecayPerSecond;
     }
 }

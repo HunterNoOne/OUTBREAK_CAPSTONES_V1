@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using OUTBREAK.Game;
 
 /// <summary>
 /// Hiển thị thể lực bằng các object UI đã được tạo sẵn trong Canvas/Hierarchy.
@@ -27,13 +28,36 @@ public sealed class StaminaHUD : MonoBehaviour
     [SerializeField] private Color recoveryColor = new Color(0.32f, 0.72f, 1f, 1f);
     [SerializeField] private Color warningColor = new Color(1f, 0.73f, 0.18f, 1f);
     [SerializeField] private Color exhaustedColor = new Color(1f, 0.25f, 0.25f, 1f);
+    [SerializeField] private Color sprintBlockedColor = new Color(1f, 0.12f, 0.12f, 1f);
+
+    [Header("Cảnh báo theo % sát thương (bị đánh)")]
+    [Tooltip("DamagePercentage >= ngưỡng này → thanh chuyển vàng.")]
+    [SerializeField, Range(0f, 100f)] private float damageWarningThreshold = 75f;
+    [Tooltip("DamagePercentage >= ngưỡng này → thanh chuyển đỏ.")]
+    [SerializeField, Range(0f, 100f)] private float damageCriticalThreshold = 100f;
+    [SerializeField] private Color damageWarningColor = new Color(1f, 0.82f, 0.2f, 1f);
+    [SerializeField] private Color damageCriticalColor = new Color(1f, 0.15f, 0.15f, 1f);
 
     [Header("Chuyển động UI")]
     [SerializeField, Min(0.1f)] private float fillAnimationSpeed = 2.5f;
     [SerializeField, Min(0.1f)] private float exhaustedPulseSpeed = 8f;
 
+    [Header("Thanh Kích Động (Frenzy Meter)")]
+    [Tooltip("Tự tạo 1 thanh riêng ngay dưới thanh Thể Lực để hiển thị FrenzyMeter (0-100 từ PlayerState). Màu tím/hồng rực để không lẫn với các màu Stamina.")]
+    [SerializeField] private bool showFrenzyMeter = true;
+    [Tooltip("Gán sẵn Image nếu muốn tự dựng UI trong Inspector. Để trống → StaminaHUD tự tạo lúc Awake.")]
+    [SerializeField] private Image frenzyFillImage;
+    [SerializeField] private Image frenzyBackgroundImage;
+    [SerializeField] private Color frenzyColor = new Color(0.85f, 0.15f, 0.9f, 1f);       // Tím/hồng rực — khác hẳn mọi màu Stamina
+    [SerializeField] private Color frenzyPulseColor = new Color(1f, 0.35f, 1f, 1f);       // Màu nhấp nháy khi FrenzyMeter gần 100%
+    [SerializeField] private Color frenzyBackgroundColor = new Color(0.05f, 0.05f, 0.05f, 0.7f);
+    [SerializeField, Min(2f)] private float frenzyBarHeight = 8f;
+    [SerializeField] private float frenzyBarGapBelowStamina = 4f;
+    [SerializeField, Min(0.1f)] private float frenzyPulseSpeed = 9f;
+
     private float displayedFill = 1f;
     private RectTransform fillRect;
+    private PlayerState playerState;
 
     public PlayerStamina Source => source;
 
@@ -47,6 +71,78 @@ public sealed class StaminaHUD : MonoBehaviour
 
         if (controlHintText != null)
             controlHintText.gameObject.SetActive(false);
+
+        EnsureFrenzyMeterUI();
+    }
+
+    /// <summary>
+    /// Tự tạo 1 thanh nhỏ ngay dưới thanh Thể Lực để hiển thị FrenzyMeter — không cần dựng tay
+    /// trong Inspector. Nếu bạn đã gán sẵn <see cref="frenzyFillImage"/> thì bỏ qua, dùng UI có sẵn.
+    /// </summary>
+    private void EnsureFrenzyMeterUI()
+    {
+        if (!showFrenzyMeter || frenzyFillImage != null)
+            return;
+
+        // Bám theo đúng chiều rộng của thanh Thể Lực (parent của fillImage) nếu có, để 2 thanh
+        // thẳng hàng — fallback về chính panel StaminaHUD nếu chưa gán fillImage.
+        RectTransform referenceRect = fillImage != null && fillImage.rectTransform.parent is RectTransform parentOfFill
+            ? parentOfFill
+            : transform as RectTransform;
+
+        if (referenceRect == null) return;
+
+        GameObject bgGO = new GameObject("FrenzyMeterBackground", typeof(RectTransform), typeof(Image));
+        bgGO.transform.SetParent(referenceRect, false);
+        RectTransform bgRect = bgGO.GetComponent<RectTransform>();
+        bgRect.anchorMin = new Vector2(0f, 0f);
+        bgRect.anchorMax = new Vector2(1f, 0f);
+        bgRect.pivot = new Vector2(0.5f, 1f);
+        bgRect.anchoredPosition = new Vector2(0f, -frenzyBarGapBelowStamina);
+        bgRect.sizeDelta = new Vector2(0f, frenzyBarHeight);
+        frenzyBackgroundImage = bgGO.GetComponent<Image>();
+        frenzyBackgroundImage.color = frenzyBackgroundColor;
+        frenzyBackgroundImage.raycastTarget = false;
+
+        GameObject fillGO = new GameObject("FrenzyMeterFill", typeof(RectTransform), typeof(Image));
+        fillGO.transform.SetParent(bgRect, false);
+        RectTransform fillRectT = fillGO.GetComponent<RectTransform>();
+        fillRectT.anchorMin = new Vector2(0f, 0f);
+        fillRectT.anchorMax = new Vector2(0f, 1f);
+        fillRectT.pivot = new Vector2(0f, 0.5f);
+        fillRectT.anchoredPosition = Vector2.zero;
+        fillRectT.sizeDelta = Vector2.zero;
+        frenzyFillImage = fillGO.GetComponent<Image>();
+        frenzyFillImage.color = frenzyColor;
+        frenzyFillImage.raycastTarget = false;
+
+        frenzyBackgroundImage.gameObject.SetActive(false); // Ẩn khi FrenzyMeter = 0
+    }
+
+    /// <summary>Cập nhật độ dài + màu thanh Kích động theo PlayerState.FrenzyMeter (0-100).</summary>
+    private void RefreshFrenzyBar()
+    {
+        if (!showFrenzyMeter || frenzyFillImage == null) return;
+
+        float normalized = playerState != null ? Mathf.Clamp01(playerState.FrenzyMeter / 100f) : 0f;
+        bool show = normalized > 0.001f;
+
+        if (frenzyBackgroundImage != null)
+            frenzyBackgroundImage.gameObject.SetActive(show);
+
+        if (!show) return;
+
+        RectTransform fillRT = frenzyFillImage.rectTransform;
+        fillRT.anchorMax = new Vector2(normalized, 1f);
+
+        // Gần 100% → nhấp nháy màu sáng hơn để cảnh báo rõ, khác hẳn màu cảnh báo của Stamina
+        Color color = frenzyColor;
+        if (normalized >= 0.85f)
+        {
+            float pulse = (Mathf.Sin(Time.unscaledTime * frenzyPulseSpeed) + 1f) * 0.5f;
+            color = Color.Lerp(frenzyColor, frenzyPulseColor, pulse);
+        }
+        frenzyFillImage.color = color;
     }
 
     private void OnEnable()
@@ -54,6 +150,7 @@ public sealed class StaminaHUD : MonoBehaviour
         TryBindLocalPlayer();
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);
+        RefreshFrenzyBar();
     }
 
     private float findPlayerTimer = 0f;
@@ -86,6 +183,10 @@ public sealed class StaminaHUD : MonoBehaviour
         {
             Refresh(false);
         }
+
+        // FrenzyMeter đến từ PlayerState, độc lập với PlayerStamina (source) — cập nhật riêng
+        // để vẫn hoạt động ngay cả khi source chưa kịp bind.
+        RefreshFrenzyBar();
     }
 
 
@@ -112,6 +213,7 @@ public sealed class StaminaHUD : MonoBehaviour
                 continue;
 
             Bind(stamina);
+            playerState = player.GetComponent<PlayerState>();
             return;
         }
     }
@@ -119,12 +221,18 @@ public sealed class StaminaHUD : MonoBehaviour
     public void Bind(PlayerStamina stamina)
     {
         if (source == stamina)
+        {
+            if (playerState == null && source != null)
+                playerState = source.GetComponent<PlayerState>();
             return;
+        }
 
         source = stamina;
+        playerState = source != null ? source.GetComponent<PlayerState>() : null;
 
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);
+        RefreshFrenzyBar();
     }
 
     private void Refresh(bool immediate)
@@ -177,6 +285,12 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private Color GetBarColor(float normalizedStamina)
     {
+        if (IsSprintBlockedByStatus())
+            return sprintBlockedColor;
+
+        if (TryGetDamageStageColor(out Color damageColor))
+            return damageColor;
+
         if (source.IsExhausted)
         {
             Color pulsingColor = exhaustedColor;
@@ -186,11 +300,18 @@ public sealed class StaminaHUD : MonoBehaviour
                 (Mathf.Sin(Time.unscaledTime * exhaustedPulseSpeed) + 1f) * 0.5f);
             return pulsingColor;
         }
-return normalizedStamina <= 0.25f ? warningColor : normalColor;
+
+        return normalizedStamina <= 0.25f ? warningColor : normalColor;
     }
 
     private Color GetStateColor()
     {
+        if (IsSprintBlockedByStatus())
+            return sprintBlockedColor;
+
+        if (TryGetDamageStageColor(out Color damageColor))
+            return damageColor;
+
         if (source.IsExhausted)
             return exhaustedColor;
 
@@ -205,8 +326,39 @@ return normalizedStamina <= 0.25f ? warningColor : normalColor;
         }
     }
 
+    /// <summary>
+    /// Bị đánh tới ngưỡng % sát thương nào đó → thanh Thể Lực cũng đổi màu cảnh báo,
+    /// độc lập với việc bệnh có thật sự khóa chạy hay chưa (IsSprintBlockedByStatus).
+    /// </summary>
+    private bool TryGetDamageStageColor(out Color color)
+    {
+        color = default;
+
+        if (playerState == null)
+            return false;
+
+        float damage = playerState.DamagePercentage;
+
+        if (damage >= damageCriticalThreshold)
+        {
+            color = damageCriticalColor;
+            return true;
+        }
+
+        if (damage >= damageWarningThreshold)
+        {
+            color = damageWarningColor;
+            return true;
+        }
+
+        return false;
+    }
+
     private string GetStateLabel()
     {
+        if (IsSprintBlockedByStatus())
+            return playerState != null && playerState.IsIncapacitated ? "GỤC NGÃ" : "CHỈ ĐI BỘ";
+
         if (source.IsExhausted)
             return "KIỆT SỨC";
 
@@ -221,6 +373,16 @@ return normalizedStamina <= 0.25f ? warningColor : normalColor;
             default:
                 return source.CurrentStamina < source.MaxStamina ? "ĐANG HỒI PHỤC" : "ĐỨNG YÊN";
         }
+    }
+
+    private bool IsSprintBlockedByStatus()
+    {
+        if (playerState == null)
+            return false;
+
+        // Tra theo TẦNG bệnh hiện tại (Status Tier) thay vì bảng flat theo loại bệnh
+        return playerState.IsIncapacitated
+            || playerState.CurrentTierBlocksSprint;
     }
 
     private void SetVisible(bool visible)

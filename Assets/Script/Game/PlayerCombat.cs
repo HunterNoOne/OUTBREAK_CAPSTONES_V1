@@ -1,6 +1,7 @@
 using Fusion;
 using UnityEngine;
 using OUTBREAK.Core;
+using System.Collections.Generic;
 
 namespace OUTBREAK.Game
 {
@@ -49,10 +50,10 @@ namespace OUTBREAK.Game
         // ─────────────────────────────────────────────────────────────────
         private void PerformAttack(CombatProfile profile)
         {
-            // Tính cooldown thực tế từ PlayerStats (modifier có thể giảm cooldown)
-            float actualCooldown = _myStats != null ? _myStats.AttackCooldown : profile.attackCooldown;
-            // Profile override cooldown nếu khác base
-            actualCooldown = profile.attackCooldown;
+            float actualCooldown = _myStats != null
+                ? _myStats.GetModifiedStat(StatType.AttackCooldown, profile.attackCooldown)
+                : profile.attackCooldown;
+            actualCooldown = Mathf.Max(0.05f, actualCooldown);
 
             _cooldownTimer = TickTimer.CreateFromSeconds(Runner, actualCooldown);
             RPC_PlayAttackFX(_myState.CurrentRole);
@@ -60,11 +61,13 @@ namespace OUTBREAK.Game
             Vector3 origin  = transform.position + Vector3.up;
             Vector3 forward = transform.forward;
 
-            // Tầm đánh thực tế có thể bị modify bởi skill
-            float range = _myStats != null ? _myStats.AttackRange : profile.attackRange;
-            range = profile.attackRange; // Profile override
+            float range = _myStats != null
+                ? _myStats.GetModifiedStat(StatType.AttackRange, profile.attackRange)
+                : profile.attackRange;
+            range = Mathf.Max(0.1f, range);
 
             Collider[] hits = Physics.OverlapSphere(origin, range, hitLayerMask);
+            HashSet<PlayerState> processedTargets = new HashSet<PlayerState>();
 
             // Log số lượng mục tiêu lọt vào tầm (chưa lọc)
             Debug.Log($"[PlayerCombat] Quét OverlapSphere thấy {hits.Length} colliders (Layer: {hitLayerMask.value})");
@@ -81,6 +84,12 @@ namespace OUTBREAK.Game
                     Debug.Log($"[PlayerCombat] Trượt {col.name}: Không tìm thấy PlayerState.");
                     continue;
                 }
+
+                if (targetState == _myState)
+                    continue;
+
+                if (!processedTargets.Add(targetState))
+                    continue;
 
                 // Kiểm tra profile cho phép đánh role này không
                 if (!profile.CanHitRole(targetState.CurrentRole))
@@ -103,7 +112,8 @@ namespace OUTBREAK.Game
                 // ── Sát thương thật (chỉ khi isLethal) ─────────────────
                 if (profile.isLethal && profile.damagePerHit > 0f)
                 {
-                    targetState.ApplyDamageAndDisease(profile.damagePerHit, profile.diseaseToApply);
+                    float outgoingDamage = profile.damagePerHit * (_myStats != null ? _myStats.DamageMultiplier : 1f);
+                    targetState.ApplyDamageAndDisease(outgoingDamage, profile.diseaseToApply);
                 }
 
                 // ── Knockback & Stun (mọi loại tấn công đều có) ─────────
@@ -118,13 +128,14 @@ namespace OUTBREAK.Game
                         force *= _myStats != null ? _myStats.DamageMultiplier : 1f;
                     }
 
-                    // Nhân theo bệnh của nạn nhân
-                    force *= DiseaseEffects.GetKnockbackReceivedMultiplier(targetState.CurrentDisease);
-
-                    // Nhân theo stat của nạn nhân (nếu có)
+                    // Nhân theo stat của nạn nhân (nếu có) — KnockbackReceived đã bao gồm modifier
+                    // từ tầng bệnh hiện tại (PlayerState.Combat.ApplyDiseaseModifiers). Nếu nạn nhân
+                    // không có PlayerStats, fallback tra trực tiếp theo Status Tier.
                     PlayerStats targetStats = targetCtrl.GetComponent<PlayerStats>();
                     if (targetStats != null)
                         force *= targetStats.KnockbackReceived;
+                    else
+                        force *= targetState.GetCurrentTierData(out _).knockbackReceivedMultiplier;
 
                     Vector3 knockDir = dir;
                     knockDir.y = 0.35f;

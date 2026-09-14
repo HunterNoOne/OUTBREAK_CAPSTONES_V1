@@ -102,6 +102,7 @@
     <Compile Include="Assets\Script\Game\CombatProfile.cs" />
     <Compile Include="Assets\Script\DCA\AutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
+    <Compile Include="Assets\Script\Game\StatusTier.cs" />
     <Compile Include="Assets\Script\Firebase\FirestoreManager.cs" />
     <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
@@ -126,6 +127,7 @@
     <Compile Include="Assets\Script\Lobby\RoleAssigner.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\CameraController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark03.cs" />
+    <Compile Include="Assets\Script\Game\DiseaseTierProfile.cs" />
     <Compile Include="Assets\Script\Game\PlayerCombat.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemPickupInteractable.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyPlayer3D.cs" />

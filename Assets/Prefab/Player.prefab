@@ -288,6 +288,8 @@ MonoBehaviour:
   _CurrentRole: 0
   maxIncapacitationTime: 30
   baseResistance: 100
+  conversionWarningTime: 5
+  tierProfile: {fileID: 11400000, guid: 6df1f20df514f6041acbe143ea788c9b, type: 2}
 --- !u!114 &4008667243557243328
 MonoBehaviour:
   m_ObjectHideFlags: 0

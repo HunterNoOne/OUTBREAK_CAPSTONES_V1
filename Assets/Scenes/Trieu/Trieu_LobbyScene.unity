@@ -2494,7 +2494,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Lobby.RoleTestOverride
   enableTestMode: 1
-  forceHostRole: 2
+  forceHostRole: 1
+  overrideRoleQuota: 1
+  testMaxDCA: 1
+  testMaxInfected: 1
 --- !u!4 &923610556
 Transform:
   m_ObjectHideFlags: 0

@@ -83,6 +83,11 @@ namespace OUTBREAK.Game
         public float AttackRange       => Compute(StatType.AttackRange,      baseAttackRange);
         public float AttackCooldown    => Compute(StatType.AttackCooldown,   baseAttackCooldown);
 
+        public float GetModifiedStat(StatType type, float baseValue)
+        {
+            return Compute(type, baseValue);
+        }
+
         // ── Combat Profile ────────────────────────────────────────────────
         /// <summary>Trả về CombatProfile của role hiện tại, hoặc null nếu chưa setup.</summary>
         public CombatProfile GetCombatProfile(PlayerRole role)

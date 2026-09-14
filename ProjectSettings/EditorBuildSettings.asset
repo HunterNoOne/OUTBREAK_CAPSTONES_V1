@@ -20,10 +20,10 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/Trieu/GameScene.unity
     guid: 69aaa87724abe3c4084f137974fc2877
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Khoa/Map1_MedicalFacility.unity
     guid: 890cf1743501ad943aea954668bbfb23
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Khoa/Map2_BioResearch.unity
     guid: f4a194c5fcbc66441b5f351ac39a2870
   m_configObjects:

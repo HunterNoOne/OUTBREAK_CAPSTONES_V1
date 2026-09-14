@@ -293,8 +293,8 @@ public async void JoinRoomWithCode(string roomCode)
             if (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed)
             {
                 data.Sprint = true;
-                data.Cancel = true;
             }
+
 
             if (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed)
                 data.SlowWalk = true;
@@ -311,15 +311,17 @@ public async void JoinRoomWithCode(string roomCode)
             if (Keyboard.current.digit4Key.wasPressedThisFrame) data.SelectedToolbarSlot = 3;
         }
 
+        bool isPointerOverUI = UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+
         if (Mouse.current != null)
         {
-            if (Mouse.current.leftButton.isPressed)
+            if (Mouse.current.leftButton.isPressed && !isPointerOverUI)
             {
                 data.Attack = true;
             }
 
             // Chuột phải (1 lần) = chọi đồ — tách khỏi Attack để tránh xung đột
-            if (Mouse.current.rightButton.wasPressedThisFrame)
+            if (Mouse.current.rightButton.wasPressedThisFrame && !isPointerOverUI)
             {
                 data.ThrowItem = true;
             }

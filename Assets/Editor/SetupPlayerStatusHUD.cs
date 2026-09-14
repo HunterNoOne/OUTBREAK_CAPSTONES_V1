@@ -15,6 +15,7 @@ namespace OUTBREAK.Editor
             GameObject canvasGO = new GameObject("PlayerStatusCanvas");
             Canvas canvas = canvasGO.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 50;
             
             CanvasScaler scaler = canvasGO.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -82,15 +83,20 @@ namespace OUTBREAK.Editor
             SetRectTransform(damageTextGO.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(140, 140));
             hudComponent.damagePercentageText = damageText; // Assign reference
 
-            // 4. Tạo Panel Bệnh tật
-            GameObject diseasePanelGO = CreatePanel("DiseasePanel", canvasGO.transform, new Vector2(0.1f, 0.1f), new Vector2(50, 50));
+            // 4. Tạo Panel Bệnh tật — góc trái-dưới màn hình, kích thước nhỏ (32px = 1/4 gốc)
+            GameObject diseasePanelGO = CreatePanel("DiseasePanel", canvasGO.transform, new Vector2(0f, 0f), new Vector2(24, 24));
+            SetRectTransform(diseasePanelGO.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(32, 32));
+            diseasePanelGO.GetComponent<RectTransform>().pivot = new Vector2(0f, 0f);
+            diseasePanelGO.GetComponent<RectTransform>().anchoredPosition = new Vector2(24, 24);
+            hudComponent.diseasePanel = diseasePanelGO;
             
             // Icon Bệnh
             GameObject diseaseIconGO = new GameObject("DiseaseIcon");
             diseaseIconGO.transform.SetParent(diseasePanelGO.transform, false);
             Image diseaseIcon = diseaseIconGO.AddComponent<Image>();
             diseaseIcon.color = Color.clear; // Ẩn ban đầu
-            SetRectTransform(diseaseIconGO.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(50, 50));
+            diseaseIcon.preserveAspect = true;
+            SetRectTransform(diseaseIconGO.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(32, 32));
             hudComponent.diseaseIcon = diseaseIcon; // Assign reference
 
             // Tên Bệnh
@@ -100,8 +106,54 @@ namespace OUTBREAK.Editor
             diseaseNameText.text = "";
             diseaseNameText.alignment = TextAlignmentOptions.Top;
             diseaseNameText.color = Color.white;
+            diseaseNameGO.SetActive(false);
             SetRectTransform(diseaseNameGO.GetComponent<RectTransform>(), new Vector2(0.5f, -0.2f), new Vector2(200, 30));
             hudComponent.diseaseNameText = diseaseNameText; // Assign reference
+            hudComponent.showHealthyStatusIcon = true;
+            hudComponent.statusIconSize = 32f;
+            hudComponent.statusIconOffset = new Vector2(24f, 24f);
+            hudComponent.useDamageStatusStages = true;
+            hudComponent.weaknessStagePercent = 25f;
+            hudComponent.bleedingStagePercent = 50f;
+            hudComponent.paralysisStagePercent = 75f;
+            hudComponent.healthyStatusIcon = LoadDiseaseIcon("None");
+            hudComponent.weaknessStatusIcon = LoadDiseaseIcon("Weakness");
+            hudComponent.paralysisStatusIcon = LoadDiseaseIcon("Paralysis");
+            hudComponent.bleedingStatusIcon = LoadDiseaseIcon("Bleeding");
+            hudComponent.frenzyStatusIcon = LoadDiseaseIcon("Frenzy");
+            hudComponent.diseaseDatabase = new System.Collections.Generic.List<PlayerStatusHUD.DiseaseUIDefinition>
+            {
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.None,
+                    displayName = "Khỏe mạnh",
+                    icon = hudComponent.healthyStatusIcon
+                },
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.Weakness,
+                    displayName = "Suy nhược",
+                    icon = hudComponent.weaknessStatusIcon
+                },
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.Paralysis,
+                    displayName = "Tê liệt",
+                    icon = hudComponent.paralysisStatusIcon
+                },
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.Bleeding,
+                    displayName = "Chảy máu",
+                    icon = hudComponent.bleedingStatusIcon
+                },
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.Frenzy,
+                    displayName = "Kích động",
+                    icon = hudComponent.frenzyStatusIcon
+                }
+            };
 
             // 5. Tạo Panel Gục ngã (Incapacitation)
             GameObject incapPanelGO = CreatePanel("IncapacitationPanel", canvasGO.transform, new Vector2(0.5f, 0.8f), new Vector2(0, 0));
@@ -154,6 +206,106 @@ namespace OUTBREAK.Editor
             // Hoàn tất
             Selection.activeGameObject = canvasGO;
             Debug.Log("<color=green>Tạo thành công PlayerStatusCanvas!</color> Vui lòng kéo Icon các bệnh vào component PlayerStatusHUD.");
+        }
+
+        [MenuItem("OUTBREAK/Setup/Create Combat Status Icon Canvas")]
+        public static void CreateCombatStatusIconCanvas()
+        {
+            GameObject canvasGO = new GameObject("CombatStatusIconCanvas");
+            Canvas canvas = canvasGO.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 50;
+
+            CanvasScaler scaler = canvasGO.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            canvasGO.AddComponent<GraphicRaycaster>();
+
+            PlayerStatusHUD hudComponent = canvasGO.AddComponent<PlayerStatusHUD>();
+            hudComponent.showHealthyStatusIcon = true;
+            hudComponent.statusIconSize = 32f;
+            hudComponent.statusIconOffset = new Vector2(24f, 24f);
+            hudComponent.useDamageStatusStages = true;
+            hudComponent.weaknessStagePercent = 25f;
+            hudComponent.bleedingStagePercent = 50f;
+            hudComponent.paralysisStagePercent = 75f;
+            hudComponent.healthyStatusIcon = LoadDiseaseIcon("None");
+            hudComponent.weaknessStatusIcon = LoadDiseaseIcon("Weakness");
+            hudComponent.paralysisStatusIcon = LoadDiseaseIcon("Paralysis");
+            hudComponent.bleedingStatusIcon = LoadDiseaseIcon("Bleeding");
+            hudComponent.frenzyStatusIcon = LoadDiseaseIcon("Frenzy");
+
+            GameObject diseasePanelGO = CreatePanel("DiseasePanel", canvasGO.transform, new Vector2(0f, 0f), hudComponent.statusIconOffset);
+            RectTransform diseasePanelRect = diseasePanelGO.GetComponent<RectTransform>();
+            diseasePanelRect.pivot = new Vector2(0f, 0f);
+            diseasePanelRect.sizeDelta = new Vector2(hudComponent.statusIconSize, hudComponent.statusIconSize);
+            hudComponent.diseasePanel = diseasePanelGO;
+
+            GameObject diseaseIconGO = new GameObject("DiseaseIcon");
+            diseaseIconGO.transform.SetParent(diseasePanelGO.transform, false);
+            Image diseaseIcon = diseaseIconGO.AddComponent<Image>();
+            diseaseIcon.enabled = false;
+            diseaseIcon.color = Color.clear;
+            diseaseIcon.preserveAspect = true;
+            SetRectTransform(diseaseIconGO.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(hudComponent.statusIconSize, hudComponent.statusIconSize));
+            hudComponent.diseaseIcon = diseaseIcon;
+
+            GameObject diseaseNameGO = new GameObject("DiseaseNameText");
+            diseaseNameGO.transform.SetParent(diseasePanelGO.transform, false);
+            TextMeshProUGUI diseaseNameText = diseaseNameGO.AddComponent<TextMeshProUGUI>();
+            diseaseNameText.text = "";
+            diseaseNameText.alignment = TextAlignmentOptions.Left;
+            diseaseNameText.color = Color.white;
+            diseaseNameText.fontSize = 18;
+            diseaseNameGO.SetActive(false);
+            SetRectTransform(diseaseNameGO.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(180, 32));
+            diseaseNameGO.GetComponent<RectTransform>().anchoredPosition = new Vector2(96, 0);
+            hudComponent.diseaseNameText = diseaseNameText;
+
+            hudComponent.diseaseDatabase = new System.Collections.Generic.List<PlayerStatusHUD.DiseaseUIDefinition>
+            {
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.None,
+                    displayName = "Khỏe mạnh",
+                    icon = hudComponent.healthyStatusIcon
+                },
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.Weakness,
+                    displayName = "Suy nhược",
+                    icon = hudComponent.weaknessStatusIcon
+                },
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.Paralysis,
+                    displayName = "Tê liệt",
+                    icon = hudComponent.paralysisStatusIcon
+                },
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.Bleeding,
+                    displayName = "Chảy máu",
+                    icon = hudComponent.bleedingStatusIcon
+                },
+                new PlayerStatusHUD.DiseaseUIDefinition
+                {
+                    disease = DiseaseType.Frenzy,
+                    displayName = "Kích động",
+                    icon = hudComponent.frenzyStatusIcon
+                }
+            };
+
+            diseasePanelGO.SetActive(false);
+            Selection.activeGameObject = canvasGO;
+            Debug.Log("<color=green>Tạo thành công CombatStatusIconCanvas ở góc trái.</color> Gán sprite vào các field Status Icons trên PlayerStatusHUD nếu muốn đổi icon.");
+        }
+
+        private static Sprite LoadDiseaseIcon(string iconName)
+        {
+            return AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Prefab/CombatProfile/{iconName}.jpeg");
         }
 
         private static GameObject CreatePanel(string name, Transform parent, Vector2 anchor, Vector2 anchoredPosition)

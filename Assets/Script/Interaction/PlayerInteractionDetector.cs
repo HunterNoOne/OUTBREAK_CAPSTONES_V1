@@ -1,5 +1,6 @@
 using Fusion;
 using Outbreak.Interaction;
+using Outbreak.Interaction.Implementations;
 using UnityEngine;
 
 public class PlayerInteractionDetector : NetworkBehaviour
@@ -47,12 +48,20 @@ public class PlayerInteractionDetector : NetworkBehaviour
         Camera cam = Camera.main;
 
         // 1. Ưu tiên Raycast từ chính giữa tâm ngắm Camera
+        // Chỉ chấp nhận kết quả raycast nếu mục tiêu THỰC SỰ tương tác được (CanInteract).
+        // Nếu không kiểm tra CanInteract ở đây, raycast trúng bất kỳ vật gì có IInteractable
+        // (cửa, máy phát điện, đồng đội chưa gục...) sẽ chặn luôn bước Sphere fallback ở dưới,
+        // khiến đồng đội đang gục ngã ngay sát bên không được phát hiện khi crosshair lệch mục tiêu.
         if (cam != null)
         {
             Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             if (Physics.Raycast(ray, out RaycastHit hit, rayDistance, interactableLayer, QueryTriggerInteraction.Collide))
             {
-                found = hit.collider.GetComponentInParent<IInteractable>();
+                var hitInteractable = hit.collider.GetComponentInParent<IInteractable>();
+                if (hitInteractable != null && hitInteractable.CanInteract(playerController))
+                {
+                    found = hitInteractable;
+                }
             }
         }
 
@@ -154,6 +163,13 @@ public class PlayerInteractionDetector : NetworkBehaviour
             return;
         }
 
+        // Đang bị choáng (knockback) → huỷ mọi tiến trình giữ E, ví dụ đang cứu người dở dang
+        if (playerController != null && playerController.IsStunned)
+        {
+            if (isHolding) CancelHold();
+            return;
+        }
+
         // Kiểm tra phím E linh hoạt (hỗ trợ cả New Input System và Legacy Input song song)
         bool isKeyDown = false;
         bool wasPressedThisFrame = false;
@@ -194,6 +210,13 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         if (Runner != null)
                         {
                             gen.RPC_StartRepairing(Runner.LocalPlayer);
+                        }
+                    }
+                    else if (currentInteractable is RescueInteractable rescue)
+                    {
+                        if (Runner != null)
+                        {
+                            rescue.RPC_StartRescuing(Runner.LocalPlayer);
                         }
                     }
                 }
@@ -239,6 +262,13 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 if (Runner != null)
                 {
                     gen.RPC_StopRepairing(Runner.LocalPlayer);
+                }
+            }
+            else if (currentInteractable is RescueInteractable rescue && isHolding)
+            {
+                if (Runner != null)
+                {
+                    rescue.RPC_StopRescuing(Runner.LocalPlayer);
                 }
             }
             currentInteractable.OnCancelInteract(playerController);

@@ -570,7 +570,6 @@ GameObject:
   - component: {fileID: 2227223950343447948}
   - component: {fileID: 8824318396220319912}
   - component: {fileID: 2601080042441965390}
-  - component: {fileID: 3608770887551511938}
   m_Layer: 5
   m_Name: DCA_Dashboard_Canvas
   m_TagString: Untagged
@@ -661,29 +660,6 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
---- !u!114 &3608770887551511938
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4259081145008063965}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ed84ad37d0ff92242915aa145b836c8c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.DCA.DCADashboardController
-  singleDashboardPanel: {fileID: 8041322592174825720}
-  btnSecurityCamera: {fileID: 5693226149927677601}
-  btnMiniMap: {fileID: 7901446149681522296}
-  btnGeneratorStatus: {fileID: 216370583466250246}
-  btnCloseDashboard: {fileID: 430669598721785554}
-  viewMiniMap: {fileID: 7006008572517383230}
-  viewGeneratorStatus: {fileID: 3625858572029089563}
-  textRoleBadge: {fileID: 7608944185056400299}
-  textGlobalCooldown: {fileID: 7266532262987957643}
-  textAlertMessage: {fileID: 5773038750351771934}
-  globalActionCooldown: 3
 --- !u!1 &4260835223973696350
 GameObject:
   m_ObjectHideFlags: 0
