@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using Outbreak.Inventory;
 
@@ -6,6 +7,7 @@ namespace Outbreak.UI
 {
     /// <summary>
     /// Manager độc lập chuyên quản lý hiển thị UI cho hệ thống Inventory (Túi + Toolbar).
+    /// Hỗ trợ kéo thả (Drag & Drop) sắp xếp đồ, nhặt đồ, kho đồ và sử dụng vật phẩm.
     /// </summary>
     public class InventoryUIManager : MonoBehaviour
     {
@@ -16,6 +18,11 @@ namespace Outbreak.UI
         [Header("Slots Setup")]
         [Tooltip("Kéo thả script InventorySlotUI của các ô vào đây (0-3 là toolbar, 4+ là bag)")]
         public InventorySlotUI[] slots;
+
+        [Header("Drag & Drop Visual")]
+        public Canvas rootCanvas;
+        private Image _dragGhostImage;
+        private InventorySlotUI _draggingSlot;
 
         private InventoryManager _inventorySource;
         private int _currentSelectedSlot = 0;
@@ -29,11 +36,56 @@ namespace Outbreak.UI
 
             _inventorySource = inv;
 
+            // Khởi tạo chỉ số index và gán reference parent cho từng slot
+            if (slots != null)
+            {
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    if (slots[i] != null)
+                    {
+                        slots[i].slotIndex = i;
+                        slots[i].parentUIManager = this;
+                    }
+                }
+            }
+
             if (_inventorySource != null)
             {
                 _inventorySource.OnInventoryChanged += HandleInventoryChanged;
                 HandleInventoryChanged(); // Render ngay lần đầu
             }
+        }
+
+        private void Awake()
+        {
+            if (rootCanvas == null)
+                rootCanvas = GetComponentInParent<Canvas>();
+
+            CreateDragGhost();
+        }
+
+        private void CreateDragGhost()
+        {
+            if (_dragGhostImage != null) return;
+
+            GameObject ghostObj = new GameObject("Inventory_DragGhost", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            if (rootCanvas != null)
+                ghostObj.transform.SetParent(rootCanvas.transform, false);
+            else
+                ghostObj.transform.SetParent(transform, false);
+
+            _dragGhostImage = ghostObj.GetComponent<Image>();
+            _dragGhostImage.raycastTarget = false;
+            _dragGhostImage.preserveAspect = true;
+
+            CanvasGroup cg = ghostObj.GetComponent<CanvasGroup>();
+            cg.blocksRaycasts = false;
+            cg.alpha = 0.75f;
+
+            RectTransform rect = ghostObj.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(50f, 50f);
+
+            ghostObj.SetActive(false);
         }
 
         private void Update()
@@ -44,20 +96,50 @@ namespace Outbreak.UI
             // ── Bật/tắt Bag bằng phím Tab ────────────────────────────────────
             if (kb.tabKey.wasPressedThisFrame)
             {
-                if (inventoryBagPanel != null)
-                    inventoryBagPanel.SetActive(!inventoryBagPanel.activeSelf);
+                ToggleBag();
             }
 
             // ── Chọn ô toolbar bằng phím 1-4 (Local UI) ─────────────────────
-            if (kb.digit1Key.wasPressedThisFrame) SetSelectedSlot(0);
-            if (kb.digit2Key.wasPressedThisFrame) SetSelectedSlot(1);
-            if (kb.digit3Key.wasPressedThisFrame) SetSelectedSlot(2);
-            if (kb.digit4Key.wasPressedThisFrame) SetSelectedSlot(3);
+            if (kb.digit1Key.wasPressedThisFrame) SelectSlot(0);
+            if (kb.digit2Key.wasPressedThisFrame) SelectSlot(1);
+            if (kb.digit3Key.wasPressedThisFrame) SelectSlot(2);
+            if (kb.digit4Key.wasPressedThisFrame) SelectSlot(3);
 
             // ── Đồng bộ highlight theo SelectedSlotIndex từ network ─────────
             if (_inventorySource != null && _inventorySource.SelectedSlotIndex != _currentSelectedSlot)
             {
                 SetSelectedSlot(_inventorySource.SelectedSlotIndex);
+            }
+        }
+
+        public void ToggleBag()
+        {
+            if (inventoryBagPanel == null) return;
+
+            bool nextActive = !inventoryBagPanel.activeSelf;
+            inventoryBagPanel.SetActive(nextActive);
+
+            // Khi mở túi đồ: mở khóa chuột để người chơi kéo thả thoải mái
+            if (nextActive)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                EndDrag();
+            }
+        }
+
+        public void SelectSlot(int index)
+        {
+            SetSelectedSlot(index);
+
+            if (_inventorySource != null)
+            {
+                _inventorySource.SelectedSlotIndex = index;
             }
         }
 
@@ -75,6 +157,78 @@ namespace Outbreak.UI
             }
         }
 
+        // ─────────────────────────────── Kéo Thả (Drag & Drop) ─────────────────────────
+
+        public void OnSlotBeginDrag(InventorySlotUI slot, Sprite sprite)
+        {
+            if (slot == null || slot.CurrentItem.IsEmpty) return;
+
+            _draggingSlot = slot;
+
+            if (_dragGhostImage != null)
+            {
+                _dragGhostImage.sprite = sprite;
+                _dragGhostImage.gameObject.SetActive(true);
+                _dragGhostImage.transform.SetAsLastSibling();
+            }
+        }
+
+        public void OnSlotDrag(Vector2 screenPosition)
+        {
+            if (_dragGhostImage != null && _dragGhostImage.gameObject.activeSelf)
+            {
+                _dragGhostImage.transform.position = screenPosition;
+            }
+        }
+
+        public void OnSlotEndDrag()
+        {
+            EndDrag();
+        }
+
+        public void EndDrag()
+        {
+            _draggingSlot = null;
+            if (_dragGhostImage != null)
+            {
+                _dragGhostImage.gameObject.SetActive(false);
+            }
+        }
+
+        public void OnSlotDropTarget(InventorySlotUI targetSlot)
+        {
+            if (_draggingSlot == null || targetSlot == null) return;
+            if (_draggingSlot == targetSlot)
+            {
+                EndDrag();
+                return;
+            }
+
+            if (_inventorySource != null)
+            {
+                int indexA = _draggingSlot.slotIndex;
+                int indexB = targetSlot.slotIndex;
+
+                Debug.Log($"[InventoryUIManager] Kéo thả hoán đổi ô {indexA} <-> ô {indexB}");
+                _inventorySource.RequestSwapItems(indexA, indexB);
+            }
+
+            EndDrag();
+        }
+
+        // ─────────────────────────────── Sử dụng vật phẩm ──────────────────────────────
+
+        public void UseItem(int slotIndex)
+        {
+            if (_inventorySource != null)
+            {
+                Debug.Log($"[InventoryUIManager] Yêu cầu sử dụng vật phẩm tại ô {slotIndex}");
+                _inventorySource.RequestUseItem(slotIndex);
+            }
+        }
+
+        // ─────────────────────────────── Data Binding ─────────────────────────────────
+
         private void HandleInventoryChanged()
         {
             if (_inventorySource == null || slots == null) return;
@@ -86,6 +240,9 @@ namespace Outbreak.UI
 
                 if (slotUI != null)
                 {
+                    slotUI.slotIndex = i;
+                    slotUI.parentUIManager = this;
+
                     ItemData data = _inventorySource.itemDatabase != null 
                         ? _inventorySource.itemDatabase.GetById(item.ItemId.ToString()) 
                         : null;

@@ -14,6 +14,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private IInteractable currentInteractable;
     private float currentHoldTimer = 0f;
     private bool isHolding = false;
+    private bool _wasHoldingUseItem = false;
 
     private void Awake()
     {
@@ -29,6 +30,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
             DetectInteractable();
             HandleInteractionInput(Runner != null ? Runner.DeltaTime : Time.deltaTime);
+            OverrideUIForUseItem();
         }
     }
 
@@ -39,33 +41,93 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             DetectInteractable();
             HandleInteractionInput(Time.deltaTime);
+            OverrideUIForUseItem();
+        }
+    }
+
+    private void OverrideUIForUseItem()
+    {
+        if (playerController != null && playerController.IsHoldingUseItem)
+        {
+            if (InteractionUI.Instance != null)
+            {
+                InteractionUI.Instance.ShowPrompt("Đang dùng...", true, playerController.UseItemHoldProgress);
+            }
+            _wasHoldingUseItem = true;
+        }
+        else if (_wasHoldingUseItem)
+        {
+            if (InteractionUI.Instance != null)
+            {
+                InteractionUI.Instance.Hide();
+
+                // Khôi phục lại UI của tương tác (nếu đang nhìn vào vật thể nào đó)
+                if (currentInteractable != null)
+                {
+                    string prompt = currentInteractable.GetInteractionPrompt(playerController);
+                    if (!string.IsNullOrEmpty(prompt))
+                    {
+                        bool canAct = currentInteractable.CanInteract(playerController);
+                        InteractionUI.Instance.ShowPrompt(
+                            prompt,
+                            canAct && currentInteractable.InteractionType == InteractType.Hold,
+                            0f
+                        );
+                    }
+                }
+            }
+            _wasHoldingUseItem = false;
         }
     }
 
     private void DetectInteractable()
     {
         IInteractable found = null;
+        bool isAimingAtInteractable = false;
         Camera cam = Camera.main;
 
-        // 1. Ưu tiên Raycast từ chính giữa tâm ngắm Camera
-        // Chỉ chấp nhận kết quả raycast nếu mục tiêu THỰC SỰ tương tác được (CanInteract).
-        // Nếu không kiểm tra CanInteract ở đây, raycast trúng bất kỳ vật gì có IInteractable
-        // (cửa, máy phát điện, đồng đội chưa gục...) sẽ chặn luôn bước Sphere fallback ở dưới,
-        // khiến đồng đội đang gục ngã ngay sát bên không được phát hiện khi crosshair lệch mục tiêu.
+      
         if (cam != null)
         {
             Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            if (Physics.Raycast(ray, out RaycastHit hit, rayDistance, interactableLayer, QueryTriggerInteraction.Collide))
+            // Quét tia từ Camera xuyên qua tâm ngắm (độ dài 40m để xuyên tới sàn/vật phẩm phía trước nhân vật)
+            RaycastHit[] hits = Physics.RaycastAll(ray, 40f, interactableLayer, QueryTriggerInteraction.Collide);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (var hit in hits)
             {
-                var hitInteractable = hit.collider.GetComponentInParent<IInteractable>();
-                if (hitInteractable != null && hitInteractable.CanInteract(playerController))
+                // Bỏ qua collider của chính bản thân người chơi
+                if (hit.collider.transform.IsChildOf(transform) || hit.collider.gameObject == gameObject)
+                    continue;
+
+                var candidate = hit.collider.GetComponentInParent<IInteractable>();
+                if (candidate != null)
                 {
-                    found = hitInteractable;
+                    // Khoảng cách từ người chơi đến vật thể được nhắm tới
+                    float distToPlayer = Vector3.Distance(transform.position, hit.collider.transform.position);
+                    if (distToPlayer <= 8f)
+                    {
+                        isAimingAtInteractable = true;
+                    }
+
+                    if (IsInteractableInRange(candidate))
+                    {
+                        found = candidate;
+                    }
+                    break;
+                }
+                else
+                {
+                    // Nếu gặp vật cản kiên cố che khuất (tường, chướng ngại vật) thì dừng tia ngắm
+                    if (!hit.collider.isTrigger)
+                    {
+                        break;
+                    }
                 }
             }
         }
 
-        // 2. Nếu raycast không trúng, quét Sphere quanh nhân vật
+        // 2. Nếu raycast không trúng, quét Sphere quanh nhân vật (hỗ trợ nhặt đồ dưới chân/sau lưng)
         if (found == null)
         {
             Collider[] colliders = Physics.OverlapSphere(transform.position, detectRadius, interactableLayer, QueryTriggerInteraction.Collide);
@@ -73,8 +135,11 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
             foreach (var col in colliders)
             {
+                if (col.transform.IsChildOf(transform) || col.gameObject == gameObject)
+                    continue;
+
                 var interactable = col.GetComponentInParent<IInteractable>();
-                if (interactable != null && interactable.CanInteract(playerController))
+                if (interactable != null && IsInteractableInRange(interactable))
                 {
                     float d = Vector3.Distance(transform.position, col.transform.position);
                     if (d < closestDist)
@@ -86,14 +151,26 @@ public class PlayerInteractionDetector : NetworkBehaviour
             }
         }
 
+        // Cập nhật màu tâm ngắm: đỏ tươi khi gặp đồ vật hoặc thứ tương tác được, trắng khi bình thường
+        bool highlightCrosshair = isAimingAtInteractable || (found != null && IsInteractableInRange(found));
+        if (InteractionUI.Instance != null)
+        {
+            InteractionUI.Instance.SetCrosshairState(highlightCrosshair);
+        }
+
         // Nếu đang trong quá trình giữ phím (isHolding), giữ nguyên mục tiêu hiện tại miễn là vẫn trong tầm tương tác
         if (isHolding && currentInteractable != null)
         {
-            if (!currentInteractable.CanInteract(playerController))
+            if (!IsInteractableInRange(currentInteractable) || !currentInteractable.CanInteract(playerController))
             {
                 CancelHold();
                 currentInteractable = null;
+                OutlineHighlighter.Instance?.ClearOutline();
                 if (InteractionUI.Instance != null) InteractionUI.Instance.Hide();
+            }
+            else
+            {
+                if (InteractionUI.Instance != null) InteractionUI.Instance.SetCrosshairState(true);
             }
             return;
         }
@@ -101,17 +178,28 @@ public class PlayerInteractionDetector : NetworkBehaviour
         // Cập nhật mục tiêu tương tác khi không đang giữ
         if (found != currentInteractable)
         {
+            // ── Outline: tắt object cũ, bật object mới ──────────────────
+            if (currentInteractable != null)
+                OutlineHighlighter.Instance?.ClearOutline();
+
             currentInteractable = found;
 
-            if (currentInteractable != null && currentInteractable.CanInteract(playerController))
+            if (currentInteractable != null)
             {
-                if (InteractionUI.Instance != null)
+                OutlineHighlighter.Instance?.SetOutline(currentInteractable as Component);
+                string prompt = currentInteractable.GetInteractionPrompt(playerController);
+                if (!string.IsNullOrEmpty(prompt) && InteractionUI.Instance != null)
                 {
+                    bool canAct = currentInteractable.CanInteract(playerController);
                     InteractionUI.Instance.ShowPrompt(
-                        currentInteractable.GetInteractionPrompt(playerController),
-                        currentInteractable.InteractionType == InteractType.Hold,
+                        prompt,
+                        canAct && currentInteractable.InteractionType == InteractType.Hold,
                         0f
                     );
+                }
+                else if (InteractionUI.Instance != null)
+                {
+                    InteractionUI.Instance.Hide();
                 }
             }
             else
@@ -124,10 +212,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
         else if (currentInteractable != null)
         {
-            // Kiểm tra tính hợp lệ liên tục
-            if (!currentInteractable.CanInteract(playerController))
+            // Kiểm tra khoảng cách liên tục
+            if (!IsInteractableInRange(currentInteractable))
             {
+                if (isHolding) CancelHold();
                 currentInteractable = null;
+                OutlineHighlighter.Instance?.ClearOutline();
                 if (InteractionUI.Instance != null) InteractionUI.Instance.Hide();
             }
             else
@@ -135,24 +225,60 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 // Cập nhật prompt liên tục để hiển thị % thay đổi (nếu có)
                 if (InteractionUI.Instance != null)
                 {
-                    float currentProgress = 0f;
-                    if (currentInteractable is GeneratorInteractable gen)
+                    string prompt = currentInteractable.GetInteractionPrompt(playerController);
+                    if (!string.IsNullOrEmpty(prompt))
                     {
-                        currentProgress = Mathf.Clamp01(gen.RepairProgress / gen.HoldDuration);
-                    }
-                    else if (isHolding)
-                    {
-                        currentProgress = Mathf.Clamp01(currentHoldTimer / currentInteractable.HoldDuration);
-                    }
+                        bool canAct = currentInteractable.CanInteract(playerController);
+                        float currentProgress = 0f;
+                        if (currentInteractable is GeneratorInteractable gen)
+                        {
+                            currentProgress = Mathf.Clamp01(gen.RepairProgress / gen.HoldDuration);
+                        }
+                        else if (isHolding)
+                        {
+                            currentProgress = Mathf.Clamp01(currentHoldTimer / currentInteractable.HoldDuration);
+                        }
 
-                    InteractionUI.Instance.ShowPrompt(
-                        currentInteractable.GetInteractionPrompt(playerController),
-                        currentInteractable.InteractionType == InteractType.Hold,
-                        currentProgress
-                    );
+                        InteractionUI.Instance.ShowPrompt(
+                            prompt,
+                            canAct && currentInteractable.InteractionType == InteractType.Hold,
+                            currentProgress
+                        );
+                    }
+                    else
+                    {
+                        InteractionUI.Instance.Hide();
+                    }
                 }
             }
         }
+    }
+
+    private bool IsInteractableInRange(IInteractable interactable)
+    {
+        if (interactable == null || playerController == null) return false;
+        Component comp = interactable as Component;
+        if (comp == null) return false;
+
+        float maxDist = (interactable is NetworkInteractableObject nio) ? Mathf.Max(nio.MaxInteractionDistance, 3.5f) : 3.5f;
+        Vector3 playerPos = playerController.transform.position;
+
+        Collider[] colliders = comp.GetComponentsInChildren<Collider>();
+        if (colliders != null && colliders.Length > 0)
+        {
+            float minDist = float.MaxValue;
+            foreach (var c in colliders)
+            {
+                if (c != null && c.enabled)
+                {
+                    Vector3 closest = c.ClosestPoint(playerPos);
+                    minDist = Mathf.Min(minDist, Vector3.Distance(closest, playerPos));
+                }
+            }
+            if (minDist <= maxDist) return true;
+        }
+
+        return Vector3.Distance(comp.transform.position, playerPos) <= maxDist;
     }
 
     private void HandleInteractionInput(float dt)
@@ -298,6 +424,11 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 interactable.OnInteract(playerController);
             }
         }
+    }
+
+    private void OnDisable()
+    {
+        OutlineHighlighter.Instance?.ClearOutline();
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]

@@ -32,6 +32,34 @@ namespace Outbreak.Editor
             }
         }
 
+        [MenuItem("Outbreak/Inventory/Create Inventory UI in Current Scene")]
+        public static void CreateInventoryUIInScene()
+        {
+            Canvas canvas = Object.FindFirstObjectByType<Canvas>();
+            if (canvas == null)
+            {
+                GameObject canvasGO = new GameObject("InventoryCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+                canvas = canvasGO.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                var scaler = canvasGO.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+            }
+
+            InventoryUIManager manager = canvas.GetComponentInChildren<InventoryUIManager>(true);
+            if (manager == null)
+            {
+                GameObject uiObj = new GameObject("InventoryUI", typeof(RectTransform), typeof(InventoryUIManager));
+                uiObj.transform.SetParent(canvas.transform, false);
+                manager = uiObj.GetComponent<InventoryUIManager>();
+            }
+
+            var editor = (InventoryUIManagerEditor)CreateEditor(manager);
+            editor.GenerateUI(manager);
+            DestroyImmediate(editor);
+            Debug.Log("<color=green>[Inventory] Đã tự động tạo và liên kết giao diện Inventory UI cho Scene!</color>");
+        }
+
         private void GenerateUI(InventoryUIManager manager)
         {
             Undo.RegisterCompleteObjectUndo(manager, "Auto Setup Inventory UI");

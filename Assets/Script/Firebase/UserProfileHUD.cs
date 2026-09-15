@@ -74,7 +74,7 @@ public class UserProfileHUD : MonoBehaviour
                 usernameText.text = string.IsNullOrEmpty(user.username) ? "Chiến Binh" : user.username;
 
             if (eloRatingText != null)
-                eloRatingText.text = $"🏆 ELO: {user.eloRating:F0}";
+                eloRatingText.text = $"ELO: {user.eloRating:F0}";
 
             // Set avatar fallback initial
             if (avatarFallbackText != null)
@@ -96,7 +96,7 @@ public class UserProfileHUD : MonoBehaviour
                 usernameText.text = "Khách (Guest)";
 
             if (eloRatingText != null)
-                eloRatingText.text = "🏆 ELO: 1000";
+                eloRatingText.text = "ELO: 1000";
 
             if (avatarFallbackText != null)
                 avatarFallbackText.text = "G";

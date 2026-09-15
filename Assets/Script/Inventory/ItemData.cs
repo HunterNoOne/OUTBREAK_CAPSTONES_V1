@@ -42,6 +42,16 @@ namespace Outbreak.Inventory
 
         [Tooltip("Góc ngẩng lên khi ném (độ). 0 = thẳng ngang")]
         public float throwAngle = 15f;
+
+        [Header("Held Visual")]
+        [Tooltip("Vị trí local của item so với ItemHoldPoint khi cầm trên tay")]
+        public Vector3 heldPositionOffset = Vector3.zero;
+
+        [Tooltip("Góc xoay local của item so với ItemHoldPoint khi cầm trên tay")]
+        public Vector3 heldRotationOffset = Vector3.zero;
+
+        [Tooltip("Tỉ lệ model khi cầm trên tay (mặc định 0.7 để không quá to)")]
+        public float heldScale = 0.7f;
     }
 
     public enum ItemType

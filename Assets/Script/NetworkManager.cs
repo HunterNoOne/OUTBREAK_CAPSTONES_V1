@@ -303,6 +303,10 @@ public async void JoinRoomWithCode(string roomCode)
             if (Keyboard.current.gKey.wasPressedThisFrame)
                 data.DropItem = true;
 
+            // Phím F: Use item
+            if (Keyboard.current.fKey.wasPressedThisFrame)
+                data.UseItem = true;
+
             // Phím 1-4: chọn ô toolbar
             data.SelectedToolbarSlot = -1; // không đổi nếu không nhấn
             if (Keyboard.current.digit1Key.wasPressedThisFrame) data.SelectedToolbarSlot = 0;

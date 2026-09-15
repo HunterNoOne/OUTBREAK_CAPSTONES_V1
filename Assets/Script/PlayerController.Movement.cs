@@ -1,0 +1,162 @@
+using Fusion;
+using UnityEngine;
+
+public partial class PlayerController
+{
+    public override void FixedUpdateNetwork()
+    {
+        if (!GetInput(out NetworkInputData inputData))
+            return;
+
+        // Nếu đang bị choáng (Knockback), không nhận input di chuyển
+        bool isStunned = _stunTimeRemaining > 0f;
+        
+        bool isIncapacitated = false;
+        bool crawlBlockedByTier = false;
+        bool sprintBlockedByTier = false;
+        bool jumpBlockedByTier = false;
+        float staminaDrainMult = 1f;
+        float staminaRegenMult = 1f;
+
+        if (_playerState != null)
+        {
+            isIncapacitated = _playerState.IsIncapacitated;
+            crawlBlockedByTier = _playerState.CurrentTierBlocksCrawlWhenIncapacitated;
+            sprintBlockedByTier = _playerState.CurrentTierBlocksSprint;
+            jumpBlockedByTier = _playerState.CurrentTierBlocksJump;
+
+            _playerState.GetStaminaMultipliers(out staminaDrainMult, out staminaRegenMult);
+        }
+
+        bool crawlBlocked = isIncapacitated && crawlBlockedByTier;
+        Vector2 moveInput = isStunned || crawlBlocked ? Vector2.zero : inputData.Move;
+        bool isMoving = moveInput.sqrMagnitude > 0.001f;
+        bool slowRequested = (bool)inputData.SlowWalk;
+        bool sprintAllowed = !sprintBlockedByTier;
+        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed;
+
+        bool canRun = false;
+        if (playerStamina != null)
+        {
+            if (Runner.IsForward)
+            {
+                canRun = playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime,
+                    staminaDrainMult, staminaRegenMult);
+            }
+            else
+            {
+                bool wantsRun = runRequested && isMoving && !slowRequested;
+                canRun = wantsRun && !playerStamina.IsExhausted && playerStamina.CurrentStamina > 0f;
+            }
+        }
+        else
+        {
+            canRun = runRequested && isMoving;
+        }
+
+        if (!HasStateAuthority)
+            return;
+
+        if (characterController != null && !characterController.enabled)
+            characterController.enabled = true;
+
+        bool isGrounded = characterController != null ? characterController.isGrounded : transform.position.y <= 0.05f;
+
+        if (isGrounded && verticalVelocity < 0f)
+        {
+            verticalVelocity = -2f;
+        }
+
+        if (_stunTimeRemaining > 0f)
+            _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
+
+        bool isStunned_physics = _stunTimeRemaining > 0f;
+
+        if (inputData.Jump && isGrounded && !IsSeated && !isStunned && !isIncapacitated
+            && !jumpBlockedByTier)
+        {
+            verticalVelocity = jumpForce;
+        }
+
+        verticalVelocity += gravity * Runner.DeltaTime;
+
+        float effectiveMoveSpeed = _playerStats != null ? _playerStats.MoveSpeed : moveSpeed;
+        float effectiveRunSpeed  = effectiveMoveSpeed * (runSpeed / moveSpeed);
+
+        float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;
+
+        if (isIncapacitated)
+        {
+            baseMoveSpeed = slowSpeed * 0.5f;
+        }
+   
+        float decayRate = isStunned_physics ? 3f : 20f;
+        _knockbackVelocity = Vector3.Lerp(_knockbackVelocity, Vector3.zero, Runner.DeltaTime * decayRate);
+        if (_knockbackVelocity.magnitude < 0.05f)
+            _knockbackVelocity = Vector3.zero;
+
+        float currentMoveSpeed = baseMoveSpeed;
+        Vector3 horizontalMove = Vector3.zero;
+
+        if (isMoving)
+        {
+            if (moveInput.sqrMagnitude > 1f)
+                moveInput.Normalize();
+
+            Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
+            horizontalMove = cameraRotation * new Vector3(moveInput.x, 0f, moveInput.y) * currentMoveSpeed;
+
+            Vector3 lookDirection = new Vector3(horizontalMove.x, 0f, horizontalMove.z);
+            if (lookDirection.sqrMagnitude > 0.001f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Runner.DeltaTime);
+            }
+        }
+
+        Vector3 finalVelocity = horizontalMove + Vector3.up * verticalVelocity + _knockbackVelocity;
+
+        if (characterController != null && characterController.enabled)
+        {
+            characterController.Move(finalVelocity * Runner.DeltaTime);
+        }
+        else
+        {
+            transform.position += finalVelocity * Runner.DeltaTime;
+        }
+
+        float targetAnimSpeed;
+        if (isStunned_physics || isIncapacitated)
+            targetAnimSpeed = 0f;
+        else if (!isMoving)
+            targetAnimSpeed = 0f;
+        else if (canRun)
+            targetAnimSpeed = 1f;
+        else if (slowRequested)
+            targetAnimSpeed = 0.25f;
+        else
+            targetAnimSpeed = 0.5f;
+
+        AnimSpeed = targetAnimSpeed;
+
+        // Process inventory inputs on server tick
+        UpdateInventoryInputs(inputData);
+    }
+
+    public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
+    {
+        if (!HasStateAuthority) return;
+
+        if (!_knockbackImmunityTimer.ExpiredOrNotRunning(Runner))
+            return;
+
+        _knockbackVelocity = new Vector3(force.x, 0f, force.z);
+        if (force.y > 0f)
+            verticalVelocity = force.y;
+
+        _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 1.5f);
+        _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
+
+        Debug.Log($"[PlayerController] Knockback applied: force={force.magnitude:F1} stun={_stunTimeRemaining:F2}s");
+    }
+}

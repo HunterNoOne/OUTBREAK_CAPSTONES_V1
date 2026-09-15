@@ -67,6 +67,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
+    <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
     <Compile Include="Assets\Script\Game\PlayerRoleRegistry.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\GeneratorInteractable.cs" />
     <Compile Include="Assets\Script\DCA\DCAGeneratorStatusUI.cs" />
@@ -88,6 +89,7 @@
     <Compile Include="Assets\Script\Game\DiseaseType.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />
+    <Compile Include="Assets\Script\Inventory\HeldItemController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexZoom.cs" />
     <Compile Include="Assets\Script\Lobby\PlayerRole.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_B.cs" />
@@ -97,7 +99,9 @@
     <Compile Include="Assets\Script\Lobby\RoleTestOverride.cs" />
     <Compile Include="Assets\Script\Firebase\QuizDTOs.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
+    <Compile Include="Assets\Script\PlayerController.HUD.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.cs" />
+    <Compile Include="Assets\Script\Test\TestTeammateSpawner.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />
     <Compile Include="Assets\Script\Game\CombatProfile.cs" />
     <Compile Include="Assets\Script\DCA\AutoDoorController.cs" />
@@ -106,10 +110,12 @@
     <Compile Include="Assets\Script\Firebase\FirestoreManager.cs" />
     <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
+    <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileHUD.cs" />
     <Compile Include="Assets\Script\Lobby\MapData.cs" />
+    <Compile Include="Assets\Script\PlayerController.Movement.cs" />
     <Compile Include="Assets\Script\Game\TaskManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01_UGUI.cs" />
     <Compile Include="Assets\Script\Firebase\LoginUIController.cs" />
@@ -134,6 +140,7 @@
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Script\Game\LoadingScreenManager.cs" />
     <Compile Include="Assets\Script\Interaction\PlayerInteractionDetector.cs" />
+    <Compile Include="Assets\Script\Inventory\PlayerHeldItemVisual.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\DropdownSample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexColorCycler.cs" />
     <Compile Include="Assets\Script\PlayerController.cs" />
@@ -144,6 +151,7 @@
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\FuelGeneratorInteractable.cs" />
     <Compile Include="Assets\Script\Game\NoiseManager.cs" />
+    <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
@@ -154,6 +162,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
+    <Compile Include="Assets\Script\PlayerController.Inventory.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshProFloatingText.cs" />
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
@@ -208,6 +217,7 @@
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\Metro\x64\libnanosockets.dll" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Surface.cginc" />
     <None Include="Assets\Firebase\Plugins\iOS\Firebase.Auth.dll" />
+    <None Include="Assets\Shaders\InteractableOutline.shader" />
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\Metro\x86\libnanosockets.dll" />
     <None Include="Assets\Photon\PhotonLibs\netstandard2.0\Photon3Unity3D.dll" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Following Characters.txt" />

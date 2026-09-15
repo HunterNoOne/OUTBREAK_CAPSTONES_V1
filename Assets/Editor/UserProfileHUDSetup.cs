@@ -109,7 +109,7 @@ public class UserProfileHUDSetup : EditorWindow
         GameObject eloObj = new GameObject("EloRatingText");
         eloObj.transform.SetParent(infoObj.transform, false);
         TextMeshProUGUI eloText = eloObj.AddComponent<TextMeshProUGUI>();
-        eloText.text = "🏆 ELO: 1000";
+        eloText.text = "ELO: 1000";
         eloText.fontSize = 14;
         eloText.color = new Color(1f, 0.84f, 0f, 1f); // Gold
         eloText.alignment = TextAlignmentOptions.Left;

@@ -30,8 +30,17 @@ namespace Outbreak.Interaction
         public override void Spawned()
         {
             base.Spawned();
+
+            var rb = GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                // Chỉ StateAuthority (Host) mới chạy vật lý mô phỏng trọng lực/va chạm.
+                // Các client khác chuyển sang kinematic để NetworkTransform đồng bộ vị trí mượt mà, tránh rung giật.
+                rb.isKinematic = !HasStateAuthority;
+            }
+
             // Nếu đặt sẵn ngoài map (không qua Drop/Throw), khởi tạo Networked properties từ Inspector
-            if (HasStateAuthority && NetworkItemId.ToString() == string.Empty)
+            if (HasStateAuthority && string.IsNullOrEmpty(NetworkItemId.ToString()))
             {
                 NetworkItemId = itemId;
                 NetworkItemName = itemName;
@@ -57,10 +66,43 @@ namespace Outbreak.Interaction
             }
         }
 
+        public override bool CanInteract(PlayerController player)
+        {
+            if (player == null) return false;
+
+            Vector3 playerPos = player.transform.position;
+            if (Vector3.Distance(transform.position, playerPos) > Mathf.Max(maxInteractionDistance, 3.5f))
+                return false;
+
+            var inv = player.GetComponent<InventoryManager>();
+            if (inv != null)
+            {
+                string currentId = !string.IsNullOrEmpty(NetworkItemId.ToString()) ? NetworkItemId.ToString() : itemId;
+                int currentAmt = NetworkAmount > 0 ? NetworkAmount : amount;
+                if (!inv.CanAddItem(currentId, currentAmt))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         public override string GetInteractionPrompt(PlayerController player)
         {
-            string dName = NetworkItemName.ToString() != string.Empty ? NetworkItemName.ToString() : itemName;
+            string dName = !string.IsNullOrEmpty(NetworkItemName.ToString()) ? NetworkItemName.ToString() : itemName;
             int dAmt = NetworkAmount > 0 ? NetworkAmount : amount;
+
+            var inv = player != null ? player.GetComponent<InventoryManager>() : null;
+            if (inv != null)
+            {
+                string currentId = !string.IsNullOrEmpty(NetworkItemId.ToString()) ? NetworkItemId.ToString() : itemId;
+                if (!inv.CanAddItem(currentId, dAmt))
+                {
+                    return $"[Kho đồ đầy 4/4] Không thể nhặt thêm {dName}";
+                }
+            }
+
             return $"[E] Nhặt {dName} x{dAmt}";
         }
 
@@ -68,30 +110,58 @@ namespace Outbreak.Interaction
         {
             if (Runner != null && Runner.IsServer && Object != null && Object.IsValid)
             {
-                string currentId = NetworkItemId.ToString() != string.Empty ? NetworkItemId.ToString() : itemId;
+                string currentId = !string.IsNullOrEmpty(NetworkItemId.ToString()) ? NetworkItemId.ToString() : itemId;
                 int currentAmt = NetworkAmount > 0 ? NetworkAmount : amount;
-                string currentName = NetworkItemName.ToString() != string.Empty ? NetworkItemName.ToString() : itemName;
-
-                Debug.Log($"[ItemPickup] {player.name} nhặt {currentName} (ID: {currentId}, x{currentAmt})");
+                string currentName = !string.IsNullOrEmpty(NetworkItemName.ToString()) ? NetworkItemName.ToString() : itemName;
 
                 var inventory = player.GetComponent<InventoryManager>();
                 if (inventory != null)
                 {
+                    if (!inventory.CanAddItem(currentId, currentAmt))
+                    {
+                        Debug.LogWarning($"[ItemPickup] Kho đồ {player.name} đã đầy 4 ô, từ chối nhặt {currentName}!");
+                        return;
+                    }
+
                     bool added = inventory.AddItem(currentId, currentAmt);
                     if (added)
                     {
+                        Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt})");
                         Runner.Despawn(Object);
                     }
                     else
                     {
-                        Debug.LogWarning("[ItemPickup] Inventory đầy, không thể nhặt!");
+                        Debug.LogWarning("[ItemPickup] Không thể thêm vào kho đồ!");
                     }
                 }
             }
-            else
+        }
+
+        public override void FixedUpdateNetwork()
+        {
+            base.FixedUpdateNetwork();
+
+            if (!HasStateAuthority) return;
+
+            // Bảo vệ chống rơi xuyên sàn hoặc văng ra ngoài không gian (Anti-fall through floor)
+            if (transform.position.y < -0.5f)
             {
-                // Fallback ngoài mạng (test offline)
-                Destroy(gameObject);
+                Vector3 rayOrigin = new Vector3(transform.position.x, 5f, transform.position.z);
+                if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 25f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    transform.position = hit.point + Vector3.up * 0.15f;
+                }
+                else
+                {
+                    transform.position = new Vector3(transform.position.x, 0.15f, transform.position.z);
+                }
+
+                var rb = GetComponent<Rigidbody>();
+                if (rb != null)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
             }
         }
     }

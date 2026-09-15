@@ -54,9 +54,12 @@
   <ItemGroup>
     <Compile Include="Assets\Editor\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
+    <Compile Include="Assets\Editor\DoctorCharacterBuilder.cs" />
     <Compile Include="Assets\Editor\GameSceneSetup.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
+    <Compile Include="Assets\Editor\ItemIconGenerator.cs" />
     <Compile Include="Assets\Editor\SetupDiseaseTierProfile.cs" />
+    <Compile Include="Assets\Editor\ItemModelGenerator.cs" />
     <Compile Include="Assets\Editor\QuizUISetup.cs" />
     <Compile Include="Assets\Editor\QTEUISetup.cs" />
     <Compile Include="Assets\Editor\InventoryUIManagerEditor.cs" />

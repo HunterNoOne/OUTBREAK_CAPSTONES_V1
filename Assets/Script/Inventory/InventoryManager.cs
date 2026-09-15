@@ -7,6 +7,7 @@ namespace Outbreak.Inventory
     public class InventoryManager : NetworkBehaviour
     {
         // 0-3: Toolbar, 4+(BAG_COLUMNS*BAG_ROWS): Bag
+        public const int TOOLBAR_SIZE = 4; // 4 ô thanh phím tắt (Toolbar)
         public const int INVENTORY_SIZE = 16; // 4 toolbar + 12 bag (4 cột x 3 hàng)
 
         [Networked, Capacity(INVENTORY_SIZE)]
@@ -26,10 +27,21 @@ namespace Outbreak.Inventory
         [Tooltip("Lực đẩy nhỏ khi Drop (không phải throw)")]
         [SerializeField] private float dropImpulse = 2f;
 
+        [Header("Test / Debug")]
+        [Tooltip("Bật cờ này để tự phát đồ vào túi khi spawn phục vụ test")]
+        [SerializeField] private bool giveTestItemsOnSpawn = true;
+
         public Action OnInventoryChanged;
 
         public override void Spawned()
         {
+            if (HasStateAuthority && giveTestItemsOnSpawn)
+            {
+                AddItem("item_medkit", 1);
+                AddItem("item_vaccine", 1);
+                AddItem("item_adrenaline", 2);
+                AddItem("Key", 1);
+            }
             OnInventoryChanged?.Invoke();
         }
 
@@ -38,9 +50,37 @@ namespace Outbreak.Inventory
         public bool AddItem(string itemId, int amount)
         {
             if (!HasStateAuthority) return false;
+            if (string.IsNullOrEmpty(itemId) || amount <= 0) return false;
 
-            // Tìm ô trống đầu tiên
-            for (int i = 0; i < INVENTORY_SIZE; i++)
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+            int maxStack = data != null ? data.maxStack : 1;
+
+            // 1. Kiểm tra cộng dồn vào các ô đã có cùng itemId (trong phạm vi 4 ô)
+            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            {
+                if (!Items[i].IsEmpty && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
+                {
+                    int spaceLeft = maxStack - Items[i].Amount;
+                    if (spaceLeft > 0)
+                    {
+                        int addAmt = Mathf.Min(spaceLeft, amount);
+                        var updated = new InventoryItem();
+                        updated.ItemId = Items[i].ItemId;
+                        updated.Amount = Items[i].Amount + addAmt;
+                        Items.Set(i, updated);
+
+                        amount -= addAmt;
+                        if (amount <= 0)
+                        {
+                            RPC_NotifyInventoryChanged();
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            // 2. Tìm ô trống trong 4 ô toolbar
+            for (int i = 0; i < TOOLBAR_SIZE; i++)
             {
                 if (Items[i].IsEmpty)
                 {
@@ -54,8 +94,48 @@ namespace Outbreak.Inventory
                 }
             }
 
-            Debug.LogWarning("[InventoryManager] Inventory is full!");
+            Debug.LogWarning($"[InventoryManager] Kho đồ 4 ô đã đầy! Không thể nhặt thêm '{itemId}'.");
             return false;
+        }
+
+        public bool CanAddItem(string itemId, int amount = 1)
+        {
+            if (string.IsNullOrEmpty(itemId)) return false;
+
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+            int maxStack = data != null ? data.maxStack : 1;
+
+            // 1. Có thể cộng dồn vào ô có sẵn không?
+            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            {
+                if (!Items[i].IsEmpty && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (Items[i].Amount + amount <= maxStack)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            // 2. Còn ô trống nào trong 4 ô không?
+            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            {
+                if (Items[i].IsEmpty)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool IsFull()
+        {
+            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            {
+                if (Items[i].IsEmpty) return false;
+            }
+            return true;
         }
 
         // ─────────────────────────────── Remove ──────────────────────────────
@@ -115,6 +195,24 @@ namespace Outbreak.Inventory
 
         // ─────────────────────────────── Swap ────────────────────────────────
 
+        public void RequestSwapItems(int indexA, int indexB)
+        {
+            if (HasStateAuthority)
+            {
+                SwapItems(indexA, indexB);
+            }
+            else
+            {
+                RPC_RequestSwapItems(indexA, indexB);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestSwapItems(int indexA, int indexB)
+        {
+            SwapItems(indexA, indexB);
+        }
+
         public void SwapItems(int indexA, int indexB)
         {
             if (!HasStateAuthority) return;
@@ -129,14 +227,176 @@ namespace Outbreak.Inventory
             }
         }
 
+        // ─────────────────────────────── Query & Helper ───────────────────────
+
+        public bool HasItem(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return false;
+            for (int i = 0; i < INVENTORY_SIZE; i++)
+            {
+                if (!Items[i].IsEmpty && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        public bool RemoveItemById(string itemId, int count = 1)
+        {
+            if (!HasStateAuthority || string.IsNullOrEmpty(itemId)) return false;
+            for (int i = 0; i < INVENTORY_SIZE; i++)
+            {
+                if (!Items[i].IsEmpty && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
+                {
+                    var item = Items[i];
+                    if (item.Amount > count)
+                    {
+                        var updated = new InventoryItem();
+                        updated.ItemId = item.ItemId;
+                        updated.Amount = item.Amount - count;
+                        Items.Set(i, updated);
+                    }
+                    else
+                    {
+                        RemoveItem(i);
+                    }
+                    RPC_NotifyInventoryChanged();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public void UseSelectedItem()
+        {
+            if (SelectedSlotIndex < 0 || SelectedSlotIndex >= INVENTORY_SIZE) return;
+            RequestUseItem(SelectedSlotIndex);
+        }
+
+        // ─────────────────────────────── Use Item ────────────────────────────
+
+        public void RequestUseItem(int slotIndex)
+        {
+            if (HasStateAuthority)
+            {
+                UseItem(slotIndex);
+            }
+            else
+            {
+                RPC_RequestUseItem(slotIndex);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestUseItem(int slotIndex)
+        {
+            UseItem(slotIndex);
+        }
+
+        public bool UseItem(int slotIndex)
+        {
+            if (!HasStateAuthority) return false;
+            if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return false;
+
+            var item = Items[slotIndex];
+            if (item.IsEmpty) return false;
+
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(item.ItemId.ToString()) : null;
+            if (data == null) return false;
+
+            bool used = false;
+            var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
+            var stamina = GetComponent<PlayerStamina>();
+
+            if (data.itemType == ItemType.Consumable)
+            {
+                string lowerId = data.itemId.ToLower();
+
+                // 1. Hộp Cứu Thương (Medkit / First Aid)
+                if (lowerId.Contains("medkit") || lowerId.Contains("firstaid") || lowerId.Contains("heal"))
+                {
+                    if (playerState != null)
+                    {
+                        playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 40f);
+                        if (playerState.CurrentDisease == OUTBREAK.Game.DiseaseType.Bleeding)
+                        {
+                            playerState.CurrentDisease = OUTBREAK.Game.DiseaseType.None;
+                        }
+                    }
+                    if (stamina != null)
+                    {
+                        stamina.RestoreStamina(20f);
+                    }
+                    used = true;
+                }
+                // 2. Vaccine / Kháng Sinh (Antidote / Cure)
+                else if (lowerId.Contains("vaccine") || lowerId.Contains("cure") || lowerId.Contains("antidote"))
+                {
+                    if (playerState != null)
+                    {
+                        playerState.CureDisease(15f);
+                    }
+                    if (stamina != null)
+                    {
+                        stamina.RestoreStamina(25f);
+                    }
+                    used = true;
+                }
+                // 3. Adrenaline (Hồi full thể lực & thoát kiệt sức)
+                else if (lowerId.Contains("adrenaline") || lowerId.Contains("stim") || lowerId.Contains("energy"))
+                {
+                    if (stamina != null)
+                    {
+                        stamina.ResetStamina();
+                    }
+                    used = true;
+                }
+                // Mặc định cho consumable khác
+                else
+                {
+                    if (playerState != null)
+                    {
+                        playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 30f);
+                    }
+                    if (stamina != null)
+                    {
+                        stamina.RestoreStamina(40f);
+                    }
+                    used = true;
+                }
+            }
+            else
+            {
+                // Vật phẩm chìa khóa, nhiệm vụ không thể tự ăn/tiêu thụ tại chỗ bằng phím F
+                used = false;
+            }
+
+            if (used)
+            {
+                if (item.Amount > 1)
+                {
+                    var updated = new InventoryItem();
+                    updated.ItemId = item.ItemId;
+                    updated.Amount = item.Amount - 1;
+                    Items.Set(slotIndex, updated);
+                }
+                else
+                {
+                    RemoveItem(slotIndex);
+                }
+
+                RPC_NotifyItemUsed();
+                RPC_NotifyInventoryChanged();
+                Debug.Log($"[InventoryManager] Đã sử dụng vật phẩm '{data.itemName}' ở ô {slotIndex}.");
+            }
+
+            return used;
+        }
+
         // ─────────────────────────────── Drop / Throw ────────────────────────
 
         /// <summary>
         /// Thả hoặc chọi item ở ô SelectedSlotIndex ra ngoài thế giới.
         /// </summary>
-        /// <param name="origin">Vị trí phát ra (vd: camera position)</param>
-        /// <param name="forward">Hướng nhìn của người chơi</param>
-        /// <param name="isThrow">true = chọi mạnh, false = thả nhẹ</param>
         public void DropSelectedItem(Vector3 origin, Vector3 forward, bool isThrow)
         {
             if (!HasStateAuthority) return;
@@ -156,40 +416,104 @@ namespace Outbreak.Inventory
                 return;
             }
 
-            // Vị trí spawn: trước mặt người chơi một khoảng dropOffset
-            Vector3 spawnPos = origin + forward.normalized * dropOffset + Vector3.up * 0.3f;
-            Quaternion spawnRot = Quaternion.LookRotation(forward);
+            Vector3 flatForward = new Vector3(forward.x, 0f, forward.z).normalized;
+            if (flatForward.sqrMagnitude < 0.001f)
+                flatForward = transform.forward;
 
-            // Spawn prefab lên mạng
+            // 1. Khoảng cách spawn an toàn thoát hẳn bên ngoài collider của người chơi (bán kính CharacterController ~0.5m)
+            float minSafeDist = 0.85f;
+            float desiredDist = isThrow ? 1.15f : 0.95f;
+            float actualDistance = desiredDist;
+
+            // Kiểm tra chướng ngại vật/tường phía trước mặt
+            // Bắt đầu ray từ ngoài bán kính người chơi (0.55m) để tránh hit trúng collider của chính nhân vật
+            float rayStartOffset = 0.55f;
+            Vector3 rayStart = origin + flatForward * rayStartOffset;
+            float rayDist = desiredDist - rayStartOffset + 0.3f;
+
+            if (Physics.Raycast(rayStart, flatForward, out RaycastHit wallHit, rayDist, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!wallHit.collider.transform.IsChildOf(transform) && wallHit.collider.gameObject != gameObject)
+                {
+                    actualDistance = Mathf.Max(minSafeDist, rayStartOffset + wallHit.distance - 0.25f);
+                }
+            }
+
+            // 2. Tính tọa độ spawn
+            Vector3 spawnPos = origin + flatForward * actualDistance;
+
+            // Kiểm tra sàn nhà: nếu điểm spawn quá sát sàn hoặc dưới sàn thì nâng lên tối thiểu 0.15m
+            if (Physics.Raycast(spawnPos, Vector3.down, out RaycastHit floorHit, 3f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!floorHit.collider.transform.IsChildOf(transform) && floorHit.collider.gameObject != gameObject)
+                {
+                    spawnPos.y = Mathf.Max(spawnPos.y, floorHit.point.y + 0.15f);
+                }
+            }
+
+            Quaternion spawnRot = Quaternion.LookRotation(flatForward);
+
+            // 3. Spawn prefab lên mạng
             NetworkObject spawnedObj = Runner.Spawn(
                 data.dropPrefab,
                 spawnPos,
                 spawnRot,
                 inputAuthority: null);
 
-            // Áp lực Throw nếu cần
-            if (spawnedObj != null)
+            if (spawnedObj == null)
             {
-                var rb = spawnedObj.GetComponent<Rigidbody>();
-                if (rb != null)
-                {
-                    float angle = isThrow ? data.throwAngle : 5f;
-                    float force = isThrow ? data.throwForce : dropImpulse;
+                Debug.LogError($"[InventoryManager] Runner.Spawn thất bại cho item '{data.itemName}'!");
+                return;
+            }
 
-                    // Góc ngẩng
-                    Vector3 throwDir = Quaternion.AngleAxis(-angle, Vector3.Cross(forward, Vector3.up)) * forward;
-                    rb.AddForce(throwDir.normalized * force, ForceMode.Impulse);
-                }
-
-                // Gán dữ liệu item cho interactable
-                var pickup = spawnedObj.GetComponent<Interaction.ItemPickupInteractable>();
-                if (pickup != null)
+            // 4. Bỏ qua va chạm giữa người chơi và vật phẩm vừa rơi ra (tránh CharacterController ép kẹt/đẩy văng)
+            Collider[] playerColliders = GetComponentsInChildren<Collider>(true);
+            Collider[] itemColliders = spawnedObj.GetComponentsInChildren<Collider>(true);
+            foreach (var pc in playerColliders)
+            {
+                foreach (var ic in itemColliders)
                 {
-                    pickup.InitFromInventory(item.ItemId.ToString(), item.Amount, data);
+                    if (pc != null && ic != null && pc.enabled && ic.enabled)
+                    {
+                        Physics.IgnoreCollision(pc, ic, true);
+                    }
                 }
             }
 
-            // Giảm số lượng hoặc xóa ô
+            // 5. Cấu hình Rigidbody và lực ném/thả
+            var rb = spawnedObj.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                rb.isKinematic = false;
+                rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+                rb.linearDamping = 0.5f;
+
+                if (isThrow)
+                {
+                    float angle = data.throwAngle > 0f ? data.throwAngle : 15f;
+                    float force = data.throwForce > 0f ? data.throwForce : 10f;
+                    // Hướng ném chếch lên angle độ về phía trước mặt
+                    Vector3 throwDir = (flatForward + Vector3.up * Mathf.Tan(angle * Mathf.Deg2Rad)).normalized;
+                    rb.linearVelocity = throwDir * force;
+                    rb.angularVelocity = new Vector3(UnityEngine.Random.Range(-3f, 3f), UnityEngine.Random.Range(-3f, 3f), UnityEngine.Random.Range(-3f, 3f));
+                }
+                else
+                {
+                    // Khi thả nhẹ (phím G): chỉ áp lực đẩy nhỏ về phía trước để item rơi tự nhiên xuống sàn
+                    Vector3 dropDir = (flatForward * 0.6f + Vector3.down * 0.4f).normalized;
+                    rb.linearVelocity = dropDir * dropImpulse;
+                    rb.angularVelocity = Vector3.zero;
+                }
+            }
+
+            // 6. Gán đúng số lượng thả (mỗi lần thả 1 cái)
+            var pickup = spawnedObj.GetComponent<Interaction.ItemPickupInteractable>();
+            if (pickup != null)
+            {
+                pickup.InitFromInventory(item.ItemId.ToString(), 1, data);
+            }
+
+            // 7. Trừ số lượng trong inventory
             if (item.Amount > 1)
             {
                 var updated = new InventoryItem();
@@ -203,9 +527,20 @@ namespace Outbreak.Inventory
             }
 
             RPC_NotifyInventoryChanged();
+            Debug.Log($"[InventoryManager] Đã {(isThrow ? "chọi" : "thả")} vật phẩm '{data.itemName}' (x1) tại {spawnPos}.");
         }
 
         // ─────────────────────────────── RPC ─────────────────────────────────
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyItemUsed()
+        {
+            var heldVisual = GetComponentInChildren<Outbreak.Visual.PlayerHeldItemVisual>();
+            if (heldVisual != null)
+            {
+                heldVisual.TriggerUseAnimation();
+            }
+        }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_NotifyInventoryChanged()
