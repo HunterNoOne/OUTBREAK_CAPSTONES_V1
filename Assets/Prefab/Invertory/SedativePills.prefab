@@ -14,7 +14,6 @@ GameObject:
   - component: {fileID: 175431281134773197}
   - component: {fileID: 8583712743605725666}
   - component: {fileID: 3196220250594781572}
-  - component: {fileID: 9145620158210345120}
   m_Layer: 0
   m_Name: Thuá»‘c An Tháº§n Liá»u Cao
   m_TagString: Untagged
@@ -151,18 +150,6 @@ MonoBehaviour:
   SyncParent: 0
   _autoAOIOverride: 1
   DisableSharedModeInterpolation: 0
---- !u!114 &9145620158210345120
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5442525411564404857}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123405, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemThrowTrail
 --- !u!1 &419991432516627595
 GameObject:
   m_ObjectHideFlags: 0
