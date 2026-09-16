@@ -37,10 +37,10 @@ namespace Outbreak.Inventory
         {
             if (HasStateAuthority && giveTestItemsOnSpawn)
             {
+                AddItem("Mask", 1);
+                AddItem("item_gloves", 1);
+                AddItem("item_sedative", 1);
                 AddItem("item_medkit", 1);
-                AddItem("item_vaccine", 1);
-                AddItem("item_adrenaline", 2);
-                AddItem("Key", 1);
             }
             OnInventoryChanged?.Invoke();
         }
@@ -306,11 +306,31 @@ namespace Outbreak.Inventory
             bool used = false;
             var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
             var stamina = GetComponent<PlayerStamina>();
+            string lowerId = data.itemId.ToLower();
 
-            if (data.itemType == ItemType.Consumable)
+            if (data.itemType == ItemType.Equipment)
             {
-                string lowerId = data.itemId.ToLower();
-
+                // 1. Trang bị Khẩu trang y tế
+                if (lowerId.Contains("mask"))
+                {
+                    if (playerState != null)
+                    {
+                        playerState.EquipMask();
+                        used = true;
+                    }
+                }
+                // 2. Trang bị Găng tay y tế tiệt trùng
+                else if (lowerId.Contains("glove"))
+                {
+                    if (playerState != null)
+                    {
+                        playerState.EquipGloves();
+                        used = true;
+                    }
+                }
+            }
+            else if (data.itemType == ItemType.Consumable)
+            {
                 // 1. Hộp Cứu Thương (Medkit / First Aid)
                 if (lowerId.Contains("medkit") || lowerId.Contains("firstaid") || lowerId.Contains("heal"))
                 {
@@ -348,6 +368,26 @@ namespace Outbreak.Inventory
                     {
                         stamina.ResetStamina();
                     }
+                    used = true;
+                }
+                // 4. Thuốc An Thần Liều Cao (Sedative / Calm pills)
+                else if (lowerId.Contains("sedative") || lowerId.Contains("pill") || lowerId.Contains("calm"))
+                {
+                    if (playerState != null)
+                    {
+                        playerState.ApplySedative(30f);
+                        used = true;
+                    }
+                }
+                // Hỗ trợ nếu Mask hoặc Gloves được config dạng Consumable
+                else if (lowerId.Contains("mask") && playerState != null)
+                {
+                    playerState.EquipMask();
+                    used = true;
+                }
+                else if (lowerId.Contains("glove") && playerState != null)
+                {
+                    playerState.EquipGloves();
                     used = true;
                 }
                 // Mặc định cho consumable khác

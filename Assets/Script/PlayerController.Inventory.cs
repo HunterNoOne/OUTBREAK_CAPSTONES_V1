@@ -51,7 +51,7 @@ public partial class PlayerController
                 if (!held.IsEmpty && _inventoryManager.itemDatabase != null)
                 {
                     var d = _inventoryManager.itemDatabase.GetById(held.ItemId.ToString());
-                    if (d != null && d.itemType == ItemType.Consumable)
+                    if (d != null && (d.itemType == ItemType.Consumable || d.itemType == ItemType.Equipment))
                         holdingUse = true;
                 }
             }

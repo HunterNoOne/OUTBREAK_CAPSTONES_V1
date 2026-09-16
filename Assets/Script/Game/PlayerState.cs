@@ -130,6 +130,9 @@ namespace OUTBREAK.Game
                 _lastRenderedTierIndex = renderedTierIndex;
                 OnTierChanged?.Invoke(CurrentDisease, renderedTierIndex, renderedTier);
             }
+
+            // Cập nhật hiển thị trang bị (Khẩu trang, Găng tay) trên model
+            UpdateEquipmentVisuals();
         }
 
         // ── Status Tier Helpers (dùng chung cho PlayerState.Combat.cs, PlayerController, HUD...) ──

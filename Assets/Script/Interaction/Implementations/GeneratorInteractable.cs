@@ -137,16 +137,20 @@ namespace Outbreak.Interaction
             return minDist <= Mathf.Max(maxInteractionDistance, 3.5f);
         }
 
+        private readonly System.Collections.Generic.HashSet<PlayerRef> _activeRepairers = new System.Collections.Generic.HashSet<PlayerRef>();
+
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_StartRepairing(PlayerRef player)
         {
             ActiveRepairersCount++;
+            _activeRepairers.Add(player);
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_StopRepairing(PlayerRef player)
         {
             ActiveRepairersCount = Mathf.Max(0, ActiveRepairersCount - 1);
+            _activeRepairers.Remove(player);
         }
 
         public override void FixedUpdateNetwork()
@@ -159,21 +163,45 @@ namespace Outbreak.Interaction
                 return; // Blocks repair while in cooldown
             }
 
+            // Kiểm tra xem người sửa có trang bị Găng Tay Tiệt Trùng không
+            bool anyRepairerHasGloves = false;
+            System.Collections.Generic.List<OUTBREAK.Game.PlayerState> gloveEquipments = null;
+
+            foreach (var pRef in _activeRepairers)
+            {
+                if (Runner.TryGetPlayerObject(pRef, out var pObj) && pObj != null)
+                {
+                    var ps = pObj.GetComponent<OUTBREAK.Game.PlayerState>();
+                    if (ps != null && (bool)ps.HasGlovesEquipped)
+                    {
+                        anyRepairerHasGloves = true;
+                        if (gloveEquipments == null) gloveEquipments = new System.Collections.Generic.List<OUTBREAK.Game.PlayerState>();
+                        gloveEquipments.Add(ps);
+                    }
+                }
+            }
+
             if (ActiveRepairersCount > 0 && !NetworkedIsRepaired)
             {
-                // Phát tiếng ồn định kỳ mỗi 2 giây
-                noiseTimer += Runner.DeltaTime;
-                if (noiseTimer >= 0.1f)
+                // Nếu người sửa đeo găng tay tiệt trùng: Khử hoàn toàn tiếng ồn sửa máy (Silent Repair)
+                if (!anyRepairerHasGloves)
                 {
-                    noiseTimer = 0f;
-                    Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 20f, Outbreak.Game.NoiseType.GeneratorRepairing);
+                    noiseTimer += Runner.DeltaTime;
+                    if (noiseTimer >= 0.1f)
+                    {
+                        noiseTimer = 0f;
+                        Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 20f, Outbreak.Game.NoiseType.GeneratorRepairing);
+                    }
+                }
+                else
+                {
+                    noiseTimer = 0f; // Yên lặng tuyệt đối khi đeo găng tay tiệt trùng
                 }
             }
             else
             {
-                noiseTimer = 0f; // Reset timer when no one is repairing
+                noiseTimer = 0f;
             }
-            // ----------------------------------------
 
             if (ActiveRepairersCount > 0 && !NetworkedIsRepaired)
             {
@@ -181,6 +209,12 @@ namespace Outbreak.Interaction
                 float multiplier = 1f;
                 if (ActiveRepairersCount == 2) multiplier = 1.5f;
                 else if (ActiveRepairersCount >= 3) multiplier = 2.0f;
+
+                // Tăng 30% tốc độ sửa khi có găng tay tiệt trùng
+                if (anyRepairerHasGloves)
+                {
+                    multiplier *= 1.3f;
+                }
 
                 float stageThreshold = (float)(NetworkedCurrentStage + 1) / totalStages;
 
@@ -196,6 +230,15 @@ namespace Outbreak.Interaction
                 {
                     NetworkedIsRepaired = true;
                     NetworkedCurrentStage = totalStages;
+
+                    // Tiêu hao găng tay tiệt trùng sau khi hoàn thành 1 máy
+                    if (gloveEquipments != null)
+                    {
+                        foreach (var eq in gloveEquipments)
+                        {
+                            eq.ConsumeGloves();
+                        }
+                    }
 
                     // Notify TaskManager if it exists
                     if (Outbreak.Game.TaskManager.Instance != null)

@@ -62,5 +62,6 @@ namespace Outbreak.Inventory
         Resource,     // Nguyên liệu
         Key,          // Chìa khóa / vật phẩm nhiệm vụ
         Misc,         // Khác
+        Equipment,    // Trang bị bảo hộ (Khẩu trang, Găng tay...)
     }
 }

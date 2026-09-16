@@ -78,9 +78,24 @@ public class PlayerCamera : NetworkBehaviour
     {
         if (!HasInputAuthority) return;
 
-        bool isAltPressed = Keyboard.current != null && Keyboard.current.leftAltKey.isPressed;
+        UpdateCursorState();
+        FollowPlayer();
+    }
 
-        if (isAltPressed)
+    private bool _isCursorFreeToggled = false;
+
+    private void UpdateCursorState()
+    {
+        // Toggle con trỏ chuột tự do khi nhấn nút cuộn / con lăn chuột (Middle Click)
+        if (Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame)
+        {
+            _isCursorFreeToggled = !_isCursorFreeToggled;
+        }
+
+        bool isAltPressed = Keyboard.current != null && Keyboard.current.leftAltKey.isPressed;
+        bool isCursorFree = isAltPressed || _isCursorFreeToggled;
+
+        if (isCursorFree)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible   = true;
@@ -91,8 +106,6 @@ public class PlayerCamera : NetworkBehaviour
             Cursor.visible   = false;
             RotateCamera();
         }
-
-        FollowPlayer();
     }
 
     // ─────────────────────────────────────────────────────────────────────

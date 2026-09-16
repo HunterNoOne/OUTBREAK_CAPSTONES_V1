@@ -12,6 +12,11 @@ namespace OUTBREAK.Game
 
             UpdateFrenzyMeter();
 
+            if (CalmTimer > 0f)
+            {
+                CalmTimer = Mathf.Max(0f, CalmTimer - Runner.DeltaTime);
+            }
+
             if (IsIncapacitated)
             {
                 // Đếm ngược, hết giờ → biến đổi
@@ -77,7 +82,17 @@ namespace OUTBREAK.Game
 
             if (disease != DiseaseType.None)
             {
-                CurrentDisease = disease;
+                if ((bool)HasMaskEquipped)
+                {
+                    // Khẩu trang y tế bảo hộ hấp thụ hoàn toàn đòn lây nhiễm bệnh!
+                    BreakMask();
+                    disease = DiseaseType.None;
+                    Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} được Khẩu Trang Y Tế bảo hộ, chặn đứng lây nhiễm dịch bệnh!");
+                }
+                else
+                {
+                    CurrentDisease = disease;
+                }
             }
 
             // Luôn kiểm tra lại tầng sau khi % thay đổi — dù đòn đánh này không lây bệnh mới,
