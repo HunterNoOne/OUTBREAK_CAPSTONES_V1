@@ -21,6 +21,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField]
     private NetworkPrefabRef playerPrefab;
 
+    [SerializeField]
+    private NetworkPrefabRef infectedPrefab;
+
     public async void Disconnect()
     {
         if (runner != null)
@@ -148,8 +151,11 @@ public async void JoinRoomWithCode(string roomCode)
             ? GetSpawnTransform(player)
             : (new Vector3(0f, 1f, 0f), Quaternion.identity);
 
-        NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, spawnRot, player);
-        Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] tại {spawnPos} (Scene: {currentScene})");
+        OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
+        NetworkPrefabRef prefabToSpawn = role == OUTBREAK.Core.PlayerRole.Infected ? infectedPrefab : playerPrefab;
+
+        NetworkObject spawnedPlayer = runner.Spawn(prefabToSpawn, spawnPos, spawnRot, player);
+        Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] (Role: {role}) tại {spawnPos} (Scene: {currentScene})");
     }
 
 
@@ -398,7 +404,11 @@ public async void JoinRoomWithCode(string roomCode)
             foreach (PlayerRef player in runner.ActivePlayers)
             {
                 var (spawnPos, spawnRot) = GetSpawnTransform(player);
-                NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, spawnRot, player);
+                
+                OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
+                NetworkPrefabRef prefabToSpawn = role == OUTBREAK.Core.PlayerRole.Infected ? infectedPrefab : playerPrefab;
+
+                NetworkObject spawnedPlayer = runner.Spawn(prefabToSpawn, spawnPos, spawnRot, player);
 
                 // Ensure CharacterController is aligned with the spawn position
                 if (spawnedPlayer != null)

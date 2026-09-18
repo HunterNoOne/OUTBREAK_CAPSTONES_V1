@@ -1,0 +1,183 @@
+using Fusion;
+using UnityEngine;
+using OUTBREAK.Game; // Namespace cho PlayerState, PlayerStats
+
+namespace Outbreak.Infected
+{
+    public class InfectedController : NetworkBehaviour
+    {
+        [Header("Movement Settings")]
+        [SerializeField, Min(0f)] private float slowSpeed = 2f;
+        [SerializeField, Min(0f)] private float moveSpeed = 9f;
+        [SerializeField, Min(0f)] private float runSpeed = 14f;
+        [SerializeField] private float rotationSpeed = 15f;
+        [SerializeField] private float jumpForce = 6f;
+        [SerializeField] private float gravity = -18f;
+
+        [Networked] private float verticalVelocity { get; set; }
+        [Networked] private Vector3 _knockbackVelocity { get; set; }
+        [Networked] private float _stunTimeRemaining { get; set; }
+        [Networked] private TickTimer _knockbackImmunityTimer { get; set; }
+        [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
+
+        public bool IsStunned => _stunTimeRemaining > 0f;
+
+        // Components
+        private CharacterController characterController;
+        private PlayerStamina playerStamina;
+        private PlayerState playerState;
+        private PlayerStats playerStats;
+        private Animator _animator;
+
+        private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
+        private static readonly int AnimJumpHash = Animator.StringToHash("Jump");
+        private static readonly int AnimFallHash = Animator.StringToHash("Fall");
+        private static readonly int AnimStunHash = Animator.StringToHash("Stun");
+
+        [Networked] private float AnimSpeed { get; set; }
+        [Networked] public float SpeedMultiplier { get; set; } = 1f;
+
+        private void Awake()
+        {
+            characterController = GetComponent<CharacterController>();
+            playerStamina = GetComponent<PlayerStamina>();
+            playerState = GetComponent<PlayerState>();
+            playerStats = GetComponent<PlayerStats>();
+            _animator = GetComponentInChildren<Animator>();
+        }
+
+        public override void Spawned()
+        {
+            if (characterController != null)
+                characterController.enabled = HasStateAuthority;
+        }
+
+        public override void FixedUpdateNetwork()
+        {
+            if (!GetInput(out NetworkInputData inputData)) return;
+
+            bool isStunned = _stunTimeRemaining > 0f;
+            bool isIncapacitated = false;
+            float staminaDrainMult = 1f;
+            float staminaRegenMult = 1f;
+
+            if (playerState != null)
+            {
+                isIncapacitated = playerState.IsIncapacitated;
+                playerState.GetStaminaMultipliers(out staminaDrainMult, out staminaRegenMult);
+            }
+
+            Vector2 moveInput = isStunned ? Vector2.zero : inputData.Move;
+            bool isMoving = moveInput.sqrMagnitude > 0.001f;
+            bool slowRequested = (bool)inputData.SlowWalk;
+            bool runRequested = (bool)inputData.Sprint && !slowRequested;
+
+            bool canRun = false;
+            if (playerStamina != null)
+            {
+                if (Runner.IsForward)
+                    canRun = playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime, staminaDrainMult, staminaRegenMult);
+                else
+                    canRun = runRequested && isMoving && !slowRequested && !playerStamina.IsExhausted && playerStamina.CurrentStamina > 0f;
+            }
+            else
+            {
+                canRun = runRequested && isMoving;
+            }
+
+            if (!HasStateAuthority) return;
+
+            if (characterController != null && !characterController.enabled)
+                characterController.enabled = true;
+
+            bool isGrounded = characterController != null ? characterController.isGrounded : transform.position.y <= 0.05f;
+
+            if (isGrounded && verticalVelocity < 0f)
+                verticalVelocity = -2f;
+
+            if (_stunTimeRemaining > 0f)
+                _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
+
+            if (inputData.Jump && isGrounded && !isStunned && !isIncapacitated)
+            {
+                verticalVelocity = jumpForce;
+                if (_animator != null) _animator.SetTrigger(AnimJumpHash);
+            }
+
+            verticalVelocity += gravity * Runner.DeltaTime;
+
+            float effectiveMoveSpeed = playerStats != null ? playerStats.MoveSpeed : moveSpeed;
+            float effectiveRunSpeed = effectiveMoveSpeed * (runSpeed / moveSpeed);
+
+            float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;
+            if (isIncapacitated) baseMoveSpeed = slowSpeed * 0.5f;
+
+            // Áp dụng SpeedMultiplier từ kỹ năng Howl
+            baseMoveSpeed *= SpeedMultiplier;
+
+            float decayRate = isStunned ? 3f : 20f;
+            _knockbackVelocity = Vector3.Lerp(_knockbackVelocity, Vector3.zero, Runner.DeltaTime * decayRate);
+            if (_knockbackVelocity.magnitude < 0.05f) _knockbackVelocity = Vector3.zero;
+
+            Vector3 horizontalMove = Vector3.zero;
+            if (isMoving)
+            {
+                if (moveInput.sqrMagnitude > 1f) moveInput.Normalize();
+                Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
+                horizontalMove = cameraRotation * new Vector3(moveInput.x, 0f, moveInput.y) * baseMoveSpeed;
+
+                Vector3 lookDirection = new Vector3(horizontalMove.x, 0f, horizontalMove.z);
+                if (lookDirection.sqrMagnitude > 0.001f)
+                {
+                    Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Runner.DeltaTime);
+                }
+            }
+
+            Vector3 finalVelocity = horizontalMove + Vector3.up * verticalVelocity + _knockbackVelocity;
+
+            if (characterController != null && characterController.enabled)
+                characterController.Move(finalVelocity * Runner.DeltaTime);
+            else
+                transform.position += finalVelocity * Runner.DeltaTime;
+
+            // Xử lý Animation
+            float targetAnimSpeed;
+            if (isStunned || isIncapacitated) targetAnimSpeed = 0f;
+            else if (!isMoving) targetAnimSpeed = 0f;
+            else if (canRun) targetAnimSpeed = 1f;
+            else if (slowRequested) targetAnimSpeed = 0.25f;
+            else targetAnimSpeed = 0.5f;
+
+            AnimSpeed = targetAnimSpeed;
+            
+            if (_animator != null)
+            {
+                if (!isGrounded && verticalVelocity < -2f)
+                    _animator.SetBool(AnimFallHash, true);
+                else
+                    _animator.SetBool(AnimFallHash, false);
+                    
+                _animator.SetBool(AnimStunHash, isStunned);
+            }
+        }
+
+        public override void Render()
+        {
+            if (_animator != null)
+                _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
+        }
+
+        public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
+        {
+            if (!HasStateAuthority) return;
+            if (!_knockbackImmunityTimer.ExpiredOrNotRunning(Runner)) return;
+
+            _knockbackVelocity = new Vector3(force.x, 0f, force.z);
+            if (force.y > 0f) verticalVelocity = force.y;
+
+            _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 1.5f);
+            _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
+        }
+    }
+}

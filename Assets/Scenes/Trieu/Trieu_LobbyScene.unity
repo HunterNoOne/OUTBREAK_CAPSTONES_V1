@@ -3166,7 +3166,7 @@ Transform:
   m_GameObject: {fileID: 1015117863}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.18, y: -1.42, z: -2.22}
+  m_LocalPosition: {x: 3.18, y: -2.74, z: -2.22}
   m_LocalScale: {x: 50.68, y: 1.5622689, z: 50.68}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -4182,7 +4182,7 @@ Transform:
   m_GameObject: {fileID: 1194697220}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.20236, y: -0.11, z: 7.36}
+  m_LocalPosition: {x: 4.20236, y: -1.19, z: 7.36}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5378,6 +5378,8 @@ MonoBehaviour:
   runner: {fileID: 2142430024}
   playerPrefab:
     RawGuidValue: 1befa83d04390db4588abfe2bf2170bf
+  infectedPrefab:
+    RawGuidValue: fc714bf1e93c6554695b882de4c92473
 --- !u!4 &1782139653
 Transform:
   m_ObjectHideFlags: 0

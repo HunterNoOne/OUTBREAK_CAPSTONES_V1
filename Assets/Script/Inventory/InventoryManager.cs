@@ -35,13 +35,6 @@ namespace Outbreak.Inventory
 
         public override void Spawned()
         {
-            if (HasStateAuthority && giveTestItemsOnSpawn)
-            {
-                AddItem("item_medkit", 1);
-                AddItem("item_vaccine", 1);
-                AddItem("item_adrenaline", 2);
-                AddItem("Key", 1);
-            }
             OnInventoryChanged?.Invoke();
         }
 

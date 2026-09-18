@@ -131,7 +131,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 342550959782892106}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 23c1ce4fb46143f46bc5cb5224c934f6, type: 3}
   m_Name: 
@@ -779,6 +779,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98b8e4256291c2f4bb169c6bafe81f41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+  showDebugRoleLabel: 1
   slowSpeed: 4
   moveSpeed: 12
   runSpeed: 20
@@ -791,7 +792,6 @@ MonoBehaviour:
     _value: 0
   _IsSeatLocked:
     _value: 0
-  showDebugRoleLabel: 1
 --- !u!114 &2474560357959528427
 MonoBehaviour:
   m_ObjectHideFlags: 0

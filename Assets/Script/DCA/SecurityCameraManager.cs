@@ -191,18 +191,19 @@ public class SecurityCameraManager : MonoBehaviour
             cam.targetDisplay = 0;
             cam.targetTexture = camRenderTextures[i];
 
-            // Đồng bộ Culling Mask và Clear Flags để camera nhìn thấy toàn bộ ánh sáng và vật thể của Scene
+            // Đồng bộ Culling Mask để camera nhìn thấy toàn bộ vật thể — KHÔNG copy clearFlags/backgroundColor
+            // từ player camera vì player cam có Post-Processing Volume → copy sẽ gây bloom cộng dồn (cháy sáng)
             if (sceneFallbackCamera != null)
             {
                 cam.cullingMask = sceneFallbackCamera.cullingMask;
-                cam.clearFlags = sceneFallbackCamera.clearFlags;
-                cam.backgroundColor = sceneFallbackCamera.backgroundColor;
             }
             else
             {
                 if (cam.cullingMask == 0) cam.cullingMask = ~0; // Render mọi Layer
-                cam.clearFlags = CameraClearFlags.Skybox;
             }
+            // [FIX CHÁY SÁNG] Luôn dùng Skybox + nền đen riêng, không thừa kế từ player cam
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.backgroundColor = Color.black;
 
             cam.nearClipPlane = 0.1f;
             if (cam.farClipPlane < 500f) cam.farClipPlane = 1000f;
@@ -287,6 +288,9 @@ public class SecurityCameraManager : MonoBehaviour
         if (localPlayerCamera != null) localPlayerCamera.enabled = false;
         if (localPlayerActualCamera != null) localPlayerActualCamera.enabled = false;
 
+        // [FIX CHÁY SÁNG] Bật DisplayKeeper để giữ Display 1 có camera khi PlayerCam đã tắt
+        if (displayKeeperCamera != null) displayKeeperCamera.enabled = true;
+
         // 2. Kích hoạt toàn bộ 6 camera xuất hình vào RenderTexture và ép render ngay lập tức
         if (cameras != null)
         {
@@ -355,6 +359,12 @@ public class SecurityCameraManager : MonoBehaviour
         if (tvGridPanel != null) tvGridPanel.SetActive(false);
         if (singleViewPanel != null) singleViewPanel.SetActive(true);
         if (cctvCanvas != null) cctvCanvas.SetActive(true);
+
+        // 1b. [FIX CHÁY SÁNG] Tắt camera người chơi để tránh nhiều camera
+        //     render đồng thời lên Display 1 (gây overexposure / bloom chồng nhau)
+        FindLocalPlayerComponents();
+        if (localPlayerActualCamera != null) localPlayerActualCamera.enabled = false;
+        if (localPlayerCamera != null) localPlayerCamera.enabled = false;
 
         // 2. Chuyển camera được chọn thành Fullscreen (targetTexture = null để xuất thẳng ra Display 1)
         for (int i = 0; i < cameras.Length; i++)
@@ -443,6 +453,10 @@ public class SecurityCameraManager : MonoBehaviour
         if (singleViewPanel != null) singleViewPanel.SetActive(false);
         if (cctvCanvas != null) cctvCanvas.SetActive(false);
 
+        // [FIX CHÁY SÁNG] Tắt DisplayKeeper trước khi bật lại PlayerCamera
+        // tránh tình trạng 2 Base Camera cùng active trên Display 1 dù chỉ 1 frame
+        if (displayKeeperCamera != null) displayKeeperCamera.enabled = false;
+
         // 2. Bật lại Camera người chơi
         FindLocalPlayerComponents();
         bool restored = false;
@@ -512,7 +526,13 @@ public class SecurityCameraManager : MonoBehaviour
             displayKeeperCamera.cullingMask = 0; // Không render bất kỳ vật thể 3D nào
             displayKeeperCamera.depth = -100;    // Luôn nằm dưới cùng
             displayKeeperCamera.targetDisplay = 0;
-            displayKeeperCamera.enabled = true;
+
+            // [FIX CHÁY SÁNG] Mặc định TẮT — camera này là Base Camera thứ 2 trên Display 1.
+            // Nếu để enabled=true trong gameplay, URP/HDRP sẽ chạy Post-Processing 2 lần
+            // (PlayerCam + KeeperCam) → cộng dồn Bloom/Exposure → cháy sáng.
+            // Chỉ bật khi đang xem CCTV (PlayerCamera đã tắt), rồi tắt lại khi trở về gameplay.
+            displayKeeperCamera.enabled = false;
+
             DontDestroyOnLoad(keeperObj);
         }
     }

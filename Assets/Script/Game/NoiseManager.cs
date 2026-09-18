@@ -20,6 +20,7 @@ namespace Outbreak.Game
         public float Radius;
         public NoiseType Type;
         public PlayerRef SourcePlayer;
+        public float Intensity;
     }
 
     public class NoiseManager : NetworkBehaviour
@@ -88,8 +89,9 @@ namespace Outbreak.Game
                     float distance = Vector3.Distance(localPlayer.transform.position, noiseEvent.Position);
                     if (distance <= noiseEvent.Radius)
                     {
+                        noiseEvent.Intensity = 1f - (distance / noiseEvent.Radius);
                         OnNoiseReceived?.Invoke(noiseEvent);
-                        Debug.Log($"[NoiseManager] Local Infected nghe thấy tiếng ồn! (Cách {distance:F1}m, Loại: {noiseEvent.Type})");
+                        Debug.Log($"[NoiseManager] Local Infected nghe thấy tiếng ồn! (Cách {distance:F1}m, Loại: {noiseEvent.Type}, Cường độ: {noiseEvent.Intensity:F2})");
                     }
                 }
             }
