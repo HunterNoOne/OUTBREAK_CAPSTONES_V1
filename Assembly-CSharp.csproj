@@ -64,6 +64,7 @@
     <Compile Include="Assets\Script\NPC\NPCPatrolPath.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
     <Compile Include="Assets\Script\NetworkInputData.cs" />
+    <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
     <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
@@ -99,6 +100,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SkewTextExample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\WarpTextExample.cs" />
     <Compile Include="Assets\Script\Lobby\RoleTestOverride.cs" />
+    <Compile Include="Assets\Script\NPC\NPCWatchingPath.cs" />
     <Compile Include="Assets\Script\Firebase\QuizDTOs.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
     <Compile Include="Assets\Script\PlayerController.HUD.cs" />
