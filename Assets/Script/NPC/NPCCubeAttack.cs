@@ -8,7 +8,8 @@ using UnityEngine;
 ///
 /// Script này được dùng cho cả NPC_CubePatrol lẫn NPC_Attack_Cube (do DCA spawn).
 /// Gọi InitializeForDCASpawn() ngay sau Instantiate để đảm bảo NPC tấn công
-/// mọi role và được đăng ký với DCA chỉ huy đúng cách.
+/// các role đối địch và được đăng ký với DCA chỉ huy đúng cách. NPC sẽ không
+/// chọn chính DCA đã triệu hồi nó làm mục tiêu.
 /// </summary>
 [RequireComponent(typeof(NPCWatchingPath))]
 public class NPCCubeAttack : MonoBehaviour
@@ -42,13 +43,14 @@ public class NPCCubeAttack : MonoBehaviour
 
     /// <summary>
     /// Gọi ngay sau khi NPC được Instantiate bởi DCA spawner.
-    /// đảm bảo NPC tấn công cả 3 role và thông báo cho NPCWatchingPath về chỉ huy DCA.
+    /// đảm bảo NPC tấn công các role được bật trong Inspector và thông báo cho
+    /// NPCWatchingPath về chỉ huy DCA. DCA chỉ huy luôn được bảo vệ khỏi NPC này.
     /// </summary>
     public void InitializeForDCASpawn(PlayerState dcaCommander)
     {
         _movement ??= GetComponent<NPCWatchingPath>();
 
-        // Bật tấn công mọi role
+        // Bật các role có thể là mục tiêu; riêng DCA chỉ huy được CanTarget loại trừ.
         attackSurvivor = true;
         attackInfected = true;
         attackDCA      = true;
@@ -109,6 +111,12 @@ public class NPCCubeAttack : MonoBehaviour
     {
         if (candidate == null || !candidate.gameObject.activeInHierarchy || candidate.IsIncapacitated)
             return false;
+
+        // NPC do DCA spawn phải xem DCA đó là chỉ huy, không phải mục tiêu.
+        // Điều này vẫn bảo vệ DCA sau khi NPC đã di chuyển lại gần để FollowDCA.
+        if (_movement != null && candidate == _movement.Commander)
+            return false;
+
         return candidate.CurrentRole switch
         {
             PlayerRole.Survivor => attackSurvivor,

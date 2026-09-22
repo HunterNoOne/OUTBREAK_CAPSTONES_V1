@@ -31,6 +31,12 @@ public class NPCWatchingPath : MonoBehaviour
     [SerializeField] private bool loopPath = true;
     [SerializeField, Min(0f)] private float rotationSpeed = 360f;
 
+    [Header("Collision avoidance")]
+    [Tooltip("Layer vật cản NPC không được đi xuyên qua. Để Everything nếu tường dùng layer Default.")]
+    [SerializeField] private LayerMask obstacleMask = ~0;
+    [Tooltip("Khoảng hở nhỏ giữ NPC đứng trước bề mặt vật cản.")]
+    [SerializeField, Min(0f)] private float collisionSkinWidth = 0.05f;
+
     [Header("DCA command")]
     [Tooltip("Khi bật, NPC sẽ đi theo DCA đã được chỉ định sau khi hết lệnh di chuyển.")]
     [SerializeField] private bool followCommanderAfterCommand;
@@ -50,8 +56,8 @@ public class NPCWatchingPath : MonoBehaviour
              "Dùng UnityEngine.InputSystem.Key (ví dụ: Key.G).")]
     [SerializeField] private Key spawnKey = Key.G;
 
-    [Tooltip("Khoảng cách spawn NPC phía trước DCA (m).")]
-    [SerializeField, Min(0.5f)] private float spawnForwardOffset = 2.5f;
+    [Tooltip("Khoảng cách spawn NPC phía trước DCA (m). Mặc định 15m để NPC không nằm trong tầm phát hiện 12m của DCA ngay khi vừa spawn.")]
+    [SerializeField, Min(0.5f)] private float spawnForwardOffset = 15f;
 
     [Tooltip("Cooldown (giây) giữa hai lần spawn liên tiếp, chống spam.")]
     [SerializeField, Min(0f)] private float spawnCooldown = 3f;
@@ -74,6 +80,8 @@ public class NPCWatchingPath : MonoBehaviour
     private bool _hasCommandDestination;
     private bool _hasCombatDestination;
     private PlayerState _commander;
+    private Collider _movementCollider;
+    private readonly RaycastHit[] _collisionHits = new RaycastHit[16];
 
     public MovementMode CurrentMode { get; private set; } = MovementMode.Patrol;
     public PlayerState Commander => _commander;
@@ -81,6 +89,7 @@ public class NPCWatchingPath : MonoBehaviour
 
     private void Awake()
     {
+        _movementCollider = GetComponent<Collider>();
         CollectChildWaypointsIfEmpty();
 
         // NPC_Attack_Cube cũng có NPCWatchingPath. Chỉ một object được phép nghe G;
@@ -403,13 +412,57 @@ public class NPCWatchingPath : MonoBehaviour
         if (distance <= arrivalDistance) return true;
 
         Vector3 direction = toTarget / distance;
-        transform.position += direction * Mathf.Min(moveSpeed * deltaTime, distance);
+        float requestedStep = Mathf.Min(moveSpeed * deltaTime, distance);
+        float allowedStep = GetUnobstructedStep(direction, requestedStep);
+        transform.position += direction * allowedStep;
         if (rotationSpeed > 0f)
         {
             Quaternion targetRotation = Quaternion.LookRotation(direction, Vector3.up);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotationSpeed * deltaTime);
         }
         return false;
+    }
+
+    /// <summary>
+    /// Quét thể tích collider của NPC theo hướng di chuyển trước khi cập nhật vị trí.
+    /// Script từng gán trực tiếp transform.position nên physics không thể ngăn NPC xuyên tường.
+    /// </summary>
+    private float GetUnobstructedStep(Vector3 direction, float requestedStep)
+    {
+        if (_movementCollider == null || requestedStep <= 0f) return requestedStep;
+
+        Bounds bounds = _movementCollider.bounds;
+        Vector3 halfExtents = bounds.extents;
+        int hitCount = Physics.BoxCastNonAlloc(
+            bounds.center,
+            halfExtents,
+            direction,
+            _collisionHits,
+            transform.rotation,
+            requestedStep + collisionSkinWidth,
+            obstacleMask,
+            QueryTriggerInteraction.Ignore);
+
+        float allowedStep = requestedStep;
+        for (int i = 0; i < hitCount; i++)
+        {
+            RaycastHit hit = _collisionHits[i];
+            if (!IsBlockingCollider(hit.collider)) continue;
+            allowedStep = Mathf.Min(allowedStep, Mathf.Max(0f, hit.distance - collisionSkinWidth));
+        }
+        return allowedStep;
+    }
+
+    private bool IsBlockingCollider(Collider collider)
+    {
+        if (collider == null) return false;
+
+        Transform other = collider.transform;
+        if (other == transform || other.IsChildOf(transform) || transform.IsChildOf(other))
+            return false;
+
+        // Người chơi là mục tiêu, không phải tường; NPC vẫn phải đến trong attack range.
+        return collider.GetComponentInParent<PlayerState>() == null;
     }
 
     private void AdvanceWaypoint()
