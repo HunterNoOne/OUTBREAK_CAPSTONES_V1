@@ -23,11 +23,13 @@ namespace OUTBREAK.Game
 
         private PlayerState _myState;
         private PlayerStats _myStats;
+        private InfectedAbilityController _infectedAbilities;
 
         private void Awake()
         {
             _myState = GetComponent<PlayerState>();
             _myStats = GetComponent<PlayerStats>();
+            _infectedAbilities = GetComponent<InfectedAbilityController>();
         }
 
         // ─────────────────────────────────────────────────────────────────
@@ -41,14 +43,17 @@ namespace OUTBREAK.Game
             CombatProfile profile = _myStats?.GetCombatProfile(_myState.CurrentRole);
             if (profile == null) return; // Role này chưa setup profile → không đánh được
 
+            if (_infectedAbilities != null && _infectedAbilities.ShouldConsumePrimaryAttack(data))
+                return;
+
             if (_cooldownTimer.ExpiredOrNotRunning(Runner) && data.Attack)
             {
-                PerformAttack(profile);
+                PerformAttack(profile, data.Yaw);
             }
         }
 
         // ─────────────────────────────────────────────────────────────────
-        private void PerformAttack(CombatProfile profile)
+        private void PerformAttack(CombatProfile profile, float aimYaw)
         {
             float actualCooldown = _myStats != null
                 ? _myStats.GetModifiedStat(StatType.AttackCooldown, profile.attackCooldown)
@@ -59,7 +64,7 @@ namespace OUTBREAK.Game
             RPC_PlayAttackFX(_myState.CurrentRole);
 
             Vector3 origin  = transform.position + Vector3.up;
-            Vector3 forward = transform.forward;
+            Vector3 forward = Quaternion.Euler(0f, aimYaw, 0f) * Vector3.forward;
 
             float range = _myStats != null
                 ? _myStats.GetModifiedStat(StatType.AttackRange, profile.attackRange)
@@ -68,6 +73,8 @@ namespace OUTBREAK.Game
 
             Collider[] hits = Physics.OverlapSphere(origin, range, hitLayerMask);
             HashSet<PlayerState> processedTargets = new HashSet<PlayerState>();
+            bool hitValidTarget = false;
+            bool paralysisConsumed = false;
 
             // Log số lượng mục tiêu lọt vào tầm (chưa lọc)
             Debug.Log($"[PlayerCombat] Quét OverlapSphere thấy {hits.Length} colliders (Layer: {hitLayerMask.value})");
@@ -108,6 +115,7 @@ namespace OUTBREAK.Game
                 }
 
                 Debug.Log($"[PlayerCombat] {Object.InputAuthority} ({_myState.CurrentRole}) ĐÁNH TRÚNG {col.name} ({targetState.CurrentRole})");
+                hitValidTarget = true;
 
                 // ── Sát thương thật (chỉ khi isLethal) ─────────────────
                 if (profile.isLethal && profile.damagePerHit > 0f)
@@ -115,6 +123,9 @@ namespace OUTBREAK.Game
                     float outgoingDamage = profile.damagePerHit * (_myStats != null ? _myStats.DamageMultiplier : 1f);
                     targetState.ApplyDamageAndDisease(outgoingDamage, profile.diseaseToApply);
                 }
+
+                if (!paralysisConsumed && _infectedAbilities != null && _myState.IsInfected)
+                    paralysisConsumed = _infectedAbilities.TryApplyParalysisStrike(targetState);
 
                 // ── Knockback & Stun (mọi loại tấn công đều có) ─────────
                 if (targetCtrl != null)
@@ -144,12 +155,17 @@ namespace OUTBREAK.Game
                     targetCtrl.ApplyKnockback(knockDir * force, profile.stunDuration);
                 }
             }
+
+
+            _infectedAbilities?.NotifyMeleeAttackResolved(hitValidTarget);
         }
 
         // ─────────────────────────────────────────────────────────────────
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_PlayAttackFX(PlayerRole attackerRole)
         {
+            GetComponent<PlayerController>()?.PlayRoleAttackAnimation();
+
             // TODO: Phát animation và âm thanh khác nhau theo role
             string anim = attackerRole == PlayerRole.Infected ? "Attack_Infected" : "Attack_Push";
             Debug.Log($"[PlayerCombat] FX: {anim} bởi {Object.InputAuthority}");

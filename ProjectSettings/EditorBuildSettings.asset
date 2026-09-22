@@ -6,17 +6,17 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Trieu/Login.unity
-    guid: 5a6ebd29d95e63242b5aa4aa616b7f01
+    path: Assets/Scenes/Phuc/Login.unity
+    guid: 22c19543fcacf7844bf53b64da64cb14
   - enabled: 1
-    path: Assets/Scenes/Trieu/Trieu_LobbyScene.unity
-    guid: bc8aa8185204cb649a1bbeef92bf7bc4
+    path: Assets/Scenes/Phuc/Trieu_LobbyScene.unity
+    guid: cb95bf6380def4f4caa109493044269c
   - enabled: 1
-    path: Assets/Scenes/Trieu/Map1_MedicalFacility.unity
-    guid: c5c26834524171845959ae407f00b3c3
+    path: Assets/Scenes/Phuc/Map1_MedicalFacility.unity
+    guid: 45f27268d6c6a314d8cf85f9807a1a67
   - enabled: 1
-    path: Assets/Scenes/Trieu/Map2_BioResearch.unity
-    guid: d6709bb770f60134f81d2c50f13b632c
+    path: Assets/Scenes/Phuc/Map2_BioResearch.unity
+    guid: 4ff7d1d83d85a9f478f0c605d524744b
   - enabled: 1
     path: Assets/Scenes/Map1_MedicalFacility.unity
     guid: 1847d034e53722346a70f1efa00c8a59

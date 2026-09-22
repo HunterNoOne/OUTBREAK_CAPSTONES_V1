@@ -81,6 +81,8 @@ public partial class PlayerController
         verticalVelocity += gravity * Runner.DeltaTime;
 
         float effectiveMoveSpeed = _playerStats != null ? _playerStats.MoveSpeed : moveSpeed;
+        if (_playerState != null)
+            effectiveMoveSpeed *= _playerState.TemporaryMoveSpeedMultiplier;
         float effectiveRunSpeed  = effectiveMoveSpeed * (runSpeed / moveSpeed);
 
         float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;

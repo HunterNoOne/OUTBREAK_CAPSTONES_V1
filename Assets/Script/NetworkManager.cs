@@ -309,10 +309,25 @@ public async void JoinRoomWithCode(string roomCode)
 
             // Phím 1-4: chọn ô toolbar
             data.SelectedToolbarSlot = -1; // không đổi nếu không nhấn
-            if (Keyboard.current.digit1Key.wasPressedThisFrame) data.SelectedToolbarSlot = 0;
+            if (Keyboard.current.digit1Key.wasPressedThisFrame)
+            {
+                data.SelectedToolbarSlot = 0;
+                data.Ability1 = true;
+            }
             if (Keyboard.current.digit2Key.wasPressedThisFrame) data.SelectedToolbarSlot = 1;
-            if (Keyboard.current.digit3Key.wasPressedThisFrame) data.SelectedToolbarSlot = 2;
-            if (Keyboard.current.digit4Key.wasPressedThisFrame) data.SelectedToolbarSlot = 3;
+            if (Keyboard.current.digit3Key.wasPressedThisFrame)
+            {
+                data.SelectedToolbarSlot = 2;
+                data.Ability3 = true;
+            }
+            if (Keyboard.current.digit4Key.wasPressedThisFrame)
+            {
+                data.SelectedToolbarSlot = 3;
+                data.Ability4 = true;
+            }
+
+            if (Keyboard.current.escapeKey.wasPressedThisFrame)
+                data.CancelAbility = true;
         }
 
         bool isPointerOverUI = UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
@@ -328,6 +343,7 @@ public async void JoinRoomWithCode(string roomCode)
             if (Mouse.current.rightButton.wasPressedThisFrame && !isPointerOverUI)
             {
                 data.ThrowItem = true;
+                data.CancelAbility = true;
             }
         }
 
@@ -338,6 +354,8 @@ public async void JoinRoomWithCode(string roomCode)
         if (cam != null)
         {
             data.Yaw = cam.transform.eulerAngles.y;
+            float pitch = cam.transform.eulerAngles.x;
+            data.Pitch = pitch > 180f ? pitch - 360f : pitch;
         }
 
         input.Set(data);
