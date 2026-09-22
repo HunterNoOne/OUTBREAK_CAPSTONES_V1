@@ -26,6 +26,21 @@ namespace Outbreak.UI
 
         private InventoryManager _inventorySource;
         private int _currentSelectedSlot = 0;
+        private bool _roleAllowsInventory = true;
+
+        public void SetRoleVisibility(bool visible)
+        {
+            _roleAllowsInventory = visible;
+
+            if (toolbarPanel != null)
+                toolbarPanel.SetActive(visible);
+
+            if (inventoryBagPanel != null)
+                inventoryBagPanel.SetActive(false);
+
+            if (!visible)
+                EndDrag();
+        }
 
         public void BindInventory(InventoryManager inv)
         {
@@ -90,6 +105,8 @@ namespace Outbreak.UI
 
         private void Update()
         {
+            if (!_roleAllowsInventory) return;
+
             var kb = Keyboard.current;
             if (kb == null) return;
 
@@ -114,6 +131,7 @@ namespace Outbreak.UI
 
         public void ToggleBag()
         {
+            if (!_roleAllowsInventory) return;
             if (inventoryBagPanel == null) return;
 
             bool nextActive = !inventoryBagPanel.activeSelf;
@@ -135,6 +153,7 @@ namespace Outbreak.UI
 
         public void SelectSlot(int index)
         {
+            if (!_roleAllowsInventory) return;
             SetSelectedSlot(index);
 
             if (_inventorySource != null)

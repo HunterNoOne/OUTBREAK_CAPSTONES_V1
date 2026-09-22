@@ -1,6 +1,7 @@
 using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Interaction.Implementations;
+using OUTBREAK.Game;
 using UnityEngine;
 
 public class PlayerInteractionDetector : NetworkBehaviour
@@ -103,6 +104,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 var candidate = hit.collider.GetComponentInParent<IInteractable>();
                 if (candidate != null)
                 {
+                    if (ShouldIgnoreInteractable(candidate))
+                        continue;
+
                     // Khoảng cách từ người chơi đến vật thể được nhắm tới
                     float distToPlayer = Vector3.Distance(transform.position, hit.collider.transform.position);
                     if (distToPlayer <= 8f)
@@ -139,7 +143,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     continue;
 
                 var interactable = col.GetComponentInParent<IInteractable>();
-                if (interactable != null && IsInteractableInRange(interactable))
+                if (interactable != null
+                    && !ShouldIgnoreInteractable(interactable)
+                    && IsInteractableInRange(interactable))
                 {
                     float d = Vector3.Distance(transform.position, col.transform.position);
                     if (d < closestDist)
@@ -279,6 +285,15 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
 
         return Vector3.Distance(comp.transform.position, playerPos) <= maxDist;
+    }
+
+    private bool ShouldIgnoreInteractable(IInteractable interactable)
+    {
+        if (interactable is not ItemPickupInteractable)
+            return false;
+
+        PlayerState playerState = GetComponent<PlayerState>();
+        return playerState != null && playerState.IsInfected;
     }
 
     private void HandleInteractionInput(float dt)

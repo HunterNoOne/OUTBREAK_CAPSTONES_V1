@@ -1,6 +1,7 @@
 using Fusion;
 using UnityEngine;
 using Outbreak.Inventory;
+using OUTBREAK.Game;
 
 namespace Outbreak.Interaction
 {
@@ -70,6 +71,10 @@ namespace Outbreak.Interaction
         {
             if (player == null) return false;
 
+            PlayerState playerState = player.GetComponent<PlayerState>();
+            if (playerState != null && playerState.IsInfected)
+                return false;
+
             Vector3 playerPos = player.transform.position;
             if (Vector3.Distance(transform.position, playerPos) > Mathf.Max(maxInteractionDistance, 3.5f))
                 return false;
@@ -108,6 +113,10 @@ namespace Outbreak.Interaction
 
         public override void OnInteract(PlayerController player)
         {
+            PlayerState playerState = player != null ? player.GetComponent<PlayerState>() : null;
+            if (playerState != null && playerState.IsInfected)
+                return;
+
             if (Runner != null && Runner.IsServer && Object != null && Object.IsValid)
             {
                 string currentId = !string.IsNullOrEmpty(NetworkItemId.ToString()) ? NetworkItemId.ToString() : itemId;

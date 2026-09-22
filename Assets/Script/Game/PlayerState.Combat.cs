@@ -10,6 +10,7 @@ namespace OUTBREAK.Game
         {
             if (!HasStateAuthority) return;
 
+            UpdateTemporaryStatuses();
             UpdateFrenzyMeter();
 
             if (IsIncapacitated)
@@ -153,6 +154,7 @@ namespace OUTBREAK.Game
 
             CurrentDisease      = DiseaseType.None;
             FrenzyMeter         = 0f; // Được cứu → hết nguy kịch, reset luôn thanh Kích động
+            ClearAllTemporaryStatuses();
 
             // Xóa hết tầng bệnh + modifier liên quan khi được cứu
             ApplyDiseaseModifiers();
@@ -166,6 +168,7 @@ namespace OUTBREAK.Game
 
             CurrentDisease   = DiseaseType.None;
             DamagePercentage = Mathf.Max(0f, DamagePercentage - damageReduced);
+            ClearAllTemporaryStatuses();
 
             // Xóa toàn bộ debuff tốc độ và knockback do bệnh gây ra
             _stats?.RemoveModifier("Disease_SpeedMult");

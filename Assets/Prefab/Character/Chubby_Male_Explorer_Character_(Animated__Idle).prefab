@@ -669,6 +669,7 @@ GameObject:
   - component: {fileID: 4984598108375846460}
   - component: {fileID: 6967151362102047021}
   - component: {fileID: 3547432029528840407}
+  - component: {fileID: 7429018356402183751}
   - component: {fileID: 2513116077752733033}
   - component: {fileID: 2054045367899075142}
   - component: {fileID: 4316338142673902011}
@@ -792,6 +793,11 @@ MonoBehaviour:
     _value: 0
   _IsSeatLocked:
     _value: 0
+  infectedVisualPrefab: {fileID: -4161369568681901532, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
+  infectedAnimatorController: {fileID: 9100000, guid: 6a99ed65a943c504494cda2eb4bed643, type: 2}
+  infectedVisualWorldScale: 4
+  infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
+  infectedVisualLocalEulerAngles: {x: 0, y: 0, z: 0}
 --- !u!114 &2474560357959528427
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -815,6 +821,7 @@ MonoBehaviour:
   - {fileID: 5468627113279166608}
   - {fileID: 4984598108375846460}
   - {fileID: 3547432029528840407}
+  - {fileID: 7429018356402183751}
   - {fileID: 2513116077752733033}
   - {fileID: 2054045367899075142}
   ForceRemoteRenderTimeframe: 0
@@ -914,7 +921,7 @@ MonoBehaviour:
   maxIncapacitationTime: 30
   baseResistance: 100
   conversionWarningTime: 5
-  tierProfile: {fileID: 0}
+  tierProfile: {fileID: 11400000, guid: 6df1f20df514f6041acbe143ea788c9b, type: 2}
   staminaStressThreshold1: 50
   staminaDrainMultiplierStage1: 1.5
   staminaRegenMultiplierStage1: 0.6
@@ -941,9 +948,9 @@ MonoBehaviour:
   baseKnockbackReceived: 1
   baseAttackRange: 2
   baseAttackCooldown: 1
-  infectedProfile: {fileID: 0}
-  survivorProfile: {fileID: 0}
-  dcaProfile: {fileID: 0}
+  infectedProfile: {fileID: 11400000, guid: e280ff289b058d7459b2200c1d2362b4, type: 2}
+  survivorProfile: {fileID: 11400000, guid: 95a8960e02cd9a948a13da4013a435e3, type: 2}
+  dcaProfile: {fileID: 11400000, guid: e7930c9783cb58745845af927790c912, type: 2}
 --- !u!114 &3547432029528840407
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -959,6 +966,48 @@ MonoBehaviour:
   hitLayerMask:
     serializedVersion: 2
     m_Bits: 8
+--- !u!114 &7429018356402183751
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3885332549029374771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7d1e8f23b9c4d74a61e8b7c2f5d9031, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.InfectedAbilityController
+  scentScanInterval: 12
+  scentRadius: 35
+  scentRevealDuration: 3
+  scentTrackDuration: 8
+  trailSampleInterval: 0.65
+  trailMarkerLifetime: 8
+  feverIcon: {fileID: 21300000, guid: aa955bb62fc916447a38c343b22daa8f, type: 3}
+  incubationIcon: {fileID: 21300000, guid: 3d2a88d5238d7cd4c8b42d56fafd0240, type: 3}
+  paralysisIcon: {fileID: 21300000, guid: ec45815912f9fb34f83f6573c57228f0, type: 3}
+  outbreakIcon: {fileID: 21300000, guid: 15129f24f60079741a39d613fff5f41b, type: 3}
+  feverDamage: 10
+  feverDuration: 6
+  feverCooldown: 7
+  feverProjectileSpeed: 22
+  feverProjectileRange: 28
+  feverProjectileRadius: 0.25
+  incubationInterval: 20
+  incubationZoneDuration: 10
+  incubationZoneRadius: 3
+  incubationContactTime: 1
+  incubationDuration: 3
+  exhaustionDuration: 8
+  paralysisBonusDamage: 5
+  paralysisDuration: 3
+  paralysisCooldown: 12
+  outbreakDuration: 8
+  outbreakCooldown: 45
+  outbreakMoveBonus: 0.1
+  outbreakAttackCooldownReduction: 0.15
+  outbreakDamageBonus: 0.15
 --- !u!114 &2513116077752733033
 MonoBehaviour:
   m_ObjectHideFlags: 0

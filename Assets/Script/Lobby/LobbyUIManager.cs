@@ -198,22 +198,22 @@ namespace OUTBREAK.Lobby
 
             string scenePath = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
                 ? mapSelectionUI.CurrentMap.ScenePath
-                : "Assets/Scenes/Trieu/GameScene.unity";
+                : MapDatabase.GetMap(0).ScenePath;
 
             int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
 
             if (sceneIndex == -1)
             {
-                // Fallback to GameScene
-                scenePath = "Assets/Scenes/Trieu/GameScene.unity";
+                // Fall back to the first configured map.
+                scenePath = MapDatabase.GetMap(0).ScenePath;
                 sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
             }
 
             if (sceneIndex == -1)
             {
-                Debug.LogError($"[LobbyUI] KHÔNG TÌM THẤY GameScene trong Build Settings!\n" +
+                Debug.LogError($"[LobbyUI] KHÔNG TÌM THẤY scene trong Build Settings!\n" +
                                $"Hãy vào File > Build Settings và Add scene: {scenePath}");
-                ShowStatus("Lỗi: GameScene chưa được thêm vào Build Settings!", Color.red);
+                ShowStatus("Lỗi: Scene chưa được thêm vào Build Settings!", Color.red);
                 return;
             }
 

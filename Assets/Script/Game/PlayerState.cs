@@ -46,6 +46,7 @@ namespace OUTBREAK.Game
 
         /// <summary>Bắn khi FrenzyMeter thay đổi — HUD dùng để cập nhật thanh Kích động.</summary>
         public Action<float> OnFrenzyMeterChanged;
+        public Action<TemporaryStatusEffect> OnTemporaryStatusesChanged;
 
         // ── Helpers ──────────────────────────────────────────────────────
         public bool IsInfected => CurrentRole == PlayerRole.Infected;
@@ -119,6 +120,9 @@ namespace OUTBREAK.Game
                     case nameof(FrenzyMeter):
                         OnFrenzyMeterChanged?.Invoke(FrenzyMeter);
                         break;
+                    case nameof(TemporaryStatuses):
+                        OnTemporaryStatusesChanged?.Invoke(TemporaryStatuses);
+                        break;
                 }
             }
 
@@ -153,7 +157,7 @@ namespace OUTBREAK.Game
         public bool HasTierProfile => tierProfile != null;
 
         public bool CurrentTierBlocksSprint => GetCurrentTierData(out _).blocksSprint;
-        public bool CurrentTierBlocksJump => GetCurrentTierData(out _).blocksJump;
+        public bool CurrentTierBlocksJump => GetCurrentTierData(out _).blocksJump || HasTemporaryStatus(TemporaryStatusEffect.Paralysis);
         public bool CurrentTierBlocksCrawlWhenIncapacitated => GetCurrentTierData(out _).blocksCrawlWhenIncapacitated;
 
         // ── Global Stamina Stress Helper ──────────────────────────────────
@@ -177,6 +181,18 @@ namespace OUTBREAK.Game
             {
                 drainMultiplier = 1f;
                 regenMultiplier = 1f;
+            }
+
+            if (HasTemporaryStatus(TemporaryStatusEffect.Fever))
+            {
+                drainMultiplier *= 1.2f;
+                regenMultiplier *= 0.75f;
+            }
+
+            if (HasTemporaryStatus(TemporaryStatusEffect.Exhaustion))
+            {
+                drainMultiplier *= 1.4f;
+                regenMultiplier *= 0.7f;
             }
         }
 

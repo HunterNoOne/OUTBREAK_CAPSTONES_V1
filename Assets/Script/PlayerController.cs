@@ -66,6 +66,7 @@ public partial class PlayerController : NetworkBehaviour
         _playerStats        = GetComponent<OUTBREAK.Game.PlayerStats>();
         _inventoryManager   = GetComponent<Outbreak.Inventory.InventoryManager>();
         _animator           = GetComponentInChildren<Animator>();
+        InitializeRoleVisuals();
     }
 
     public override void Spawned()
@@ -79,6 +80,7 @@ public partial class PlayerController : NetworkBehaviour
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
         BindLocalInventoryUI();
+        RefreshRoleVisuals(true);
     }
 
     public override void Render()
@@ -112,6 +114,13 @@ public partial class PlayerController : NetworkBehaviour
         {
             BindLocalInventoryUI();
         }
+
+        if (HasInputAuthority && _boundInventoryUI != null)
+        {
+            RefreshLocalInventoryVisibility();
+        }
+
+        RefreshRoleVisuals();
 
         // Animator: áp giá trị Speed đã đồng bộ mạng lên Blend Tree
         // Render() chạy trên mọi client nên mọi người đều thấy animation đúng.
