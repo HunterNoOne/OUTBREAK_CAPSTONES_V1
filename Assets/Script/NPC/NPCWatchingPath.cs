@@ -2,25 +2,18 @@ using System.Collections.Generic;
 using OUTBREAK.Core;
 using OUTBREAK.Game;
 using UnityEngine;
-using UnityEngine.InputSystem;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 /// <summary>
 /// Điều khiển đường đi cho NPC cube tấn công. Script này không tự tạo NPC hoặc
 /// chỉnh sửa Scene: gắn nó lên khối NPC đã có và gán các waypoint nếu cần.
 ///
-/// TÍNH NĂNG BỔ SUNG (DCA Spawner):
-/// Bật cờ isDCASpawnerInstance trên một GameObject trong Scene (ví dụ: DCA UI canvas).
-/// Khi người chơi DCA ấn phím spawnKey (mặc định G), một NPC_Attack_Cube sẽ được
-/// tạo ra tại vị trí trước mặt DCA, tự động đăng ký DCA là chỉ huy và ngay lập
-/// tức bắt đầu di chuyển + tấn công mọi người chơi trong tầm.
+/// NPC_Attack_Cube được đặt từ menu OUTBREAK/NPC trong Editor, sau đó tuần tra
+/// quanh map và phản ứng với người chơi trong tầm nhìn.
 /// </summary>
 [SelectionBase]
 public class NPCWatchingPath : MonoBehaviour
 {
-    public enum MovementMode { Patrol, DCACommand, FollowDCA, CombatChase }
+    public enum MovementMode { Patrol, DCACommand, FollowDCA, CombatChase, Departing }
 
     [Header("Autonomous patrol")]
     [Tooltip("Các điểm NPC tự đi qua. Nếu để trống, các Transform con trực tiếp sẽ được dùng làm waypoint.")]
@@ -42,41 +35,14 @@ public class NPCWatchingPath : MonoBehaviour
     [SerializeField] private bool followCommanderAfterCommand;
     [SerializeField, Min(0.1f)] private float commanderFollowDistance = 2f;
 
-    // ── DCA NPC Spawner ────────────────────────────────────────────────────
-    [Header("DCA NPC Spawner")]
-    [Tooltip("Bật lên nếu GameObject này là bộ phận lắng nghe lệnh tạo NPC của DCA. \n" +
-             "Đặt trên 1 GameObject trong Scene (ví dụ: DCA Dashboard Canvas). \n" +
-             "Khi DCA ấn phím spawnKey, một NPC_Attack_Cube sẽ được tạo trước mặt DCA.")]
-    [SerializeField] private bool isDCASpawnerInstance = false;
-
-    [Tooltip("Prefab NPC tấn công. Gán trực tiếp Assets/Prefab/NPC/NPC_Attack_Cube.prefab tại đây cho bản build.")]
-    [SerializeField] private GameObject npcAttackCubePrefab;
-
-    [Tooltip("Phím DCA ấn để tạo NPC tấn công mới (chỉ hoạt động khi isDCASpawnerInstance = true).\n" +
-             "Dùng UnityEngine.InputSystem.Key (ví dụ: Key.G).")]
-    [SerializeField] private Key spawnKey = Key.G;
-
-    [Tooltip("Khoảng cách spawn NPC phía trước DCA (m). Mặc định 15m để NPC không nằm trong tầm phát hiện 12m của DCA ngay khi vừa spawn.")]
-    [SerializeField, Min(0.5f)] private float spawnForwardOffset = 15f;
-
-    [Tooltip("Cooldown (giây) giữa hai lần spawn liên tiếp, chống spam.")]
-    [SerializeField, Min(0f)] private float spawnCooldown = 3f;
-
-    [Tooltip("Số lượng NPC tối đa do DCA này tạo ra cùng lúc (0 = không giới hạn).")]
-    [SerializeField, Min(0)] private int maxSpawnedNPCs = 5;
-
-    private float _nextSpawnTime;
-    private readonly List<GameObject> _spawnedNPCs = new List<GameObject>();
-    private static NPCWatchingPath _activeDCASpawner;
-
-    // Giữ đường dẫn này chỉ cho Play Mode trong Editor. Build không thể nạp asset theo
-    // đường dẫn Assets/..., nên khi build phải dùng trường npcAttackCubePrefab ở trên.
-    private const string EditorAttackCubePrefabPath = "Assets/Prefab/NPC/NPC_Attack_Cube.prefab";
-
     private int _waypointIndex;
     private float _waitTimer;
+    private readonly List<Vector3> _runtimePatrolPoints = new List<Vector3>();
+    private int _runtimePatrolIndex;
     private Vector3 _commandDestination;
     private Vector3 _combatDestination;
+    private Vector3 _departureDestination;
+    private float _despawnAtTime = -1f;
     private bool _hasCommandDestination;
     private bool _hasCombatDestination;
     private PlayerState _commander;
@@ -87,200 +53,81 @@ public class NPCWatchingPath : MonoBehaviour
     public PlayerState Commander => _commander;
     public Vector3 CurrentDestination { get; private set; }
 
+    /// <summary>Bật tuần tra tự tạo quanh map cho NPC được đặt bằng menu Editor.</summary>
+    public void EnableMapPatrol()
+    {
+        followCommanderAfterCommand = false;
+        _hasCommandDestination = false;
+        _hasCombatDestination = false;
+        CreateMapPatrolRoute();
+        CurrentMode = MovementMode.Patrol;
+    }
+
+    /// <summary>
+    /// Gán route thủ công cho NPC. Route này được ưu tiên hơn tuyến tự sinh quanh map.
+    /// </summary>
+    public void SetPatrolRoute(Transform routeRoot)
+    {
+        watchPoints.Clear();
+        if (routeRoot != null)
+        {
+            foreach (Transform point in routeRoot)
+                if (point != null) watchPoints.Add(point);
+        }
+
+        _waypointIndex = 0;
+        _waitTimer = 0f;
+        if (watchPoints.Count > 0) CurrentMode = MovementMode.Patrol;
+    }
+
+    /// <summary>
+    /// NPC rời khu vực sau một lần chạm trán: không quay lại patrol và tự hủy sau khi đi ra.
+    /// </summary>
+    public void LeaveMapAndDespawn(Vector3 encounterPosition, float despawnAfterSeconds = 4f)
+    {
+        Vector3 direction = transform.position - encounterPosition;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.001f) direction = transform.forward;
+        direction.Normalize();
+
+        _hasCombatDestination = false;
+        _hasCommandDestination = false;
+        _departureDestination = transform.position + direction * 20f;
+        _despawnAtTime = Time.time + Mathf.Max(0.1f, despawnAfterSeconds);
+        CurrentMode = MovementMode.Departing;
+    }
+
     private void Awake()
     {
         _movementCollider = GetComponent<Collider>();
         CollectChildWaypointsIfEmpty();
 
-        // NPC_Attack_Cube cũng có NPCWatchingPath. Chỉ một object được phép nghe G;
-        // nếu không, mỗi NPC vừa spawn sẽ trở thành một spawner mới ở lần bấm tiếp theo.
-        if (!isDCASpawnerInstance) return;
-        if (_activeDCASpawner == null)
-        {
-            _activeDCASpawner = this;
-        }
-        else if (_activeDCASpawner != this)
-        {
-            isDCASpawnerInstance = false;
-        }
     }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetSpawnerState() => _activeDCASpawner = null;
 
     private void Update()
     {
+        if (_despawnAtTime > 0f && Time.time >= _despawnAtTime)
+        {
+            Destroy(gameObject);
+            return;
+        }
         UpdateMovement(Time.deltaTime);
-        if (isDCASpawnerInstance) UpdateDCASpawner();
     }
 
     /// <summary>
-    /// Tự động tạo một spawner-GameObject ẩn khi bất kỳ scene nào load xong.
-    /// Không cần đặt gì trong scene thủ công.
-    /// </summary>
-    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void EnsureGlobalDCASpawner()
-    {
-        if (_activeDCASpawner != null) return;
-
-        // Tránh tạo trùng khi scene reload
-        foreach (NPCWatchingPath existing in FindObjectsByType<NPCWatchingPath>(FindObjectsSortMode.None))
-        {
-            if (!existing.isDCASpawnerInstance) continue;
-            _activeDCASpawner = existing;
-            return;
-        }
-
-        GameObject go = new GameObject("[DCA_NPC_Spawner]");
-        DontDestroyOnLoad(go);
-        NPCWatchingPath spawner = go.AddComponent<NPCWatchingPath>();
-        spawner.isDCASpawnerInstance = true;
-        _activeDCASpawner = spawner;
-        Debug.Log("[NPCWatchingPath] Global DCA spawner được tạo tự động. Bấm G để spawn NPC_Attack_Cube.");
-    }
-
-    // ─────────────────────────────────────────────────────────────────────
-    // DCA SPAWNER — chạy mỗi frame trên GameObject có isDCASpawnerInstance = true
-    // ─────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Cập nhật logic spawner: lắng nghe phím của DCA cục bộ và tạo NPC khi đủ điều kiện.
-    /// Tự động được gọi trong Update() khi isDCASpawnerInstance = true.
-    /// </summary>
-    private void UpdateDCASpawner()
-    {
-        if (_activeDCASpawner != this) return;
-        if (Keyboard.current == null || !Keyboard.current[spawnKey].wasPressedThisFrame) return;
-
-        // Kiểm tra cooldown trước để tránh phải tìm kiếm không cần thiết
-        if (Time.time < _nextSpawnTime)
-        {
-            Debug.Log($"[NPCWatchingPath] Spawn cooldown: còn {_nextSpawnTime - Time.time:F1}s.");
-            return;
-        }
-
-        // Dọn dẹp các NPC đã bị hủy
-        _spawnedNPCs.RemoveAll(npc => npc == null);
-
-        // Kiểm tra giới hạn số lượng
-        if (maxSpawnedNPCs > 0 && _spawnedNPCs.Count >= maxSpawnedNPCs)
-        {
-            Debug.Log($"[NPCWatchingPath] Đã đạt giới hạn {maxSpawnedNPCs} NPC. Không thể spawn thêm.");
-            return;
-        }
-
-        // Chỉ DCA cục bộ mới được gọi NPC. Không dùng fallback Camera cho role khác.
-        if (!TryFindLocalDCAPlayer(out PlayerState localDCA))
-        {
-            Debug.Log("[NPCWatchingPath] Bỏ qua phím G: người chơi cục bộ không phải DCA hoặc DCA chưa spawn xong.");
-            return;
-        }
-
-        GameObject prefab = LoadAttackCubePrefab();
-        if (prefab == null)
-        {
-            Debug.LogError("[NPCWatchingPath] Chưa có NPC_Attack_Cube prefab. " +
-                           "Gán Assets/Prefab/NPC/NPC_Attack_Cube.prefab vào trường 'Npc Attack Cube Prefab' của DCA spawner.");
-            return;
-        }
-
-        // Spawn đúng phía trước DCA cục bộ. TryFindLocalDCAPlayer đã đảm bảo localDCA khác null.
-        Vector3 fwd = localDCA.transform.forward;
-        fwd.y = 0f;
-        if (fwd.sqrMagnitude < 0.001f) fwd = Vector3.forward;
-        else fwd.Normalize();
-        Vector3 spawnPos = localDCA.transform.position + fwd * spawnForwardOffset;
-        spawnPos.y = localDCA.transform.position.y;
-
-        // Instantiate
-        GameObject npcInstance = Instantiate(prefab, spawnPos, Quaternion.identity);
-        _spawnedNPCs.Add(npcInstance);
-        _nextSpawnTime = Time.time + spawnCooldown;
-
-        // Khởi tạo hành vi của NPC mới. NPCCubeAttack cũng sẽ gắn commander vào NPCWatchingPath.
-        NPCWatchingPath npcPath = npcInstance.GetComponent<NPCWatchingPath>();
-        NPCCubeAttack npcAttack = npcInstance.GetComponent<NPCCubeAttack>();
-        if (npcAttack != null)
-        {
-            npcAttack.InitializeForDCASpawn(localDCA);
-        }
-        else if (npcPath != null)
-        {
-            // Giữ NPC hoạt động được ngay cả khi prefab chưa gắn combat script.
-            npcPath.InitializeAsSpawnedNPC(localDCA);
-            Debug.LogWarning("[NPCWatchingPath] NPC_Attack_Cube thiếu component NPCCubeAttack.");
-        }
-        else
-        {
-            Debug.LogWarning("[NPCWatchingPath] NPC_Attack_Cube thiếu cả NPCWatchingPath lẫn NPCCubeAttack.");
-        }
-
-        Debug.Log($"[NPCWatchingPath] ✅ NPC_Attack_Cube spawn tại {spawnPos}" +
-                  $" (chỉ huy: {localDCA.name}).");
-    }
-
-    /// <summary>
-    /// Tìm PlayerState của người chơi cục bộ đang có role DCA.
-    /// Hoạt động cả trong Editor (Play mode) lẫn khi có Fusion runner.
-    /// </summary>
-    private static bool TryFindLocalDCAPlayer(out PlayerState localDCA)
-    {
-        localDCA = null;
-
-        // Thử tìm qua NetworkManager nếu đang chạy online
-        NetWorkManager net = NetWorkManager.Instance;
-        if (net != null && net.runner != null && net.runner.IsRunning)
-        {
-            PlayerRole localRole = PlayerRoleRegistry.GetRole(net.runner.LocalPlayer);
-            if (localRole != PlayerRole.DCA) return false;
-
-            foreach (PlayerState ps in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
-            {
-                if (ps.Object != null && ps.Object.HasInputAuthority && ps.CurrentRole == PlayerRole.DCA)
-                {
-                    localDCA = ps;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        // Fallback: Editor play mode — lấy PlayerState DCA đầu tiên tìm thấy
-        foreach (PlayerState ps in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
-        {
-            if (ps.CurrentRole != PlayerRole.DCA) continue;
-            localDCA = ps;
-            return true;
-        }
-        return false;
-    }
-
-    private GameObject LoadAttackCubePrefab()
-    {
-        if (npcAttackCubePrefab != null) return npcAttackCubePrefab;
-
-#if UNITY_EDITOR
-        // Play Mode cần spawn ngay từ vị trí asset mà người dùng yêu cầu,
-        // không cần di chuyển/copy prefab sang Resources.
-        return AssetDatabase.LoadAssetAtPath<GameObject>(EditorAttackCubePrefabPath);
-#else
-        return null;
-#endif
-    }
-
-    /// <summary>
-    /// Gọi ngay sau khi NPC được Instantiate để gắn DCA chỉ huy và cho NPC tự động
-    /// theo sau DCA (hoặc đứng yên nếu không tìm thấy mục tiêu chiến đấu nào).
+    /// Gọi ngay sau khi NPC được Instantiate để gắn DCA chỉ huy và cho NPC tuần tra
+    /// map khi chưa phát hiện Survivor hoặc Infected.
     /// </summary>
     public void InitializeAsSpawnedNPC(PlayerState dcaCommander)
     {
         if (dcaCommander != null)
         {
             _commander = dcaCommander;
-            followCommanderAfterCommand = true;          // Sau lệnh sẽ theo DCA
+            followCommanderAfterCommand = false;         // NPC spawn tuần tra, không bám theo DCA
             _hasCommandDestination = false;
             _hasCombatDestination = false;
-            CurrentMode = MovementMode.FollowDCA;        // Ngay lập tức đi theo DCA
+            CreateMapPatrolRoute();
+            CurrentMode = MovementMode.Patrol;
         }
     }
 
@@ -352,6 +199,9 @@ public class NPCWatchingPath : MonoBehaviour
             case MovementMode.CombatChase:
                 if (_hasCombatDestination) MoveTowards(_combatDestination, deltaTime);
                 break;
+            case MovementMode.Departing:
+                MoveTowards(_departureDestination, deltaTime);
+                break;
             case MovementMode.DCACommand:
                 if (!_hasCommandDestination || MoveTowards(_commandDestination, deltaTime))
                 {
@@ -382,6 +232,11 @@ public class NPCWatchingPath : MonoBehaviour
     private void UpdatePatrol(float deltaTime)
     {
         CollectChildWaypointsIfEmpty();
+        if (watchPoints.Count == 0 && _runtimePatrolPoints.Count > 0)
+        {
+            UpdateRuntimePatrol(deltaTime);
+            return;
+        }
         if (watchPoints.Count == 0 || _waypointIndex >= watchPoints.Count) return;
 
         Transform waypoint = watchPoints[_waypointIndex];
@@ -421,6 +276,65 @@ public class NPCWatchingPath : MonoBehaviour
             transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotationSpeed * deltaTime);
         }
         return false;
+    }
+
+    private void UpdateRuntimePatrol(float deltaTime)
+    {
+        if (_runtimePatrolIndex >= _runtimePatrolPoints.Count) _runtimePatrolIndex = 0;
+        if (_waitTimer > 0f)
+        {
+            _waitTimer -= deltaTime;
+            return;
+        }
+
+        if (!MoveTowards(_runtimePatrolPoints[_runtimePatrolIndex], deltaTime)) return;
+        _waitTimer = waitAtPointSeconds;
+        _runtimePatrolIndex = (_runtimePatrolIndex + 1) % _runtimePatrolPoints.Count;
+    }
+
+    /// <summary>Tạo 8 mốc tuần tra nằm trong biên map để NPC DCA đi khắp khu vực.</summary>
+    private void CreateMapPatrolRoute()
+    {
+        _runtimePatrolPoints.Clear();
+        _runtimePatrolIndex = 0;
+
+        Renderer[] renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+        if (renderers.Length == 0) return;
+
+        // Chỉ lấy renderer lớn (sàn/tòa nhà map), bỏ các renderer nhỏ của player, UI và NPC.
+        bool foundMapBounds = false;
+        Bounds mapBounds = default;
+        foreach (Renderer renderer in renderers)
+        {
+            if (!renderer.gameObject.activeInHierarchy) continue;
+            Bounds bounds = renderer.bounds;
+            if (bounds.size.x * bounds.size.z < 100f) continue;
+
+            if (!foundMapBounds)
+            {
+                mapBounds = bounds;
+                foundMapBounds = true;
+            }
+            else mapBounds.Encapsulate(bounds);
+        }
+        if (!foundMapBounds) return;
+
+        Vector3 center = mapBounds.center;
+        center.y = transform.position.y;
+        float halfX = Mathf.Max(4f, mapBounds.size.x * 0.35f);
+        float halfZ = Mathf.Max(4f, mapBounds.size.z * 0.35f);
+        Vector3[] route =
+        {
+            center + new Vector3(-halfX, 0f, -halfZ * 0.5f),
+            center + new Vector3(-halfX * 0.5f, 0f, -halfZ),
+            center + new Vector3(halfX * 0.5f, 0f, -halfZ),
+            center + new Vector3(halfX, 0f, -halfZ * 0.5f),
+            center + new Vector3(halfX, 0f, halfZ * 0.5f),
+            center + new Vector3(halfX * 0.5f, 0f, halfZ),
+            center + new Vector3(-halfX * 0.5f, 0f, halfZ),
+            center + new Vector3(-halfX, 0f, halfZ * 0.5f)
+        };
+        _runtimePatrolPoints.AddRange(route);
     }
 
     /// <summary>

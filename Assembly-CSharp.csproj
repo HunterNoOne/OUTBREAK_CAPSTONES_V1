@@ -105,6 +105,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
     <Compile Include="Assets\Script\PlayerController.HUD.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.cs" />
+    <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
     <Compile Include="Assets\Script\Test\TestTeammateSpawner.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />
     <Compile Include="Assets\Script\Game\CombatProfile.cs" />
@@ -148,6 +149,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\DropdownSample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexColorCycler.cs" />
     <Compile Include="Assets\Script\PlayerController.cs" />
+    <Compile Include="Assets\Script\NPC\StunVFX.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomUIController.cs" />
     <Compile Include="Assets\Script\Inventory\ItemDatabase.cs" />

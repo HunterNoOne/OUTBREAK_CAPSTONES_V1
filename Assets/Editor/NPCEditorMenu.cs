@@ -14,6 +14,7 @@ namespace OUTBREAK.Editor
     public static class NPCEditorMenu
     {
         private const string PREFAB_PATH = "Assets/Prefab/NPC/NPC_CubePatrol.prefab";
+        private const string ATTACK_PREFAB_PATH = "Assets/Prefab/NPC/NPC_Attack_Cube.prefab";
         private const string MATERIAL_PATH = "Assets/Materials/NPC/Mat_NPC_Cube.mat";
 
         // ══════════════════════════════════════════════════════════════════════
@@ -99,6 +100,113 @@ namespace OUTBREAK.Editor
                     "Đã hiểu"
                 );
             }
+        }
+
+        [MenuItem("OUTBREAK/NPC/4. Đặt NPC Attack Cube (Bất tử)", false, 4)]
+        public static void PlaceNPCAttackCube()
+        {
+            GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ATTACK_PREFAB_PATH);
+            if (prefabAsset == null)
+            {
+                Debug.LogError($"[OUTBREAK] Không tìm thấy prefab: {ATTACK_PREFAB_PATH}");
+                return;
+            }
+
+            GameObject npc = (GameObject)PrefabUtility.InstantiatePrefab(prefabAsset);
+            npc.transform.position = GetRecommendedSpawnPosition();
+            npc.transform.rotation = Quaternion.identity;
+            npc.name = "NPC_Attack_Cube";
+
+            NPCWatchingPath movement = npc.GetComponent<NPCWatchingPath>();
+            if (movement != null) movement.EnableMapPatrol();
+            NPCubeAttackInitialize(npc);
+
+            Undo.RegisterCreatedObjectUndo(npc, "Place NPC Attack Cube");
+            Selection.activeGameObject = npc;
+            EditorGUIUtility.PingObject(npc);
+            EditorSceneManager.MarkSceneDirty(npc.scene);
+            Debug.Log("[OUTBREAK] Đã đặt NPC_Attack_Cube. Khi Play: NPC sẽ tuần tra, rồi chọn ngẫu nhiên làm choáng hoặc bắt giữ người chơi.", npc);
+        }
+
+        [MenuItem("OUTBREAK/NPC/5. Đặt điểm giam NPC", false, 5)]
+        public static void PlaceNPCDetentionPoint()
+        {
+            GameObject existing = GameObject.Find("NPC_Detention_Point");
+            if (existing != null)
+            {
+                Selection.activeGameObject = existing;
+                EditorGUIUtility.PingObject(existing);
+                return;
+            }
+
+            GameObject point = new GameObject("NPC_Detention_Point");
+            point.transform.position = GetRecommendedSpawnPosition();
+            Undo.RegisterCreatedObjectUndo(point, "Place NPC Detention Point");
+            Selection.activeGameObject = point;
+            EditorSceneManager.MarkSceneDirty(point.scene);
+            Debug.Log("[OUTBREAK] Đã tạo NPC_Detention_Point. Di chuyển object này đến phòng/khu vực muốn nhốt người chơi.", point);
+        }
+
+        private static void NPCubeAttackInitialize(GameObject npc)
+        {
+            NPCCubeAttack attack = npc.GetComponent<NPCCubeAttack>();
+            if (attack != null) attack.InitializeAsPlacedAttackNPC();
+        }
+
+        [MenuItem("OUTBREAK/NPC/6. Tạo & gán đường đi cho NPC Attack Cube", false, 6)]
+        public static void CreateAndAssignAttackCubePath()
+        {
+            NPCWatchingPath[] attackPaths;
+            if (Selection.activeGameObject != null && Selection.activeGameObject.GetComponent<NPCCubeAttack>() != null)
+                attackPaths = new[] { Selection.activeGameObject.GetComponent<NPCWatchingPath>() };
+            else
+                attackPaths = Object.FindObjectsByType<NPCWatchingPath>(FindObjectsSortMode.None);
+
+            var validAttackPaths = new System.Collections.Generic.List<NPCWatchingPath>();
+            foreach (NPCWatchingPath path in attackPaths)
+                if (path != null && path.GetComponent<NPCCubeAttack>() != null) validAttackPaths.Add(path);
+
+            if (validAttackPaths.Count == 0)
+            {
+                EditorUtility.DisplayDialog("OUTBREAK", "Hãy chọn NPC_Attack_Cube trong Hierarchy hoặc đặt nó vào Scene trước.", "Đã hiểu");
+                return;
+            }
+
+            GetMapRouteBounds(out Vector3 center, out Vector2 size);
+            GameObject routeRoot = new GameObject("NPC_AttackCube_Path");
+            NPCPatrolPath route = routeRoot.AddComponent<NPCPatrolPath>();
+            route.GenerateRectanglePath(center, size.x, size.y);
+
+            foreach (NPCWatchingPath path in validAttackPaths)
+            {
+                path.GetComponent<NPCCubeAttack>()?.SetPatrolPath(routeRoot.transform);
+            }
+
+            Undo.RegisterCreatedObjectUndo(routeRoot, "Create NPC Attack Cube Path");
+            Selection.activeGameObject = routeRoot;
+            EditorSceneManager.MarkSceneDirty(routeRoot.scene);
+            Debug.Log($"[OUTBREAK] Đã tạo NPC_AttackCube_Path và gán cho {validAttackPaths.Count} NPC_Attack_Cube.", routeRoot);
+        }
+
+        private static void GetMapRouteBounds(out Vector3 center, out Vector2 size)
+        {
+            center = Vector3.zero;
+            size = new Vector2(30f, 30f);
+            Renderer[] renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            bool found = false;
+            Bounds mapBounds = default;
+            foreach (Renderer renderer in renderers)
+            {
+                if (!renderer.gameObject.activeInHierarchy) continue;
+                Bounds bounds = renderer.bounds;
+                if (bounds.size.x * bounds.size.z < 100f) continue;
+                if (!found) { mapBounds = bounds; found = true; }
+                else mapBounds.Encapsulate(bounds);
+            }
+            if (!found) return;
+
+            center = mapBounds.center;
+            size = new Vector2(Mathf.Max(8f, mapBounds.size.x * 0.7f), Mathf.Max(8f, mapBounds.size.z * 0.7f));
         }
 
         // ══════════════════════════════════════════════════════════════════════

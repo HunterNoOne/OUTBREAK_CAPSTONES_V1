@@ -3,13 +3,13 @@ using OUTBREAK.Game;
 using UnityEngine;
 
 /// <summary>
-/// AI chiến đấu cho NPC cube. NPC quét PlayerState, đuổi mục tiêu nhìn thấy và
-/// tấn công Survivor, Infected hoặc DCA theo các tùy chọn trong Inspector.
+/// AI chạm trán cho NPC_Attack_Cube. Khi thấy người chơi, NPC chọn ngẫu nhiên
+/// một lần: làm choáng 10 giây hoặc bắt đến điểm giam giữ 25 giây.
 ///
 /// Script này được dùng cho cả NPC_CubePatrol lẫn NPC_Attack_Cube (do DCA spawn).
 /// Gọi InitializeForDCASpawn() ngay sau Instantiate để đảm bảo NPC tấn công
-/// các role đối địch và được đăng ký với DCA chỉ huy đúng cách. NPC sẽ không
-/// chọn chính DCA đã triệu hồi nó làm mục tiêu.
+/// Survivor/Infected và được đăng ký với DCA chỉ huy đúng cách. NPC do DCA
+/// triệu hồi không bao giờ chọn bất kỳ DCA nào làm mục tiêu.
 /// </summary>
 [RequireComponent(typeof(NPCWatchingPath))]
 public class NPCCubeAttack : MonoBehaviour
@@ -23,11 +23,13 @@ public class NPCCubeAttack : MonoBehaviour
 
     [Header("Attack")]
     [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
-    [SerializeField, Min(0f)] private float damagePerHit = 8f;
-    [SerializeField] private DiseaseType diseaseOnHit = DiseaseType.Weakness;
     [SerializeField, Min(0.05f)] private float attackCooldown = 1.1f;
-    [SerializeField, Min(0f)] private float knockbackForce = 6f;
-    [SerializeField, Min(0f)] private float stunDuration = 0.35f;
+    [SerializeField, Min(0.1f)] private float stunDuration = 10f;
+    [SerializeField, Min(0.1f)] private float captureDuration = 25f;
+    [Tooltip("Điểm nhốt người chơi khi NPC chọn hành động Bắt. Nếu trống, tìm GameObject tên NPC_Detention_Point.")]
+    [SerializeField] private Transform detentionPoint;
+    [Tooltip("Route NPC đi tuần tra. Nếu trống, tự tìm NPC_AttackCube_Path trong Scene.")]
+    [SerializeField] private Transform patrolPath;
 
     [Header("Allowed target roles")]
     [SerializeField] private bool attackSurvivor = true;
@@ -41,16 +43,42 @@ public class NPCCubeAttack : MonoBehaviour
 
     public PlayerState CurrentTarget => _target;
 
+    public void InitializeAsPlacedAttackNPC()
+    {
+        _movement ??= GetComponent<NPCWatchingPath>();
+        attackSurvivor = true;
+        attackInfected = true;
+        attackDCA = true;
+        AssignPatrolPath();
+        if (patrolPath != null) _movement?.SetPatrolRoute(patrolPath);
+        else _movement?.EnableMapPatrol();
+    }
+
+    /// <summary>Gọi từ menu Editor để lưu route cụ thể trực tiếp trên NPC_Attack_Cube.</summary>
+    public void SetPatrolPath(Transform route)
+    {
+        patrolPath = route;
+        _movement ??= GetComponent<NPCWatchingPath>();
+        if (patrolPath != null) _movement?.SetPatrolRoute(patrolPath);
+    }
+
+    private void AssignPatrolPath()
+    {
+        if (patrolPath != null) return;
+        GameObject route = GameObject.Find("NPC_AttackCube_Path");
+        if (route != null) patrolPath = route.transform;
+    }
+
     /// <summary>
     /// Gọi ngay sau khi NPC được Instantiate bởi DCA spawner.
-    /// đảm bảo NPC tấn công các role được bật trong Inspector và thông báo cho
-    /// NPCWatchingPath về chỉ huy DCA. DCA chỉ huy luôn được bảo vệ khỏi NPC này.
+    /// đảm bảo NPC chỉ tấn công Survivor/Infected và thông báo cho NPCWatchingPath
+    /// về chỉ huy DCA. Tất cả DCA đều được bảo vệ khỏi NPC này.
     /// </summary>
     public void InitializeForDCASpawn(PlayerState dcaCommander)
     {
         _movement ??= GetComponent<NPCWatchingPath>();
 
-        // Bật các role có thể là mục tiêu; riêng DCA chỉ huy được CanTarget loại trừ.
+        // Giữ API cũ cho instance đã tạo từ phiên bản DCA spawner.
         attackSurvivor = true;
         attackInfected = true;
         attackDCA      = true;
@@ -67,6 +95,14 @@ public class NPCCubeAttack : MonoBehaviour
     }
 
     private void Awake() => _movement = GetComponent<NPCWatchingPath>();
+
+    private void Start()
+    {
+        // NPC được người dùng đặt từ OUTBREAK > NPC sẽ tự tuần tra ngay khi Play.
+        // Instance theo luồng cũ DCA đã có Commander nên không bị ghi đè cấu hình.
+        if (_movement != null && _movement.Commander == null)
+            InitializeAsPlacedAttackNPC();
+    }
 
     private void Update()
     {
@@ -111,10 +147,8 @@ public class NPCCubeAttack : MonoBehaviour
     {
         if (candidate == null || !candidate.gameObject.activeInHierarchy || candidate.IsIncapacitated)
             return false;
-
-        // NPC do DCA spawn phải xem DCA đó là chỉ huy, không phải mục tiêu.
-        // Điều này vẫn bảo vệ DCA sau khi NPC đã di chuyển lại gần để FollowDCA.
-        if (_movement != null && candidate == _movement.Commander)
+        PlayerController controller = candidate.GetComponent<PlayerController>();
+        if (controller != null && controller.IsStunned)
             return false;
 
         return candidate.CurrentRole switch
@@ -147,17 +181,43 @@ public class NPCCubeAttack : MonoBehaviour
         // PlayerState và PlayerController chỉ thay đổi network state tại Host/Server.
         if (!HasServerAuthority()) return;
 
-        if (target.CurrentRole != PlayerRole.Infected && damagePerHit > 0f)
-            target.ApplyDamageAndDisease(damagePerHit, diseaseOnHit);
-
         PlayerController targetController = target.GetComponent<PlayerController>();
-        if (targetController != null && knockbackForce > 0f)
+        if (targetController == null) return;
+
+        // 50/50 cho mỗi lần NPC tiếp cận một người chơi.
+        if (Random.value < 0.5f)
         {
-            Vector3 direction = target.transform.position - transform.position;
-            direction.y = 0.25f;
-            direction.Normalize();
-            targetController.ApplyKnockback(direction * knockbackForce, stunDuration);
+            // Hành động 1 luôn cố định 10 giây, kể cả khi prefab/Inspector cũ còn giá trị sai.
+            const float npcStunSeconds = 10f;
+            targetController.ApplyNPCStun(npcStunSeconds);
+            StunVFX.Show(targetController, npcStunSeconds);
+            Debug.Log($"[NPCCubeAttack] {target.name} bị NPC làm choáng {npcStunSeconds:F0}s.", this);
         }
+        else
+        {
+            Transform prison = FindDetentionPoint();
+            if (prison != null)
+                targetController.TeleportByNPC(prison.position);
+
+            targetController.ApplyStun(captureDuration);
+            StunVFX.Show(targetController, captureDuration);
+            Debug.Log($"[NPCCubeAttack] {target.name} bị NPC bắt giữ {captureDuration:F0}s.", this);
+        }
+
+        // Không đánh liên tiếp cùng mục tiêu; khi còn choáng CanTarget sẽ bỏ qua.
+        _target = null;
+        enabled = false;
+        _movement.LeaveMapAndDespawn(target.transform.position);
+    }
+
+    private Transform FindDetentionPoint()
+    {
+        if (detentionPoint != null) return detentionPoint;
+        GameObject point = GameObject.Find("NPC_Detention_Point");
+        if (point != null) return point.transform;
+
+        Debug.LogWarning("[NPCCubeAttack] Chưa có NPC_Detention_Point; hành động bắt vẫn khóa người chơi 25 giây tại chỗ.", this);
+        return null;
     }
 
     private static bool HasServerAuthority()

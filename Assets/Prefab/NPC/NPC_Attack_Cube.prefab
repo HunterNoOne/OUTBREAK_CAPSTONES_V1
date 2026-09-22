@@ -191,7 +191,7 @@ MonoBehaviour:
   diseaseOnHit: 0
   attackCooldown: 1.1
   knockbackForce: 6
-  stunDuration: 0.35
+  stunDuration: 10
   attackSurvivor: 1
   attackInfected: 1
   attackDCA: 0

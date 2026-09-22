@@ -116,6 +116,9 @@ public class NPCCubePatrol : MonoBehaviour
     // Components
     private Renderer _cubeRenderer;
     private Rigidbody _rigidbody;
+    private Collider _movementCollider;
+    private readonly RaycastHit[] _movementHits = new RaycastHit[16];
+    private const float CollisionSkinWidth = 0.05f;
 #if UNITY_AI_NAVIGATION || UNITY_ENGINE_AI
     private NavMeshAgent _navAgent;
 #endif
@@ -132,6 +135,7 @@ public class NPCCubePatrol : MonoBehaviour
     private void Awake()
     {
         _rigidbody = GetComponent<Rigidbody>();
+        _movementCollider = GetComponent<Collider>();
 #if UNITY_AI_NAVIGATION || UNITY_ENGINE_AI
         _navAgent = GetComponent<NavMeshAgent>();
 #endif
@@ -185,6 +189,10 @@ public class NPCCubePatrol : MonoBehaviour
     {
         _patrolPoints.Clear();
 
+        // Prefab không thể lưu reference đến GameObject chỉ tồn tại trong Scene.
+        // Tự liên kết route chuẩn khi NPC được đặt thủ công hoặc scene vừa load.
+        ResolveScenePatrolPath();
+
         // Cách 1: Lấy từ _patrolPath nếu là script NPCPatrolPath hoặc object cha chứa con
         if (_patrolPath != null)
         {
@@ -233,6 +241,24 @@ public class NPCCubePatrol : MonoBehaviour
         }
 
         _currentPatrolIndex = 0;
+    }
+
+    private void ResolveScenePatrolPath()
+    {
+        if (_patrolPath != null) return;
+
+        // Ưu tiên route mà menu OUTBREAK tạo ra.
+        GameObject namedRoute = GameObject.Find("NPC_PatrolPath_Route");
+        if (namedRoute != null)
+        {
+            _patrolPath = namedRoute.transform;
+            return;
+        }
+
+        // Nếu người dùng đổi tên route, lấy NPCPatrolPath đầu tiên trong Scene.
+        NPCPatrolPath[] routes = FindObjectsByType<NPCPatrolPath>(FindObjectsSortMode.None);
+        if (routes.Length > 0)
+            _patrolPath = routes[0].transform;
     }
 
     /// <summary>
@@ -411,23 +437,11 @@ public class NPCCubePatrol : MonoBehaviour
         }
         else
         {
-            // Mất dấu người chơi
-            if (_currentState == NPCState.Flee)
-            {
-                // Tìm kiếm vị trí nấp ngay gần đó để ẩn náu
-                if (TryFindCoverPoint(_detectedPlayer != null ? _detectedPlayer.position : transform.position - transform.forward * 5f, out Vector3 coverPos))
-                {
-                    _targetCoverPoint = coverPos;
-                    _hasTargetCover = true;
-                    SetState(NPCState.TakeCover);
-                }
-                else
-                {
-                    // Nếu không tìm thấy chỗ nấp cụ thể, chạy xa thêm rồi trốn
-                    _hasTargetCover = false;
-                }
-            }
+            // Không còn thấy người chơi (ra xa, ngoài FOV hoặc bị tường che):
+            // hủy né/nấp và trở về tuyến tuần tra thay vì chạy vô tận theo hướng cũ.
             _detectedPlayer = null;
+            if (_currentState != NPCState.Patrol)
+                ReturnToPatrolRoute();
         }
     }
 
@@ -544,6 +558,12 @@ public class NPCCubePatrol : MonoBehaviour
     // ── Hành vi Né dạt / Tháo chạy (Flee) ──
     private void UpdateFleeState(float dt)
     {
+        if (_detectedPlayer == null)
+        {
+            ReturnToPatrolRoute();
+            return;
+        }
+
         Vector3 dangerPos = _detectedPlayer != null ? _detectedPlayer.position : (transform.position - transform.forward * 4f);
         float distToPlayer = Vector3.Distance(transform.position, dangerPos);
 
@@ -735,9 +755,59 @@ public class NPCCubePatrol : MonoBehaviour
             Quaternion targetRot = Quaternion.LookRotation(dir);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, rotationSpeed * dt);
 
-            // Di chuyển
-            transform.position = Vector3.MoveTowards(transform.position, targetPos, speed * dt);
+            float requestedStep = Mathf.Min(speed * dt, Vector3.Distance(transform.position, targetPos));
+            float allowedStep = GetUnobstructedStep(dir, requestedStep);
+            transform.position += dir * allowedStep;
         }
+    }
+
+    /// <summary>
+    /// Chọn waypoint gần nhất của NPC_PatrolPath_Route rồi tiếp tục vòng lặp vô hạn.
+    /// </summary>
+    private void ReturnToPatrolRoute()
+    {
+        _hasTargetCover = false;
+        _waitTimer = 0f;
+
+        if (_patrolPoints.Count > 0)
+        {
+            float closestSqrDistance = float.MaxValue;
+            int closestIndex = 0;
+            for (int i = 0; i < _patrolPoints.Count; i++)
+            {
+                Vector3 offset = _patrolPoints[i] - transform.position;
+                offset.y = 0f;
+                float sqrDistance = offset.sqrMagnitude;
+                if (sqrDistance >= closestSqrDistance) continue;
+                closestSqrDistance = sqrDistance;
+                closestIndex = i;
+            }
+            _currentPatrolIndex = closestIndex;
+        }
+
+        SetState(NPCState.Patrol);
+    }
+
+    /// <summary>Ngăn fallback transform movement đi xuyên qua collider của tường/map.</summary>
+    private float GetUnobstructedStep(Vector3 direction, float requestedStep)
+    {
+        if (_movementCollider == null || requestedStep <= 0f) return requestedStep;
+
+        Bounds bounds = _movementCollider.bounds;
+        int hitCount = Physics.BoxCastNonAlloc(bounds.center, bounds.extents, direction, _movementHits,
+            transform.rotation, requestedStep + CollisionSkinWidth, obstacleLayer, QueryTriggerInteraction.Ignore);
+
+        float allowedStep = requestedStep;
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider hitCollider = _movementHits[i].collider;
+            if (hitCollider == null || hitCollider.transform == transform || hitCollider.transform.IsChildOf(transform))
+                continue;
+            // Player không phải vật cản đối với NPC tuần tra/né tránh.
+            if (hitCollider.GetComponentInParent<PlayerController>() != null) continue;
+            allowedStep = Mathf.Min(allowedStep, Mathf.Max(0f, _movementHits[i].distance - CollisionSkinWidth));
+        }
+        return allowedStep;
     }
 
     private void SetSpeed(float speed)
