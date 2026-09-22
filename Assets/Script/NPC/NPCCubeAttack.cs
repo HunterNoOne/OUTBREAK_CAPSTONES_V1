@@ -5,6 +5,10 @@ using UnityEngine;
 /// <summary>
 /// AI chiến đấu cho NPC cube. NPC quét PlayerState, đuổi mục tiêu nhìn thấy và
 /// tấn công Survivor, Infected hoặc DCA theo các tùy chọn trong Inspector.
+///
+/// Script này được dùng cho cả NPC_CubePatrol lẫn NPC_Attack_Cube (do DCA spawn).
+/// Gọi InitializeForDCASpawn() ngay sau Instantiate để đảm bảo NPC tấn công
+/// mọi role và được đăng ký với DCA chỉ huy đúng cách.
 /// </summary>
 [RequireComponent(typeof(NPCWatchingPath))]
 public class NPCCubeAttack : MonoBehaviour
@@ -36,10 +40,36 @@ public class NPCCubeAttack : MonoBehaviour
 
     public PlayerState CurrentTarget => _target;
 
+    /// <summary>
+    /// Gọi ngay sau khi NPC được Instantiate bởi DCA spawner.
+    /// đảm bảo NPC tấn công cả 3 role và thông báo cho NPCWatchingPath về chỉ huy DCA.
+    /// </summary>
+    public void InitializeForDCASpawn(PlayerState dcaCommander)
+    {
+        _movement ??= GetComponent<NPCWatchingPath>();
+
+        // Bật tấn công mọi role
+        attackSurvivor = true;
+        attackInfected = true;
+        attackDCA      = true;
+
+        // Truyền thông tin chỉ huy cho movement layer
+        if (_movement != null)
+        {
+            _movement.InitializeAsSpawnedNPC(dcaCommander);
+        }
+        else
+        {
+            Debug.LogError("[NPCCubeAttack] NPC_Attack_Cube thiếu NPCWatchingPath nên không thể khởi tạo NPC do DCA spawn.", this);
+        }
+    }
+
     private void Awake() => _movement = GetComponent<NPCWatchingPath>();
 
     private void Update()
     {
+        if (_movement == null) return;
+
         if (Time.time >= _nextTargetRefreshTime)
         {
             _nextTargetRefreshTime = Time.time + targetRefreshSeconds;
