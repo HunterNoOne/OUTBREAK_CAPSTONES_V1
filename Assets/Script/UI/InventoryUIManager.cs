@@ -10,16 +10,18 @@ namespace Outbreak.UI
 {
     /// <summary>
     /// Manager quản lý hiển thị UI cho hệ thống Inventory (Túi + Toolbar) theo phong cách Sci-Fi Glassmorphism.
-    /// - Thanh Hotbar (4 Slot góc dưới bên phải): Kích thước 54x54px, bo góc 10px kính tối mờ #071520 viền cyan neon mỏng.
-    /// - Túi Đồ Lớn (TAB 12 ô): Khung kính bo góc 14px #05101A đặt ngay ngắn trên Hotbar, header "KHO VẬT PHẨM (TAB)".
+    /// - Thanh Hotbar (4 Slot góc dưới bên phải): Kích thước 46x46px, bo góc 8px kính tối mờ #071520 viền cyan neon mỏng.
+    /// - Bảng Túi Đồ Lớn (TAB 12 ô): Neo Bottom - Right (PosX = -24, PosY = 90), ngay trên Hotbar (cách 16px),
+    ///   nền kính mờ bo góc 12px #06121C viền cyan neon #00F5FF, header "KHO VẬT PHẨM (TAB)".
+    /// - Tự động tìm và tắt vĩnh viễn mọi lưới 12 ô màu trắng viền đen cũ trong scene.
     /// - Hiệu ứng Hover Tooltip hiển thị tên, loại và mô tả vật phẩm mượt mà.
-    /// - Hỗ trợ kéo thả (Drag & Drop), chọn slot, click/chuột phải dùng đồ và đồng bộ mạng với InventoryManager.
+    /// - Giữ nguyên 100% logic slot, kéo thả (Drag & Drop), chọn slot, click/chuột phải dùng đồ và đồng bộ mạng.
     /// </summary>
     public class InventoryUIManager : MonoBehaviour
     {
         [Header("UI Panels")]
-        public GameObject inventoryBagPanel; // Túi đồ lớn (Panel_InventoryGrid)
-        public GameObject toolbarPanel;      // Toolbar ở dưới cùng (Panel_Toolbar)
+        public GameObject inventoryBagPanel; // Bảng túi đồ lớn (Panel_InventoryGrid)
+        public GameObject toolbarPanel;      // Thanh Hotbar ở dưới cùng (Panel_Toolbar)
 
         [Header("Slots Setup")]
         [Tooltip("Danh sách slot (0-3 là toolbar, 4-15 là 12 ô trong túi đồ)")]
@@ -40,12 +42,9 @@ namespace Outbreak.UI
         private int _currentSelectedSlot = 0;
 
         // Cache sprites procedural
-        private static Sprite cachedHotbarNormal;
-        private static Sprite cachedHotbarSelected;
-        private static Sprite cachedHotbarHover;
-        private static Sprite cachedBagNormal;
-        private static Sprite cachedBagSelected;
-        private static Sprite cachedBagHover;
+        private static Sprite cachedSlotNormal;
+        private static Sprite cachedSlotSelected;
+        private static Sprite cachedSlotHover;
         private static Sprite cachedBagPanelBg;
         private static Sprite cachedTooltipBg;
 
@@ -157,7 +156,7 @@ namespace Outbreak.UI
             if (_inventorySource != null)
             {
                 _inventorySource.OnInventoryChanged += HandleInventoryChanged;
-                HandleInventoryChanged(); // Render ngay lần đầu
+                HandleInventoryChanged();
             }
         }
 
@@ -196,6 +195,9 @@ namespace Outbreak.UI
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
+
+                // Tắt vĩnh viễn mọi lưới hoặc panel cũ lạ ngoài hierarchy này
+                PurgeLegacyInventoryUI();
             }
             else
             {
@@ -281,8 +283,7 @@ namespace Outbreak.UI
                 RectTransform canvasRect = rootCanvas.GetComponent<RectTransform>();
                 if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, null, out Vector2 localPoint))
                 {
-                    // Đặt tooltip lệch sang trái và nhích lên trên một chút so với ô slot
-                    ttRect.anchoredPosition = new Vector2(localPoint.x - 145f, localPoint.y + 25f);
+                    ttRect.anchoredPosition = new Vector2(localPoint.x - 135f, localPoint.y + 20f);
                 }
             }
 
@@ -393,6 +394,58 @@ namespace Outbreak.UI
             SetSelectedSlot(_currentSelectedSlot);
         }
 
+        // ─────────────────────────────── Dọn Dẹp UI Cũ ────────────────────────────────
+
+        /// <summary>
+        /// Quét tìm và tắt triệt để các GameObject lưới 12 ô màu trắng viền đen cũ (legacy)
+        /// để tránh bị hiện đè lên giao diện mới.
+        /// </summary>
+        private void PurgeLegacyInventoryUI()
+        {
+            // 1. Tắt tất cả InventorySlotUI không thuộc quản lý của script này
+            var allSlotUIs = FindObjectsByType<InventorySlotUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var s in allSlotUIs)
+            {
+                if (s == null || s.gameObject == null) continue;
+                if (!s.transform.IsChildOf(transform))
+                {
+                    s.gameObject.SetActive(false);
+                }
+            }
+
+            // 2. Tìm tất cả GameObject có tên "BagPanel" hoặc "ToolbarPanel" cũ không thuộc transform này
+            var allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var t in allTransforms)
+            {
+                if (t == null || t.gameObject == null || t == transform || t.IsChildOf(transform)) continue;
+
+                string goName = t.name;
+                if (goName == "BagPanel" || goName == "ToolbarPanel" || goName.StartsWith("BagSlot_") || goName.StartsWith("ToolbarSlot_"))
+                {
+                    t.gameObject.SetActive(false);
+                }
+            }
+
+            // 3. Nếu inventoryBagPanel có con cũ (chẳng hạn các BagSlot_* trắng cũ) thì dọn sạch
+            if (inventoryBagPanel != null)
+            {
+                var oldGLG = inventoryBagPanel.GetComponent<GridLayoutGroup>();
+                if (oldGLG != null) DestroyImmediate(oldGLG);
+
+                var oldOutline = inventoryBagPanel.GetComponent<Outline>();
+                if (oldOutline != null) DestroyImmediate(oldOutline);
+
+                for (int i = inventoryBagPanel.transform.childCount - 1; i >= 0; i--)
+                {
+                    Transform child = inventoryBagPanel.transform.GetChild(i);
+                    if (child.name != "Txt_Header" && child.name != "Line_HeaderDivider" && child.name != "Container_Grid")
+                    {
+                        DestroyImmediate(child.gameObject);
+                    }
+                }
+            }
+        }
+
         // ─────────────────────────────── Tự Động Xây Dựng UI Sci-Fi ───────────────────
 
         public void EnsureUIStructure()
@@ -403,10 +456,14 @@ namespace Outbreak.UI
             TMP_FontAsset font = GetBestVietnameseFont();
             EnsureSprites();
 
-            // 1. Panel Hotbar (4 Slot 54x54px góc dưới bên phải)
-            float slotSize = 54f;
-            float slotSpacing = 8f;
-            float hotbarWidth = TOOLBAR_SLOT_COUNT * slotSize + (TOOLBAR_SLOT_COUNT - 1) * slotSpacing; // 240px
+            // Dọn dẹp tàn dư cũ trước khi xây dựng
+            PurgeLegacyInventoryUI();
+
+            float slotSize = 46f; // Kích thước chuẩn 46x46 px đồng bộ cả Hotbar & Bag
+            float slotSpacing = 6f;
+
+            // 1. Panel Hotbar (4 Slot 46x46px góc dưới bên phải)
+            float hotbarWidth = TOOLBAR_SLOT_COUNT * slotSize + (TOOLBAR_SLOT_COUNT - 1) * 8f; // 4 * 46 + 24 = 208px
             float hotbarHeight = slotSize;
 
             if (toolbarPanel == null)
@@ -436,16 +493,17 @@ namespace Outbreak.UI
             hg.childForceExpandWidth = false;
             hg.childForceExpandHeight = false;
             hg.childAlignment = TextAnchor.MiddleRight;
-            hg.spacing = slotSpacing;
+            hg.spacing = 8f;
 
-            // 2. Panel Túi Đồ Lớn (12 Slot góc dưới bên phải, ngay trên Hotbar)
-            float bagWidth = 272f;
-            float bagHeight = 244f;
+            // 2. Bảng Túi Đồ Lớn (TAB INVENTORY PANEL): Neo Bottom - Right, PosX = -24, PosY = 90
+            // Kích thước chuẩn: Rộng 226px, Cao 196px (chứa 4 cột x 3 hàng = 12 ô 46x46px)
+            float bagWidth = 226f;
+            float bagHeight = 196f;
 
             if (inventoryBagPanel == null)
             {
-                Transform t = transform.Find("BagPanel");
-                if (t == null) t = transform.Find("Panel_InventoryGrid");
+                Transform t = transform.Find("Panel_InventoryGrid");
+                if (t == null) t = transform.Find("BagPanel");
                 if (t != null) inventoryBagPanel = t.gameObject;
             }
 
@@ -460,7 +518,8 @@ namespace Outbreak.UI
             bagRect.anchorMax = new Vector2(1f, 0f);
             bagRect.pivot = new Vector2(1f, 0f);
             bagRect.sizeDelta = new Vector2(bagWidth, bagHeight);
-            bagRect.anchoredPosition = new Vector2(-24f, 24f + hotbarHeight + 14f); // 92px từ đáy
+            // Đặt lùi vào mép màn hình: PosX = -24, PosY = 90 (ngay trên Hotbar, cách spacing 16px)
+            bagRect.anchoredPosition = new Vector2(-24f, 90f);
 
             Image bagBg = inventoryBagPanel.GetComponent<Image>();
             if (bagBg == null) bagBg = inventoryBagPanel.AddComponent<Image>();
@@ -468,50 +527,50 @@ namespace Outbreak.UI
             bagBg.type = Image.Type.Sliced;
             bagBg.color = Color.white;
 
-            // Dọn outline thô cũ nếu có
-            var oldOutline = inventoryBagPanel.GetComponent<Outline>();
-            if (oldOutline != null) DestroyImmediate(oldOutline);
-
-            // Header "KHO VẬT PHẨM (TAB)"
+            // Header "KHO VẬT PHẨM (TAB)": Chữ màu Cyan, size 13
             Transform headerT = inventoryBagPanel.transform.Find("Txt_Header");
             if (headerT == null)
             {
                 GameObject headerObj = new GameObject("Txt_Header", typeof(RectTransform));
                 headerObj.transform.SetParent(inventoryBagPanel.transform, false);
-                RectTransform hr = headerObj.GetComponent<RectTransform>();
-                hr.anchorMin = new Vector2(0f, 1f);
-                hr.anchorMax = new Vector2(1f, 1f);
-                hr.pivot = new Vector2(0.5f, 1f);
-                hr.anchoredPosition = new Vector2(0f, -8f);
-                hr.sizeDelta = new Vector2(0f, 22f);
-
-                TextMeshProUGUI hTxt = headerObj.AddComponent<TextMeshProUGUI>();
-                if (font != null) hTxt.font = font;
-                hTxt.text = "KHO VẬT PHẨM (TAB)";
-                hTxt.fontSize = 12;
-                hTxt.fontStyle = FontStyles.Bold;
-                hTxt.characterSpacing = 1.5f;
-                hTxt.color = new Color(0f, 0.96f, 1f, 0.9f);
-                hTxt.alignment = TextAlignmentOptions.Center;
+                headerT = headerObj.transform;
             }
+            RectTransform hr = headerT.GetComponent<RectTransform>();
+            hr.anchorMin = new Vector2(0f, 1f);
+            hr.anchorMax = new Vector2(1f, 1f);
+            hr.pivot = new Vector2(0.5f, 1f);
+            hr.anchoredPosition = new Vector2(0f, -6f);
+            hr.sizeDelta = new Vector2(0f, 20f);
 
+            TextMeshProUGUI hTxt = headerT.GetComponent<TextMeshProUGUI>();
+            if (hTxt == null) hTxt = headerT.gameObject.AddComponent<TextMeshProUGUI>();
+            if (font != null) hTxt.font = font;
+            hTxt.text = "KHO VẬT PHẨM (TAB)";
+            hTxt.fontSize = 13;
+            hTxt.fontStyle = FontStyles.Bold;
+            hTxt.characterSpacing = 1.5f;
+            hTxt.color = new Color(0f, 0.96f, 1f, 0.95f);
+            hTxt.alignment = TextAlignmentOptions.Center;
+
+            // Line phân cách dưới header
             Transform dividerT = inventoryBagPanel.transform.Find("Line_HeaderDivider");
             if (dividerT == null)
             {
                 GameObject divObj = new GameObject("Line_HeaderDivider", typeof(RectTransform), typeof(Image));
                 divObj.transform.SetParent(inventoryBagPanel.transform, false);
-                RectTransform dr = divObj.GetComponent<RectTransform>();
-                dr.anchorMin = new Vector2(0.5f, 1f);
-                dr.anchorMax = new Vector2(0.5f, 1f);
-                dr.pivot = new Vector2(0.5f, 1f);
-                dr.anchoredPosition = new Vector2(0f, -32f);
-                dr.sizeDelta = new Vector2(244f, 1.2f);
-
-                Image dImg = divObj.GetComponent<Image>();
-                dImg.color = new Color(0f, 0.85f, 1f, 0.35f);
+                dividerT = divObj.transform;
             }
+            RectTransform dr = dividerT.GetComponent<RectTransform>();
+            dr.anchorMin = new Vector2(0.5f, 1f);
+            dr.anchorMax = new Vector2(0.5f, 1f);
+            dr.pivot = new Vector2(0.5f, 1f);
+            dr.anchoredPosition = new Vector2(0f, -28f);
+            dr.sizeDelta = new Vector2(202f, 1.2f);
 
-            // Grid Container cho 12 slot túi
+            Image dImg = dividerT.GetComponent<Image>();
+            dImg.color = new Color(0f, 0.85f, 1f, 0.35f);
+
+            // Container_Grid cho 12 slot túi
             Transform gridT = inventoryBagPanel.transform.Find("Container_Grid");
             if (gridT == null)
             {
@@ -523,8 +582,8 @@ namespace Outbreak.UI
             RectTransform gr = gridT.GetComponent<RectTransform>();
             gr.anchorMin = Vector2.zero;
             gr.anchorMax = Vector2.one;
-            gr.offsetMin = new Vector2(14f, 14f);
-            gr.offsetMax = new Vector2(-14f, -38f);
+            gr.offsetMin = new Vector2(12f, 10f);
+            gr.offsetMax = new Vector2(-12f, -34f);
 
             var glg = gridT.GetComponent<GridLayoutGroup>();
             if (glg == null) glg = gridT.gameObject.AddComponent<GridLayoutGroup>();
@@ -712,7 +771,6 @@ namespace Outbreak.UI
             slotUI.slotIndex = slotIndex;
             slotUI.parentUIManager = this;
 
-            // Xóa component Outline thô sơ cũ nếu có
             var oldOutline = slotUI.GetComponent<Outline>();
             if (oldOutline != null) DestroyImmediate(oldOutline);
 
@@ -724,10 +782,10 @@ namespace Outbreak.UI
             RectTransform r = slotUI.GetComponent<RectTransform>();
             r.sizeDelta = new Vector2(size, size);
 
-            // Gán sprites Sci-Fi Glassmorphism
-            slotUI.sprNormal = isToolbar ? cachedHotbarNormal : cachedBagNormal;
-            slotUI.sprSelected = isToolbar ? cachedHotbarSelected : cachedBagSelected;
-            slotUI.sprHover = isToolbar ? cachedHotbarHover : cachedBagHover;
+            // Gán sprites Sci-Fi Glassmorphism (đồng bộ 46x46 bo góc 8px)
+            slotUI.sprNormal = cachedSlotNormal;
+            slotUI.sprSelected = cachedSlotSelected;
+            slotUI.sprHover = cachedSlotHover;
 
             Image bg = slotUI.GetComponent<Image>();
             bg.sprite = slotUI.sprNormal;
@@ -758,7 +816,7 @@ namespace Outbreak.UI
             slotUI.selectionHighlight = hlImg;
             hlT.gameObject.SetActive(false);
 
-            // Icon - căn giữa có padding 6px
+            // Icon - căn giữa có padding 4px
             Transform iconT = slotUI.transform.Find("Icon");
             if (iconT == null)
             {
@@ -770,8 +828,8 @@ namespace Outbreak.UI
             RectTransform ir = iconT.GetComponent<RectTransform>();
             ir.anchorMin = Vector2.zero;
             ir.anchorMax = Vector2.one;
-            ir.offsetMin = new Vector2(6f, 6f);
-            ir.offsetMax = new Vector2(-6f, -6f);
+            ir.offsetMin = new Vector2(4f, 4f);
+            ir.offsetMax = new Vector2(-4f, -4f);
 
             Image iconImg = iconT.GetComponent<Image>();
             iconImg.preserveAspect = true;
@@ -791,14 +849,14 @@ namespace Outbreak.UI
             RectTransform ar = amtT.GetComponent<RectTransform>();
             ar.anchorMin = new Vector2(0f, 0f);
             ar.anchorMax = new Vector2(1f, 0.4f);
-            ar.offsetMin = new Vector2(3f, 2f);
-            ar.offsetMax = new Vector2(-4f, 0f);
+            ar.offsetMin = new Vector2(2f, 2f);
+            ar.offsetMax = new Vector2(-3f, 0f);
 
             var amtTmp = amtT.GetComponent<TextMeshProUGUI>();
             if (amtTmp == null) amtTmp = amtT.gameObject.AddComponent<TextMeshProUGUI>();
             if (font != null) amtTmp.font = font;
             amtTmp.alignment = TextAlignmentOptions.BottomRight;
-            amtTmp.fontSize = 11;
+            amtTmp.fontSize = 10;
             amtTmp.fontStyle = FontStyles.Bold;
             amtTmp.color = Color.white;
             amtTmp.text = "";
@@ -819,14 +877,14 @@ namespace Outbreak.UI
                 RectTransform hkr = hkT.GetComponent<RectTransform>();
                 hkr.anchorMin = new Vector2(0f, 0.6f);
                 hkr.anchorMax = new Vector2(0.4f, 1f);
-                hkr.offsetMin = new Vector2(4f, 0f);
-                hkr.offsetMax = new Vector2(0f, -3f);
+                hkr.offsetMin = new Vector2(3f, 0f);
+                hkr.offsetMax = new Vector2(0f, -2f);
 
                 var hkTmp = hkT.GetComponent<TextMeshProUGUI>();
                 if (hkTmp == null) hkTmp = hkT.gameObject.AddComponent<TextMeshProUGUI>();
                 if (font != null) hkTmp.font = font;
                 hkTmp.alignment = TextAlignmentOptions.TopLeft;
-                hkTmp.fontSize = 10;
+                hkTmp.fontSize = 9;
                 hkTmp.fontStyle = FontStyles.Bold;
                 hkTmp.color = new Color(0f, 0.96f, 1f, 0.75f);
                 hkTmp.text = (slotIndex + 1).ToString();
@@ -847,7 +905,6 @@ namespace Outbreak.UI
                 }
             }
 
-            // Đảm bảo thứ tự vẽ: Background -> SelectionHighlight -> Icon -> Hotkey -> Amount
             hlT.SetAsFirstSibling();
             iconT.SetSiblingIndex(1);
             amtT.SetAsLastSibling();
@@ -874,66 +931,43 @@ namespace Outbreak.UI
             cg.alpha = 0.8f;
 
             RectTransform rect = ghostObj.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(54f, 54f);
+            rect.sizeDelta = new Vector2(46f, 46f);
 
             ghostObj.SetActive(false);
         }
 
         private static void EnsureSprites()
         {
-            // Hotbar Sprites (54x54, bo góc 10px)
-            if (cachedHotbarNormal == null)
+            // Slots Sprites (46x46, bo góc 8px kính tối mờ viền cyan)
+            if (cachedSlotNormal == null)
             {
-                cachedHotbarNormal = CreateRoundedSprite(64, 10,
-                    new Color(0.027f, 0.082f, 0.125f, 0.82f), // #071520 alpha 0.8
-                    new Color(0f, 0.96f, 1f, 0.32f),          // #00F5FF alpha 0.3 viền mỏng
+                cachedSlotNormal = CreateRoundedSprite(64, 8,
+                    new Color(0.027f, 0.082f, 0.125f, 0.82f), // #071520 alpha 0.82
+                    new Color(0f, 0.96f, 1f, 0.30f),          // #00F5FF alpha 0.30 viền mỏng
                     1.5f);
             }
-            if (cachedHotbarSelected == null)
+            if (cachedSlotSelected == null)
             {
-                cachedHotbarSelected = CreateRoundedSprite(64, 10,
-                    new Color(0.05f, 0.17f, 0.25f, 0.95f),    // Nền sáng hơn một chút
+                cachedSlotSelected = CreateRoundedSprite(64, 8,
+                    new Color(0.05f, 0.17f, 0.25f, 0.95f),    // Nền sáng hơn
                     new Color(0f, 1f, 1f, 1f),                 // Viền rực sáng Cyan neon #00FFFF
-                    2.2f);
+                    2.0f);
             }
-            if (cachedHotbarHover == null)
+            if (cachedSlotHover == null)
             {
-                cachedHotbarHover = CreateRoundedSprite(64, 10,
+                cachedSlotHover = CreateRoundedSprite(64, 8,
                     new Color(0.04f, 0.13f, 0.20f, 0.90f),
                     new Color(0f, 0.96f, 1f, 0.75f),          // Viền hover sáng rõ
                     1.8f);
             }
 
-            // Bag Slots Sprites (54x54, bo góc 8px)
-            if (cachedBagNormal == null)
-            {
-                cachedBagNormal = CreateRoundedSprite(64, 8,
-                    new Color(0.027f, 0.082f, 0.125f, 0.82f),
-                    new Color(0f, 0.96f, 1f, 0.30f),
-                    1.5f);
-            }
-            if (cachedBagSelected == null)
-            {
-                cachedBagSelected = CreateRoundedSprite(64, 8,
-                    new Color(0.05f, 0.17f, 0.25f, 0.95f),
-                    new Color(0f, 1f, 1f, 1f),
-                    2.0f);
-            }
-            if (cachedBagHover == null)
-            {
-                cachedBagHover = CreateRoundedSprite(64, 8,
-                    new Color(0.04f, 0.13f, 0.20f, 0.90f),
-                    new Color(0f, 0.96f, 1f, 0.75f),
-                    1.8f);
-            }
-
-            // Panel_InventoryGrid (bo góc 14px, #05101A alpha 0.85, viền cyan mỏng)
+            // Panel_InventoryGrid (bo góc 12px, #06121C alpha 0.85, viền cyan neon #00F5FF alpha 0.35)
             if (cachedBagPanelBg == null)
             {
-                cachedBagPanelBg = CreateRoundedSprite(64, 14,
-                    new Color(0.020f, 0.063f, 0.102f, 0.88f), // #05101A
-                    new Color(0f, 0.96f, 1f, 0.45f),           // Viền cyan neon sáng mỏng
-                    1.8f);
+                cachedBagPanelBg = CreateRoundedSprite(64, 12,
+                    new Color(0.024f, 0.071f, 0.110f, 0.85f), // #06121C
+                    new Color(0f, 0.96f, 1f, 0.35f),           // Viền cyan neon mỏng
+                    1.5f);
             }
 
             // Tooltip Background

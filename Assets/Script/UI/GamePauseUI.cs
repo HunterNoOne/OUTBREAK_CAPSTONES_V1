@@ -12,9 +12,10 @@ namespace OUTBREAK.UI
     /// Menu Tạm Dừng (In-Game Pause Menu) phong cách Sci-Fi Glassmorphism.
     /// - Nhấn phím ESC: Bật/Tắt Menu Pause ở giữa màn hình; tạm thời mở khóa con trỏ chuột để thao tác.
     /// - Canvas riêng biệt với Override Sorting = true và Sort Order = 999 (đè lên toàn bộ HUD game, Stamina, Item bar).
+    /// - Canvas Scaler: Scale With Screen Size, 1920x1080, Match = 0.5.
     /// - Dim Background Overlay màu đen mờ (Color = Black, Alpha = 0.78, phủ full màn hình Stretch all).
-    /// - Hộp menu trung tâm bo góc kính mờ viền Cyan neon #00F5FF, tiêu đề: "TẠM DỪNG".
-    /// - 3 Nút chức năng pill xếp dọc thẳng hàng (Khung cao 520px):
+    /// - Panel_PauseMenu: Middle - Center (Min: 0.5, 0.5; Max: 0.5, 0.5; Pivot: 0.5, 0.5), PosX = 0, PosY = 0, Size: 400x460px.
+    /// - 3 Nút chức năng pill (Rộng 300px, Cao 40px, Spacing 10px):
     ///   1. Btn_Resume ("TIẾP TỤC"): Đóng menu, khóa lại chuột vào tâm ngắm gameplay.
     ///   2. Btn_Settings ("CÀI ĐẶT"): Bật popup chỉnh âm lượng (Master/SFX) và đồ họa (LobbySettingsModal).
     ///   3. Btn_LeaveMatch ("RỜI TRẬN"): Nền đỏ/cam cảnh báo #D32F2F viền đỏ neon, ngắt kết nối an toàn và chuyển về Dat_Lobby.
@@ -25,6 +26,7 @@ namespace OUTBREAK.UI
 
         [Header("UI References")]
         [SerializeField] private GameObject pausePanel;
+        [SerializeField] private GameObject dimBackground;
         [SerializeField] private RectTransform pauseCard;
         [SerializeField] private CanvasGroup pauseCanvasGroup;
         [SerializeField] private Button btnResume;
@@ -44,7 +46,6 @@ namespace OUTBREAK.UI
         private static void AutoEnsurePauseUIInScene()
         {
             string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-            // Không nạp trên scene Lobby hoặc Login
             if (sceneName.Contains("Lobby") || sceneName.Contains("Login"))
                 return;
 
@@ -64,6 +65,9 @@ namespace OUTBREAK.UI
 
             if (pausePanel != null)
                 pausePanel.SetActive(false);
+
+            if (dimBackground != null)
+                dimBackground.SetActive(false);
 
             IsGamePaused = false;
             isPaused = false;
@@ -92,7 +96,6 @@ namespace OUTBREAK.UI
 
             if (escPressed)
             {
-                // Nếu Settings Modal đang mở, bấm ESC sẽ đóng Settings trước
                 if (settingsModal != null && settingsModal.gameObject.activeSelf)
                 {
                     settingsModal.Close();
@@ -123,11 +126,11 @@ namespace OUTBREAK.UI
             isPaused = true;
             IsGamePaused = true;
 
-            // 1. Tắt tâm ngắm Crosshair (chấm trắng ở giữa màn hình)
             SetCrosshairVisible(false);
-
-            // 2. Mở khóa chuột tự do
             SetPlayerInputLocked(true);
+
+            if (dimBackground != null)
+                dimBackground.SetActive(true);
 
             if (pausePanel != null)
                 pausePanel.SetActive(true);
@@ -157,10 +160,10 @@ namespace OUTBREAK.UI
             if (pausePanel != null)
                 pausePanel.SetActive(false);
 
-            // Khôi phục tâm ngắm Crosshair
-            SetCrosshairVisible(true);
+            if (dimBackground != null)
+                dimBackground.SetActive(false);
 
-            // Khóa chuột vào tâm ngắm gameplay
+            SetCrosshairVisible(true);
             SetPlayerInputLocked(false);
         }
 
@@ -184,11 +187,9 @@ namespace OUTBREAK.UI
             isPaused = false;
             IsGamePaused = false;
 
-            // 1. Mở khóa chuột hoàn toàn
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            // 2. Ngắt kết nối phòng qua Photon Fusion và chuyển scene về Dat_Lobby
             if (NetWorkManager.Instance != null)
             {
                 NetWorkManager.Instance.LobbySceneName = "Dat_Lobby";
@@ -196,20 +197,17 @@ namespace OUTBREAK.UI
             }
             else
             {
-                // Fallback an toàn tuyệt đối về đúng Dat_Lobby
                 UnityEngine.SceneManagement.SceneManager.LoadScene("Dat_Lobby");
             }
         }
 
         private void SetCrosshairVisible(bool visible)
         {
-            // Tắt/bật Crosshair của InteractionUI
             if (Outbreak.Interaction.InteractionUI.Instance != null)
             {
                 Outbreak.Interaction.InteractionUI.Instance.SetCrosshairVisible(visible);
             }
 
-            // Tìm và xử lý tất cả GameObject tên CrosshairDot trong scene
             var allImages = FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var img in allImages)
             {
@@ -222,11 +220,9 @@ namespace OUTBREAK.UI
 
         private void SetPlayerInputLocked(bool locked)
         {
-            // Mở chuột khi pause (locked = true), khóa chuột vào tâm ngắm khi resume (locked = false)
             Cursor.lockState = locked ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = locked;
 
-            // Tạm dừng/kích hoạt lại xoay góc nhìn camera của local player
             var allCameras = FindObjectsByType<PlayerCamera>(FindObjectsSortMode.None);
             foreach (var cam in allCameras)
             {
@@ -303,14 +299,13 @@ namespace OUTBREAK.UI
         }
 
         /// <summary>
-        /// Tự động xây dựng toàn bộ cấu trúc UI Sci-Fi Glassmorphism hoàn chỉnh:
-        /// - Canvas riêng biệt với Override Sorting = true và Sort Order = 999.
-        /// - Dim Background đen mờ 0.78 phủ kín toàn màn hình.
-        /// - Hộp thoại trung tâm cao 520px chứa đủ cả 3 nút: TIẾP TỤC, CÀI ĐẶT, RỜI TRẬN.
+        /// Tự động xây dựng toàn bộ cấu trúc UI Sci-Fi Glassmorphism:
+        /// - Canvas Scaler: Scale With Screen Size, 1920x1080, Match = 0.5.
+        /// - Dim_Background: Nằm trên Canvas, stretch full màn hình, đen mờ 0.78.
+        /// - Panel_PauseMenu: Middle - Center (Min: 0.5, 0.5; Max: 0.5, 0.5; Pivot: 0.5, 0.5), PosX = 0, PosY = 0, Size: 400x460px.
         /// </summary>
         public void EnsureUIStructure()
         {
-            // 1. Tạo Canvas riêng biệt cho Menu Pause nếu chưa có để đảm bảo Sort Order = 999
             Canvas parentCanvas = GetComponentInParent<Canvas>();
             if (parentCanvas == null)
             {
@@ -323,257 +318,223 @@ namespace OUTBREAK.UI
                 parentCanvas = canvasGO.GetComponent<Canvas>();
                 parentCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 parentCanvas.overrideSorting = true;
-                parentCanvas.sortingOrder = 999; // Cực kỳ cao, đè lên mọi HUD trong game
-
-                var scaler = canvasGO.GetComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
+                parentCanvas.sortingOrder = 999;
 
                 transform.SetParent(parentCanvas.transform, false);
             }
             else
             {
-                // Nếu đang nằm trong một Canvas có sẵn, ghi đè Sort Order lên 999
                 parentCanvas.overrideSorting = true;
                 parentCanvas.sortingOrder = 999;
             }
 
+            // Cấu hình Canvas Scaler chuẩn: Scale With Screen Size, 1920x1080, Match = 0.5
+            CanvasScaler scaler = parentCanvas.GetComponent<CanvasScaler>();
+            if (scaler == null) scaler = parentCanvas.gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+
             TMP_FontAsset font = GetBestVietnameseFont();
 
-            // 2. Tìm hoặc tạo root PausePanel
+            // 1. Dim Background Overlay trực tiếp trên parentCanvas (Stretch full màn hình)
+            Transform dimT = parentCanvas.transform.Find("Dim_Background");
+            if (dimT == null)
+            {
+                GameObject dimObj = new GameObject("Dim_Background", typeof(RectTransform), typeof(Image), typeof(Button));
+                dimObj.transform.SetParent(parentCanvas.transform, false);
+                dimObj.transform.SetAsFirstSibling();
+                dimT = dimObj.transform;
+            }
+            else
+            {
+                dimT.SetAsFirstSibling();
+            }
+
+            RectTransform dr = dimT.GetComponent<RectTransform>();
+            dr.anchorMin = Vector2.zero;
+            dr.anchorMax = Vector2.one;
+            dr.offsetMin = Vector2.zero;
+            dr.offsetMax = Vector2.zero;
+
+            Image dimImg = dimT.GetComponent<Image>();
+            if (dimImg == null) dimImg = dimT.gameObject.AddComponent<Image>();
+            dimImg.color = new Color(0f, 0f, 0f, 0.78f);
+
+            Button dimBtn = dimT.GetComponent<Button>();
+            if (dimBtn == null) dimBtn = dimT.gameObject.AddComponent<Button>();
+            dimBtn.transition = Selectable.Transition.None;
+            dimBtn.onClick.RemoveListener(ResumeGame);
+            dimBtn.onClick.AddListener(ResumeGame);
+
+            dimBackground = dimT.gameObject;
+
+            // 2. Panel_PauseMenu: Middle - Center, TUYỆT ĐỐI Width = 400, Height = 460 (KHÔNG stretch full)
             if (pausePanel == null)
             {
                 Transform existing = parentCanvas.transform.Find("Panel_PauseMenu");
-                if (existing == null) existing = parentCanvas.transform.Find("PausePanel");
                 if (existing != null)
                 {
                     pausePanel = existing.gameObject;
                 }
                 else
                 {
-                    GameObject panelObj = new GameObject("Panel_PauseMenu", typeof(RectTransform));
+                    GameObject panelObj = new GameObject("Panel_PauseMenu", typeof(RectTransform), typeof(Image));
                     panelObj.transform.SetParent(parentCanvas.transform, false);
                     pausePanel = panelObj;
                 }
             }
 
-            // Gán thêm Canvas & GraphicRaycaster trực tiếp lên pausePanel với Override Sorting = 999
-            // để đảm bảo 100% đè lên mọi Canvas con hay HUD khác trong cùng scene
-            Canvas panelSubCanvas = pausePanel.GetComponent<Canvas>();
-            if (panelSubCanvas == null) panelSubCanvas = pausePanel.AddComponent<Canvas>();
-            panelSubCanvas.overrideSorting = true;
-            panelSubCanvas.sortingOrder = 999;
-
-            if (pausePanel.GetComponent<GraphicRaycaster>() == null)
-                pausePanel.AddComponent<GraphicRaycaster>();
-
             RectTransform panelRect = pausePanel.GetComponent<RectTransform>();
-            panelRect.anchorMin = Vector2.zero;
-            panelRect.anchorMax = Vector2.one;
-            panelRect.offsetMin = Vector2.zero;
-            panelRect.offsetMax = Vector2.zero;
+            panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+            panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+            panelRect.pivot = new Vector2(0.5f, 0.5f);
+            panelRect.anchoredPosition = Vector2.zero;
+            panelRect.sizeDelta = new Vector2(400f, 460f); // Tuyệt đối 400x460px
 
-            // Dọn dẹp triệt để các nút trắng cũ nếu có trong scene gốc
+            pauseCard = panelRect;
+
+            // Dọn dẹp bất kỳ container con cũ (Panel_PauseCard cũ) nếu có
+            Transform oldInnerCard = panelRect.Find("Panel_PauseCard");
+            if (oldInnerCard != null)
+            {
+                // Chuyển toàn bộ con của Panel_PauseCard ra ngoài Panel_PauseMenu rồi xóa Panel_PauseCard
+                while (oldInnerCard.childCount > 0)
+                {
+                    Transform c = oldInnerCard.GetChild(0);
+                    c.SetParent(panelRect, false);
+                }
+                DestroyImmediate(oldInnerCard.gameObject);
+            }
+
+            // Dọn dẹp các nút cũ thô sơ
             CleanUpLegacyButtons(panelRect);
 
-            // 3. Dim Background Overlay (Color = Black, Alpha = 0.78, phủ full màn hình Stretch all)
-            Transform dimT = panelRect.Find("Dim_Background");
-            if (dimT == null)
-            {
-                GameObject dimObj = new GameObject("Dim_Background", typeof(RectTransform));
-                dimObj.transform.SetParent(panelRect, false);
-                dimObj.transform.SetAsFirstSibling();
-                RectTransform dr = dimObj.GetComponent<RectTransform>();
-                dr.anchorMin = Vector2.zero;
-                dr.anchorMax = Vector2.one;
-                dr.offsetMin = Vector2.zero;
-                dr.offsetMax = Vector2.zero;
-
-                Image dimImg = dimObj.AddComponent<Image>();
-                dimImg.color = new Color(0f, 0f, 0f, 0.78f); // Đen mờ 0.78 che chắn toàn bộ HUD
-
-                Button dimBtn = dimObj.AddComponent<Button>();
-                dimBtn.transition = Selectable.Transition.None;
-                dimBtn.onClick.AddListener(ResumeGame);
-            }
-            else
-            {
-                dimT.SetAsFirstSibling();
-                RectTransform dr = dimT.GetComponent<RectTransform>();
-                dr.anchorMin = Vector2.zero;
-                dr.anchorMax = Vector2.one;
-                dr.offsetMin = Vector2.zero;
-                dr.offsetMax = Vector2.zero;
-
-                Image dimImg = dimT.GetComponent<Image>();
-                if (dimImg != null)
-                {
-                    dimImg.color = new Color(0f, 0f, 0f, 0.78f);
-                }
-            }
-
-            // 4. Central Card (Panel_PauseCard) - Chiều cao 520px, bo góc kính mờ viền Cyan neon #00F5FF
-            if (pauseCard == null)
-            {
-                Transform cardT = panelRect.Find("Panel_PauseCard");
-                if (cardT != null)
-                {
-                    pauseCard = cardT.GetComponent<RectTransform>();
-                }
-                else
-                {
-                    GameObject cardObj = new GameObject("Panel_PauseCard", typeof(RectTransform));
-                    cardObj.transform.SetParent(panelRect, false);
-                    pauseCard = cardObj.GetComponent<RectTransform>();
-                    pauseCard.anchorMin = new Vector2(0.5f, 0.5f);
-                    pauseCard.anchorMax = new Vector2(0.5f, 0.5f);
-                    pauseCard.pivot = new Vector2(0.5f, 0.5f);
-                    pauseCard.anchoredPosition = Vector2.zero;
-                }
-            }
-
-            // Cập nhật kích thước chuẩn: Rộng 420px, Cao 480px (không vượt quá 500px)
-            pauseCard.sizeDelta = new Vector2(420f, 480f);
-            pauseCard.anchoredPosition = Vector2.zero;
-
-            Image cardImg = pauseCard.GetComponent<Image>();
-            if (cardImg == null) cardImg = pauseCard.gameObject.AddComponent<Image>();
+            // Nền kính bo góc 16px viền Cyan neon mỏng
+            Image cardImg = pausePanel.GetComponent<Image>();
+            if (cardImg == null) cardImg = pausePanel.AddComponent<Image>();
             if (cachedCardBg == null)
             {
                 cachedCardBg = CreateRoundedSprite(64, 16,
                     new Color(0.04f, 0.08f, 0.14f, 0.95f),
-                    new Color(0f, 0.96f, 1f, 0.85f), // Viền Cyan neon #00F5FF mỏng
+                    new Color(0f, 0.96f, 1f, 0.85f),
                     1.5f);
             }
             cardImg.sprite = cachedCardBg;
             cardImg.type = Image.Type.Sliced;
+            cardImg.color = Color.white;
 
             EnsureCanvasGroup();
 
-            // 5. Header Texts
-            Transform tagT = pauseCard.Find("Txt_Tag");
+            // 3. Header Texts (Tất cả dùng Center anchor & Pivot)
+            Transform tagT = panelRect.Find("Txt_Tag");
             if (tagT == null)
             {
                 GameObject tagObj = new GameObject("Txt_Tag", typeof(RectTransform));
-                tagObj.transform.SetParent(pauseCard, false);
-                RectTransform tr = tagObj.GetComponent<RectTransform>();
-                tr.anchorMin = new Vector2(0.5f, 1f);
-                tr.anchorMax = new Vector2(0.5f, 1f);
-                tr.pivot = new Vector2(0.5f, 1f);
-                tr.anchoredPosition = new Vector2(0f, -20f);
-                tr.sizeDelta = new Vector2(360f, 18f);
-
-                TextMeshProUGUI tagTxt = tagObj.AddComponent<TextMeshProUGUI>();
-                if (font != null) tagTxt.font = font;
-                tagTxt.text = "HỆ THỐNG / OUTBREAK";
-                tagTxt.fontSize = 13;
-                tagTxt.fontStyle = FontStyles.Bold;
-                tagTxt.characterSpacing = 2.5f;
-                tagTxt.color = new Color(0f, 0.96f, 1f, 0.9f);
-                tagTxt.alignment = TextAlignmentOptions.Center;
+                tagObj.transform.SetParent(panelRect, false);
+                tagT = tagObj.transform;
             }
-            else
-            {
-                RectTransform tr = tagT.GetComponent<RectTransform>();
-                tr.anchoredPosition = new Vector2(0f, -20f);
-                tr.sizeDelta = new Vector2(360f, 18f);
-                TextMeshProUGUI tagTxt = tagT.GetComponent<TextMeshProUGUI>();
-                if (tagTxt != null) tagTxt.fontSize = 13;
-            }
+            RectTransform tr = tagT.GetComponent<RectTransform>();
+            tr.anchorMin = new Vector2(0.5f, 0.5f);
+            tr.anchorMax = new Vector2(0.5f, 0.5f);
+            tr.pivot = new Vector2(0.5f, 0.5f);
+            tr.anchoredPosition = new Vector2(0f, 195f);
+            tr.sizeDelta = new Vector2(340f, 18f);
 
-            Transform titleT = pauseCard.Find("Txt_Title");
+            TextMeshProUGUI tagTxt = tagT.GetComponent<TextMeshProUGUI>();
+            if (tagTxt == null) tagTxt = tagT.gameObject.AddComponent<TextMeshProUGUI>();
+            if (font != null) tagTxt.font = font;
+            tagTxt.text = "HỆ THỐNG / OUTBREAK";
+            tagTxt.fontSize = 12;
+            tagTxt.fontStyle = FontStyles.Bold;
+            tagTxt.characterSpacing = 2.5f;
+            tagTxt.color = new Color(0f, 0.96f, 1f, 0.9f);
+            tagTxt.alignment = TextAlignmentOptions.Center;
+
+            Transform titleT = panelRect.Find("Txt_Title");
             if (titleT == null)
             {
                 GameObject titleObj = new GameObject("Txt_Title", typeof(RectTransform));
-                titleObj.transform.SetParent(pauseCard, false);
-                RectTransform tr = titleObj.GetComponent<RectTransform>();
-                tr.anchorMin = new Vector2(0.5f, 1f);
-                tr.anchorMax = new Vector2(0.5f, 1f);
-                tr.pivot = new Vector2(0.5f, 1f);
-                tr.anchoredPosition = new Vector2(0f, -42f);
-                tr.sizeDelta = new Vector2(360f, 36f);
+                titleObj.transform.SetParent(panelRect, false);
+                titleT = titleObj.transform;
+            }
+            RectTransform titr = titleT.GetComponent<RectTransform>();
+            titr.anchorMin = new Vector2(0.5f, 0.5f);
+            titr.anchorMax = new Vector2(0.5f, 0.5f);
+            titr.pivot = new Vector2(0.5f, 0.5f);
+            titr.anchoredPosition = new Vector2(0f, 165f);
+            titr.sizeDelta = new Vector2(340f, 32f);
 
-                TextMeshProUGUI titleTxt = titleObj.AddComponent<TextMeshProUGUI>();
-                if (font != null) titleTxt.font = font;
-                titleTxt.text = "TẠM DỪNG";
-                titleTxt.fontSize = 28;
-                titleTxt.fontStyle = FontStyles.Bold;
-                titleTxt.characterSpacing = 1.5f;
-                titleTxt.color = Color.white;
-                titleTxt.alignment = TextAlignmentOptions.Center;
-            }
-            else
-            {
-                RectTransform tr = titleT.GetComponent<RectTransform>();
-                tr.anchoredPosition = new Vector2(0f, -42f);
-                tr.sizeDelta = new Vector2(360f, 36f);
-                TextMeshProUGUI titleTxt = titleT.GetComponent<TextMeshProUGUI>();
-                if (titleTxt != null) titleTxt.fontSize = 28;
-            }
+            TextMeshProUGUI titleTxt = titleT.GetComponent<TextMeshProUGUI>();
+            if (titleTxt == null) titleTxt = titleT.gameObject.AddComponent<TextMeshProUGUI>();
+            if (font != null) titleTxt.font = font;
+            titleTxt.text = "TẠM DỪNG";
+            titleTxt.fontSize = 26;
+            titleTxt.fontStyle = FontStyles.Bold;
+            titleTxt.characterSpacing = 1.5f;
+            titleTxt.color = Color.white;
+            titleTxt.alignment = TextAlignmentOptions.Center;
 
             // Divider Line
-            Transform lineT = pauseCard.Find("Line_Divider");
+            Transform lineT = panelRect.Find("Line_Divider");
             if (lineT == null)
             {
-                GameObject lineObj = new GameObject("Line_Divider", typeof(RectTransform));
-                lineObj.transform.SetParent(pauseCard, false);
-                RectTransform lr = lineObj.GetComponent<RectTransform>();
-                lr.anchorMin = new Vector2(0.5f, 1f);
-                lr.anchorMax = new Vector2(0.5f, 1f);
-                lr.pivot = new Vector2(0.5f, 1f);
-                lr.anchoredPosition = new Vector2(0f, -84f);
-                lr.sizeDelta = new Vector2(320f, 1.5f);
-
-                Image lineImg = lineObj.AddComponent<Image>();
-                lineImg.color = new Color(0f, 0.85f, 1f, 0.45f);
+                GameObject lineObj = new GameObject("Line_Divider", typeof(RectTransform), typeof(Image));
+                lineObj.transform.SetParent(panelRect, false);
+                lineT = lineObj.transform;
             }
-            else
-            {
-                RectTransform lr = lineT.GetComponent<RectTransform>();
-                lr.anchoredPosition = new Vector2(0f, -84f);
-                lr.sizeDelta = new Vector2(320f, 1.5f);
-            }
+            RectTransform lr = lineT.GetComponent<RectTransform>();
+            lr.anchorMin = new Vector2(0.5f, 0.5f);
+            lr.anchorMax = new Vector2(0.5f, 0.5f);
+            lr.pivot = new Vector2(0.5f, 0.5f);
+            lr.anchoredPosition = new Vector2(0f, 138f);
+            lr.sizeDelta = new Vector2(300f, 1.5f);
 
-            // 6. Action Buttons Stack (Pill rounded 320x44px, Spacing 12px)
+            Image lineImg = lineT.GetComponent<Image>();
+            lineImg.color = new Color(0f, 0.85f, 1f, 0.40f);
+
+            // 4. 3 Nút chức năng pill (Rộng 300px, Cao 40px, Spacing 10px)
             if (cachedBtnResumeBg == null)
             {
-                cachedBtnResumeBg = CreateRoundedSprite(64, 22, // pill
+                cachedBtnResumeBg = CreateRoundedSprite(64, 20, // pill radius 20
                     new Color(0.04f, 0.28f, 0.22f, 0.95f),
                     new Color(0.13f, 0.85f, 0.50f, 0.95f),
                     1.8f);
             }
             if (cachedBtnSettingsBg == null)
             {
-                cachedBtnSettingsBg = CreateRoundedSprite(64, 22, // pill
+                cachedBtnSettingsBg = CreateRoundedSprite(64, 20, // pill radius 20
                     new Color(0.05f, 0.18f, 0.32f, 0.95f),
                     new Color(0f, 0.85f, 1f, 0.85f),
                     1.8f);
             }
             if (cachedBtnLeaveBg == null)
             {
-                cachedBtnLeaveBg = CreateRoundedSprite(64, 22, // pill
-                    new Color(0.827f, 0.184f, 0.184f, 0.95f), // #D32F2F đỏ cam cảnh báo
-                    new Color(1f, 0.4f, 0.4f, 1f),             // Viền đỏ neon phát sáng
+                cachedBtnLeaveBg = CreateRoundedSprite(64, 20, // pill radius 20
+                    new Color(0.827f, 0.184f, 0.184f, 0.95f),
+                    new Color(1f, 0.4f, 0.4f, 1f),
                     2f);
             }
 
-            float btnWidth = 320f;
-            float btnHeight = 44f;
+            float btnWidth = 300f;
+            float btnHeight = 40f;
 
-            // 1) Btn_Resume ("TIẾP TỤC")
-            Transform rT = pauseCard.Find("Btn_Resume");
+            // 1) Btn_Resume ("TIẾP TỤC"): PosY = +95f
+            Transform rT = panelRect.Find("Btn_Resume");
             if (rT == null)
             {
-                btnResume = CreateStyledButton(pauseCard, "Btn_Resume", "TIẾP TỤC",
-                    new Vector2(0f, -104f), new Vector2(btnWidth, btnHeight),
+                btnResume = CreateStyledButton(panelRect, "Btn_Resume", "TIẾP TỤC",
+                    new Vector2(0f, 95f), new Vector2(btnWidth, btnHeight),
                     cachedBtnResumeBg, font, Color.white, 15);
             }
             else
             {
                 btnResume = rT.GetComponent<Button>();
                 RectTransform rt = btnResume.GetComponent<RectTransform>();
-                rt.anchoredPosition = new Vector2(0f, -104f);
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(0f, 95f);
                 rt.sizeDelta = new Vector2(btnWidth, btnHeight);
                 Image img = btnResume.GetComponent<Image>();
                 if (img != null) img.sprite = cachedBtnResumeBg;
@@ -581,19 +542,22 @@ namespace OUTBREAK.UI
                 if (txt != null) txt.fontSize = 15;
             }
 
-            // 2) Btn_Settings ("CÀI ĐẶT") - Spacing 12px -> -104 - 44 - 12 = -160f
-            Transform sT = pauseCard.Find("Btn_Settings");
+            // 2) Btn_Settings ("CÀI ĐẶT"): PosY = +45f (Spacing 10px)
+            Transform sT = panelRect.Find("Btn_Settings");
             if (sT == null)
             {
-                btnSettings = CreateStyledButton(pauseCard, "Btn_Settings", "CÀI ĐẶT",
-                    new Vector2(0f, -160f), new Vector2(btnWidth, btnHeight),
+                btnSettings = CreateStyledButton(panelRect, "Btn_Settings", "CÀI ĐẶT",
+                    new Vector2(0f, 45f), new Vector2(btnWidth, btnHeight),
                     cachedBtnSettingsBg, font, Color.white, 15);
             }
             else
             {
                 btnSettings = sT.GetComponent<Button>();
                 RectTransform rt = btnSettings.GetComponent<RectTransform>();
-                rt.anchoredPosition = new Vector2(0f, -160f);
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(0f, 45f);
                 rt.sizeDelta = new Vector2(btnWidth, btnHeight);
                 Image img = btnSettings.GetComponent<Image>();
                 if (img != null) img.sprite = cachedBtnSettingsBg;
@@ -601,19 +565,22 @@ namespace OUTBREAK.UI
                 if (txt != null) txt.fontSize = 15;
             }
 
-            // 3) Btn_LeaveMatch ("RỜI TRẬN") - Spacing 12px -> -160 - 44 - 12 = -216f
-            Transform lT = pauseCard.Find("Btn_LeaveMatch");
+            // 3) Btn_LeaveMatch ("RỜI TRẬN"): PosY = -5f (Spacing 10px)
+            Transform lT = panelRect.Find("Btn_LeaveMatch");
             if (lT == null)
             {
-                btnLeaveMatch = CreateStyledButton(pauseCard, "Btn_LeaveMatch", "RỜI TRẬN",
-                    new Vector2(0f, -216f), new Vector2(btnWidth, btnHeight),
+                btnLeaveMatch = CreateStyledButton(panelRect, "Btn_LeaveMatch", "RỜI TRẬN",
+                    new Vector2(0f, -5f), new Vector2(btnWidth, btnHeight),
                     cachedBtnLeaveBg, font, Color.white, 15);
             }
             else
             {
                 btnLeaveMatch = lT.GetComponent<Button>();
                 RectTransform rt = btnLeaveMatch.GetComponent<RectTransform>();
-                rt.anchoredPosition = new Vector2(0f, -216f);
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(0f, -5f);
                 rt.sizeDelta = new Vector2(btnWidth, btnHeight);
                 Image img = btnLeaveMatch.GetComponent<Image>();
                 if (img != null) img.sprite = cachedBtnLeaveBg;
@@ -621,66 +588,51 @@ namespace OUTBREAK.UI
                 if (txt != null) txt.fontSize = 15;
             }
 
-            // Dòng thông báo phụ đặt ngay dưới nút Rời Trận
-            Transform subT = pauseCard.Find("Txt_Notice");
+            // 5. Dòng thông báo phụ: fontSize = 12, PosY = -48f
+            Transform subT = panelRect.Find("Txt_Notice");
             if (subT == null)
             {
                 GameObject subObj = new GameObject("Txt_Notice", typeof(RectTransform));
-                subObj.transform.SetParent(pauseCard, false);
-                RectTransform sr = subObj.GetComponent<RectTransform>();
-                sr.anchorMin = new Vector2(0.5f, 1f);
-                sr.anchorMax = new Vector2(0.5f, 1f);
-                sr.pivot = new Vector2(0.5f, 1f);
-                sr.anchoredPosition = new Vector2(0f, -276f);
-                sr.sizeDelta = new Vector2(340f, 20f);
-
-                TextMeshProUGUI subTxt = subObj.AddComponent<TextMeshProUGUI>();
-                if (font != null) subTxt.font = font;
-                subTxt.text = "Rời trận sẽ ngắt kết nối an toàn về sảnh chờ";
-                subTxt.fontSize = 11;
-                subTxt.color = new Color(0.6f, 0.72f, 0.82f, 0.85f);
-                subTxt.alignment = TextAlignmentOptions.Center;
+                subObj.transform.SetParent(panelRect, false);
+                subT = subObj.transform;
             }
-            else
-            {
-                RectTransform sr = subT.GetComponent<RectTransform>();
-                sr.anchoredPosition = new Vector2(0f, -276f);
-                sr.sizeDelta = new Vector2(340f, 20f);
-                TextMeshProUGUI subTxt = subT.GetComponent<TextMeshProUGUI>();
-                if (subTxt != null) subTxt.fontSize = 11;
-            }
+            RectTransform sr = subT.GetComponent<RectTransform>();
+            sr.anchorMin = new Vector2(0.5f, 0.5f);
+            sr.anchorMax = new Vector2(0.5f, 0.5f);
+            sr.pivot = new Vector2(0.5f, 0.5f);
+            sr.anchoredPosition = new Vector2(0f, -48f);
+            sr.sizeDelta = new Vector2(340f, 20f);
 
-            // 7. Bottom Hint Text - Đặt sát bên trong mép đáy thẻ (16px từ đáy)
-            Transform hintT = pauseCard.Find("Txt_Hint");
+            TextMeshProUGUI subTxt = subT.GetComponent<TextMeshProUGUI>();
+            if (subTxt == null) subTxt = subT.gameObject.AddComponent<TextMeshProUGUI>();
+            if (font != null) subTxt.font = font;
+            subTxt.text = "Rời trận sẽ ngắt kết nối an toàn về sảnh chờ";
+            subTxt.fontSize = 12;
+            subTxt.color = new Color(0.6f, 0.72f, 0.82f, 0.85f);
+            subTxt.alignment = TextAlignmentOptions.Center;
+
+            // 6. Bottom Hint Text: PosY = -200f (sát mép đáy bên trong panel 460px)
+            Transform hintT = panelRect.Find("Txt_Hint");
             if (hintT == null)
             {
                 GameObject hintObj = new GameObject("Txt_Hint", typeof(RectTransform));
-                hintObj.transform.SetParent(pauseCard, false);
-                RectTransform hr = hintObj.GetComponent<RectTransform>();
-                hr.anchorMin = new Vector2(0.5f, 0f);
-                hr.anchorMax = new Vector2(0.5f, 0f);
-                hr.pivot = new Vector2(0.5f, 0f);
-                hr.anchoredPosition = new Vector2(0f, 16f);
-                hr.sizeDelta = new Vector2(340f, 20f);
+                hintObj.transform.SetParent(panelRect, false);
+                hintT = hintObj.transform;
+            }
+            RectTransform hr = hintT.GetComponent<RectTransform>();
+            hr.anchorMin = new Vector2(0.5f, 0.5f);
+            hr.anchorMax = new Vector2(0.5f, 0.5f);
+            hr.pivot = new Vector2(0.5f, 0.5f);
+            hr.anchoredPosition = new Vector2(0f, -200f);
+            hr.sizeDelta = new Vector2(340f, 22f);
 
-                TextMeshProUGUI hintTxt = hintObj.AddComponent<TextMeshProUGUI>();
-                if (font != null) hintTxt.font = font;
-                hintTxt.text = "Nhấn [ESC] để quay lại trò chơi";
-                hintTxt.fontSize = 11;
-                hintTxt.color = new Color(0.45f, 0.55f, 0.65f, 0.8f);
-                hintTxt.alignment = TextAlignmentOptions.Center;
-            }
-            else
-            {
-                RectTransform hr = hintT.GetComponent<RectTransform>();
-                hr.anchorMin = new Vector2(0.5f, 0f);
-                hr.anchorMax = new Vector2(0.5f, 0f);
-                hr.pivot = new Vector2(0.5f, 0f);
-                hr.anchoredPosition = new Vector2(0f, 16f);
-                hr.sizeDelta = new Vector2(340f, 20f);
-                TextMeshProUGUI hintTxt = hintT.GetComponent<TextMeshProUGUI>();
-                if (hintTxt != null) hintTxt.fontSize = 11;
-            }
+            TextMeshProUGUI hintTxt = hintT.GetComponent<TextMeshProUGUI>();
+            if (hintTxt == null) hintTxt = hintT.gameObject.AddComponent<TextMeshProUGUI>();
+            if (font != null) hintTxt.font = font;
+            hintTxt.text = "Nhấn [ESC] để quay lại trò chơi";
+            hintTxt.fontSize = 11;
+            hintTxt.color = new Color(0.45f, 0.55f, 0.65f, 0.8f);
+            hintTxt.alignment = TextAlignmentOptions.Center;
 
             EnsureSettingsModal();
             BindListeners();
@@ -688,14 +640,14 @@ namespace OUTBREAK.UI
 
         private void CleanUpLegacyButtons(RectTransform panelRect)
         {
-            // Vô hiệu hóa hoặc dọn dẹp các nút cũ nếu có trong legacy PausePanel (nút trắng thô sơ)
             for (int i = panelRect.childCount - 1; i >= 0; i--)
             {
                 Transform child = panelRect.GetChild(i);
-                if (child.name == "Panel_PauseCard" || child.name == "Dim_Background" || child.name == "Modal_Settings")
+                if (child.name == "Btn_Resume" || child.name == "Btn_Settings" || child.name == "Btn_LeaveMatch" ||
+                    child.name == "Txt_Tag" || child.name == "Txt_Title" || child.name == "Line_Divider" ||
+                    child.name == "Txt_Notice" || child.name == "Txt_Hint" || child.name == "Modal_Settings")
                     continue;
 
-                // Các nút rời trận hoặc resume cũ kiểu Button truyền thống
                 if (child.GetComponent<Button>() != null || child.name.Contains("btn") || child.name.Contains("Btn"))
                 {
                     child.gameObject.SetActive(false);
@@ -707,7 +659,6 @@ namespace OUTBREAK.UI
         {
             if (settingsModal != null) return;
 
-            // Tìm trong canvas
             Canvas canvas = GetComponentInParent<Canvas>();
             if (canvas != null)
             {
@@ -719,7 +670,6 @@ namespace OUTBREAK.UI
                 GameObject modalObj = new GameObject("Modal_Settings", typeof(RectTransform));
                 modalObj.transform.SetParent(pausePanel.transform.parent, false);
 
-                // Sub-Canvas để Modal Settings cũng đè lên trên tất cả khi mở
                 Canvas modalCanvas = modalObj.AddComponent<Canvas>();
                 modalCanvas.overrideSorting = true;
                 modalCanvas.sortingOrder = 1000;
@@ -746,9 +696,9 @@ namespace OUTBREAK.UI
             btnObj.transform.SetParent(parent, false);
 
             RectTransform r = btnObj.GetComponent<RectTransform>();
-            r.anchorMin = new Vector2(0.5f, 1f);
-            r.anchorMax = new Vector2(0.5f, 1f);
-            r.pivot = new Vector2(0.5f, 1f);
+            r.anchorMin = new Vector2(0.5f, 0.5f);
+            r.anchorMax = new Vector2(0.5f, 0.5f);
+            r.pivot = new Vector2(0.5f, 0.5f);
             r.anchoredPosition = anchoredPos;
             r.sizeDelta = size;
 
