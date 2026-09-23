@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -22,7 +23,7 @@ namespace OUTBREAK.UI
         [SerializeField] private MinimapMapConfig config;
         [SerializeField, Min(100f)] private float mapSize = 600f;
         [SerializeField, Min(10f)] private float markerSize = 24f;
-        [SerializeField] private KeyCode toggleKey = KeyCode.M;
+        [SerializeField] private bool hideOnStart = true;
 
         [Header("Giới hạn Tọa độ Thế giới Map 1 (0m -> 160m)")]
         [SerializeField] private Vector2 worldMin = new Vector2(0f, 0f);
@@ -34,6 +35,7 @@ namespace OUTBREAK.UI
         [SerializeField] private Image mapImage;
         [SerializeField] private Button toggleButton;
         [SerializeField] private Text toggleLabel;
+        [SerializeField] private TMPro.TMP_Text toggleLabelTMP;
         [SerializeField] private RectTransform marker;
         [SerializeField] private Graphic markerGraphic;
 
@@ -91,14 +93,15 @@ namespace OUTBREAK.UI
 
         private void Update()
         {
-            // Phím tắt M để bật/tắt nhanh
-            if (Input.GetKeyDown(toggleKey))
+            // Phím tắt M để bật/tắt nhanh qua New Input System (tránh lỗi InvalidOperationException)
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.mKey.wasPressedThisFrame)
             {
                 ToggleVisibility();
             }
 
             // Nếu chưa tìm thấy local player thì tìm
-            if (owner == null || !owner.Object.IsValid || !owner.HasInputAuthority)
+            if (owner == null || owner.Object == null || !owner.Object.IsValid || !owner.HasInputAuthority)
             {
                 FindLocalPlayer();
             }
@@ -106,7 +109,7 @@ namespace OUTBREAK.UI
 
         private void LateUpdate()
         {
-            if (marker != null && owner != null)
+            if (marker != null && owner != null && owner.Object != null && owner.Object.IsValid)
             {
                 UpdateMarker();
             }
@@ -276,7 +279,7 @@ namespace OUTBREAK.UI
                 toggleButton = toggleObj.AddComponent<Button>();
                 toggleButton.targetGraphic = toggleObj.GetComponent<Image>();
 
-                GameObject labelObj = CreateText("Label", toggleObj.transform, "ẨN BẢN ĐỒ", 13, TextAnchor.MiddleCenter);
+                GameObject labelObj = CreateText("Label", toggleObj.transform, "Hiện bản đồ", 13, TextAnchor.MiddleCenter);
                 toggleLabel = labelObj.GetComponent<Text>();
                 RectTransform labelRect = labelObj.GetComponent<RectTransform>();
                 labelRect.anchorMin = Vector2.zero;
@@ -287,7 +290,11 @@ namespace OUTBREAK.UI
             {
                 if (toggleLabel == null)
                 {
-                    toggleLabel = toggleButton.GetComponentInChildren<Text>();
+                    toggleLabel = toggleButton.GetComponentInChildren<Text>(true);
+                }
+                if (toggleLabelTMP == null)
+                {
+                    toggleLabelTMP = toggleButton.GetComponentInChildren<TMPro.TMP_Text>(true);
                 }
             }
 
@@ -295,6 +302,12 @@ namespace OUTBREAK.UI
             {
                 toggleButton.onClick.RemoveListener(ToggleVisibility);
                 toggleButton.onClick.AddListener(ToggleVisibility);
+            }
+
+            // Bắt đầu game: mặc định ẩn Minimap theo yêu cầu
+            if (hideOnStart && mapPanel != null)
+            {
+                mapPanel.SetActive(false);
             }
 
             UpdateToggleLabel();
@@ -326,11 +339,10 @@ namespace OUTBREAK.UI
 
         private void UpdateToggleLabel()
         {
-            if (toggleLabel != null)
-            {
-                bool isShowing = mapPanel != null && mapPanel.activeSelf;
-                toggleLabel.text = isShowing ? "ẨN BẢN ĐỒ" : "HIỆN BẢN ĐỒ";
-            }
+            bool isShowing = mapPanel != null && mapPanel.activeSelf;
+            string text = isShowing ? "Ẩn bản đồ" : "Hiện bản đồ";
+            if (toggleLabel != null) toggleLabel.text = text;
+            if (toggleLabelTMP != null) toggleLabelTMP.text = text;
         }
 
         private void UpdateMarker()
