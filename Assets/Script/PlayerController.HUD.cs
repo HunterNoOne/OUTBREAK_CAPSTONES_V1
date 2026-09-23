@@ -131,11 +131,16 @@ public partial class PlayerController
         Outbreak.UI.InventoryUIManager inventoryUI =
             UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
         if (inventoryUI == null)
+        {
+            inventoryUI = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+        }
+
+        if (inventoryUI == null)
             return;
 
         inventoryUI.BindInventory(_inventoryManager);
         _boundInventoryUI = inventoryUI;
 
-        Debug.Log("[PlayerController] InventoryUIManager bound to local player's InventoryManager.");
+        Debug.Log("<color=#00F5FF>[PlayerController] InventoryUIManager bound to local player's InventoryManager.</color>");
     }
 }

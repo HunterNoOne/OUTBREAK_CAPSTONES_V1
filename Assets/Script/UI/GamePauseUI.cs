@@ -433,18 +433,18 @@ namespace OUTBREAK.UI
                 }
             }
 
-            // Cập nhật kích thước chuẩn: Rộng 440px, Cao 520px để chứa đủ 3 nút thẳng hàng
-            pauseCard.sizeDelta = new Vector2(440f, 520f);
+            // Cập nhật kích thước chuẩn: Rộng 420px, Cao 480px (không vượt quá 500px)
+            pauseCard.sizeDelta = new Vector2(420f, 480f);
             pauseCard.anchoredPosition = Vector2.zero;
 
             Image cardImg = pauseCard.GetComponent<Image>();
             if (cardImg == null) cardImg = pauseCard.gameObject.AddComponent<Image>();
             if (cachedCardBg == null)
             {
-                cachedCardBg = CreateRoundedSprite(64, 22,
+                cachedCardBg = CreateRoundedSprite(64, 16,
                     new Color(0.04f, 0.08f, 0.14f, 0.95f),
-                    new Color(0f, 0.96f, 1f, 0.9f), // Viền Cyan neon #00F5FF
-                    2.5f);
+                    new Color(0f, 0.96f, 1f, 0.85f), // Viền Cyan neon #00F5FF mỏng
+                    1.5f);
             }
             cardImg.sprite = cachedCardBg;
             cardImg.type = Image.Type.Sliced;
@@ -461,17 +461,25 @@ namespace OUTBREAK.UI
                 tr.anchorMin = new Vector2(0.5f, 1f);
                 tr.anchorMax = new Vector2(0.5f, 1f);
                 tr.pivot = new Vector2(0.5f, 1f);
-                tr.anchoredPosition = new Vector2(0f, -28f);
+                tr.anchoredPosition = new Vector2(0f, -20f);
                 tr.sizeDelta = new Vector2(360f, 18f);
 
                 TextMeshProUGUI tagTxt = tagObj.AddComponent<TextMeshProUGUI>();
                 if (font != null) tagTxt.font = font;
                 tagTxt.text = "HỆ THỐNG / OUTBREAK";
-                tagTxt.fontSize = 11;
+                tagTxt.fontSize = 13;
                 tagTxt.fontStyle = FontStyles.Bold;
                 tagTxt.characterSpacing = 2.5f;
                 tagTxt.color = new Color(0f, 0.96f, 1f, 0.9f);
                 tagTxt.alignment = TextAlignmentOptions.Center;
+            }
+            else
+            {
+                RectTransform tr = tagT.GetComponent<RectTransform>();
+                tr.anchoredPosition = new Vector2(0f, -20f);
+                tr.sizeDelta = new Vector2(360f, 18f);
+                TextMeshProUGUI tagTxt = tagT.GetComponent<TextMeshProUGUI>();
+                if (tagTxt != null) tagTxt.fontSize = 13;
             }
 
             Transform titleT = pauseCard.Find("Txt_Title");
@@ -483,17 +491,25 @@ namespace OUTBREAK.UI
                 tr.anchorMin = new Vector2(0.5f, 1f);
                 tr.anchorMax = new Vector2(0.5f, 1f);
                 tr.pivot = new Vector2(0.5f, 1f);
-                tr.anchoredPosition = new Vector2(0f, -54f);
-                tr.sizeDelta = new Vector2(360f, 42f);
+                tr.anchoredPosition = new Vector2(0f, -42f);
+                tr.sizeDelta = new Vector2(360f, 36f);
 
                 TextMeshProUGUI titleTxt = titleObj.AddComponent<TextMeshProUGUI>();
                 if (font != null) titleTxt.font = font;
                 titleTxt.text = "TẠM DỪNG";
-                titleTxt.fontSize = 30;
+                titleTxt.fontSize = 28;
                 titleTxt.fontStyle = FontStyles.Bold;
                 titleTxt.characterSpacing = 1.5f;
                 titleTxt.color = Color.white;
                 titleTxt.alignment = TextAlignmentOptions.Center;
+            }
+            else
+            {
+                RectTransform tr = titleT.GetComponent<RectTransform>();
+                tr.anchoredPosition = new Vector2(0f, -42f);
+                tr.sizeDelta = new Vector2(360f, 36f);
+                TextMeshProUGUI titleTxt = titleT.GetComponent<TextMeshProUGUI>();
+                if (titleTxt != null) titleTxt.fontSize = 28;
             }
 
             // Divider Line
@@ -506,90 +522,106 @@ namespace OUTBREAK.UI
                 lr.anchorMin = new Vector2(0.5f, 1f);
                 lr.anchorMax = new Vector2(0.5f, 1f);
                 lr.pivot = new Vector2(0.5f, 1f);
-                lr.anchoredPosition = new Vector2(0f, -108f);
-                lr.sizeDelta = new Vector2(350f, 2f);
+                lr.anchoredPosition = new Vector2(0f, -84f);
+                lr.sizeDelta = new Vector2(320f, 1.5f);
 
                 Image lineImg = lineObj.AddComponent<Image>();
                 lineImg.color = new Color(0f, 0.85f, 1f, 0.45f);
             }
+            else
+            {
+                RectTransform lr = lineT.GetComponent<RectTransform>();
+                lr.anchoredPosition = new Vector2(0f, -84f);
+                lr.sizeDelta = new Vector2(320f, 1.5f);
+            }
 
-            // 6. Action Buttons Stack (Pill rounded, 3 nút xếp dọc thẳng hàng)
+            // 6. Action Buttons Stack (Pill rounded 320x44px, Spacing 12px)
             if (cachedBtnResumeBg == null)
             {
-                cachedBtnResumeBg = CreateRoundedSprite(64, 28, // pill
+                cachedBtnResumeBg = CreateRoundedSprite(64, 22, // pill
                     new Color(0.04f, 0.28f, 0.22f, 0.95f),
                     new Color(0.13f, 0.85f, 0.50f, 0.95f),
-                    2f);
+                    1.8f);
             }
             if (cachedBtnSettingsBg == null)
             {
-                cachedBtnSettingsBg = CreateRoundedSprite(64, 28, // pill
+                cachedBtnSettingsBg = CreateRoundedSprite(64, 22, // pill
                     new Color(0.05f, 0.18f, 0.32f, 0.95f),
                     new Color(0f, 0.85f, 1f, 0.85f),
-                    2f);
+                    1.8f);
             }
             if (cachedBtnLeaveBg == null)
             {
-                cachedBtnLeaveBg = CreateRoundedSprite(64, 28, // pill
+                cachedBtnLeaveBg = CreateRoundedSprite(64, 22, // pill
                     new Color(0.827f, 0.184f, 0.184f, 0.95f), // #D32F2F đỏ cam cảnh báo
                     new Color(1f, 0.4f, 0.4f, 1f),             // Viền đỏ neon phát sáng
-                    2.5f);
+                    2f);
             }
 
-            float btnWidth = 350f;
-            float btnHeight = 56f;
+            float btnWidth = 320f;
+            float btnHeight = 44f;
 
             // 1) Btn_Resume ("TIẾP TỤC")
             Transform rT = pauseCard.Find("Btn_Resume");
             if (rT == null)
             {
                 btnResume = CreateStyledButton(pauseCard, "Btn_Resume", "TIẾP TỤC",
-                    new Vector2(0f, -145f), new Vector2(btnWidth, btnHeight),
-                    cachedBtnResumeBg, font, Color.white, 18);
+                    new Vector2(0f, -104f), new Vector2(btnWidth, btnHeight),
+                    cachedBtnResumeBg, font, Color.white, 15);
             }
             else
             {
                 btnResume = rT.GetComponent<Button>();
                 RectTransform rt = btnResume.GetComponent<RectTransform>();
-                rt.anchoredPosition = new Vector2(0f, -145f);
+                rt.anchoredPosition = new Vector2(0f, -104f);
                 rt.sizeDelta = new Vector2(btnWidth, btnHeight);
+                Image img = btnResume.GetComponent<Image>();
+                if (img != null) img.sprite = cachedBtnResumeBg;
+                TextMeshProUGUI txt = btnResume.GetComponentInChildren<TextMeshProUGUI>();
+                if (txt != null) txt.fontSize = 15;
             }
 
-            // 2) Btn_Settings ("CÀI ĐẶT")
+            // 2) Btn_Settings ("CÀI ĐẶT") - Spacing 12px -> -104 - 44 - 12 = -160f
             Transform sT = pauseCard.Find("Btn_Settings");
             if (sT == null)
             {
                 btnSettings = CreateStyledButton(pauseCard, "Btn_Settings", "CÀI ĐẶT",
-                    new Vector2(0f, -225f), new Vector2(btnWidth, btnHeight),
-                    cachedBtnSettingsBg, font, Color.white, 18);
+                    new Vector2(0f, -160f), new Vector2(btnWidth, btnHeight),
+                    cachedBtnSettingsBg, font, Color.white, 15);
             }
             else
             {
                 btnSettings = sT.GetComponent<Button>();
                 RectTransform rt = btnSettings.GetComponent<RectTransform>();
-                rt.anchoredPosition = new Vector2(0f, -225f);
+                rt.anchoredPosition = new Vector2(0f, -160f);
                 rt.sizeDelta = new Vector2(btnWidth, btnHeight);
+                Image img = btnSettings.GetComponent<Image>();
+                if (img != null) img.sprite = cachedBtnSettingsBg;
+                TextMeshProUGUI txt = btnSettings.GetComponentInChildren<TextMeshProUGUI>();
+                if (txt != null) txt.fontSize = 15;
             }
 
-            // 3) Btn_LeaveMatch ("RỜI TRẬN") - Bắt buộc nằm trong pauseCard, ngay dưới Cài Đặt
+            // 3) Btn_LeaveMatch ("RỜI TRẬN") - Spacing 12px -> -160 - 44 - 12 = -216f
             Transform lT = pauseCard.Find("Btn_LeaveMatch");
             if (lT == null)
             {
                 btnLeaveMatch = CreateStyledButton(pauseCard, "Btn_LeaveMatch", "RỜI TRẬN",
-                    new Vector2(0f, -305f), new Vector2(btnWidth, btnHeight),
-                    cachedBtnLeaveBg, font, Color.white, 18);
+                    new Vector2(0f, -216f), new Vector2(btnWidth, btnHeight),
+                    cachedBtnLeaveBg, font, Color.white, 15);
             }
             else
             {
                 btnLeaveMatch = lT.GetComponent<Button>();
                 RectTransform rt = btnLeaveMatch.GetComponent<RectTransform>();
-                rt.anchoredPosition = new Vector2(0f, -305f);
+                rt.anchoredPosition = new Vector2(0f, -216f);
                 rt.sizeDelta = new Vector2(btnWidth, btnHeight);
                 Image img = btnLeaveMatch.GetComponent<Image>();
                 if (img != null) img.sprite = cachedBtnLeaveBg;
+                TextMeshProUGUI txt = btnLeaveMatch.GetComponentInChildren<TextMeshProUGUI>();
+                if (txt != null) txt.fontSize = 15;
             }
 
-            // Dòng thông báo phụ
+            // Dòng thông báo phụ đặt ngay dưới nút Rời Trận
             Transform subT = pauseCard.Find("Txt_Notice");
             if (subT == null)
             {
@@ -599,18 +631,26 @@ namespace OUTBREAK.UI
                 sr.anchorMin = new Vector2(0.5f, 1f);
                 sr.anchorMax = new Vector2(0.5f, 1f);
                 sr.pivot = new Vector2(0.5f, 1f);
-                sr.anchoredPosition = new Vector2(0f, -385f);
-                sr.sizeDelta = new Vector2(360f, 22f);
+                sr.anchoredPosition = new Vector2(0f, -276f);
+                sr.sizeDelta = new Vector2(340f, 20f);
 
                 TextMeshProUGUI subTxt = subObj.AddComponent<TextMeshProUGUI>();
                 if (font != null) subTxt.font = font;
                 subTxt.text = "Rời trận sẽ ngắt kết nối an toàn về sảnh chờ";
-                subTxt.fontSize = 12;
-                subTxt.color = new Color(0.6f, 0.7f, 0.8f, 0.8f);
+                subTxt.fontSize = 11;
+                subTxt.color = new Color(0.6f, 0.72f, 0.82f, 0.85f);
                 subTxt.alignment = TextAlignmentOptions.Center;
             }
+            else
+            {
+                RectTransform sr = subT.GetComponent<RectTransform>();
+                sr.anchoredPosition = new Vector2(0f, -276f);
+                sr.sizeDelta = new Vector2(340f, 20f);
+                TextMeshProUGUI subTxt = subT.GetComponent<TextMeshProUGUI>();
+                if (subTxt != null) subTxt.fontSize = 11;
+            }
 
-            // 7. Bottom Hint Text
+            // 7. Bottom Hint Text - Đặt sát bên trong mép đáy thẻ (16px từ đáy)
             Transform hintT = pauseCard.Find("Txt_Hint");
             if (hintT == null)
             {
@@ -620,15 +660,26 @@ namespace OUTBREAK.UI
                 hr.anchorMin = new Vector2(0.5f, 0f);
                 hr.anchorMax = new Vector2(0.5f, 0f);
                 hr.pivot = new Vector2(0.5f, 0f);
-                hr.anchoredPosition = new Vector2(0f, 24f);
-                hr.sizeDelta = new Vector2(360f, 24f);
+                hr.anchoredPosition = new Vector2(0f, 16f);
+                hr.sizeDelta = new Vector2(340f, 20f);
 
                 TextMeshProUGUI hintTxt = hintObj.AddComponent<TextMeshProUGUI>();
                 if (font != null) hintTxt.font = font;
                 hintTxt.text = "Nhấn [ESC] để quay lại trò chơi";
-                hintTxt.fontSize = 12;
+                hintTxt.fontSize = 11;
                 hintTxt.color = new Color(0.45f, 0.55f, 0.65f, 0.8f);
                 hintTxt.alignment = TextAlignmentOptions.Center;
+            }
+            else
+            {
+                RectTransform hr = hintT.GetComponent<RectTransform>();
+                hr.anchorMin = new Vector2(0.5f, 0f);
+                hr.anchorMax = new Vector2(0.5f, 0f);
+                hr.pivot = new Vector2(0.5f, 0f);
+                hr.anchoredPosition = new Vector2(0f, 16f);
+                hr.sizeDelta = new Vector2(340f, 20f);
+                TextMeshProUGUI hintTxt = hintT.GetComponent<TextMeshProUGUI>();
+                if (hintTxt != null) hintTxt.fontSize = 11;
             }
 
             EnsureSettingsModal();

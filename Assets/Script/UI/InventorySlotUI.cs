@@ -7,10 +7,12 @@ using Outbreak.Inventory;
 namespace Outbreak.UI
 {
     /// <summary>
-    /// Hiển thị 1 ô đồ trong Inventory.
-    /// Hỗ trợ kéo thả (Drag & Drop) để sắp xếp vị trí đồ và click/chuột phải để sử dụng vật phẩm.
+    /// Hiển thị 1 ô đồ trong Inventory theo phong cách Sci-Fi Glassmorphism.
+    /// Hỗ trợ kéo thả (Drag & Drop), chọn slot, click/chuột phải dùng đồ và tooltip khi hover.
     /// </summary>
-    public class InventorySlotUI : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler, IPointerClickHandler
+    public class InventorySlotUI : MonoBehaviour,
+        IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler,
+        IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
     {
         [Header("Slot Identity")]
         public int slotIndex = -1;
@@ -20,18 +22,40 @@ namespace Outbreak.UI
         public Image slotIcon;
         public TextMeshProUGUI slotAmountText;
         public TextMeshProUGUI slotNameText;
+        public TextMeshProUGUI slotHotkeyText;
 
-        [Tooltip("Overlay tô đen khi ô đang được chọn (SelectionHighlight child)")]
+        [Header("Visual Feedback")]
+        public Image slotBgImage;
+        [Tooltip("Viền phát sáng khi ô đang được chọn")]
         public Image selectionHighlight;
+
+        [Header("State Sprites")]
+        public Sprite sprNormal;
+        public Sprite sprSelected;
+        public Sprite sprHover;
 
         private InventoryItem _currentItem;
         public InventoryItem CurrentItem => _currentItem;
 
-        private static readonly Color _selectedBg = new Color(0f, 0f, 0f, 0.55f);
+        private ItemData _currentData;
+        public ItemData CurrentData => _currentData;
+
+        private bool _isSelected = false;
+        private bool _isHovered = false;
+
+        private void Awake()
+        {
+            if (slotBgImage == null)
+                slotBgImage = GetComponent<Image>();
+
+            if (slotIcon != null)
+                slotIcon.preserveAspect = true;
+        }
 
         public void Setup(InventoryItem item)
         {
             _currentItem = item;
+            _currentData = null;
 
             if (item.IsEmpty)
             {
@@ -53,35 +77,101 @@ namespace Outbreak.UI
                 if (slotNameText != null)
                     slotNameText.text = item.ItemId.ToString();
             }
-        }
 
-        public void SetSelected(bool selected)
-        {
-            if (selectionHighlight != null)
-            {
-                selectionHighlight.gameObject.SetActive(selected);
-            }
-            else
-            {
-                var bg = GetComponent<Image>();
-                if (bg != null)
-                    bg.color = selected ? _selectedBg : Color.white;
-            }
+            UpdateVisualState();
         }
 
         public void SetupWithData(InventoryItem item, ItemData data)
         {
-            Setup(item);
+            _currentItem = item;
+            _currentData = data;
 
-            if (!item.IsEmpty && data != null)
+            if (item.IsEmpty)
             {
-                if (slotIcon != null && data.icon != null)
+                if (slotIcon != null)
                 {
-                    slotIcon.sprite = data.icon;
+                    slotIcon.sprite = null;
+                    slotIcon.enabled = false;
+                }
+                if (slotAmountText != null) slotAmountText.text = "";
+                if (slotNameText != null) slotNameText.text = "";
+            }
+            else
+            {
+                if (slotIcon != null)
+                {
+                    if (data != null && data.icon != null)
+                        slotIcon.sprite = data.icon;
                     slotIcon.enabled = true;
                 }
+
+                if (slotAmountText != null)
+                    slotAmountText.text = item.Amount > 1 ? $"x{item.Amount}" : "";
                 if (slotNameText != null)
-                    slotNameText.text = data.itemName;
+                    slotNameText.text = data != null ? data.itemName : item.ItemId.ToString();
+            }
+
+            UpdateVisualState();
+        }
+
+        public void SetSelected(bool selected)
+        {
+            _isSelected = selected;
+            UpdateVisualState();
+        }
+
+        public void SetHovered(bool hovered)
+        {
+            _isHovered = hovered;
+            UpdateVisualState();
+        }
+
+        public void UpdateVisualState()
+        {
+            if (slotBgImage != null)
+            {
+                if (_isSelected)
+                {
+                    if (sprSelected != null) slotBgImage.sprite = sprSelected;
+                    slotBgImage.color = Color.white;
+                }
+                else if (_isHovered)
+                {
+                    if (sprHover != null) slotBgImage.sprite = sprHover;
+                    slotBgImage.color = Color.white;
+                }
+                else
+                {
+                    if (sprNormal != null) slotBgImage.sprite = sprNormal;
+                    slotBgImage.color = Color.white;
+                }
+            }
+
+            if (selectionHighlight != null)
+            {
+                selectionHighlight.gameObject.SetActive(_isSelected);
+            }
+        }
+
+        // ─────────────────────────────── Hover & Tooltip ───────────────────────────────
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            SetHovered(true);
+
+            if (parentUIManager != null && !_currentItem.IsEmpty)
+            {
+                parentUIManager.ShowTooltip(_currentData, _currentItem, transform.position);
+            }
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            SetHovered(false);
+
+            if (parentUIManager != null)
+            {
+                parentUIManager.HideTooltip();
             }
         }
 
@@ -93,6 +183,7 @@ namespace Outbreak.UI
 
             if (parentUIManager != null)
             {
+                parentUIManager.HideTooltip();
                 Sprite dragSprite = slotIcon != null && slotIcon.enabled ? slotIcon.sprite : null;
                 parentUIManager.OnSlotBeginDrag(this, dragSprite);
             }
