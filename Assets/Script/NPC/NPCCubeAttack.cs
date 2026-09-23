@@ -199,7 +199,7 @@ public class NPCCubeAttack : MonoBehaviour
             if (prison != null)
                 targetController.TeleportByNPC(prison.position);
 
-            targetController.ApplyStun(captureDuration);
+            targetController.ApplyNPCDetention(captureDuration);
             StunVFX.Show(targetController, captureDuration);
             Debug.Log($"[NPCCubeAttack] {target.name} bị NPC bắt giữ {captureDuration:F0}s.", this);
         }

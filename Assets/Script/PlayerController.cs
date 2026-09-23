@@ -22,11 +22,13 @@ public partial class PlayerController : NetworkBehaviour
     // Chỉ được đặt bởi Hành động 1 của NPC_Attack_Cube. Đồng bộ để đúng người chơi
     // bị tấn công thấy panel "BỊ CHOÁNG" với thời gian còn lại chính xác.
     [Networked] private float _npcStunPanelTimeRemaining { get; set; }
+    [Networked] private float _npcDetentionPanelTimeRemaining { get; set; }
     [Networked] private TickTimer _knockbackImmunityTimer { get; set; }
     [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
 
     public bool IsStunned => _stunTimeRemaining > 0f;
     public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
+    public float NPCDetentionPanelTimeRemaining => _npcDetentionPanelTimeRemaining;
 
     // ── Skill Points ──────────────────────────────────────────────────
     /// <summary>

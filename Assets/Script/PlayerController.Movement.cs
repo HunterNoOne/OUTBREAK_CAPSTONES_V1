@@ -71,6 +71,8 @@ public partial class PlayerController
             _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
         if (_npcStunPanelTimeRemaining > 0f)
             _npcStunPanelTimeRemaining = Mathf.Max(0f, _npcStunPanelTimeRemaining - Runner.DeltaTime);
+        if (_npcDetentionPanelTimeRemaining > 0f)
+            _npcDetentionPanelTimeRemaining = Mathf.Max(0f, _npcDetentionPanelTimeRemaining - Runner.DeltaTime);
 
         bool isStunned_physics = _stunTimeRemaining > 0f;
 
@@ -178,6 +180,15 @@ public partial class PlayerController
         float clampedDuration = Mathf.Clamp(duration, 0.1f, 60f);
         ApplyStun(clampedDuration);
         _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, clampedDuration);
+    }
+
+    /// <summary>Hành động 2 của NPC Attack Cube: khóa người chơi và hiển thị panel bị trói/nhốt.</summary>
+    public void ApplyNPCDetention(float duration = 25f)
+    {
+        if (!HasStateAuthority) return;
+        float clampedDuration = Mathf.Clamp(duration, 0.1f, 60f);
+        ApplyStun(clampedDuration);
+        _npcDetentionPanelTimeRemaining = Mathf.Max(_npcDetentionPanelTimeRemaining, clampedDuration);
     }
 
     /// <summary>Dịch chuyển an toàn do host thực hiện, dùng khi NPC bắt giữ người chơi.</summary>
