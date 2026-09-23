@@ -75,6 +75,7 @@
     <Compile Include="Assets\Script\DCA\DCAGeneratorStatusUI.cs" />
     <Compile Include="Assets\Script\Game\PlayerStats.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
+    <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />

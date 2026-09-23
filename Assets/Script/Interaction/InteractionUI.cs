@@ -157,12 +157,9 @@ namespace Outbreak.Interaction
                 GameObject canvasGO = new GameObject("Interaction_Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
                 parentCanvas = canvasGO.GetComponent<Canvas>();
                 parentCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-
-                var scaler = canvasGO.GetComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
             }
+
+            OUTBREAK.UI.UICanvasStandardizer.StandardizeCanvas(parentCanvas);
 
             // 1. Root Container: Panel_InteractionPrompt
             if (rootContainer == null)
@@ -189,8 +186,8 @@ namespace Outbreak.Interaction
             rootRect.anchorMin = new Vector2(0.5f, 0.5f);
             rootRect.anchorMax = new Vector2(0.5f, 0.5f);
             rootRect.pivot = new Vector2(0.5f, 0.5f);
-            // PosX = 0, PosY = -120 (căn giữa hoàn hảo, ngay dưới tâm ngắm)
-            rootRect.anchoredPosition = new Vector2(0f, -120f);
+            // PosX = 0, PosY = -100 (căn giữa hoàn hảo, ngay dưới tâm ngắm)
+            rootRect.anchoredPosition = new Vector2(0f, -100f);
 
             CanvasGroup rootCg = rootContainer.GetComponent<CanvasGroup>();
             if (rootCg == null) rootCg = rootContainer.AddComponent<CanvasGroup>();
@@ -814,12 +811,9 @@ namespace Outbreak.Interaction
                 GameObject canvasGO = new GameObject("Interaction_Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
                 canvas = canvasGO.GetComponent<Canvas>();
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-
-                var scaler = canvasGO.GetComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
             }
+
+            OUTBREAK.UI.UICanvasStandardizer.StandardizeCanvas(canvas);
 
             GameObject root = new GameObject("Panel_InteractionPrompt", typeof(RectTransform), typeof(InteractionUI));
             root.transform.SetParent(canvas.transform, false);

@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -55,7 +56,7 @@ namespace OUTBREAK.Lobby
 
             networkManager = NetWorkManager.Instance;
             if (networkManager == null)
-                networkManager = Object.FindAnyObjectByType<NetWorkManager>();
+                networkManager = UnityEngine.Object.FindAnyObjectByType<NetWorkManager>();
 
             // Subscribe to network events
             if (networkManager != null)
@@ -208,43 +209,128 @@ namespace OUTBREAK.Lobby
 
         public void OnStartGameClicked()
         {
+            if (btnStartGame != null)
+                btnStartGame.interactable = false;
+
+            if (networkManager == null)
+            {
+                networkManager = NetWorkManager.Instance ?? UnityEngine.Object.FindAnyObjectByType<NetWorkManager>();
+            }
+
+            if (networkManager == null)
+            {
+                Debug.LogError("[LobbyUI] Không tìm thấy NetWorkManager!");
+                ShowStatus("Lỗi: Không tìm thấy NetWorkManager!", Color.red);
+                if (btnStartGame != null) btnStartGame.interactable = true;
+                return;
+            }
+
+            ShowStatus("Đang tải trận...", Color.cyan);
+
+            // Case 1: Runner is already active
+            if (networkManager.runner != null && networkManager.runner.IsRunning)
+            {
+                if (!networkManager.runner.IsServer)
+                {
+                    Debug.LogWarning("[LobbyUI] Chỉ Host mới có quyền bắt đầu trận!");
+                    ShowStatus("Chỉ Host mới có quyền bắt đầu trận!", Color.yellow);
+                    if (btnStartGame != null) btnStartGame.interactable = true;
+                    return;
+                }
+
+                ExecuteStartGame();
+                return;
+            }
+
+            // Case 2: Runner not running yet -> Auto start host with room code and load scene when ready
+            string codeToUse = !string.IsNullOrEmpty(currentRoomCode) ? currentRoomCode : "OUT-" + UnityEngine.Random.Range(1000, 9999);
+            currentRoomCode = codeToUse;
+
+            Action<string> onCreatedHandler = null;
+            onCreatedHandler = (code) =>
+            {
+                networkManager.OnRoomCreated -= onCreatedHandler;
+                ExecuteStartGame();
+            };
+            networkManager.OnRoomCreated += onCreatedHandler;
+
+            Action<string> onFailedHandler = null;
+            onFailedHandler = (err) =>
+            {
+                networkManager.OnHostFailed -= onFailedHandler;
+                ShowStatus($"Lỗi khởi tạo phòng: {err}", Color.red);
+                if (btnStartGame != null) btnStartGame.interactable = true;
+            };
+            networkManager.OnHostFailed += onFailedHandler;
+
+            networkManager.StartHostWithCode(codeToUse);
+        }
+
+        private void ExecuteStartGame()
+        {
             if (networkManager == null || networkManager.runner == null || !networkManager.runner.IsRunning)
             {
-                Debug.Log("<color=#00FFA3><b>[LobbyUI] [CHẾ ĐỘ MOCK TEST]</b> Host bắt đầu game! (Không có Fusion Runner đang chạy, test UI thành công)</color>");
+                ShowStatus("Lỗi kết nối Runner!", Color.red);
+                if (btnStartGame != null) btnStartGame.interactable = true;
                 return;
             }
 
             if (!networkManager.runner.IsServer)
             {
-                Debug.LogWarning("[LobbyUI] Chỉ Host mới được bắt đầu game!");
+                ShowStatus("Chỉ Host mới có quyền bắt đầu!", Color.yellow);
+                if (btnStartGame != null) btnStartGame.interactable = true;
                 return;
             }
 
             RoleAssigner.AutoAssignRoles(networkManager.runner);
 
-            string scenePath = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
-                ? mapSelectionUI.CurrentMap.ScenePath
-                : "Assets/Scenes/Trieu/GameScene.unity";
-
-            int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
-
+            int sceneIndex = ResolveGameplaySceneIndex();
             if (sceneIndex == -1)
             {
-                // Fallback to GameScene
-                scenePath = "Assets/Scenes/Trieu/GameScene.unity";
-                sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
-            }
-
-            if (sceneIndex == -1)
-            {
-                Debug.LogError($"[LobbyUI] KHÔNG TÌM THẤY GameScene trong Build Settings!\n" +
-                               $"Hãy vào File > Build Settings và Add scene: {scenePath}");
-                ShowStatus("Lỗi: GameScene chưa được thêm vào Build Settings!", Color.red);
+                Debug.LogError("[LobbyUI] KHÔNG TÌM THẤY GameScene trong Build Settings!");
+                ShowStatus("Lỗi: Không tìm thấy Gameplay Scene trong Build Settings!", Color.red);
+                if (btnStartGame != null) btnStartGame.interactable = true;
                 return;
             }
 
-            Debug.Log($"[LobbyUI] Loading {scenePath} (index={sceneIndex})...");
+            string scenePath = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(sceneIndex);
+            Debug.Log($"<color=#00FFA3>[LobbyUI] Host bắt đầu trận! Loading {scenePath} (index={sceneIndex})...</color>");
             networkManager.runner.LoadScene(SceneRef.FromIndex(sceneIndex));
+        }
+
+        private int ResolveGameplaySceneIndex()
+        {
+            string scenePath = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
+                ? mapSelectionUI.CurrentMap.ScenePath
+                : MapDatabase.GetMap(0).ScenePath;
+
+            int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 1: Map 1 in Trieu
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map1_MedicalFacility.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 2: Map 1 in Scenes root
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Map1_MedicalFacility.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 3: Map 2
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map2_BioResearch.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 4: Iterate scene count in build settings
+            int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+            for (int i = 0; i < sceneCount; i++)
+            {
+                string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+                if (path.Contains("Map1") || path.Contains("Medical") || path.Contains("GameScene") || path.Contains("BioResearch"))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
 
@@ -280,7 +366,7 @@ namespace OUTBREAK.Lobby
             char[] stringChars = new char[length];
             for (int i = 0; i < length; i++)
             {
-                stringChars[i] = chars[Random.Range(0, chars.Length)];
+                stringChars[i] = chars[UnityEngine.Random.Range(0, chars.Length)];
             }
             return new string(stringChars);
         }

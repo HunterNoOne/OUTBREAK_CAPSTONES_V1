@@ -1198,7 +1198,7 @@ namespace OUTBREAK.Lobby
             isMockMode = true;
             currentRoomCode = "OUT-2026";
             SetLobbyState(true, "OUT-2026");
-            Debug.Log("<color=#00FFA3><b>[LobbyUIBridge] [CHẾ ĐỘ MOCK TEST]</b> Đã vào phòng thành công! Toàn bộ quyền Host được bật để kiểm tra giao diện.</color>");
+            Debug.Log("<color=#00FFA3><b>[LobbyUIBridge]</b> Đã vào phòng thành công! Toàn bộ quyền Host được bật để kiểm tra giao diện.</color>");
         }
 
         public void OnExitRoomClicked()
@@ -1639,40 +1639,134 @@ namespace OUTBREAK.Lobby
         {
             Debug.Log("<color=#00FF88>[LobbyUIBridge] Host nhấn BẮT ĐẦU TRẬN!</color>");
 
-            if (networkManager != null && networkManager.runner != null && networkManager.runner.IsRunning)
+            if (btnReady != null)
+                btnReady.interactable = false;
+
+            if (txtReady != null)
+                txtReady.text = "ĐANG TẢI TRẬN...";
+
+            if (lobbyUIManager != null)
             {
-                if (lobbyUIManager != null)
+                lobbyUIManager.OnStartGameClicked();
+                return;
+            }
+
+            if (networkManager == null)
+            {
+                networkManager = NetWorkManager.Instance ?? UnityEngine.Object.FindAnyObjectByType<NetWorkManager>();
+            }
+
+            if (networkManager == null)
+            {
+                Debug.LogError("[LobbyUIBridge] Không tìm thấy NetWorkManager!");
+                if (btnReady != null) btnReady.interactable = true;
+                if (txtReady != null) txtReady.text = "BẮT ĐẦU TRẬN";
+                return;
+            }
+
+            // Case 1: Runner is already active
+            if (networkManager.runner != null && networkManager.runner.IsRunning)
+            {
+                if (!networkManager.runner.IsServer)
                 {
-                    lobbyUIManager.OnStartGameClicked();
+                    Debug.LogWarning("[LobbyUIBridge] Chỉ Host mới có quyền bắt đầu trận!");
+                    if (btnReady != null) btnReady.interactable = true;
+                    if (txtReady != null) txtReady.text = "BẮT ĐẦU TRẬN";
                     return;
                 }
 
-                if (networkManager.runner.IsServer)
+                ExecuteHostSceneLoad();
+                return;
+            }
+
+            // Case 2: Runner not running yet -> Auto start host with room code and load scene when ready
+            string codeToUse = !string.IsNullOrEmpty(currentRoomCode) ? currentRoomCode : "OUT-" + UnityEngine.Random.Range(1000, 9999);
+            currentRoomCode = codeToUse;
+
+            Action<string> onCreatedHandler = null;
+            onCreatedHandler = (code) =>
+            {
+                networkManager.OnRoomCreated -= onCreatedHandler;
+                ExecuteHostSceneLoad();
+            };
+            networkManager.OnRoomCreated += onCreatedHandler;
+
+            Action<string> onFailedHandler = null;
+            onFailedHandler = (err) =>
+            {
+                networkManager.OnHostFailed -= onFailedHandler;
+                Debug.LogError($"[LobbyUIBridge] Khởi động host thất bại: {err}");
+                if (btnReady != null) btnReady.interactable = true;
+                if (txtReady != null) txtReady.text = "BẮT ĐẦU TRẬN";
+            };
+            networkManager.OnHostFailed += onFailedHandler;
+
+            networkManager.StartHostWithCode(codeToUse);
+        }
+
+        private void ExecuteHostSceneLoad()
+        {
+            if (networkManager == null || networkManager.runner == null || !networkManager.runner.IsRunning)
+            {
+                Debug.LogError("[LobbyUIBridge] Runner không khả dụng để tải Scene!");
+                if (btnReady != null) btnReady.interactable = true;
+                if (txtReady != null) txtReady.text = "BẮT ĐẦU TRẬN";
+                return;
+            }
+
+            if (!networkManager.runner.IsServer)
+            {
+                Debug.LogWarning("[LobbyUIBridge] Chỉ Server/Host mới có quyền chuyển Scene!");
+                if (btnReady != null) btnReady.interactable = true;
+                if (txtReady != null) txtReady.text = "BẮT ĐẦU TRẬN";
+                return;
+            }
+
+            RoleAssigner.AutoAssignRoles(networkManager.runner);
+
+            int sceneIndex = ResolveGameplaySceneIndex();
+            if (sceneIndex == -1)
+            {
+                Debug.LogError("[LobbyUIBridge] Không tìm thấy scene gameplay hợp lệ trong Build Settings!");
+                if (btnReady != null) btnReady.interactable = true;
+                if (txtReady != null) txtReady.text = "BẮT ĐẦU TRẬN";
+                return;
+            }
+
+            string scenePath = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(sceneIndex);
+            Debug.Log($"<color=#00FFA3>[LobbyUIBridge] Tải màn chơi {scenePath} (Index={sceneIndex})...</color>");
+            networkManager.runner.LoadScene(SceneRef.FromIndex(sceneIndex));
+        }
+
+        private int ResolveGameplaySceneIndex()
+        {
+            string scenePath = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
+                ? mapSelectionUI.CurrentMap.ScenePath
+                : MapDatabase.GetMap(0).ScenePath;
+
+            int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map1_MedicalFacility.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Map1_MedicalFacility.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map2_BioResearch.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+            for (int i = 0; i < sceneCount; i++)
+            {
+                string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+                if (path.Contains("Map1") || path.Contains("Medical") || path.Contains("GameScene") || path.Contains("BioResearch"))
                 {
-                    RoleAssigner.AutoAssignRoles(networkManager.runner);
-
-                    string scenePath = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
-                        ? mapSelectionUI.CurrentMap.ScenePath
-                        : "Assets/Scenes/Trieu/GameScene.unity";
-
-                    int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
-                    if (sceneIndex == -1)
-                    {
-                        scenePath = "Assets/Scenes/Trieu/GameScene.unity";
-                        sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
-                    }
-
-                    if (sceneIndex != -1)
-                    {
-                        Debug.Log($"[LobbyUIBridge] Chuyển cảnh sang: {scenePath} (Index={sceneIndex})");
-                        networkManager.runner.LoadScene(SceneRef.FromIndex(sceneIndex));
-                        return;
-                    }
+                    return i;
                 }
             }
 
-            // Fallback Mock Mode
-            Debug.Log("<color=#00FFA3><b>[LobbyUIBridge] [CHẾ ĐỘ MOCK TEST]</b> Host đã bấm <b>BẮT ĐẦU TRẬN</b> thành công! (Hiệu ứng click & visual test OK)</color>");
+            return -1;
         }
 
         private void ToggleClientReady()

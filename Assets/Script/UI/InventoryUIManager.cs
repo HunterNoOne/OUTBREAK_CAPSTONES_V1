@@ -99,11 +99,9 @@ namespace Outbreak.UI
                 targetCanvas = cGO.GetComponent<Canvas>();
                 targetCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 targetCanvas.sortingOrder = 40;
-                var scaler = cGO.GetComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
             }
+
+            OUTBREAK.UI.UICanvasStandardizer.StandardizeCanvas(targetCanvas);
 
             GameObject uiObj = new GameObject("InventoryUI", typeof(RectTransform), typeof(InventoryUIManager));
             uiObj.transform.SetParent(targetCanvas.transform, false);
@@ -452,6 +450,9 @@ namespace Outbreak.UI
         {
             if (rootCanvas == null)
                 rootCanvas = GetComponentInParent<Canvas>();
+
+            if (rootCanvas != null)
+                OUTBREAK.UI.UICanvasStandardizer.StandardizeCanvas(rootCanvas);
 
             TMP_FontAsset font = GetBestVietnameseFont();
             EnsureSprites();

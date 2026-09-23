@@ -149,14 +149,7 @@ namespace OUTBREAK.Lobby
 
         private void SetupCanvasScaler()
         {
-            Canvas canvas = Object.FindAnyObjectByType<Canvas>();
-            if (canvas == null) return;
-            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
-            if (scaler == null) scaler = canvas.gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            OUTBREAK.UI.UICanvasStandardizer.StandardizeAllCanvases();
         }
 
         private void SetupTopHeaderBar()

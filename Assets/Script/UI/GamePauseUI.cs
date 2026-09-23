@@ -329,11 +329,7 @@ namespace OUTBREAK.UI
             }
 
             // Cấu hình Canvas Scaler chuẩn: Scale With Screen Size, 1920x1080, Match = 0.5
-            CanvasScaler scaler = parentCanvas.GetComponent<CanvasScaler>();
-            if (scaler == null) scaler = parentCanvas.gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
+            OUTBREAK.UI.UICanvasStandardizer.StandardizeCanvas(parentCanvas);
 
             TMP_FontAsset font = GetBestVietnameseFont();
 

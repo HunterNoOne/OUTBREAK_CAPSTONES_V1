@@ -63,6 +63,8 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private void Awake()
     {
+        EnsureLayoutAndScaler();
+
         if (fillImage != null)
             fillRect = fillImage.rectTransform;
 
@@ -73,6 +75,30 @@ public sealed class StaminaHUD : MonoBehaviour
             controlHintText.gameObject.SetActive(false);
 
         EnsureFrenzyMeterUI();
+    }
+
+    private void EnsureLayoutAndScaler()
+    {
+        RectTransform rt = GetComponent<RectTransform>();
+        if (rt != null)
+        {
+            // Căn chỉnh Anchor: Top-Left (Min: 0, 1; Max: 0, 1; Pivot: 0, 1)
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+
+            // Kiểm tra và đặt vị trí hợp lý ở góc trên-trái nếu chưa được căn
+            if (rt.anchoredPosition.y >= 0f || rt.anchoredPosition.y < -300f || rt.anchoredPosition.x < 0f)
+            {
+                rt.anchoredPosition = new Vector2(30f, -30f);
+            }
+        }
+
+        Canvas canvas = GetComponentInParent<Canvas>();
+        if (canvas != null)
+        {
+            OUTBREAK.UI.UICanvasStandardizer.StandardizeCanvas(canvas);
+        }
     }
 
     /// <summary>
@@ -147,6 +173,7 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private void OnEnable()
     {
+        EnsureLayoutAndScaler();
         TryBindLocalPlayer();
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);
