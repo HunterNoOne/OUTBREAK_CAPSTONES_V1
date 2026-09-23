@@ -525,8 +525,10 @@ namespace Outbreak.Inventory
             if (rb != null)
             {
                 rb.isKinematic = false;
+                rb.interpolation = RigidbodyInterpolation.None;
                 rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-                rb.linearDamping = 0.5f;
+                rb.linearDamping = 1.0f;
+                rb.angularDamping = 1.0f;
 
                 if (isThrow)
                 {

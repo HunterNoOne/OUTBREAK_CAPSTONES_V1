@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>Temp\obj\$(MSBuildProjectName)</BaseIntermediateOutputPath>
@@ -61,12 +61,14 @@
     <Compile Include="Assets\Script\NetworkManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\EnvMapAnimator.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileData.cs" />
+    <Compile Include="Assets\Script\Lobby\UIButtonHoverEffect.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
     <Compile Include="Assets\Script\NetworkInputData.cs" />
     <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
+    <Compile Include="Assets\Script\Firebase\LoginTabSwitcher.cs" />
     <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
     <Compile Include="Assets\Script\Game\PlayerRoleRegistry.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\GeneratorInteractable.cs" />
@@ -80,6 +82,7 @@
     <Compile Include="Assets\Script\UI\GamePauseUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseAuthManager.cs" />
     <Compile Include="Assets\Script\PlayerCamera.cs" />
+    <Compile Include="Assets\Script\Lobby\CopyRoomCodeButton.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_ExampleScript_01.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMPro_InstructionOverlay.cs" />
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
@@ -96,6 +99,7 @@
     <Compile Include="Assets\Script\Firebase\GameSession.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SkewTextExample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\WarpTextExample.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyNetworkUIBridge.cs" />
     <Compile Include="Assets\Script\Lobby\RoleTestOverride.cs" />
     <Compile Include="Assets\Script\Firebase\QuizDTOs.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
@@ -110,10 +114,9 @@
     <Compile Include="Assets\Script\Firebase\FirestoreManager.cs" />
     <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
-    <Compile Include="Assets\Script\Game\PlayerState.Equipment.cs" />
-    <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
+    <Compile Include="Assets\Script\Lobby\DatLobbySceneEnhancer.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileHUD.cs" />
     <Compile Include="Assets\Script\Lobby\MapData.cs" />
@@ -122,6 +125,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01_UGUI.cs" />
     <Compile Include="Assets\Script\Firebase\LoginUIController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SimpleScript.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbySettingsModal.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark04.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ChatController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
@@ -132,13 +136,17 @@
     <Compile Include="Assets\Script\Inventory\ItemData.cs" />
     <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.Equipment.cs" />
     <Compile Include="Assets\Script\Lobby\RoleAssigner.cs" />
+    <Compile Include="Assets\Script\Firebase\DarkStylizedLoginEnhancer.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\CameraController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark03.cs" />
     <Compile Include="Assets\Script\Game\DiseaseTierProfile.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyMapSelectionToggle.cs" />
     <Compile Include="Assets\Script\Game\PlayerCombat.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemPickupInteractable.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyPlayer3D.cs" />
+    <Compile Include="Assets\Script\Lobby\UIReadyPulseEffect.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Script\Game\LoadingScreenManager.cs" />
     <Compile Include="Assets\Script\Interaction\PlayerInteractionDetector.cs" />
@@ -160,10 +168,13 @@
     <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
     <Compile Include="Assets\Script\Game\RoleSpawnPoint.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextConsoleSimulator.cs" />
+    <Compile Include="Assets\Script\Firebase\PasswordVisibilityToggle.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TeleType.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
+    <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyUIInteractivePresenter.cs" />
     <Compile Include="Assets\Script\Inventory\ItemThrowTrail.cs" />
     <Compile Include="Assets\Script\PlayerController.Inventory.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.cs" />

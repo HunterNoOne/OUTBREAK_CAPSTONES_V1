@@ -30,6 +30,7 @@ public class FirebaseAuthManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        transform.SetParent(null); // must be root before DontDestroyOnLoad
         DontDestroyOnLoad(gameObject);
     }
 

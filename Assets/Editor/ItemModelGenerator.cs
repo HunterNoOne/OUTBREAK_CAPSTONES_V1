@@ -69,22 +69,8 @@ namespace OUTBREAK.Editor
         }
     }
 
-    [InitializeOnLoad]
     public static class ItemModelGenerator
     {
-        private const string SESSION_KEY = "OUTBREAK_ITEM_MODELS_BUILT_V1";
-
-        static ItemModelGenerator()
-        {
-            EditorApplication.delayCall += () =>
-            {
-                if (!SessionState.GetBool(SESSION_KEY, false))
-                {
-                    SessionState.SetBool(SESSION_KEY, true);
-                    BuildAllItemModels();
-                }
-            };
-        }
 
         [MenuItem("OUTBREAK/Items/Rebuild All 5 Item 3D Models", false, 10)]
         public static void BuildAllItemModels()

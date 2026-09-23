@@ -111,7 +111,7 @@ namespace Outbreak.Interaction
 
             int percent = Mathf.RoundToInt((RepairProgress / totalRepairTime) * 100f);
             int stage = Mathf.Min(CurrentStage + 1, totalStages);
-            return $"Giữ [E] Sửa Giai Đoạn {stage}/{totalStages} ({percent}%)";
+            return $"SỬA CHỮA: GIAI ĐOẠN {stage}/{totalStages} ({percent}%)";
         }
 
         public override bool CanInteract(PlayerController player)

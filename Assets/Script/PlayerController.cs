@@ -66,6 +66,10 @@ public partial class PlayerController : NetworkBehaviour
         _playerStats        = GetComponent<OUTBREAK.Game.PlayerStats>();
         _inventoryManager   = GetComponent<Outbreak.Inventory.InventoryManager>();
         _animator           = GetComponentInChildren<Animator>();
+        if (_animator != null)
+        {
+            _animator.applyRootMotion = false;
+        }
     }
 
     public override void Spawned()

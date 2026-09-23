@@ -21,6 +21,7 @@ public class LoginUIController : MonoBehaviour
     [SerializeField] private TMP_InputField loginPasswordField;
     [SerializeField] private Button loginSubmitBtn;
     [SerializeField] private Button googleLoginBtn;
+    [SerializeField] private Button togglePasswordBtn;
 
     [Header("Register Tab Fields")]
     [SerializeField] private TMP_InputField regEmailField;
@@ -80,6 +81,17 @@ public class LoginUIController : MonoBehaviour
         googleLoginBtn?.onClick.AddListener(OnGoogleLoginClicked);
         sendOtpBtn?.onClick.AddListener(OnSendOtpClicked);
         regSubmitBtn?.onClick.AddListener(OnRegisterSubmitClicked);
+
+        // Password visibility toggle
+        if (togglePasswordBtn != null && loginPasswordField != null)
+        {
+            var toggle = togglePasswordBtn.GetComponent<OUTBREAK.UI.PasswordVisibilityToggle>();
+            if (toggle == null)
+            {
+                toggle = togglePasswordBtn.gameObject.AddComponent<OUTBREAK.UI.PasswordVisibilityToggle>();
+            }
+            toggle.SetTarget(loginPasswordField, togglePasswordBtn.GetComponent<Image>());
+        }
 
         // Default to Login Tab
         ShowLoginTab();
@@ -240,4 +252,41 @@ public class LoginUIController : MonoBehaviour
         if (!string.IsNullOrEmpty(nextSceneName))
             SceneManager.LoadScene(nextSceneName);
     }
+
+#if UNITY_EDITOR
+    private void Reset()
+    {
+        AutoWireReferences();
+    }
+
+    [ContextMenu("Auto-Wire UI References")]
+    public void AutoWireReferences()
+    {
+        Transform root = transform;
+        var canvas = GetComponentInParent<Canvas>() ?? GetComponent<Canvas>();
+        if (canvas != null) root = canvas.transform;
+
+        if (!loginTab) loginTab = root.Find("Panel_LoginCard/Form_Login")?.gameObject;
+        if (!registerTab) registerTab = root.Find("Panel_LoginCard/Form_Register")?.gameObject;
+
+        if (!tabLoginBtn) tabLoginBtn = root.Find("Panel_LoginCard/HeaderTabs/Tab_Login")?.GetComponent<Button>();
+        if (!tabRegisterBtn) tabRegisterBtn = root.Find("Panel_LoginCard/HeaderTabs/Tab_Register")?.GetComponent<Button>();
+
+        if (!loginEmailField) loginEmailField = root.Find("Panel_LoginCard/Form_Login/Input_Email")?.GetComponent<TMP_InputField>();
+        if (!loginPasswordField) loginPasswordField = root.Find("Panel_LoginCard/Form_Login/Input_Password")?.GetComponent<TMP_InputField>();
+        if (!loginSubmitBtn) loginSubmitBtn = root.Find("Panel_LoginCard/Form_Login/Btn_SubmitLogin")?.GetComponent<Button>();
+        if (!googleLoginBtn) googleLoginBtn = root.Find("Panel_LoginCard/Form_Login/Btn_GoogleLogin")?.GetComponent<Button>();
+        if (!togglePasswordBtn && loginPasswordField != null) 
+            togglePasswordBtn = loginPasswordField.transform.Find("Icon_Right_Toggle")?.GetComponent<Button>();
+
+        if (!regEmailField) regEmailField = root.Find("Panel_LoginCard/Form_Register/Input_RegEmail")?.GetComponent<TMP_InputField>();
+        if (!regUsernameField) regUsernameField = root.Find("Panel_LoginCard/Form_Register/Input_RegUsername")?.GetComponent<TMP_InputField>();
+        if (!regPasswordField) regPasswordField = root.Find("Panel_LoginCard/Form_Register/Input_RegPassword")?.GetComponent<TMP_InputField>();
+        if (!regSubmitBtn) regSubmitBtn = root.Find("Panel_LoginCard/Form_Register/Btn_SubmitRegister")?.GetComponent<Button>();
+
+        if (!statusText) statusText = root.Find("Panel_LoginCard/Form_Login/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
+
+        UnityEditor.EditorUtility.SetDirty(this);
+    }
+#endif
 }

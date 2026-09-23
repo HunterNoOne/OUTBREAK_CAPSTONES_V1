@@ -30,6 +30,23 @@ namespace OUTBREAK.Lobby
         private string currentRoomCode;
         private bool isCodeVisible = true;
 
+        public string CurrentRoomCode => currentRoomCode;
+        public TMP_InputField InputRoomCode => inputRoomCode;
+
+        private void Awake()
+        {
+            // Bảo vệ tuyệt đối [NEW]_Canvas_Lobby: nếu roomPanel bị gán nhầm vào Canvas mới, hủy liên kết để không tắt nhầm
+            if (roomPanel != null && (roomPanel.name == "[NEW]_Canvas_Lobby" || roomPanel.name.Contains("Canvas")))
+            {
+                roomPanel = null;
+            }
+
+            if (menuPanel != null && (menuPanel.name == "[NEW]_Canvas_Lobby" || menuPanel.name.Contains("Canvas")))
+            {
+                menuPanel = null;
+            }
+        }
+
         private void Start()
         {
             // Ensure cursor is visible and unlocked so we can click buttons
@@ -45,19 +62,35 @@ namespace OUTBREAK.Lobby
             {
                 networkManager.OnJoinFailed          += ShowError;
                 networkManager.OnHostFailed          += ShowError;
-                networkManager.OnRoomCreated         += code => ShowStatus($"Phòng đã tạo! Mã: {code}", Color.green);
-                networkManager.OnRoomJoined          += code => ShowStatus($"Đã vào phòng {code}!", Color.green);
+                networkManager.OnRoomCreated         += code => {
+                    currentRoomCode = code;
+                    ShowRoomPanel(code);
+                    ShowStatus($"Phòng đã tạo! Mã: {code}", Color.green);
+                };
+                networkManager.OnRoomJoined          += code => {
+                    currentRoomCode = code;
+                    ShowRoomPanel(code);
+                    ShowStatus($"Đã vào phòng {code}!", Color.green);
+                };
                 networkManager.OnDisconnectedFromRoom += OnDisconnected;
             }
 
-            btnCreateRoom.onClick.AddListener(OnCreateRoomClicked);
-            btnJoinRoom.onClick.AddListener(OnJoinRoomClicked);
-            btnCopyCode.onClick.AddListener(OnCopyCodeClicked);
-            btnToggleCodeVisibility.onClick.AddListener(OnToggleVisibilityClicked);
-            btnStartGame.onClick.AddListener(OnStartGameClicked);
+            btnCreateRoom?.onClick.AddListener(OnCreateRoomClicked);
+            btnJoinRoom?.onClick.AddListener(OnJoinRoomClicked);
+            btnCopyCode?.onClick.AddListener(OnCopyCodeClicked);
+            btnToggleCodeVisibility?.onClick.AddListener(OnToggleVisibilityClicked);
+            btnStartGame?.onClick.AddListener(OnStartGameClicked);
             btnDisconnect?.onClick.AddListener(OnDisconnectClicked);
 
-            ShowMenuPanel();
+            if (networkManager != null && networkManager.runner != null && networkManager.runner.IsRunning)
+            {
+                string code = networkManager.runner.SessionInfo.IsValid ? networkManager.runner.SessionInfo.Name : currentRoomCode;
+                ShowRoomPanel(code);
+            }
+            else
+            {
+                ShowMenuPanel();
+            }
         }
 
         private void OnDestroy()
@@ -103,7 +136,8 @@ namespace OUTBREAK.Lobby
             HandleCursorLock();
 
             // Only show Start Game button if we are the Host (Server)
-            if (btnStartGame != null)
+            // Không can thiệp ẩn Btn_Ready của [NEW]_Canvas_Lobby
+            if (btnStartGame != null && btnStartGame.gameObject.name != "Btn_Ready")
             {
                 bool isHost = networkManager != null
                     && networkManager.runner != null
@@ -114,53 +148,39 @@ namespace OUTBREAK.Lobby
 
         private void HandleCursorLock()
         {
-            if (menuPanel != null && menuPanel.activeSelf)
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-                return;
-            }
-
-            // If we are in the room, holding LeftAlt unlocks the cursor
-            bool isAltPressed = false;
-            
-            // Fix for Unity's New Input System
-            if (UnityEngine.InputSystem.Keyboard.current != null)
-            {
-                isAltPressed = UnityEngine.InputSystem.Keyboard.current.leftAltKey.isPressed;
-            }
-
-            if (isAltPressed)
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
-            else
-            {
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
 
-        private void OnCreateRoomClicked()
+        public void OnCreateRoomClicked()
         {
             // Generate random 6-character code
             currentRoomCode = GenerateRandomCode(6);
-            networkManager.StartHostWithCode(currentRoomCode);
+            if (networkManager != null)
+            {
+                networkManager.StartHostWithCode(currentRoomCode);
+            }
             ShowRoomPanel(currentRoomCode);
         }
 
-        private void OnJoinRoomClicked()
+        public void OnJoinRoomClicked()
         {
-            string code = inputRoomCode.text.Trim().ToUpper();
-            if (string.IsNullOrEmpty(code)) return;
+            string code = inputRoomCode != null ? inputRoomCode.text.Trim().ToUpper() : "";
+            if (string.IsNullOrEmpty(code))
+            {
+                ShowStatus("Vui lòng nhập mã phòng!", Color.yellow);
+                return;
+            }
 
             currentRoomCode = code;
-            networkManager.JoinRoomWithCode(currentRoomCode);
+            if (networkManager != null)
+            {
+                networkManager.JoinRoomWithCode(currentRoomCode);
+            }
             ShowRoomPanel(currentRoomCode);
         }
 
-        private void OnCopyCodeClicked()
+        public void OnCopyCodeClicked()
         {
             if (!string.IsNullOrEmpty(currentRoomCode))
             {
@@ -169,7 +189,7 @@ namespace OUTBREAK.Lobby
             }
         }
 
-        private void OnToggleVisibilityClicked()
+        public void OnToggleVisibilityClicked()
         {
             isCodeVisible = !isCodeVisible;
             UpdateRoomCodeDisplay();
@@ -179,16 +199,22 @@ namespace OUTBREAK.Lobby
         {
             if (txtRoomCode != null)
             {
-                txtRoomCode.text = isCodeVisible ? $"Mã Phòng: {currentRoomCode}" : "Mã Phòng: ******";
+                txtRoomCode.text = isCodeVisible ? $"MÃ PHÒNG: {currentRoomCode}" : "MÃ PHÒNG: ******";
             }
         }
 
         [Header("Map Selection")]
         [SerializeField] private MapSelectionUI mapSelectionUI;
 
-        private void OnStartGameClicked()
+        public void OnStartGameClicked()
         {
-            if (networkManager == null || networkManager.runner == null || !networkManager.runner.IsServer)
+            if (networkManager == null || networkManager.runner == null || !networkManager.runner.IsRunning)
+            {
+                Debug.Log("<color=#00FFA3><b>[LobbyUI] [CHẾ ĐỘ MOCK TEST]</b> Host bắt đầu game! (Không có Fusion Runner đang chạy, test UI thành công)</color>");
+                return;
+            }
+
+            if (!networkManager.runner.IsServer)
             {
                 Debug.LogWarning("[LobbyUI] Chỉ Host mới được bắt đầu game!");
                 return;
@@ -222,26 +248,29 @@ namespace OUTBREAK.Lobby
         }
 
 
-        private void ShowMenuPanel()
+        public void ShowMenuPanel()
         {
-            if (menuPanel == null || roomPanel == null)
+            if (menuPanel != null && !menuPanel.name.Contains("Canvas"))
+                menuPanel.SetActive(true);
+
+            // Tuyệt đối không bao giờ tắt [NEW]_Canvas_Lobby hay bất kỳ Canvas nào
+            if (roomPanel != null && roomPanel != menuPanel && !roomPanel.name.Contains("Canvas"))
             {
-                Debug.LogWarning("[LobbyUI] menuPanel hoặc roomPanel chưa được assign trong Inspector! Hãy chạy lại OUTBREAK > Setup Lobby UI.");
-                return;
+                roomPanel.SetActive(false);
             }
-            menuPanel.SetActive(true);
-            roomPanel.SetActive(false);
         }
 
-        private void ShowRoomPanel(string code)
+        public void ShowRoomPanel(string code)
         {
-            if (menuPanel == null || roomPanel == null)
-            {
-                Debug.LogWarning("[LobbyUI] menuPanel hoặc roomPanel chưa được assign trong Inspector!");
-                return;
-            }
-            menuPanel.SetActive(false);
-            roomPanel.SetActive(true);
+            if (!string.IsNullOrEmpty(code))
+                currentRoomCode = code;
+
+            if (menuPanel != null && !menuPanel.name.Contains("Canvas"))
+                menuPanel.SetActive(false);
+
+            if (roomPanel != null)
+                roomPanel.SetActive(true);
+
             UpdateRoomCodeDisplay();
         }
 

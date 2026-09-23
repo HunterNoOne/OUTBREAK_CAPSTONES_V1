@@ -1,4 +1,4 @@
-using Fusion;
+﻿using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Interaction.Implementations;
 using UnityEngine;
@@ -141,6 +141,15 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 var interactable = col.GetComponentInParent<IInteractable>();
                 if (interactable != null && IsInteractableInRange(interactable))
                 {
+                    // Only accept if facing object (<= 65 deg) or item near feet (<= 1.2m)
+                    Vector3 toCol = col.transform.position - transform.position;
+                    toCol.y = 0f;
+                    float angle = Vector3.Angle(transform.forward, toCol.normalized);
+                    bool isItemNearFeet = interactable is ItemPickupInteractable && toCol.magnitude <= 1.2f;
+
+                    if (angle > 65f && !isItemNearFeet)
+                        continue;
+
                     float d = Vector3.Distance(transform.position, col.transform.position);
                     if (d < closestDist)
                     {

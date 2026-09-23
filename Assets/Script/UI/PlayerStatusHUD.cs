@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using OUTBREAK.Game;
@@ -17,6 +17,8 @@ using UnityEditor;
 public class PlayerStatusHUD : MonoBehaviour
 {
     [Header("Damage Ring")]
+    public bool showDamagePanel = false;
+    public GameObject damagePanel;
     public TextMeshProUGUI damagePercentageText;
     public Image damageBarFill;
     [Tooltip("Ngưỡng gục ngã (khớp với baseResistance trong PlayerState)")]
@@ -111,6 +113,10 @@ public class PlayerStatusHUD : MonoBehaviour
         EnsureDiseaseDatabase();
         ApplyStatusIconLayout();
         ResetDiseaseDisplay();
+        if (damagePanel != null)
+        {
+            damagePanel.SetActive(showDamagePanel);
+        }
     }
 
 #if UNITY_EDITOR
@@ -205,6 +211,15 @@ public class PlayerStatusHUD : MonoBehaviour
 
     private void AutoWireMissingReferences()
     {
+        if (damagePanel == null)
+        {
+            Transform panel = FindChild("DamagePanel");
+            if (panel != null)
+                damagePanel = panel.gameObject;
+            else if (damageBarFill != null && damageBarFill.transform.parent != null && damageBarFill.transform.parent.parent != null)
+                damagePanel = damageBarFill.transform.parent.parent.gameObject;
+        }
+
         if (damagePercentageText == null)
             damagePercentageText = FindChildComponent<TextMeshProUGUI>("DamagePercentageText");
 
@@ -383,6 +398,19 @@ public class PlayerStatusHUD : MonoBehaviour
             iconRect.anchoredPosition = Vector2.zero;
             iconRect.sizeDelta = new Vector2(statusIconSize, statusIconSize);
             diseaseIcon.preserveAspect = true;
+        }
+
+        // Position DamagePanel ring and ensure deactivated
+        if (damagePanel != null)
+        {
+            damagePanel.SetActive(showDamagePanel);
+            if (damagePanel.TryGetComponent(out RectTransform dmgRect))
+            {
+                dmgRect.anchorMin = new Vector2(0.5f, 0.5f);
+                dmgRect.anchorMax = new Vector2(0.5f, 0.5f);
+                dmgRect.pivot = new Vector2(0.5f, 0.5f);
+                dmgRect.anchoredPosition = new Vector2(0f, -220f);
+            }
         }
 
         Canvas canvas = GetComponent<Canvas>();

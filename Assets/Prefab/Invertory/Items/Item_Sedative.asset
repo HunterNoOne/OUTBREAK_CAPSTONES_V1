@@ -19,7 +19,7 @@ MonoBehaviour:
   maxStack: 3
   itemType: 0
   dropPrefab: {fileID: 2443009635877455608, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123431, type: 3}
-  throwForce: 9
+  throwForce: 7.5
   throwAngle: 15
   heldPositionOffset: {x: 0.02, y: 0.03, z: 0.06}
   heldRotationOffset: {x: 0, y: 0, z: 0}

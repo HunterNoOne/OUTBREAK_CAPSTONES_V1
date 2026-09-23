@@ -1,10 +1,20 @@
 using System;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Outbreak.Interaction
 {
+    /// <summary>
+    /// HUD Hướng Dẫn Tương Tác Căn Giữa Dọc (Vertical Layout: Vòng Tròn Trên, Chữ Dưới).
+    /// - Root Container: Panel_InteractionPrompt (Anchor Center, PosX = 0, PosY = -120 ngay dưới tâm ngắm).
+    /// - Phần trên: Vòng tròn tiến độ [E] (Radial 360 Ring 54x54 px, phím E nằm chính giữa).
+    /// - Phần dưới: Thẻ chứa Text hướng dẫn tự co giãn (ContentSizeFitter), căn giữa.
+    /// - Khi không nhìn vào vật thể nào: Ẩn hoàn toàn (SetActive = false).
+    /// - Khi giữ E (Sửa máy): Hiện cả vòng tròn Fill tiến độ lẫn dòng chữ "SỬA CHỮA: GIAI ĐOẠN 1/3 (x%)" bên dưới.
+    /// - Khi bấm 1 lần (Nhặt đồ, Mở cửa): Ẩn vòng tròn viền Fill, chỉ hiện icon phím [E] và text căn giữa.
+    /// </summary>
     public class InteractionUI : MonoBehaviour
     {
         private static InteractionUI _instance;
@@ -38,7 +48,17 @@ namespace Outbreak.Interaction
         [SerializeField] private float crosshairNormalSize = 7f;
         [SerializeField] private float crosshairHighlightScale = 1.35f;
 
+        // Radial Ring References
+        private GameObject radialRoot;
+        private GameObject ringBackgroundObj;
+        private RectTransform radialRect;
+        private LayoutElement radialLayoutElement;
+        private RectTransform keycapRect;
+
         private static Sprite _cachedCircleSprite;
+        private static Sprite _cachedHollowRingSprite;
+        private static Sprite _cachedKeycapBg;
+        private static Sprite _cachedPromptCardBg;
 
         private void Awake()
         {
@@ -49,6 +69,7 @@ namespace Outbreak.Interaction
             }
             _instance = this;
 
+            EnsureUIStructure();
             EnsureCrosshairConfigured();
             Hide();
         }
@@ -80,11 +101,402 @@ namespace Outbreak.Interaction
             return _cachedCircleSprite;
         }
 
+        public static Sprite GetOrCreateHollowRingSprite(int size = 128, float outerRadius = 62f, float innerRadius = 44f, float feather = 1.5f)
+        {
+            if (_cachedHollowRingSprite != null) return _cachedHollowRingSprite;
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] pixels = new Color[size * size];
+
+            float center = (size - 1) * 0.5f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+
+                    float alphaOut = Mathf.Clamp01((outerRadius - dist) / feather + 0.5f);
+                    float alphaIn = Mathf.Clamp01((dist - innerRadius) / feather + 0.5f);
+                    float alpha = Mathf.Min(alphaOut, alphaIn);
+
+                    if (alpha > 0.002f)
+                    {
+                        pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                    }
+                    else
+                    {
+                        pixels[y * size + x] = Color.clear;
+                    }
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            _cachedHollowRingSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            return _cachedHollowRingSprite;
+        }
+
+        /// <summary>
+        /// Đồng bộ và chuyển đổi sang cấu trúc Radial Ring quanh phím [E] căn giữa dọc (Vòng tròn trên, chữ dưới).
+        /// </summary>
+        public void EnsureUIStructure()
+        {
+            Canvas parentCanvas = GetComponentInParent<Canvas>();
+            if (parentCanvas == null)
+            {
+                parentCanvas = FindFirstObjectByType<Canvas>();
+            }
+
+            if (parentCanvas == null)
+            {
+                GameObject canvasGO = new GameObject("Interaction_Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+                parentCanvas = canvasGO.GetComponent<Canvas>();
+                parentCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
+                var scaler = canvasGO.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.matchWidthOrHeight = 0.5f;
+            }
+
+            // 1. Root Container: Panel_InteractionPrompt
+            if (rootContainer == null)
+            {
+                Transform existing = parentCanvas.transform.Find("Panel_InteractionPrompt");
+                if (existing == null) existing = parentCanvas.transform.Find("Panel_InteractionHUD");
+                if (existing == null) existing = parentCanvas.transform.Find("Panel_RepairCheckpointHUD");
+                if (existing == null) existing = parentCanvas.transform.Find("InteractionHUD");
+
+                if (existing != null)
+                {
+                    rootContainer = existing.gameObject;
+                }
+                else
+                {
+                    GameObject hudObj = new GameObject("Panel_InteractionPrompt", typeof(RectTransform));
+                    hudObj.transform.SetParent(parentCanvas.transform, false);
+                    rootContainer = hudObj;
+                }
+            }
+
+            rootContainer.name = "Panel_InteractionPrompt";
+            RectTransform rootRect = rootContainer.GetComponent<RectTransform>();
+            rootRect.anchorMin = new Vector2(0.5f, 0.5f);
+            rootRect.anchorMax = new Vector2(0.5f, 0.5f);
+            rootRect.pivot = new Vector2(0.5f, 0.5f);
+            // PosX = 0, PosY = -120 (căn giữa hoàn hảo, ngay dưới tâm ngắm)
+            rootRect.anchoredPosition = new Vector2(0f, -120f);
+
+            CanvasGroup rootCg = rootContainer.GetComponent<CanvasGroup>();
+            if (rootCg == null) rootCg = rootContainer.AddComponent<CanvasGroup>();
+            rootCg.blocksRaycasts = false;
+            rootCg.interactable = false;
+
+            Image rootImg = rootContainer.GetComponent<Image>();
+            if (rootImg != null)
+            {
+                rootImg.color = Color.clear;
+                rootImg.raycastTarget = false;
+            }
+
+            DọnDẹpThanhNgangCũ(rootRect);
+
+            // Bố cục dọc (Vertical Layout Group): Vòng tròn TRÊN, chữ DƯỚI
+            HorizontalLayoutGroup oldHlg = rootContainer.GetComponent<HorizontalLayoutGroup>();
+            if (oldHlg != null)
+            {
+                if (Application.isPlaying) Destroy(oldHlg);
+                else DestroyImmediate(oldHlg);
+            }
+
+            VerticalLayoutGroup rootVlg = rootContainer.GetComponent<VerticalLayoutGroup>();
+            if (rootVlg == null) rootVlg = rootContainer.AddComponent<VerticalLayoutGroup>();
+            rootVlg.spacing = 10f; // Khoảng cách 10px giữa vòng tròn trên và chữ dưới
+            rootVlg.padding = new RectOffset(0, 0, 0, 0);
+            rootVlg.childAlignment = TextAnchor.MiddleCenter;
+            rootVlg.childControlWidth = false;
+            rootVlg.childControlHeight = false;
+            rootVlg.childForceExpandWidth = false;
+            rootVlg.childForceExpandHeight = false;
+
+            ContentSizeFitter rootCsf = rootContainer.GetComponent<ContentSizeFitter>();
+            if (rootCsf == null) rootCsf = rootContainer.AddComponent<ContentSizeFitter>();
+            rootCsf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            rootCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            TMP_FontAsset bestFont = GetBestVietnameseFont();
+            Sprite ringSprite = GetOrCreateHollowRingSprite(128, 62f, 44f, 1.5f);
+
+            // 2. Phần Trên: Cụm Vòng Tròn Tiến Độ (Radial_HoldProgress): Kích thước 54x54 px
+            Transform radialT = rootRect.Find("Radial_HoldProgress");
+            if (radialT == null)
+            {
+                GameObject rObj = new GameObject("Radial_HoldProgress", typeof(RectTransform));
+                rObj.transform.SetParent(rootRect, false);
+                radialT = rObj.transform;
+            }
+            radialT.SetAsFirstSibling(); // Vòng tròn luôn nằm trên
+            radialRoot = radialT.gameObject;
+            radialRect = radialT.GetComponent<RectTransform>();
+            radialRect.anchorMin = new Vector2(0.5f, 0.5f);
+            radialRect.anchorMax = new Vector2(0.5f, 0.5f);
+            radialRect.pivot = new Vector2(0.5f, 0.5f);
+            radialRect.anchoredPosition = Vector2.zero;
+            radialRect.sizeDelta = new Vector2(54f, 54f);
+
+            radialLayoutElement = radialT.GetComponent<LayoutElement>();
+            if (radialLayoutElement == null) radialLayoutElement = radialT.gameObject.AddComponent<LayoutElement>();
+            radialLayoutElement.minWidth = 54f;
+            radialLayoutElement.minHeight = 54f;
+            radialLayoutElement.preferredWidth = 54f;
+            radialLayoutElement.preferredHeight = 54f;
+            radialLayoutElement.flexibleWidth = 0f;
+            radialLayoutElement.flexibleHeight = 0f;
+
+            // Layer 1: Ring_Background (Image sprite hình tròn rỗng 54x54, màu xám đen mờ #081622 Alpha = 0.6)
+            Transform bgT = radialT.Find("Ring_Background");
+            if (bgT == null)
+            {
+                GameObject bgObj = new GameObject("Ring_Background", typeof(RectTransform), typeof(Image));
+                bgObj.transform.SetParent(radialT, false);
+                bgT = bgObj.transform;
+            }
+            ringBackgroundObj = bgT.gameObject;
+            RectTransform bgRect = bgT.GetComponent<RectTransform>();
+            bgRect.anchorMin = new Vector2(0.5f, 0.5f);
+            bgRect.anchorMax = new Vector2(0.5f, 0.5f);
+            bgRect.pivot = new Vector2(0.5f, 0.5f);
+            bgRect.anchoredPosition = Vector2.zero;
+            bgRect.sizeDelta = new Vector2(54f, 54f);
+
+            Image bgImg = bgT.GetComponent<Image>();
+            bgImg.sprite = ringSprite;
+            bgImg.color = new Color(0.031f, 0.086f, 0.133f, 0.6f); // #081622 Alpha = 0.6
+            bgImg.type = Image.Type.Simple;
+            bgImg.raycastTarget = false;
+
+            // Layer 2: Ring_Fill (Vòng tròn rỗng 54x54, Radial 360, Cyan Neon #00F5FF)
+            Transform fillT = radialT.Find("Ring_Fill");
+            if (fillT == null)
+            {
+                GameObject fillObj = new GameObject("Ring_Fill", typeof(RectTransform), typeof(Image));
+                fillObj.transform.SetParent(radialT, false);
+                fillT = fillObj.transform;
+            }
+            RectTransform fillRect = fillT.GetComponent<RectTransform>();
+            fillRect.anchorMin = new Vector2(0.5f, 0.5f);
+            fillRect.anchorMax = new Vector2(0.5f, 0.5f);
+            fillRect.pivot = new Vector2(0.5f, 0.5f);
+            fillRect.anchoredPosition = Vector2.zero;
+            fillRect.sizeDelta = new Vector2(54f, 54f);
+
+            progressFillImage = fillT.GetComponent<Image>();
+            progressFillImage.sprite = ringSprite;
+            progressFillImage.type = Image.Type.Filled;
+            progressFillImage.fillMethod = Image.FillMethod.Radial360;
+            progressFillImage.fillOrigin = (int)Image.Origin360.Top; // Bắt đầu quét từ đỉnh
+            progressFillImage.fillClockwise = true;
+            progressFillImage.color = new Color(0f, 0.96f, 1f, 1f); // Cyan Neon #00F5FF
+            progressFillImage.fillAmount = 0f;
+            progressFillImage.raycastTarget = false;
+
+            progressContainer = radialRoot;
+
+            // Layer 3: Keycap_Center (nằm chính giữa vòng tròn)
+            Transform keycapT = radialT.Find("Keycap_Center");
+            if (keycapT == null) keycapT = rootRect.Find("Keycap_E");
+            if (keycapT == null)
+            {
+                GameObject kObj = new GameObject("Keycap_Center", typeof(RectTransform), typeof(Image));
+                kObj.transform.SetParent(radialT, false);
+                keycapT = kObj.transform;
+
+                GameObject kTextObj = new GameObject("Txt_Key", typeof(RectTransform), typeof(TextMeshProUGUI));
+                kTextObj.transform.SetParent(keycapT, false);
+            }
+            if (keycapT.parent != radialT) keycapT.SetParent(radialT, false);
+            keycapT.name = "Keycap_Center";
+            keycapT.SetAsLastSibling(); // Nằm trên cùng
+            keycapRect = keycapT.GetComponent<RectTransform>();
+            keycapRect.anchorMin = new Vector2(0.5f, 0.5f);
+            keycapRect.anchorMax = new Vector2(0.5f, 0.5f);
+            keycapRect.pivot = new Vector2(0.5f, 0.5f);
+            keycapRect.anchoredPosition = Vector2.zero;
+            keycapRect.sizeDelta = new Vector2(28f, 28f);
+
+            Image keycapImg = keycapT.GetComponent<Image>();
+            if (_cachedKeycapBg == null)
+            {
+                _cachedKeycapBg = CreateRoundedSprite(32, 6,
+                    new Color(0.043f, 0.165f, 0.220f, 0.95f),
+                    new Color(0f, 0.96f, 1f, 1f),
+                    1.2f);
+            }
+            keycapImg.sprite = _cachedKeycapBg;
+            keycapImg.type = Image.Type.Sliced;
+            keycapImg.raycastTarget = false;
+
+            Transform kTxtT = keycapT.Find("Txt_Key");
+            if (kTxtT != null)
+            {
+                TextMeshProUGUI kTmp = kTxtT.GetComponent<TextMeshProUGUI>();
+                if (kTmp != null)
+                {
+                    RectTransform kTxtRect = kTxtT.GetComponent<RectTransform>();
+                    kTxtRect.anchorMin = Vector2.zero;
+                    kTxtRect.anchorMax = Vector2.one;
+                    kTxtRect.offsetMin = Vector2.zero;
+                    kTxtRect.offsetMax = Vector2.zero;
+
+                    if (bestFont != null) kTmp.font = bestFont;
+                    kTmp.text = "E";
+                    kTmp.fontSize = 16f;
+                    kTmp.fontStyle = FontStyles.Bold;
+                    kTmp.alignment = TextAlignmentOptions.Center;
+                    kTmp.color = Color.white;
+                    kTmp.raycastTarget = false;
+                }
+            }
+
+            // 3. Phần Dưới: Thẻ Chứa Text Hướng Dẫn (Panel_PromptText): Nằm dưới vòng tròn
+            Transform promptPanelT = rootRect.Find("Panel_PromptText");
+            if (promptPanelT == null)
+            {
+                GameObject pPanelObj = new GameObject("Panel_PromptText", typeof(RectTransform), typeof(Image));
+                pPanelObj.transform.SetParent(rootRect, false);
+                promptPanelT = pPanelObj.transform;
+            }
+            promptPanelT.SetSiblingIndex(1); // Nằm dưới vòng tròn
+
+            RectTransform promptPanelRect = promptPanelT.GetComponent<RectTransform>();
+            promptPanelRect.anchorMin = new Vector2(0.5f, 0.5f);
+            promptPanelRect.anchorMax = new Vector2(0.5f, 0.5f);
+            promptPanelRect.pivot = new Vector2(0.5f, 0.5f);
+            promptPanelRect.sizeDelta = new Vector2(promptPanelRect.sizeDelta.x, 34f);
+
+            LayoutElement pPanelLe = promptPanelT.GetComponent<LayoutElement>();
+            if (pPanelLe == null) pPanelLe = promptPanelT.gameObject.AddComponent<LayoutElement>();
+            pPanelLe.minHeight = 34f;
+            pPanelLe.preferredHeight = 34f;
+            pPanelLe.flexibleWidth = 0f;
+
+            Image promptPanelImg = promptPanelT.GetComponent<Image>();
+            if (_cachedPromptCardBg == null)
+            {
+                // Bo góc 8px, nền kính mờ #081622 (Alpha = 0.85), viền Cyan Neon #00F5FF (Alpha = 0.45, 1px)
+                _cachedPromptCardBg = CreateRoundedSprite(32, 8,
+                    new Color(0.031f, 0.086f, 0.133f, 0.85f),
+                    new Color(0f, 0.96f, 1f, 0.45f),
+                    1f);
+            }
+            promptPanelImg.sprite = _cachedPromptCardBg;
+            promptPanelImg.type = Image.Type.Sliced;
+            promptPanelImg.raycastTarget = false;
+
+            HorizontalLayoutGroup pPanelHlg = promptPanelT.GetComponent<HorizontalLayoutGroup>();
+            if (pPanelHlg == null) pPanelHlg = promptPanelT.gameObject.AddComponent<HorizontalLayoutGroup>();
+            pPanelHlg.padding = new RectOffset(16, 16, 6, 6);
+            pPanelHlg.childAlignment = TextAnchor.MiddleCenter;
+            pPanelHlg.childControlWidth = true;
+            pPanelHlg.childControlHeight = true;
+            pPanelHlg.childForceExpandWidth = false;
+            pPanelHlg.childForceExpandHeight = false;
+
+            ContentSizeFitter pPanelCsf = promptPanelT.GetComponent<ContentSizeFitter>();
+            if (pPanelCsf == null) pPanelCsf = promptPanelT.gameObject.AddComponent<ContentSizeFitter>();
+            pPanelCsf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            pPanelCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // Dòng chữ hướng dẫn (Txt_Instruction / promptText)
+            Transform txtT = promptPanelT.Find("Txt_Instruction");
+            if (txtT == null) txtT = rootRect.Find("Txt_Instruction");
+            if (txtT == null) txtT = rootRect.Find("PromptText");
+            if (txtT == null)
+            {
+                GameObject tObj = new GameObject("Txt_Instruction", typeof(RectTransform), typeof(TextMeshProUGUI));
+                tObj.transform.SetParent(promptPanelT, false);
+                txtT = tObj.transform;
+            }
+            if (txtT.parent != promptPanelT) txtT.SetParent(promptPanelT, false);
+            txtT.name = "Txt_Instruction";
+
+            promptText = txtT.GetComponent<TextMeshProUGUI>();
+            if (bestFont != null) promptText.font = bestFont;
+            promptText.fontSize = 15f;
+            promptText.enableAutoSizing = false;
+            promptText.fontStyle = FontStyles.Bold;
+            promptText.alignment = TextAlignmentOptions.Center; // CĂN GIỮA HOÀN HẢO
+            promptText.color = Color.white; // Chữ nhãn: Màu TRẮNG NGUYÊN BẢN #FFFFFF
+            promptText.richText = true;     // Hỗ trợ tag màu Cyan Neon cho %
+            promptText.textWrappingMode = TextWrappingModes.NoWrap;
+            promptText.raycastTarget = false;
+
+            // Quét và tắt hoàn toàn mọi vòng tròn đen 0% cũ còn tồn tại trên Canvas
+            DisableLegacyDamageCircles(parentCanvas);
+
+            // Mặc định ẩn hoàn toàn cho đến khi có tương tác
+            if (rootContainer != null)
+            {
+                rootContainer.SetActive(false);
+            }
+        }
+
+        private static void DisableLegacyDamageCircles(Canvas parentCanvas)
+        {
+            if (parentCanvas == null) return;
+
+            Transform dmg = parentCanvas.transform.Find("DamagePanel");
+            if (dmg != null) dmg.gameObject.SetActive(false);
+
+            Transform statusCanvas = parentCanvas.transform.root.Find("PlayerStatusCanvas");
+            if (statusCanvas != null)
+            {
+                Transform sDmg = statusCanvas.Find("DamagePanel");
+                if (sDmg != null) sDmg.gameObject.SetActive(false);
+            }
+
+            var allHud = FindObjectsByType<PlayerStatusHUD>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var h in allHud)
+            {
+                if (h != null && h.damagePanel != null)
+                {
+                    h.damagePanel.SetActive(false);
+                }
+            }
+        }
+
+        private void DọnDẹpThanhNgangCũ(RectTransform rootRect)
+        {
+            string[] legacyNames = { "ProgressBar_Machine", "ProgressBar", "Container_Content", "Content_Area" };
+            foreach (var name in legacyNames)
+            {
+                Transform t = rootRect.Find(name);
+                if (t != null)
+                {
+                    if (Application.isPlaying) Destroy(t.gameObject);
+                    else DestroyImmediate(t.gameObject);
+                }
+            }
+        }
+
         public void EnsureCrosshairConfigured()
         {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby") || OUTBREAK.UI.GamePauseUI.IsGamePaused)
+            {
+                if (crosshairImage != null && crosshairImage.gameObject != null)
+                {
+                    crosshairImage.gameObject.SetActive(false);
+                }
+                return;
+            }
+
             if (crosshairImage != null) return;
 
-            // Kiểm tra xem đã có GameObject CrosshairDot trong Canvas chưa
             Canvas parentCanvas = GetComponentInParent<Canvas>();
             if (parentCanvas == null)
             {
@@ -107,7 +519,6 @@ namespace Outbreak.Interaction
                 if (crosshairImage != null) return;
             }
 
-            // Tạo GameObject CrosshairDot
             GameObject crosshairGO = new GameObject("CrosshairDot", typeof(RectTransform), typeof(Image));
             if (parentCanvas != null)
             {
@@ -131,11 +542,25 @@ namespace Outbreak.Interaction
             crosshairImage.raycastTarget = false;
         }
 
-        /// <summary>
-        /// Đổi màu tâm ngắm: trắng khi bình thường, đỏ tươi khi gặp đồ vật hoặc thứ tương tác được.
-        /// </summary>
+        public void SetCrosshairVisible(bool visible)
+        {
+            if (crosshairImage != null && crosshairImage.gameObject != null)
+            {
+                crosshairImage.gameObject.SetActive(visible);
+            }
+        }
+
         public void SetCrosshairState(bool isInteractable)
         {
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby") || OUTBREAK.UI.GamePauseUI.IsGamePaused)
+            {
+                if (crosshairImage != null && crosshairImage.gameObject != null)
+                {
+                    crosshairImage.gameObject.SetActive(false);
+                }
+                return;
+            }
+
             EnsureCrosshairConfigured();
 
             if (crosshairImage != null)
@@ -152,16 +577,45 @@ namespace Outbreak.Interaction
 
             if (progressFillImage.sprite == null)
             {
-                Texture2D whiteTex = Texture2D.whiteTexture;
-                progressFillImage.sprite = Sprite.Create(whiteTex, new Rect(0, 0, whiteTex.width, whiteTex.height), new Vector2(0.5f, 0.5f));
+                progressFillImage.sprite = GetOrCreateHollowRingSprite(128, 62f, 44f, 1.5f);
             }
 
-            if (progressFillImage.type != Image.Type.Filled)
+            progressFillImage.type = Image.Type.Filled;
+            progressFillImage.fillMethod = Image.FillMethod.Radial360;
+            progressFillImage.fillOrigin = (int)Image.Origin360.Top;
+            progressFillImage.fillClockwise = true;
+            progressFillImage.color = new Color(0f, 0.96f, 1f, 1f); // Cyan Neon #00F5FF
+        }
+
+        private string FormatInteractionText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+
+            // Format cho việc sửa máy: "Giữ [E] Sửa Giai Đoạn 1/3 (15%)" -> "SỬA CHỮA: GIAI ĐOẠN 1/3 (<color=#00F5FF>15%</color>)"
+            if (text.Contains("Sửa Giai Đoạn") || text.Contains("SỬA GIAI ĐOẠN"))
             {
-                progressFillImage.type = Image.Type.Filled;
-                progressFillImage.fillMethod = Image.FillMethod.Horizontal;
-                progressFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+                int idx = text.IndexOf("Giai Đoạn", StringComparison.OrdinalIgnoreCase);
+                if (idx >= 0)
+                {
+                    string suffix = text.Substring(idx + "Giai Đoạn".Length).Trim();
+                    suffix = Regex.Replace(suffix, @"\((\d+%)\)", "(<color=#00F5FF>$1</color>)");
+                    return $"SỬA CHỮA: GIAI ĐOẠN {suffix}";
+                }
             }
+
+            // Nếu prompt bắt đầu bằng "[E] ", loại bỏ tiền tố thừa vì icon [E] đã hiển thị phía trên
+            if (text.StartsWith("[E] ", StringComparison.OrdinalIgnoreCase))
+            {
+                text = text.Substring(4).Trim();
+            }
+
+            // Đổi mọi định dạng (XX%) sang (<color=#00F5FF>XX%</color>)
+            if (Regex.IsMatch(text, @"\((\d+%)\)"))
+            {
+                text = Regex.Replace(text, @"\((\d+%)\)", "(<color=#00F5FF>$1</color>)");
+            }
+
+            return text;
         }
 
         public void ShowPrompt(string text, bool showProgress = false, float initialProgress = 0f)
@@ -169,44 +623,187 @@ namespace Outbreak.Interaction
             SetCrosshairState(true);
 
             if (rootContainer != null)
+            {
                 rootContainer.SetActive(true);
+                RectTransform rootRect = rootContainer.GetComponent<RectTransform>();
+                if (rootRect != null)
+                {
+                    rootRect.anchoredPosition = new Vector2(0f, -120f);
+                }
+            }
 
             if (promptText != null)
-                promptText.text = text;
+            {
+                promptText.text = FormatInteractionText(text);
+            }
 
-            if (progressContainer != null)
-                progressContainer.SetActive(showProgress);
+            // Quản lý hiển thị vòng tròn tiến độ Radial 360 quanh [E]
+            if (radialRoot != null)
+            {
+                radialRoot.SetActive(true);
+            }
+
+            if (ringBackgroundObj != null)
+            {
+                ringBackgroundObj.SetActive(showProgress);
+            }
 
             if (progressFillImage != null)
             {
+                progressFillImage.gameObject.SetActive(showProgress);
                 EnsureFilledImageConfigured();
                 progressFillImage.fillAmount = Mathf.Clamp01(initialProgress);
+            }
+
+            // Kích thước icon:
+            // - Khi tương tác giữ E (sửa máy, showProgress = true):
+            //   Vòng tròn 54x54 px (Keycap 28x28 px ở giữa)
+            // - Khi tương tác bấm 1 lần (nhặt đồ, mở cửa, showProgress = false):
+            //   Ẩn vòng tròn viền Fill, chỉ hiện icon phím [E] 36x36 px
+            if (radialRect != null && keycapRect != null)
+            {
+                if (showProgress)
+                {
+                    radialRect.sizeDelta = new Vector2(54f, 54f);
+                    keycapRect.sizeDelta = new Vector2(28f, 28f);
+                    if (radialLayoutElement != null)
+                    {
+                        radialLayoutElement.minWidth = 54f;
+                        radialLayoutElement.minHeight = 54f;
+                        radialLayoutElement.preferredWidth = 54f;
+                        radialLayoutElement.preferredHeight = 54f;
+                    }
+                }
+                else
+                {
+                    radialRect.sizeDelta = new Vector2(36f, 36f);
+                    keycapRect.sizeDelta = new Vector2(36f, 36f);
+                    if (radialLayoutElement != null)
+                    {
+                        radialLayoutElement.minWidth = 36f;
+                        radialLayoutElement.minHeight = 36f;
+                        radialLayoutElement.preferredWidth = 36f;
+                        radialLayoutElement.preferredHeight = 36f;
+                    }
+                }
+            }
+
+            if (rootContainer != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rootContainer.GetComponent<RectTransform>());
             }
         }
 
         public void UpdateProgress(float progress)
         {
-            if (progressContainer != null && !progressContainer.activeSelf)
-                progressContainer.SetActive(true);
+            if (ringBackgroundObj != null && !ringBackgroundObj.activeSelf)
+                ringBackgroundObj.SetActive(true);
 
             if (progressFillImage != null)
             {
+                if (!progressFillImage.gameObject.activeSelf)
+                {
+                    progressFillImage.gameObject.SetActive(true);
+                    if (radialRect != null) radialRect.sizeDelta = new Vector2(54f, 54f);
+                    if (keycapRect != null) keycapRect.sizeDelta = new Vector2(28f, 28f);
+                }
                 EnsureFilledImageConfigured();
                 progressFillImage.fillAmount = Mathf.Clamp01(progress);
+            }
+
+            // Đồng bộ % hiển thị trong chuỗi văn bản theo thời gian thực (0% -> 100%)
+            // Phần chữ nhãn: Trắng #FFFFFF, phần số %: CYAN NEON #00F5FF
+            if (promptText != null && !string.IsNullOrEmpty(promptText.text))
+            {
+                int pct = Mathf.RoundToInt(progress * 100f);
+                if (Regex.IsMatch(promptText.text, @"\((?:<color=[^>]+>)?\d+%(?:</color>)?\)"))
+                {
+                    promptText.text = Regex.Replace(promptText.text, @"\((?:<color=[^>]+>)?\d+%(?:</color>)?\)", $"(<color=#00F5FF>{pct}%</color>)");
+                }
             }
         }
 
         public void Hide()
         {
-            // Chỉ ẩn hộp chữ prompt và thanh tiến trình, tâm ngắm vẫn luôn hiển thị ở giữa màn hình
             if (rootContainer != null)
                 rootContainer.SetActive(false);
 
-            if (progressContainer != null)
-                progressContainer.SetActive(false);
+            if (ringBackgroundObj != null)
+                ringBackgroundObj.SetActive(false);
 
             if (progressFillImage != null)
+            {
+                progressFillImage.gameObject.SetActive(false);
                 progressFillImage.fillAmount = 0f;
+            }
+
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby"))
+            {
+                if (crosshairImage != null && crosshairImage.gameObject != null)
+                {
+                    crosshairImage.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        private static TMP_FontAsset GetBestVietnameseFont()
+        {
+            var fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+            if (fonts != null)
+            {
+                foreach (var f in fonts)
+                {
+                    if (f != null && (f.name.Contains("Nunito") || f.name.Contains("SVN-Avo")))
+                        return f;
+                }
+            }
+            return TMPro.TMP_Settings.defaultFontAsset;
+        }
+
+        private static Sprite CreateRoundedSprite(int size, int radius, Color fill, Color border, float borderWidth = 1.5f)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Color[] pixels = new Color[size * size];
+            float r = radius;
+            float minC = r;
+            float maxC = size - r - 1f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = Mathf.Clamp(x, minC, maxC);
+                    float cy = Mathf.Clamp(y, minC, maxC);
+                    float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+
+                    Color c = Color.clear;
+                    if (d <= r)
+                    {
+                        if (borderWidth > 0f && d >= (r - borderWidth))
+                        {
+                            float t = Mathf.Clamp01((r - d) / 1.0f);
+                            c = Color.Lerp(border, fill, t);
+                        }
+                        else
+                        {
+                            c = fill;
+                        }
+
+                        if (d > r - 1.0f)
+                        {
+                            float aa = Mathf.Clamp01(r - d);
+                            c.a *= aa;
+                        }
+                    }
+                    pixels[y * size + x] = c;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                new Vector4(radius, radius, radius, radius));
         }
 
         private static InteractionUI CreateDefaultInteractionHUD()
@@ -221,60 +818,14 @@ namespace Outbreak.Interaction
                 var scaler = canvasGO.GetComponent<CanvasScaler>();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
                 scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.matchWidthOrHeight = 0.5f;
             }
 
-            GameObject root = new GameObject("InteractionHUD", typeof(RectTransform), typeof(InteractionUI));
+            GameObject root = new GameObject("Panel_InteractionPrompt", typeof(RectTransform), typeof(InteractionUI));
             root.transform.SetParent(canvas.transform, false);
 
-            RectTransform rootRect = root.GetComponent<RectTransform>();
-            rootRect.anchorMin = new Vector2(0.5f, 0.35f);
-            rootRect.anchorMax = new Vector2(0.5f, 0.35f);
-            rootRect.sizeDelta = new Vector2(450, 100);
-
-            // Text Prompt
-            GameObject textGO = new GameObject("PromptText", typeof(TextMeshProUGUI));
-            textGO.transform.SetParent(root.transform, false);
-            TextMeshProUGUI pText = textGO.GetComponent<TextMeshProUGUI>();
-            pText.text = "";
-            pText.fontSize = 24;
-            pText.alignment = TextAlignmentOptions.Center;
-            pText.color = Color.white;
-            RectTransform tr = textGO.GetComponent<RectTransform>();
-            tr.anchorMin = new Vector2(0, 0.4f);
-            tr.anchorMax = new Vector2(1, 1);
-            tr.offsetMin = Vector2.zero;
-            tr.offsetMax = Vector2.zero;
-
-            // Progress bar
-            GameObject barGO = new GameObject("ProgressBar", typeof(RectTransform), typeof(Image));
-            barGO.transform.SetParent(root.transform, false);
-            Image bgImg = barGO.GetComponent<Image>();
-            bgImg.color = new Color(0.1f, 0.1f, 0.1f, 0.8f);
-            RectTransform br = barGO.GetComponent<RectTransform>();
-            br.anchorMin = new Vector2(0.1f, 0.1f);
-            br.anchorMax = new Vector2(0.9f, 0.35f);
-            br.offsetMin = Vector2.zero;
-            br.offsetMax = Vector2.zero;
-
-            // Fill Image
-            GameObject fillGO = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            fillGO.transform.SetParent(barGO.transform, false);
-            Image fillImg = fillGO.GetComponent<Image>();
-            fillImg.color = new Color(0.2f, 0.8f, 0.4f, 1f);
-            fillImg.type = Image.Type.Filled;
-            fillImg.fillMethod = Image.FillMethod.Horizontal;
-            RectTransform fr = fillGO.GetComponent<RectTransform>();
-            fr.anchorMin = Vector2.zero;
-            fr.anchorMax = Vector2.one;
-            fr.offsetMin = Vector2.zero;
-            fr.offsetMax = Vector2.zero;
-
             var ui = root.GetComponent<InteractionUI>();
-            ui.rootContainer = root;
-            ui.promptText = pText;
-            ui.progressContainer = barGO;
-            ui.progressFillImage = fillImg;
-
+            ui.EnsureUIStructure();
             ui.EnsureCrosshairConfigured();
             ui.Hide();
 

@@ -64,6 +64,10 @@ public partial class PlayerController
                 {
                     // Đủ thời gian giữ → kích hoạt dùng đồ
                     _inventoryManager.UseSelectedItem();
+                    var heldCtrl = GetComponent<HeldItemController>();
+                    if (heldCtrl != null)
+                        heldCtrl.TriggerUseAnimation();
+
                     var heldVisual = GetComponentInChildren<Outbreak.Visual.PlayerHeldItemVisual>();
                     if (heldVisual != null)
                         heldVisual.TriggerUseAnimation();

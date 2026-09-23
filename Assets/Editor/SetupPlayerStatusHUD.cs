@@ -1,4 +1,4 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -27,8 +27,10 @@ namespace OUTBREAK.Editor
             PlayerStatusHUD hudComponent = canvasGO.AddComponent<PlayerStatusHUD>();
 
             // 3. Tạo Panel Sát thương (Hình Donut ở giữa dưới)
-            GameObject damagePanelGO = CreatePanel("DamagePanel", canvasGO.transform, new Vector2(0.5f, 0.1f), new Vector2(0, 50));
-            SetRectTransform(damagePanelGO.GetComponent<RectTransform>(), new Vector2(0.5f, 0.1f), new Vector2(200, 200));
+            GameObject damagePanelGO = CreatePanel("DamagePanel", canvasGO.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -220));
+            SetRectTransform(damagePanelGO.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(200, 200));
+            damagePanelGO.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -220);
+            hudComponent.damagePanel = damagePanelGO;
             
             // Tìm sprite tròn có sẵn của Unity
             Sprite circleSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");

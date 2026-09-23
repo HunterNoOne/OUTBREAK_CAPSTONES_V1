@@ -5,22 +5,8 @@ using Outbreak.Inventory;
 
 namespace OUTBREAK.Editor
 {
-    [InitializeOnLoad]
     public static class ItemIconGenerator
     {
-        private const string SESSION_KEY = "OUTBREAK_ITEM_ICONS_GENERATED_V1";
-
-        static ItemIconGenerator()
-        {
-            EditorApplication.delayCall += () =>
-            {
-                if (!SessionState.GetBool(SESSION_KEY, false))
-                {
-                    SessionState.SetBool(SESSION_KEY, true);
-                    GenerateAllIcons();
-                }
-            };
-        }
 
         [MenuItem("OUTBREAK/Items/Generate Item Inventory Icons", false, 11)]
         public static void GenerateAllIcons()

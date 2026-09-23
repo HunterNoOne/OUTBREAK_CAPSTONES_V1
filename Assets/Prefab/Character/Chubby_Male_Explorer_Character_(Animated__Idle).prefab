@@ -96,7 +96,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
+  near clip plane: 0.1
   far clip plane: 1000
   field of view: 60
   orthographic: 0
@@ -123,7 +123,7 @@ AudioListener:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 342550959782892106}
-  m_Enabled: 1
+  m_Enabled: 0
 --- !u!114 &8906193511972511692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -710,7 +710,7 @@ Animator:
   m_Controller: {fileID: 9100000, guid: 35c05af477f0f5e4d9db5df152a5247f, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
-  m_ApplyRootMotion: 1
+  m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
@@ -779,6 +779,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98b8e4256291c2f4bb169c6bafe81f41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+  showDebugRoleLabel: 1
   slowSpeed: 4
   moveSpeed: 12
   runSpeed: 20
@@ -791,7 +792,6 @@ MonoBehaviour:
     _value: 0
   _IsSeatLocked:
     _value: 0
-  showDebugRoleLabel: 1
 --- !u!114 &2474560357959528427
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -817,6 +817,7 @@ MonoBehaviour:
   - {fileID: 3547432029528840407}
   - {fileID: 2513116077752733033}
   - {fileID: 2054045367899075142}
+  - {fileID: 4316338142673902011}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &1220589999110179556
 MonoBehaviour:
@@ -848,7 +849,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCamera
   playerCamera: {fileID: 854906243109140929}
-  offset: {x: 0, y: 1.11, z: 0.38}
+  offset: {x: 0, y: 1.11, z: 0.58}
   mouseSensitivity: 0.2
   minPitch: -35
   maxPitch: 60
@@ -904,6 +905,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ff620d2aa2302c489730994ddbd6614, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.PlayerState
+  _HasMaskEquipped:
+    _value: 0
+  _HasGlovesEquipped:
+    _value: 0
+  _CalmTimer: 0
   _DamagePercentage: 0
   _CurrentDisease: 0
   _IsIncapacitated:
@@ -1015,6 +1021,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.HeldItemController
   itemHoldPoint: {fileID: 90929109399095610}
   inventoryManager: {fileID: 2054045367899075142}
+  playerCameraComponent: {fileID: 0}
 --- !u!1 &3959085838953071287
 GameObject:
   m_ObjectHideFlags: 0

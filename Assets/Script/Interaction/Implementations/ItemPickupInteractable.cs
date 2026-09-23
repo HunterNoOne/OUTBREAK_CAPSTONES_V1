@@ -137,23 +137,46 @@ namespace Outbreak.Interaction
             }
         }
 
+        // Runtime cache vị trí sàn an toàn cuối cùng để chống rơi xuyên mesh
+        private Vector3 _lastSafePosition;
+        private bool _hasSafePosition = false;
+
         public override void FixedUpdateNetwork()
         {
             base.FixedUpdateNetwork();
 
             if (!HasStateAuthority) return;
 
+            // Thường xuyên lưu lại vị trí mặt đất an toàn khi vật phẩm đang ở trên sàn
+            Vector3 checkOrigin = transform.position + Vector3.up * 0.25f;
+            if (Physics.Raycast(checkOrigin, Vector3.down, out RaycastHit hit, 1.5f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!hit.collider.transform.IsChildOf(transform) && hit.collider.gameObject != gameObject)
+                {
+                    _lastSafePosition = hit.point + Vector3.up * 0.08f;
+                    _hasSafePosition = true;
+                }
+            }
+
             // Bảo vệ chống rơi xuyên sàn hoặc văng ra ngoài không gian (Anti-fall through floor)
             if (transform.position.y < -0.5f)
             {
-                Vector3 rayOrigin = new Vector3(transform.position.x, 5f, transform.position.z);
-                if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 25f, ~0, QueryTriggerInteraction.Ignore))
+                if (_hasSafePosition)
                 {
-                    transform.position = hit.point + Vector3.up * 0.15f;
+                    transform.position = _lastSafePosition;
                 }
                 else
                 {
-                    transform.position = new Vector3(transform.position.x, 0.15f, transform.position.z);
+                    // Quét gần vị trí ban đầu thay vì từ trên trần nhà (tránh dính nóc/mái nhà)
+                    Vector3 rayOrigin = new Vector3(transform.position.x, 2f, transform.position.z);
+                    if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit recoverHit, 10f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        transform.position = recoverHit.point + Vector3.up * 0.08f;
+                    }
+                    else
+                    {
+                        transform.position = new Vector3(transform.position.x, 0.1f, transform.position.z);
+                    }
                 }
 
                 var rb = GetComponent<Rigidbody>();

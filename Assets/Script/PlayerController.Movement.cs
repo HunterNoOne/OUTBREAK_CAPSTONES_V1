@@ -5,6 +5,18 @@ public partial class PlayerController
 {
     public override void FixedUpdateNetwork()
     {
+        // Khi đang ở trong sảnh chờ (Lobby Scene), nhân vật đứng yên tuyệt đối (Idle animation)
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (currentScene.Contains("Lobby"))
+        {
+            AnimSpeed = 0f;
+            if (characterController != null && characterController.enabled)
+            {
+                characterController.enabled = false;
+            }
+            return;
+        }
+
         if (!GetInput(out NetworkInputData inputData))
             return;
 

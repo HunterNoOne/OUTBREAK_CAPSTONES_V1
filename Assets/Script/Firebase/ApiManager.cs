@@ -45,6 +45,7 @@ public class ApiManager : MonoBehaviour
             return;
         }
         _instance = this;
+        transform.SetParent(null); // must be root before DontDestroyOnLoad
         DontDestroyOnLoad(gameObject);
     }
 

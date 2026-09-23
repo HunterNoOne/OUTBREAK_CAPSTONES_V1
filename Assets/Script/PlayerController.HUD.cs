@@ -67,7 +67,8 @@ public partial class PlayerController
         if (Object != null && Object.IsValid && !HasInputAuthority) return;
 
         if (_playerState == null) return;
-
+        // Networked properties are only valid after Spawned() is called
+        if (_playerState.Object == null || !_playerState.Object.IsValid) return;
 
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby"))
             return;

@@ -37,15 +37,46 @@ public class PlayerCamera : NetworkBehaviour
     /// <summary>Góc yaw hiện tại — đọc bởi PlayerController để xác định hướng di chuyển.</summary>
     public float Yaw => _yaw;
 
+    /// <summary>Camera thành phần của player, dùng bởi HeldItemController để gắn Viewmodel.</summary>
+    public Camera Camera => playerCamera;
+
     // Khoảng cách hiện tại (được smooth khi collision xảy ra)
     private float _currentDistance;
     private float _desiredDistance;
 
+    // Pivot được ổn định và làm mượt để chống rung lắc khi nhân vật Idle
+    private Vector3 _currentPivot;
+    private bool _hasPivot = false;
+
     // ─────────────────────────────────────────────────────────────────────
     private void Start()
     {
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (sceneName.Contains("Lobby"))
+        {
+            if (playerCamera == null)
+                playerCamera = GetComponentInChildren<Camera>(true);
+
+            if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
+            {
+                playerCamera.gameObject.SetActive(false);
+            }
+
+            enabled = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+
         _desiredDistance = offset.magnitude;
         _currentDistance = _desiredDistance;
+
+        // 1. Tắt Root Motion của Animator để animation idle không bao giờ giật/lắc transform nhân vật
+        var anim = GetComponentInChildren<Animator>();
+        if (anim != null)
+        {
+            anim.applyRootMotion = false;
+        }
 
         if (playerCamera == null)
             playerCamera = GetComponentInChildren<Camera>(true);
@@ -62,21 +93,56 @@ public class PlayerCamera : NetworkBehaviour
 
         if (playerCamera != null)
         {
+            playerCamera.nearClipPlane = 0.05f;
             playerCamera.gameObject.SetActive(true);
             playerCamera.tag = "MainCamera";
 
             if (Camera.main != null && Camera.main != playerCamera)
                 Camera.main.gameObject.SetActive(false);
+
+            // 2. Tách Camera ra khỏi cây phân cấp nhân vật (nếu đang là con của Player)
+            // để camera hoàn toàn độc lập trong World space, không bị ảnh hưởng bởi scale (2.8x), xoay hoặc lắc của model
+            if (playerCamera.transform.IsChildOf(transform))
+            {
+                playerCamera.transform.SetParent(null);
+            }
+
+            // 3. Đảm bảo camera của local player hiển thị layer Viewmodel (First-Person item)
+            int vmLayer = LayerMask.NameToLayer("Viewmodel");
+            if (vmLayer >= 0)
+            {
+                playerCamera.cullingMask |= (1 << vmLayer);
+            }
         }
+
+        // 4. Luôn loại trừ Layer của Player khỏi collisionMask để tránh tự va chạm với nhân vật
+        collisionMask &= ~(1 << gameObject.layer);
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible   = false;
+    }
+
+    private void OnDestroy()
+    {
+        // Khi player bị hủy (đổi scene / disconnect), dọn dẹp camera đã tách ra ngoài root
+        if (playerCamera != null && playerCamera.gameObject != null)
+        {
+            Destroy(playerCamera.gameObject);
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────
     private void LateUpdate()
     {
         if (!HasInputAuthority) return;
+
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby"))
+        {
+            enabled = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
 
         UpdateCursorState();
         FollowPlayer();
@@ -86,6 +152,14 @@ public class PlayerCamera : NetworkBehaviour
 
     private void UpdateCursorState()
     {
+        // Khi Menu Tạm Dừng đang mở, giữ chuột tự do và ngừng xoay camera
+        if (OUTBREAK.UI.GamePauseUI.IsGamePaused)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+
         // Toggle con trỏ chuột tự do khi nhấn nút cuộn / con lăn chuột (Middle Click)
         if (Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame)
         {
@@ -133,7 +207,24 @@ public class PlayerCamera : NetworkBehaviour
 
         // ── Camera Collision: SphereCast từ pivot về hướng camera ──────────
         // Pivot = vị trí nhân vật + một chút lên cao (ngang tầm thân trên)
-        Vector3 pivot = transform.position + Vector3.up * 1.2f;
+        Vector3 targetPivot = transform.position + Vector3.up * 1.2f;
+
+        if (!_hasPivot)
+        {
+            _currentPivot = targetPivot;
+            _hasPivot = true;
+        }
+        else
+        {
+            // Deadzone chống rung lắc: nếu nhân vật đứng yên (độ lệch vị trí < 3mm), giữ nguyên pivot 100% không rung lắc
+            float dist = Vector3.Distance(_currentPivot, targetPivot);
+            if (dist > 0.003f)
+            {
+                _currentPivot = Vector3.Lerp(_currentPivot, targetPivot, Time.deltaTime * 20f);
+            }
+        }
+
+        Vector3 pivot = _currentPivot;
         Vector3 castDir = rotation * offsetDir;   // hướng trong world-space
 
         float safeDistance = wantedDist;

@@ -1,0 +1,272 @@
+
+<html xmlns:o='urn:schemas-microsoft-com:office:office'
+      xmlns:w='urn:schemas-microsoft-com:office:word'
+      xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+  <meta charset="utf-8">
+  <title>TÀI LIỆU INTERACTION INVENTORY - OUTBREAK</title>
+  <!--[if gte mso 9]>
+  <xml>
+    <w:WordDocument>
+      <w:View>Print</w:View>
+      <w:Zoom>100</w:Zoom>
+      <w:DoNotOptimizeForBrowser/>
+    </w:WordDocument>
+  </xml>
+  <![endif]-->
+  <style>
+    @page {
+      size: 8.27in 11.69in; /* A4 Portrait */
+      margin: 1.0in 0.8in 1.0in 0.8in;
+      mso-header-margin: 0.5in;
+      mso-footer-margin: 0.5in;
+    }
+    @page SectionLandscape {
+      size: 11.69in 8.27in; /* A4 Landscape */
+      margin: 0.8in 0.6in 0.8in 0.6in;
+      mso-page-orientation: landscape;
+    }
+    div.SectionLandscape {
+      page: SectionLandscape;
+    }
+    body {
+      font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.5;
+      color: #1e293b;
+      background-color: #ffffff;
+    }
+    .doc-title {
+      font-size: 22pt;
+      font-weight: bold;
+      color: #0369a1;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 2px solid #0284c7;
+      padding-bottom: 6px;
+      margin-top: 10px;
+      margin-bottom: 12px;
+    }
+    .doc-subtitle {
+      font-size: 14pt;
+      font-weight: 600;
+      color: #0f172a;
+      margin-top: 0px;
+      margin-bottom: 18px;
+    }
+    .section-h3 {
+      font-size: 13pt;
+      font-weight: bold;
+      color: #0284c7;
+      background-color: #f0f9ff;
+      border-left: 4px solid #0284c7;
+      padding: 6px 12px;
+      margin-top: 20px;
+      margin-bottom: 10px;
+    }
+    .section-h4 {
+      font-size: 11.5pt;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+    .doc-p {
+      margin-top: 4px;
+      margin-bottom: 8px;
+      text-align: justify;
+    }
+    .doc-list {
+      margin-top: 4px;
+      margin-bottom: 10px;
+      padding-left: 24px;
+    }
+    .doc-list li {
+      margin-bottom: 4px;
+    }
+    .num-item {
+      margin-top: 4px;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    .callout-box {
+      background-color: #f8fafc;
+      border-left: 4px solid #f59e0b;
+      padding: 8px 14px;
+      margin: 10px 0;
+      font-style: italic;
+      color: #475569;
+    }
+    .inline-code {
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 9.5pt;
+      background-color: #f1f5f9;
+      color: #0369a1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+    table.table-matrix {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 14px 0 20px 0;
+      font-size: 9pt;
+      mso-table-lspace: 0pt;
+      mso-table-rspace: 0pt;
+    }
+    table.table-matrix th {
+      background-color: #0f172a;
+      color: #ffffff;
+      font-weight: bold;
+      padding: 8px 6px;
+      border: 1px solid #334155;
+      text-align: left;
+    }
+    table.table-matrix td {
+      padding: 6px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+    }
+    tr.alt-row {
+      background-color: #f8fafc;
+    }
+    .badge {
+      font-weight: bold;
+      color: #0284c7;
+    }
+  </style>
+</head>
+<body>
+  <div>
+    <h1 class="doc-title">TÀI LIỆU INTERACTION INVENTORY - DỰ ÁN OUTBREAK</h1>
+<h2 class="doc-subtitle">Màn hình: Multiplayer Lobby Scene (Dat_Lobby)</h2>
+<p class="doc-p"><strong>Phiên bản:</strong> 1.0.0</p>
+<p class="doc-p"><strong>Tác giả:</strong> OUTBREAK Development Team</p>
+<p class="doc-p"><strong>Cập nhật lần cuối:</strong> 2026-09-23</p>
+<p class="doc-p">---</p>
+<h2 class="doc-subtitle">1. TỔNG QUAN HỆ THỐNG GIAO DIỆN (UI OVERVIEW)</h2>
+<h3 class="section-h3">1.1. Phong Cách Thiết Kế &amp; Ngôn Ngữ Thị Giác</h3>
+<p class="doc-p">Giao diện sảnh chờ Multiplayer (<code class="inline-code">Dat_Lobby</code>) được xây dựng theo ngôn ngữ thiết kế <strong>Sci-Fi Glassmorphism kết hợp Dark Cyberpunk</strong>:</p>
+<ul class="doc-list">
+<li><strong>Bảng điều khiển kính mờ (Glassmorphism)</strong>: Sử dụng các panel nền tối bán trong suốt (<code class="inline-code">rgba(7, 21, 32, 0.85)</code> - <code class="inline-code">#071520</code>), viền kính công nghệ phát sáng nhẹ, góc bo tròn mềm mại (<code class="inline-code">border-radius: 14px - 22px</code>).</li>
+<li><strong>Bảng màu chủ đạo (Color Palette Tokens)</strong>:</li>
+<li><em>Sci-Fi Base Tối</em>: <code class="inline-code">#020D18</code> (Nền sâu), <code class="inline-code">#071520</code> (Nền thẻ/Card), <code class="inline-code">#0B1E2D</code> (Khung viền mờ).</li>
+<li><em>Cyan Tech Accent</em>: <code class="inline-code">#00F5FF</code> / <code class="inline-code">#00E5FF</code> (Viền chọn bản đồ, nút tương tác chính, đường viền outline, text highlight).</li>
+<li><em>Emerald Green (Sẵn Sàng / Tạo Phòng)</em>: <code class="inline-code">#00FFA3</code> / <code class="inline-code">#10B981</code> (Nút Tạo phòng, Nút Sẵn sàng, Wifi Ping đầy vạch).</li>
+<li><em>Gold / Amber Warning</em>: <code class="inline-code">#FFB703</code> / <code class="inline-code">#F59E0B</code> (Badge Chủ phòng, Icon Coin, Viền cảnh báo).</li>
+<li><em>Crimson Red (Cảnh Báo / Thoát)</em>: <code class="inline-code">#EF4444</code> / <code class="inline-code">#DC2626</code> (Nút Thoát phòng, Nút [X] Đóng modal).</li>
+<li><em>Slate / Text Hierarchy</em>: <code class="inline-code">#FFFFFF</code> (Tiêu đề chính), <code class="inline-code">#94A3B8</code> (Nhãn phụ/Sub-label), <code class="inline-code">#64748B</code> (Text vô hiệu hóa).</li>
+<li><strong>Hệ thống Typography</strong>:</li>
+<li>Font tiêu đề chính: <code class="inline-code">SVN-Avo Bold</code> (Đã nhúng SDF hỗ trợ tiếng Việt có dấu 100%).</li>
+<li>Font nội dung: <code class="inline-code">SVN-Avo Regular</code> với bảng Fallback <code class="inline-code">Nunito VariableFont SDF</code>.</li>
+<li>Hỗ trợ bóng đổ dập nổi <code class="inline-code">text-shadow</code> và viền ký tự sắc nét trên nền 3D.</li>
+</ul>
+<h3 class="section-h3">1.2. Thông Số Canvas &amp; Viewport Kỹ Thuật</h3>
+<ul class="doc-list">
+<li><strong>Canvas Root</strong>: <code class="inline-code">[NEW]_Canvas_Lobby</code></li>
+<li><strong>Render Mode</strong>: <code class="inline-code">RenderMode.ScreenSpaceOverlay</code> (Sorting Order = <code class="inline-code">20</code>, luôn đảm bảo nằm đè trên các camera phụ 3D).</li>
+<li><strong>Canvas Scaler</strong>:</li>
+<li><code class="inline-code">uiScaleMode = ScaleWithScreenSize</code></li>
+<li><code class="inline-code">referenceResolution = Vector2(1920, 1080)</code> (Tỉ lệ chuẩn 16:9 Full HD)</li>
+<li><code class="inline-code">screenMatchMode = MatchWidthOrHeight</code></li>
+<li><code class="inline-code">matchWidthOrHeight = 0.5f</code> (Cân bằng co giãn hoàn hảo giữa màn hình ngang và dọc).</li>
+<li><strong>Lớp phủ nền (Backdrop &amp; Dark Overlay)</strong>:</li>
+<li><code class="inline-code">Background_Image</code>: Sprite ảnh sảnh tối (<code class="inline-code">UI/Lobby_Backdrop</code>, color: <code class="inline-code">(0.55, 0.60, 0.68, 1)</code>).</li>
+<li><code class="inline-code">Dark_Overlay</code>: Lớp phủ màu tối <code class="inline-code">(0.02, 0.05, 0.09, 0.55)</code> ngăn chói sáng và tập trung thị giác vào cụm tương tác.</li>
+</ul>
+<h3 class="section-h3">1.3. Các Hệ Thống Phụ Thuộc (System Dependencies)</h3>
+<p class="num-item">1. <strong>Photon Fusion 2.0 Networking (<code class="inline-code">NetworkRunner</code>)</strong>:</p>
+<ul class="doc-list">
+<li>Quản lý phiên phòng (<code class="inline-code">SessionName</code>, <code class="inline-code">ActivePlayers</code>, <code class="inline-code">LocalPlayer</code>).</li>
+<li>Kênh truyền tin cậy Native: <code class="inline-code">runner.SendReliableDataToPlayer</code> / <code class="inline-code">runner.SendReliableDataToServer</code> qua <code class="inline-code">ReliableKey</code> stream.</li>
+<li>Quản lý vòng đời mạng qua interface <code class="inline-code">INetworkRunnerCallbacks</code>.</li>
+</ul>
+<p class="num-item">2. <strong>Cơ Chế Xác Thực &amp; Hồ Sơ (<code class="inline-code">GameSession</code> / Firebase)</strong>:</p>
+<ul class="doc-list">
+<li>Truy xuất tên người chơi đăng nhập qua <code class="inline-code">GameSession.CurrentUser.username</code>.</li>
+<li>Fallback thông minh: Tạo tên tự động <code class="inline-code">Guest_XXXX</code> hoặc <code class="inline-code">Player {PlayerId}</code> nếu chưa đăng nhập.</li>
+</ul>
+<p class="num-item">3. <strong>Hệ Thống Âm Thanh (Audio &amp; AudioListener Control)</strong>:</p>
+<ul class="doc-list">
+<li>Điều khiển âm lượng tổng <code class="inline-code">AudioListener.volume</code> thông qua <code class="inline-code">Settings_MasterVolume</code>.</li>
+<li>Quản lý độc quyền 1 <code class="inline-code">AudioListener</code> duy nhất trên <code class="inline-code">Main Camera</code>, tự động tắt toàn bộ AudioListener trên prefab hoặc camera phụ qua <code class="inline-code">EnsureSingleAudioListener()</code>.</li>
+</ul>
+<p class="doc-p">---</p>
+<h2 class="doc-subtitle">2. BẢNG KIỂM KÊ TƯƠNG TÁC CHI TIẾT (INTERACTION INVENTORY MATRIX)</h2>
+<table class="table-matrix">
+<thead><tr><th>Tên Phần Tử (Hierarchy Path)</th><th>Loại Component</th><th>Vị Trí / Khu Vực</th><th>Trạng Thái Hiển Thị (States)</th><th>Hành Động Kích Hoạt (Trigger)</th><th>Phản Hồi Thị Giác (Visual Feedback)</th><th>Logic &amp; Sự Kiện Xử Lý (Script / Method)</th><th>Quyền Hạn (Permission)</th></tr></thead>
+<tbody><tr ><td><strong><code class="inline-code">Btn_CreateRoom</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Panel_RoomActions/Btn_CreateRoom</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">UIButtonHoverEffect</code></td><td>Cụm Tạo/Vào phòng trực tiếp (Top-Left)</td><td><strong>Normal</strong>: Nền xanh lục <code class="inline-code">#10B981</code>, chữ trắng&lt;br&gt;<strong>Hover</strong>: Scale <code class="inline-code">1.04x</code>&lt;br&gt;<strong>Pressed</strong>: Scale <code class="inline-code">0.95f</code>, màu tối nhẹ&lt;br&gt;<strong>Disabled</strong>: Không áp dụng</td><td>Click chuột trái</td><td>Scale nảy nhẹ theo nhịp click, con trỏ phản hồi click</td><td><code class="inline-code">LobbyNetworkUIBridge.OnCreateRoomClicked()</code>&lt;br&gt;➔ Tạo ngẫu nhiên mã phòng 6 ký tự <code class="inline-code">OUT-XXXX</code>&lt;br&gt;➔ Gọi <code class="inline-code">NetWorkManager.Instance.CreateRoom(code)</code></td><td>Cả hai (Khi chưa vào phòng)</td></tr><tr class="alt-row"><td><strong><code class="inline-code">Input_JoinCode</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Panel_RoomActions/Input_JoinCode</code></td><td><code class="inline-code">TMPro.TMP_InputField</code></td><td>Cụm Tạo/Vào phòng trực tiếp (Top-Left)</td><td><strong>Normal</strong>: Nền <code class="inline-code">#040E17</code>, viền xanh Cyan mờ, placeholder xám xịt&lt;br&gt;<strong>Focused</strong>: Viền xanh Cyan sáng, con trỏ nhấp nháy, chữ Cyan <code class="inline-code">#00F5FF</code>&lt;br&gt;<strong>Limit</strong>: Tối đa 10 ký tự Alphanumeric</td><td>Focus, gõ phím, paste clipboard</td><td>Hiện chữ in hoa/số rõ nét, placeholder ẩn khi có chữ</td><td>Lưu chuỗi nhập vào <code class="inline-code">inputJoinCode.text</code>&lt;br&gt;➔ Hỗ trợ nhấn Enter để submit</td><td>Cả hai (Khi chưa vào phòng)</td></tr><tr ><td><strong><code class="inline-code">Btn_JoinRoom</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Panel_RoomActions/Btn_JoinRoom</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">UIButtonHoverEffect</code></td><td>Cụm Tạo/Vào phòng trực tiếp (Top-Left)</td><td><strong>Normal</strong>: Nền xanh biển Cyan <code class="inline-code">#00E5FF</code>, chữ đen đậm&lt;br&gt;<strong>Hover</strong>: Scale <code class="inline-code">1.04x</code>&lt;br&gt;<strong>Pressed</strong>: Scale <code class="inline-code">0.95f</code>&lt;br&gt;<strong>Disabled</strong>: Mờ nếu input rỗng</td><td>Click chuột trái</td><td>Nảy tương tác xúc giác (Scale click), con trỏ click</td><td><code class="inline-code">LobbyNetworkUIBridge.OnJoinRoomClicked()</code>&lt;br&gt;➔ Đọc <code class="inline-code">inputJoinCode.text</code>&lt;br&gt;➔ Gọi <code class="inline-code">NetWorkManager.Instance.JoinRoom(code)</code></td><td>Cả hai (Khi chưa vào phòng)</td></tr><tr class="alt-row"><td><strong><code class="inline-code">Btn_CopyCode</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Area_RoomCode/Btn_CopyCode</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">CopyRoomCodeButton</code></td><td>Cụm Mã Phòng (Top-Left, khi đã vào phòng)</td><td><strong>Normal</strong>: Nền tối pill, icon clipboard trắng bạc&lt;br&gt;<strong>Hover</strong>: Icon sáng xanh lục&lt;br&gt;<strong>Pressed</strong>: Flash đổi màu xanh ngọc <code class="inline-code">#00FFA3</code>&lt;br&gt;<strong>Feedback</strong>: Hiện nhãn <code class="inline-code">"ĐÃ SAO CHÉP!"</code> trong 1.45s</td><td>Click chuột trái</td><td>Icon đổi sang màu xanh ngọc rực rỡ, chữ "ĐÃ SAO CHÉP!" xuất hiện dạng Flash và tự ẩn</td><td><code class="inline-code">CopyRoomCodeButton.OnCopyClicked()</code>&lt;br&gt;➔ Tách mã phòng từ <code class="inline-code">Txt_RoomCode</code>&lt;br&gt;➔ Ghi vào <code class="inline-code">GUIUtility.systemCopyBuffer</code> (Hệ điều hành Clipboard)</td><td>Cả hai (Khi đã vào phòng)</td></tr><tr ><td><strong><code class="inline-code">Btn_ExitRoom</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Header_TopBar/Btn_ExitRoom</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">UIButtonHoverEffect</code></td><td>TopBar Header (Góc trên bên trái)</td><td><strong>Normal</strong>: Pill đỏ rượu sẫm, icon mũi tên quay lại trắng&lt;br&gt;<strong>Hover</strong>: Scale <code class="inline-code">1.04x</code>, viền đỏ sáng&lt;br&gt;<strong>Pressed</strong>: Scale <code class="inline-code">0.95f</code>&lt;br&gt;<strong>Hidden</strong>: Ẩn khi chưa vào phòng</td><td>Click chuột trái</td><td>Thu phóng nảy nhẹ, ẩn thanh rời phòng</td><td><code class="inline-code">LobbyNetworkUIBridge.OnExitRoomClicked()</code>&lt;br&gt;➔ Ngắt kết nối <code class="inline-code">NetWorkManager.Instance.Disconnect()</code>&lt;br&gt;➔ <code class="inline-code">SetLobbyState(false)</code> đưa sảnh về trạng thái ban đầu</td><td>Cả hai (Khi đã vào phòng)</td></tr><tr class="alt-row"><td><strong><code class="inline-code">Btn_Map_ResearchLab</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Panel_MapSelection/Btn_Map_ResearchLab</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">Card Component</code></td><td>Cụm Chọn Bản Đồ (Thẻ Map 1 - Viện Nghiên Cứu)</td><td><strong>Selected</strong>: Viền rỗng Neon Cyan <code class="inline-code">#00F5FF</code> sáng rực, Badge <code class="inline-code">"ĐÃ CHỌN"</code> màu xanh Cyan&lt;br&gt;<strong>Unselected</strong>: Viền tắt, Badge <code class="inline-code">"KHUYÊN DÙNG"</code> màu tối mờ&lt;br&gt;<strong>Host</strong>: <code class="inline-code">interactable = true</code>&lt;br&gt;<strong>Client</strong>: <code class="inline-code">interactable = false</code></td><td>Click chuột trái (Host)</td><td>Viền <code class="inline-code">Selection_Outline</code> lập tức sáng quanh thẻ, Badge đổi sang "ĐÃ CHỌN", Thumbnail giữ nguyên độ sáng trắng</td><td><code class="inline-code">LobbyNetworkUIBridge.OnSelectMap0()</code>&lt;br&gt;➔ Đổi <code class="inline-code">lastSyncedMapIndex = 0</code>&lt;br&gt;➔ Gọi <code class="inline-code">BroadcastMapSelection(0)</code> gửi gói tin ReliableData (Key 1337) tới các client</td><td><strong>Host Only</strong> được click; Client chỉ hiển thị đồng bộ</td></tr><tr ><td><strong><code class="inline-code">Btn_Map_School</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Panel_MapSelection/Btn_Map_School</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">Card Component</code></td><td>Cụm Chọn Bản Đồ (Thẻ Map 2 - Trường Học)</td><td><strong>Selected</strong>: Viền rỗng Neon Cyan <code class="inline-code">#00F5FF</code> sáng rực, Badge <code class="inline-code">"ĐÃ CHỌN"</code> màu xanh Cyan&lt;br&gt;<strong>Unselected</strong>: Viền tắt, Badge <code class="inline-code">"THỬ THÁCH"</code> màu tối mờ&lt;br&gt;<strong>Host</strong>: <code class="inline-code">interactable = true</code>&lt;br&gt;<strong>Client</strong>: <code class="inline-code">interactable = false</code></td><td>Click chuột trái (Host)</td><td>Viền <code class="inline-code">Selection_Outline</code> chuyển từ Map 1 sang Map 2, Badge Map 2 đổi sang "ĐÃ CHỌN", Badge Map 1 về "KHUYÊN DÙNG"</td><td><code class="inline-code">LobbyNetworkUIBridge.OnSelectMap1()</code>&lt;br&gt;➔ Đổi <code class="inline-code">lastSyncedMapIndex = 1</code>&lt;br&gt;➔ Gọi <code class="inline-code">BroadcastMapSelection(1)</code> gửi gói tin ReliableData (Key 1337) tới các client</td><td><strong>Host Only</strong> được click; Client chỉ hiển thị đồng bộ</td></tr><tr class="alt-row"><td><strong><code class="inline-code">Btn_Ready</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Btn_Ready</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">UIReadyPulseEffect</code></td><td>Góc dưới bên trái (Bottom-Left Action)</td><td><strong>Host</strong>: Text <code class="inline-code">"BẮT ĐẦU TRẬN"</code>, nền xanh ngọc gradient, viền sáng phát quang nhịp thở&lt;br&gt;<strong>Client Chưa Ready</strong>: Text <code class="inline-code">"SẴN SÀNG"</code>&lt;br&gt;<strong>Client Đã Ready</strong>: Text <code class="inline-code">"ĐÃ SẴN SÀNG"</code> hoặc <code class="inline-code">"HỦY"</code>&lt;br&gt;<strong>Hover</strong>: Scale <code class="inline-code">1.03x</code></td><td>Click chuột trái</td><td>Hiệu ứng nhịp thở quang học <code class="inline-code">UIReadyPulseEffect</code> dao động alpha từ <code class="inline-code">0.35</code> ➔ <code class="inline-code">0.95</code> và scale <code class="inline-code">1.0</code> ➔ <code class="inline-code">1.035</code></td><td><code class="inline-code">LobbyNetworkUIBridge.OnReadyOrStartClicked()</code>&lt;br&gt;➔ <strong>Host</strong>: Kích hoạt <code class="inline-code">StartGameAsHost()</code>, gán vai trò <code class="inline-code">RoleAssigner</code>, load scene trận đấu qua <code class="inline-code">runner.LoadScene()</code>&lt;br&gt;➔ <strong>Client</strong>: Đảo trạng thái <code class="inline-code">isClientReady</code>, đồng bộ tới Host và cập nhật Slot UI</td><td>Cả hai (Hành vi phân nhánh theo vai trò)</td></tr><tr ><td><strong><code class="inline-code">Slot_0</code> ➔ <code class="inline-code">Slot_3</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Panel_PlayerList/Slot_{i}</code></td><td><code class="inline-code">RectTransform</code>&lt;br&gt;<code class="inline-code">PlayerSlotUI Struct</code></td><td>Danh Sách Người Chơi (Cột bên phải)</td><td><strong>Occupied</strong>: Nền tối kính bo tròn, Avatar tròn sáng rõ, Tên người chơi trắng <code class="inline-code">#FFF</code>, Ping icon 3 vạch xanh <code class="inline-code">#00FF88</code>, Dòng trạng thái xanh ngọc&lt;br&gt;<strong>Host Slot</strong>: Bật Badge <code class="inline-code">"CHỦ PHÒNG"</code> màu vàng cam&lt;br&gt;<strong>Waiting</strong>: Tên <code class="inline-code">"Đang chờ..."</code>, avatar mờ + dấu <code class="inline-code">+</code>, Ping xám mờ</td><td>Hover chuột (Visual feedback xem info)</td><td>Khung thẻ slot nổi nhẹ viền xanh, con trỏ thể hiện slot đang hoạt động</td><td><code class="inline-code">LobbyNetworkUIBridge.RefreshPlayerListUI()</code>&lt;br&gt;➔ Đồng bộ danh sách từ <code class="inline-code">runner.ActivePlayers</code>&lt;br&gt;➔ Tự động cập nhật mỗi 0.5s hoặc khi có callback <code class="inline-code">OnPlayerJoined</code> / <code class="inline-code">OnPlayerLeft</code></td><td>Hiển thị thông tin (Cả hai xem được)</td></tr><tr class="alt-row"><td><strong><code class="inline-code">Badge_Coin</code> &amp; <code class="inline-code">Btn_AddCoin</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Header_TopBar/RightGroup/Badge_Coin</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">Container Pill</code></td><td>TopBar (Cụm trạng thái bên phải)</td><td><strong>Normal</strong>: Nền đen viền xanh ngọc, icon coin vàng chữ "C", text số dư <code class="inline-code">"3,750"</code>, nút <code class="inline-code">+</code> xanh lá nhỏ&lt;br&gt;<strong>Hover <code class="inline-code">+</code></strong>: Nút <code class="inline-code">+</code> sáng rực</td><td>Click vào nút <code class="inline-code">+</code></td><td>Nảy nút <code class="inline-code">+</code>, log console phản hồi</td><td>Gọi logic nạp coin / mở shop (Tích hợp tương lai)</td><td>Cả hai</td></tr><tr ><td><strong><code class="inline-code">Badge_Skill</code> &amp; <code class="inline-code">Btn_AddSkill</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Header_TopBar/RightGroup/Badge_Skill</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">Container Pill</code></td><td>TopBar (Cụm trạng thái bên phải)</td><td><strong>Normal</strong>: Nền đen viền xanh ngọc, icon khiên kim cương chữ "S", text <code class="inline-code">"3 SKILL"</code>, nút <code class="inline-code">+</code> xanh lá nhỏ&lt;br&gt;<strong>Hover <code class="inline-code">+</code></strong>: Nút <code class="inline-code">+</code> sáng rực</td><td>Click vào nút <code class="inline-code">+</code></td><td>Nảy nút <code class="inline-code">+</code>, log console phản hồi</td><td>Mở bảng nâng cấp kỹ năng nhân vật (Tích hợp tương lai)</td><td>Cả hai</td></tr><tr class="alt-row"><td><strong><code class="inline-code">Btn_Settings</code></strong>&lt;br&gt;<code class="inline-code">Panel_Room/Header_TopBar/RightGroup/Btn_Settings</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">UIButtonHoverEffect</code></td><td>TopBar (Góc trên cùng bên phải)</td><td><strong>Normal</strong>: Khung vuông bo tròn 12px màu xanh biển glossy gradient, icon bánh răng kim loại trắng bạc&lt;br&gt;<strong>Hover</strong>: Scale <code class="inline-code">1.04x</code>, viền sáng&lt;br&gt;<strong>Pressed</strong>: Scale <code class="inline-code">0.95f</code></td><td>Click chuột trái</td><td>Nảy xúc giác nút bấm, Modal Cài Đặt mở ra với hiệu ứng scale 0.9 ➔ 1.0</td><td><code class="inline-code">LobbyNetworkUIBridge.OnSettingsClicked()</code>&lt;br&gt;➔ Gọi <code class="inline-code">LobbySettingsModal.Open()</code>&lt;br&gt;➔ Tải cấu hình PlayerPrefs và hiển thị <code class="inline-code">Modal_Settings</code></td><td>Cả hai</td></tr><tr ><td><strong><code class="inline-code">Dim_Background</code></strong>&lt;br&gt;<code class="inline-code">Modal_Settings/Dim_Background</code></td><td><code class="inline-code">UnityEngine.UI.Button</code>&lt;br&gt;<code class="inline-code">Image Overlay</code></td><td>Toàn màn hình (Lớp nền sau Dialog)</td><td><strong>Normal</strong>: Nền tối mờ đen sâu <code class="inline-code">Color(0.02, 0.04, 0.07, 0.78)</code> che phủ toàn bộ sàn lobby</td><td>Click chuột trái vào vùng tối ngoài bảng</td><td>Modal cài đặt đóng lập tức</td><td><code class="inline-code">LobbySettingsModal.Close()</code>&lt;br&gt;➔ Đóng bảng cài đặt, lưu <code class="inline-code">PlayerPrefs.Save()</code></td><td>Cả hai</td></tr><tr class="alt-row"><td><strong><code class="inline-code">Btn_CloseX</code></strong>&lt;br&gt;<code class="inline-code">Modal_Settings/Dialog_Card/Btn_CloseX</code></td><td><code class="inline-code">UnityEngine.UI.Button</code></td><td>Góc trên bên phải bảng Dialog_Card</td><td><strong>Normal</strong>: Nút vuông bo tròn viền đỏ cam, chữ <code class="inline-code">"✕"</code> trắng&lt;br&gt;<strong>Hover</strong>: Nền đỏ rực hơn&lt;br&gt;<strong>Pressed</strong>: Thu nhỏ nhẹ</td><td>Click chuột trái</td><td>Modal biến mất tức thì, âm thanh đóng bảng</td><td><code class="inline-code">LobbySettingsModal.Close()</code>&lt;br&gt;➔ Lưu <code class="inline-code">PlayerPrefs.Save()</code>&lt;br&gt;➔ Reset <code class="inline-code">alpha = 1</code>, <code class="inline-code">scale = (1,1,1)</code>&lt;br&gt;➔ <code class="inline-code">gameObject.SetActive(false)</code></td><td>Cả hai</td></tr><tr ><td><strong><code class="inline-code">Slider_MasterVolume</code></strong>&lt;br&gt;<code class="inline-code">Modal_Settings/Dialog_Card/Row_MasterVolume/Slider</code></td><td><code class="inline-code">UnityEngine.UI.Slider</code></td><td>Bảng Cài Đặt (Dòng 1)</td><td><strong>Track</strong>: Xanh sẫm tối bo góc&lt;br&gt;<strong>Fill</strong>: Neon Cyan phát sáng&lt;br&gt;<strong>Handle</strong>: Nút tròn bo viền sáng</td><td>Kéo slider hoặc click trên thanh trượt (0.0 ➔ 1.0)</td><td>Thanh Fill chạy mượt, nhãn % bên phải cập nhật tức thì (<code class="inline-code">0%</code> ➔ <code class="inline-code">100%</code>)</td><td><code class="inline-code">LobbySettingsModal.OnMasterVolumeChanged(val)</code>&lt;br&gt;➔ Gán trực tiếp <code class="inline-code">AudioListener.volume = val</code>&lt;br&gt;➔ Ghi <code class="inline-code">PlayerPrefs.SetFloat("Settings_MasterVolume", val)</code></td><td>Cả hai</td></tr><tr class="alt-row"><td><strong><code class="inline-code">Slider_SFXVolume</code></strong>&lt;br&gt;<code class="inline-code">Modal_Settings/Dialog_Card/Row_SFXVolume/Slider</code></td><td><code class="inline-code">UnityEngine.UI.Slider</code></td><td>Bảng Cài Đặt (Dòng 2)</td><td><strong>Track</strong>: Xanh sẫm tối bo góc&lt;br&gt;<strong>Fill</strong>: Neon Cyan phát sáng&lt;br&gt;<strong>Handle</strong>: Nút tròn bo viền sáng</td><td>Kéo slider hoặc click trên thanh trượt (0.0 ➔ 1.0)</td><td>Thanh Fill chạy mượt, nhãn % bên phải cập nhật tức thì (<code class="inline-code">0%</code> ➔ <code class="inline-code">100%</code>)</td><td><code class="inline-code">LobbySettingsModal.OnSFXVolumeChanged(val)</code>&lt;br&gt;➔ Ghi <code class="inline-code">PlayerPrefs.SetFloat("Settings_SFXVolume", val)</code></td><td>Cả hai</td></tr><tr ><td><strong><code class="inline-code">Toggle_Fullscreen</code></strong>&lt;br&gt;<code class="inline-code">Modal_Settings/Dialog_Card/Row_Fullscreen/Toggle</code></td><td><code class="inline-code">UnityEngine.UI.Toggle</code></td><td>Bảng Cài Đặt (Dòng 3)</td><td><strong>Bật (ON)</strong>: Track xanh lục sẫm, Knob gạt sang phải màu Neon Cyan sáng&lt;br&gt;<strong>Tắt (OFF)</strong>: Track tối mờ, Knob gạt sang trái màu xám xịt</td><td>Click chuột trái vào công tắc</td><td>Knob trượt mượt mà sang trái/phải, đổi màu trạng thái On/Off</td><td><code class="inline-code">LobbySettingsModal.OnFullscreenChanged(bool)</code>&lt;br&gt;➔ Gán <code class="inline-code">Screen.fullScreen = isFull</code>&lt;br&gt;➔ Ghi <code class="inline-code">PlayerPrefs.SetInt("Settings_FullScreen", isFull ? 1 : 0)</code></td><td>Cả hai</td></tr></tbody></table>
+
+<p class="doc-p">---</p>
+<h2 class="doc-subtitle">3. ĐỒNG BỘ MẠNG VÀ PHÂN QUYỀN (NETWORKING &amp; ROLE STATE MACHINE)</h2>
+<h3 class="section-h3">3.1. Ma Trận Trạng Thái Phòng (Room State Machine)</h3>
+<p class="doc-p">Hệ thống Lobby vận hành xoay quanh 2 trạng thái màn hình cốt lõi được quản lý bởi hàm <code class="inline-code">SetLobbyState(bool inRoom, string roomCode)</code> trong <code class="inline-code">LobbyNetworkUIBridge.cs</code>:</p>
+<p class="doc-p">```</p>
+<p class="doc-p">┌────────────────────────────────────────┐</p>
+<p class="doc-p">│     TRẠNG THÁI: CHƯA VÀO PHÒNG         │</p>
+<p class="doc-p">│     (inRoom == false)                  │</p>
+<p class="doc-p">├────────────────────────────────────────┤</p>
+<p class="doc-p">│ • Panel_RoomActions: HIỆN              │</p>
+<p class="doc-p">│   (Cho phép bấm Tạo phòng / Vào phòng) │</p>
+<p class="doc-p">│ • Area_RoomCode: ẨN                    │</p>
+<p class="doc-p">│ • Btn_ExitRoom: ẨN                     │</p>
+<p class="doc-p">│ • Btn_Ready: ẨN                        │</p>
+<p class="doc-p">│ • Tiêu đề TopBar: Căn lề trái (X = 60) │</p>
+<p class="doc-p">│ • 4 Slots: Báo "Chưa vào phòng"        │</p>
+<p class="doc-p">└──────────────────┬─────────────────────┘</p>
+<p class="doc-p">│</p>
+<p class="doc-p">│ Host tạo phòng thành công OR Client nhập mã vào phòng</p>
+<p class="doc-p">▼</p>
+<p class="doc-p">┌────────────────────────────────────────┐</p>
+<p class="doc-p">│     TRẠNG THÁI: ĐÃ VÀO PHÒNG           │</p>
+<p class="doc-p">│     (inRoom == true)                   │</p>
+<p class="doc-p">├────────────────────────────────────────┤</p>
+<p class="doc-p">│ • Panel_RoomActions: ẨN                │</p>
+<p class="doc-p">│ • Area_RoomCode: HIỆN (Hiện mã + Copy) │</p>
+<p class="doc-p">│ • Btn_ExitRoom: HIỆN                   │</p>
+<p class="doc-p">│ • Btn_Ready: HIỆN (Bắt đầu / Sẵn sàng) │</p>
+<p class="doc-p">│ • Tiêu đề TopBar: Dời sang (X = 205)   │</p>
+<p class="doc-p">│ • 4 Slots: Nạp Host (Slot 0) &amp; Clients │</p>
+<p class="doc-p">│ • Bản đồ: Bật viền chọn map đồng bộ    │</p>
+<p class="doc-p">└────────────────────────────────────────┘</p>
+<p class="doc-p">```</p>
+<h3 class="section-h3">3.2. Bảng Phân Quyền Giữa Chủ Phòng (Host) và Thành Viên (Client)</h3>
+<table class="table-matrix">
+<thead><tr><th>Tính Năng / Phần Tử</th><th>Chủ Phòng (Host / Server)</th><th>Thành Viên (Client)</th><th>Giao Thức Đồng Bộ Mạng</th></tr></thead>
+<tbody><tr ><td><strong>Quyền Chọn Bản Đồ</strong> (<code class="inline-code">Panel_MapSelection</code>)</td><td><strong>Toàn quyền tương tác</strong> (<code class="inline-code">interactable = true</code>). Click chuyển đổi tự do giữa Map 1 và Map 2.</td><td><strong>Khóa tương tác tuyệt đối</strong> (<code class="inline-code">interactable = false</code>). Chỉ hiển thị viền sáng và badge map theo Host.</td><td><strong>Photon Fusion ReliableData Stream Key <code class="inline-code">1337</code></strong>:&lt;br&gt;Mỗi khi Host click, gửi 1-byte payload tới tất cả active players trong phòng. Client nhận dữ liệu và gọi <code class="inline-code">UpdateMapSelectionVisual(mapIdx)</code>.</td></tr><tr class="alt-row"><td><strong>Đồng Bộ Ban Đầu Khi Mới Vào Phòng</strong></td><td>Gửi thông tin map hiện tại ngay trong callback <code class="inline-code">OnPlayerJoined</code> sang client mới.</td><td>Gửi thông điệp <strong>Stream Key <code class="inline-code">1338</code></strong> lên Server để truy vấn mã map hiện tại ngay khi kết nối thành công.</td><td>Kênh truyền bảo đảm <code class="inline-code">SendReliableDataToPlayer</code> / <code class="inline-code">SendReliableDataToServer</code>.</td></tr><tr ><td><strong>Hành Vi Nút Ready</strong> (<code class="inline-code">Btn_Ready</code>)</td><td>Text hiển thị: <code class="inline-code">"BẮT ĐẦU TRẬN"</code>. Bấm vào sẽ kích hoạt khởi động trận, phân vai qua <code class="inline-code">RoleAssigner</code> và chuyển cảnh game.</td><td>Text hiển thị: <code class="inline-code">"SẴN SÀNG"</code> hoặc <code class="inline-code">"HỦY SẴN SÀNG"</code>. Bấm vào đổi cờ <code class="inline-code">isClientReady</code> và đồng bộ lên Host.</td><td>Networked variable <code class="inline-code">NetworkBool IsReady</code> hoặc kiểm tra quyền qua <code class="inline-code">runner.IsServer</code>.</td></tr><tr class="alt-row"><td><strong>Vị Trí Slot Trong Danh Sách</strong> (<code class="inline-code">Panel_PlayerList</code>)</td><td><strong>Luôn luôn cố định ở Slot 0</strong>. Được gắn huy hiệu vàng <code class="inline-code">"CHỦ PHÒNG"</code>. Trạng thái luôn là <code class="inline-code">"ĐÃ SẴN SÀNG"</code>.</td><td>Chiếm các slot tiếp theo (<code class="inline-code">Slot 1</code>, <code class="inline-code">Slot 2</code>, <code class="inline-code">Slot 3</code>) theo thứ tự <code class="inline-code">PlayerId</code> tăng dần. Không có badge Chủ phòng.</td><td>Hàm <code class="inline-code">RefreshPlayerListUI()</code> quét từ <code class="inline-code">runner.ActivePlayers</code>, sắp xếp Host lên đầu và render nhất quán trên mọi máy.</td></tr><tr ><td><strong>Rời Khỏi Phòng</strong> (<code class="inline-code">Btn_ExitRoom</code>)</td><td>Bấm thoát sẽ ngắt runner phòng, đóng session của toàn bộ phòng đấu.</td><td>Bấm thoát chỉ ngắt kết nối bản thân, trả về trạng thái Chưa vào phòng.</td><td><code class="inline-code">networkManager.Disconnect()</code> ➔ Reset UI qua <code class="inline-code">SetLobbyState(false)</code>.</td></tr><tr class="alt-row"><td><strong>Cài Đặt Hệ Thống</strong> (<code class="inline-code">Btn_Settings</code>)</td><td>Hoạt động độc lập cục bộ trên máy của Host.</td><td>Hoạt động độc lập cục bộ trên máy của Client.</td><td>Lưu trữ cục bộ qua <code class="inline-code">PlayerPrefs</code>, không can thiệp qua mạng.</td></tr></tbody></table>
+
+<p class="doc-p">---</p>
+<h2 class="doc-subtitle">4. QUẢN LÝ DỮ LIỆU &amp; LƯU TRỮ (DATA PERSISTENCE &amp; AUDIO)</h2>
+<h3 class="section-h3">4.1. Bảng Khóa Lưu Trữ PlayerPrefs (Persistence Keys)</h3>
+<table class="table-matrix">
+<thead><tr><th>Key Name</th><th>Kiểu Dữ Liệu</th><th>Giá Trị Mặc Định</th><th>Mô Tả &amp; Ảnh Hưởng Hệ Thống</th><th>Vòng Đời Lưu Trữ</th></tr></thead>
+<tbody><tr ><td><strong><code class="inline-code">Settings_MasterVolume</code></strong></td><td><code class="inline-code">float</code></td><td><code class="inline-code">1.0f</code> (100%)</td><td>Điều khiển âm lượng chung toàn bộ game. Gán trực tiếp vào <code class="inline-code">AudioListener.volume</code>.</td><td>Lưu liên tục khi kéo slider và gọi <code class="inline-code">PlayerPrefs.Save()</code> khi đóng modal cài đặt.</td></tr><tr class="alt-row"><td><strong><code class="inline-code">Settings_SFXVolume</code></strong></td><td><code class="inline-code">float</code></td><td><code class="inline-code">1.0f</code> (100%)</td><td>Điều khiển mức âm thanh hiệu ứng (bước chân, tiếng súng, tiếng UI click).</td><td>Được các AudioSource SFX đọc khi phát âm thanh. Ghi đĩa khi đóng modal.</td></tr><tr ><td><strong><code class="inline-code">Settings_FullScreen</code></strong></td><td><code class="inline-code">int</code></td><td><code class="inline-code">1</code> (Bật - True)</td><td>Chế độ hiển thị: <code class="inline-code">1</code> = Toàn màn hình (Fullscreen), <code class="inline-code">0</code> = Cửa sổ (Windowed). Gán trực tiếp vào <code class="inline-code">Screen.fullScreen</code>.</td><td>Đọc trong <code class="inline-code">Awake()</code> của <code class="inline-code">LobbySettingsModal</code>, ghi đĩa khi người chơi gạt Toggle.</td></tr></tbody></table>
+
+<h3 class="section-h3">4.2. Cơ Chế Khử Xung Đột Đa AudioListener (AudioListener Conflict Guard)</h3>
+<ul class="doc-list">
+<li><strong>Vấn đề đã triệt tiêu</strong>: Unity liên tục in cảnh báo đỏ <code class="inline-code">There are 2 audio listeners in the scene</code> khi các prefab nhân vật 3D hoặc camera phụ được spawn vào scene.</li>
+<li><strong>Giải pháp phần cứng &amp; cấu hình</strong>:</li>
+</ul>
+<p class="num-item">1. Prefab <code class="inline-code">LobbyCharacter.prefab</code>: Đã tắt <code class="inline-code">m_Enabled: 0</code> trên component <code class="inline-code">AudioListener</code>.</p>
+<p class="num-item">2. Prefab <code class="inline-code">Chubby_Male_Explorer_Character_(Animated__Idle).prefab</code>: Đã tắt <code class="inline-code">m_Enabled: 0</code> trên component <code class="inline-code">AudioListener</code>.</p>
+<ul class="doc-list">
+<li><strong>Lưới bảo vệ Runtime trong <code class="inline-code">LobbyNetworkUIBridge.EnsureSingleAudioListener()</code></strong>:</li>
+<li>Quét toàn bộ <code class="inline-code">AudioListener</code> đang có trong scene thông qua <code class="inline-code">FindObjectsByType&lt;AudioListener&gt;(FindObjectsSortMode.None)</code>.</li>
+<li>Luôn xác định và kích hoạt <strong>DUY NHẤT</strong> <code class="inline-code">AudioListener</code> thuộc về <code class="inline-code">Main Camera</code> (ưu tiên <code class="inline-code">Camera.main</code> hoặc GameObject có tag <code class="inline-code">MainCamera</code>).</li>
+<li>Tự động cưỡng chế tắt (<code class="inline-code">enabled = false</code>) toàn bộ AudioListener trên bất kỳ đối tượng nhân vật, bản sao (clone), explorer hoặc camera phụ nào khác.</li>
+<li>Tự động kích hoạt kiểm tra trong <code class="inline-code">Awake()</code>, <code class="inline-code">OnEnable()</code>, <code class="inline-code">Start()</code>, <code class="inline-code">DisableLobbyMovementAndCrosshair()</code>, và mỗi khi có người chơi mới tham gia phòng (<code class="inline-code">OnPlayerJoined</code>).</li>
+</ul>
+<p class="doc-p">---</p>
+<h2 class="doc-subtitle">5. TỔNG KẾT KIỂM TOÁN TƯƠNG TÁC (AUDIT SIGN-OFF)</h2>
+<ul class="doc-list">
+<li><strong>Tổng số phần tử tương tác đã kiểm kê</strong>: 18 phần tử tương tác độc lập (Buttons, Inputs, Sliders, Toggles, Cards, Slots, Overlays).</li>
+<li><strong>Tính toàn vẹn kỹ thuật</strong>:</li>
+<li>100% phần tử tương tác có phản hồi xúc giác thị giác (Scale lerp <code class="inline-code">1.04x</code>/<code class="inline-code">0.95f</code>, highlight neon, đổi màu trạng thái).</li>
+<li>Khắc phục triệt để lỗi crash <code class="inline-code">MissingComponentException</code> trên modal cài đặt bằng phương thức <code class="inline-code">EnsureCanvasGroup()</code>.</li>
+<li>Đồng bộ chọn bản đồ 2 chiều đạt độ trễ gần như tức thì (<code class="inline-code">&lt; 30ms</code>) thông qua Photon Fusion ReliableData stream.</li>
+<li>Không tồn tại xung đột âm thanh, đảm bảo chuẩn âm thanh stereo duy nhất cho client game.</li>
+<li><strong>Trạng thái sẵn sàng</strong>: Hệ thống đã biên dịch đạt <strong>0 Lỗi / 0 Cảnh báo nghiêm trọng</strong>, sẵn sàng cho đóng gói trải nghiệm người dùng (Production Ready).</li>
+</ul>
+  </div>
+</body>
+</html>

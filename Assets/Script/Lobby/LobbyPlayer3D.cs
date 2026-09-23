@@ -6,7 +6,7 @@ using TMPro;
 namespace OUTBREAK.Lobby
 {
     /// <summary>
-    /// Represents a player in the 3D Lobby. Synchronizes Name and Role.
+    /// Represents a player in the 3D Lobby. Synchronizes Name, Role, Ready status, and Selected Map.
     /// </summary>
     public class LobbyPlayer3D : NetworkBehaviour
     {
@@ -16,8 +16,11 @@ namespace OUTBREAK.Lobby
         [Networked, OnChangedRender(nameof(OnPlayerInfoChanged))]
         public PlayerRole Role { get; set; }
 
-        [Networked]
+        [Networked, OnChangedRender(nameof(OnPlayerInfoChanged))]
         public NetworkBool IsReady { get; set; }
+
+        [Networked, OnChangedRender(nameof(OnSelectedMapChanged))]
+        public int SelectedMapIndex { get; set; }
 
         [Header("UI")]
         [SerializeField] private TextMeshProUGUI nameText;
@@ -31,8 +34,31 @@ namespace OUTBREAK.Lobby
                 string myName = GameSession.IsAuthenticated ? GameSession.CurrentUser.username : "Guest_" + Random.Range(1000, 9999);
                 RpcSetPlayerInfo(myName);
             }
+
+            // Nếu là Client mới kết nối vào phòng, tự động đồng bộ map hiện tại từ Host
+            if (!Object.HasStateAuthority)
+            {
+                var hostPlayer = GetHostPlayer();
+                if (hostPlayer != null && LobbyNetworkUIBridge.Instance != null)
+                {
+                    LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(hostPlayer.SelectedMapIndex);
+                }
+            }
             
             UpdateUI();
+            if (LobbyNetworkUIBridge.Instance != null)
+            {
+                LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
+            }
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            base.Despawned(runner, hasState);
+            if (LobbyNetworkUIBridge.Instance != null)
+            {
+                LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
+            }
         }
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
@@ -47,9 +73,42 @@ namespace OUTBREAK.Lobby
             Role = newRole;
         }
 
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        public void RpcSyncSelectedMap(int mapIndex)
+        {
+            SelectedMapIndex = mapIndex;
+            if (LobbyNetworkUIBridge.Instance != null)
+            {
+                LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(mapIndex);
+            }
+        }
+
         private void OnPlayerInfoChanged()
         {
             UpdateUI();
+            if (LobbyNetworkUIBridge.Instance != null)
+            {
+                LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
+            }
+        }
+
+        private void OnSelectedMapChanged()
+        {
+            if (LobbyNetworkUIBridge.Instance != null)
+            {
+                LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(SelectedMapIndex);
+            }
+        }
+
+        public static LobbyPlayer3D GetHostPlayer()
+        {
+            var players = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
+            foreach (var p in players)
+            {
+                if (p.Object != null && p.Object.HasStateAuthority)
+                    return p;
+            }
+            return null;
         }
 
         private void UpdateUI()
