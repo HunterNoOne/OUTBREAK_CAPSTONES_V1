@@ -74,12 +74,9 @@ namespace Outbreak.Game.UI
                 GameObject canvasGO = new GameObject("ClassroomUI_Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
                 parentCanvas = canvasGO.GetComponent<Canvas>();
                 parentCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-
-                var scaler = canvasGO.GetComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
             }
+
+            OUTBREAK.UI.UICanvasStandardizer.StandardizeCanvas(parentCanvas);
 
             // 1. Root Banner: Banner_MissionCountdown
             if (uiPanel == null)
@@ -106,9 +103,9 @@ namespace Outbreak.Game.UI
             panelRect.anchorMin = new Vector2(0.5f, 1f);
             panelRect.anchorMax = new Vector2(0.5f, 1f);
             panelRect.pivot = new Vector2(0.5f, 1f);
-            // Anchored Position: PosX = 0, PosY = -60
-            panelRect.anchoredPosition = new Vector2(0f, -60f);
-            panelRect.sizeDelta = new Vector2(300f, 40f); // Chiều cao 40px
+            // Anchored Position: PosX = 0, PosY = -70
+            panelRect.anchoredPosition = new Vector2(0f, -70f);
+            panelRect.sizeDelta = new Vector2(420f, 48f);
 
             CanvasGroup cg = uiPanel.GetComponent<CanvasGroup>();
             if (cg == null) cg = uiPanel.AddComponent<CanvasGroup>();
@@ -119,8 +116,8 @@ namespace Outbreak.Game.UI
             if (bgImage == null) bgImage = uiPanel.AddComponent<Image>();
             if (cachedBannerBg == null)
             {
-                // Bo góc 10px, nền kính xám đen #06131D (Alpha = 0.8), viền neon vàng cam #FFB703 (Alpha = 0.4, 1.5px)
-                cachedBannerBg = CreateRoundedSprite(48, 10,
+                // Bo góc 12px, nền kính xám đen #06131D (Alpha = 0.8), viền neon vàng cam #FFB703 (Alpha = 0.4, 1.5px)
+                cachedBannerBg = CreateRoundedSprite(48, 12,
                     new Color(0.024f, 0.075f, 0.114f, 0.8f),
                     new Color(1f, 0.718f, 0.012f, 0.4f),
                     1.5f);
@@ -129,10 +126,10 @@ namespace Outbreak.Game.UI
             bgImage.type = Image.Type.Sliced;
             bgImage.raycastTarget = false;
 
-            // Horizontal Layout Group + Content Size Fitter: Padding hai bên 20px
+            // Horizontal Layout Group + Content Size Fitter: Padding hai bên 24px
             HorizontalLayoutGroup hlg = uiPanel.GetComponent<HorizontalLayoutGroup>();
             if (hlg == null) hlg = uiPanel.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(20, 20, 6, 6);
+            hlg.padding = new RectOffset(24, 24, 8, 8);
             hlg.spacing = 0f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = false;
@@ -147,7 +144,7 @@ namespace Outbreak.Game.UI
 
             TMP_FontAsset bestFont = GetBestVietnameseFont();
 
-            // 2. Dòng thông báo chính (statusText)
+            // 2. Dòng thông báo chính (statusText): Cỡ chữ 22 theo yêu cầu
             if (statusText == null)
             {
                 Transform txtT = panelRect.Find("Txt_Status");
@@ -165,14 +162,14 @@ namespace Outbreak.Game.UI
 
             statusText.transform.SetAsFirstSibling();
             if (bestFont != null) statusText.font = bestFont;
-            statusText.fontSize = 15f;
+            statusText.fontSize = 22f;
             statusText.fontStyle = FontStyles.Bold;
             statusText.alignment = TextAlignmentOptions.Center;
             statusText.color = new Color(1f, 0.718f, 0.012f, 1f); // #FFB703 Vàng cam neon
             statusText.characterSpacing = 1.1f;
             statusText.textWrappingMode = TextWrappingModes.NoWrap;
             statusText.raycastTarget = false;
-            statusText.text = "⚠ LỚP HỌC MỚI: HÃY TÌM BÀN! (30s)";
+            statusText.text = "NHIỆM VỤ: HÃY TÌM BÀN! (30s)";
 
             // 3. Tắt timerText con riêng lẻ (gom chung vào statusText cho gọn)
             if (timerText == null)
@@ -213,12 +210,12 @@ namespace Outbreak.Game.UI
                     {
                         if (ClassroomEventManager.Instance.IsLockedIn)
                         {
-                            statusText.text = $"🔒 VỊ TRÍ ĐÃ BỊ KHÓA! ({remaining}s)";
+                            statusText.text = $"VỊ TRÍ ĐÃ BỊ KHÓA! ({remaining}s)";
                             statusText.color = new Color(1f, 0.35f, 0.1f, 1f); // Cam đỏ cảnh báo
                         }
                         else
                         {
-                            statusText.text = $"⚠ LỚP HỌC MỚI: HÃY TÌM BÀN! ({remaining}s)";
+                            statusText.text = $"NHIỆM VỤ: HÃY TÌM BÀN! ({remaining}s)";
                             statusText.color = new Color(1f, 0.718f, 0.012f, 1f); // #FFB703 Vàng cam neon
                         }
                     }

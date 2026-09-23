@@ -460,12 +460,14 @@ namespace Outbreak.UI
             // Dọn dẹp tàn dư cũ trước khi xây dựng
             PurgeLegacyInventoryUI();
 
-            float slotSize = 46f; // Kích thước chuẩn 46x46 px đồng bộ cả Hotbar & Bag
+            float slotSize = 46f; // Kích thước chuẩn cho 12 ô trong Tab Bag
             float slotSpacing = 6f;
 
-            // 1. Panel Hotbar (4 Slot 46x46px góc dưới bên phải)
-            float hotbarWidth = TOOLBAR_SLOT_COUNT * slotSize + (TOOLBAR_SLOT_COUNT - 1) * 8f; // 4 * 46 + 24 = 208px
-            float hotbarHeight = slotSize;
+            // 1. Panel Hotbar (4 Slot 68x68px góc dưới bên phải, spacing 10px, PosX = -35, PosY = 35)
+            float hotbarSlotSize = 68f;
+            float hotbarSpacing = 10f;
+            float hotbarWidth = TOOLBAR_SLOT_COUNT * hotbarSlotSize + (TOOLBAR_SLOT_COUNT - 1) * hotbarSpacing; // 4 * 68 + 30 = 302px
+            float hotbarHeight = hotbarSlotSize; // 68px
 
             if (toolbarPanel == null)
             {
@@ -485,7 +487,7 @@ namespace Outbreak.UI
             tbRect.anchorMax = new Vector2(1f, 0f);
             tbRect.pivot = new Vector2(1f, 0f);
             tbRect.sizeDelta = new Vector2(hotbarWidth, hotbarHeight);
-            tbRect.anchoredPosition = new Vector2(-24f, 24f);
+            tbRect.anchoredPosition = new Vector2(-35f, 35f);
 
             var hg = toolbarPanel.GetComponent<HorizontalLayoutGroup>();
             if (hg == null) hg = toolbarPanel.AddComponent<HorizontalLayoutGroup>();
@@ -494,9 +496,9 @@ namespace Outbreak.UI
             hg.childForceExpandWidth = false;
             hg.childForceExpandHeight = false;
             hg.childAlignment = TextAnchor.MiddleRight;
-            hg.spacing = 8f;
+            hg.spacing = hotbarSpacing;
 
-            // 2. Bảng Túi Đồ Lớn (TAB INVENTORY PANEL): Neo Bottom - Right, PosX = -24, PosY = 90
+            // 2. Bảng Túi Đồ Lớn (TAB INVENTORY PANEL): Neo Bottom - Right, PosX = -35, PosY = 115
             // Kích thước chuẩn: Rộng 226px, Cao 196px (chứa 4 cột x 3 hàng = 12 ô 46x46px)
             float bagWidth = 226f;
             float bagHeight = 196f;
@@ -519,8 +521,8 @@ namespace Outbreak.UI
             bagRect.anchorMax = new Vector2(1f, 0f);
             bagRect.pivot = new Vector2(1f, 0f);
             bagRect.sizeDelta = new Vector2(bagWidth, bagHeight);
-            // Đặt lùi vào mép màn hình: PosX = -24, PosY = 90 (ngay trên Hotbar, cách spacing 16px)
-            bagRect.anchoredPosition = new Vector2(-24f, 90f);
+            // Đặt lùi vào mép màn hình: PosX = -35, PosY = 115 (ngay trên Hotbar 68px)
+            bagRect.anchoredPosition = new Vector2(-35f, 115f);
 
             Image bagBg = inventoryBagPanel.GetComponent<Image>();
             if (bagBg == null) bagBg = inventoryBagPanel.AddComponent<Image>();
@@ -614,13 +616,13 @@ namespace Outbreak.UI
                 InventorySlotUI slotUI = null;
                 if (sT == null)
                 {
-                    slotUI = CreateSlotGameObject(toolbarPanel.transform, slotName, slotSize, isToolbar: true, slotIndex: i, font);
+                    slotUI = CreateSlotGameObject(toolbarPanel.transform, slotName, hotbarSlotSize, isToolbar: true, slotIndex: i, font);
                 }
                 else
                 {
                     slotUI = sT.GetComponent<InventorySlotUI>();
                     if (slotUI == null) slotUI = sT.gameObject.AddComponent<InventorySlotUI>();
-                    ReconfigureSlotVisuals(slotUI, slotSize, isToolbar: true, slotIndex: i, font);
+                    ReconfigureSlotVisuals(slotUI, hotbarSlotSize, isToolbar: true, slotIndex: i, font);
                 }
 
                 slots[i] = slotUI;
@@ -827,10 +829,21 @@ namespace Outbreak.UI
             }
 
             RectTransform ir = iconT.GetComponent<RectTransform>();
-            ir.anchorMin = Vector2.zero;
-            ir.anchorMax = Vector2.one;
-            ir.offsetMin = new Vector2(4f, 4f);
-            ir.offsetMax = new Vector2(-4f, -4f);
+            if (isToolbar)
+            {
+                ir.anchorMin = new Vector2(0.5f, 0.5f);
+                ir.anchorMax = new Vector2(0.5f, 0.5f);
+                ir.pivot = new Vector2(0.5f, 0.5f);
+                ir.anchoredPosition = Vector2.zero;
+                ir.sizeDelta = new Vector2(48f, 48f); // Kích thước icon 48x48 chuẩn HD
+            }
+            else
+            {
+                ir.anchorMin = Vector2.zero;
+                ir.anchorMax = Vector2.one;
+                ir.offsetMin = new Vector2(4f, 4f);
+                ir.offsetMax = new Vector2(-4f, -4f);
+            }
 
             Image iconImg = iconT.GetComponent<Image>();
             iconImg.preserveAspect = true;
@@ -857,14 +870,14 @@ namespace Outbreak.UI
             if (amtTmp == null) amtTmp = amtT.gameObject.AddComponent<TextMeshProUGUI>();
             if (font != null) amtTmp.font = font;
             amtTmp.alignment = TextAlignmentOptions.BottomRight;
-            amtTmp.fontSize = 10;
+            amtTmp.fontSize = 11;
             amtTmp.fontStyle = FontStyles.Bold;
             amtTmp.color = Color.white;
             amtTmp.text = "";
             amtTmp.raycastTarget = false;
             slotUI.slotAmountText = amtTmp;
 
-            // Hotkey Badge cho 4 ô Toolbar (1, 2, 3, 4)
+            // Hotkey Badge cho 4 ô Toolbar (1, 2, 3, 4) - Neo góc trên bên trái rõ nét
             if (isToolbar)
             {
                 Transform hkT = slotUI.transform.Find("HotkeyText");
@@ -876,18 +889,19 @@ namespace Outbreak.UI
                 }
 
                 RectTransform hkr = hkT.GetComponent<RectTransform>();
-                hkr.anchorMin = new Vector2(0f, 0.6f);
-                hkr.anchorMax = new Vector2(0.4f, 1f);
-                hkr.offsetMin = new Vector2(3f, 0f);
-                hkr.offsetMax = new Vector2(0f, -2f);
+                hkr.anchorMin = new Vector2(0f, 1f);
+                hkr.anchorMax = new Vector2(0f, 1f);
+                hkr.pivot = new Vector2(0f, 1f);
+                hkr.anchoredPosition = new Vector2(5f, -3f);
+                hkr.sizeDelta = new Vector2(20f, 20f);
 
                 var hkTmp = hkT.GetComponent<TextMeshProUGUI>();
                 if (hkTmp == null) hkTmp = hkT.gameObject.AddComponent<TextMeshProUGUI>();
                 if (font != null) hkTmp.font = font;
                 hkTmp.alignment = TextAlignmentOptions.TopLeft;
-                hkTmp.fontSize = 9;
+                hkTmp.fontSize = 13f;
                 hkTmp.fontStyle = FontStyles.Bold;
-                hkTmp.color = new Color(0f, 0.96f, 1f, 0.75f);
+                hkTmp.color = new Color(0f, 0.96f, 1f, 0.95f); // Cyan neon rõ nét
                 hkTmp.text = (slotIndex + 1).ToString();
                 hkTmp.raycastTarget = false;
                 slotUI.slotHotkeyText = hkTmp;

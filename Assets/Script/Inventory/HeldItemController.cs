@@ -25,6 +25,10 @@ namespace Outbreak.Inventory
         [Tooltip("PlayerCamera để lấy camera của người chơi cục bộ")]
         [SerializeField] private PlayerCamera playerCameraComponent;
 
+        [Header("Viewmodel Options")]
+        [Tooltip("Bật/tắt hiển thị mô hình 3D trên Camera người cầm. Mặc định tắt (false) để tầm nhìn camera luôn sạch sẽ, thông thoáng.")]
+        [SerializeField] private bool enableCameraViewModel = false;
+
         // ── Trạng thái nội bộ ─────────────────────────────────────────────
         private GameObject _worldVisual;     // Visual gắn trên tay model nhân vật (cho người khác)
         private GameObject _cameraVisual;    // Visual First-Person gắn trước Camera (cho người cầm)
@@ -46,6 +50,17 @@ namespace Outbreak.Inventory
 
             if (playerCameraComponent == null)
                 playerCameraComponent = GetComponent<PlayerCamera>();
+
+            // Dọn dẹp bất kỳ anchor hay visual 3D cũ nào trên camera để đảm bảo tầm nhìn luôn sạch sẽ
+            Camera cam = GetPlayerCamera();
+            if (cam != null)
+            {
+                Transform existing = cam.transform.Find("HeldItem_CameraAnchor");
+                if (existing != null)
+                {
+                    Destroy(existing.gameObject);
+                }
+            }
 
             if (itemHoldPoint == null)
             {
@@ -110,11 +125,11 @@ namespace Outbreak.Inventory
             bool isMyCamera = (cam != null && myLocalCam != null && cam == myLocalCam);
 
             // 1. First-Person Viewmodel (_cameraVisual):
-            // CHỈ hiển thị duy nhất trên Camera góc nhìn thứ 1 của chính người đang cầm!
-            // Tuyệt đối không hiển thị ở Scene View hay camera của người khác!
+            // Chỉ hiển thị trên Camera góc nhìn thứ 1 nếu enableCameraViewModel = true.
+            // Mặc định luôn tắt để giữ màn hình người chơi sạch sẽ, tầm nhìn thông thoáng.
             if (_cameraVisual != null)
             {
-                _cameraVisual.SetActive(isMyCamera);
+                _cameraVisual.SetActive(enableCameraViewModel && isMyCamera);
             }
 
             // 2. World Model trên tay (_worldVisual):
@@ -216,7 +231,9 @@ namespace Outbreak.Inventory
             }
 
             // ── 2. Tạo First-Person Viewmodel trên Camera của người cầm ──────
-            if (isLocal)
+            // TẮT HOÀN TOÀN MÔ HÌNH ITEM 3D SPAWN TRÊN CAMERA THEO YÊU CẦU:
+            // Giữ nguyên 100% logic dữ liệu túi đồ, slot selection, chỉ số và tính năng sử dụng item.
+            if (isLocal && enableCameraViewModel)
             {
                 Camera cam = GetPlayerCamera();
                 if (cam != null)
@@ -249,7 +266,7 @@ namespace Outbreak.Inventory
                 }
             }
 
-            Debug.Log($"[HeldItemController] Spawned held visual '{data.itemName}' (IsLocal={isLocal}).");
+            Debug.Log($"[HeldItemController] Held item active: '{data.itemName}' (IsLocal={isLocal}, CameraVisual={enableCameraViewModel}).");
         }
 
         private bool IsLocalPlayer()

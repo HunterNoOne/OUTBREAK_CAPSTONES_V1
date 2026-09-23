@@ -186,8 +186,8 @@ namespace Outbreak.Interaction
             rootRect.anchorMin = new Vector2(0.5f, 0.5f);
             rootRect.anchorMax = new Vector2(0.5f, 0.5f);
             rootRect.pivot = new Vector2(0.5f, 0.5f);
-            // PosX = 0, PosY = -100 (căn giữa hoàn hảo, ngay dưới tâm ngắm)
-            rootRect.anchoredPosition = new Vector2(0f, -100f);
+            // PosX = 0, PosY = -120 (căn giữa hoàn hảo, ngay dưới tâm ngắm)
+            rootRect.anchoredPosition = new Vector2(0f, -120f);
 
             CanvasGroup rootCg = rootContainer.GetComponent<CanvasGroup>();
             if (rootCg == null) rootCg = rootContainer.AddComponent<CanvasGroup>();
@@ -229,7 +229,7 @@ namespace Outbreak.Interaction
             TMP_FontAsset bestFont = GetBestVietnameseFont();
             Sprite ringSprite = GetOrCreateHollowRingSprite(128, 62f, 44f, 1.5f);
 
-            // 2. Phần Trên: Cụm Vòng Tròn Tiến Độ (Radial_HoldProgress): Kích thước 54x54 px
+            // 2. Phần Trên: Cụm Vòng Tròn Tiến Độ (Radial_HoldProgress): Kích thước chuẩn HD 60x60 px
             Transform radialT = rootRect.Find("Radial_HoldProgress");
             if (radialT == null)
             {
@@ -244,18 +244,18 @@ namespace Outbreak.Interaction
             radialRect.anchorMax = new Vector2(0.5f, 0.5f);
             radialRect.pivot = new Vector2(0.5f, 0.5f);
             radialRect.anchoredPosition = Vector2.zero;
-            radialRect.sizeDelta = new Vector2(54f, 54f);
+            radialRect.sizeDelta = new Vector2(60f, 60f);
 
             radialLayoutElement = radialT.GetComponent<LayoutElement>();
             if (radialLayoutElement == null) radialLayoutElement = radialT.gameObject.AddComponent<LayoutElement>();
-            radialLayoutElement.minWidth = 54f;
-            radialLayoutElement.minHeight = 54f;
-            radialLayoutElement.preferredWidth = 54f;
-            radialLayoutElement.preferredHeight = 54f;
+            radialLayoutElement.minWidth = 60f;
+            radialLayoutElement.minHeight = 60f;
+            radialLayoutElement.preferredWidth = 60f;
+            radialLayoutElement.preferredHeight = 60f;
             radialLayoutElement.flexibleWidth = 0f;
             radialLayoutElement.flexibleHeight = 0f;
 
-            // Layer 1: Ring_Background (Image sprite hình tròn rỗng 54x54, màu xám đen mờ #081622 Alpha = 0.6)
+            // Layer 1: Ring_Background (Image sprite hình tròn rỗng 60x60, màu xám đen mờ #081622 Alpha = 0.6)
             Transform bgT = radialT.Find("Ring_Background");
             if (bgT == null)
             {
@@ -269,7 +269,7 @@ namespace Outbreak.Interaction
             bgRect.anchorMax = new Vector2(0.5f, 0.5f);
             bgRect.pivot = new Vector2(0.5f, 0.5f);
             bgRect.anchoredPosition = Vector2.zero;
-            bgRect.sizeDelta = new Vector2(54f, 54f);
+            bgRect.sizeDelta = new Vector2(60f, 60f);
 
             Image bgImg = bgT.GetComponent<Image>();
             bgImg.sprite = ringSprite;
@@ -277,7 +277,7 @@ namespace Outbreak.Interaction
             bgImg.type = Image.Type.Simple;
             bgImg.raycastTarget = false;
 
-            // Layer 2: Ring_Fill (Vòng tròn rỗng 54x54, Radial 360, Cyan Neon #00F5FF)
+            // Layer 2: Ring_Fill (Vòng tròn rỗng 60x60, Radial 360, Cyan Neon #00F5FF)
             Transform fillT = radialT.Find("Ring_Fill");
             if (fillT == null)
             {
@@ -290,7 +290,7 @@ namespace Outbreak.Interaction
             fillRect.anchorMax = new Vector2(0.5f, 0.5f);
             fillRect.pivot = new Vector2(0.5f, 0.5f);
             fillRect.anchoredPosition = Vector2.zero;
-            fillRect.sizeDelta = new Vector2(54f, 54f);
+            fillRect.sizeDelta = new Vector2(60f, 60f);
 
             progressFillImage = fillT.GetComponent<Image>();
             progressFillImage.sprite = ringSprite;
@@ -304,7 +304,7 @@ namespace Outbreak.Interaction
 
             progressContainer = radialRoot;
 
-            // Layer 3: Keycap_Center (nằm chính giữa vòng tròn)
+            // Layer 3: Keycap_Center (nằm chính giữa vòng tròn 60x60, size 34x34)
             Transform keycapT = radialT.Find("Keycap_Center");
             if (keycapT == null) keycapT = rootRect.Find("Keycap_E");
             if (keycapT == null)
@@ -324,7 +324,7 @@ namespace Outbreak.Interaction
             keycapRect.anchorMax = new Vector2(0.5f, 0.5f);
             keycapRect.pivot = new Vector2(0.5f, 0.5f);
             keycapRect.anchoredPosition = Vector2.zero;
-            keycapRect.sizeDelta = new Vector2(28f, 28f);
+            keycapRect.sizeDelta = new Vector2(34f, 34f);
 
             Image keycapImg = keycapT.GetComponent<Image>();
             if (_cachedKeycapBg == null)
@@ -352,7 +352,7 @@ namespace Outbreak.Interaction
 
                     if (bestFont != null) kTmp.font = bestFont;
                     kTmp.text = "E";
-                    kTmp.fontSize = 16f;
+                    kTmp.fontSize = 22f; // Cỡ chữ 22 theo yêu cầu
                     kTmp.fontStyle = FontStyles.Bold;
                     kTmp.alignment = TextAlignmentOptions.Center;
                     kTmp.color = Color.white;
@@ -360,7 +360,7 @@ namespace Outbreak.Interaction
                 }
             }
 
-            // 3. Phần Dưới: Thẻ Chứa Text Hướng Dẫn (Panel_PromptText): Nằm dưới vòng tròn
+            // 3. Phần Dưới: Thẻ Chứa Text Hướng Dẫn (Panel_PromptText): Nằm dưới vòng tròn, Chiều cao 36px
             Transform promptPanelT = rootRect.Find("Panel_PromptText");
             if (promptPanelT == null)
             {
@@ -374,12 +374,12 @@ namespace Outbreak.Interaction
             promptPanelRect.anchorMin = new Vector2(0.5f, 0.5f);
             promptPanelRect.anchorMax = new Vector2(0.5f, 0.5f);
             promptPanelRect.pivot = new Vector2(0.5f, 0.5f);
-            promptPanelRect.sizeDelta = new Vector2(promptPanelRect.sizeDelta.x, 34f);
+            promptPanelRect.sizeDelta = new Vector2(promptPanelRect.sizeDelta.x, 36f);
 
             LayoutElement pPanelLe = promptPanelT.GetComponent<LayoutElement>();
             if (pPanelLe == null) pPanelLe = promptPanelT.gameObject.AddComponent<LayoutElement>();
-            pPanelLe.minHeight = 34f;
-            pPanelLe.preferredHeight = 34f;
+            pPanelLe.minHeight = 36f;
+            pPanelLe.preferredHeight = 36f;
             pPanelLe.flexibleWidth = 0f;
 
             Image promptPanelImg = promptPanelT.GetComponent<Image>();
@@ -409,7 +409,7 @@ namespace Outbreak.Interaction
             pPanelCsf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             pPanelCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // Dòng chữ hướng dẫn (Txt_Instruction / promptText)
+            // Dòng chữ hướng dẫn (Txt_Instruction / promptText): fontSize = 16
             Transform txtT = promptPanelT.Find("Txt_Instruction");
             if (txtT == null) txtT = rootRect.Find("Txt_Instruction");
             if (txtT == null) txtT = rootRect.Find("PromptText");
@@ -424,7 +424,7 @@ namespace Outbreak.Interaction
 
             promptText = txtT.GetComponent<TextMeshProUGUI>();
             if (bestFont != null) promptText.font = bestFont;
-            promptText.fontSize = 15f;
+            promptText.fontSize = 16f; // Cỡ chữ 16 theo yêu cầu
             promptText.enableAutoSizing = false;
             promptText.fontStyle = FontStyles.Bold;
             promptText.alignment = TextAlignmentOptions.Center; // CĂN GIỮA HOÀN HẢO

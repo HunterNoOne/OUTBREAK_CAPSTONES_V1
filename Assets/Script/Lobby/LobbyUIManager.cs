@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -280,6 +281,36 @@ namespace OUTBREAK.Lobby
                 ShowStatus("Chỉ Host mới có quyền bắt đầu!", Color.yellow);
                 if (btnStartGame != null) btnStartGame.interactable = true;
                 return;
+            }
+
+            // [TẠM TẮT ĐỂ TEST - MỞ LẠI KHI CẦN] Quy tắc tối thiểu 4 người chơi
+            /*
+            int activeCount = new List<PlayerRef>(networkManager.runner.ActivePlayers).Count;
+            if (activeCount < 4)
+            {
+                ShowStatus("Cần tối thiểu 4 người chơi để bắt đầu trận đấu!", Color.yellow);
+                if (btnStartGame != null) btnStartGame.interactable = true;
+                return;
+            }
+            */
+
+            // Kiểm tra toàn bộ người chơi khác đã Sẵn sàng chưa
+            var activeLobbyPlayers = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
+            if (activeLobbyPlayers != null)
+            {
+                foreach (var lp in activeLobbyPlayers)
+                {
+                    if (lp != null && lp.Object != null)
+                    {
+                        bool isHost = lp.Object.HasStateAuthority || (networkManager.runner.IsServer && lp.Object.InputAuthority == networkManager.runner.LocalPlayer);
+                        if (!isHost && !lp.IsReady)
+                        {
+                            ShowStatus("Vẫn còn người chơi đang chuẩn bị!", Color.yellow);
+                            if (btnStartGame != null) btnStartGame.interactable = true;
+                            return;
+                        }
+                    }
+                }
             }
 
             RoleAssigner.AutoAssignRoles(networkManager.runner);
