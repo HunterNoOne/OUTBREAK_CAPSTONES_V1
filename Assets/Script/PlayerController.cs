@@ -85,6 +85,10 @@ public partial class PlayerController : NetworkBehaviour
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
         BindLocalInventoryUI();
+
+        // This HUD is client-local: no other player's position is rendered.
+        if (HasInputAuthority && GetComponent<OUTBREAK.UI.LocalPlayerMiniMap>() == null)
+            gameObject.AddComponent<OUTBREAK.UI.LocalPlayerMiniMap>();
     }
 
     public override void Render()

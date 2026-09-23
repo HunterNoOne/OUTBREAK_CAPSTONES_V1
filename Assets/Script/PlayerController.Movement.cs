@@ -18,7 +18,9 @@ public partial class PlayerController
         float staminaDrainMult = 1f;
         float staminaRegenMult = 1f;
 
-        if (_playerState != null)
+        // Fusion can execute this component's first network tick before PlayerState.Spawned().
+        // Networked values must not be accessed until PlayerState reports that it is ready.
+        if (_playerState != null && _playerState.IsNetworkReady)
         {
             isIncapacitated = _playerState.IsIncapacitated;
             crawlBlockedByTier = _playerState.CurrentTierBlocksCrawlWhenIncapacitated;
