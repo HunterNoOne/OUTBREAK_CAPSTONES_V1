@@ -6,68 +6,303 @@ using UnityEngine.UI;
 namespace OUTBREAK.UI
 {
     /// <summary>
-    /// Client-only Map 1 HUD. It only reads the transform it is attached to, so remote
-    /// players are never represented on this minimap.
+    /// Minimap chỉ dành riêng cho người chơi chính (Local Player có HasInputAuthority).
+    /// Tuyệt đối không hiển thị người chơi khác.
+    /// Có thể gắn trực tiếp lên LocalMiniMapCanvas trong Scene hoặc để PlayerController tự kích hoạt.
+    /// Hỗ trợ cả 3 Role: Survivor (Xanh lá), Infected (Đỏ), DCA (Xanh dương/Cyan).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class LocalPlayerMiniMap : MonoBehaviour
     {
         private const string Map1ConfigPath = "Minimap/Map1MinimapConfig";
 
-        [SerializeField, Min(100f)] private float mapSize = 615f;
-        [SerializeField, Min(12f)] private float markerSize = 22f;
+        public static LocalPlayerMiniMap SceneInstance { get; private set; }
+
+        [Header("Cấu hình Bản Đồ")]
+        [SerializeField] private MinimapMapConfig config;
+        [SerializeField, Min(100f)] private float mapSize = 600f;
+        [SerializeField, Min(10f)] private float markerSize = 24f;
+        [SerializeField] private KeyCode toggleKey = KeyCode.M;
+
+        [Header("Giới hạn Tọa độ Thế giới Map 1 (0m -> 160m)")]
+        [SerializeField] private Vector2 worldMin = new Vector2(0f, 0f);
+        [SerializeField] private Vector2 worldMax = new Vector2(160f, 160f);
+
+        [Header("Tham chiếu UI (Tự động tìm nếu để trống)")]
+        [SerializeField] private GameObject mapPanel;
+        [SerializeField] private RectTransform mapRect;
+        [SerializeField] private Image mapImage;
+        [SerializeField] private Button toggleButton;
+        [SerializeField] private Text toggleLabel;
+        [SerializeField] private RectTransform marker;
+        [SerializeField] private Graphic markerGraphic;
 
         private PlayerController owner;
-        private MinimapMapConfig config;
-        private GameObject canvasObject;
-        private RectTransform marker;
-        private GameObject mapPanel;
-        private Text toggleLabel;
         private float mapHeight;
+        private bool isSceneCanvasInstance;
 
-        private void Awake() => owner = GetComponent<PlayerController>();
+        private void Awake()
+        {
+            owner = GetComponent<PlayerController>();
+
+            // Nếu script này gắn trên PlayerController (bởi PlayerController.cs)
+            if (owner != null)
+            {
+                // Kiểm tra xem trong Scene đã có LocalPlayerMiniMap gắn trên Canvas chưa
+                if (SceneInstance != null && SceneInstance != this)
+                {
+                    SceneInstance.BindLocalPlayer(owner);
+                    Destroy(this);
+                    return;
+                }
+                return;
+            }
+
+            // Nếu script này gắn trên Canvas trong Scene (LocalMiniMapCanvas)
+            isSceneCanvasInstance = true;
+            SceneInstance = this;
+        }
 
         private void Start()
         {
-            if (!IsMap1Scene() || !IsLocalPlayer())
+            // Nếu là component trên PlayerController (và chưa có scene instance)
+            if (owner != null)
             {
-                Destroy(this);
-                return;
+                if (!IsMap1Scene() || !IsLocalPlayer(owner))
+                {
+                    Destroy(this);
+                    return;
+                }
+
+                // Tìm scene instance nếu có
+                var existingCanvasHUD = FindFirstObjectByType<LocalPlayerMiniMap>();
+                if (existingCanvasHUD != null && existingCanvasHUD != this)
+                {
+                    existingCanvasHUD.BindLocalPlayer(owner);
+                    Destroy(this);
+                    return;
+                }
             }
 
-            config = Resources.Load<MinimapMapConfig>(Map1ConfigPath);
-            if (config == null || config.mapSprite == null)
-            {
-                Debug.LogWarning("[LocalPlayerMiniMap] Missing Map1MinimapConfig or Map 1 sprite.");
-                Destroy(this);
-                return;
-            }
-
-            BuildHud();
+            LoadConfig();
+            SetupUIReferences();
             UpdateMarker();
+        }
+
+        private void Update()
+        {
+            // Phím tắt M để bật/tắt nhanh
+            if (Input.GetKeyDown(toggleKey))
+            {
+                ToggleVisibility();
+            }
+
+            // Nếu chưa tìm thấy local player thì tìm
+            if (owner == null || !owner.Object.IsValid || !owner.HasInputAuthority)
+            {
+                FindLocalPlayer();
+            }
         }
 
         private void LateUpdate()
         {
-            if (marker != null) UpdateMarker();
+            if (marker != null && owner != null)
+            {
+                UpdateMarker();
+            }
         }
 
         private void OnDestroy()
         {
-            if (canvasObject != null)
-                Destroy(canvasObject);
+            if (SceneInstance == this)
+            {
+                SceneInstance = null;
+            }
         }
 
-        private bool IsLocalPlayer()
+        public void BindLocalPlayer(PlayerController player)
         {
-            return owner != null && owner.Object != null && owner.Object.IsValid && owner.HasInputAuthority;
+            if (player == null || !player.HasInputAuthority) return;
+            owner = player;
+            UpdateMarker();
+        }
+
+        private void FindLocalPlayer()
+        {
+            var players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+            foreach (var p in players)
+            {
+                if (p != null && p.Object != null && p.Object.IsValid && p.HasInputAuthority)
+                {
+                    BindLocalPlayer(p);
+                    break;
+                }
+            }
+        }
+
+        private static bool IsLocalPlayer(PlayerController pc)
+        {
+            return pc != null && pc.Object != null && pc.Object.IsValid && pc.HasInputAuthority;
         }
 
         private static bool IsMap1Scene() => SceneManager.GetActiveScene().name.StartsWith("Map1");
 
-        private void BuildHud()
+        private void LoadConfig()
         {
-            canvasObject = new GameObject("LocalPlayerMiniMapCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            if (config == null)
+            {
+                config = Resources.Load<MinimapMapConfig>(Map1ConfigPath);
+            }
+
+            if (config != null)
+            {
+                if (config.worldMax != Vector2.zero && config.worldMax != config.worldMin)
+                {
+                    worldMin = config.worldMin;
+                    worldMax = config.worldMax;
+                }
+            }
+        }
+
+        private void SetupUIReferences()
+        {
+            Transform root = isSceneCanvasInstance ? transform : null;
+
+            // 1. Tìm hoặc tạo MiniMapPanel
+            if (mapPanel == null)
+            {
+                if (root != null)
+                {
+                    Transform panelTr = root.Find("MiniMapPanel");
+                    if (panelTr != null) mapPanel = panelTr.gameObject;
+                }
+            }
+
+            // Nếu chạy từ PlayerController mà không có scene canvas
+            if (mapPanel == null && !isSceneCanvasInstance)
+            {
+                BuildDynamicCanvas();
+                return;
+            }
+
+            if (mapPanel == null && root != null)
+            {
+                mapPanel = CreateImage("MiniMapPanel", root, new Color(0.015f, 0.035f, 0.055f, 0.96f));
+            }
+
+            if (mapPanel == null) return;
+
+            // Tính mapHeight theo tỉ lệ sprite
+            Sprite sprite = config != null ? config.mapSprite : null;
+            if (sprite != null && sprite.rect.width > 0f)
+            {
+                mapHeight = mapSize * sprite.rect.height / sprite.rect.width;
+            }
+            else
+            {
+                mapHeight = mapSize;
+            }
+
+            // 2. Tìm hoặc tạo Map Image (Map 1)
+            if (mapImage == null)
+            {
+                Transform mapTr = mapPanel.transform.Find("MapImage");
+                if (mapTr == null) mapTr = mapPanel.transform.Find("Map 1");
+                if (mapTr != null) mapImage = mapTr.GetComponent<Image>();
+            }
+
+            if (mapImage == null)
+            {
+                GameObject mapObj = CreateImage("Map 1", mapPanel.transform, Color.white);
+                mapImage = mapObj.GetComponent<Image>();
+                mapRect = mapObj.GetComponent<RectTransform>();
+                mapRect.anchorMin = mapRect.anchorMax = new Vector2(0.5f, 0.5f);
+                mapRect.pivot = new Vector2(0.5f, 0.5f);
+                mapRect.anchoredPosition = new Vector2(0f, -12f);
+                mapRect.sizeDelta = new Vector2(mapSize, mapHeight);
+            }
+            else
+            {
+                mapRect = mapImage.GetComponent<RectTransform>();
+            }
+
+            if (mapImage != null && mapImage.sprite == null && sprite != null)
+            {
+                mapImage.sprite = sprite;
+            }
+
+            // 3. Tìm hoặc tạo Marker (Mũi tên người chơi chính)
+            if (marker == null)
+            {
+                Transform markerTr = mapImage.transform.Find("PlayerMarker");
+                if (markerTr == null) markerTr = mapImage.transform.Find("LocalPlayerMarker");
+                if (markerTr != null) marker = markerTr.GetComponent<RectTransform>();
+            }
+
+            if (marker == null)
+            {
+                GameObject markerObj = new GameObject("PlayerMarker", typeof(RectTransform), typeof(CanvasRenderer), typeof(MinimapMarkerGraphic));
+                markerObj.transform.SetParent(mapImage.transform, false);
+                marker = markerObj.GetComponent<RectTransform>();
+                marker.anchorMin = marker.anchorMax = new Vector2(0.5f, 0.5f);
+                marker.pivot = new Vector2(0.5f, 0.5f);
+                marker.sizeDelta = Vector2.one * markerSize;
+                markerGraphic = markerObj.GetComponent<MinimapMarkerGraphic>();
+            }
+            else
+            {
+                markerGraphic = marker.GetComponent<Graphic>();
+            }
+
+            // 4. Tìm hoặc tạo Nút bấm Ẩn/Hiện Minimap (Toggle Button)
+            Transform canvasTransform = root != null ? root : mapPanel.transform.parent;
+            if (toggleButton == null && canvasTransform != null)
+            {
+                Transform btnTr = canvasTransform.Find("ToggleMiniMapButton");
+                if (btnTr == null) btnTr = canvasTransform.Find("ToggleButton");
+                if (btnTr == null) btnTr = canvasTransform.Find("ToggleMiniMap");
+                if (btnTr != null) toggleButton = btnTr.GetComponent<Button>();
+            }
+
+            if (toggleButton == null && canvasTransform != null)
+            {
+                GameObject toggleObj = CreateImage("ToggleMiniMapButton", canvasTransform, new Color(0.04f, 0.37f, 0.55f, 0.98f));
+                RectTransform toggleRect = toggleObj.GetComponent<RectTransform>();
+                toggleRect.anchorMin = toggleRect.anchorMax = Vector2.one;
+                toggleRect.pivot = Vector2.one;
+                toggleRect.anchoredPosition = new Vector2(-22f, -22f);
+                toggleRect.sizeDelta = new Vector2(130f, 36f);
+
+                toggleButton = toggleObj.AddComponent<Button>();
+                toggleButton.targetGraphic = toggleObj.GetComponent<Image>();
+
+                GameObject labelObj = CreateText("Label", toggleObj.transform, "ẨN BẢN ĐỒ", 13, TextAnchor.MiddleCenter);
+                toggleLabel = labelObj.GetComponent<Text>();
+                RectTransform labelRect = labelObj.GetComponent<RectTransform>();
+                labelRect.anchorMin = Vector2.zero;
+                labelRect.anchorMax = Vector2.one;
+                labelRect.sizeDelta = Vector2.zero;
+            }
+            else if (toggleButton != null)
+            {
+                if (toggleLabel == null)
+                {
+                    toggleLabel = toggleButton.GetComponentInChildren<Text>();
+                }
+            }
+
+            if (toggleButton != null)
+            {
+                toggleButton.onClick.RemoveListener(ToggleVisibility);
+                toggleButton.onClick.AddListener(ToggleVisibility);
+            }
+
+            UpdateToggleLabel();
+        }
+
+        private void BuildDynamicCanvas()
+        {
+            GameObject canvasObject = new GameObject("LocalMiniMapCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             DontDestroyOnLoad(canvasObject);
             Canvas canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -77,89 +312,73 @@ namespace OUTBREAK.UI
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 1f;
 
-            mapPanel = CreateImage("MiniMapPanel", canvasObject.transform, new Color(0.015f, 0.035f, 0.055f, 0.96f));
-            mapHeight = mapSize * config.mapSprite.rect.height / config.mapSprite.rect.width;
-            RectTransform panelRect = mapPanel.GetComponent<RectTransform>();
-            // The map is intentionally centered when opened.
-            panelRect.anchorMin = panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-            panelRect.pivot = new Vector2(0.5f, 0.5f);
-            panelRect.anchoredPosition = Vector2.zero;
-            panelRect.sizeDelta = new Vector2(mapSize + 12f, mapHeight + 38f);
-
-            GameObject title = CreateText("Title", mapPanel.transform, "MINIMAP · BẠN", 20, TextAnchor.UpperLeft);
-            RectTransform titleRect = title.GetComponent<RectTransform>();
-            titleRect.anchorMin = new Vector2(0f, 1f);
-            titleRect.anchorMax = new Vector2(1f, 1f);
-            titleRect.pivot = new Vector2(0.5f, 1f);
-            titleRect.anchoredPosition = new Vector2(8f, -5f);
-            titleRect.sizeDelta = new Vector2(-16f, 22f);
-
-            GameObject map = CreateImage("Map 1", mapPanel.transform, Color.white);
-            Image mapImage = map.GetComponent<Image>();
-            mapImage.sprite = config.mapSprite;
-            RectTransform mapRect = map.GetComponent<RectTransform>();
-            mapRect.anchorMin = mapRect.anchorMax = new Vector2(0.5f, 0f);
-            mapRect.pivot = new Vector2(0.5f, 0f);
-            mapRect.anchoredPosition = new Vector2(0f, 6f);
-            mapRect.sizeDelta = new Vector2(mapSize, mapHeight);
-
-            // Graphic requires CanvasRenderer. The previous marker omitted it, causing
-            // MissingComponentException in Unity when the minimap was created.
-            GameObject markerObject = new GameObject("LocalPlayerMarker", typeof(RectTransform), typeof(CanvasRenderer), typeof(MinimapMarkerGraphic));
-            markerObject.transform.SetParent(map.transform, false);
-            markerObject.GetComponent<MinimapMarkerGraphic>().color = GetMarkerColor();
-            marker = markerObject.GetComponent<RectTransform>();
-            marker.anchorMin = marker.anchorMax = new Vector2(0.5f, 0.5f);
-            marker.pivot = new Vector2(0.5f, 0.5f);
-            marker.sizeDelta = Vector2.one * markerSize;
-
-            GameObject toggle = CreateImage("ToggleMiniMap", canvasObject.transform, new Color(0.04f, 0.37f, 0.55f, 0.98f));
-            RectTransform toggleRect = toggle.GetComponent<RectTransform>();
-            toggleRect.anchorMin = toggleRect.anchorMax = Vector2.one;
-            toggleRect.pivot = Vector2.one;
-            toggleRect.anchoredPosition = new Vector2(-22f, -22f);
-            toggleRect.sizeDelta = new Vector2(118f, 34f);
-            Button button = toggle.AddComponent<Button>();
-            button.targetGraphic = toggle.GetComponent<Image>();
-            button.onClick.AddListener(ToggleVisibility);
-
-            GameObject label = CreateText("Label", toggle.transform, "HIỆN MINIMAP", 13, TextAnchor.MiddleCenter);
-            toggleLabel = label.GetComponent<Text>();
-            RectTransform labelRect = label.GetComponent<RectTransform>();
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.sizeDelta = Vector2.zero;
-
-            // Initially only the show button is visible.
-            mapPanel.SetActive(false);
+            isSceneCanvasInstance = false;
+            SetupUIReferences();
         }
 
-        private void ToggleVisibility()
+        public void ToggleVisibility()
         {
-            bool show = !mapPanel.activeSelf;
-            mapPanel.SetActive(show);
-            toggleLabel.text = show ? "ẨN MINIMAP" : "HIỆN MINIMAP";
+            if (mapPanel == null) return;
+            bool nextState = !mapPanel.activeSelf;
+            mapPanel.SetActive(nextState);
+            UpdateToggleLabel();
+        }
+
+        private void UpdateToggleLabel()
+        {
+            if (toggleLabel != null)
+            {
+                bool isShowing = mapPanel != null && mapPanel.activeSelf;
+                toggleLabel.text = isShowing ? "ẨN BẢN ĐỒ" : "HIỆN BẢN ĐỒ";
+            }
         }
 
         private void UpdateMarker()
         {
-            Vector3 position = transform.position;
-            float x = Mathf.Clamp01(Mathf.InverseLerp(config.worldMin.x, config.worldMax.x, position.x));
-            float y = Mathf.Clamp01(Mathf.InverseLerp(config.worldMin.y, config.worldMax.y, position.z));
-            marker.anchoredPosition = new Vector2((x - 0.5f) * mapSize, (y - 0.5f) * mapHeight);
-            marker.GetComponent<MinimapMarkerGraphic>().color = GetMarkerColor();
+            if (owner == null || marker == null) return;
+
+            Vector3 position = owner.transform.position;
+            float normX = Mathf.Clamp01(Mathf.InverseLerp(worldMin.x, worldMax.x, position.x));
+            float normY = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, position.z));
+
+            float w = (mapRect != null && mapRect.rect.width > 0f) ? mapRect.rect.width : mapSize;
+            float h = (mapRect != null && mapRect.rect.height > 0f) ? mapRect.rect.height : mapHeight;
+
+            // Đặt vị trí mũi tên tương ứng trên bản đồ (tâm là 0,0)
+            marker.anchoredPosition = new Vector2((normX - 0.5f) * w, (normY - 0.5f) * h);
+
+            // Xoay mũi tên theo góc nhìn / hướng mặt của người chơi chính
+            marker.localEulerAngles = new Vector3(0f, 0f, -owner.transform.eulerAngles.y);
+
+            // Cập nhật màu sắc theo Role
+            Color roleColor = GetMarkerColor();
+            if (markerGraphic != null)
+            {
+                markerGraphic.color = roleColor;
+            }
+            else
+            {
+                Image img = marker.GetComponent<Image>();
+                if (img != null) img.color = roleColor;
+            }
         }
 
-        private Color GetMarkerColor()
+        public Color GetMarkerColor()
         {
-            OUTBREAK.Game.PlayerState state = GetComponent<OUTBREAK.Game.PlayerState>();
-            if (state == null || !state.IsNetworkReady) return Color.white;
+            if (owner == null) return Color.white;
+            OUTBREAK.Game.PlayerState state = owner.GetComponent<OUTBREAK.Game.PlayerState>();
+            if (state == null || !state.IsNetworkReady) return new Color(0.15f, 0.9f, 1f);
+
             switch (state.CurrentRole)
             {
-                case OUTBREAK.Core.PlayerRole.DCA: return new Color(0.15f, 0.9f, 1f);
-                case OUTBREAK.Core.PlayerRole.Infected: return new Color(1f, 0.25f, 0.25f);
-                case OUTBREAK.Core.PlayerRole.Survivor: return new Color(0.25f, 1f, 0.45f);
-                default: return Color.white;
+                case OUTBREAK.Core.PlayerRole.DCA:
+                    return new Color(0.15f, 0.9f, 1f);      // Xanh dương Cyan
+                case OUTBREAK.Core.PlayerRole.Infected:
+                    return new Color(1f, 0.25f, 0.25f);     // Đỏ rực
+                case OUTBREAK.Core.PlayerRole.Survivor:
+                    return new Color(0.25f, 1f, 0.45f);     // Xanh lá tươi
+                default:
+                    return Color.white;
             }
         }
 
@@ -186,8 +405,11 @@ namespace OUTBREAK.UI
         }
     }
 
-    /// <summary>A small solid circle used only for the local player's position.</summary>
-    internal sealed class MinimapMarkerGraphic : Graphic
+    /// <summary>
+    /// Vẽ mũi tên nhọn tiêm kích (Chevron Arrow) chỉ hướng đi của người chơi.
+    /// </summary>
+    [RequireComponent(typeof(CanvasRenderer))]
+    public sealed class MinimapMarkerGraphic : Graphic
     {
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
@@ -195,19 +417,26 @@ namespace OUTBREAK.UI
             float half = rectTransform.rect.width * 0.5f;
             UIVertex vertex = UIVertex.simpleVert;
             vertex.color = color;
-            vertex.position = Vector3.zero;
+
+            // Đỉnh nhọn phía trước (hướng lên trên)
+            vertex.position = new Vector3(0f, half * 1.35f, 0f);
             mesh.AddVert(vertex);
 
-            const int segments = 16;
-            for (int i = 0; i < segments; i++)
-            {
-                float angle = i * Mathf.PI * 2f / segments;
-                vertex.position = new Vector3(Mathf.Cos(angle) * half, Mathf.Sin(angle) * half, 0f);
-                mesh.AddVert(vertex);
-            }
+            // Cánh trái
+            vertex.position = new Vector3(-half * 0.85f, -half * 0.9f, 0f);
+            mesh.AddVert(vertex);
 
-            for (int i = 0; i < segments; i++)
-                mesh.AddTriangle(0, i + 1, (i + 1) % segments + 1);
+            // Đáy khuyết vào trong (tạo hình dáng mũi tên tiêm kích thể thao sắc nét)
+            vertex.position = new Vector3(0f, -half * 0.35f, 0f);
+            mesh.AddVert(vertex);
+
+            // Cánh phải
+            vertex.position = new Vector3(half * 0.85f, -half * 0.9f, 0f);
+            mesh.AddVert(vertex);
+
+            // Hai tam giác tạo thành hình chevron
+            mesh.AddTriangle(0, 1, 2);
+            mesh.AddTriangle(0, 2, 3);
         }
     }
 }
