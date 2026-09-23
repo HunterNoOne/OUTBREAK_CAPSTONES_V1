@@ -131,14 +131,10 @@ public class PlayerStatusHUD : MonoBehaviour
             _source.OnStatusUpdated     -= HandleStatusUpdated;
             _source.OnIncapacitatedChanged -= HandleIncapacitatedChanged;
             _source.OnTierChanged       -= HandleTierChanged;
+            _source.OnNetworkReady      -= RefreshInitialState;
         }
 
         _source = state;
-        // Quyết định 1 LẦN duy nhất khi Bind: nếu PlayerState đã gán DiseaseTierProfile thì HUD
-        // dùng dữ liệu Tier thật cho MỌI trạng thái (kể cả "khỏe mạnh" / hết bệnh), không bao giờ
-        // rơi về logic đoán theo ngưỡng % cũ nữa — tránh bug hiện icon bệnh giả (VD: hiện "Bleeding"
-        // dù CurrentDisease đã về None, chỉ vì DamagePercentage còn lại sau khi cứu vẫn > 50%).
-        _usingTierData = _source != null && _source.HasTierProfile;
         _lastTierIndex = int.MinValue;
 
         if (_source != null)
@@ -146,14 +142,24 @@ public class PlayerStatusHUD : MonoBehaviour
             _source.OnStatusUpdated      += HandleStatusUpdated;
             _source.OnIncapacitatedChanged += HandleIncapacitatedChanged;
             _source.OnTierChanged        += HandleTierChanged;
-
-            // Cập nhật ngay trạng thái hiện tại khi Bind
-            HandleStatusUpdated(_source.DamagePercentage, _source.CurrentDisease);
-            HandleIncapacitatedChanged(_source.IsIncapacitated);
-
-            StatusTier currentTier = _source.GetCurrentTierData(out int currentTierIndex);
-            HandleTierChanged(_source.CurrentDisease, currentTierIndex, currentTier);
+            _source.OnNetworkReady += RefreshInitialState;
+            RefreshInitialState();
         }
+    }
+
+    /// <summary>Đọc snapshot ban đầu, chỉ sau PlayerState.Spawned().</summary>
+    private void RefreshInitialState()
+    {
+        if (_source == null || !_source.IsNetworkReady)
+            return;
+
+        // Có thể Bind trước Spawned(), nên quyết định này phải nằm sau guard readiness.
+        _usingTierData = _source.HasTierProfile;
+        HandleStatusUpdated(_source.DamagePercentage, _source.CurrentDisease);
+        HandleIncapacitatedChanged(_source.IsIncapacitated);
+
+        StatusTier currentTier = _source.GetCurrentTierData(out int currentTierIndex);
+        HandleTierChanged(_source.CurrentDisease, currentTierIndex, currentTier);
     }
 
     /// <summary>
@@ -424,7 +430,7 @@ public class PlayerStatusHUD : MonoBehaviour
         }
 
         // Cập nhật đồng hồ gục ngã mỗi frame
-        if (_source != null && _source.IsIncapacitated)
+        if (_source != null && _source.IsNetworkReady && _source.IsIncapacitated)
         {
             float remaining = Mathf.Max(0, _source.IncapacitationTimer);
 
@@ -546,7 +552,7 @@ public class PlayerStatusHUD : MonoBehaviour
     {
         if (centerStateIcon == null) return;
 
-        bool isIncap = _source != null && _source.IsIncapacitated;
+        bool isIncap = _source != null && _source.IsNetworkReady && _source.IsIncapacitated;
 
         if (isIncap && iconStateIncapacitated != null)
         {
@@ -585,7 +591,7 @@ public class PlayerStatusHUD : MonoBehaviour
             incapacitatedBanner.SetActive(isIncapacitated);
 
         // Cập nhật lại icon trung tâm khi trạng thái thay đổi
-        if (_source != null)
+        if (_source != null && _source.IsNetworkReady)
             UpdateCenterIcon(_source.CurrentDisease);
     }
 

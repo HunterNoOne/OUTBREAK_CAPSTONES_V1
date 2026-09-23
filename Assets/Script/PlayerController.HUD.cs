@@ -64,7 +64,7 @@ public partial class PlayerController
         // Chỉ vẽ trên client thực sự điều khiển player này (không vẽ cho player khác trên màn hình mình)
         if (Object != null && Object.IsValid && !HasInputAuthority) return;
 
-        if (_playerState == null) return;
+        if (_playerState == null || !_playerState.IsNetworkReady) return;
 
         DrawNPCStunPanel();
         DrawNPCDetentionPanel();

@@ -124,7 +124,9 @@ public sealed class StaminaHUD : MonoBehaviour
     {
         if (!showFrenzyMeter || frenzyFillImage == null) return;
 
-        float normalized = playerState != null ? Mathf.Clamp01(playerState.FrenzyMeter / 100f) : 0f;
+        float normalized = playerState != null && playerState.IsNetworkReady
+            ? Mathf.Clamp01(playerState.FrenzyMeter / 100f)
+            : 0f;
         bool show = normalized > 0.001f;
 
         if (frenzyBackgroundImage != null)
@@ -334,7 +336,7 @@ public sealed class StaminaHUD : MonoBehaviour
     {
         color = default;
 
-        if (playerState == null)
+        if (playerState == null || !playerState.IsNetworkReady)
             return false;
 
         float damage = playerState.DamagePercentage;
@@ -357,7 +359,9 @@ public sealed class StaminaHUD : MonoBehaviour
     private string GetStateLabel()
     {
         if (IsSprintBlockedByStatus())
-            return playerState != null && playerState.IsIncapacitated ? "GỤC NGÃ" : "CHỈ ĐI BỘ";
+            return playerState != null && playerState.IsNetworkReady && playerState.IsIncapacitated
+                ? "GỤC NGÃ"
+                : "CHỈ ĐI BỘ";
 
         if (source.IsExhausted)
             return "KIỆT SỨC";
@@ -377,7 +381,7 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private bool IsSprintBlockedByStatus()
     {
-        if (playerState == null)
+        if (playerState == null || !playerState.IsNetworkReady)
             return false;
 
         // Tra theo TẦNG bệnh hiện tại (Status Tier) thay vì bảng flat theo loại bệnh
