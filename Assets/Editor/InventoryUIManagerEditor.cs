@@ -21,12 +21,16 @@ namespace Outbreak.Editor
             }
         }
 
-        [MenuItem("Outbreak/Inventory/Create Inventory UI in Current Scene")]
+        [MenuItem("Outbreak/Inventory/Find and Bind Inventory UI in Current Scene")]
         public static void CreateInventoryUIInScene()
         {
             InventoryUIManager manager = InventoryUIManager.EnsureInstanceInScene();
-            EditorUtility.SetDirty(manager);
-            Debug.Log("<color=#00F5FF>[Inventory] Đã tự động tạo và liên kết giao diện Inventory UI Sci-Fi Glassmorphism cho Scene!</color>");
+            if (manager != null)
+            {
+                manager.EnsureUIStructure();
+                EditorUtility.SetDirty(manager);
+                Debug.Log("<color=#00F5FF>[Inventory] Đã liên kết giao diện Inventory UI trong Scene!</color>");
+            }
         }
 
         private void GenerateUI(InventoryUIManager manager)

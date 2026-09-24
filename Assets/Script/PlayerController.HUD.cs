@@ -128,13 +128,15 @@ public partial class PlayerController
         if (!HasInputAuthority || _inventoryManager == null)
             return;
 
-        Outbreak.UI.InventoryUIManager inventoryUI =
-            UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
-        if (inventoryUI == null)
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (sceneName.IndexOf("Lobby", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            sceneName.IndexOf("Login", System.StringComparison.OrdinalIgnoreCase) >= 0)
         {
-            inventoryUI = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            return;
         }
 
+        Outbreak.UI.InventoryUIManager inventoryUI =
+            UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
         if (inventoryUI == null)
             return;
 
