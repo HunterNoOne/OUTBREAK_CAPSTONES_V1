@@ -9,42 +9,43 @@ using Outbreak.UI;
 namespace Outbreak.Editor
 {
     /// <summary>
-    /// Editor Tool chuyên dụng để dựng và xuất Prefab giao diện Inventory Sci-Fi Glassmorphism.
-    /// - 100% thực thi trong Edit Mode trong Unity Editor.
-    /// - TUYỆT ĐỐI KHÔNG CHẠY TRONG RUNTIME (Zero code-generation in Play Mode).
-    /// - Tạo ra Prefab hoàn chỉnh với đầy đủ GameObject, Image, Text, RectTransform được nối sẵn trong Inspector.
+    /// Editor Tool chuyên dụng để dựng và cập nhật Prefab giao diện Inventory Sci-Fi Glassmorphism.
+    /// - 100% thực thi trong Edit Mode trong Unity Editor (TUYỆT ĐỐI KHÔNG RUNTIME).
+    /// - Căn chỉnh kích thước đồng bộ 100% giữa Hotbar và Kho đồ (cùng rộng 258px, cách nhau 12px).
+    /// - Khung kính tối sâu #050F17 (Alpha 0.88), viền Cyan #00F5FF (Alpha 0.35).
+    /// - Header 28px: "KHO TRANG BỊ [TAB]" font SVN-Avo bold size 12.
+    /// - Nền ô trống: #091622 (Alpha 0.65), viền sáng Cyan Neon #00FFFF khi selected.
     /// </summary>
     [InitializeOnLoad]
     public static class InventoryUIBuilderEditor
     {
-        private const string PREFAB_PATH = "Assets/Prefab/UI/Canvas_Inventory_HUD.prefab";
-        private const string SPR_SLOT_SLATE = "Assets/Resources/UI/spr_panel_slot_slate.png";
-        private const string SPR_SLOT_CYAN  = "Assets/Resources/UI/spr_panel_slot_cyan.png";
+        private const string PREFAB_PATH_1 = "Assets/Prefab/UI/Canvas_Inventory_HUD.prefab";
+        private const string PREFAB_PATH_2 = "Assets/Resources/UI/Canvas_Inventory_HUD.prefab";
+
+        private const string SPR_SLOT_SLATE  = "Assets/Resources/UI/spr_panel_slot_slate.png";
+        private const string SPR_SLOT_CYAN   = "Assets/Resources/UI/spr_panel_slot_cyan.png";
         private const string SPR_SLOT_ORANGE = "Assets/Resources/UI/spr_panel_slot_orange.png";
         private const string SPR_GLASS_PANEL = "Assets/Resources/UI/spr_panel_glass_neon.png";
         private const string FONT_PATH       = "Assets/Fonts/SVN-Avo Bold SDF.asset";
 
         static InventoryUIBuilderEditor()
         {
-            EditorApplication.delayCall += AutoGenerateIfMissing;
+            EditorApplication.delayCall += AutoBuildPrefab;
         }
 
-        private static void AutoGenerateIfMissing()
+        private static void AutoBuildPrefab()
         {
-            if (!System.IO.File.Exists(PREFAB_PATH))
-            {
-                CreateInventoryPrefab();
-            }
+            CreateInventoryPrefab();
         }
 
-        [MenuItem("OUTBREAK/Inventory/1. Tạo Prefab Inventory Sci-Fi (Edit Mode)")]
+        [MenuItem("OUTBREAK/Inventory/1. Tạo & Cập nhật Prefab Inventory Sci-Fi (Edit Mode)")]
         public static GameObject CreateInventoryPrefab()
         {
-            Sprite sprSlotSlate = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_SLOT_SLATE);
-            Sprite sprSlotCyan  = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_SLOT_CYAN);
+            Sprite sprSlotSlate  = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_SLOT_SLATE);
+            Sprite sprSlotCyan   = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_SLOT_CYAN);
             Sprite sprSlotOrange = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_SLOT_ORANGE);
             Sprite sprGlassPanel = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_GLASS_PANEL);
-            TMP_FontAsset font  = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FONT_PATH);
+            TMP_FontAsset font   = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FONT_PATH);
 
             if (font == null)
             {
@@ -52,7 +53,7 @@ namespace Outbreak.Editor
                        ?? TMPro.TMP_Settings.defaultFontAsset;
             }
 
-            // 1. Tạo Canvas gốc
+            // 1. Tạo Canvas gốc (Screen Space - Overlay)
             GameObject canvasGO = new GameObject("Canvas_Inventory_HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             Canvas canvas = canvasGO.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -78,18 +79,23 @@ namespace Outbreak.Editor
 
             InventorySlotUI[] allSlots = new InventorySlotUI[InventoryUIManager.TOTAL_SLOTS]; // 16 ô
 
-            // 3. Xây dựng Thanh Hotbar (4 ô góc dưới bên phải)
-            float hotbarSlotSize = 64f;
-            float hotbarSpacing = 8f;
-            float hotbarWidth = 4 * hotbarSlotSize + 3 * hotbarSpacing;
+            // ─────────────────────────────────────────────────────────────────
+            // 3. THANH HOTBAR 4 Ô (Panel_Toolbar):
+            // - Mỗi ô: 60x60 px, spacing: 6 px.
+            // - Tổng chiều rộng Hotbar = 4 * 60 + 3 * 6 = 258 px.
+            // - Vị trí: Neo Bottom-Right, PosX = -30, PosY = 30.
+            // ─────────────────────────────────────────────────────────────────
+            float hotbarSlotSize = 60f;
+            float hotbarSpacing  = 6f;
+            float totalHotbarWidth = 4 * hotbarSlotSize + 3 * hotbarSpacing; // 258 px
 
             GameObject toolbarGO = new GameObject("Panel_Toolbar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             toolbarGO.transform.SetParent(managerGO.transform, false);
             RectTransform tbRect = toolbarGO.GetComponent<RectTransform>();
             tbRect.anchorMin = new Vector2(1f, 0f);
             tbRect.anchorMax = new Vector2(1f, 0f);
-            tbRect.pivot = new Vector2(1f, 0f);
-            tbRect.sizeDelta = new Vector2(hotbarWidth, hotbarSlotSize);
+            tbRect.pivot     = new Vector2(1f, 0f);
+            tbRect.sizeDelta = new Vector2(totalHotbarWidth, hotbarSlotSize);
             tbRect.anchoredPosition = new Vector2(-30f, 30f);
 
             HorizontalLayoutGroup hg = toolbarGO.GetComponent<HorizontalLayoutGroup>();
@@ -109,68 +115,88 @@ namespace Outbreak.Editor
                 allSlots[i] = slotUI;
             }
 
-            // 4. Xây dựng Bảng Kho Đồ 12 Ô (TAB Bag Panel)
-            float bagWidth = 240f;
-            float bagHeight = 210f;
-            float bagSlotSize = 46f;
-            float bagSpacing = 6f;
+            // ─────────────────────────────────────────────────────────────────
+            // 4. BẢNG KHO ĐỒ 12 Ô (Panel_InventoryTab):
+            // - Chiều rộng: ĐÚNG BẰNG 258 px (KHỚP CHÍNH XÁC với Hotbar, thẳng trục lề trái & lề phải).
+            // - Khoảng cách với hàng Hotbar: ĐÚNG 12 px (PosY = 30 + 60 + 12 = 102).
+            // - Nền: Màu tối sâu #050F17 (Alpha = 0.88), viền Cyan #00F5FF (Alpha = 0.35).
+            // - Header cao 28px: Chữ "KHO TRANG BỊ [TAB]", font SVN-Avo bold size 12, màu Cyan nhạt.
+            // ─────────────────────────────────────────────────────────────────
+            float bagWidth  = totalHotbarWidth; // 258 px (Khớp 100% với Hotbar)
+            float bagHeight = 226f;
 
-            GameObject bagGO = new GameObject("Panel_InventoryGrid", typeof(RectTransform), typeof(Image));
+            GameObject bagGO = new GameObject("Panel_InventoryTab", typeof(RectTransform), typeof(Image));
             bagGO.transform.SetParent(managerGO.transform, false);
             RectTransform bagRect = bagGO.GetComponent<RectTransform>();
             bagRect.anchorMin = new Vector2(1f, 0f);
             bagRect.anchorMax = new Vector2(1f, 0f);
-            bagRect.pivot = new Vector2(1f, 0f);
+            bagRect.pivot     = new Vector2(1f, 0f);
             bagRect.sizeDelta = new Vector2(bagWidth, bagHeight);
-            bagRect.anchoredPosition = new Vector2(-30f, 105f); // Nằm ngay trên Toolbar
+            bagRect.anchoredPosition = new Vector2(-30f, 102f); // Cách Hotbar đúng 12px (30 + 60 + 12 = 102)
 
             Image bagBg = bagGO.GetComponent<Image>();
             bagBg.sprite = sprGlassPanel;
             bagBg.type = Image.Type.Sliced;
-            bagBg.color = new Color(0.9f, 0.95f, 1f, 0.95f);
+            // Nền tối sâu #050F17 (Alpha = 0.88)
+            bagBg.color = new Color(5f / 255f, 15f / 255f, 23f / 255f, 0.88f);
 
-            // Tiêu đề "KHO VẬT PHẨM (TAB)"
-            GameObject headerGO = new GameObject("Txt_Header", typeof(RectTransform), typeof(TextMeshProUGUI));
+            // Header cao 28px: Chữ "KHO TRANG BỊ [TAB]"
+            GameObject headerGO = new GameObject("Header_Panel", typeof(RectTransform));
             headerGO.transform.SetParent(bagGO.transform, false);
             RectTransform hr = headerGO.GetComponent<RectTransform>();
             hr.anchorMin = new Vector2(0f, 1f);
             hr.anchorMax = new Vector2(1f, 1f);
-            hr.pivot = new Vector2(0.5f, 1f);
-            hr.anchoredPosition = new Vector2(0f, -8f);
-            hr.sizeDelta = new Vector2(0f, 22f);
+            hr.pivot     = new Vector2(0.5f, 1f);
+            hr.anchoredPosition = new Vector2(0f, -4f);
+            hr.sizeDelta = new Vector2(0f, 28f);
 
-            TextMeshProUGUI hTxt = headerGO.GetComponent<TextMeshProUGUI>();
+            GameObject headerTxtGO = new GameObject("Txt_Header", typeof(RectTransform), typeof(TextMeshProUGUI));
+            headerTxtGO.transform.SetParent(headerGO.transform, false);
+            RectTransform htr = headerTxtGO.GetComponent<RectTransform>();
+            htr.anchorMin = Vector2.zero;
+            htr.anchorMax = Vector2.one;
+            htr.offsetMin = Vector2.zero;
+            htr.offsetMax = Vector2.zero;
+
+            TextMeshProUGUI hTxt = headerTxtGO.GetComponent<TextMeshProUGUI>();
             if (font != null) hTxt.font = font;
-            hTxt.text = "KHO VẬT PHẨM (TAB)";
+            hTxt.text = "KHO TRANG BỊ [TAB]";
             hTxt.fontSize = 12f;
             hTxt.fontStyle = FontStyles.Bold;
+            hTxt.characterSpacing = 1.2f;
             hTxt.alignment = TextAlignmentOptions.Center;
-            hTxt.color = new Color(0f, 0.96f, 1f, 1f);
+            // Màu Cyan nhạt #80FAFF
+            hTxt.color = new Color(0.50f, 0.98f, 1f, 1f);
 
-            // Line gạch phân cách
+            // Gạch phân cách mỏng bên dưới Header (Cyan #00F5FF, Alpha 0.35)
             GameObject lineGO = new GameObject("Line_Divider", typeof(RectTransform), typeof(Image));
             lineGO.transform.SetParent(bagGO.transform, false);
             RectTransform lr = lineGO.GetComponent<RectTransform>();
             lr.anchorMin = new Vector2(0.5f, 1f);
             lr.anchorMax = new Vector2(0.5f, 1f);
-            lr.pivot = new Vector2(0.5f, 1f);
-            lr.anchoredPosition = new Vector2(0f, -30f);
-            lr.sizeDelta = new Vector2(215f, 1.2f);
+            lr.pivot     = new Vector2(0.5f, 1f);
+            lr.anchoredPosition = new Vector2(0f, -32f);
+            lr.sizeDelta = new Vector2(236f, 1.2f);
             Image lImg = lineGO.GetComponent<Image>();
-            lImg.color = new Color(0f, 0.9f, 1f, 0.35f);
+            lImg.color = new Color(0f, 0.96f, 1f, 0.35f);
 
-            // Container_Grid 4 cột x 3 hàng
+            // Container_Grid 4 cột x 3 hàng:
+            // 4 cột * 54px + 3 khoảng cách * 8px = 216 + 24 = 240px.
+            // Padding trái = 9px, phải = 9px -> Tổng = 240 + 18 = 258px (khớp 100% với chiều rộng khung).
+            float bagSlotSize = 54f;
+            float bagSlotSpacing = 8f;
+
             GameObject gridGO = new GameObject("Container_Grid", typeof(RectTransform), typeof(GridLayoutGroup));
             gridGO.transform.SetParent(bagGO.transform, false);
             RectTransform gr = gridGO.GetComponent<RectTransform>();
             gr.anchorMin = Vector2.zero;
             gr.anchorMax = Vector2.one;
-            gr.offsetMin = new Vector2(14f, 10f);
-            gr.offsetMax = new Vector2(-14f, -36f);
+            gr.offsetMin = new Vector2(9f, 10f);
+            gr.offsetMax = new Vector2(-9f, -38f);
 
             GridLayoutGroup glg = gridGO.GetComponent<GridLayoutGroup>();
             glg.cellSize = new Vector2(bagSlotSize, bagSlotSize);
-            glg.spacing = new Vector2(bagSpacing, bagSpacing);
+            glg.spacing = new Vector2(bagSlotSpacing, bagSlotSpacing);
             glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             glg.constraintCount = 4;
             glg.childAlignment = TextAnchor.MiddleCenter;
@@ -185,20 +211,22 @@ namespace Outbreak.Editor
                 allSlots[globalIndex] = slotUI;
             }
 
-            // Mặc định ẩn bảng túi lúc vào game
+            // Mặc định ẩn bảng túi đồ lúc vừa vào map
             bagGO.SetActive(false);
 
-            // 5. Xây dựng Panel Tooltip
+            // ─────────────────────────────────────────────────────────────────
+            // 5. TOOLTIP MÔ TẢ VẬT PHẨM (Panel_ItemTooltip):
+            // ─────────────────────────────────────────────────────────────────
             GameObject ttGO = new GameObject("Panel_ItemTooltip", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
             ttGO.transform.SetParent(managerGO.transform, false);
             RectTransform ttr = ttGO.GetComponent<RectTransform>();
-            ttr.sizeDelta = new Vector2(200f, 80f);
+            ttr.sizeDelta = new Vector2(210f, 85f);
             ttr.pivot = new Vector2(1f, 0.5f);
 
             Image ttBg = ttGO.GetComponent<Image>();
             ttBg.sprite = sprGlassPanel;
             ttBg.type = Image.Type.Sliced;
-            ttBg.color = new Color(0.02f, 0.06f, 0.1f, 0.95f);
+            ttBg.color = new Color(5f / 255f, 15f / 255f, 23f / 255f, 0.95f);
 
             CanvasGroup ttCg = ttGO.GetComponent<CanvasGroup>();
             ttCg.blocksRaycasts = false;
@@ -209,7 +237,7 @@ namespace Outbreak.Editor
             RectTransform tr1 = ttTitle.GetComponent<RectTransform>();
             tr1.anchorMin = new Vector2(0f, 1f);
             tr1.anchorMax = new Vector2(1f, 1f);
-            tr1.pivot = new Vector2(0f, 1f);
+            tr1.pivot     = new Vector2(0f, 1f);
             tr1.anchoredPosition = new Vector2(10f, -8f);
             tr1.sizeDelta = new Vector2(-20f, 18f);
             TextMeshProUGUI ttTitleText = ttTitle.GetComponent<TextMeshProUGUI>();
@@ -224,12 +252,12 @@ namespace Outbreak.Editor
             RectTransform tr2 = ttType.GetComponent<RectTransform>();
             tr2.anchorMin = new Vector2(0f, 1f);
             tr2.anchorMax = new Vector2(1f, 1f);
-            tr2.pivot = new Vector2(0f, 1f);
+            tr2.pivot     = new Vector2(0f, 1f);
             tr2.anchoredPosition = new Vector2(10f, -26f);
             tr2.sizeDelta = new Vector2(-20f, 14f);
             TextMeshProUGUI ttTypeText = ttType.GetComponent<TextMeshProUGUI>();
             if (font != null) ttTypeText.font = font;
-            ttTypeText.fontSize = 9f;
+            ttTypeText.fontSize = 9.5f;
             ttTypeText.fontStyle = FontStyles.Bold;
             ttTypeText.color = new Color(1f, 0.72f, 0.05f, 0.9f);
 
@@ -240,11 +268,11 @@ namespace Outbreak.Editor
             tr3.anchorMin = Vector2.zero;
             tr3.anchorMax = new Vector2(1f, 1f);
             tr3.offsetMin = new Vector2(10f, 6f);
-            tr3.offsetMax = new Vector2(-10f, -42f);
+            tr3.offsetMax = new Vector2(-10f, -44f);
             TextMeshProUGUI ttDescText = ttDesc.GetComponent<TextMeshProUGUI>();
             if (font != null) ttDescText.font = font;
             ttDescText.fontSize = 9.5f;
-            ttDescText.color = new Color(0.8f, 0.85f, 0.9f, 0.9f);
+            ttDescText.color = new Color(0.85f, 0.9f, 0.95f, 0.9f);
             ttDescText.textWrappingMode = TextWrappingModes.Normal;
 
             manager.tooltipPanel = ttGO;
@@ -253,7 +281,9 @@ namespace Outbreak.Editor
             manager.tooltipDescText = ttDescText;
             ttGO.SetActive(false);
 
-            // 6. Tạo Drag Ghost
+            // ─────────────────────────────────────────────────────────────────
+            // 6. DRAG GHOST (Ảnh kéo thả theo chuột):
+            // ─────────────────────────────────────────────────────────────────
             GameObject ghostGO = new GameObject("Inventory_DragGhost", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
             ghostGO.transform.SetParent(canvasGO.transform, false);
             RectTransform ghostRect = ghostGO.GetComponent<RectTransform>();
@@ -267,18 +297,22 @@ namespace Outbreak.Editor
             ghostGO.SetActive(false);
             manager.dragGhostImage = ghostImg;
 
-            // 7. Gán toàn bộ mảng Slots
+            // 7. Gán toàn bộ mảng Slots vào InventoryUIManager
             manager.slots = allSlots;
 
-            // Lưu thành Prefab Asset
+            // Lưu thành Prefab Asset tại cả 2 thư mục (Prefab/UI và Resources/UI)
             System.IO.Directory.CreateDirectory("Assets/Prefab/UI");
-            GameObject prefabAsset = PrefabUtility.SaveAsPrefabAsset(canvasGO, PREFAB_PATH);
+            System.IO.Directory.CreateDirectory("Assets/Resources/UI");
+
+            GameObject prefabAsset = PrefabUtility.SaveAsPrefabAsset(canvasGO, PREFAB_PATH_1);
+            PrefabUtility.SaveAsPrefabAsset(canvasGO, PREFAB_PATH_2);
+
             Object.DestroyImmediate(canvasGO);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            Debug.Log($"<color=#00F5FF>[InventoryUIBuilder] ĐÃ XUẤT PREFAB THÀNH CÔNG TẠI: {PREFAB_PATH}</color>");
+            Debug.Log($"<color=#00F5FF>[InventoryUIBuilder] ĐÃ CẬP NHẬT PREFAB SCI-FI HOÀN TẤT TẠI: {PREFAB_PATH_1}</color>");
             return prefabAsset;
         }
 
@@ -289,25 +323,26 @@ namespace Outbreak.Editor
             slotGO.transform.SetParent(parent, false);
 
             LayoutElement le = slotGO.GetComponent<LayoutElement>();
-            le.preferredWidth = size;
+            le.preferredWidth  = size;
             le.preferredHeight = size;
 
             RectTransform r = slotGO.GetComponent<RectTransform>();
             r.sizeDelta = new Vector2(size, size);
 
             InventorySlotUI slotUI = slotGO.GetComponent<InventorySlotUI>();
-            slotUI.slotIndex = slotIndex;
-            slotUI.sprNormal = normal;
+            slotUI.slotIndex   = slotIndex;
+            slotUI.sprNormal   = normal;
             slotUI.sprSelected = selected;
-            slotUI.sprHover = hover;
+            slotUI.sprHover    = hover;
 
+            // Nền ô trống: Màu đen kính #091622 (Alpha = 0.65), viền mỏng xám xanh #1B3B4B
             Image bg = slotGO.GetComponent<Image>();
             bg.sprite = normal;
             bg.type = Image.Type.Sliced;
-            bg.color = Color.white;
+            bg.color = new Color(9f / 255f, 22f / 255f, 34f / 255f, 0.65f);
             slotUI.slotBgImage = bg;
 
-            // SelectionHighlight
+            // SelectionHighlight (Viền sáng Cyan Neon rực rỡ #00FFFF)
             GameObject hlGO = new GameObject("SelectionHighlight", typeof(RectTransform), typeof(Image));
             hlGO.transform.SetParent(slotGO.transform, false);
             RectTransform hlr = hlGO.GetComponent<RectTransform>();
@@ -318,18 +353,18 @@ namespace Outbreak.Editor
             Image hlImg = hlGO.GetComponent<Image>();
             hlImg.sprite = selected;
             hlImg.type = Image.Type.Sliced;
-            hlImg.color = Color.white;
+            hlImg.color = new Color(0f, 1f, 1f, 1f); // #00FFFF Cyan Neon rực rỡ
             hlImg.raycastTarget = false;
             slotUI.selectionHighlight = hlImg;
             hlGO.SetActive(false);
 
-            // Icon
+            // Icon căn giữa vuông vức
             GameObject iconGO = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             iconGO.transform.SetParent(slotGO.transform, false);
             RectTransform ir = iconGO.GetComponent<RectTransform>();
             ir.anchorMin = new Vector2(0.5f, 0.5f);
             ir.anchorMax = new Vector2(0.5f, 0.5f);
-            ir.pivot = new Vector2(0.5f, 0.5f);
+            ir.pivot     = new Vector2(0.5f, 0.5f);
             ir.anchoredPosition = Vector2.zero;
             ir.sizeDelta = new Vector2(size - 14f, size - 14f);
 
@@ -351,14 +386,14 @@ namespace Outbreak.Editor
             TextMeshProUGUI amtTxt = amtGO.GetComponent<TextMeshProUGUI>();
             if (font != null) amtTxt.font = font;
             amtTxt.alignment = TextAlignmentOptions.BottomRight;
-            amtTxt.fontSize = 11f;
+            amtTxt.fontSize = 10.5f;
             amtTxt.fontStyle = FontStyles.Bold;
             amtTxt.color = Color.white;
             amtTxt.text = "";
             amtTxt.raycastTarget = false;
             slotUI.slotAmountText = amtTxt;
 
-            // HotkeyText cho 4 ô Toolbar (Góc trên trái: 1, 2, 3, 4)
+            // Phím tắt (1, 2, 3, 4 ở Hotbar) - Góc trên trái gọn gàng, màu Cyan/Trắng, không che icon
             if (isToolbar)
             {
                 GameObject hkGO = new GameObject("HotkeyText", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -366,16 +401,16 @@ namespace Outbreak.Editor
                 RectTransform hkr = hkGO.GetComponent<RectTransform>();
                 hkr.anchorMin = new Vector2(0f, 1f);
                 hkr.anchorMax = new Vector2(0f, 1f);
-                hkr.pivot = new Vector2(0f, 1f);
-                hkr.anchoredPosition = new Vector2(5f, -3f);
-                hkr.sizeDelta = new Vector2(20f, 20f);
+                hkr.pivot     = new Vector2(0f, 1f);
+                hkr.anchoredPosition = new Vector2(4f, -3f);
+                hkr.sizeDelta = new Vector2(18f, 18f);
 
                 TextMeshProUGUI hkTxt = hkGO.GetComponent<TextMeshProUGUI>();
                 if (font != null) hkTxt.font = font;
                 hkTxt.alignment = TextAlignmentOptions.TopLeft;
-                hkTxt.fontSize = 12f;
+                hkTxt.fontSize = 11f;
                 hkTxt.fontStyle = FontStyles.Bold;
-                hkTxt.color = new Color(0f, 0.96f, 1f, 0.95f);
+                hkTxt.color = new Color(0.50f, 0.98f, 1f, 0.95f); // Cyan nhạt rõ nét
                 hkTxt.text = (slotIndex + 1).ToString();
                 hkTxt.raycastTarget = false;
                 slotUI.slotHotkeyText = hkTxt;
@@ -388,41 +423,48 @@ namespace Outbreak.Editor
             return slotUI;
         }
 
-        [MenuItem("OUTBREAK/Inventory/2. Nâng cấp Scene hiện tại sang Canvas Sci-Fi Prefab")]
+        [MenuItem("OUTBREAK/Inventory/2. Áp dụng Prefab Sci-Fi vào Scene đang mở")]
         public static void ApplyToCurrentScene()
         {
             string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (sceneName.IndexOf("Lobby", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 sceneName.IndexOf("Login", System.StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                EditorUtility.DisplayDialog("Cảnh báo", $"Không được nâng cấp Inventory vào scene '{sceneName}'! Hãy mở Map chơi (như Map1_MedicalFacility) rồi thực hiện.", "OK");
+                EditorUtility.DisplayDialog("Cảnh báo", $"Không được gắn Inventory vào scene '{sceneName}'! Hãy mở Map chơi (như Map1_MedicalFacility) rồi thực hiện.", "OK");
                 return;
             }
 
-            // Đảm bảo Prefab đã được tạo
-            GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
+            GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH_1);
             if (prefabAsset == null)
             {
                 prefabAsset = CreateInventoryPrefab();
             }
 
-            // Tắt hoặc thay thế UI cũ trong Scene
+            // Dọn dẹp Canvas cũ trong Scene
             var oldManagers = Object.FindObjectsByType<InventoryUIManager>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var m in oldManagers)
             {
                 if (m != null && m.gameObject != null)
                 {
-                    Undo.DestroyObjectImmediate(m.gameObject);
+                    Canvas oldCanvas = m.GetComponentInParent<Canvas>();
+                    if (oldCanvas != null && oldCanvas.gameObject != null && oldCanvas.name != "Canvas_LobbyUI")
+                    {
+                        Undo.DestroyObjectImmediate(oldCanvas.gameObject);
+                    }
+                    else
+                    {
+                        Undo.DestroyObjectImmediate(m.gameObject);
+                    }
                 }
             }
 
-            // Instantiate Prefab vào Scene
+            // Đặt Prefab mới vào Scene
             GameObject newInstance = (GameObject)PrefabUtility.InstantiatePrefab(prefabAsset);
             newInstance.name = "Canvas_Inventory_HUD";
             Undo.RegisterCreatedObjectUndo(newInstance, "Apply Sci-Fi Inventory Prefab");
 
             EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
-            Debug.Log($"<color=#22C55E>[InventoryUIBuilder] ĐÃ NÂNG CẤP GIAO DIỆN SCENE THÀNH CÔNG VỚI PREFAB CHUẨN CỦA UNITY!</color>");
+            Debug.Log($"<color=#22C55E>[InventoryUIBuilder] ĐÃ CẬP NHẬT GIAO DIỆN SCENE THÀNH CÔNG VỚI PREFAB CHUẨN CỦA UNITY!</color>");
         }
     }
 }
