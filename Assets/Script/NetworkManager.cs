@@ -23,6 +23,27 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     [SerializeField]
     private NetworkPrefabRef infectedPrefab;
+    private int _pendingInfectedButtons;
+
+    private void Update()
+    {
+        // Frame input is buffered until Fusion consumes it; short taps between ticks are not lost.
+        if (runner == null || !runner.IsRunning || Cursor.lockState != CursorLockMode.Locked)
+        {
+            _pendingInfectedButtons = 0;
+            return;
+        }
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null)
+        {
+            if (keyboard.digit1Key.wasPressedThisFrame) _pendingInfectedButtons |= 1;
+            if (keyboard.digit3Key.wasPressedThisFrame) _pendingInfectedButtons |= 2;
+            if (keyboard.digit4Key.wasPressedThisFrame) _pendingInfectedButtons |= 4;
+            if (keyboard.escapeKey.wasPressedThisFrame) _pendingInfectedButtons |= 8;
+        }
+        if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+            _pendingInfectedButtons |= 8;
+    }
 
     public async void Disconnect()
     {
@@ -270,6 +291,13 @@ public async void JoinRoomWithCode(string roomCode)
     public void OnInput(NetworkRunner runner, NetworkInput input)
     {
         NetworkInputData data = new NetworkInputData();
+        data.SelectedToolbarSlot = -1;
+        if (Outbreak.Crafting.CraftingUI.IsOpen)
+        {
+            _pendingInfectedButtons = 0;
+            input.Set(data);
+            return;
+        }
 
         Vector2 move = Vector2.zero;
 
@@ -309,8 +337,8 @@ public async void JoinRoomWithCode(string roomCode)
             if (Keyboard.current.gKey.wasPressedThisFrame)
                 data.DropItem = true;
 
-            // Phím F: Use item
-            if (Keyboard.current.fKey.wasPressedThisFrame)
+            // Giữ F để dùng item; PlayerController cần giữ liên tục 1.3 giây.
+            if (Keyboard.current.fKey.isPressed)
                 data.UseItem = true;
 
             // Phím 1-4: chọn ô toolbar
@@ -318,18 +346,15 @@ public async void JoinRoomWithCode(string roomCode)
             if (Keyboard.current.digit1Key.wasPressedThisFrame)
             {
                 data.SelectedToolbarSlot = 0;
-                data.Ability1 = true;
             }
             if (Keyboard.current.digit2Key.wasPressedThisFrame) data.SelectedToolbarSlot = 1;
             if (Keyboard.current.digit3Key.wasPressedThisFrame)
             {
                 data.SelectedToolbarSlot = 2;
-                data.Ability3 = true;
             }
             if (Keyboard.current.digit4Key.wasPressedThisFrame)
             {
                 data.SelectedToolbarSlot = 3;
-                data.Ability4 = true;
             }
 
             if (Keyboard.current.escapeKey.wasPressedThisFrame)
@@ -364,6 +389,11 @@ public async void JoinRoomWithCode(string roomCode)
             data.Pitch = pitch > 180f ? pitch - 360f : pitch;
         }
 
+        data.Ability1 = (_pendingInfectedButtons & 1) != 0;
+        data.Ability3 = (_pendingInfectedButtons & 2) != 0;
+        data.Ability4 = (_pendingInfectedButtons & 4) != 0;
+        data.CancelAbility = data.CancelAbility || (_pendingInfectedButtons & 8) != 0;
+        _pendingInfectedButtons = 0;
         input.Set(data);
     }
 
@@ -405,9 +435,9 @@ public async void JoinRoomWithCode(string roomCode)
         if (runner.IsServer && (currentScene.Contains("GameScene") || currentScene.Contains("Game") || currentScene.Contains("Map")))
         {
             // Remove any leftover PlayerController objects from previous scenes
-            foreach (var oldPlayer in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+            foreach (var oldPlayer in FindObjectsByType<OUTBREAK.Game.PlayerState>(FindObjectsSortMode.None))
             {
-                if (oldPlayer.Object != null && oldPlayer.Object.IsValid)
+                if (oldPlayer.Object != null && oldPlayer.Object.IsValid && oldPlayer.Runner == runner)
                 {
                     runner.Despawn(oldPlayer.Object);
                 }

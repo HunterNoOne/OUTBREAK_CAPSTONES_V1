@@ -59,6 +59,17 @@ namespace OUTBREAK.Game
         public float baseAttackRange         = 2f;
         public float baseAttackCooldown      = 1f;
 
+        [Header("Infected movement (spawned and converted)")]
+        [Min(0f)] public float infectedWalkSpeed = 9f;
+        [Min(0f)] public float infectedSprintSpeed = 14f;
+        [Min(0f)] public float infectedSlowSpeed = 3.5f;
+
+        public float GetInfectedMovementSpeed(bool sprint, bool slow)
+        {
+            return Compute(StatType.MoveSpeed,
+                slow ? infectedSlowSpeed : sprint ? infectedSprintSpeed : infectedWalkSpeed);
+        }
+
         [Header("Combat Profile theo Role")]
         [Tooltip("Kéo asset CombatProfile_Infected vào đây")]
         public CombatProfile infectedProfile;

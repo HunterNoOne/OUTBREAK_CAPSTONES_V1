@@ -11,16 +11,6 @@ namespace Outbreak.UI
 {
     public class InfectedNoiseHUD : MonoBehaviour
     {
-        [Header("UI References")]
-        [Tooltip("Container (Panel) chứa các mũi tên chỉ hướng (nằm ở giữa màn hình)")]
-        [SerializeField] private RectTransform indicatorContainer;
-        [Tooltip("Prefab của mũi tên (Cần có RectTransform và Image mũi tên chỉ lên trên)")]
-        [SerializeField] private GameObject indicatorPrefab;
-        
-        [Header("Settings")]
-        [SerializeField] private float displayDuration = 3f;
-        [SerializeField] private float indicatorRadius = 150f; // Khoảng cách từ tâm màn hình đến mũi tên
-
         [Header("Echolocation Vision")]
         [Tooltip("Material màu đen hoàn toàn để che khuất vật thể (Shader Unlit/Color - Đen)")]
         [SerializeField] private Material echolocationBlackMaterial;
@@ -62,18 +52,21 @@ namespace Outbreak.UI
         /// </summary>
         private bool IsLocalPlayerInfected()
         {
-            // Tìm NetworkRunner trong scene
-            var runner = FindAnyObjectByType<NetworkRunner>();
-            if (runner == null || runner.LocalPlayer == PlayerRef.None)
-            {
-                Debug.LogWarning("[InfectedNoiseHUD] Không tìm thấy NetworkRunner hoặc LocalPlayer chưa sẵn sàng.");
-                return false;
-            }
-
-            PlayerRole localRole = PlayerRoleRegistry.GetRole(runner.LocalPlayer);
-            return localRole == PlayerRole.Infected;
+            PlayerState localPlayer = PlayerState.FindLocalPlayer();
+            return localPlayer != null && localPlayer.IsInfected;
         }
 
+        private bool _visionActive;
+        private float _nextRoleCheck;
+
+        private void Update()
+        {
+            if (Time.unscaledTime < _nextRoleCheck) return;
+            _nextRoleCheck = Time.unscaledTime + 0.5f;
+            bool infected = IsLocalPlayerInfected();
+            if (infected && !_visionActive) ActivateEcholocationVision();
+            else if (!infected && _visionActive) DeactivateEcholocationVision();
+        }
         private void ActivateEcholocationVision()
         {
             if (echolocationWhiteMaterial == null || echolocationBlackMaterial == null) 
@@ -82,6 +75,7 @@ namespace Outbreak.UI
                 return;
             }
             
+            _visionActive = true;
             allRenderers.Clear();
             originalMaterials.Clear();
 
@@ -139,6 +133,8 @@ namespace Outbreak.UI
 
         private void DeactivateEcholocationVision()
         {
+            if (!_visionActive) return;
+            _visionActive = false;
             foreach (var r in allRenderers)
             {
                 if (r == null) continue;
@@ -203,90 +199,10 @@ namespace Outbreak.UI
 
         private void HandleNoiseReceived(NoiseEvent noiseEvent)
         {
-            if (indicatorPrefab == null || indicatorContainer == null)
-            {
-                Debug.LogWarning("[InfectedNoiseHUD] Chưa gán Prefab hoặc Container trong Inspector!");
-                return;
-            }
-
-            // Kích hoạt hiệu ứng Radar viền đỏ tại vị trí tiếng ồn
-            if (echolocationRedMaterial != null)
-            {
+            // Direction arrows are replaced by world pulses in InfectedAbilityHUD.
+            if (_visionActive && IsLocalPlayerInfected() && echolocationRedMaterial != null)
                 StartCoroutine(NoiseOutlinePulse(noiseEvent.Position, noiseEvent.Intensity));
-            }
-
-            GameObject indicatorObj = Instantiate(indicatorPrefab, indicatorContainer);
-            RectTransform indicatorRect = indicatorObj.GetComponent<RectTransform>();
-            Image indicatorImage = indicatorObj.GetComponent<Image>();
-
-            if (indicatorImage != null)
-            {
-                switch (noiseEvent.Type)
-                {
-                    case NoiseType.GeneratorRepairing:
-                        indicatorImage.color = Color.yellow;
-                        break;
-                    case NoiseType.GeneratorFail:
-                    case NoiseType.GeneratorComplete:
-                        indicatorImage.color = Color.red;
-                        break;
-                    case NoiseType.DoorInteract:
-                        indicatorImage.color = new Color(1f, 0.5f, 0f); // Cam
-                        break;
-                }
-            }
-
-            StartCoroutine(ShowIndicatorCoroutine(indicatorRect, noiseEvent.Position, displayDuration));
         }
-
-        private IEnumerator ShowIndicatorCoroutine(RectTransform indicatorRect, Vector3 targetWorldPos, float duration)
-        {
-            float timer = 0f;
-            CanvasGroup canvasGroup = indicatorRect.GetComponent<CanvasGroup>();
-            if (canvasGroup == null) canvasGroup = indicatorRect.gameObject.AddComponent<CanvasGroup>();
-
-            while (timer < duration)
-            {
-                timer += Time.deltaTime;
-                
-                Camera mainCam = Camera.main;
-                if (mainCam != null)
-                {
-                    // Hướng nhìn của Camera
-                    Vector3 camForward = mainCam.transform.forward;
-                    camForward.y = 0;
-                    camForward.Normalize();
-
-                    // Hướng từ Camera đến vị trí phát ra tiếng động
-                    Vector3 dirToTarget = (targetWorldPos - mainCam.transform.position);
-                    dirToTarget.y = 0;
-                    dirToTarget.Normalize();
-
-                    // Góc giữa hướng nhìn và mục tiêu
-                    float angle = Vector3.SignedAngle(camForward, dirToTarget, Vector3.up);
-
-                    // Xoay mũi tên (-angle vì trong UI 2D xoay âm = cùng chiều kim đồng hồ)
-                    indicatorRect.localEulerAngles = new Vector3(0, 0, -angle);
-                    
-                    // Di chuyển mũi tên ra xa tâm màn hình một chút
-                    float rad = (90f - angle) * Mathf.Deg2Rad; 
-                    float x = Mathf.Cos(rad) * indicatorRadius;
-                    float y = Mathf.Sin(rad) * indicatorRadius;
-                    indicatorRect.anchoredPosition = new Vector2(x, y);
-
-                    // Fade out từ từ ở 1 giây cuối
-                    if (duration - timer < 1f)
-                    {
-                        canvasGroup.alpha = (duration - timer);
-                    }
-                }
-
-                yield return null;
-            }
-
-            Destroy(indicatorRect.gameObject);
-        }
-
         private IEnumerator NoiseOutlinePulse(Vector3 position, float intensity)
         {
             List<Renderer> nearbyRenderers = new List<Renderer>();

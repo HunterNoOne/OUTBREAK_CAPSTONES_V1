@@ -780,7 +780,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98b8e4256291c2f4bb169c6bafe81f41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  showDebugRoleLabel: 1
+  showDebugRoleLabel: 0
   slowSpeed: 4
   moveSpeed: 12
   runSpeed: 20
@@ -793,7 +793,7 @@ MonoBehaviour:
     _value: 0
   _IsSeatLocked:
     _value: 0
-  infectedVisualPrefab: {fileID: -4161369568681901532, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
+  infectedVisualPrefab: {fileID: 8771091787928289351, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
   infectedAnimatorController: {fileID: 9100000, guid: 6a99ed65a943c504494cda2eb4bed643, type: 2}
   infectedVisualWorldScale: 4
   infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
@@ -1005,7 +1005,7 @@ MonoBehaviour:
   paralysisCooldown: 12
   outbreakDuration: 8
   outbreakCooldown: 45
-  outbreakMoveBonus: 0.1
+  outbreakMoveBonus: 0.25
   outbreakAttackCooldownReduction: 0.15
   outbreakDamageBonus: 0.15
 --- !u!114 &2513116077752733033

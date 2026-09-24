@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 579db5900e46d914cb58175920cef023, type: 3}
+  m_Name: StatusEffectCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::StatusEffectCatalog
+  entries:
+  - effect: 1
+    label: "C\u01A0N S\u1ED0T"
+    color: {r: 1, g: 0.36, b: 0.12, a: 1}
+    levels:
+    - {fileID: 21300000, guid: 3cb0c62afb658564280d927243640d11, type: 3}
+    - {fileID: 21300000, guid: f7984b5dfebaef94fbfdea41627d954d, type: 3}
+    - {fileID: 21300000, guid: 61701c4d120854b4ab283077aa25f0cc, type: 3}
+    - {fileID: 21300000, guid: b45d63e424fb9234887431d1b0db935e, type: 3}
+  - effect: 2
+    label: "\u1EE6 B\u1EC6NH"
+    color: {r: 0.5, g: 0.9, b: 0.25, a: 1}
+    levels:
+    - {fileID: 21300000, guid: 4a34f139435a4554586a06f4b97c66c9, type: 3}
+    - {fileID: 21300000, guid: d9756c053a0673b4f8e7758df5c4324f, type: 3}
+    - {fileID: 21300000, guid: 3c8957d7b7954204cb9713f60ffa53ba, type: 3}
+    - {fileID: 21300000, guid: a3945affea742a2499d8c7441b7334be, type: 3}
+  - effect: 4
+    label: "KI\u1EC6T S\u1EE8C"
+    color: {r: 0.85, g: 0.65, b: 0.3, a: 1}
+    levels:
+    - {fileID: 21300000, guid: 6908b55a6e2f06c4c8074323064c7311, type: 3}
+    - {fileID: 21300000, guid: 59ef285711674c544970f36d82d07292, type: 3}
+    - {fileID: 21300000, guid: 366cbfb8020990645879b91a91221595, type: 3}
+    - {fileID: 21300000, guid: 5fb79b3848fe10648b5dc3df1f515730, type: 3}
+  - effect: 8
+    label: "T\xCA LI\u1EC6T"
+    color: {r: 0.45, g: 0.6, b: 1, a: 1}
+    levels:
+    - {fileID: 21300000, guid: 40a210ecf5b96fd4893e5599365f5c13, type: 3}
+    - {fileID: 21300000, guid: 55c9791f81fe29e4e80687a3d6c4316d, type: 3}
+    - {fileID: 21300000, guid: dd141f04055ebe749bb8c2a22b25224e, type: 3}
+    - {fileID: 21300000, guid: 29bcbae93aba5e447a03b2b288bc1060, type: 3}

@@ -85,7 +85,7 @@ namespace Outbreak.Interaction.Implementations
 
             // Mục tiêu phải đang Gục ngã HOẶC đang bị Bệnh
             bool isDown = _targetState.IsIncapacitated;
-            bool isSick = _targetState.CurrentDisease != DiseaseType.None;
+            bool isSick = _targetState.HasAnyCondition;
             bool isInjured = _targetState.DamagePercentage > 15f;
 
             // Nếu đang gục ngã: luôn tương tác được (có Vaccine thì tiêm nhanh, không có thì sơ cứu dã ngoại)
@@ -154,9 +154,9 @@ namespace Outbreak.Interaction.Implementations
                 }
             }
 
-            if (_targetState.CurrentDisease != DiseaseType.None)
+            if (_targetState.HasAnyCondition)
             {
-                string diseaseName = GetDiseaseVietnameseName(_targetState.CurrentDisease);
+                string diseaseName = _targetState.CurrentDisease == DiseaseType.None ? "trạng thái bất lợi" : GetDiseaseVietnameseName(_targetState.CurrentDisease);
                 if (hasVaccine)
                 {
                     return $"Giữ [E] Tiêm Vaccine giải độc {diseaseName}";
@@ -167,7 +167,7 @@ namespace Outbreak.Interaction.Implementations
                 }
                 else
                 {
-                    return $"Đồng đội nhiễm {diseaseName} [Cần Vaccine để chữa]";
+                    return $"Đồng đội đang chịu {diseaseName} [Cần Vaccine để chữa]";
                 }
             }
 
@@ -247,7 +247,7 @@ namespace Outbreak.Interaction.Implementations
                     Debug.Log($"<color=#FFAA00>[RescueInteractable] {rescuerPlayer.name} sơ cứu thô sơ cho {_targetState.name} (không có Vaccine)!</color>");
                 }
             }
-            else if (_targetState.CurrentDisease != DiseaseType.None && hasVaccine)
+            else if (_targetState.HasAnyCondition && hasVaccine)
             {
                 string vId = rescuerInv.HasItem("item_vaccine") ? "item_vaccine" : "Vaccine";
                 rescuerInv.RemoveItemById(vId, 1);
@@ -258,11 +258,7 @@ namespace Outbreak.Interaction.Implementations
             {
                 string mId = rescuerInv.HasItem("item_medkit") ? "item_medkit" : "Medkit";
                 rescuerInv.RemoveItemById(mId, 1);
-                _targetState.DamagePercentage = Mathf.Max(0f, _targetState.DamagePercentage - 40f);
-                if (_targetState.CurrentDisease == DiseaseType.Bleeding)
-                {
-                    _targetState.CurrentDisease = DiseaseType.None;
-                }
+                _targetState.HealWithMedkit(40f);
                 Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã dùng Medkit băng bó cho {_targetState.name}!</color>");
             }
         }

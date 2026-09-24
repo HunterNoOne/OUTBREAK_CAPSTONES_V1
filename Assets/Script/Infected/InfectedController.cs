@@ -55,6 +55,7 @@ namespace Outbreak.Infected
         public override void FixedUpdateNetwork()
         {
             if (!GetInput(out NetworkInputData inputData)) return;
+            if (!HasStateAuthority) return;
 
             bool isStunned = _stunTimeRemaining > 0f;
             bool isIncapacitated = false;
@@ -70,7 +71,8 @@ namespace Outbreak.Infected
             Vector2 moveInput = isStunned ? Vector2.zero : inputData.Move;
             bool isMoving = moveInput.sqrMagnitude > 0.001f;
             bool slowRequested = (bool)inputData.SlowWalk;
-            bool runRequested = (bool)inputData.Sprint && !slowRequested;
+            bool runRequested = (bool)inputData.Sprint && !slowRequested && !isIncapacitated
+                && (playerState == null || !playerState.CurrentTierBlocksSprint);
 
             bool canRun = false;
             if (playerStamina != null)
@@ -85,7 +87,7 @@ namespace Outbreak.Infected
                 canRun = runRequested && isMoving;
             }
 
-            if (!HasStateAuthority) return;
+            playerState?.PublishStamina();
 
             if (characterController != null && !characterController.enabled)
                 characterController.enabled = true;
@@ -110,6 +112,8 @@ namespace Outbreak.Infected
             float effectiveRunSpeed = effectiveMoveSpeed * (runSpeed / moveSpeed);
 
             float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;
+            if (playerStats != null)
+                baseMoveSpeed = playerStats.GetInfectedMovementSpeed(canRun, slowRequested);
             if (isIncapacitated) baseMoveSpeed = slowSpeed * 0.5f;
 
             // Áp dụng SpeedMultiplier từ kỹ năng Howl
@@ -141,6 +145,7 @@ namespace Outbreak.Infected
             else
                 transform.position += finalVelocity * Runner.DeltaTime;
 
+            playerState?.ReportGroundContact(characterController != null && characterController.isGrounded && verticalVelocity <= 0f);
             // Xử lý Animation
             float targetAnimSpeed;
             if (isStunned || isIncapacitated) targetAnimSpeed = 0f;
@@ -171,6 +176,7 @@ namespace Outbreak.Infected
         public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
         {
             if (!HasStateAuthority) return;
+            if (force.sqrMagnitude < 0.0001f) return;
             if (!_knockbackImmunityTimer.ExpiredOrNotRunning(Runner)) return;
 
             _knockbackVelocity = new Vector3(force.x, 0f, force.z);

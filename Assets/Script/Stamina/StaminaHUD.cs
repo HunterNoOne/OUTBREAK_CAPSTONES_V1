@@ -60,6 +60,42 @@ public sealed class StaminaHUD : MonoBehaviour
     private PlayerState playerState;
 
     public PlayerStamina Source => source;
+    private InfectedStaminaSkin _infectedSkin;
+    private Graphic[] _survivorGraphics;
+    private bool[] _survivorGraphicsEnabled;
+    public bool UsesInfectedSkin => _infectedSkin != null && _infectedSkin.gameObject.activeSelf;
+
+    private void ApplyRoleSkin(bool infected)
+    {
+        if (infected && _infectedSkin == null)
+        {
+            var prefab = Resources.Load<InfectedStaminaSkin>("UI/InfectedStaminaSkin");
+            if (prefab == null) return;
+            _survivorGraphics = GetComponentsInChildren<Graphic>(true);
+            _survivorGraphicsEnabled = new bool[_survivorGraphics.Length];
+            for (int i = 0; i < _survivorGraphics.Length; i++) _survivorGraphicsEnabled[i] = _survivorGraphics[i].enabled;
+            _infectedSkin = Instantiate(prefab, transform, false);
+            RectTransform rect = (RectTransform)_infectedSkin.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+        if (_infectedSkin == null) return;
+        _infectedSkin.gameObject.SetActive(infected);
+        for (int i = 0; i < _survivorGraphics.Length; i++)
+            if (_survivorGraphics[i] != null) _survivorGraphics[i].enabled = !infected && _survivorGraphicsEnabled[i];
+    }
+
+    private void ShowCommonPreview()
+    {
+        ApplyRoleSkin(false);
+        displayedFill = 1f;
+        if (fillImage != null) { fillImage.fillAmount = 1f; fillImage.rectTransform.localScale = Vector3.one; fillImage.color = normalColor; }
+        if (valueText != null) valueText.text = "— / 100";
+        if (stateText != null) { stateText.text = "CHỜ VÀO TRẬN"; stateText.color = normalColor; }
+        if (accentImage != null) accentImage.color = normalColor;
+        if (frenzyBackgroundImage != null) frenzyBackgroundImage.gameObject.SetActive(false);
+    }
 
     private void Awake()
     {
@@ -157,6 +193,10 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private void Update()
     {
+        if (source != null && (playerState == null || playerState.Object == null
+            || !playerState.Object.IsValid || !playerState.HasInputAuthority))
+            Bind(null);
+
         if (source == null)
         {
             findPlayerTimer -= Time.deltaTime;
@@ -167,17 +207,15 @@ public sealed class StaminaHUD : MonoBehaviour
             }
         }
 
-        // Ẩn UI nếu đang ở Lobby
-        if (IsInLobbyScene())
+        bool lobby = IsInLobbyScene();
+        bool pendingRole = playerState == null || playerState.CurrentRole == OUTBREAK.Core.PlayerRole.Unassigned;
+        SetVisible(true);
+        if (lobby || source == null || pendingRole)
         {
-            SetVisible(false);
+            ShowCommonPreview();
             return;
         }
-
-        // Luôn hiện UI khi ở trong màn chơi để dễ thiết kế/test, 
-        // ngay cả khi Player chưa kịp spawn.
-        SetVisible(true);
-
+        ApplyRoleSkin(playerState.IsInfected);
         // Chỉ cập nhật thông số khi đã tìm thấy Player
         if (source != null)
         {
@@ -199,23 +237,8 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private void TryBindLocalPlayer()
     {
-        PlayerController[] players = UnityEngine.Object.FindObjectsByType<PlayerController>(
-            FindObjectsInactive.Exclude,
-            FindObjectsSortMode.None);
-
-        foreach (PlayerController player in players)
-        {
-            if (player == null || !player.HasInputAuthority)
-                continue;
-
-            PlayerStamina stamina = player.GetComponent<PlayerStamina>();
-            if (stamina == null)
-                continue;
-
-            Bind(stamina);
-            playerState = player.GetComponent<PlayerState>();
-            return;
-        }
+        PlayerState player = PlayerState.FindLocalPlayer();
+        if (player != null) Bind(player.GetComponent<PlayerStamina>());
     }
 
     public void Bind(PlayerStamina stamina)
@@ -240,6 +263,7 @@ public sealed class StaminaHUD : MonoBehaviour
         if (source == null)
             return;
 
+
         float targetFill = source.NormalizedStamina;
         displayedFill = immediate
             ? targetFill
@@ -263,6 +287,9 @@ public sealed class StaminaHUD : MonoBehaviour
             fillRect.localScale = fillScale;
         }
 
+        if (UsesInfectedSkin)
+            _infectedSkin.Refresh(displayedFill, $"{Mathf.CeilToInt(source.CurrentStamina)} / {Mathf.CeilToInt(source.MaxStamina)}",
+                GetStateLabel(), source.IsExhausted, source.IsRunning);
         Color stateColor = GetStateColor();
 
         if (accentImage != null)
@@ -301,7 +328,8 @@ public sealed class StaminaHUD : MonoBehaviour
             return pulsingColor;
         }
 
-        return normalizedStamina <= 0.25f ? warningColor : normalColor;
+        return normalizedStamina <= 0.25f ? warningColor
+            : playerState != null && playerState.IsInfected ? new Color(1f, 0.48f, 0.18f) : normalColor;
     }
 
     private Color GetStateColor()

@@ -16,16 +16,30 @@ namespace Outbreak.Interaction
         [SerializeField] private string itemName = "Băng Gạc Y Tế";
         [SerializeField] private int    amount   = 1;
 
+        [Header("World Pickup Physics")]
+        [Tooltip("Bật cho object được tạo từ Drop/Throw. Object đặt sẵn trong map sẽ đứng yên.")]
+        [SerializeField] private bool simulatePhysicsOnSpawn;
+
         [Networked] public NetworkString<_32> NetworkItemId { get; set; }
         [Networked] public NetworkString<_64> NetworkItemName { get; set; }
         [Networked] public int NetworkAmount { get; set; }
 
         // Runtime reference (điền khi được spawn từ Drop/Throw)
         private ItemData _itemData;
+        private string _currentItemId;
+        private string _currentItemName;
+        private int _currentAmount;
+
+        private string CurrentItemId => !string.IsNullOrEmpty(_currentItemId) ? _currentItemId : itemId;
+        private string CurrentItemName => !string.IsNullOrEmpty(_currentItemName) ? _currentItemName : itemName;
+        private int CurrentAmount => _currentAmount > 0 ? _currentAmount : amount;
 
         private void Awake()
         {
             interactionType = InteractType.Instant;
+            _currentItemId = itemId;
+            _currentItemName = itemName;
+            _currentAmount = amount;
         }
 
         public override void Spawned()
@@ -37,7 +51,7 @@ namespace Outbreak.Interaction
             {
                 // Chỉ StateAuthority (Host) mới chạy vật lý mô phỏng trọng lực/va chạm.
                 // Các client khác chuyển sang kinematic để NetworkTransform đồng bộ vị trí mượt mà, tránh rung giật.
-                rb.isKinematic = !HasStateAuthority;
+                rb.isKinematic = !HasStateAuthority || !simulatePhysicsOnSpawn;
             }
 
             // Nếu đặt sẵn ngoài map (không qua Drop/Throw), khởi tạo Networked properties từ Inspector
@@ -47,6 +61,23 @@ namespace Outbreak.Interaction
                 NetworkItemName = itemName;
                 NetworkAmount = amount;
             }
+            SyncRuntimeCache();
+        }
+
+        public override void Render()
+        {
+            // Render only runs for a valid spawned NetworkBehaviour, so this is the
+            // only place UI-facing cache reads Networked properties.
+            SyncRuntimeCache();
+        }
+
+        private void SyncRuntimeCache()
+        {
+            string networkId = NetworkItemId.ToString();
+            string networkName = NetworkItemName.ToString();
+            if (!string.IsNullOrEmpty(networkId)) _currentItemId = networkId;
+            if (!string.IsNullOrEmpty(networkName)) _currentItemName = networkName;
+            if (NetworkAmount > 0) _currentAmount = NetworkAmount;
         }
 
         /// <summary>
@@ -58,8 +89,19 @@ namespace Outbreak.Interaction
             amount    = qty;
             _itemData = data;
             itemName  = data != null ? data.itemName : id;
+            simulatePhysicsOnSpawn = true;
+            _currentItemId = id;
+            _currentItemName = itemName;
+            _currentAmount = qty;
+
+            Rigidbody body = GetComponent<Rigidbody>();
+            if (body != null && HasStateAuthority)
+            {
+                body.isKinematic = false;
+                body.WakeUp();
+            }
             
-            if (Object != null && HasStateAuthority)
+            if (Object != null && Object.IsValid && HasStateAuthority)
             {
                 NetworkItemId = id;
                 NetworkAmount = qty;
@@ -69,11 +111,7 @@ namespace Outbreak.Interaction
 
         public override bool CanInteract(PlayerController player)
         {
-            if (player == null) return false;
-
-            PlayerState playerState = player.GetComponent<PlayerState>();
-            if (playerState != null && playerState.IsInfected)
-                return false;
+            if (!IsSurvivorPicker(player)) return false;
 
             Vector3 playerPos = player.transform.position;
             if (Vector3.Distance(transform.position, playerPos) > Mathf.Max(maxInteractionDistance, 3.5f))
@@ -82,8 +120,8 @@ namespace Outbreak.Interaction
             var inv = player.GetComponent<InventoryManager>();
             if (inv != null)
             {
-                string currentId = !string.IsNullOrEmpty(NetworkItemId.ToString()) ? NetworkItemId.ToString() : itemId;
-                int currentAmt = NetworkAmount > 0 ? NetworkAmount : amount;
+                string currentId = CurrentItemId;
+                int currentAmt = CurrentAmount;
                 if (!inv.CanAddItem(currentId, currentAmt))
                 {
                     return false;
@@ -95,16 +133,18 @@ namespace Outbreak.Interaction
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            string dName = !string.IsNullOrEmpty(NetworkItemName.ToString()) ? NetworkItemName.ToString() : itemName;
-            int dAmt = NetworkAmount > 0 ? NetworkAmount : amount;
+            if (!IsSurvivorPicker(player)) return string.Empty;
+
+            string dName = CurrentItemName;
+            int dAmt = CurrentAmount;
 
             var inv = player != null ? player.GetComponent<InventoryManager>() : null;
             if (inv != null)
             {
-                string currentId = !string.IsNullOrEmpty(NetworkItemId.ToString()) ? NetworkItemId.ToString() : itemId;
+                string currentId = CurrentItemId;
                 if (!inv.CanAddItem(currentId, dAmt))
                 {
-                    return $"[Kho đồ đầy 4/4] Không thể nhặt thêm {dName}";
+                    return $"[Túi đồ đầy] Không thể nhặt thêm {dName}";
                 }
             }
 
@@ -113,22 +153,21 @@ namespace Outbreak.Interaction
 
         public override void OnInteract(PlayerController player)
         {
-            PlayerState playerState = player != null ? player.GetComponent<PlayerState>() : null;
-            if (playerState != null && playerState.IsInfected)
-                return;
+            if (!IsSurvivorPicker(player)) return;
 
-            if (Runner != null && Runner.IsServer && Object != null && Object.IsValid)
+            // Inventory chỉ ghi trên máy mô phỏng. Quyền nhặt là role Survivor của người bấm E, không phải Host.
+            if (Runner != null && Object != null && Object.IsValid && HasStateAuthority)
             {
-                string currentId = !string.IsNullOrEmpty(NetworkItemId.ToString()) ? NetworkItemId.ToString() : itemId;
-                int currentAmt = NetworkAmount > 0 ? NetworkAmount : amount;
-                string currentName = !string.IsNullOrEmpty(NetworkItemName.ToString()) ? NetworkItemName.ToString() : itemName;
+                string currentId = CurrentItemId;
+                int currentAmt = CurrentAmount;
+                string currentName = CurrentItemName;
 
                 var inventory = player.GetComponent<InventoryManager>();
                 if (inventory != null)
                 {
                     if (!inventory.CanAddItem(currentId, currentAmt))
                     {
-                        Debug.LogWarning($"[ItemPickup] Kho đồ {player.name} đã đầy 4 ô, từ chối nhặt {currentName}!");
+                        Debug.LogWarning($"[ItemPickup] Túi đồ {player.name} đã đầy, từ chối nhặt {currentName}!");
                         return;
                     }
 
@@ -144,6 +183,12 @@ namespace Outbreak.Interaction
                     }
                 }
             }
+        }
+
+        private static bool IsSurvivorPicker(PlayerController player)
+        {
+            PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
+            return state != null && state.IsSurvivor;
         }
 
         public override void FixedUpdateNetwork()

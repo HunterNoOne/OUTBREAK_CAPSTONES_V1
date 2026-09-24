@@ -41,7 +41,12 @@ namespace Outbreak.Game
 
         public void MakeNoise(Vector3 position, float radius, NoiseType type, PlayerRef sourcePlayer = default)
         {
-            if (!HasStateAuthority) return;
+            if (!HasStateAuthority || radius <= 0f) return;
+            foreach (PlayerState player in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+            {
+                if (player.Object != null && player.Object.IsValid && player.Runner == Runner
+                    && player.Object.InputAuthority == sourcePlayer && player.IsInfected) return;
+            }
 
             NoiseEvent noiseEvent = new NoiseEvent
             {
@@ -58,43 +63,12 @@ namespace Outbreak.Game
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_BroadcastNoise(NoiseEvent noiseEvent)
         {
-            if (Runner.LocalPlayer == PlayerRef.None) return;
-
-            if (noiseEvent.SourcePlayer != default)
-            {
-                PlayerRole sourceRole = PlayerRoleRegistry.GetRole(noiseEvent.SourcePlayer);
-                if (sourceRole == PlayerRole.Infected)
-                {
-                    return;
-                }
-            }
-
-            PlayerRole localRole = PlayerRoleRegistry.GetRole(Runner.LocalPlayer);
-
-            if (localRole == PlayerRole.Infected)
-            {
-                PlayerController localPlayer = null;
-                var players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-                foreach (var p in players)
-                {
-                    if (p.Object != null && p.Object.HasInputAuthority)
-                    {
-                        localPlayer = p;
-                        break;
-                    }
-                }
-
-                if (localPlayer != null)
-                {
-                    float distance = Vector3.Distance(localPlayer.transform.position, noiseEvent.Position);
-                    if (distance <= noiseEvent.Radius)
-                    {
-                        noiseEvent.Intensity = 1f - (distance / noiseEvent.Radius);
-                        OnNoiseReceived?.Invoke(noiseEvent);
-                        Debug.Log($"[NoiseManager] Local Infected nghe thấy tiếng ồn! (Cách {distance:F1}m, Loại: {noiseEvent.Type}, Cường độ: {noiseEvent.Intensity:F2})");
-                    }
-                }
-            }
+            PlayerState localPlayer = PlayerState.FindLocalPlayer(Runner);
+            if (localPlayer == null || !localPlayer.IsInfected || noiseEvent.Radius <= 0f) return;
+            float distance = Vector3.Distance(localPlayer.transform.position, noiseEvent.Position);
+            if (distance > noiseEvent.Radius) return;
+            noiseEvent.Intensity = Mathf.Clamp01(1f - distance / noiseEvent.Radius);
+            OnNoiseReceived?.Invoke(noiseEvent);
         }
     }
 }

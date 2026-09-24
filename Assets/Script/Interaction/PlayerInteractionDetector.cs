@@ -289,11 +289,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
     private bool ShouldIgnoreInteractable(IInteractable interactable)
     {
-        if (interactable is not ItemPickupInteractable)
+        if (interactable is not ItemPickupInteractable
+            and not Outbreak.Crafting.CraftingStationInteractable)
             return false;
 
         PlayerState playerState = GetComponent<PlayerState>();
-        return playerState != null && playerState.IsInfected;
+        return playerState == null || !playerState.IsSurvivor;
     }
 
     private void HandleInteractionInput(float dt)
@@ -425,6 +426,13 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private void TriggerInteract(IInteractable interactable)
     {
         if (interactable == null) return;
+
+        // RPC bên dưới chạy trên StateAuthority (Host). UI phải mở ngay trên máy đang bấm E.
+        if (interactable is Outbreak.Crafting.CraftingStationInteractable station
+            && interactable.CanInteract(playerController))
+        {
+            Outbreak.Crafting.CraftingUI.Open(station, playerController);
+        }
 
         // Nếu đối tượng là NetworkBehaviour và có NetworkObject đã spawn -> gửi RPC qua NetworkId
         if (interactable is NetworkBehaviour netBehaviour && netBehaviour.Object != null && netBehaviour.Object.IsValid)

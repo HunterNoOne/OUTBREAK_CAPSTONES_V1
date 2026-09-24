@@ -5,7 +5,7 @@ public partial class PlayerController
 {
     [Header("Debug")]
     [Tooltip("Hiện chữ ROLE ở góc trái trên màn hình local (chỉ hiện với người chơi của chính client này). Tắt khi build thật.")]
-    [SerializeField] private bool showDebugRoleLabel = true;
+    [SerializeField] private bool showDebugRoleLabel = false;
 
     private StaminaHUD boundStaminaHUD;
     private PlayerStatusHUD[] boundStatusHUDs;
@@ -151,6 +151,7 @@ public partial class PlayerController
             return;
 
         _lastInventoryRole = currentRole;
-        _boundInventoryUI.SetRoleVisibility(currentRole != OUTBREAK.Core.PlayerRole.Infected);
+        _boundInventoryUI.SetRoleVisibility(currentRole == OUTBREAK.Core.PlayerRole.Survivor
+            || currentRole == OUTBREAK.Core.PlayerRole.DCA);
     }
 }

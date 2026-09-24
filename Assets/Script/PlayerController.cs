@@ -146,6 +146,7 @@ public partial class PlayerController : NetworkBehaviour
     public bool TryConsumeSkillPoint(int amount = 1)
     {
         if (!HasStateAuthority) return false;
+        if (amount < 0) return false;
         if (SkillPoints < amount) return false;
         SkillPoints -= amount;
         Debug.Log($"[PlayerController] SkillPoints consumed {amount} → {SkillPoints}");
