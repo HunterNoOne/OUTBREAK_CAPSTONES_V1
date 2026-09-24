@@ -98,20 +98,20 @@ public partial class PlayerController
         float currentMoveSpeed = baseMoveSpeed;
         Vector3 horizontalMove = Vector3.zero;
 
+        Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
+
+        if (!isStunned_physics && !isIncapacitated)
+        {
+            // Nhân vật luôn xoay theo hướng camera (giống Mimesis)
+            transform.rotation = Quaternion.Slerp(transform.rotation, cameraRotation, rotationSpeed * Runner.DeltaTime);
+        }
+
         if (isMoving)
         {
             if (moveInput.sqrMagnitude > 1f)
                 moveInput.Normalize();
 
-            Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
             horizontalMove = cameraRotation * new Vector3(moveInput.x, 0f, moveInput.y) * currentMoveSpeed;
-
-            Vector3 lookDirection = new Vector3(horizontalMove.x, 0f, horizontalMove.z);
-            if (lookDirection.sqrMagnitude > 0.001f)
-            {
-                Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Runner.DeltaTime);
-            }
         }
 
         Vector3 finalVelocity = horizontalMove + Vector3.up * verticalVelocity + _knockbackVelocity;
@@ -138,6 +138,16 @@ public partial class PlayerController
             targetAnimSpeed = 0.5f;
 
         AnimSpeed = targetAnimSpeed;
+
+        // ── Handup: giơ tay khi đang cầm item ────────────────────────────
+        bool holdingItem = false;
+        if (_inventoryManager != null)
+        {
+            int slot = _inventoryManager.SelectedSlotIndex;
+            if (slot >= 0 && slot < Outbreak.Inventory.InventoryManager.INVENTORY_SIZE)
+                holdingItem = !_inventoryManager.Items[slot].IsEmpty;
+        }
+        AnimHandup = holdingItem;
 
         // Process inventory inputs on server tick
         UpdateInventoryInputs(inputData);

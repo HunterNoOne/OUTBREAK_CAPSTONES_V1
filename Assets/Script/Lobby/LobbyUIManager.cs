@@ -30,6 +30,10 @@ namespace OUTBREAK.Lobby
         private string currentRoomCode;
         private bool isCodeVisible = true;
 
+        // Flag tĩnh để giữ trạng thái qua các lần load scene
+        public static bool ReturnedFromGame = false;
+        public static string LastRoomCode = null;
+
         private void Start()
         {
             // Ensure cursor is visible and unlocked so we can click buttons
@@ -57,7 +61,18 @@ namespace OUTBREAK.Lobby
             btnStartGame.onClick.AddListener(OnStartGameClicked);
             btnDisconnect?.onClick.AddListener(OnDisconnectClicked);
 
-            ShowMenuPanel();
+            // Nếu vừa từ game trở về: hiện Room Panel ngay lập tức
+            if (ReturnedFromGame && !string.IsNullOrEmpty(LastRoomCode))
+            {
+                currentRoomCode = LastRoomCode;
+                ReturnedFromGame = false; // Reset flag
+                ShowRoomPanel(currentRoomCode);
+                ShowStatus("Trở về phòng chờ sau trận!", new Color(0.4f, 1f, 0.4f));
+            }
+            else
+            {
+                ShowMenuPanel();
+            }
         }
 
         private void OnDestroy()

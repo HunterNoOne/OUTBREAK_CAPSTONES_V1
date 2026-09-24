@@ -1,207 +1,188 @@
 using Fusion;
 using UnityEngine;
+using Outbreak.Game;
 
 namespace Outbreak.Interaction
 {
+    /// <summary>
+    /// Máy phát điện cần nạp nhiên liệu:
+    /// - Nạp đủ 3 lần đầu → hoàn thành nhiệm vụ phụ + bật điện toàn map.
+    /// - Sau đó mỗi lần nạp thêm 1 item → duy trì điện thêm [fuelDurationSeconds] giây.
+    /// - Khi hết nhiên liệu → điện tắt, tối trở lại.
+    /// </summary>
     public class FuelGeneratorInteractable : NetworkInteractableObject
     {
         [Header("Fuel Settings")]
         [SerializeField] private string requiredItemId = "item_energy";
-        [SerializeField] private int maxFuelNeeded = 3;
+        [SerializeField] private int maxFuelNeeded = 3;                  // Số lần nạp để hoàn thành quest
+        [SerializeField] private float fuelDurationSeconds = 180f;       // Mỗi lần nạp duy trì bao lâu (giây)
 
         [Header("Visual & Audio Feedback")]
         [SerializeField] private GameObject activeVFX;
         [SerializeField] private AudioSource runningAudio;
         [SerializeField] private AudioSource insertFuelAudio;
 
-        [Networked] public int NetworkedCurrentFuel { get; set; }
-        [Networked] public NetworkBool NetworkedIsRepaired { get; set; }
+        // ── Networked State ─────────────────────────────────────────────
+        [Networked] public int NetworkedTotalFuelAdded { get; set; }      // Tổng số fuel đã nạp (tính quest)
+        [Networked] public NetworkBool NetworkedQuestCompleted { get; set; } // Quest đã hoàn thành chưa
+        [Networked] public TickTimer NetworkedFuelTimer { get; set; }     // Bộ đếm hết nhiên liệu
 
-        private int localCurrentFuel = 0;
-        private bool localIsRepaired = false;
+        // ── Convenience Properties ──────────────────────────────────────
+        /// <summary>true khi generator đang chạy (có điện)</summary>
+        public bool IsRunning => NetworkedFuelTimer.IsRunning && !NetworkedFuelTimer.Expired(Runner);
 
-        public int CurrentFuel
-        {
-            get => (Object != null && Object.IsValid) ? (int)NetworkedCurrentFuel : localCurrentFuel;
-            set
-            {
-                if (Object != null && Object.IsValid)
-                {
-                    if (Runner != null && Runner.IsServer)
-                        NetworkedCurrentFuel = value;
-                }
-                else
-                {
-                    localCurrentFuel = value;
-                }
-            }
-        }
+        public bool QuestCompleted => NetworkedQuestCompleted;
 
-        public bool IsRepaired
-        {
-            get => (Object != null && Object.IsValid) ? (bool)NetworkedIsRepaired : localIsRepaired;
-            set
-            {
-                if (Object != null && Object.IsValid)
-                {
-                    if (Runner != null && Runner.IsServer)
-                        NetworkedIsRepaired = value;
-                }
-                else
-                {
-                    localIsRepaired = value;
-                }
-            }
-        }
+        private bool _lastRunningState = false;
 
         private void Awake()
         {
             interactionType = InteractType.Instant;
-            promptMessage = "Nạp Năng Lượng";
+            promptMessage = "Nạp Nhiên Liệu";
         }
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            if (IsRepaired)
-                return "Máy Phát Điện Đã Hoạt Động (100%)";
+            bool running = IsRunning;
+            float remaining = running ? (NetworkedFuelTimer.RemainingTime(Runner) ?? 0f) : 0f;
 
-            if (player == null || player.Inventory == null)
-                return "Cần Năng Lượng";
-
-            // Kiểm tra xem người chơi có vật phẩm không
-            if (player.Inventory.HasItem(requiredItemId, out int _))
+            if (!NetworkedQuestCompleted)
             {
-                return $"[E] Nạp Năng Lượng ({CurrentFuel}/{maxFuelNeeded})";
+                // Giai đoạn nạp quest
+                int filled = Mathf.Min((int)NetworkedTotalFuelAdded, maxFuelNeeded);
+                if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
+                    return $"[E] Nạp Nhiên Liệu ({filled}/{maxFuelNeeded})";
+                else
+                    return $"Cần '{requiredItemId}' ({filled}/{maxFuelNeeded})";
             }
             else
             {
-                return $"Thiếu vật phẩm: Năng Lượng ({CurrentFuel}/{maxFuelNeeded})";
+                // Giai đoạn duy trì
+                if (running)
+                {
+                    string timeStr = FormatTime(remaining);
+                    if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
+                        return $"[E] Nạp thêm nhiên liệu (còn {timeStr})";
+                    else
+                        return $"Điện đang chạy — còn {timeStr}";
+                }
+                else
+                {
+                    if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
+                        return $"⚠ HẾT ĐIỆN — [E] Nạp nhiên liệu!";
+                    else
+                        return $"⚠ HẾT ĐIỆN — Cần '{requiredItemId}'!";
+                }
             }
         }
 
         public override bool CanInteract(PlayerController player)
         {
-            if (IsRepaired) return false;
-            if (player == null) return false;
+            if (player == null || player.Inventory == null) return false;
 
-            // Kiểm tra khoảng cách
-            Vector3 playerPos = player.transform.position;
-            float minDist = Vector3.Distance(transform.position, playerPos);
+            // Luôn cho phép nạp nếu có item, kể cả sau quest (để duy trì điện)
+            var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
+            if (taskObj != null && !taskObj.IsTaskActive && !NetworkedQuestCompleted) return false;
 
-            Collider[] colliders = GetComponentsInChildren<Collider>();
-            foreach (var c in colliders)
-            {
-                if (c != null && c.enabled)
-                {
-                    Vector3 closest = c.ClosestPoint(playerPos);
-                    minDist = Mathf.Min(minDist, Vector3.Distance(closest, playerPos));
-                }
-            }
+            if (!player.Inventory.HasItem(requiredItemId, out int _)) return false;
 
-            return minDist <= Mathf.Max(maxInteractionDistance, 3.5f);
+            // Không nạp khi đang còn nhiều thời gian (tránh lãng phí)
+            float remaining = NetworkedFuelTimer.IsRunning ? (NetworkedFuelTimer.RemainingTime(Runner) ?? 0f) : 0f;
+            if (remaining > fuelDurationSeconds * 0.8f) return false; // Chỉ cho nạp khi còn dưới 80%
+
+            return true;
         }
 
         public override void OnInteract(PlayerController player)
         {
-            if (IsRepaired) return;
             if (player == null || player.Inventory == null) return;
+            if (!player.Inventory.HasItem(requiredItemId, out int _)) return;
 
-            // Kiểm tra xem người chơi có đủ vật phẩm không
-            if (player.Inventory.HasItem(requiredItemId, out int itemIndex))
-            {
-                // Gọi tiêu hao vật phẩm từ phía client, vì InventoryManager xử lý HasStateAuthority hoặc RPC nội bộ
-                // Nhưng InventoryManager.ConsumeItem yêu cầu StateAuthority, nên PlayerController (client) phải gửi RPC nếu muốn trừ
-                // Tạm thời ConsumeItem trong InventoryManager đang check HasStateAuthority.
-                // Để đảm bảo trừ đúng, ta có thể gọi ConsumeItem, nhưng do Inventory thường thuộc về Player (client input auth), server state auth
-                // Cần 1 RPC từ Client lên Server để trừ item và thêm fuel.
-                
-                RPC_SubmitFuel(player.Object.Id);
-            }
+            RPC_SubmitFuel(player.Object.Id);
         }
 
         [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
         public void RPC_SubmitFuel(NetworkId playerId)
         {
-            if (NetworkedIsRepaired) return;
-
-            // Tìm player
             var playerObj = Runner.FindObject(playerId);
             if (playerObj == null) return;
 
             var pController = playerObj.GetComponent<PlayerController>();
             if (pController == null || pController.Inventory == null) return;
 
-            // Server kiểm tra lại lần nữa xem player có vật phẩm không
-            if (pController.Inventory.HasItem(requiredItemId, out int itemIndex))
+            if (!pController.Inventory.HasItem(requiredItemId, out int itemIndex)) return;
+
+            // Trừ item
+            pController.Inventory.ConsumeItem(itemIndex, 1);
+            NetworkedTotalFuelAdded++;
+
+            // Gia hạn timer (cộng thêm thời gian)
+            float currentRemaining = NetworkedFuelTimer.IsRunning ? (NetworkedFuelTimer.RemainingTime(Runner) ?? 0f) : 0f;
+            NetworkedFuelTimer = TickTimer.CreateFromSeconds(Runner, currentRemaining + fuelDurationSeconds);
+
+            RPC_PlayInsertFuelSound();
+
+            Debug.Log($"[FuelGenerator] Nạp thêm 1 {requiredItemId}. Tổng: {NetworkedTotalFuelAdded}. Điện còn: {currentRemaining + fuelDurationSeconds:F0}s");
+
+            // Hoàn thành quest lần đầu
+            if (!NetworkedQuestCompleted && NetworkedTotalFuelAdded >= maxFuelNeeded)
             {
-                // Trừ vật phẩm
-                pController.Inventory.ConsumeItem(itemIndex, 1);
+                NetworkedQuestCompleted = true;
 
-                // Thêm nhiên liệu
-                NetworkedCurrentFuel++;
+                var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
+                taskObj?.ReportComplete();
 
-                // Bật âm thanh nạp (RPC ra các client khác)
-                RPC_PlayInsertFuelSound();
-
-                Debug.Log($"[FuelGenerator] Đã nạp 1 {requiredItemId}. Hiện tại: {NetworkedCurrentFuel}/{maxFuelNeeded}");
-
-                if (NetworkedCurrentFuel >= maxFuelNeeded)
-                {
-                    NetworkedIsRepaired = true;
-
-                    // Thông báo hoàn thành nhiệm vụ
-                    if (Outbreak.Game.TaskManager.Instance != null)
-                    {
-                        // Giả sử task ID = 2 (tùy chỉnh lại tùy logic TaskManager của bạn)
-                        Outbreak.Game.TaskManager.Instance.CompleteTask(2);
-                    }
-
-                    Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.GeneratorComplete);
-                    Debug.Log("[FuelGenerator] Máy phát điện đã nạp đủ và HOÀN THÀNH thành công!");
-                }
+                Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.GeneratorComplete);
+                Debug.Log("[FuelGenerator] ✅ Nhiệm vụ phụ hoàn thành! Điện được bật lần đầu.");
             }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_PlayInsertFuelSound()
         {
-            if (insertFuelAudio != null)
-            {
-                insertFuelAudio.Play();
-            }
+            if (insertFuelAudio != null) insertFuelAudio.Play();
         }
 
         public override void Render()
         {
-            ApplyVisualAndAudioState();
+            SyncPowerState();
         }
 
         private void Update()
         {
-            if (Object == null || !Object.IsValid)
+            // Chỉ gọi SyncPowerState khi Object đã được Spawned (Valid)
+            if (Object != null && Object.IsValid)
+                SyncPowerState();
+        }
+
+        private void SyncPowerState()
+        {
+            // Guard: chỉ truy cập Networked property khi đã Spawned
+            if (Object == null || !Object.IsValid) return;
+
+            bool running = IsRunning;
+
+            // VFX & Audio
+            if (activeVFX != null) activeVFX.SetActive(running);
+            if (runningAudio != null)
             {
-                ApplyVisualAndAudioState();
+                if (running && !runningAudio.isPlaying) runningAudio.Play();
+                else if (!running && runningAudio.isPlaying) runningAudio.Stop();
+            }
+
+            // Thông báo PowerZoneController khi trạng thái thay đổi
+            if (running != _lastRunningState)
+            {
+                _lastRunningState = running;
+                PowerZoneController.Instance?.SetPower(running);
             }
         }
 
-        private void ApplyVisualAndAudioState()
+        private static string FormatTime(float seconds)
         {
-            if (activeVFX != null)
-            {
-                activeVFX.SetActive(IsRepaired);
-            }
-
-            if (runningAudio != null)
-            {
-                if (IsRepaired && !runningAudio.isPlaying)
-                {
-                    runningAudio.Play();
-                }
-                else if (!IsRepaired && runningAudio.isPlaying)
-                {
-                    runningAudio.Stop();
-                }
-            }
+            int m = Mathf.FloorToInt(seconds / 60);
+            int s = Mathf.FloorToInt(seconds % 60);
+            return m > 0 ? $"{m}m{s:D2}s" : $"{s}s";
         }
     }
 }

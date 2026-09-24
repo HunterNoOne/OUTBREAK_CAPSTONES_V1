@@ -672,6 +672,7 @@ GameObject:
   - component: {fileID: 2513116077752733033}
   - component: {fileID: 2054045367899075142}
   - component: {fileID: 4316338142673902011}
+  - component: {fileID: 3868689144474330988}
   m_Layer: 3
   m_Name: Chubby_Male_Explorer_Character_(Animated__Idle)
   m_TagString: Player
@@ -689,8 +690,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2.8, y: 2.8, z: 2.8}
-  m_ConstrainProportionsScale: 1
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3914918149782836192}
   - {fileID: 2673171202457707783}
@@ -792,6 +793,10 @@ MonoBehaviour:
     _value: 0
   _IsSeatLocked:
     _value: 0
+  _HasCompletedClassroomQuiz:
+    _value: 0
+  _AnimHandup:
+    _value: 0
 --- !u!114 &2474560357959528427
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -848,10 +853,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCamera
   playerCamera: {fileID: 854906243109140929}
-  offset: {x: 0, y: 1.11, z: 0.38}
+  offset: {x: 0, y: 0, z: 0.1}
   mouseSensitivity: 0.2
   minPitch: -35
-  maxPitch: 60
+  maxPitch: 35
   minDistance: 0.5
   collisionRadius: 0.2
   zoomInSpeed: 20
@@ -871,7 +876,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6f8c310a874a0e47ab17a12bbe133df, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInteractionDetector
-  detectRadius: 2.5
+  detectRadius: 1
   rayDistance: 3
   interactableLayer:
     serializedVersion: 2
@@ -1015,6 +1020,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.HeldItemController
   itemHoldPoint: {fileID: 90929109399095610}
   inventoryManager: {fileID: 2054045367899075142}
+--- !u!114 &3868689144474330988
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3885332549029374771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d7cc78fa777e7245a765ad5e35094a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Player.FlashlightController
+  flashlightItemId: item_flashlight
+  _maxBattery: 100
+  _drainRate: 2
+  _lowBatteryThreshold: 20
+  _spotAngle: 55
+  _range: 25
+  _defaultIntensity: 1000
+  _audioSource: {fileID: 0}
+  _lowBatteryClip: {fileID: 0}
+  _warningInterval: 5
 --- !u!1 &3959085838953071287
 GameObject:
   m_ObjectHideFlags: 0

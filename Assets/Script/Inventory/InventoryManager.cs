@@ -40,7 +40,7 @@ namespace Outbreak.Inventory
 
         // ─────────────────────────────── Add ─────────────────────────────────
 
-        public bool AddItem(string itemId, int amount)
+        public bool AddItem(string itemId, int amount, float durability = 100f)
         {
             if (!HasStateAuthority) return false;
             if (string.IsNullOrEmpty(itemId) || amount <= 0) return false;
@@ -60,6 +60,7 @@ namespace Outbreak.Inventory
                         var updated = new InventoryItem();
                         updated.ItemId = Items[i].ItemId;
                         updated.Amount = Items[i].Amount + addAmt;
+                        updated.Durability = Items[i].Durability; // Giữ nguyên độ bền cũ
                         Items.Set(i, updated);
 
                         amount -= addAmt;
@@ -80,6 +81,7 @@ namespace Outbreak.Inventory
                     var newItem = new InventoryItem();
                     newItem.ItemId = itemId;
                     newItem.Amount = amount;
+                    newItem.Durability = durability;
                     Items.Set(i, newItem);
 
                     RPC_NotifyInventoryChanged();
@@ -503,7 +505,7 @@ namespace Outbreak.Inventory
             var pickup = spawnedObj.GetComponent<Interaction.ItemPickupInteractable>();
             if (pickup != null)
             {
-                pickup.InitFromInventory(item.ItemId.ToString(), 1, data);
+                pickup.InitFromInventory(item.ItemId.ToString(), 1, data, item.Durability);
             }
 
             // 7. Trừ số lượng trong inventory
@@ -524,6 +526,28 @@ namespace Outbreak.Inventory
         }
 
         // ─────────────────────────────── RPC ─────────────────────────────────
+
+        public void UpdateItemDurability(int index, float durability)
+        {
+            if (HasStateAuthority) {
+                var item = Items[index];
+                item.Durability = durability;
+                Items.Set(index, item);
+            } else {
+                RPC_UpdateItemDurability(index, durability);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_UpdateItemDurability(int index, float durability)
+        {
+            if (index >= 0 && index < INVENTORY_SIZE)
+            {
+                var item = Items[index];
+                item.Durability = durability;
+                Items.Set(index, item);
+            }
+        }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_NotifyItemUsed()

@@ -35,6 +35,67 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    public void ReturnAllToLobby()
+    {
+        if (runner == null || !runner.IsServer)
+        {
+            Debug.LogWarning("[NetWorkManager] ReturnAllToLobby: chỉ Host mới gọi được!");
+            return;
+        }
+
+        string[] candidatePaths = new string[]
+        {
+            "Assets/Scenes/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Lobby/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Menu/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Trieu/" + lobbySceneName + ".unity",
+            "Scenes/Trieu/" + lobbySceneName + ".unity",
+            "Scenes/" + lobbySceneName + ".unity",
+            lobbySceneName + ".unity",
+        };
+
+        int lobbyIndex = -1;
+        foreach (var path in candidatePaths)
+        {
+            int idx = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(path);
+            if (idx != -1)
+            {
+                lobbyIndex = idx;
+                break;
+            }
+        }
+
+        if (lobbyIndex == -1)
+        {
+            // Fallback: qu\u00e9t to\u00e0n b\u1ed9 Build Settings t\u00ecm scene c\u00f3 t\u00ean ch\u1ee9a lobbySceneName
+            int count = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+            for (int i = 0; i < count; i++)
+            {
+                string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+                if (path.Contains(lobbySceneName))
+                {
+                    lobbyIndex = i;
+                    Debug.Log($"[NetWorkManager] Fallback t\u00ecm th\u1ea5y scene '{lobbySceneName}' t\u1ea1i index {i}: {path}");
+                    break;
+                }
+            }
+        }
+
+        if (lobbyIndex == -1)
+        {
+            Debug.LogError($"[NetWorkManager] Kh\u00f4ng t\u00ecm th\u1ea5y scene '{lobbySceneName}' trong Build Settings! Ki\u1ec3m tra l\u1ea1i t\u00ean v\u00e0 \u0111\u01b0\u1eddng d\u1eabn.");
+            return;
+        }
+
+        Debug.Log($"[NetWorkManager] Host đang chuyển tất cả players về Lobby (scene index {lobbyIndex})...");
+        
+        // Lưu room code và bật flag để Lobby biết là đang quay về phòng chờ
+        OUTBREAK.Lobby.LobbyUIManager.ReturnedFromGame = true;
+        OUTBREAK.Lobby.LobbyUIManager.LastRoomCode = runner.SessionInfo.Name;
+        
+        runner.LoadScene(SceneRef.FromIndex(lobbyIndex));
+    }
+
     public static NetWorkManager Instance { get; private set; }
 
     private void Awake()
@@ -161,6 +222,13 @@ public async void JoinRoomWithCode(string roomCode)
 
     private (Vector3 pos, Quaternion rot) GetSpawnTransform(PlayerRef player)
     {
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (currentScene.Contains("Lobby"))
+        {
+            // Spawn an toàn tại tâm Lobby
+            return (new Vector3(0f, 1f, 0f), Quaternion.identity);
+        }
+
         OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
 
         // 1. Use MapSpawnManager in the scene if available
@@ -383,8 +451,8 @@ public async void JoinRoomWithCode(string roomCode)
         // Hide loading screen smoothly
         OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.5f);
 
-        // Spawn player characters if we are Server/Host and loaded a gameplay map
-        if (runner.IsServer && (currentScene.Contains("GameScene") || currentScene.Contains("Game") || currentScene.Contains("Map")))
+        // Spawn player characters if we are Server/Host (cho cả Game và Lobby)
+        if (runner.IsServer)
         {
             // Remove any leftover PlayerController objects from previous scenes
             foreach (var oldPlayer in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))

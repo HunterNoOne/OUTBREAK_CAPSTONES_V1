@@ -49,27 +49,30 @@ namespace Outbreak.Game.Classroom
 
         public string GetInteractionPrompt(PlayerController player)
         {
-            if (ClassroomEventManager.Instance == null || ClassroomEventManager.Instance.CurrentState != ClassroomEventManager.ClassroomState.Active)
+            if (ClassroomEventManager.Instance == null || ClassroomEventManager.Instance.CurrentState != ClassroomEventManager.ClassroomState.DesksOpen)
                 return ""; // Not active
+
+            if (player.HasCompletedClassroomQuiz)
+                return "Bạn đã hoàn thành bài kiểm tra";
 
             if (OccupyingPlayer != PlayerRef.None)
                 return "Chỗ đã có người ngồi";
 
-            return "Giữ phím để xí chỗ";
+            return "Giữ phím để lấy bài kiểm tra";
         }
 
         public bool CanInteract(PlayerController player)
         {
-            if (ClassroomEventManager.Instance == null || ClassroomEventManager.Instance.CurrentState != ClassroomEventManager.ClassroomState.Active)
+            if (ClassroomEventManager.Instance == null || ClassroomEventManager.Instance.CurrentState != ClassroomEventManager.ClassroomState.DesksOpen)
+                return false;
+
+            if (player.HasCompletedClassroomQuiz)
                 return false;
 
             // Cannot interact if someone is already here
             if (OccupyingPlayer != PlayerRef.None)
                 return false;
 
-            // Only survivors can sit (assumed true if we just check for null role, but we can verify role if needed)
-            // For now, anyone who can interact can sit.
-            // If they are already seated elsewhere, they shouldn't be able to grab another.
             if (player.IsSeated) return false;
 
             return true;
@@ -78,7 +81,6 @@ namespace Outbreak.Game.Classroom
         public void OnInteract(PlayerController player)
         {
             // OnInteract is already invoked via RPC_TriggerInteractNetwork which runs on StateAuthority.
-            // So we can directly write the networked property here - no additional RPC needed.
             if (OccupyingPlayer == PlayerRef.None && Object.HasStateAuthority)
             {
                 OccupyingPlayer = player.Object.InputAuthority;
@@ -101,22 +103,30 @@ namespace Outbreak.Game.Classroom
                         p.IsSeated = true;
 
                         // Optional: Teleport them strictly to the desk visual location.
-                        // (Only works well if we disable character controller or have them stand precisely)
                         if (sitPoint != null && p.Object.HasStateAuthority)
                         {
                             p.transform.position = sitPoint.position;
                             p.transform.rotation = sitPoint.rotation;
                         }
 
+                        // Set reference to desk on player so they can leave it
+                        p.CurrentDesk = this;
+
                         // If it's the local player, we need to handle their local input/UI
                         if (p.Object.InputAuthority == Runner.LocalPlayer)
                         {
-                            // Tell them they can press shift to leave
-                            Debug.Log("Bạn đã ngồi! Nhấn Shift hoặc Esc để rời khỏi bàn.");
+                            Debug.Log("Bạn đã ngồi! Mở bài kiểm tra...");
+                            
+                            QuizUIController quizUI = QuizUIController.Instance;
+                            if (quizUI == null) quizUI = FindFirstObjectByType<QuizUIController>(FindObjectsInactive.Include);
+                            
+                            if (quizUI != null)
+                            {
+                                quizUI.gameObject.SetActive(true);
+                                quizUI.OpenQuiz(p, "");
+                            }
                         }
 
-                        // Set reference to desk on player so they can leave it
-                        p.CurrentDesk = this;
                         break;
                     }
                 }
@@ -125,15 +135,13 @@ namespace Outbreak.Game.Classroom
 
         public void OnHoldProgress(PlayerController player, float progress)
         {
-            // Show some progress UI locally if needed
         }
 
         public void OnCancelInteract(PlayerController player)
         {
-            // Stopped holding before 1s
         }
 
-        // Called by PlayerController.FixedUpdateNetwork (already StateAuthority context)
+        // Called to free up the seat when ESC is pressed
         public void ReleaseSeat(PlayerRef releasingPlayer)
         {
             if (!Object.HasStateAuthority) return;

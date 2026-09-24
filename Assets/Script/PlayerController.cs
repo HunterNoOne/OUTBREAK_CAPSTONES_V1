@@ -39,6 +39,7 @@ public partial class PlayerController : NetworkBehaviour
     // ── Classroom Event ───────────────────────────────────────────────
     [Networked] public NetworkBool IsSeated { get; set; }
     [Networked] public NetworkBool IsSeatLocked { get; set; }
+    [Networked] public NetworkBool HasCompletedClassroomQuiz { get; set; }
     public Outbreak.Game.Classroom.ClassroomDeskInteractable CurrentDesk { get; set; }
 
     // ── Components ────────────────────────────────────────────────────
@@ -49,9 +50,12 @@ public partial class PlayerController : NetworkBehaviour
     private Outbreak.Inventory.InventoryManager _inventoryManager;
 
     private Animator _animator;
-    private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
+    private static readonly int AnimSpeedHash  = Animator.StringToHash("Speed");
+    private static readonly int AnimHandupHash = Animator.StringToHash("handup");
 
-    [Networked] private float AnimSpeed { get; set; }
+    [Networked] private float    AnimSpeed  { get; set; }
+    /// <summary>True khi player đang cầm item trong tay → bật layer/state handup.</summary>
+    [Networked] public  NetworkBool AnimHandup { get; set; }
 
     private ChangeDetector _changeDetector;
 
@@ -117,7 +121,8 @@ public partial class PlayerController : NetworkBehaviour
         // Render() chạy trên mọi client nên mọi người đều thấy animation đúng.
         if (_animator != null)
         {
-            _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
+            _animator.SetFloat(AnimSpeedHash,  AnimSpeed,  0.1f, Time.deltaTime);
+            _animator.SetBool (AnimHandupHash, (bool)AnimHandup);
         }
     }
 
@@ -127,6 +132,25 @@ public partial class PlayerController : NetworkBehaviour
     {
         SkillPoints += amount;
         Debug.Log($"[PlayerController] SkillPoints += {amount} → {SkillPoints}");
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    public void RPC_LeaveDesk()
+    {
+        if (CurrentDesk != null)
+        {
+            CurrentDesk.ReleaseSeat(Object.InputAuthority);
+            CurrentDesk = null;
+        }
+        IsSeated = false;
+        Debug.Log($"[PlayerController] {Object.InputAuthority} đã rời bàn học.");
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    public void RPC_MarkQuizCompleted()
+    {
+        HasCompletedClassroomQuiz = true;
+        Debug.Log($"[PlayerController] {Object.InputAuthority} đã hoàn thành bài kiểm tra Lớp Học.");
     }
 
     /// <summary>
