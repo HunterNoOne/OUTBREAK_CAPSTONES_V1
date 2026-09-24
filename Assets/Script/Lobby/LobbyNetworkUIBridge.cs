@@ -1257,21 +1257,30 @@ namespace OUTBREAK.Lobby
                 GameObject expObj = new GameObject("Btn_ExpandRoster", typeof(RectTransform), typeof(Image), typeof(Button));
                 expObj.transform.SetParent(headerT, false);
                 btnExpT = expObj.transform;
-
-                GameObject expTxtObj = new GameObject("Icon", typeof(RectTransform), typeof(TextMeshProUGUI));
-                expTxtObj.transform.SetParent(btnExpT, false);
-                TextMeshProUGUI iconTxt = expTxtObj.GetComponent<TextMeshProUGUI>();
-                if (commonFont != null) iconTxt.font = commonFont;
-                iconTxt.text = "⛶";
-                iconTxt.fontSize = 18f;
-                iconTxt.fontStyle = FontStyles.Bold;
-                iconTxt.color = new Color(0f, 0.96f, 1f, 0.95f);
-                iconTxt.alignment = TextAlignmentOptions.Center;
-                iconTxt.raycastTarget = false;
-                RectTransform itRT = iconTxt.rectTransform;
-                itRT.anchorMin = Vector2.zero; itRT.anchorMax = Vector2.one;
-                itRT.offsetMin = Vector2.zero; itRT.offsetMax = Vector2.zero;
             }
+
+            // Xóa Text icon cũ nếu có để tránh cảnh báo missing glyph font chữ
+            Transform oldIconTxt = btnExpT.Find("Icon");
+            if (oldIconTxt != null)
+            {
+                if (Application.isPlaying) Destroy(oldIconTxt.gameObject);
+                else DestroyImmediate(oldIconTxt.gameObject);
+            }
+
+            Transform expIconT = btnExpT.Find("Icon_Expand");
+            if (expIconT == null)
+            {
+                GameObject expIconObj = new GameObject("Icon_Expand", typeof(RectTransform), typeof(Image));
+                expIconObj.transform.SetParent(btnExpT, false);
+                expIconT = expIconObj.transform;
+            }
+            Image expIconImg = expIconT.GetComponent<Image>();
+            expIconImg.sprite = LobbyPlayerRosterModal.GetOrCreateExpandIconSprite();
+            expIconImg.color = new Color(0f, 0.96f, 1f, 0.95f);
+            expIconImg.raycastTarget = false;
+            RectTransform eitRT = expIconT.GetComponent<RectTransform>();
+            eitRT.anchorMin = Vector2.zero; eitRT.anchorMax = Vector2.one;
+            eitRT.offsetMin = new Vector2(8f, 8f); eitRT.offsetMax = new Vector2(-8f, -8f);
             btnExpandRoster = btnExpT.GetComponent<Button>();
             RectTransform expRT = btnExpandRoster.GetComponent<RectTransform>();
             expRT.anchorMin = new Vector2(1f, 0.5f);

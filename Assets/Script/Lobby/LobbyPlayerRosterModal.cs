@@ -61,6 +61,9 @@ namespace OUTBREAK.Lobby
         private static Sprite cachedCircleAvatarBg;
         private static Sprite cachedPillBadgeBg;
         private static Sprite cachedKickBtnBg;
+        private static Sprite cachedCloseXSprite;
+        private static Sprite cachedExpandIconSprite;
+        private static Sprite cachedSearchIconSprite;
 
         private readonly List<GameObject> activeItemObjects = new List<GameObject>();
 
@@ -170,6 +173,149 @@ namespace OUTBREAK.Lobby
             tex.Apply();
             cachedCircleAvatarBg = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
             return cachedCircleAvatarBg;
+        }
+
+        public static Sprite GetOrCreateCloseXSprite(int size = 32, Color? iconColor = null)
+        {
+            if (cachedCloseXSprite != null) return cachedCloseXSprite;
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color color = iconColor ?? new Color(0f, 0.96f, 1f, 1f); // Neon Cyan
+
+            float center = (size - 1) * 0.5f;
+            float stroke = 2.0f;
+            float maxExt = size * 0.34f;
+
+            Color[] pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+
+                    float d1 = Mathf.Abs(dx - dy) * 0.7071f;
+                    float d2 = Mathf.Abs(dx + dy) * 0.7071f;
+                    float lineDist = Mathf.Min(d1, d2);
+
+                    float distFromCenter = Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy));
+                    if (distFromCenter <= maxExt)
+                    {
+                        float alpha = Mathf.Clamp01(1f - (lineDist - stroke + 0.5f));
+                        pixels[y * size + x] = new Color(color.r, color.g, color.b, color.a * alpha);
+                    }
+                    else
+                    {
+                        pixels[y * size + x] = Color.clear;
+                    }
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply();
+            cachedCloseXSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            return cachedCloseXSprite;
+        }
+
+        public static Sprite GetOrCreateExpandIconSprite(int size = 32, Color? iconColor = null)
+        {
+            if (cachedExpandIconSprite != null) return cachedExpandIconSprite;
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color color = iconColor ?? new Color(0f, 0.96f, 1f, 1f); // Neon Cyan
+
+            Color[] pixels = new Color[size * size];
+            int margin = Mathf.RoundToInt(size * 0.22f); // ~7px
+            int cornerLen = Mathf.RoundToInt(size * 0.28f); // ~9px
+            int thick = Mathf.Max(2, Mathf.RoundToInt(size * 0.08f)); // 2-3px
+            int maxCoord = size - 1 - margin;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool inCorner = false;
+                    // Top-Left corner
+                    if ((x >= margin && x < margin + cornerLen && y >= maxCoord - thick && y <= maxCoord) ||
+                        (x >= margin && x < margin + thick && y >= maxCoord - cornerLen && y <= maxCoord))
+                        inCorner = true;
+
+                    // Top-Right corner
+                    if ((x <= maxCoord && x > maxCoord - cornerLen && y >= maxCoord - thick && y <= maxCoord) ||
+                        (x <= maxCoord && x > maxCoord - thick && y >= maxCoord - cornerLen && y <= maxCoord))
+                        inCorner = true;
+
+                    // Bottom-Left corner
+                    if ((x >= margin && x < margin + cornerLen && y >= margin && y < margin + thick) ||
+                        (x >= margin && x < margin + thick && y >= margin && y < margin + cornerLen))
+                        inCorner = true;
+
+                    // Bottom-Right corner
+                    if ((x <= maxCoord && x > maxCoord - cornerLen && y >= margin && y < margin + thick) ||
+                        (x <= maxCoord && x > maxCoord - thick && y >= margin && y < margin + cornerLen))
+                        inCorner = true;
+
+                    pixels[y * size + x] = inCorner ? color : Color.clear;
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply();
+            cachedExpandIconSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            return cachedExpandIconSprite;
+        }
+
+        public static Sprite GetOrCreateSearchIconSprite(int size = 32, Color? iconColor = null)
+        {
+            if (cachedSearchIconSprite != null) return cachedSearchIconSprite;
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color color = iconColor ?? new Color(0f, 0.96f, 1f, 0.85f); // Neon Cyan
+
+            float cx = size * 0.40f;
+            float cy = size * 0.60f;
+            float r = size * 0.22f;
+            float stroke = 1.6f;
+
+            Vector2 p1 = new Vector2(cx + r * 0.7071f, cy - r * 0.7071f);
+            Vector2 p2 = new Vector2(size * 0.82f, size * 0.18f);
+            Vector2 handleDir = (p2 - p1).normalized;
+            float handleLen = (p2 - p1).magnitude;
+
+            Color[] pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 pt = new Vector2(x, y);
+
+                    // Ring distance
+                    float distToCenter = Vector2.Distance(pt, new Vector2(cx, cy));
+                    float ringDist = Mathf.Abs(distToCenter - r);
+
+                    // Handle distance
+                    Vector2 v = pt - p1;
+                    float proj = Vector2.Dot(v, handleDir);
+                    float handleDist = 999f;
+                    if (proj >= -0.5f && proj <= handleLen + 0.5f)
+                    {
+                        handleDist = (v - handleDir * proj).magnitude;
+                    }
+
+                    float minDist = Mathf.Min(ringDist, handleDist);
+                    float alpha = Mathf.Clamp01(1f - (minDist - stroke + 0.5f));
+
+                    pixels[y * size + x] = new Color(color.r, color.g, color.b, color.a * alpha);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply();
+            cachedSearchIconSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            return cachedSearchIconSprite;
         }
 
         /// <summary>
@@ -324,10 +470,16 @@ namespace OUTBREAK.Lobby
                 GameObject cGO = new GameObject("Btn_CloseRoster", typeof(RectTransform), typeof(Image), typeof(Button));
                 cGO.transform.SetParent(headerT, false);
                 closeT = cGO.transform;
-
-                GameObject cTxtGO = new GameObject("Txt_X", typeof(RectTransform), typeof(TextMeshProUGUI));
-                cTxtGO.transform.SetParent(closeT, false);
             }
+
+            // Dọn dẹp TextMeshPro cũ nếu có để tránh cảnh báo missing glyph
+            Transform oldTxtX = closeT.Find("Txt_X");
+            if (oldTxtX != null)
+            {
+                if (Application.isPlaying) Destroy(oldTxtX.gameObject);
+                else DestroyImmediate(oldTxtX.gameObject);
+            }
+
             btnClose = closeT.GetComponent<Button>();
             RectTransform closeRT = closeT.GetComponent<RectTransform>();
             closeRT.anchorMin = new Vector2(1f, 1f);
@@ -348,20 +500,22 @@ namespace OUTBREAK.Lobby
             closeImg.type = Image.Type.Sliced;
             closeImg.color = Color.white;
 
-            TextMeshProUGUI closeTxt = closeT.Find("Txt_X")?.GetComponent<TextMeshProUGUI>();
-            if (closeTxt != null)
+            // Icon X bằng Image Sprite chuyên dụng
+            Transform iconXT = closeT.Find("Icon_X");
+            if (iconXT == null)
             {
-                if (font != null) closeTxt.font = font;
-                closeTxt.text = "✕";
-                closeTxt.fontSize = 18f;
-                closeTxt.fontStyle = FontStyles.Bold;
-                closeTxt.color = new Color(0f, 0.96f, 1f, 1f);
-                closeTxt.alignment = TextAlignmentOptions.Center;
-                closeTxt.raycastTarget = false;
-                RectTransform cxRT = closeTxt.rectTransform;
-                cxRT.anchorMin = Vector2.zero; cxRT.anchorMax = Vector2.one;
-                cxRT.offsetMin = Vector2.zero; cxRT.offsetMax = Vector2.zero;
+                GameObject ixGO = new GameObject("Icon_X", typeof(RectTransform), typeof(Image));
+                ixGO.transform.SetParent(closeT, false);
+                iconXT = ixGO.transform;
             }
+            Image iconXImg = iconXT.GetComponent<Image>();
+            iconXImg.sprite = GetOrCreateCloseXSprite();
+            iconXImg.color = new Color(0f, 0.96f, 1f, 1f);
+            iconXImg.raycastTarget = false;
+            RectTransform cxRT = iconXT.GetComponent<RectTransform>();
+            cxRT.anchorMin = Vector2.zero; cxRT.anchorMax = Vector2.one;
+            cxRT.offsetMin = new Vector2(8f, 8f);
+            cxRT.offsetMax = new Vector2(-8f, -8f);
 
             // 4. Thanh Công Cụ / Ô Tìm Kiếm (Input_SearchPlayer)
             Transform searchT = dialogCard.Find("Input_SearchPlayer");
@@ -382,7 +536,7 @@ namespace OUTBREAK.Lobby
                 tInputGO.transform.SetParent(taGO.transform, false);
 
                 // Icon Search
-                GameObject iconGO = new GameObject("Icon_Search", typeof(RectTransform), typeof(TextMeshProUGUI));
+                GameObject iconGO = new GameObject("Icon_Search", typeof(RectTransform), typeof(Image));
                 iconGO.transform.SetParent(searchT, false);
             }
 
@@ -407,26 +561,29 @@ namespace OUTBREAK.Lobby
 
             inputSearchPlayer = searchT.GetComponent<TMP_InputField>();
 
-            // Icon kính lúp bên trái
+            // Icon kính lúp bên trái bằng Image Sprite chuyên dụng
             Transform sIconT = searchT.Find("Icon_Search");
             if (sIconT != null)
             {
-                TextMeshProUGUI sIconTxt = sIconT.GetComponent<TextMeshProUGUI>();
-                if (sIconTxt != null)
+                TextMeshProUGUI oldTxt = sIconT.GetComponent<TextMeshProUGUI>();
+                if (oldTxt != null)
                 {
-                    if (font != null) sIconTxt.font = font;
-                    sIconTxt.text = "🔍";
-                    sIconTxt.fontSize = 15f;
-                    sIconTxt.alignment = TextAlignmentOptions.Center;
-                    sIconTxt.color = new Color(0f, 0.96f, 1f, 0.8f);
-                    sIconTxt.raycastTarget = false;
-                    RectTransform siRT = sIconTxt.rectTransform;
-                    siRT.anchorMin = new Vector2(0f, 0.5f);
-                    siRT.anchorMax = new Vector2(0f, 0.5f);
-                    siRT.pivot = new Vector2(0f, 0.5f);
-                    siRT.anchoredPosition = new Vector2(12f, 0f);
-                    siRT.sizeDelta = new Vector2(24f, 24f);
+                    if (Application.isPlaying) Destroy(oldTxt);
+                    else DestroyImmediate(oldTxt);
                 }
+
+                Image sIconImg = sIconT.GetComponent<Image>();
+                if (sIconImg == null) sIconImg = sIconT.gameObject.AddComponent<Image>();
+                sIconImg.sprite = GetOrCreateSearchIconSprite();
+                sIconImg.color = new Color(0f, 0.96f, 1f, 0.85f);
+                sIconImg.raycastTarget = false;
+
+                RectTransform siRT = sIconT.GetComponent<RectTransform>();
+                siRT.anchorMin = new Vector2(0f, 0.5f);
+                siRT.anchorMax = new Vector2(0f, 0.5f);
+                siRT.pivot = new Vector2(0f, 0.5f);
+                siRT.anchoredPosition = new Vector2(12f, 0f);
+                siRT.sizeDelta = new Vector2(20f, 20f);
             }
 
             Transform taT = searchT.Find("TextArea");

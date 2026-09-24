@@ -426,6 +426,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 14561648340000000000000000000001, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Lobby.UIButtonHoverEffect
+  hoverScale: 1.04
+  pressedScale: 0.95
+  transitionSpeed: 16
 --- !u!114 &17456483
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1927,7 +1930,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 1
+  m_overflowMode: 3
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -3931,7 +3934,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 1
+  m_overflowMode: 3
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -4068,7 +4071,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 1
+  m_overflowMode: 3
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -4342,7 +4345,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 1
+  m_overflowMode: 3
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
@@ -4673,7 +4676,6 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1339814026}
   - {fileID: 115782457}
   - {fileID: 283153}
   - {fileID: 1822771871}
@@ -4703,6 +4705,23 @@ MonoBehaviour:
   networkManager: {fileID: 1782139652}
   lobbyUIManager: {fileID: 2131878190}
   mapSelectionUI: {fileID: 0}
+  panelMenuModal: {fileID: 0}
+  panelRoom: {fileID: 0}
+  panelRoomActions: {fileID: 0}
+  btnCreateRoomAction: {fileID: 0}
+  inputJoinCode: {fileID: 0}
+  btnJoinRoomAction: {fileID: 0}
+  btnCreateRoom: {fileID: 0}
+  inputRoomCode: {fileID: 0}
+  btnJoinRoom: {fileID: 0}
+  txtMenuStatus: {fileID: 0}
+  btnTestDirectRoom: {fileID: 0}
+  btnExitRoom: {fileID: 0}
+  btnSettings: {fileID: 0}
+  settingsModal: {fileID: 0}
+  txtCoinAmount: {fileID: 0}
+  txtSkillAmount: {fileID: 0}
+  areaRoomCode: {fileID: 0}
   txtRoomCode: {fileID: 570350506}
   btnCopyRoomCode: {fileID: 1732277456}
   copyButtonHelper: {fileID: 1732277454}
@@ -4712,9 +4731,14 @@ MonoBehaviour:
   btnMapResearchLab: {fileID: 17456483}
   btnMapSchool: {fileID: 1906026668}
   mapToggle: {fileID: 2015442458}
-  btnSettings: {fileID: 0}
-  txtCoinAmount: {fileID: 0}
-  txtSkillAmount: {fileID: 0}
+  txtPlayerListHeader: {fileID: 0}
+  txtPlayerListSubtitle: {fileID: 0}
+  btnExpandRoster: {fileID: 0}
+  scrollPlayerList: {fileID: 0}
+  playerListContent: {fileID: 0}
+  rosterModal: {fileID: 0}
+  toastPanel: {fileID: 0}
+  txtToastMessage: {fileID: 0}
   playerSlots:
   - rootSlot: {fileID: 1502096440}
     txtPlayerName: {fileID: 475605868}
@@ -4740,6 +4764,7 @@ MonoBehaviour:
     imgAvatar: {fileID: 1553470525}
     imgPing: {fileID: 209328266}
     badgeHost: {fileID: 0}
+  isInRoom: 0
 --- !u!1 &549858884
 GameObject:
   m_ObjectHideFlags: 0
@@ -6915,6 +6940,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 14561648340000000000000000000001, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Lobby.UIButtonHoverEffect
+  hoverScale: 1.04
+  pressedScale: 0.95
+  transitionSpeed: 16
 --- !u!114 &840342605
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10075,6 +10103,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 14561648340000000000000000000001, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Lobby.UIButtonHoverEffect
+  hoverScale: 1.04
+  pressedScale: 0.95
+  transitionSpeed: 16
 --- !u!114 &1203090773
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10579,81 +10610,6 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1327592463}
-  m_CullTransparentMesh: 1
---- !u!1 &1339814025
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1339814026}
-  - component: {fileID: 1339814028}
-  - component: {fileID: 1339814027}
-  m_Layer: 0
-  m_Name: Background_Image
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &1339814026
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1339814025}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 537371703}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1339814027
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1339814025}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.55, g: 0.6, b: 0.68, a: 1}
-  m_RaycastTarget: 0
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: b1c2d3e4f50123456789abcdef012345, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
---- !u!222 &1339814028
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1339814025}
   m_CullTransparentMesh: 1
 --- !u!1 &1344185924
 GameObject:
@@ -11601,21 +11557,6 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
---- !u!115 &1456164834
-MonoScript:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  serializedVersion: 7
-  m_DefaultReferences: {}
-  m_Icon: {fileID: 0}
-  m_Type: 0
-  m_ExecutionOrder: 0
-  m_ClassName: UIButtonHoverEffect
-  m_Namespace: OUTBREAK.Lobby
-  m_AssemblyName: Assembly-CSharp
 --- !u!28 &1466471354
 Texture2D:
   m_ObjectHideFlags: 0
@@ -11712,6 +11653,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20637981550000000000000000000002, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Lobby.UIReadyPulseEffect
+  glowImage: {fileID: 0}
+  pulseSpeed: 3.2
+  minAlpha: 0.35
+  maxAlpha: 0.95
+  minScale: 1
+  maxScale: 1.035
 --- !u!114 &1473181759
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13262,21 +13209,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1609607925}
   m_CullTransparentMesh: 1
---- !u!115 &1677678707
-MonoScript:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  serializedVersion: 7
-  m_DefaultReferences: {}
-  m_Icon: {fileID: 0}
-  m_Type: 0
-  m_ExecutionOrder: 0
-  m_ClassName: CopyRoomCodeButton
-  m_Namespace: OUTBREAK.Lobby
-  m_AssemblyName: Assembly-CSharp
 --- !u!1 &1678949097
 GameObject:
   m_ObjectHideFlags: 0
@@ -15866,21 +15798,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1948371434}
   m_CullTransparentMesh: 1
---- !u!115 &1948703921
-MonoScript:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  serializedVersion: 7
-  m_DefaultReferences: {}
-  m_Icon: {fileID: 0}
-  m_Type: 0
-  m_ExecutionOrder: 0
-  m_ClassName: LobbyMapSelectionToggle
-  m_Namespace: OUTBREAK.Lobby
-  m_AssemblyName: Assembly-CSharp
 --- !u!28 &1962981517
 Texture2D:
   m_ObjectHideFlags: 0
@@ -16773,21 +16690,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2059113176}
   m_CullTransparentMesh: 1
---- !u!115 &2063798155
-MonoScript:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  serializedVersion: 7
-  m_DefaultReferences: {}
-  m_Icon: {fileID: 0}
-  m_Type: 0
-  m_ExecutionOrder: 0
-  m_ClassName: UIReadyPulseEffect
-  m_Namespace: OUTBREAK.Lobby
-  m_AssemblyName: Assembly-CSharp
 --- !u!1 &2073195147
 GameObject:
   m_ObjectHideFlags: 0

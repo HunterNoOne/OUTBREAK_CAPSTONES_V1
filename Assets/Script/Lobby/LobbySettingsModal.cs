@@ -458,47 +458,53 @@ namespace OUTBREAK.Lobby
             }
 
             // Close [X] Button
-            if (btnCloseX == null)
+            Transform bx = dialogCard.Find("Btn_CloseX");
+            if (bx == null)
             {
-                Transform bx = dialogCard.Find("Btn_CloseX");
-                if (bx != null)
-                {
-                    btnCloseX = bx.GetComponent<Button>();
-                }
-                else
-                {
-                    GameObject bxObj = new GameObject("Btn_CloseX", typeof(RectTransform));
-                    bxObj.transform.SetParent(dialogCard, false);
-                    RectTransform bxr = bxObj.GetComponent<RectTransform>();
-                    bxr.anchorMin = new Vector2(1f, 1f);
-                    bxr.anchorMax = new Vector2(1f, 1f);
-                    bxr.pivot = new Vector2(1f, 1f);
-                    bxr.anchoredPosition = new Vector2(-16f, -16f);
-                    bxr.sizeDelta = new Vector2(32f, 32f);
-
-                    Image bxImg = bxObj.AddComponent<Image>();
-                    bxImg.sprite = CreateRoundedSprite(32, 10, new Color(0.2f, 0.08f, 0.1f, 0.85f), new Color(0.9f, 0.3f, 0.3f, 0.9f), 1.5f);
-                    bxImg.type = Image.Type.Sliced;
-
-                    btnCloseX = bxObj.AddComponent<Button>();
-
-                    GameObject xTextObj = new GameObject("Text", typeof(RectTransform));
-                    xTextObj.transform.SetParent(bxObj.transform, false);
-                    RectTransform xtr = xTextObj.GetComponent<RectTransform>();
-                    xtr.anchorMin = Vector2.zero;
-                    xtr.anchorMax = Vector2.one;
-                    xtr.offsetMin = Vector2.zero;
-                    xtr.offsetMax = Vector2.zero;
-
-                    TextMeshProUGUI xtxt = xTextObj.AddComponent<TextMeshProUGUI>();
-                    if (font != null) xtxt.font = font;
-                    xtxt.text = "✕";
-                    xtxt.fontSize = 15;
-                    xtxt.fontStyle = FontStyles.Bold;
-                    xtxt.color = Color.white;
-                    xtxt.alignment = TextAlignmentOptions.Center;
-                }
+                GameObject bxObj = new GameObject("Btn_CloseX", typeof(RectTransform));
+                bxObj.transform.SetParent(dialogCard, false);
+                bx = bxObj.transform;
             }
+            RectTransform bxr = bx.GetComponent<RectTransform>();
+            bxr.anchorMin = new Vector2(1f, 1f);
+            bxr.anchorMax = new Vector2(1f, 1f);
+            bxr.pivot = new Vector2(1f, 1f);
+            bxr.anchoredPosition = new Vector2(-16f, -16f);
+            bxr.sizeDelta = new Vector2(32f, 32f);
+
+            Image bxImg = bx.GetComponent<Image>();
+            if (bxImg == null) bxImg = bx.gameObject.AddComponent<Image>();
+            bxImg.sprite = CreateRoundedSprite(32, 10, new Color(0.2f, 0.08f, 0.1f, 0.85f), new Color(0.9f, 0.3f, 0.3f, 0.9f), 1.5f);
+            bxImg.type = Image.Type.Sliced;
+
+            btnCloseX = bx.GetComponent<Button>();
+            if (btnCloseX == null) btnCloseX = bx.gameObject.AddComponent<Button>();
+
+            // Xóa Text cũ nếu có để tránh cảnh báo missing glyph font chữ
+            Transform oldTextChild = bx.Find("Text");
+            if (oldTextChild != null)
+            {
+                if (Application.isPlaying) Destroy(oldTextChild.gameObject);
+                else DestroyImmediate(oldTextChild.gameObject);
+            }
+
+            // Tạo icon X bằng procedural sprite chuyên dụng
+            Transform iconXT = bx.Find("Icon_X");
+            if (iconXT == null)
+            {
+                GameObject iconXObj = new GameObject("Icon_X", typeof(RectTransform), typeof(Image));
+                iconXObj.transform.SetParent(bx, false);
+                iconXT = iconXObj.transform;
+            }
+            Image iconXImg = iconXT.GetComponent<Image>();
+            iconXImg.sprite = LobbyPlayerRosterModal.GetOrCreateCloseXSprite(32, Color.white);
+            iconXImg.color = Color.white;
+            iconXImg.raycastTarget = false;
+            RectTransform ixtr = iconXT.GetComponent<RectTransform>();
+            ixtr.anchorMin = Vector2.zero;
+            ixtr.anchorMax = Vector2.one;
+            ixtr.offsetMin = new Vector2(7f, 7f);
+            ixtr.offsetMax = new Vector2(-7f, -7f);
 
             // Divider
             Transform divT = dialogCard.Find("Divider");

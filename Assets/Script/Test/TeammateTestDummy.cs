@@ -159,20 +159,20 @@ namespace Outbreak.Test
                 case DummyScenario.Incapacitated:
                     info = $"<b><color=#FF5533>[ĐỒNG ĐỘI GỤC NGÃ]</color> {dummyName}</b>\n" +
                            $"Thời gian gục: <color=#FFDD44>{_playerState.IncapacitationTimer:F0}s</color> | Máu: <color=#FF4444>5%</color>\n" +
-                           $"<size=18><color=#00FFCC>• Có Vaccine: Giữ [E] 2s để Tiêm Hồi Sinh</color>\n" +
-                           $"<color=#FFCC00>• Không có: Giữ [E] 5s để Sơ Cứu</color></size>";
+                           $"<size=18><color=#00FFCC>- Có Vaccine: Giữ [E] 2s để Tiêm Hồi Sinh</color>\n" +
+                           $"<color=#FFCC00>- Không có: Giữ [E] 5s để Sơ Cứu</color></size>";
                     break;
 
                 case DummyScenario.Infected_Paralysis:
                     info = $"<b><color=#00FFCC>[ĐỒNG ĐỘI NHIỄM VIRUS]</color> {dummyName}</b>\n" +
                            $"Bệnh: <color=#FF66FF>TÊ LIỆT (Paralysis)</color> | Mất máu: {_playerState.DamagePercentage:F0}%\n" +
-                           $"<size=18><color=#00FFCC>• Cầm Vaccine đến gần: Giữ [E] 1.5s để Tiêm Giải Độc</color></size>";
+                           $"<size=18><color=#00FFCC>- Cầm Vaccine đến gần: Giữ [E] 1.5s để Tiêm Giải Độc</color></size>";
                     break;
 
                 case DummyScenario.Injured_Bleeding:
                     info = $"<b><color=#FF3333>[ĐỒNG ĐỘI BỊ THƯƠNG]</color> {dummyName}</b>\n" +
                            $"Mất máu: <color=#FF4444>{_playerState.DamagePercentage:F0}%</color> | Vết thương: <color=#FF2222>CHẢY MÁU</color>\n" +
-                           $"<size=18><color=#FFCC00>• Cầm Medkit: Giữ [E] 2.5s để Băng Bó & Cầm Máu</color></size>";
+                           $"<size=18><color=#FFCC00>- Cầm Medkit: Giữ [E] 2.5s để Băng Bó & Cầm Máu</color></size>";
                     break;
             }
 
