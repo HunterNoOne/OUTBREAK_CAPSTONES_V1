@@ -58,15 +58,14 @@ namespace Outbreak.Crafting
 
         public override bool CanInteract(PlayerController player)
         {
-            if (!base.CanInteract(player) || !IsValidSurvivor(player)) return false;
+            if (!base.CanInteract(player) || !CanUseCraftingStation(player)) return false;
             return !IsCrafting || (player.Object != null && player.Object.Id == ActiveCrafterId);
         }
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            if (player == null) return string.Empty;
-            PlayerState state = player.GetComponent<PlayerState>();
-            if (state == null || !state.IsSurvivor) return string.Empty;
+            PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
+            if (state == null || (!state.IsSurvivor && !state.IsDCA)) return string.Empty;
             if (state.IsIncapacitated) return "Không thể chế tạo khi đang gục";
             if (IsCrafting && (player.Object == null || player.Object.Id != ActiveCrafterId))
                 return "Bàn y tế đang được sử dụng";
@@ -126,7 +125,7 @@ namespace Outbreak.Crafting
                 return;
             }
             CraftingRecipe recipe = recipeDatabase != null ? recipeDatabase.GetById(recipeId.ToString()) : null;
-            if (recipe == null || recipe.stationType != stationType || !IsValidSurvivor(player)
+            if (recipe == null || recipe.stationType != stationType || !CanUseCraftingStation(player)
                 || !IsWithinReachAndVisible(player))
             {
                 SendResult(player.Object.InputAuthority, CraftingResult.InvalidPlayer);
@@ -224,16 +223,16 @@ namespace Outbreak.Crafting
         private bool ShouldCancel(PlayerController player)
         {
             PlayerState state = player.GetComponent<PlayerState>();
-            return state == null || !state.IsSurvivor || state.IsIncapacitated || player.IsStunned
+            return !CanUseCraftingStation(player) || player.IsStunned
                 || state.StatusHitSequence != CrafterHitSequenceAtStart
                 || !IsWithinReachAndVisible(player)
                 || !HasAllIngredients(player.Inventory, ActiveRecipe);
         }
 
-        private static bool IsValidSurvivor(PlayerController player)
+        private static bool CanUseCraftingStation(PlayerController player)
         {
             PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
-            return state != null && state.IsSurvivor && !state.IsIncapacitated;
+            return state != null && (state.IsSurvivor || state.IsDCA) && !state.IsIncapacitated;
         }
 
         private bool IsWithinReachAndVisible(PlayerController player)

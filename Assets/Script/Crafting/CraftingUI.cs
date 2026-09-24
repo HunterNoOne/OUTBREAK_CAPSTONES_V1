@@ -93,7 +93,8 @@ namespace Outbreak.Crafting
                 return;
             }
             PlayerState state = _player != null ? _player.GetComponent<PlayerState>() : null;
-            if (_station == null || _player == null || state == null || !state.IsSurvivor || state.IsIncapacitated)
+            if (_station == null || _player == null || state == null
+                || (!state.IsSurvivor && !state.IsDCA) || state.IsIncapacitated)
             {
                 Close(false);
                 return;

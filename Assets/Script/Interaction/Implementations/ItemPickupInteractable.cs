@@ -111,7 +111,7 @@ namespace Outbreak.Interaction
 
         public override bool CanInteract(PlayerController player)
         {
-            if (!IsSurvivorPicker(player)) return false;
+            if (!CanPickUpItems(player)) return false;
 
             Vector3 playerPos = player.transform.position;
             if (Vector3.Distance(transform.position, playerPos) > Mathf.Max(maxInteractionDistance, 3.5f))
@@ -133,7 +133,7 @@ namespace Outbreak.Interaction
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            if (!IsSurvivorPicker(player)) return string.Empty;
+            if (!CanPickUpItems(player)) return string.Empty;
 
             string dName = CurrentItemName;
             int dAmt = CurrentAmount;
@@ -153,9 +153,9 @@ namespace Outbreak.Interaction
 
         public override void OnInteract(PlayerController player)
         {
-            if (!IsSurvivorPicker(player)) return;
+            if (!CanPickUpItems(player)) return;
 
-            // Inventory chỉ ghi trên máy mô phỏng. Quyền nhặt là role Survivor của người bấm E, không phải Host.
+            // Inventory chỉ ghi trên máy mô phỏng. Quyền nhặt là Survivor hoặc DCA, không phải Host.
             if (Runner != null && Object != null && Object.IsValid && HasStateAuthority)
             {
                 string currentId = CurrentItemId;
@@ -185,10 +185,10 @@ namespace Outbreak.Interaction
             }
         }
 
-        private static bool IsSurvivorPicker(PlayerController player)
+        private static bool CanPickUpItems(PlayerController player)
         {
             PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
-            return state != null && state.IsSurvivor;
+            return state != null && (state.IsSurvivor || state.IsDCA);
         }
 
         public override void FixedUpdateNetwork()

@@ -114,7 +114,7 @@ namespace OUTBREAK.Editor.Tests
             CraftingStationInteractable station = stationObject.GetComponent<CraftingStationInteractable>();
             Assert.IsTrue(station.CanInteract(player));
             playerObject.GetComponent<PlayerState>().CurrentRole = PlayerRole.DCA;
-            Assert.IsFalse(station.CanInteract(player), "DCA cannot use Survivor crafting.");
+            Assert.IsTrue(station.CanInteract(player), "DCA can use the medical crafting station.");
             playerObject.GetComponent<PlayerState>().CurrentRole = PlayerRole.Infected;
             Assert.IsFalse(station.CanInteract(player), "Infected cannot use Survivor crafting.");
             playerObject.GetComponent<PlayerState>().CurrentRole = PlayerRole.Survivor;
