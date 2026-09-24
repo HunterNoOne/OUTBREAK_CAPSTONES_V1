@@ -1,4 +1,4 @@
-﻿<Project>
+<Project>
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>Temp\obj\$(MSBuildProjectName)</BaseIntermediateOutputPath>
@@ -73,6 +73,8 @@
     <Compile Include="Assets\Editor\ProceduralMapGenerator.cs" />
     <Compile Include="Assets\Editor\SetupPlayerStatusHUD.cs" />
     <Compile Include="Assets\Editor\ItemDatabaseEditorWindow.cs" />
+    <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
+    <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\ExternalDependencyManager\Editor\1.2.188\Google.IOSResolver.dll" />

@@ -61,6 +61,7 @@ namespace Outbreak.Inventory
         Ammo,         // Đạn
         Resource,     // Nguyên liệu
         Key,          // Chìa khóa / vật phẩm nhiệm vụ
+        Equipment,    // Trang bị bảo hộ
         Misc,         // Khác
     }
 }

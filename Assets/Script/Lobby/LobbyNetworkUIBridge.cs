@@ -2351,6 +2351,9 @@ namespace OUTBREAK.Lobby
             int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
             if (sceneIndex != -1) return sceneIndex;
 
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat/Map1_MedicalFacility.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
             sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map1_MedicalFacility.unity");
             if (sceneIndex != -1) return sceneIndex;
 

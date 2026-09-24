@@ -1,4 +1,4 @@
-﻿<Project>
+<Project>
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>Temp\obj\$(MSBuildProjectName)</BaseIntermediateOutputPath>
@@ -183,6 +183,48 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshProFloatingText.cs" />
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
     <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
+    <Compile Include="Assets\Script\PlayerController.RoleVisual.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingEvents.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingRecipe.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingStationInteractable.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingUI.cs" />
+    <Compile Include="Assets\Script\Game\FootprintPlacement.cs" />
+    <Compile Include="Assets\Script\Game\GameTaskObject.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityVisuals.cs" />
+    <Compile Include="Assets\Script\Game\InfectedWorldEffect.cs" />
+    <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.Exposure.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.TemporaryStatus.cs" />
+    <Compile Include="Assets\Script\Game\PowerZoneController.cs" />
+    <Compile Include="Assets\Script\Game\UI\FuelGeneratorUI.cs" />
+    <Compile Include="Assets\Script\Infected\InfectedCombat.cs" />
+    <Compile Include="Assets\Script\Infected\InfectedController.cs" />
+    <Compile Include="Assets\Script\Infected\InfectedInteractionDetector.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\ClassroomConsoleInteractable.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\ItemDispenserInteractable.cs" />
+    <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
+    <Compile Include="Assets\Script\NPC\NPCCubePatrol.cs" />
+    <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
+    <Compile Include="Assets\Script\NPC\NPCPatrolPath.cs" />
+    <Compile Include="Assets\Script\NPC\NPCWatchingPath.cs" />
+    <Compile Include="Assets\Script\NPC\StunVFX.cs" />
+    <Compile Include="Assets\Script\Player\FlashlightController.cs" />
+    <Compile Include="Assets\Script\Stamina\InfectedStaminaSkin.cs" />
+    <Compile Include="Assets\Script\UI\ConditionIconView.cs" />
+    <Compile Include="Assets\Script\UI\FlashlightBatteryUI.cs" />
+    <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
+    <Compile Include="Assets\Script\UI\InfectedAbilitySlotUI.cs" />
+    <Compile Include="Assets\Script\UI\JaggedHudPanel.cs" />
+    <Compile Include="Assets\Script\UI\LocalPlayerMiniMap.cs" />
+    <Compile Include="Assets\Script\UI\MinimapMapConfig.cs" />
+    <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
+    <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />
+    <Compile Include="Assets\Script\UI\StatusEffectCatalog.cs" />
+    <Compile Include="Assets\Script\UI\TaskEntryUI.cs" />
+    <Compile Include="Assets\Script\UI\TaskListUI.cs" />
+    <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\libnanosockets_LICENSE.txt" />

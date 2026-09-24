@@ -6,12 +6,21 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Dat/Dat_Login.unity
+    guid: 9f8e7d6c5b4a3928170e1f2a3b4c5d6e
+  - enabled: 1
+    path: Assets/Scenes/Dat/Dat_Lobby.unity
+    guid: 83bf5e9f3829408aa9e4bb5ccadc4bde
+  - enabled: 1
+    path: Assets/Scenes/Dat/Map1_MedicalFacility.unity
+    guid: e897932288135a24aa4409052d13ebb9
+  - enabled: 1
     path: Assets/Scenes/Phuc/Login.unity
     guid: 22c19543fcacf7844bf53b64da64cb14
   - enabled: 1
     path: Assets/Scenes/Trieu/Trieu_LobbyScene.unity
     guid: bc8aa8185204cb649a1bbeef92bf7bc4
-  - enabled: 0
+  - enabled: 1
     path: Assets/Scenes/Trieu/Map1_MedicalFacility.unity
     guid: c5c26834524171845959ae407f00b3c3
   - enabled: 1

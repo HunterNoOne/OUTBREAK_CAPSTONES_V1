@@ -35,6 +35,10 @@ namespace OUTBREAK.Lobby
         public string CurrentRoomCode => currentRoomCode;
         public TMP_InputField InputRoomCode => inputRoomCode;
 
+        // Flag tĩnh để giữ trạng thái qua các lần load scene
+        public static bool ReturnedFromGame = false;
+        public static string LastRoomCode = null;
+
         private void Awake()
         {
             // Bảo vệ tuyệt đối [NEW]_Canvas_Lobby: nếu roomPanel bị gán nhầm vào Canvas mới, hủy liên kết để không tắt nhầm

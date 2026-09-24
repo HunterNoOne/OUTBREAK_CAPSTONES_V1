@@ -11,9 +11,17 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public event Action<string> OnRoomCreated;
     public event Action<string> OnRoomJoined;
     public event Action OnDisconnectedFromRoom;
+    public event Action<NetworkRunner, PlayerRef> OnPlayerJoinedEvent;
+    public event Action<NetworkRunner, PlayerRef> OnPlayerLeftEvent;
 
     [SerializeField]
-    private string lobbySceneName = "Lobby";
+    private string lobbySceneName = "Dat_Lobby";
+
+    public string LobbySceneName
+    {
+        get => lobbySceneName;
+        set => lobbySceneName = value;
+    }
 
     [SerializeField]
     public NetworkRunner runner;
@@ -66,6 +74,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         string[] candidatePaths = new string[]
         {
+            "Assets/Scenes/Dat/" + lobbySceneName + ".unity",
             "Assets/Scenes/" + lobbySceneName + ".unity",
             "Assets/Scenes/Lobby/" + lobbySceneName + ".unity",
             "Assets/Scenes/Menu/" + lobbySceneName + ".unity",
@@ -226,6 +235,7 @@ public async void JoinRoomWithCode(string roomCode)
     public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
     {
         Debug.Log($"[NetWorkManager] {player} Joined session");
+        OnPlayerJoinedEvent?.Invoke(runner, player);
         if (!runner.IsServer) return;
 
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
@@ -311,11 +321,15 @@ public async void JoinRoomWithCode(string roomCode)
 
     public void OnPlayerLeft(NetworkRunner runner, PlayerRef player)
     {
+        Debug.Log($"[NetWorkManager] {player} Left session");
+        OnPlayerLeftEvent?.Invoke(runner, player);
     }
 
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
         Debug.Log($"[NetWorkManager] OnShutdown: {shutdownReason}");
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != lobbySceneName)
         {
             UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
@@ -325,6 +339,8 @@ public async void JoinRoomWithCode(string roomCode)
     public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
     {
         Debug.Log($"[NetWorkManager] OnDisconnectedFromServer: {reason}");
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != lobbySceneName)
         {
             UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
@@ -360,7 +376,9 @@ public async void JoinRoomWithCode(string roomCode)
     {
         NetworkInputData data = new NetworkInputData();
         data.SelectedToolbarSlot = -1;
-        if (Outbreak.Crafting.CraftingUI.IsOpen)
+
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (currentScene.Contains("Lobby") || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
         {
             _pendingInfectedButtons = 0;
             input.Set(data);
