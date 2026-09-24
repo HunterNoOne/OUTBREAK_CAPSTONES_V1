@@ -41,6 +41,9 @@ namespace Outbreak.UI
         private InventoryManager _inventorySource;
         private int _currentSelectedSlot = 0;
 
+        /// <summary>Trạng thái mở của túi đồ để PlayerCamera biết và tự động thả tự do chuột.</summary>
+        public static bool IsBagOpen { get; private set; } = false;
+
         public const int TOOLBAR_SLOT_COUNT = 4;
         public const int BAG_SLOT_COUNT = 12;
         public const int TOTAL_SLOTS = TOOLBAR_SLOT_COUNT + BAG_SLOT_COUNT; // 16 ô
@@ -186,6 +189,7 @@ namespace Outbreak.UI
 
         private void OnDestroy()
         {
+            IsBagOpen = false;
             if (_inventorySource != null)
             {
                 _inventorySource.OnInventoryChanged -= HandleInventoryChanged;
@@ -222,6 +226,7 @@ namespace Outbreak.UI
 
             bool nextActive = !inventoryBagPanel.activeSelf;
             inventoryBagPanel.SetActive(nextActive);
+            IsBagOpen = nextActive;
 
             if (nextActive)
             {

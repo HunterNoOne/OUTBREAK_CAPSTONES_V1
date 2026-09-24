@@ -152,8 +152,8 @@ public class PlayerCamera : NetworkBehaviour
 
     private void UpdateCursorState()
     {
-        // Khi Menu Tạm Dừng đang mở, giữ chuột tự do và ngừng xoay camera
-        if (OUTBREAK.UI.GamePauseUI.IsGamePaused)
+        // Khi Menu Tạm Dừng hoặc Túi đồ Inventory đang mở, giữ chuột tự do và ngừng xoay camera
+        if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

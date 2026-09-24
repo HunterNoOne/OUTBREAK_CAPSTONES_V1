@@ -48,8 +48,29 @@ namespace Outbreak.UI
             if (slotBgImage == null)
                 slotBgImage = GetComponent<Image>();
 
+            // Nếu slotIcon chưa gán hoặc trùng với slotBgImage (cấu trúc slot cũ của Scene), tìm Icon con
+            if (slotIcon == null || slotIcon == slotBgImage)
+            {
+                Transform iconT = transform.Find("Icon");
+                if (iconT != null)
+                {
+                    slotIcon = iconT.GetComponent<Image>();
+                }
+            }
+
+            // Đảm bảo nền ô luôn bật và luôn nhận Raycast để sự kiện OnDrop hoạt động
+            if (slotBgImage != null)
+            {
+                slotBgImage.enabled = true;
+                slotBgImage.raycastTarget = true;
+            }
+
+            // Icon con không được cản raycast
             if (slotIcon != null)
+            {
                 slotIcon.preserveAspect = true;
+                slotIcon.raycastTarget = false;
+            }
 
             // Tự động gán Sprite kính mờ Sci-Fi chuẩn nếu Inspector chưa gán
             if (sprNormal == null) sprNormal = Resources.Load<Sprite>("UI/spr_panel_slot_slate");
@@ -71,31 +92,7 @@ namespace Outbreak.UI
 
         public void Setup(InventoryItem item)
         {
-            _currentItem = item;
-            _currentData = null;
-
-            if (item.IsEmpty)
-            {
-                if (slotIcon != null)
-                {
-                    slotIcon.sprite = null;
-                    slotIcon.enabled = false;
-                }
-                if (slotAmountText != null) slotAmountText.text = "";
-                if (slotNameText != null) slotNameText.text = "";
-            }
-            else
-            {
-                if (slotIcon != null)
-                    slotIcon.enabled = true;
-
-                if (slotAmountText != null)
-                    slotAmountText.text = item.Amount > 1 ? $"x{item.Amount}" : "";
-                if (slotNameText != null)
-                    slotNameText.text = item.ItemId.ToString();
-            }
-
-            UpdateVisualState();
+            SetupWithData(item, null);
         }
 
         public void SetupWithData(InventoryItem item, ItemData data)
@@ -103,9 +100,16 @@ namespace Outbreak.UI
             _currentItem = item;
             _currentData = data;
 
+            // Luôn giữ nền ô hoạt động để nhận raycast khi thả đồ vào ô trống
+            if (slotBgImage != null)
+            {
+                slotBgImage.enabled = true;
+                slotBgImage.raycastTarget = true;
+            }
+
             if (item.IsEmpty)
             {
-                if (slotIcon != null)
+                if (slotIcon != null && slotIcon != slotBgImage)
                 {
                     slotIcon.sprite = null;
                     slotIcon.enabled = false;
@@ -115,11 +119,16 @@ namespace Outbreak.UI
             }
             else
             {
-                if (slotIcon != null)
+                if (slotIcon != null && slotIcon != slotBgImage)
                 {
                     if (data != null && data.icon != null)
                         slotIcon.sprite = data.icon;
                     slotIcon.enabled = true;
+                }
+                else if (slotBgImage != null && data != null && data.icon != null)
+                {
+                    // Fallback cho slot dạng cũ: hiển thị trực tiếp lên Image
+                    slotBgImage.sprite = data.icon;
                 }
 
                 if (slotAmountText != null)
@@ -147,21 +156,26 @@ namespace Outbreak.UI
         {
             if (slotBgImage != null)
             {
-                if (_isSelected)
+                slotBgImage.enabled = true;
+                slotBgImage.raycastTarget = true;
+
+                bool canChangeBgSprite = (slotIcon != null && slotIcon != slotBgImage) || _currentItem.IsEmpty;
+                if (canChangeBgSprite)
                 {
-                    if (sprSelected != null) slotBgImage.sprite = sprSelected;
-                    slotBgImage.color = Color.white;
+                    if (_isSelected)
+                    {
+                        if (sprSelected != null) slotBgImage.sprite = sprSelected;
+                    }
+                    else if (_isHovered)
+                    {
+                        if (sprHover != null) slotBgImage.sprite = sprHover;
+                    }
+                    else
+                    {
+                        if (sprNormal != null) slotBgImage.sprite = sprNormal;
+                    }
                 }
-                else if (_isHovered)
-                {
-                    if (sprHover != null) slotBgImage.sprite = sprHover;
-                    slotBgImage.color = Color.white;
-                }
-                else
-                {
-                    if (sprNormal != null) slotBgImage.sprite = sprNormal;
-                    slotBgImage.color = Color.white;
-                }
+                slotBgImage.color = Color.white;
             }
 
             if (selectionHighlight != null)
