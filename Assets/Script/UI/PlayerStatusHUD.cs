@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using OUTBREAK.Game;
@@ -452,7 +452,7 @@ public class PlayerStatusHUD : MonoBehaviour
         }
 
         // Cập nhật đồng hồ gục ngã mỗi frame
-        if (_source != null && _source.IsIncapacitated)
+        if (_source != null && _source.Object != null && _source.Object.IsValid && _source.IsIncapacitated)
         {
             float remaining = Mathf.Max(0, _source.IncapacitationTimer);
 

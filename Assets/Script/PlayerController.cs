@@ -56,6 +56,8 @@ public partial class PlayerController : NetworkBehaviour
     private Outbreak.Inventory.InventoryManager _inventoryManager;
 
     private Animator _animator;
+    private Animator _lastCheckedAnimator;
+    private bool _hasHandupParam;
     private static readonly int AnimSpeedHash  = Animator.StringToHash("Speed");
     private static readonly int AnimHandupHash = Animator.StringToHash("handup");
 
@@ -146,8 +148,27 @@ public partial class PlayerController : NetworkBehaviour
         // Render() chạy trên mọi client nên mọi người đều thấy animation đúng.
         if (_animator != null)
         {
-            _animator.SetFloat(AnimSpeedHash,  AnimSpeed,  0.1f, Time.deltaTime);
-            _animator.SetBool (AnimHandupHash, (bool)AnimHandup);
+            _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
+
+            if (_animator != _lastCheckedAnimator)
+            {
+                _lastCheckedAnimator = _animator;
+                _hasHandupParam = false;
+                var animParams = _animator.parameters;
+                for (int i = 0; i < animParams.Length; i++)
+                {
+                    if (animParams[i].nameHash == AnimHandupHash)
+                    {
+                        _hasHandupParam = true;
+                        break;
+                    }
+                }
+            }
+
+            if (_hasHandupParam)
+            {
+                _animator.SetBool(AnimHandupHash, (bool)AnimHandup);
+            }
         }
     }
 

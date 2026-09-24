@@ -214,7 +214,7 @@ namespace Outbreak.UI
             if (kb.digit4Key.wasPressedThisFrame) SelectSlot(3);
 
             // ── Đồng bộ highlight theo SelectedSlotIndex từ network ─────────
-            if (_inventorySource != null && _inventorySource.SelectedSlotIndex != _currentSelectedSlot)
+            if (_inventorySource != null && _inventorySource.Object != null && _inventorySource.Object.IsValid && _inventorySource.SelectedSlotIndex != _currentSelectedSlot)
             {
                 SetSelectedSlot(_inventorySource.SelectedSlotIndex);
             }

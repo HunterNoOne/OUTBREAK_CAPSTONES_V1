@@ -461,7 +461,7 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private bool IsSprintBlockedByStatus()
     {
-        if (playerState == null)
+        if (playerState == null || playerState.Object == null || !playerState.Object.IsValid)
             return false;
 
         return playerState.IsIncapacitated
