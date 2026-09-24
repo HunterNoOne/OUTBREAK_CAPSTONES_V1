@@ -50,6 +50,23 @@ namespace Outbreak.UI
 
             if (slotIcon != null)
                 slotIcon.preserveAspect = true;
+
+            // Tự động gán Sprite kính mờ Sci-Fi chuẩn nếu Inspector chưa gán
+            if (sprNormal == null) sprNormal = Resources.Load<Sprite>("UI/spr_panel_slot_slate");
+            if (sprSelected == null) sprSelected = Resources.Load<Sprite>("UI/spr_panel_slot_cyan");
+            if (sprHover == null) sprHover = Resources.Load<Sprite>("UI/spr_panel_slot_orange");
+
+            // Tắt viền outline đen thô cũ nếu có
+            var outline = GetComponent<Outline>();
+            if (outline != null) outline.enabled = false;
+
+            // Ẩn text tên đồ in đè lên icon (tên đồ sẽ hiện rõ ràng ở Tooltip khi hover chuột)
+            if (slotNameText != null)
+            {
+                slotNameText.enabled = false;
+            }
+
+            UpdateVisualState();
         }
 
         public void Setup(InventoryItem item)

@@ -72,8 +72,25 @@ namespace Outbreak.UI
 
             EnsureUIStructure();
 
+            // Làm đẹp nền túi đồ cũ nếu chưa có sprite hoặc đang là màu trắng thô
             if (inventoryBagPanel != null)
+            {
+                var bagImg = inventoryBagPanel.GetComponent<Image>();
+                if (bagImg != null)
+                {
+                    var glassSpr = Resources.Load<Sprite>("UI/spr_panel_glass_neon");
+                    if (glassSpr != null)
+                    {
+                        bagImg.sprite = glassSpr;
+                        bagImg.type = Image.Type.Sliced;
+                        bagImg.color = new Color(0.9f, 0.95f, 1f, 0.95f);
+                    }
+                }
+                var bagOutline = inventoryBagPanel.GetComponent<Outline>();
+                if (bagOutline != null) bagOutline.enabled = false;
+
                 inventoryBagPanel.SetActive(false);
+            }
 
             HideTooltip();
         }

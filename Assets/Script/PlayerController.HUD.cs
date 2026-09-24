@@ -137,6 +137,19 @@ public partial class PlayerController
 
         Outbreak.UI.InventoryUIManager inventoryUI =
             UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
+
+        // Nếu map mới chưa có sẵn Canvas, tự động nạp Prefab chuẩn từ Resources (chuẩn Unity, không render bằng code)
+        if (inventoryUI == null)
+        {
+            GameObject prefab = Resources.Load<GameObject>("UI/Canvas_Inventory_HUD");
+            if (prefab != null)
+            {
+                GameObject instance = UnityEngine.Object.Instantiate(prefab);
+                instance.name = "Canvas_Inventory_HUD";
+                inventoryUI = instance.GetComponentInChildren<Outbreak.UI.InventoryUIManager>();
+            }
+        }
+
         if (inventoryUI == null)
             return;
 
