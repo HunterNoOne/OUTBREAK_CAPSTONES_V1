@@ -7,10 +7,21 @@ using UnityEngine.UI;
 namespace OUTBREAK.UI
 {
     /// <summary>
+    /// Các dạng hình thể hiện Marker người chơi trên bản đồ.
+    /// </summary>
+    public enum MinimapMarkerShape
+    {
+        [InspectorName("Tam Giác Cân (Chuẩn Tọa Độ Tâm)")]
+        Triangle,
+
+        [InspectorName("Mũi Tên Tiêm Kích (Khuyết Đuôi Thể Thao)")]
+        Arrowhead
+    }
+
+    /// <summary>
     /// Minimap chỉ dành riêng cho người chơi chính (Local Player có HasInputAuthority).
     /// Tuyệt đối không hiển thị người chơi khác.
-    /// Có thể gắn trực tiếp lên LocalMiniMapCanvas trong Scene hoặc để PlayerController tự kích hoạt.
-    /// Hỗ trợ cả 3 Role: Survivor (Xanh lá), Infected (Đỏ), DCA (Xanh dương/Cyan).
+    /// Hỗ trợ căn chỉnh vị trí chuẩn xác 100%, hình tam giác xoay đúng tâm, và tự do chỉnh kích cỡ Map Image.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class LocalPlayerMiniMap : MonoBehaviour
@@ -21,13 +32,50 @@ namespace OUTBREAK.UI
 
         [Header("Cấu hình Bản Đồ")]
         [SerializeField] private MinimapMapConfig config;
-        [SerializeField, Min(100f)] private float mapSize = 600f;
-        [SerializeField, Min(10f)] private float markerSize = 24f;
-        [SerializeField] private bool hideOnStart = true;
+
+        [Header("Kích Thước Map Image")]
+        [Tooltip("Chiều rộng bản đồ hiển thị (pixel trên màn hình)")]
+        [SerializeField, Min(100f)] private float mapWidth = 500f;
+        [Tooltip("Chiều cao bản đồ hiển thị (pixel trên màn hình)")]
+        [SerializeField, Min(100f)] private float mapHeight = 500f;
+        [Tooltip("Nếu bật: chiều cao tự động tính theo tỉ lệ gốc của ảnh Sprite. Mặc định tắt để đảm bảo Map vuông 1:1 tương thích thế giới 3D 160m x 160m.")]
+        [SerializeField] private bool matchSpriteAspect = false;
+        [Tooltip("Khoảng đệm khung nền MiniMapPanel bao quanh Map Image")]
+        [SerializeField] private Vector2 panelPadding = new Vector2(24f, 32f);
 
         [Header("Giới hạn Tọa độ Thế giới Map 1 (0m -> 160m)")]
+        [Tooltip("Tọa độ góc Tây-Nam (South-West)")]
         [SerializeField] private Vector2 worldMin = new Vector2(0f, 0f);
+        [Tooltip("Tọa độ góc Đông-Bắc (North-East)")]
         [SerializeField] private Vector2 worldMax = new Vector2(160f, 160f);
+
+        [Header("Căn Chỉnh Viền Lề Bản Đồ (Loại Bỏ Viền Xám Ngoài Tường Bao)")]
+        [Tooltip("Tỉ lệ lề viền của ảnh Map Image (Left, Right, Bottom, Top). Giúp loại bỏ khoảng viền ngoài của ảnh để mũi tên trùng khớp 100% với phòng ốc.")]
+        [SerializeField] private Vector4 mapImageMargins = new Vector4(0.0354f, 0.0420f, 0.0143f, 0.0143f);
+        [Tooltip("Bù trừ vị trí thủ công (pixel) nếu muốn dịch chuyển thêm")]
+        [SerializeField] private Vector2 markerOffset = Vector2.zero;
+
+        [Header("Cấu Hình Marker (Mũi Tên Người Chơi Chính)")]
+        [Tooltip("Kiểu dáng hiển thị của mũi tên")]
+        [SerializeField] private MinimapMarkerShape markerShape = MinimapMarkerShape.Triangle;
+        [Tooltip("Kích thước của Marker")]
+        [SerializeField, Range(12f, 60f)] private float markerSize = 24f;
+        [Tooltip("Bật viền đen tương phản để marker luôn sắc nét trên mọi nền phòng")]
+        [SerializeField] private bool showMarkerBorder = true;
+        [SerializeField] private Color markerBorderColor = new Color(0.05f, 0.05f, 0.05f, 0.95f);
+        [SerializeField, Range(1f, 6f)] private float markerBorderWidth = 2.5f;
+        [Tooltip("Hiển thị chấm tròn nhỏ đánh dấu chính xác tọa độ tâm người chơi")]
+        [SerializeField] private bool showCenterDot = true;
+        [SerializeField] private Color centerDotColor = Color.white;
+        [SerializeField, Range(1f, 8f)] private float centerDotSize = 4f;
+
+        [Header("Hiệu Ứng Di Chuyển Mượt")]
+        [SerializeField] private bool smoothMovement = true;
+        [SerializeField, Range(5f, 35f)] private float smoothSpeed = 18f;
+
+        [Header("Cài Đặt Mở Rộng")]
+        [SerializeField] private bool hideOnStart = true;
+        [SerializeField, HideInInspector] private float mapSize = 500f; // Tương thích dữ liệu cũ
 
         [Header("Tham chiếu UI (Tự động tìm nếu để trống)")]
         [SerializeField] private GameObject mapPanel;
@@ -40,11 +88,16 @@ namespace OUTBREAK.UI
         [SerializeField] private Graphic markerGraphic;
 
         private PlayerController owner;
-        private float mapHeight;
         private bool isSceneCanvasInstance;
 
         private void Awake()
         {
+            if (mapSize > 100f && mapSize != 500f && mapWidth == 500f && mapHeight == 500f)
+            {
+                mapWidth = mapSize;
+                mapHeight = mapSize;
+            }
+
             owner = GetComponent<PlayerController>();
 
             // Nếu script này gắn trên PlayerController (bởi PlayerController.cs)
@@ -88,12 +141,13 @@ namespace OUTBREAK.UI
 
             LoadConfig();
             SetupUIReferences();
-            UpdateMarker();
+            ApplyMapSize();
+            UpdateMarker(instant: true);
         }
 
         private void Update()
         {
-            // Phím tắt M để bật/tắt nhanh qua New Input System (tránh lỗi InvalidOperationException)
+            // Phím tắt M để bật/tắt nhanh qua New Input System
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.mKey.wasPressedThisFrame)
             {
@@ -111,7 +165,7 @@ namespace OUTBREAK.UI
         {
             if (marker != null && owner != null && owner.Object != null && owner.Object.IsValid)
             {
-                UpdateMarker();
+                UpdateMarker(instant: false);
             }
         }
 
@@ -123,11 +177,27 @@ namespace OUTBREAK.UI
             }
         }
 
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            ApplyMapSize();
+            SyncMarkerGraphicSettings();
+        }
+
+        [ContextMenu("Căn Chỉnh Kích Thước & Marker Ngay")]
+        public void RefreshMinimapInEditor()
+        {
+            SetupUIReferences();
+            ApplyMapSize();
+            SyncMarkerGraphicSettings();
+        }
+#endif
+
         public void BindLocalPlayer(PlayerController player)
         {
             if (player == null || !player.HasInputAuthority) return;
             owner = player;
-            UpdateMarker();
+            UpdateMarker(instant: true);
         }
 
         private void FindLocalPlayer()
@@ -167,6 +237,54 @@ namespace OUTBREAK.UI
             }
         }
 
+        /// <summary>
+        /// Điều chỉnh kích cỡ của Map Image và cập nhật khung nền MiniMapPanel.
+        /// </summary>
+        public void ApplyMapSize()
+        {
+            if (mapRect == null && mapImage != null)
+            {
+                mapRect = mapImage.GetComponent<RectTransform>();
+            }
+
+            if (mapRect == null) return;
+
+            float w = mapWidth;
+            float h = mapHeight;
+
+            // Nếu khóa theo tỉ lệ sprite
+            if (matchSpriteAspect && mapImage != null && mapImage.sprite != null && mapImage.sprite.rect.width > 0f)
+            {
+                h = w * (mapImage.sprite.rect.height / mapImage.sprite.rect.width);
+            }
+
+            mapRect.anchorMin = new Vector2(0.5f, 0.5f);
+            mapRect.anchorMax = new Vector2(0.5f, 0.5f);
+            mapRect.pivot = new Vector2(0.5f, 0.5f);
+            mapRect.sizeDelta = new Vector2(w, h);
+            mapRect.anchoredPosition = new Vector2(0f, -12f);
+
+            // Cập nhật khung nền panel bao quanh Map Image
+            if (mapPanel != null)
+            {
+                RectTransform panelRect = mapPanel.GetComponent<RectTransform>();
+                if (panelRect != null)
+                {
+                    panelRect.sizeDelta = new Vector2(w + panelPadding.x, h + panelPadding.y + 24f);
+                }
+            }
+
+            // Đảm bảo marker luôn có kích thước và pivot chuẩn giữa (0.5, 0.5)
+            if (marker != null)
+            {
+                marker.anchorMin = new Vector2(0.5f, 0.5f);
+                marker.anchorMax = new Vector2(0.5f, 0.5f);
+                marker.pivot = new Vector2(0.5f, 0.5f);
+                marker.sizeDelta = Vector2.one * markerSize;
+                marker.localScale = Vector3.one;
+            }
+        }
+
         private void SetupUIReferences()
         {
             Transform root = isSceneCanvasInstance ? transform : null;
@@ -195,16 +313,7 @@ namespace OUTBREAK.UI
 
             if (mapPanel == null) return;
 
-            // Tính mapHeight theo tỉ lệ sprite
             Sprite sprite = config != null ? config.mapSprite : null;
-            if (sprite != null && sprite.rect.width > 0f)
-            {
-                mapHeight = mapSize * sprite.rect.height / sprite.rect.width;
-            }
-            else
-            {
-                mapHeight = mapSize;
-            }
 
             // 2. Tìm hoặc tạo Map Image (Map 1)
             if (mapImage == null)
@@ -219,10 +328,6 @@ namespace OUTBREAK.UI
                 GameObject mapObj = CreateImage("Map 1", mapPanel.transform, Color.white);
                 mapImage = mapObj.GetComponent<Image>();
                 mapRect = mapObj.GetComponent<RectTransform>();
-                mapRect.anchorMin = mapRect.anchorMax = new Vector2(0.5f, 0.5f);
-                mapRect.pivot = new Vector2(0.5f, 0.5f);
-                mapRect.anchoredPosition = new Vector2(0f, -12f);
-                mapRect.sizeDelta = new Vector2(mapSize, mapHeight);
             }
             else
             {
@@ -234,11 +339,19 @@ namespace OUTBREAK.UI
                 mapImage.sprite = sprite;
             }
 
+            // Áp dụng kích cỡ Map Image
+            ApplyMapSize();
+
             // 3. Tìm hoặc tạo Marker (Mũi tên người chơi chính)
             if (marker == null)
             {
                 Transform markerTr = mapImage.transform.Find("PlayerMarker");
                 if (markerTr == null) markerTr = mapImage.transform.Find("LocalPlayerMarker");
+                if (markerTr == null && mapPanel != null)
+                {
+                    markerTr = mapPanel.transform.Find("PlayerMarker");
+                    if (markerTr == null) markerTr = mapPanel.transform.Find("LocalPlayerMarker");
+                }
                 if (markerTr != null) marker = markerTr.GetComponent<RectTransform>();
             }
 
@@ -247,15 +360,32 @@ namespace OUTBREAK.UI
                 GameObject markerObj = new GameObject("PlayerMarker", typeof(RectTransform), typeof(CanvasRenderer), typeof(MinimapMarkerGraphic));
                 markerObj.transform.SetParent(mapImage.transform, false);
                 marker = markerObj.GetComponent<RectTransform>();
-                marker.anchorMin = marker.anchorMax = new Vector2(0.5f, 0.5f);
-                marker.pivot = new Vector2(0.5f, 0.5f);
-                marker.sizeDelta = Vector2.one * markerSize;
                 markerGraphic = markerObj.GetComponent<MinimapMarkerGraphic>();
             }
             else
             {
+                // Đảm bảo marker là con của mapImage để tọa độ luôn khớp tuyệt đối
+                if (marker.parent != mapImage.transform)
+                {
+                    marker.SetParent(mapImage.transform, false);
+                }
+
                 markerGraphic = marker.GetComponent<Graphic>();
+                if (markerGraphic == null)
+                {
+                    markerGraphic = marker.gameObject.AddComponent<MinimapMarkerGraphic>();
+                }
             }
+
+            // Chuẩn hóa Transform cho Marker: Pivot (0.5, 0.5) tại chính giữa để xoay không bị lệch
+            marker.anchorMin = new Vector2(0.5f, 0.5f);
+            marker.anchorMax = new Vector2(0.5f, 0.5f);
+            marker.pivot = new Vector2(0.5f, 0.5f);
+            marker.sizeDelta = Vector2.one * markerSize;
+            marker.localScale = Vector3.one;
+            marker.anchoredPosition3D = Vector3.zero;
+
+            SyncMarkerGraphicSettings();
 
             // 4. Tìm hoặc tạo Nút bấm Ẩn/Hiện Minimap (Toggle Button)
             Transform canvasTransform = root != null ? root : mapPanel.transform.parent;
@@ -304,13 +434,28 @@ namespace OUTBREAK.UI
                 toggleButton.onClick.AddListener(ToggleVisibility);
             }
 
-            // Bắt đầu game: mặc định ẩn Minimap theo yêu cầu
+            // Bắt đầu game: mặc định ẩn Minimap theo cấu hình
             if (hideOnStart && mapPanel != null)
             {
                 mapPanel.SetActive(false);
             }
 
             UpdateToggleLabel();
+        }
+
+        private void SyncMarkerGraphicSettings()
+        {
+            if (markerGraphic is MinimapMarkerGraphic mg)
+            {
+                mg.Shape = markerShape;
+                mg.ShowBorder = showMarkerBorder;
+                mg.BorderColor = markerBorderColor;
+                mg.BorderWidth = markerBorderWidth;
+                mg.ShowCenterDot = showCenterDot;
+                mg.CenterDotColor = centerDotColor;
+                mg.CenterDotSize = centerDotSize;
+                mg.SetVerticesDirty();
+            }
         }
 
         private void BuildDynamicCanvas()
@@ -345,7 +490,7 @@ namespace OUTBREAK.UI
             if (toggleLabelTMP != null) toggleLabelTMP.text = text;
         }
 
-        private void UpdateMarker()
+        private void UpdateMarker(bool instant = false)
         {
             if (owner == null || marker == null) return;
 
@@ -353,20 +498,43 @@ namespace OUTBREAK.UI
             float normX = Mathf.Clamp01(Mathf.InverseLerp(worldMin.x, worldMax.x, position.x));
             float normY = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, position.z));
 
-            float w = (mapRect != null && mapRect.rect.width > 0f) ? mapRect.rect.width : mapSize;
+            float w = (mapRect != null && mapRect.rect.width > 0f) ? mapRect.rect.width : mapWidth;
             float h = (mapRect != null && mapRect.rect.height > 0f) ? mapRect.rect.height : mapHeight;
 
-            // Đặt vị trí mũi tên tương ứng trên bản đồ (tâm là 0,0)
-            marker.anchoredPosition = new Vector2((normX - 0.5f) * w, (normY - 0.5f) * h);
+            // Khớp chính xác phạm vi bên trong viền tường bao của Map Image
+            float minX = -0.5f * w + mapImageMargins.x * w;
+            float maxX =  0.5f * w - mapImageMargins.y * w;
+            float minY = -0.5f * h + mapImageMargins.z * h;
+            float maxY =  0.5f * h - mapImageMargins.w * h;
 
-            // Xoay mũi tên theo góc nhìn / hướng mặt của người chơi chính
-            marker.localEulerAngles = new Vector3(0f, 0f, -owner.transform.eulerAngles.y);
+            float targetX = Mathf.Lerp(minX, maxX, normX) + markerOffset.x;
+            float targetY = Mathf.Lerp(minY, maxY, normY) + markerOffset.y;
+            Vector2 targetPos = new Vector2(targetX, targetY);
+
+            // Góc quay: Hướng mắt / thân người chơi chính trong thế giới thực tế
+            float targetAngle = -owner.transform.eulerAngles.y;
+
+            if (smoothMovement && !instant && Application.isPlaying)
+            {
+                float dt = Time.deltaTime;
+                marker.anchoredPosition = Vector2.Lerp(marker.anchoredPosition, targetPos, dt * smoothSpeed);
+
+                float currentZ = marker.localEulerAngles.z;
+                float nextZ = Mathf.LerpAngle(currentZ, targetAngle, dt * smoothSpeed);
+                marker.localEulerAngles = new Vector3(0f, 0f, nextZ);
+            }
+            else
+            {
+                marker.anchoredPosition = targetPos;
+                marker.localEulerAngles = new Vector3(0f, 0f, targetAngle);
+            }
 
             // Cập nhật màu sắc theo Role
             Color roleColor = GetMarkerColor();
             if (markerGraphic != null)
             {
                 markerGraphic.color = roleColor;
+                SyncMarkerGraphicSettings();
             }
             else
             {
@@ -418,37 +586,203 @@ namespace OUTBREAK.UI
     }
 
     /// <summary>
-    /// Vẽ mũi tên nhọn tiêm kích (Chevron Arrow) chỉ hướng đi của người chơi.
+    /// Vẽ Marker tam giác / mũi tên chỉ hướng cho người chơi chính trên Minimap.
+    /// Toàn bộ đỉnh được tính toán đối xứng tuyệt đối qua tâm (0,0) để khi xoay hướng không bị lệch tâm hay quăng lắc.
+    /// Hỗ trợ viền đen tương phản cao và điểm tâm tròn đánh dấu vị trí tọa độ người chơi.
     /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class MinimapMarkerGraphic : Graphic
     {
-        protected override void OnPopulateMesh(VertexHelper mesh)
-        {
-            mesh.Clear();
-            float half = rectTransform.rect.width * 0.5f;
-            UIVertex vertex = UIVertex.simpleVert;
-            vertex.color = color;
+        public MinimapMarkerShape Shape = MinimapMarkerShape.Triangle;
+        public bool ShowBorder = true;
+        public Color BorderColor = new Color(0.05f, 0.05f, 0.05f, 0.95f);
+        public float BorderWidth = 2.5f;
+        public bool ShowCenterDot = true;
+        public Color CenterDotColor = Color.white;
+        public float CenterDotSize = 4f;
 
-            // Đỉnh nhọn phía trước (hướng lên trên)
-            vertex.position = new Vector3(0f, half * 1.35f, 0f);
-            mesh.AddVert(vertex);
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+
+            float half = Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * 0.5f;
+            if (half < 1f) half = 12f;
+
+            if (Shape == MinimapMarkerShape.Triangle)
+            {
+                PopulateTriangle(vh, half);
+            }
+            else
+            {
+                PopulateArrowhead(vh, half);
+            }
+
+            if (ShowCenterDot && CenterDotSize > 0.5f)
+            {
+                PopulateCenterDot(vh);
+            }
+        }
+
+        private void PopulateTriangle(VertexHelper vh, float half)
+        {
+            UIVertex v = UIVertex.simpleVert;
+
+            // 1. Viền ngoài (Border)
+            if (ShowBorder && BorderWidth > 0f)
+            {
+                v.color = BorderColor;
+                float b = BorderWidth;
+
+                // Đỉnh trước
+                v.position = new Vector3(0f, half + b * 1.25f, 0f);
+                int b0 = vh.currentVertCount;
+                vh.AddVert(v);
+
+                // Góc trái
+                v.position = new Vector3(-half * 0.75f - b * 1.1f, -half - b, 0f);
+                int b1 = vh.currentVertCount;
+                vh.AddVert(v);
+
+                // Góc phải
+                v.position = new Vector3(half * 0.75f + b * 1.1f, -half - b, 0f);
+                int b2 = vh.currentVertCount;
+                vh.AddVert(v);
+
+                vh.AddTriangle(b0, b1, b2);
+            }
+
+            // 2. Tam giác chính (Cân xứng tuyệt đối quanh tâm 0,0)
+            v.color = color;
+
+            // Đỉnh nhọn chỉ hướng (hướng lên trên +Y)
+            v.position = new Vector3(0f, half, 0f);
+            int v0 = vh.currentVertCount;
+            vh.AddVert(v);
+
+            // Đáy trái
+            v.position = new Vector3(-half * 0.75f, -half, 0f);
+            int v1 = vh.currentVertCount;
+            vh.AddVert(v);
+
+            // Đáy phải
+            v.position = new Vector3(half * 0.75f, -half, 0f);
+            int v2 = vh.currentVertCount;
+            vh.AddVert(v);
+
+            vh.AddTriangle(v0, v1, v2);
+        }
+
+        private void PopulateArrowhead(VertexHelper vh, float half)
+        {
+            UIVertex v = UIVertex.simpleVert;
+
+            // 1. Viền ngoài (Border)
+            if (ShowBorder && BorderWidth > 0f)
+            {
+                v.color = BorderColor;
+                float b = BorderWidth;
+
+                v.position = new Vector3(0f, half + b * 1.25f, 0f); // Đỉnh nhọn
+                int b0 = vh.currentVertCount;
+                vh.AddVert(v);
+
+                v.position = new Vector3(-half * 0.85f - b * 1.1f, -half - b, 0f); // Cánh trái
+                int b1 = vh.currentVertCount;
+                vh.AddVert(v);
+
+                v.position = new Vector3(0f, -half * 0.35f - b * 0.5f, 0f); // Đáy khuyết
+                int b2 = vh.currentVertCount;
+                vh.AddVert(v);
+
+                v.position = new Vector3(half * 0.85f + b * 1.1f, -half - b, 0f); // Cánh phải
+                int b3 = vh.currentVertCount;
+                vh.AddVert(v);
+
+                vh.AddTriangle(b0, b1, b2);
+                vh.AddTriangle(b0, b2, b3);
+            }
+
+            // 2. Mũi tên chính
+            v.color = color;
+
+            // Đỉnh nhọn phía trước (+Y)
+            v.position = new Vector3(0f, half, 0f);
+            int v0 = vh.currentVertCount;
+            vh.AddVert(v);
 
             // Cánh trái
-            vertex.position = new Vector3(-half * 0.85f, -half * 0.9f, 0f);
-            mesh.AddVert(vertex);
+            v.position = new Vector3(-half * 0.85f, -half, 0f);
+            int v1 = vh.currentVertCount;
+            vh.AddVert(v);
 
-            // Đáy khuyết vào trong (tạo hình dáng mũi tên tiêm kích thể thao sắc nét)
-            vertex.position = new Vector3(0f, -half * 0.35f, 0f);
-            mesh.AddVert(vertex);
+            // Đáy khuyết vào trong
+            v.position = new Vector3(0f, -half * 0.35f, 0f);
+            int v2 = vh.currentVertCount;
+            vh.AddVert(v);
 
             // Cánh phải
-            vertex.position = new Vector3(half * 0.85f, -half * 0.9f, 0f);
-            mesh.AddVert(vertex);
+            v.position = new Vector3(half * 0.85f, -half, 0f);
+            int v3 = vh.currentVertCount;
+            vh.AddVert(v);
 
-            // Hai tam giác tạo thành hình chevron
-            mesh.AddTriangle(0, 1, 2);
-            mesh.AddTriangle(0, 2, 3);
+            vh.AddTriangle(v0, v1, v2);
+            vh.AddTriangle(v0, v2, v3);
+        }
+
+        private void PopulateCenterDot(VertexHelper vh)
+        {
+            UIVertex v = UIVertex.simpleVert;
+            float r = CenterDotSize * 0.5f;
+
+            // Viền tối nhỏ quanh tâm
+            v.color = BorderColor;
+            float rb = r + 1f;
+            int bCenter = vh.currentVertCount;
+            v.position = Vector3.zero;
+            vh.AddVert(v);
+
+            v.position = new Vector3(0f, rb, 0f);
+            int b1 = vh.currentVertCount;
+            vh.AddVert(v);
+            v.position = new Vector3(rb, 0f, 0f);
+            int b2 = vh.currentVertCount;
+            vh.AddVert(v);
+            v.position = new Vector3(0f, -rb, 0f);
+            int b3 = vh.currentVertCount;
+            vh.AddVert(v);
+            v.position = new Vector3(-rb, 0f, 0f);
+            int b4 = vh.currentVertCount;
+            vh.AddVert(v);
+
+            vh.AddTriangle(bCenter, b1, b2);
+            vh.AddTriangle(bCenter, b2, b3);
+            vh.AddTriangle(bCenter, b3, b4);
+            vh.AddTriangle(bCenter, b4, b1);
+
+            // Điểm tâm sáng
+            v.color = CenterDotColor;
+            int cCenter = vh.currentVertCount;
+            v.position = Vector3.zero;
+            vh.AddVert(v);
+
+            v.position = new Vector3(0f, r, 0f);
+            int c1 = vh.currentVertCount;
+            vh.AddVert(v);
+            v.position = new Vector3(r, 0f, 0f);
+            int c2 = vh.currentVertCount;
+            vh.AddVert(v);
+            v.position = new Vector3(0f, -r, 0f);
+            int c3 = vh.currentVertCount;
+            vh.AddVert(v);
+            v.position = new Vector3(-r, 0f, 0f);
+            int c4 = vh.currentVertCount;
+            vh.AddVert(v);
+
+            vh.AddTriangle(cCenter, c1, c2);
+            vh.AddTriangle(cCenter, c2, c3);
+            vh.AddTriangle(cCenter, c3, c4);
+            vh.AddTriangle(cCenter, c4, c1);
         }
     }
 }
+
