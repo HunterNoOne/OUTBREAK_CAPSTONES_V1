@@ -1,6 +1,7 @@
 using Fusion;
 using UnityEngine;
 using OUTBREAK.Game;
+using OUTBREAK.Core;
 
 namespace Outbreak.Infected
 {
@@ -10,101 +11,105 @@ namespace Outbreak.Infected
         [SerializeField] private float attackCooldown = 1.5f;
         [SerializeField] private float attackDamage = 20f;
         [SerializeField] private float attackRange = 1.5f;
-        [SerializeField] private float attackRadius = 1f;
         [SerializeField] private Transform attackPoint; // Empty GO ở miệng Infe
         [SerializeField] private LayerMask playerLayer; // Gắn layer của Player
 
-        [Header("Howl Settings")]
-        [SerializeField] private float howlCooldown = 10f;
-        [SerializeField] private float howlDuration = 4f;
-        [SerializeField] private float howlSpeedMultiplier = 1.5f;
+        [Header("Attack Timing")]
+        [SerializeField, Min(0f)] private float attackHitDelay = 0.2f;
 
         private Animator _animator;
         private InfectedController _controller;
+        private InfectedAbilityController _abilities;
+        private PlayerState _state;
+        private PlayerStats _stats;
 
         [Networked] private TickTimer attackTimer { get; set; }
-        [Networked] private TickTimer howlTimer { get; set; }
-        [Networked] private TickTimer howlActiveTimer { get; set; }
+        [Networked] private TickTimer attackHitTimer { get; set; }
+        [Networked] private NetworkBool attackQueued { get; set; }
+        [Networked] private float pendingAttackYaw { get; set; }
 
         private static readonly int AnimAttackHash = Animator.StringToHash("Attack");
-        private static readonly int AnimHowlHash = Animator.StringToHash("Howl");
 
         private void Awake()
         {
             _animator = GetComponentInChildren<Animator>();
             _controller = GetComponent<InfectedController>();
+            _abilities = GetComponent<InfectedAbilityController>();
+            _state = GetComponent<PlayerState>();
+            _stats = GetComponent<PlayerStats>();
         }
 
         public override void FixedUpdateNetwork()
         {
-            if (!GetInput(out NetworkInputData inputData)) return;
-            if (_controller != null && _controller.IsStunned) return;
-
-            // Xử lý Howl speed buff
-            if (_controller != null)
+            if (!HasStateAuthority) return;
+            if (_state == null || !_state.IsInfected || _state.IsIncapacitated
+                || (_controller != null && _controller.IsStunned))
             {
-                if (howlActiveTimer.IsRunning)
-                    _controller.SpeedMultiplier = howlSpeedMultiplier;
-                else
-                    _controller.SpeedMultiplier = 1f;
+                attackQueued = false;
+                return;
             }
 
-            if (!HasStateAuthority) return;
+            if (attackQueued && attackHitTimer.ExpiredOrNotRunning(Runner))
+                ResolveQueuedAttack();
+
+            if (!GetInput(out NetworkInputData inputData)) return;
+
+            if (_abilities != null && _abilities.ShouldConsumePrimaryAttack(inputData))
+                return;
 
             // Attack (Chuột trái)
-            if (inputData.Attack && attackTimer.ExpiredOrNotRunning(Runner))
+            if (inputData.Attack && !attackQueued && attackTimer.ExpiredOrNotRunning(Runner))
             {
-                attackTimer = TickTimer.CreateFromSeconds(Runner, attackCooldown);
-                if (_animator != null) _animator.SetTrigger(AnimAttackHash);
-            }
-
-            // Howl (Phím F - UseItem)
-            if (inputData.UseItem && howlTimer.ExpiredOrNotRunning(Runner))
-            {
-                howlTimer = TickTimer.CreateFromSeconds(Runner, howlCooldown);
-                howlActiveTimer = TickTimer.CreateFromSeconds(Runner, howlDuration);
-                if (_animator != null) _animator.SetTrigger(AnimHowlHash);
+                CombatProfile profile = _stats?.GetCombatProfile(PlayerRole.Infected);
+                float cooldown = profile != null ? profile.attackCooldown : attackCooldown;
+                cooldown = _stats != null
+                    ? _stats.GetModifiedStat(StatType.AttackCooldown, cooldown)
+                    : cooldown;
+                attackTimer = TickTimer.CreateFromSeconds(Runner, Mathf.Max(0.05f, cooldown));
+                pendingAttackYaw = inputData.Yaw;
+                attackQueued = true;
+                attackHitTimer = TickTimer.CreateFromSeconds(Runner, Mathf.Max(0.01f, attackHitDelay));
+                RPC_PlayAttackAnimation();
             }
         }
 
         /// <summary>
-        /// Hàm này cần được gọi bằng Animation Event trong Unity Animator
-        /// tại frame mà mõm chó cắn xuống.
+        /// Optional animation event. The authority tick timer also resolves attacks without events.
         /// </summary>
         public void OnAttackHitFrame()
         {
-            if (!HasStateAuthority) return;
+            if (!HasStateAuthority || !attackQueued || _state == null || _state.IsIncapacitated
+                || (_controller != null && _controller.IsStunned)) return;
+            ResolveQueuedAttack();
+        }
 
-            Vector3 origin = attackPoint != null ? attackPoint.position : transform.position + transform.forward * attackRange;
-            
-            Collider[] hits = Physics.OverlapSphere(origin, attackRadius, playerLayer);
-            foreach (var hit in hits)
-            {
-                if (hit.gameObject == gameObject) continue; // Bỏ qua bản thân
-                if (hit.transform.IsChildOf(transform)) continue;
-                
-                var playerState = hit.GetComponentInParent<PlayerState>();
-                if (playerState != null && !playerState.IsIncapacitated)
-                {
-                    // Trừ máu phe người
-                    playerState.ApplyDamageAndDisease(attackDamage, DiseaseType.None);
-                    
-                    // Gây Knockback nhẹ
-                    var targetController = hit.GetComponentInParent<PlayerController>();
-                    if (targetController != null)
-                    {
-                        Vector3 pushDir = (hit.transform.position - transform.position).normalized;
-                        targetController.ApplyKnockback(pushDir * 5f, 0.25f);
-                    }
-                }
-            }
+        private void ResolveQueuedAttack()
+        {
+            attackQueued = false;
+            attackHitTimer = default;
+
+            CombatProfile profile = _stats?.GetCombatProfile(PlayerRole.Infected);
+            float range = profile != null ? profile.attackRange : attackRange;
+            range = _stats != null ? _stats.GetModifiedStat(StatType.AttackRange, range) : range;
+            Vector3 forward = Quaternion.Euler(0f, pendingAttackYaw, 0f) * Vector3.forward;
+            Vector3 origin = MeleeAttackQuery.GetOrigin(transform, forward, attackPoint);
+            MeleeAttackQuery.Resolve(_state, _stats, profile, origin, forward,
+                Mathf.Max(0.1f, range), playerLayer, _abilities, attackDamage);
+        }
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_PlayAttackAnimation()
+        {
+            if (_animator != null) _animator.SetTrigger(AnimAttackHash);
         }
 
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.red;
-            Vector3 origin = attackPoint != null ? attackPoint.position : transform.position + transform.forward * attackRange;
-            Gizmos.DrawWireSphere(origin, attackRadius);
+            Vector3 origin = MeleeAttackQuery.GetOrigin(transform, transform.forward, attackPoint);
+            PlayerStats stats = GetComponent<PlayerStats>();
+            CombatProfile profile = stats != null ? stats.GetCombatProfile(PlayerRole.Infected) : null;
+            float range = profile != null ? profile.attackRange : attackRange;
+            Gizmos.DrawWireSphere(origin, stats != null ? stats.GetModifiedStat(StatType.AttackRange, range) : range);
         }
     }
 }

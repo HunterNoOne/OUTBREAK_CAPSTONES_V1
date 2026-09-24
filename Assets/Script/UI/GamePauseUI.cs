@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using Fusion;
+using OUTBREAK.Game;
 
 namespace OUTBREAK.UI
 {
@@ -30,6 +31,13 @@ namespace OUTBREAK.UI
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                if (Outbreak.Crafting.CraftingUI.BlocksPause) return;
+                foreach (InfectedAbilityController abilities in FindObjectsByType<InfectedAbilityController>(FindObjectsSortMode.None))
+                {
+                    if (abilities.HasInputAuthority && abilities.HasArmedAbility)
+                        return;
+                }
+
                 TogglePause();
             }
         }

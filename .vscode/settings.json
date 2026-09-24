@@ -67,5 +67,9 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "OUTBREAK_CAPSTONES_V1.slnx"
+    "dotnet.defaultSolution": "OUTBREAK_CAPSTONES_V1.slnx",
+    "csharp-dev-tools.solutionViewer.selectedWorkspaceSolutions": [
+        "OUTBREAK_CAPSTONES_V1.slnx"
+    ],
+    "dotrush.roslyn.projectOrSolutionFiles": []
 }

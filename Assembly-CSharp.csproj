@@ -52,6 +52,7 @@
     <Analyzer Include="C:\Users\Boss\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Script\UI\InfectedAbilitySlotUI.cs" />
     <Compile Include="Assets\Script\DCA\DCADashboardController.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraPoint.cs" />
     <Compile Include="Assets\Script\Interaction\QTE\QTEManager.cs" />
@@ -63,17 +64,23 @@
     <Compile Include="Assets\Script\Firebase\UserProfileData.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
     <Compile Include="Assets\Script\NetworkInputData.cs" />
+    <Compile Include="Assets\Script\UI\ConditionIconView.cs" />
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
+    <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
     <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
+    <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityVisuals.cs" />
     <Compile Include="Assets\Script\Game\GameTaskObject.cs" />
     <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
     <Compile Include="Assets\Script\Game\PlayerRoleRegistry.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\GeneratorInteractable.cs" />
     <Compile Include="Assets\Script\DCA\DCAGeneratorStatusUI.cs" />
     <Compile Include="Assets\Script\UI\TaskListUI.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.cs" />
     <Compile Include="Assets\Script\Game\PlayerStats.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
@@ -89,6 +96,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerStamina.cs" />
     <Compile Include="Assets\Script\Interaction\IInteractable.cs" />
+    <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
     <Compile Include="Assets\Script\Game\DiseaseType.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />
@@ -112,9 +120,11 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
     <Compile Include="Assets\Script\Game\StatusTier.cs" />
     <Compile Include="Assets\Script\Firebase\FirestoreManager.cs" />
+    <Compile Include="Assets\Script\PlayerController.RoleVisual.cs" />
     <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
     <Compile Include="Assets\Script\UI\TaskEntryUI.cs" />
+    <Compile Include="Assets\Script\Game\FootprintPlacement.cs" />
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />
@@ -133,20 +143,28 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\DoorInteractable.cs" />
+    <Compile Include="Assets\Script\Game\InfectedWorldEffect.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshSpawner.cs" />
     <Compile Include="Assets\Script\Infected\InfectedInteractionDetector.cs" />
     <Compile Include="Assets\Script\Inventory\ItemData.cs" />
     <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.cs" />
+    <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingStationInteractable.cs" />
     <Compile Include="Assets\Script\Lobby\RoleAssigner.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingUI.cs" />
+    <Compile Include="Assets\Script\UI\StatusEffectCatalog.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.Exposure.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\CameraController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark03.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.TemporaryStatus.cs" />
     <Compile Include="Assets\Script\UI\FlashlightBatteryUI.cs" />
     <Compile Include="Assets\Script\Game\DiseaseTierProfile.cs" />
     <Compile Include="Assets\Script\Game\PlayerCombat.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemPickupInteractable.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyPlayer3D.cs" />
+    <Compile Include="Assets\Script\UI\JaggedHudPanel.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ClassroomConsoleInteractable.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Script\Game\LoadingScreenManager.cs" />
@@ -171,6 +189,7 @@
     <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
     <Compile Include="Assets\Script\Game\RoleSpawnPoint.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextConsoleSimulator.cs" />
+    <Compile Include="Assets\Script\Stamina\InfectedStaminaSkin.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TeleType.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.cs" />
@@ -179,7 +198,9 @@
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshProFloatingText.cs" />
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingRecipe.cs" />
     <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingEvents.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\libnanosockets_LICENSE.txt" />

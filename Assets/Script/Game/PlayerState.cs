@@ -30,6 +30,32 @@ namespace OUTBREAK.Game
         /// </summary>
         [Networked] public PlayerRole CurrentRole { get; set; }
 
+        [Networked] private float NetworkStamina { get; set; }
+        [Networked] private MovementState NetworkMovementState { get; set; }
+        [Networked] private NetworkBool NetworkExhausted { get; set; }
+        private PlayerStamina _stamina;
+        [Networked] public NetworkBool IsGrounded { get; private set; }
+        public void ReportGroundContact(bool grounded) { if (HasStateAuthority) IsGrounded = grounded; }
+
+        public static PlayerState FindLocalPlayer(NetworkRunner runner = null)
+        {
+            foreach (PlayerState player in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+            {
+                if (player.Object != null && player.Object.IsValid && player.HasInputAuthority
+                    && (runner == null || player.Runner == runner))
+                    return player;
+            }
+            return null;
+        }
+
+        public void PublishStamina()
+        {
+            if (!HasStateAuthority || _stamina == null) return;
+            NetworkStamina = _stamina.CurrentStamina;
+            NetworkMovementState = _stamina.State;
+            NetworkExhausted = _stamina.IsExhausted;
+        }
+
         // ── Events (kích hoạt trên local client, dùng cho HUD/UI) ───────
         public Action<float, DiseaseType> OnStatusUpdated;
         public Action<bool>               OnIncapacitatedChanged;
@@ -46,6 +72,7 @@ namespace OUTBREAK.Game
 
         /// <summary>Bắn khi FrenzyMeter thay đổi — HUD dùng để cập nhật thanh Kích động.</summary>
         public Action<float> OnFrenzyMeterChanged;
+        public Action<TemporaryStatusEffect> OnTemporaryStatusesChanged;
 
         // ── Helpers ──────────────────────────────────────────────────────
         public bool IsInfected => CurrentRole == PlayerRole.Infected;
@@ -85,6 +112,9 @@ namespace OUTBREAK.Game
         internal PlayerStats   _stats;  // internal = accessible to other partial files
         private bool _hasFiredConversionWarning; // dùng trong PlayerState.Combat.cs
         private int  _lastAppliedTierIndex = -1;  // Tier đã áp modifier lần gần nhất (HasStateAuthority side) — dùng trong PlayerState.Combat.cs
+        private DiseaseType _lastRenderedTierDisease = DiseaseType.None;
+        private DiseaseType _lastAppliedTierDisease = DiseaseType.None;
+        private int _lastPresentedHit = -1;
         private int  _lastRenderedTierIndex = -1; // Tier đã bắn OnTierChanged lần gần nhất (mọi client) — dùng trong Render()
 
         // ── Lifecycle ────────────────────────────────────────────────────
@@ -92,16 +122,21 @@ namespace OUTBREAK.Game
         {
             _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
             _stats          = GetComponent<PlayerStats>();
+            _stamina        = GetComponent<PlayerStamina>();
 
             if (HasStateAuthority)
             {
                 CurrentRole = PlayerRoleRegistry.GetRole(Object.InputAuthority);
+                PublishStamina();
                 Debug.Log($"[PlayerState] {Object.InputAuthority} spawned as {CurrentRole}");
             }
         }
 
         public override void Render()
         {
+            if (!HasStateAuthority && _stamina != null)
+                _stamina.ApplySnapshot(NetworkStamina, NetworkMovementState, NetworkExhausted);
+
             foreach (var change in _changeDetector.DetectChanges(this))
             {
                 switch (change)
@@ -119,15 +154,31 @@ namespace OUTBREAK.Game
                     case nameof(FrenzyMeter):
                         OnFrenzyMeterChanged?.Invoke(FrenzyMeter);
                         break;
+                    case nameof(TemporaryStatuses):
+                        OnTemporaryStatusesChanged?.Invoke(TemporaryStatuses);
+                        break;
                 }
             }
 
             // Kiểm tra Tier mỗi Render (rẻ: chỉ 1 lần lookup trong asset) — chạy trên MỌI client
             // (không chỉ StateAuthority) để HUD/VFX local luôn khớp đúng tầng bệnh hiện tại.
+            if (_lastPresentedHit >= 0 && _lastPresentedHit != StatusHitSequence)
+            {
+                StatusTier hitTier = GetCurrentTierData(out _);
+                if (LastStatusHit == TemporaryStatusEffect.None && hitTier.vfxPrefab != null)
+                {
+                    GameObject effect = Instantiate(hitTier.vfxPrefab, transform.position + Vector3.up, Quaternion.identity);
+                    Destroy(effect, 2f);
+                }
+                else InfectedAbilityVisuals.CreatePulse(transform.position + Vector3.up * 0.8f,
+                    StatusEffectCatalog.Accent(LastStatusHit), 0.45f, 0.9f);
+            }
+            _lastPresentedHit = StatusHitSequence;
             StatusTier renderedTier = GetCurrentTierData(out int renderedTierIndex);
-            if (renderedTierIndex != _lastRenderedTierIndex)
+            if (renderedTierIndex != _lastRenderedTierIndex || CurrentDisease != _lastRenderedTierDisease)
             {
                 _lastRenderedTierIndex = renderedTierIndex;
+                _lastRenderedTierDisease = CurrentDisease;
                 OnTierChanged?.Invoke(CurrentDisease, renderedTierIndex, renderedTier);
             }
         }
@@ -135,7 +186,7 @@ namespace OUTBREAK.Game
         // ── Status Tier Helpers (dùng chung cho PlayerState.Combat.cs, PlayerController, HUD...) ──
 
         /// <summary>
-        /// Tầng bệnh hiện tại dựa theo DamagePercentage + CurrentDisease, tra từ <see cref="tierProfile"/>.
+        /// Tầng bệnh hiện tại dựa theo số lần áp dụng riêng của CurrentDisease, tra từ <see cref="tierProfile"/>.
         /// tierIndex = -1 nếu không mắc bệnh hoặc chưa gán tierProfile.
         /// </summary>
         public StatusTier GetCurrentTierData(out int tierIndex)
@@ -146,14 +197,14 @@ namespace OUTBREAK.Game
                 return StatusTier.Neutral;
             }
 
-            return tierProfile.GetTier(CurrentDisease, DamagePercentage, out tierIndex);
+            return tierProfile.GetTierForLevel(CurrentDisease, GetDiseaseLevel(CurrentDisease), out tierIndex);
         }
 
         /// <summary>Đã gán DiseaseTierProfile chưa — HUD dùng để quyết định dùng icon Tier thật hay fallback logic % cũ.</summary>
         public bool HasTierProfile => tierProfile != null;
 
         public bool CurrentTierBlocksSprint => GetCurrentTierData(out _).blocksSprint;
-        public bool CurrentTierBlocksJump => GetCurrentTierData(out _).blocksJump;
+        public bool CurrentTierBlocksJump => GetCurrentTierData(out _).blocksJump || HasTemporaryStatus(TemporaryStatusEffect.Paralysis);
         public bool CurrentTierBlocksCrawlWhenIncapacitated => GetCurrentTierData(out _).blocksCrawlWhenIncapacitated;
 
         // ── Global Stamina Stress Helper ──────────────────────────────────
@@ -177,6 +228,18 @@ namespace OUTBREAK.Game
             {
                 drainMultiplier = 1f;
                 regenMultiplier = 1f;
+            }
+
+            if (HasTemporaryStatus(TemporaryStatusEffect.Fever))
+            {
+                drainMultiplier *= 1.1f + GetTemporaryLevel(TemporaryStatusEffect.Fever) * 0.1f;
+                regenMultiplier *= 0.8f - GetTemporaryLevel(TemporaryStatusEffect.Fever) * 0.05f;
+            }
+
+            if (HasTemporaryStatus(TemporaryStatusEffect.Exhaustion))
+            {
+                drainMultiplier *= 1.25f + GetTemporaryLevel(TemporaryStatusEffect.Exhaustion) * 0.15f;
+                regenMultiplier *= 0.75f - GetTemporaryLevel(TemporaryStatusEffect.Exhaustion) * 0.05f;
             }
         }
 

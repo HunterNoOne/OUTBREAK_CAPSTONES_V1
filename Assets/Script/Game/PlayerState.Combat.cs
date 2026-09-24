@@ -10,6 +10,8 @@ namespace OUTBREAK.Game
         {
             if (!HasStateAuthority) return;
 
+            UpdateTemporaryStatuses();
+            ApplyDiseaseModifiers();
             UpdateFrenzyMeter();
 
             if (IsIncapacitated)
@@ -77,6 +79,7 @@ namespace OUTBREAK.Game
 
             if (disease != DiseaseType.None)
             {
+                AddDiseaseExposure(disease);
                 CurrentDisease = disease;
             }
 
@@ -102,8 +105,9 @@ namespace OUTBREAK.Game
 
             StatusTier tier = GetCurrentTierData(out int tierIndex);
 
-            if (tierIndex == _lastAppliedTierIndex) return; // Chưa đổi tầng, không cần làm gì thêm
+            if (tierIndex == _lastAppliedTierIndex && CurrentDisease == _lastAppliedTierDisease) return; // Chưa đổi tầng, không cần làm gì thêm
             _lastAppliedTierIndex = tierIndex;
+            _lastAppliedTierDisease = CurrentDisease;
 
             _stats.RemoveModifier("Disease_SpeedMult");
             _stats.RemoveModifier("Disease_KnockbackMult");
@@ -153,6 +157,8 @@ namespace OUTBREAK.Game
 
             CurrentDisease      = DiseaseType.None;
             FrenzyMeter         = 0f; // Được cứu → hết nguy kịch, reset luôn thanh Kích động
+            ClearAllTemporaryStatuses();
+            ClearDiseaseExposure();
 
             // Xóa hết tầng bệnh + modifier liên quan khi được cứu
             ApplyDiseaseModifiers();
@@ -166,7 +172,10 @@ namespace OUTBREAK.Game
 
             CurrentDisease   = DiseaseType.None;
             DamagePercentage = Mathf.Max(0f, DamagePercentage - damageReduced);
+            ClearAllTemporaryStatuses();
+            ClearDiseaseExposure();
 
+            ApplyDiseaseModifiers();
             // Xóa toàn bộ debuff tốc độ và knockback do bệnh gây ra
             _stats?.RemoveModifier("Disease_SpeedMult");
             _stats?.RemoveModifier("Disease_KnockbackMult");

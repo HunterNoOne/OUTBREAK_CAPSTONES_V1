@@ -12,6 +12,13 @@ public partial class PlayerController
 
     private void UpdateInventoryInputs(NetworkInputData inputData)
     {
+        bool infectedControls = _playerState != null && _playerState.IsInfected;
+        if (infectedControls)
+        {
+            _useItemHoldTimer = 0f;
+            return;
+        }
+
         // ── Inventory: chọn ô toolbar ──────────────────────────────────────
         if (_inventoryManager != null && inputData.SelectedToolbarSlot >= 0)
         {

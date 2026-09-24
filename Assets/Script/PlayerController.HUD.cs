@@ -5,11 +5,12 @@ public partial class PlayerController
 {
     [Header("Debug")]
     [Tooltip("Hiện chữ ROLE ở góc trái trên màn hình local (chỉ hiện với người chơi của chính client này). Tắt khi build thật.")]
-    [SerializeField] private bool showDebugRoleLabel = true;
+    [SerializeField] private bool showDebugRoleLabel = false;
 
     private StaminaHUD boundStaminaHUD;
     private PlayerStatusHUD[] boundStatusHUDs;
     private Outbreak.UI.InventoryUIManager _boundInventoryUI;
+    private OUTBREAK.Core.PlayerRole _lastInventoryRole = OUTBREAK.Core.PlayerRole.Unassigned;
 
     private void BindLocalStaminaHUD()
     {
@@ -134,7 +135,23 @@ public partial class PlayerController
 
         inventoryUI.BindInventory(_inventoryManager);
         _boundInventoryUI = inventoryUI;
+        _lastInventoryRole = OUTBREAK.Core.PlayerRole.Unassigned;
+        RefreshLocalInventoryVisibility();
 
         Debug.Log("[PlayerController] InventoryUIManager bound to local player's InventoryManager.");
+    }
+
+    private void RefreshLocalInventoryVisibility()
+    {
+        if (!HasInputAuthority || _playerState == null || _boundInventoryUI == null)
+            return;
+
+        OUTBREAK.Core.PlayerRole currentRole = _playerState.CurrentRole;
+        if (_lastInventoryRole == currentRole)
+            return;
+
+        _lastInventoryRole = currentRole;
+        _boundInventoryUI.SetRoleVisibility(currentRole == OUTBREAK.Core.PlayerRole.Survivor
+            || currentRole == OUTBREAK.Core.PlayerRole.DCA);
     }
 }

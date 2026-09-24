@@ -21,3 +21,6 @@ MonoBehaviour:
   dropPrefab: {fileID: 2443009635877455608, guid: b789a29047c197345a2526e7b11ef500, type: 3}
   throwForce: 10
   throwAngle: 15
+  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 0.7

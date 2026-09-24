@@ -37,6 +37,26 @@ public class PlayerCamera : NetworkBehaviour
     /// <summary>Góc yaw hiện tại — đọc bởi PlayerController để xác định hướng di chuyển.</summary>
     public float Yaw => _yaw;
 
+    /// <summary>
+    /// Yaw của local player camera — cập nhật ngay khi chuột di chuyển (trước LateUpdate).
+    /// Dùng cho OnInput() của Fusion để tránh lag 1 frame so với cam.transform.eulerAngles.y.
+    /// </summary>
+    public static float CurrentYaw { get; private set; } = 0f;
+    public static float CurrentPitch { get; private set; } = 35f;
+
+    public Ray GetAimRay(float yaw, float pitch)
+    {
+        Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+        Vector3 pivot = transform.position + Vector3.up * 1.2f;
+        Vector3 castDirection = rotation * offset.normalized;
+        float distance = offset.magnitude;
+        var scene = gameObject.scene.GetPhysicsScene();
+        if (scene.SphereCast(pivot, collisionRadius, castDirection, out RaycastHit hit,
+            distance, collisionMask, QueryTriggerInteraction.Ignore))
+            distance = Mathf.Clamp(hit.distance - 0.05f, minDistance, distance);
+        return new Ray(pivot + castDirection * distance, rotation * Vector3.forward);
+    }
+
     // Khoảng cách hiện tại (được smooth khi collision xảy ra)
     private float _currentDistance;
     private float _desiredDistance;
@@ -64,6 +84,8 @@ public class PlayerCamera : NetworkBehaviour
         {
             playerCamera.gameObject.SetActive(true);
             playerCamera.tag = "MainCamera";
+            var conditions = playerCamera.GetComponent<PlayerConditionPresenter>() ?? playerCamera.gameObject.AddComponent<PlayerConditionPresenter>();
+            conditions.Bind(GetComponent<OUTBREAK.Game.PlayerState>(), playerCamera);
 
             if (Camera.main != null && Camera.main != playerCamera)
                 Camera.main.gameObject.SetActive(false);
@@ -105,6 +127,10 @@ public class PlayerCamera : NetworkBehaviour
         _yaw   += mouseDelta.x * mouseSensitivity;
         _pitch -= mouseDelta.y * mouseSensitivity;
         _pitch  = Mathf.Clamp(_pitch, minPitch, maxPitch);
+
+        // Cập nhật static ngay sau khi tính toán để OnInput() đọc được giá trị mới nhất
+        CurrentYaw   = _yaw;
+        CurrentPitch = _pitch;
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -148,4 +174,4 @@ public class PlayerCamera : NetworkBehaviour
         playerCamera.transform.position = cameraPosition;
         playerCamera.transform.rotation = rotation;
     }
-}
+}

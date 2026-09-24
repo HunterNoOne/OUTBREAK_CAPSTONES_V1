@@ -669,6 +669,7 @@ GameObject:
   - component: {fileID: 4984598108375846460}
   - component: {fileID: 6967151362102047021}
   - component: {fileID: 3547432029528840407}
+  - component: {fileID: 7429018356402183751}
   - component: {fileID: 2513116077752733033}
   - component: {fileID: 2054045367899075142}
   - component: {fileID: 4316338142673902011}
@@ -711,7 +712,7 @@ Animator:
   m_Controller: {fileID: 9100000, guid: 35c05af477f0f5e4d9db5df152a5247f, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
-  m_ApplyRootMotion: 1
+  m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
@@ -780,10 +781,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98b8e4256291c2f4bb169c6bafe81f41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  showDebugRoleLabel: 1
+  showDebugRoleLabel: 0
+  infectedVisualPrefab: {fileID: 0}
+  infectedAnimatorController: {fileID: 0}
+  infectedVisualWorldScale: 4
+  infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
+  infectedVisualLocalEulerAngles: {x: 0, y: 0, z: 0}
   slowSpeed: 4
-  moveSpeed: 12
-  runSpeed: 20
+  moveSpeed: 8
+  runSpeed: 12
   rotationSpeed: 15
   jumpForce: 10
   gravity: -18
@@ -820,6 +826,7 @@ MonoBehaviour:
   - {fileID: 5468627113279166608}
   - {fileID: 4984598108375846460}
   - {fileID: 3547432029528840407}
+  - {fileID: 7429018356402183751}
   - {fileID: 2513116077752733033}
   - {fileID: 2054045367899075142}
   ForceRemoteRenderTimeframe: 0
@@ -839,7 +846,7 @@ MonoBehaviour:
   SyncScale: 1
   SyncParent: 1
   _autoAOIOverride: 1
-  DisableSharedModeInterpolation: 1
+  DisableSharedModeInterpolation: 0
 --- !u!114 &4082797152165080361
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -909,6 +916,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ff620d2aa2302c489730994ddbd6614, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.PlayerState
+  exposureMemorySeconds: 30
+  paralysisContinuousLimit: 4.5
+  paralysisRecoverySeconds: 1.5
+  _TemporaryStatuses: 0
+  _StatusHitSequence: 0
+  _LastStatusHit: 0
   _DamagePercentage: 0
   _CurrentDisease: 0
   _IsIncapacitated:
@@ -916,10 +929,12 @@ MonoBehaviour:
   _IncapacitationTimer: 0
   _FrenzyMeter: 0
   _CurrentRole: 0
+  _IsGrounded:
+    _value: 0
   maxIncapacitationTime: 30
   baseResistance: 100
   conversionWarningTime: 5
-  tierProfile: {fileID: 0}
+  tierProfile: {fileID: 11400000, guid: 6df1f20df514f6041acbe143ea788c9b, type: 2}
   staminaStressThreshold1: 50
   staminaDrainMultiplierStage1: 1.5
   staminaRegenMultiplierStage1: 0.6
@@ -946,9 +961,12 @@ MonoBehaviour:
   baseKnockbackReceived: 1
   baseAttackRange: 2
   baseAttackCooldown: 1
-  infectedProfile: {fileID: 0}
-  survivorProfile: {fileID: 0}
-  dcaProfile: {fileID: 0}
+  infectedWalkSpeed: 9
+  infectedSprintSpeed: 14
+  infectedSlowSpeed: 3.5
+  infectedProfile: {fileID: 11400000, guid: e280ff289b058d7459b2200c1d2362b4, type: 2}
+  survivorProfile: {fileID: 11400000, guid: 95a8960e02cd9a948a13da4013a435e3, type: 2}
+  dcaProfile: {fileID: 11400000, guid: e7930c9783cb58745845af927790c912, type: 2}
 --- !u!114 &3547432029528840407
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -964,6 +982,50 @@ MonoBehaviour:
   hitLayerMask:
     serializedVersion: 2
     m_Bits: 8
+  infectedHitDelay: 0.2
+--- !u!114 &7429018356402183751
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3885332549029374771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7d1e8f23b9c4d74a61e8b7c2f5d9031, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.InfectedAbilityController
+  scentScanInterval: 12
+  scentRadius: 35
+  scentRevealDuration: 3
+  scentTrackDuration: 8
+  trailSampleInterval: 0.65
+  trailMarkerLifetime: 8
+  feverIcon: {fileID: 21300000, guid: aa955bb62fc916447a38c343b22daa8f, type: 3}
+  incubationIcon: {fileID: 21300000, guid: 3d2a88d5238d7cd4c8b42d56fafd0240, type: 3}
+  paralysisIcon: {fileID: 21300000, guid: ec45815912f9fb34f83f6573c57228f0, type: 3}
+  outbreakIcon: {fileID: 21300000, guid: 15129f24f60079741a39d613fff5f41b, type: 3}
+  feverDamage: 10
+  feverDuration: 6
+  feverCooldown: 7
+  feverProjectileSpeed: 22
+  feverProjectileRange: 28
+  feverProjectileRadius: 0.25
+  incubationInterval: 20
+  incubationZoneDuration: 10
+  incubationZoneRadius: 3
+  incubationContactTime: 1
+  incubationDuration: 3
+  exhaustionDuration: 8
+  paralysisBonusDamage: 5
+  paralysisDuration: 3
+  paralysisCooldown: 12
+  outbreakDuration: 8
+  outbreakCooldown: 45
+  outbreakMoveBonus: 0.25
+  outbreakAttackCooldownReduction: 0.15
+  outbreakDamageBonus: 0.15
+  _SelectedAbility: 0
 --- !u!114 &2513116077752733033
 MonoBehaviour:
   m_ObjectHideFlags: 0

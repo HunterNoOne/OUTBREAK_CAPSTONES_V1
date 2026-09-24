@@ -8,6 +8,8 @@ public partial class PlayerController
         if (!GetInput(out NetworkInputData inputData))
             return;
 
+        if (!HasStateAuthority) return;
+
         // Nếu đang bị choáng (Knockback), không nhận input di chuyển
         bool isStunned = _stunTimeRemaining > 0f;
         
@@ -33,7 +35,7 @@ public partial class PlayerController
         bool isMoving = moveInput.sqrMagnitude > 0.001f;
         bool slowRequested = (bool)inputData.SlowWalk;
         bool sprintAllowed = !sprintBlockedByTier;
-        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed;
+        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed && !isIncapacitated;
 
         bool canRun = false;
         if (playerStamina != null)
@@ -54,8 +56,7 @@ public partial class PlayerController
             canRun = runRequested && isMoving;
         }
 
-        if (!HasStateAuthority)
-            return;
+        _playerState?.PublishStamina();
 
         if (characterController != null && !characterController.enabled)
             characterController.enabled = true;
@@ -81,9 +82,13 @@ public partial class PlayerController
         verticalVelocity += gravity * Runner.DeltaTime;
 
         float effectiveMoveSpeed = _playerStats != null ? _playerStats.MoveSpeed : moveSpeed;
+        if (_playerState != null)
+            effectiveMoveSpeed *= _playerState.TemporaryMoveSpeedMultiplier;
         float effectiveRunSpeed  = effectiveMoveSpeed * (runSpeed / moveSpeed);
 
         float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;
+        if (_playerState != null && _playerState.IsInfected && _playerStats != null)
+            baseMoveSpeed = _playerStats.GetInfectedMovementSpeed(canRun, slowRequested);
 
         if (isIncapacitated)
         {
@@ -102,8 +107,12 @@ public partial class PlayerController
 
         if (!isStunned_physics && !isIncapacitated)
         {
-            // Nhân vật luôn xoay theo hướng camera (giống Mimesis)
-            transform.rotation = Quaternion.Slerp(transform.rotation, cameraRotation, rotationSpeed * Runner.DeltaTime);
+            if (isMoving)
+            {
+                // Chỉ xoay theo camera khi đang di chuyển → tránh lắc khi đứng yên quay camera
+                transform.rotation = Quaternion.Slerp(transform.rotation, cameraRotation, rotationSpeed * Runner.DeltaTime);
+            }
+            // Khi đứng yên: giữ nguyên hướng đang đứng, không Slerp theo camera
         }
 
         if (isMoving)
@@ -125,6 +134,7 @@ public partial class PlayerController
             transform.position += finalVelocity * Runner.DeltaTime;
         }
 
+        _playerState?.ReportGroundContact(characterController != null && characterController.isGrounded && verticalVelocity <= 0f);
         float targetAnimSpeed;
         if (isStunned_physics || isIncapacitated)
             targetAnimSpeed = 0f;
@@ -156,6 +166,8 @@ public partial class PlayerController
     public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
     {
         if (!HasStateAuthority) return;
+
+        if (force.sqrMagnitude < 0.0001f) return;
 
         if (!_knockbackImmunityTimer.ExpiredOrNotRunning(Runner))
             return;

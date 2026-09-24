@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Trieu/Login.unity
-    guid: 5a6ebd29d95e63242b5aa4aa616b7f01
+    path: Assets/Scenes/Phuc/Login.unity
+    guid: 22c19543fcacf7844bf53b64da64cb14
   - enabled: 1
     path: Assets/Scenes/Trieu/Trieu_LobbyScene.unity
     guid: bc8aa8185204cb649a1bbeef92bf7bc4

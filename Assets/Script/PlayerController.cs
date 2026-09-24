@@ -70,19 +70,27 @@ public partial class PlayerController : NetworkBehaviour
         _playerStats        = GetComponent<OUTBREAK.Game.PlayerStats>();
         _inventoryManager   = GetComponent<Outbreak.Inventory.InventoryManager>();
         _animator           = GetComponentInChildren<Animator>();
+        InitializeRoleVisuals();
     }
 
     public override void Spawned()
     {
         _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
 
-  
         if (characterController != null)
             characterController.enabled = HasStateAuthority;
+
+        // NetworkTransform conflict với CharacterController khi cả hai cùng ghi position.
+        // State Authority (local player) tự di chuyển qua CC.Move() → tắt NT để không bị "kéo về" vị trí cũ.
+        // Remote clients không chạy CC → để NT bật để interpolate vị trí từ server.
+        var nt = GetComponent<Fusion.NetworkTransform>();
+        if (nt != null)
+            nt.enabled = !HasStateAuthority;
 
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
         BindLocalInventoryUI();
+        RefreshRoleVisuals(true);
     }
 
     public override void Render()
@@ -116,6 +124,13 @@ public partial class PlayerController : NetworkBehaviour
         {
             BindLocalInventoryUI();
         }
+
+        if (HasInputAuthority && _boundInventoryUI != null)
+        {
+            RefreshLocalInventoryVisibility();
+        }
+
+        RefreshRoleVisuals();
 
         // Animator: áp giá trị Speed đã đồng bộ mạng lên Blend Tree
         // Render() chạy trên mọi client nên mọi người đều thấy animation đúng.
@@ -161,6 +176,7 @@ public partial class PlayerController : NetworkBehaviour
     public bool TryConsumeSkillPoint(int amount = 1)
     {
         if (!HasStateAuthority) return false;
+        if (amount < 0) return false;
         if (SkillPoints < amount) return false;
         SkillPoints -= amount;
         Debug.Log($"[PlayerController] SkillPoints consumed {amount} → {SkillPoints}");

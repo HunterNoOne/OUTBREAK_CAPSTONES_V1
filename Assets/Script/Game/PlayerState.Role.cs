@@ -23,6 +23,9 @@ namespace OUTBREAK.Game
             CurrentDisease      = DiseaseType.None;
             DamagePercentage    = 0f;
             FrenzyMeter         = 0f;
+            ClearAllTemporaryStatuses();
+            ClearDiseaseExposure();
+            _lastAppliedTierDisease = DiseaseType.None;
             _lastAppliedTierIndex = -1; // Reset tracker tầng bệnh — Infected không mắc bệnh
 
             // Xóa tất cả modifier (bệnh, buff cũ...)

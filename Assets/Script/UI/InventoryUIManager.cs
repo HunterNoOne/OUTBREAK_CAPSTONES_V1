@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using Outbreak.Inventory;
+using OUTBREAK.Game;
+using OUTBREAK.Core;
 
 namespace Outbreak.UI
 {
@@ -26,6 +28,25 @@ namespace Outbreak.UI
 
         private InventoryManager _inventorySource;
         private int _currentSelectedSlot = 0;
+        private bool _roleAllowsInventory;
+        private PlayerState _localPlayer;
+        private float _findPlayerAt;
+
+        public void SetRoleVisibility(bool visible)
+        {
+            if (_roleAllowsInventory == visible && toolbarPanel != null && toolbarPanel.activeSelf == visible)
+                return;
+            _roleAllowsInventory = visible;
+
+            if (toolbarPanel != null)
+                toolbarPanel.SetActive(visible);
+
+            if (inventoryBagPanel != null)
+                inventoryBagPanel.SetActive(false);
+
+            if (!visible)
+                EndDrag();
+        }
 
         public void BindInventory(InventoryManager inv)
         {
@@ -62,6 +83,32 @@ namespace Outbreak.UI
                 rootCanvas = GetComponentInParent<Canvas>();
 
             CreateDragGhost();
+            SetRoleVisibility(false);
+        }
+
+        private void RefreshLocalRole()
+        {
+            if (_localPlayer == null || _localPlayer.Object == null || !_localPlayer.Object.IsValid
+                || !_localPlayer.HasInputAuthority)
+            {
+                _localPlayer = null;
+                SetRoleVisibility(false);
+                if (Time.unscaledTime < _findPlayerAt) return;
+                _findPlayerAt = Time.unscaledTime + 0.25f;
+                _localPlayer = PlayerState.FindLocalPlayer();
+            }
+
+            bool allowed = _localPlayer != null
+                && (_localPlayer.IsSurvivor || _localPlayer.IsDCA);
+            InventoryManager inventory = allowed ? _localPlayer.GetComponent<InventoryManager>() : null;
+            if (_inventorySource != inventory) BindInventory(inventory);
+            SetRoleVisibility(allowed && inventory != null);
+        }
+
+        private void OnDestroy()
+        {
+            if (_inventorySource != null)
+                _inventorySource.OnInventoryChanged -= HandleInventoryChanged;
         }
 
         private void CreateDragGhost()
@@ -90,6 +137,10 @@ namespace Outbreak.UI
 
         private void Update()
         {
+            RefreshLocalRole();
+            if (Outbreak.Crafting.CraftingUI.IsOpen) return;
+            if (!_roleAllowsInventory) return;
+
             var kb = Keyboard.current;
             if (kb == null) return;
 
@@ -114,6 +165,7 @@ namespace Outbreak.UI
 
         public void ToggleBag()
         {
+            if (!_roleAllowsInventory) return;
             if (inventoryBagPanel == null) return;
 
             bool nextActive = !inventoryBagPanel.activeSelf;
@@ -133,8 +185,15 @@ namespace Outbreak.UI
             }
         }
 
+        public void CloseBag()
+        {
+            if (inventoryBagPanel != null) inventoryBagPanel.SetActive(false);
+            EndDrag();
+        }
+
         public void SelectSlot(int index)
         {
+            if (!_roleAllowsInventory) return;
             SetSelectedSlot(index);
 
             if (_inventorySource != null)
@@ -161,6 +220,7 @@ namespace Outbreak.UI
 
         public void OnSlotBeginDrag(InventorySlotUI slot, Sprite sprite)
         {
+            if (!_roleAllowsInventory) return;
             if (slot == null || slot.CurrentItem.IsEmpty) return;
 
             _draggingSlot = slot;
@@ -197,6 +257,7 @@ namespace Outbreak.UI
 
         public void OnSlotDropTarget(InventorySlotUI targetSlot)
         {
+            if (!_roleAllowsInventory) return;
             if (_draggingSlot == null || targetSlot == null) return;
             if (_draggingSlot == targetSlot)
             {
@@ -220,6 +281,7 @@ namespace Outbreak.UI
 
         public void UseItem(int slotIndex)
         {
+            if (!_roleAllowsInventory) return;
             if (_inventorySource != null)
             {
                 Debug.Log($"[InventoryUIManager] Yêu cầu sử dụng vật phẩm tại ô {slotIndex}");

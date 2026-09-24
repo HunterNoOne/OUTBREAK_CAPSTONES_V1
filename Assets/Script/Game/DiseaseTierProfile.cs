@@ -14,6 +14,18 @@ namespace OUTBREAK.Game
     public class DiseaseTierProfile : ScriptableObject
     {
         public DiseaseTierSet[] diseaseSets;
+        public StatusTier GetTierForLevel(DiseaseType disease, int level, out int tierIndex)
+        {
+            tierIndex = -1;
+            if (diseaseSets == null || disease == DiseaseType.None || level <= 0) return StatusTier.Neutral;
+            foreach (DiseaseTierSet set in diseaseSets)
+            {
+                if (set == null || set.disease != disease || set.tiers == null || set.tiers.Length == 0) continue;
+                tierIndex = Mathf.Clamp(level - 1, 0, set.tiers.Length - 1);
+                return set.tiers[tierIndex];
+            }
+            return StatusTier.Neutral;
+        }
 
         /// <summary>
         /// Trả về tầng debuff cao nhất mà <paramref name="damagePercent"/> đã đạt tới cho

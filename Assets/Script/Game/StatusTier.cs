@@ -11,7 +11,7 @@ namespace OUTBREAK.Game
     [System.Serializable]
     public struct StatusTier
     {
-        [Tooltip("% DamagePercentage tối thiểu để vào tầng này (0-100). Tầng cao nhất mà % hiện tại đạt được sẽ được áp dụng.")]
+        [Tooltip("Ngưỡng cho API GetTier cũ. Combat hiện tại chọn tầng I–IV theo số lần áp dụng riêng của bệnh.")]
         [Range(0f, 100f)] public float thresholdPercent;
 
         [Tooltip("Tên hiển thị của tầng (VD: 'Chảy máu nhẹ', 'Chảy máu nặng'...)")]
@@ -63,7 +63,7 @@ namespace OUTBREAK.Game
     {
         public DiseaseType disease;
 
-        [Tooltip("Sắp xếp TĂNG DẦN theo thresholdPercent (tầng 0 nhẹ nhất → tầng cuối nặng nhất).")]
+        [Tooltip("Xếp các tầng I → IV; tầng đầu nhẹ nhất. thresholdPercent chỉ dùng cho API tương thích cũ.")]
         public StatusTier[] tiers;
     }
 }

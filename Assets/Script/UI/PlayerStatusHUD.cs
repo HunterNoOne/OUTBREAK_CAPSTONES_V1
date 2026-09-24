@@ -50,6 +50,7 @@ public class PlayerStatusHUD : MonoBehaviour
     // với debuff đang áp dụng) thay vì đoán theo ngưỡng % cũ (useDamageStatusStages).
     private bool _usingTierData;
     private int  _lastTierIndex = int.MinValue;
+    private DiseaseType _lastTierDisease = DiseaseType.None;
 
     [Header("Disease Status")]
     public GameObject diseasePanel;
@@ -166,8 +167,9 @@ public class PlayerStatusHUD : MonoBehaviour
     private void HandleTierChanged(DiseaseType disease, int tierIndex, StatusTier tier)
     {
         if (!_usingTierData) return;
-        if (tierIndex == _lastTierIndex) return;
+        if (tierIndex == _lastTierIndex && disease == _lastTierDisease) return;
         _lastTierIndex = tierIndex;
+        _lastTierDisease = disease;
 
         bool hasActiveTier = tierIndex >= 0;
         DiseaseType displayDisease = hasActiveTier ? disease : DiseaseType.None;
@@ -392,6 +394,11 @@ public class PlayerStatusHUD : MonoBehaviour
 
     private void Update()
     {
+        if (PlayerConditionHUD.LocalInstance != null && PlayerConditionHUD.LocalInstance.Source == _source)
+        {
+            if (diseasePanel != null) diseasePanel.SetActive(false);
+            if (incapacitatedBanner != null && _source != null && _source.IsSurvivor) incapacitatedBanner.SetActive(false);
+        }
         // Smooth animation vòng tròn + pulse khi nguy hiểm
         if (damageBarFill != null && !Mathf.Approximately(_currentFill, _targetFill))
         {
