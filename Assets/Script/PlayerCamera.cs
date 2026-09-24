@@ -74,18 +74,22 @@ public class PlayerCamera : NetworkBehaviour
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         if (sceneName.Contains("Lobby"))
         {
-            if (playerCamera == null)
-                playerCamera = GetComponentInChildren<Camera>(true);
-
-            if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
+            bool inRoom = OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom;
+            if (!inRoom)
             {
-                playerCamera.gameObject.SetActive(false);
-            }
+                if (playerCamera == null)
+                    playerCamera = GetComponentInChildren<Camera>(true);
 
-            enabled = false;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            return;
+                if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
+                {
+                    playerCamera.gameObject.SetActive(false);
+                }
+
+                enabled = false;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                return;
+            }
         }
 
         _desiredDistance = offset.magnitude;
@@ -161,10 +165,14 @@ public class PlayerCamera : NetworkBehaviour
 
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby"))
         {
-            enabled = false;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            return;
+            bool inRoom = OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom;
+            if (!inRoom)
+            {
+                enabled = false;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                return;
+            }
         }
 
         UpdateCursorState();
@@ -175,8 +183,9 @@ public class PlayerCamera : NetworkBehaviour
 
     private void UpdateCursorState()
     {
-        // Khi Menu Tạm Dừng hoặc Túi đồ Inventory đang mở, giữ chuột tự do và ngừng xoay camera
-        if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen)
+        // Khi Menu Tạm Dừng hoặc Túi đồ Inventory hoặc Menu Lobby đang mở, giữ chuột tự do và ngừng xoay camera
+        bool isLobbyMenuOpen = OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsAnyLobbyMenuOpen();
+        if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || isLobbyMenuOpen)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

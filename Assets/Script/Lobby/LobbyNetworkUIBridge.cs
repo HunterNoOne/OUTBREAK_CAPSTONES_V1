@@ -5,6 +5,7 @@ using Fusion;
 using Fusion.Sockets;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
@@ -24,6 +25,8 @@ namespace OUTBREAK.Lobby
         [Header("Panels")]
         [SerializeField] private GameObject panelMenuModal;
         [SerializeField] private GameObject panelRoom;
+        [SerializeField] private GameObject panelMapSelection;
+        [SerializeField] private GameObject panelPlayerList;
 
         [Header("Direct Room Actions (Tạo & Vào Phòng Trực Tiếp)")]
         [SerializeField] private GameObject panelRoomActions;
@@ -204,15 +207,19 @@ namespace OUTBREAK.Lobby
 
         private void Update()
         {
-            // Cưỡng chế Canvas luôn mở và con trỏ chuột luôn tự do
+            // Cưỡng chế Canvas luôn mở
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             Canvas canvas = GetComponent<Canvas>();
             if (canvas != null && !canvas.enabled) canvas.enabled = true;
 
+            // Luôn giữ con trỏ chuột ở trạng thái tự do để tương tác với UI sảnh
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            // Tối ưu hóa hiệu năng: Giảm tần suất quét object từ mỗi frame (60Hz) xuống 0.5s/lần
+            // Xử lý phím tắt ESC để đóng/mở Settings Modal
+            HandleLobbyHotkeys();
+
+            // Tối ưu hóa hiệu năng: Quét object mỗi 0.5s/lần
             lobbyCleanupTimer += Time.deltaTime;
             if (lobbyCleanupTimer >= 0.5f)
             {
@@ -234,6 +241,35 @@ namespace OUTBREAK.Lobby
             }
         }
 
+        private void HandleLobbyHotkeys()
+        {
+            // [ESC]: Đóng các bảng pop-up modal nếu đang mở, hoặc mở/đóng Settings
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                if (rosterModal != null && rosterModal.IsOpen)
+                {
+                    rosterModal.Close();
+                }
+                else if (settingsModal != null && settingsModal.gameObject.activeSelf)
+                {
+                    settingsModal.Close();
+                }
+                else if (settingsModal != null)
+                {
+                    settingsModal.Open();
+                }
+            }
+        }
+
+        public bool IsAnyLobbyMenuOpen()
+        {
+            if (rosterModal != null && rosterModal.IsOpen) return true;
+            if (settingsModal != null && settingsModal.gameObject.activeSelf) return true;
+            if (panelRoomActions != null && panelRoomActions.activeSelf) return true;
+            if (panelMenuModal != null && panelMenuModal.activeSelf) return true;
+            return false;
+        }
+
         private void DisableLobbyMovementAndCrosshair()
         {
             // Vô hiệu hóa CharacterController trên mọi nhân vật trong sảnh chờ để đứng yên trên bục
@@ -246,7 +282,7 @@ namespace OUTBREAK.Lobby
                 }
             }
 
-            // Vô hiệu hóa PlayerCamera để giải phóng góc nhìn và con trỏ chuột
+            // Vô hiệu hóa PlayerCamera để giữ nguyên góc camera cố định của sảnh và giữ chuột tự do
             var cameras = FindObjectsByType<PlayerCamera>(FindObjectsSortMode.None);
             foreach (var cam in cameras)
             {
@@ -445,6 +481,27 @@ namespace OUTBREAK.Lobby
                 settingsModal.EnsureUIStructure();
                 settingsModal.gameObject.SetActive(false);
             }
+
+            // Map Selection & Player List Panels
+            if (panelMapSelection == null)
+            {
+                Transform m = root.Find("Panel_MapSelection") ?? transform.Find("Panel_MapSelection");
+                if (m != null) panelMapSelection = m.gameObject;
+            }
+
+            if (panelPlayerList == null)
+            {
+                Transform p = root.Find("Panel_PlayerList") ?? transform.Find("Panel_PlayerList");
+                if (p != null) panelPlayerList = p.gameObject;
+            }
+
+            // Dọn dẹp gợi ý phím tắt cũ nếu còn tồn tại trong Hierarchy
+            Transform rootRoom = panelRoom != null ? panelRoom.transform : transform;
+            Transform existingHint = rootRoom.Find("Txt_LobbyHotkeyHint") ?? transform.Find("Txt_LobbyHotkeyHint");
+            if (existingHint != null)
+            {
+                Destroy(existingHint.gameObject);
+            }
         }
 
         private void BindEvents()
@@ -588,6 +645,10 @@ namespace OUTBREAK.Lobby
             if (areaRoomCode != null) areaRoomCode.SetActive(inRoom);
             if (btnExitRoom != null) btnExitRoom.gameObject.SetActive(inRoom);
             if (btnReady != null) btnReady.gameObject.SetActive(inRoom);
+
+            // Luôn hiển thị đầy đủ toàn bộ UI sảnh 2 bên theo thiết kế (cả khi chưa vào phòng lẫn khi đã vào phòng)
+            if (panelMapSelection != null) panelMapSelection.SetActive(true);
+            if (panelPlayerList != null) panelPlayerList.SetActive(true);
 
             // Căn chỉnh vị trí tiêu đề: Ra lề trái 60 khi chưa vào phòng, dời sang 205 khi đã vào phòng (nhường chỗ cho nút Rời phòng)
             Transform topBar = transform.Find("Panel_Room/Header_TopBar") ?? transform.Find("Header_TopBar");

@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>Temp\obj\$(MSBuildProjectName)</BaseIntermediateOutputPath>
@@ -54,8 +54,11 @@
   <ItemGroup>
     <Compile Include="Assets\Editor\WireOldLogicToNewUI.cs" />
     <Compile Include="Assets\Editor\InteractionUISetup.cs" />
+    <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
     <Compile Include="Assets\Editor\CreateCleanLoginUI.cs" />
+    <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
+    <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
     <Compile Include="Assets\Editor\GameSceneSetup.cs" />
     <Compile Include="Assets\Editor\WireLobbyLogicEditor.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
@@ -73,8 +76,6 @@
     <Compile Include="Assets\Editor\ProceduralMapGenerator.cs" />
     <Compile Include="Assets\Editor\SetupPlayerStatusHUD.cs" />
     <Compile Include="Assets\Editor\ItemDatabaseEditorWindow.cs" />
-    <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
-    <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\ExternalDependencyManager\Editor\1.2.188\Google.IOSResolver.dll" />
@@ -1347,12 +1348,16 @@
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Universal.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.Timeline">
+      <HintPath>Library\ScriptAssemblies\Unity.Timeline.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.AI.Navigation.Updater">
       <HintPath>Library\ScriptAssemblies\Unity.AI.Navigation.Updater.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.Timeline">
-      <HintPath>Library\ScriptAssemblies\Unity.Timeline.dll</HintPath>
+    <Reference Include="UnityGLTF.Interactivity.VisualScripting.Export.Editor">
+      <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.Export.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.AI.Navigation.Editor">
@@ -1365,6 +1370,10 @@
     </Reference>
     <Reference Include="Unity.RenderPipelines.Core.Runtime.Shared">
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Runtime.Shared.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityGLTF.Interactivity.VisualScripting.Editor">
+      <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.RenderPipelines.Universal.2D.Runtime">
@@ -1381,6 +1390,14 @@
     </Reference>
     <Reference Include="Unity.PlasticSCM.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.PlasticSCM.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityGLTF.Interactivity.VisualScripting.Inspector">
+      <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.Inspector.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityGLTFEditor">
+      <HintPath>Library\ScriptAssemblies\UnityGLTFEditor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.Burst.Editor">
@@ -1437,6 +1454,14 @@
     </Reference>
     <Reference Include="Unity.TextMeshPro.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.TextMeshPro.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityGLTF.Interactivity.VisualScripting.Runtime">
+      <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="GLTFSerialization">
+      <HintPath>Library\ScriptAssemblies\GLTFSerialization.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualScripting.Flow.Editor">
@@ -1523,8 +1548,16 @@
       <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.Tokenization.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityGLTFScripts">
+      <HintPath>Library\ScriptAssemblies\UnityGLTFScripts.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.RenderPipelines.Universal.Runtime">
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Universal.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityGLTF.Interactivity.VisualScripting.ExportPlugin">
+      <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.ExportPlugin.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualScripting.State">
@@ -1561,6 +1594,10 @@
     </Reference>
     <Reference Include="Unity.RenderPipelines.Core.Editor.Shared">
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Editor.Shared.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityGLTF.Interactivity.Runtime">
+      <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.Runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.InferenceEngine.iOSBLAS">

@@ -331,17 +331,7 @@ namespace OUTBREAK.UI
             {
                 pauseCard = pausePanel.GetComponent<RectTransform>();
 
-                // Gan sprite kinh mo Sci-Fi co san tu Resources neu chua co
                 Image cardImg = pausePanel.GetComponent<Image>();
-                if (cardImg != null && cardImg.sprite == null)
-                {
-                    Sprite glassSprite = Resources.Load<Sprite>("UI/spr_panel_glass_neon");
-                    if (glassSprite != null)
-                    {
-                        cardImg.sprite = glassSprite;
-                        cardImg.type = Image.Type.Sliced;
-                    }
-                }
 
                 // 3. Tim cac nut chuc nang tren Panel
                 if (btnResume == null)

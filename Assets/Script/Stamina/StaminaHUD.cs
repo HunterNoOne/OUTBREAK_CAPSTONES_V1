@@ -107,17 +107,7 @@ public sealed class StaminaHUD : MonoBehaviour
 
         cardRect = GetComponent<RectTransform>();
 
-        // Gan sprite kinh mo Sci-Fi neu chua co
         cardBackgroundImage = GetComponent<Image>();
-        if (cardBackgroundImage != null && cardBackgroundImage.sprite == null)
-        {
-            Sprite glassSprite = Resources.Load<Sprite>("UI/spr_panel_glass_neon");
-            if (glassSprite != null)
-            {
-                cardBackgroundImage.sprite = glassSprite;
-                cardBackgroundImage.type = Image.Type.Sliced;
-            }
-        }
 
         if (canvasGroup == null)
             canvasGroup = GetComponent<CanvasGroup>();
@@ -156,6 +146,18 @@ public sealed class StaminaHUD : MonoBehaviour
             Transform fT = barContainerRect.Find("BarFill");
             if (fT == null) fT = barContainerRect.Find("Fill");
             if (fT != null) fillImage = fT.GetComponent<Image>();
+        }
+
+        if (fillImage != null)
+        {
+            if (fillImage.sprite == null)
+            {
+                fillImage.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/UISprite.psd")
+                                   ?? Resources.GetBuiltinResource<Sprite>("UI/Skin/Background.psd");
+            }
+            fillImage.type = Image.Type.Filled;
+            fillImage.fillMethod = Image.FillMethod.Horizontal;
+            fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
         }
 
         // State Text
@@ -389,7 +391,21 @@ public sealed class StaminaHUD : MonoBehaviour
             return pulsingColor;
         }
 
-        return normalizedStamina <= 0.25f ? warningColor : normalColor;
+        // Chuyển màu trực quan: Xanh Cyan (>55%) -> Vàng Cam (25%-55%) -> Đỏ (<=25%) khi thể lực giảm dần
+        if (normalizedStamina <= 0.25f)
+        {
+            return exhaustedColor; // Đỏ khi dưới 25%
+        }
+        else if (normalizedStamina <= 0.55f)
+        {
+            float t = (normalizedStamina - 0.25f) / 0.30f;
+            return Color.Lerp(exhaustedColor, warningColor, t); // Đỏ chuyển sang Vàng
+        }
+        else
+        {
+            float t = (normalizedStamina - 0.55f) / 0.45f;
+            return Color.Lerp(warningColor, normalColor, t); // Vàng chuyển sang Xanh Cyan
+        }
     }
 
     private Color GetStateColor()

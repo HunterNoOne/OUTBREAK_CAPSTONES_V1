@@ -780,6 +780,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   showDebugRoleLabel: 1
+  infectedVisualPrefab: {fileID: 0}
+  infectedAnimatorController: {fileID: 0}
+  infectedVisualWorldScale: 4
+  infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
+  infectedVisualLocalEulerAngles: {x: 0, y: 0, z: 0}
   slowSpeed: 4
   moveSpeed: 12
   runSpeed: 20
@@ -791,6 +796,10 @@ MonoBehaviour:
   _IsSeated:
     _value: 0
   _IsSeatLocked:
+    _value: 0
+  _HasCompletedClassroomQuiz:
+    _value: 0
+  _AnimHandup:
     _value: 0
 --- !u!114 &2474560357959528427
 MonoBehaviour:
@@ -817,7 +826,6 @@ MonoBehaviour:
   - {fileID: 3547432029528840407}
   - {fileID: 2513116077752733033}
   - {fileID: 2054045367899075142}
-  - {fileID: 4316338142673902011}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &1220589999110179556
 MonoBehaviour:
@@ -910,6 +918,12 @@ MonoBehaviour:
   _HasGlovesEquipped:
     _value: 0
   _CalmTimer: 0
+  exposureMemorySeconds: 30
+  paralysisContinuousLimit: 4.5
+  paralysisRecoverySeconds: 1.5
+  _TemporaryStatuses: 0
+  _StatusHitSequence: 0
+  _LastStatusHit: 0
   _DamagePercentage: 0
   _CurrentDisease: 0
   _IsIncapacitated:
@@ -917,6 +931,8 @@ MonoBehaviour:
   _IncapacitationTimer: 0
   _FrenzyMeter: 0
   _CurrentRole: 0
+  _IsGrounded:
+    _value: 0
   maxIncapacitationTime: 30
   baseResistance: 100
   conversionWarningTime: 5
@@ -947,6 +963,9 @@ MonoBehaviour:
   baseKnockbackReceived: 1
   baseAttackRange: 2
   baseAttackCooldown: 1
+  infectedWalkSpeed: 9
+  infectedSprintSpeed: 14
+  infectedSlowSpeed: 3.5
   infectedProfile: {fileID: 0}
   survivorProfile: {fileID: 0}
   dcaProfile: {fileID: 0}
@@ -965,6 +984,7 @@ MonoBehaviour:
   hitLayerMask:
     serializedVersion: 2
     m_Bits: 8
+  infectedHitDelay: 0.2
 --- !u!114 &2513116077752733033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1021,7 +1041,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.HeldItemController
   itemHoldPoint: {fileID: 90929109399095610}
   inventoryManager: {fileID: 2054045367899075142}
-  playerCameraComponent: {fileID: 0}
 --- !u!1 &3959085838953071287
 GameObject:
   m_ObjectHideFlags: 0
