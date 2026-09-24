@@ -73,6 +73,8 @@ namespace OUTBREAK.Game
         /// <summary>Bắn khi FrenzyMeter thay đổi — HUD dùng để cập nhật thanh Kích động.</summary>
         public Action<float> OnFrenzyMeterChanged;
         public Action<TemporaryStatusEffect> OnTemporaryStatusesChanged;
+        /// <summary>Bắn sau khi Spawned() hoàn tất để UI có thể đọc snapshot ban đầu an toàn.</summary>
+        public Action OnNetworkReady;
 
         // ── Helpers ──────────────────────────────────────────────────────
         public bool IsInfected => CurrentRole == PlayerRole.Infected;
@@ -109,6 +111,10 @@ namespace OUTBREAK.Game
 
         // ── References (internal, shared across partial files) ───────────
         private ChangeDetector _changeDetector;
+        // Object có thể đã được tạo nhưng Fusion chưa gọi Spawned() cho component này.
+        // Không được đọc bất kỳ [Networked] property nào trong khoảng thời gian đó.
+        private bool _isNetworkReady;
+        public bool IsNetworkReady => _isNetworkReady;
         internal PlayerStats   _stats;  // internal = accessible to other partial files
         private bool _hasFiredConversionWarning; // dùng trong PlayerState.Combat.cs
         private int  _lastAppliedTierIndex = -1;  // Tier đã áp modifier lần gần nhất (HasStateAuthority side) — dùng trong PlayerState.Combat.cs
@@ -120,6 +126,7 @@ namespace OUTBREAK.Game
         // ── Lifecycle ────────────────────────────────────────────────────
         public override void Spawned()
         {
+            _isNetworkReady = true;
             _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
             _stats          = GetComponent<PlayerStats>();
             _stamina        = GetComponent<PlayerStamina>();
@@ -130,6 +137,13 @@ namespace OUTBREAK.Game
                 PublishStamina();
                 Debug.Log($"[PlayerState] {Object.InputAuthority} spawned as {CurrentRole}");
             }
+
+            OnNetworkReady?.Invoke();
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            _isNetworkReady = false;
         }
 
         public override void Render()

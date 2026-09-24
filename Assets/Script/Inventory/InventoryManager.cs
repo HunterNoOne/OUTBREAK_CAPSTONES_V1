@@ -18,6 +18,10 @@ namespace Outbreak.Inventory
         [Networked]
         public int SelectedSlotIndex { get; set; }
 
+        // Networked properties chỉ hợp lệ sau callback Spawned() của chính component này.
+        private bool _isNetworkReady;
+        public bool IsNetworkReady => _isNetworkReady;
+
         [Header("Item Database")]
         [Tooltip("Kéo asset ItemDatabase.asset vào đây")]
         public ItemDatabase itemDatabase;
@@ -33,10 +37,25 @@ namespace Outbreak.Inventory
         [SerializeField] private bool giveTestItemsOnSpawn = true;
 
         public Action OnInventoryChanged;
+        public Action OnNetworkReady;
 
         public override void Spawned()
         {
+            _isNetworkReady = true;
+            if (HasStateAuthority && giveTestItemsOnSpawn)
+            {
+                AddItem("item_medkit", 1);
+                AddItem("item_vaccine", 1);
+                AddItem("item_adrenaline", 2);
+                AddItem("Key", 1);
+            }
+            OnNetworkReady?.Invoke();
             OnInventoryChanged?.Invoke();
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            _isNetworkReady = false;
         }
 
         // ─────────────────────────────── Add ─────────────────────────────────

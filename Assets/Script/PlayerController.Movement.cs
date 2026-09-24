@@ -20,7 +20,9 @@ public partial class PlayerController
         float staminaDrainMult = 1f;
         float staminaRegenMult = 1f;
 
-        if (_playerState != null)
+        // Fusion can execute this component's first network tick before PlayerState.Spawned().
+        // Networked values must not be accessed until PlayerState reports that it is ready.
+        if (_playerState != null && _playerState.IsNetworkReady)
         {
             isIncapacitated = _playerState.IsIncapacitated;
             crawlBlockedByTier = _playerState.CurrentTierBlocksCrawlWhenIncapacitated;
@@ -70,6 +72,10 @@ public partial class PlayerController
 
         if (_stunTimeRemaining > 0f)
             _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
+        if (_npcStunPanelTimeRemaining > 0f)
+            _npcStunPanelTimeRemaining = Mathf.Max(0f, _npcStunPanelTimeRemaining - Runner.DeltaTime);
+        if (_npcDetentionPanelTimeRemaining > 0f)
+            _npcDetentionPanelTimeRemaining = Mathf.Max(0f, _npcDetentionPanelTimeRemaining - Runner.DeltaTime);
 
         bool isStunned_physics = _stunTimeRemaining > 0f;
 
@@ -176,9 +182,46 @@ public partial class PlayerController
         if (force.y > 0f)
             verticalVelocity = force.y;
 
-        _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 1.5f);
+        ApplyStun(stunDuration);
         _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
 
         Debug.Log($"[PlayerController] Knockback applied: force={force.magnitude:F1} stun={_stunTimeRemaining:F2}s");
+    }
+
+    /// <summary>Khóa điều khiển nhân vật trong thời gian chỉ định (dùng cho NPC Attack Cube).</summary>
+    public void ApplyStun(float duration)
+    {
+        if (!HasStateAuthority) return;
+        _stunTimeRemaining = Mathf.Max(_stunTimeRemaining, Mathf.Clamp(duration, 0.05f, 60f));
+    }
+
+    /// <summary>
+    /// Hành động 1 của NPC Attack Cube: khóa di chuyển 10 giây và kích hoạt HUD "BỊ CHOÁNG".
+    /// </summary>
+    public void ApplyNPCStun(float duration = 10f)
+    {
+        if (!HasStateAuthority) return;
+        float clampedDuration = Mathf.Clamp(duration, 0.1f, 60f);
+        ApplyStun(clampedDuration);
+        _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, clampedDuration);
+    }
+
+    /// <summary>Hành động 2 của NPC Attack Cube: khóa người chơi và hiển thị panel bị trói/nhốt.</summary>
+    public void ApplyNPCDetention(float duration = 25f)
+    {
+        if (!HasStateAuthority) return;
+        float clampedDuration = Mathf.Clamp(duration, 0.1f, 60f);
+        ApplyStun(clampedDuration);
+        _npcDetentionPanelTimeRemaining = Mathf.Max(_npcDetentionPanelTimeRemaining, clampedDuration);
+    }
+
+    /// <summary>Dịch chuyển an toàn do host thực hiện, dùng khi NPC bắt giữ người chơi.</summary>
+    public void TeleportByNPC(Vector3 position)
+    {
+        if (!HasStateAuthority) return;
+        if (characterController != null) characterController.enabled = false;
+        transform.position = position;
+        verticalVelocity = 0f;
+        if (characterController != null) characterController.enabled = true;
     }
 }

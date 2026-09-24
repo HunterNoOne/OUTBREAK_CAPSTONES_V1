@@ -53,6 +53,7 @@ namespace Outbreak.UI
             if (_inventorySource != null)
             {
                 _inventorySource.OnInventoryChanged -= HandleInventoryChanged;
+                _inventorySource.OnNetworkReady -= RefreshInitialState;
             }
 
             _inventorySource = inv;
@@ -73,8 +74,18 @@ namespace Outbreak.UI
             if (_inventorySource != null)
             {
                 _inventorySource.OnInventoryChanged += HandleInventoryChanged;
-                HandleInventoryChanged(); // Render ngay lần đầu
+                _inventorySource.OnNetworkReady += RefreshInitialState;
+                RefreshInitialState();
             }
+        }
+
+        private void RefreshInitialState()
+        {
+            if (_inventorySource == null || !_inventorySource.IsNetworkReady)
+                return;
+
+            SetSelectedSlot(_inventorySource.SelectedSlotIndex);
+            HandleInventoryChanged();
         }
 
         private void Awake()
@@ -157,7 +168,8 @@ namespace Outbreak.UI
             if (kb.digit4Key.wasPressedThisFrame) SelectSlot(3);
 
             // ── Đồng bộ highlight theo SelectedSlotIndex từ network ─────────
-            if (_inventorySource != null && _inventorySource.SelectedSlotIndex != _currentSelectedSlot)
+            if (_inventorySource != null && _inventorySource.IsNetworkReady
+                && _inventorySource.SelectedSlotIndex != _currentSelectedSlot)
             {
                 SetSelectedSlot(_inventorySource.SelectedSlotIndex);
             }
@@ -196,7 +208,7 @@ namespace Outbreak.UI
             if (!_roleAllowsInventory) return;
             SetSelectedSlot(index);
 
-            if (_inventorySource != null)
+            if (_inventorySource != null && _inventorySource.IsNetworkReady)
             {
                 _inventorySource.SelectedSlotIndex = index;
             }
@@ -293,7 +305,7 @@ namespace Outbreak.UI
 
         private void HandleInventoryChanged()
         {
-            if (_inventorySource == null || slots == null) return;
+            if (_inventorySource == null || !_inventorySource.IsNetworkReady || slots == null) return;
 
             for (int i = 0; i < slots.Length && i < _inventorySource.Items.Length; i++)
             {
