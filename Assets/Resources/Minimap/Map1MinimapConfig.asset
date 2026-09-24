@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e487432e4434e75a84c0975ad0243fb, type: 3}
+  m_Name: Map1MinimapConfig
+  m_EditorClassIdentifier: 
+  mapSprite: {fileID: -1768473971, guid: 3aa2f9ade966fa64694c382804e548ef, type: 3}
+  worldMin: {x: 0, y: 0}
+  worldMax: {x: 200, y: 200}

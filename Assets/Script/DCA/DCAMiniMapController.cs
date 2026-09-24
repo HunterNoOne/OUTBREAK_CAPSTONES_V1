@@ -32,15 +32,21 @@ namespace OUTBREAK.DCA
         private float currentPowerCooldown = 0f;
         private bool isPowerOverloadActive = false;
 
-        private class DoorUIEntry
+        private class RoomUIEntry
         {
-            public AutoDoorController door;
+            public string roomName;
+            public List<AutoDoorController> doors = new List<AutoDoorController>();
             public Button button;
             public TextMeshProUGUI label;
             public Image background;
+
+            public bool IsClosed => doors.Count > 0 && doors[0].IsClosed;
+            public float RemainingLockdownTime => doors.Count > 0 ? doors[0].RemainingLockdownTime : 0f;
+            public float RemainingCooldown => doors.Count > 0 ? doors[0].RemainingCooldown : 0f;
+            public bool CanLockdown => doors.Count > 0 && doors[0].CanLockdown;
         }
 
-        private List<DoorUIEntry> doorUIEntries = new List<DoorUIEntry>();
+        private List<RoomUIEntry> roomUIEntries = new List<RoomUIEntry>();
 
         private void Start()
         {
@@ -85,7 +91,7 @@ namespace OUTBREAK.DCA
         }
 
         /// <summary>
-        /// Tìm kiếm tất cả AutoDoor trong scene và tạo các nút bấm tương ứng trên Mini Map.
+        /// Tìm kiếm tất cả AutoDoor trong scene và tạo các nút bấm tương ứng trên Mini Map (Nhóm theo khu vực).
         /// </summary>
         public void RefreshDoorsList()
         {
@@ -106,11 +112,22 @@ namespace OUTBREAK.DCA
                 {
                     Destroy(child.gameObject);
                 }
-                doorUIEntries.Clear();
+                roomUIEntries.Clear();
 
+                // Nhóm các cửa theo RoomName
+                Dictionary<string, List<AutoDoorController>> roomDict = new Dictionary<string, List<AutoDoorController>>();
                 foreach (var door in mapAutoDoors)
                 {
                     if (door == null) continue;
+                    if (!roomDict.ContainsKey(door.RoomName))
+                        roomDict[door.RoomName] = new List<AutoDoorController>();
+                    roomDict[door.RoomName].Add(door);
+                }
+
+                foreach (var kvp in roomDict)
+                {
+                    string rName = kvp.Key;
+                    List<AutoDoorController> doorsInRoom = kvp.Value;
 
                     GameObject btnObj = Instantiate(doorButtonItemPrefab, doorButtonsContainer);
                     btnObj.SetActive(true);
@@ -119,66 +136,70 @@ namespace OUTBREAK.DCA
                     TextMeshProUGUI txt = btnObj.GetComponentInChildren<TextMeshProUGUI>();
                     Image img = btnObj.GetComponent<Image>();
 
-                    var entry = new DoorUIEntry
+                    var entry = new RoomUIEntry
                     {
-                        door = door,
+                        roomName = rName,
+                        doors = doorsInRoom,
                         button = btn,
                         label = txt,
                         background = img
                     };
 
-                    btn.onClick.AddListener(() => OnDoorButtonClicked(door));
-                    doorUIEntries.Add(entry);
+                    btn.onClick.AddListener(() => OnRoomButtonClicked(entry));
+                    roomUIEntries.Add(entry);
                 }
             }
         }
 
-        private void OnDoorButtonClicked(AutoDoorController door)
+        private void OnRoomButtonClicked(RoomUIEntry roomEntry)
         {
-            if (door == null) return;
+            if (roomEntry == null || roomEntry.doors.Count == 0) return;
 
             // Kiểm tra chống spam qua Dashboard Controller
             if (DCADashboardController.Instance != null)
             {
-                if (!DCADashboardController.Instance.TryPerformDCAAction($"Đóng cửa {door.DoorDisplayName}"))
+                if (!DCADashboardController.Instance.TryPerformDCAAction($"Đóng cửa khu vực {roomEntry.roomName}"))
                 {
                     return;
                 }
             }
 
-            if (!door.CanLockdown)
+            if (!roomEntry.CanLockdown)
             {
-                if (door.IsClosed)
-                    DCADashboardController.Instance?.ShowAlert("Cửa này đang trong trạng thái đóng khẩn cấp!");
+                if (roomEntry.IsClosed)
+                    DCADashboardController.Instance?.ShowAlert($"Khu vực {roomEntry.roomName} đang bị khóa khẩn cấp!");
                 else
-                    DCADashboardController.Instance?.ShowAlert($"Cửa đang hồi chiêu ({door.RemainingCooldown:F1}s)!");
+                    DCADashboardController.Instance?.ShowAlert($"Khu vực {roomEntry.roomName} đang hồi chiêu ({roomEntry.RemainingCooldown:F1}s)!");
                 return;
             }
 
-            // Gọi đóng cửa 2 cánh (sau 45s tự mở lại)
-            door.RequestToggleLockdownDCA();
+            // Gọi đóng tất cả cửa trong phòng (sau 45s tự mở lại)
+            foreach (var door in roomEntry.doors)
+            {
+                door.RequestToggleLockdownDCA();
+            }
             UpdateAllDoorButtons();
         }
 
         private void UpdateAllDoorButtons()
         {
-            foreach (var entry in doorUIEntries)
+            foreach (var entry in roomUIEntries)
             {
-                if (entry == null || entry.door == null) continue;
+                if (entry == null || entry.doors.Count == 0) continue;
 
-                if (entry.door.IsClosed)
+                if (entry.IsClosed)
                 {
                     // Đang đóng: Màu Đỏ, đếm ngược 45s
                     if (entry.label != null)
-                        entry.label.text = $"[ĐÓNG 45s] {entry.door.DoorDisplayName} ({entry.door.RemainingLockdownTime:F0}s)";
+                        entry.label.text = $"[ĐÓNG 45s] {entry.roomName} ({entry.RemainingLockdownTime:F0}s)";
                     if (entry.background != null)
                         entry.background.color = new Color(0.85f, 0.2f, 0.2f, 0.9f); // Đỏ
                 }
-                else if (entry.door.RemainingCooldown > 0f)
+                else if (entry.RemainingCooldown > 0f)
                 {
                     // Đang hồi chiêu: Màu Vàng
                     if (entry.label != null)
-                        entry.label.text = $"[HỒI CHIÊU] {entry.door.DoorDisplayName} ({entry.door.RemainingCooldown:F0}s)";
+                        entry.label.text = $"[HỒI CHIÊU] {entry.roomName} ({entry.RemainingCooldown:F0}s)";
                     if (entry.background != null)
                         entry.background.color = new Color(0.85f, 0.65f, 0.15f, 0.9f); // Vàng
                 }
@@ -186,7 +207,7 @@ namespace OUTBREAK.DCA
                 {
                     // Sẵn sàng: Màu Xanh Cyan/Teal
                     if (entry.label != null)
-                        entry.label.text = $"[MỞ - SẴN SÀNG] {entry.door.DoorDisplayName}";
+                        entry.label.text = $"[MỞ - SẴN SÀNG] {entry.roomName}";
                     if (entry.background != null)
                         entry.background.color = new Color(0.16f, 0.61f, 0.56f, 0.9f); // DCA Teal
                 }

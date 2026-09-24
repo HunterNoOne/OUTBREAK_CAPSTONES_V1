@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: Item_Bandage
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: resource_bandage
+  itemName: "B\u0103ng G\u1EA1c"
+  description: "V\u1EADt t\u01B0 s\u1EA1ch d\xF9ng \u0111\u1EC3 b\u0103ng b\xF3 v\xE0
+    l\u1EAFp H\u1ED9p C\u1EE9u Th\u01B0\u01A1ng."
+  icon: {fileID: 21300000, guid: cc47cb2c017c67345b9a4857416d2529, type: 3}
+  maxStack: 5
+  itemType: 3
+  dropPrefab: {fileID: 1183740993189075828, guid: b0843c054e488c24493c046d4e8ae6f6, type: 3}
+  throwForce: 7
+  throwAngle: 12
+  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 0.7

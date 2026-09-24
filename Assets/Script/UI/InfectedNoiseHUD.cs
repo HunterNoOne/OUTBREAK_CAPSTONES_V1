@@ -1,110 +1,123 @@
 using UnityEngine;
 using UnityEngine.UI;
 using Outbreak.Game;
+using OUTBREAK.Core;
+using OUTBREAK.Game;
+using Fusion;
 using System.Collections;
+using System.Collections.Generic;
 
 namespace Outbreak.UI
 {
     public class InfectedNoiseHUD : MonoBehaviour
     {
-        [Header("UI References")]
-        [Tooltip("Container (Panel) chứa các mũi tên chỉ hướng (nằm ở giữa màn hình)")]
-        [SerializeField] private RectTransform indicatorContainer;
-        [Tooltip("Prefab của mũi tên (Cần có RectTransform và Image mũi tên chỉ lên trên)")]
-        [SerializeField] private GameObject indicatorPrefab;
-        
-        [Header("Settings")]
-        [SerializeField] private float displayDuration = 3f;
-        [SerializeField] private float indicatorRadius = 150f; // Khoảng cách từ tâm màn hình đến mũi tên
+        [Header("Echolocation Noise Pulse")]
+        [Tooltip("Material màu đỏ sáng lên khi có tiếng ồn")]
+        [SerializeField] private Material echolocationRedMaterial;
+        [SerializeField] private float noisePulseDuration = 2f;
+        [SerializeField] private float noiseOutlineRadius = 15f;
+
+        // Danh sách renderer hiện có trong scene (chỉ dùng cho pulse đỏ)
+        private List<Renderer> allRenderers = new List<Renderer>();
 
         private void OnEnable()
         {
             NoiseManager.OnNoiseReceived += HandleNoiseReceived;
+            RefreshRendererList();
         }
 
         private void OnDisable()
         {
             NoiseManager.OnNoiseReceived -= HandleNoiseReceived;
+            allRenderers.Clear();
+        }
+
+        /// <summary>
+        /// Cập nhật danh sách toàn bộ renderer trong scene để dùng cho pulse đỏ.
+        /// </summary>
+        private void RefreshRendererList()
+        {
+            allRenderers.Clear();
+            allRenderers.AddRange(FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None));
+            allRenderers.AddRange(FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None));
+        }
+
+        private bool IsLocalPlayerInfected()
+        {
+            PlayerState localPlayer = PlayerState.FindLocalPlayer();
+            return localPlayer != null && localPlayer.IsInfected;
         }
 
         private void HandleNoiseReceived(NoiseEvent noiseEvent)
         {
-            if (indicatorPrefab == null || indicatorContainer == null)
-            {
-                Debug.LogWarning("[InfectedNoiseHUD] Chưa gán Prefab hoặc Container trong Inspector!");
-                return;
-            }
+            if (IsLocalPlayerInfected() && echolocationRedMaterial != null)
+                StartCoroutine(NoiseOutlinePulse(noiseEvent.Position, noiseEvent.Intensity));
+        }
 
-            GameObject indicatorObj = Instantiate(indicatorPrefab, indicatorContainer);
-            RectTransform indicatorRect = indicatorObj.GetComponent<RectTransform>();
-            Image indicatorImage = indicatorObj.GetComponent<Image>();
+        private IEnumerator NoiseOutlinePulse(Vector3 position, float intensity)
+        {
+            List<Renderer> nearbyRenderers = new List<Renderer>();
+            List<Material> pulseMaterials = new List<Material>();
 
-            if (indicatorImage != null)
+            foreach (var r in allRenderers)
             {
-                switch (noiseEvent.Type)
+                if (r == null) continue;
+                if (Vector3.Distance(r.transform.position, position) <= noiseOutlineRadius)
                 {
-                    case NoiseType.GeneratorRepairing:
-                        indicatorImage.color = Color.yellow;
-                        break;
-                    case NoiseType.GeneratorFail:
-                    case NoiseType.GeneratorComplete:
-                        indicatorImage.color = Color.red;
-                        break;
-                    case NoiseType.DoorInteract:
-                        indicatorImage.color = new Color(1f, 0.5f, 0f); // Cam
-                        break;
+                    nearbyRenderers.Add(r);
+
+                    Material redMatInstance = new Material(echolocationRedMaterial);
+                    pulseMaterials.Add(redMatInstance);
+
+                    Material[] mats = r.materials;
+                    var newMats = new Material[mats.Length + 1];
+                    for (int i = 0; i < mats.Length; i++) newMats[i] = mats[i];
+                    newMats[mats.Length] = redMatInstance;
+                    r.materials = newMats;
                 }
             }
 
-            StartCoroutine(ShowIndicatorCoroutine(indicatorRect, noiseEvent.Position, displayDuration));
-        }
-
-        private IEnumerator ShowIndicatorCoroutine(RectTransform indicatorRect, Vector3 targetWorldPos, float duration)
-        {
             float timer = 0f;
-            CanvasGroup canvasGroup = indicatorRect.GetComponent<CanvasGroup>();
-            if (canvasGroup == null) canvasGroup = indicatorRect.gameObject.AddComponent<CanvasGroup>();
+            Color baseColor = echolocationRedMaterial.HasProperty("_OutlineColor")
+                ? echolocationRedMaterial.GetColor("_OutlineColor")
+                : Color.red;
 
-            while (timer < duration)
+            while (timer < noisePulseDuration)
             {
                 timer += Time.deltaTime;
-                
-                Camera mainCam = Camera.main;
-                if (mainCam != null)
+                float alpha = Mathf.Lerp(intensity, 0f, timer / noisePulseDuration);
+
+                Color c = baseColor;
+                c.a = alpha;
+
+                foreach (var m in pulseMaterials)
                 {
-                    // Hướng nhìn của Camera
-                    Vector3 camForward = mainCam.transform.forward;
-                    camForward.y = 0;
-                    camForward.Normalize();
-
-                    // Hướng từ Camera đến vị trí phát ra tiếng động
-                    Vector3 dirToTarget = (targetWorldPos - mainCam.transform.position);
-                    dirToTarget.y = 0;
-                    dirToTarget.Normalize();
-
-                    // Góc giữa hướng nhìn và mục tiêu
-                    float angle = Vector3.SignedAngle(camForward, dirToTarget, Vector3.up);
-
-                    // Xoay mũi tên (-angle vì trong UI 2D xoay âm = cùng chiều kim đồng hồ)
-                    indicatorRect.localEulerAngles = new Vector3(0, 0, -angle);
-                    
-                    // Di chuyển mũi tên ra xa tâm màn hình một chút
-                    float rad = (90f - angle) * Mathf.Deg2Rad; 
-                    float x = Mathf.Cos(rad) * indicatorRadius;
-                    float y = Mathf.Sin(rad) * indicatorRadius;
-                    indicatorRect.anchoredPosition = new Vector2(x, y);
-
-                    // Fade out từ từ ở 1 giây cuối
-                    if (duration - timer < 1f)
-                    {
-                        canvasGroup.alpha = (duration - timer);
-                    }
+                    if (m != null && m.HasProperty("_OutlineColor"))
+                        m.SetColor("_OutlineColor", c);
                 }
 
                 yield return null;
             }
 
-            Destroy(indicatorRect.gameObject);
+            for (int i = 0; i < nearbyRenderers.Count; i++)
+            {
+                var r = nearbyRenderers[i];
+                var matToRemove = pulseMaterials[i];
+
+                if (r != null && matToRemove != null)
+                {
+                    Material[] mats = r.materials;
+                    List<Material> newMats = new List<Material>();
+                    foreach (var m in mats)
+                    {
+                        if (m != null && m.GetInstanceID() != matToRemove.GetInstanceID())
+                            newMats.Add(m);
+                    }
+                    r.materials = newMats.ToArray();
+                }
+
+                if (matToRemove != null) Destroy(matToRemove);
+            }
         }
     }
 }

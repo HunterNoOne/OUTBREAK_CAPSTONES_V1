@@ -1,6 +1,7 @@
 using Fusion;
 using UnityEngine;
 using System;
+using Outbreak.Crafting;
 
 namespace Outbreak.Inventory
 {
@@ -17,6 +18,10 @@ namespace Outbreak.Inventory
         [Networked]
         public int SelectedSlotIndex { get; set; }
 
+        // Networked properties chỉ hợp lệ sau callback Spawned() của chính component này.
+        private bool _isNetworkReady;
+        public bool IsNetworkReady => _isNetworkReady;
+
         [Header("Item Database")]
         [Tooltip("Kéo asset ItemDatabase.asset vào đây")]
         public ItemDatabase itemDatabase;
@@ -32,22 +37,30 @@ namespace Outbreak.Inventory
         [SerializeField] private bool giveTestItemsOnSpawn = true;
 
         public Action OnInventoryChanged;
+        public Action OnNetworkReady;
 
         public override void Spawned()
         {
+            _isNetworkReady = true;
             if (HasStateAuthority && giveTestItemsOnSpawn)
             {
-                AddItem("Mask", 1);
-                AddItem("item_gloves", 1);
-                AddItem("item_sedative", 1);
                 AddItem("item_medkit", 1);
+                AddItem("item_vaccine", 1);
+                AddItem("item_adrenaline", 2);
+                AddItem("Key", 1);
             }
+            OnNetworkReady?.Invoke();
             OnInventoryChanged?.Invoke();
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            _isNetworkReady = false;
         }
 
         // ─────────────────────────────── Add ─────────────────────────────────
 
-        public bool AddItem(string itemId, int amount)
+        public bool AddItem(string itemId, int amount, float durability = 100f)
         {
             if (!HasStateAuthority) return false;
             if (string.IsNullOrEmpty(itemId) || amount <= 0) return false;
@@ -67,6 +80,7 @@ namespace Outbreak.Inventory
                         var updated = new InventoryItem();
                         updated.ItemId = Items[i].ItemId;
                         updated.Amount = Items[i].Amount + addAmt;
+                        updated.Durability = Items[i].Durability; // Giữ nguyên độ bền cũ
                         Items.Set(i, updated);
 
                         amount -= addAmt;
@@ -87,6 +101,7 @@ namespace Outbreak.Inventory
                     var newItem = new InventoryItem();
                     newItem.ItemId = itemId;
                     newItem.Amount = amount;
+                    newItem.Durability = durability;
                     Items.Set(i, newItem);
 
                     RPC_NotifyInventoryChanged();
@@ -100,38 +115,13 @@ namespace Outbreak.Inventory
 
         public bool CanAddItem(string itemId, int amount = 1)
         {
-            if (string.IsNullOrEmpty(itemId)) return false;
-
-            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
-            int maxStack = data != null ? data.maxStack : 1;
-
-            // 1. Có thể cộng dồn vào ô có sẵn không?
-            for (int i = 0; i < TOOLBAR_SIZE; i++)
-            {
-                if (!Items[i].IsEmpty && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (Items[i].Amount + amount <= maxStack)
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            // 2. Còn ô trống nào trong 4 ô không?
-            for (int i = 0; i < TOOLBAR_SIZE; i++)
-            {
-                if (Items[i].IsEmpty)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return !string.IsNullOrEmpty(itemId) && amount > 0
+                && TryAddToSnapshot(CreateSnapshot(), itemId, amount);
         }
 
         public bool IsFull()
         {
-            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            for (int i = 0; i < INVENTORY_SIZE; i++)
             {
                 if (Items[i].IsEmpty) return false;
             }
@@ -160,7 +150,8 @@ namespace Outbreak.Inventory
             index = -1;
             for (int i = 0; i < INVENTORY_SIZE; i++)
             {
-                if (!Items[i].IsEmpty && Items[i].ItemId.ToString() == itemId)
+                if (!Items[i].IsEmpty
+                    && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
                 {
                     index = i;
                     return true;
@@ -242,28 +233,138 @@ namespace Outbreak.Inventory
 
         public bool RemoveItemById(string itemId, int count = 1)
         {
-            if (!HasStateAuthority || string.IsNullOrEmpty(itemId)) return false;
-            for (int i = 0; i < INVENTORY_SIZE; i++)
+            if (!HasStateAuthority || string.IsNullOrEmpty(itemId) || count <= 0) return false;
+            InventoryItem[] snapshot = CreateSnapshot();
+            if (!TryRemoveFromSnapshot(snapshot, itemId, count)) return false;
+            CommitSnapshot(snapshot);
+            return true;
+        }
+
+        public int CountItem(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return 0;
+            return CountInSnapshot(CreateSnapshot(), itemId);
+        }
+
+        public bool CanCraft(CraftingRecipe recipe)
+        {
+            if (recipe == null || recipe.ingredients == null || string.IsNullOrEmpty(recipe.outputItemId))
+                return false;
+            InventoryItem[] snapshot = CreateSnapshot();
+            foreach (CraftingIngredient ingredient in recipe.ingredients)
             {
-                if (!Items[i].IsEmpty && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
-                {
-                    var item = Items[i];
-                    if (item.Amount > count)
-                    {
-                        var updated = new InventoryItem();
-                        updated.ItemId = item.ItemId;
-                        updated.Amount = item.Amount - count;
-                        Items.Set(i, updated);
-                    }
-                    else
-                    {
-                        RemoveItem(i);
-                    }
-                    RPC_NotifyInventoryChanged();
-                    return true;
-                }
+                if (string.IsNullOrEmpty(ingredient.itemId) || ingredient.amount <= 0
+                    || !TryRemoveFromSnapshot(snapshot, ingredient.itemId, ingredient.amount))
+                    return false;
             }
-            return false;
+            return TryAddToSnapshot(snapshot, recipe.outputItemId, recipe.outputAmount);
+        }
+
+        public bool TryCraftTransaction(CraftingRecipe recipe)
+        {
+            if (!HasStateAuthority || recipe == null || recipe.ingredients == null
+                || string.IsNullOrEmpty(recipe.outputItemId) || recipe.outputAmount <= 0)
+                return false;
+
+            InventoryItem[] snapshot = CreateSnapshot();
+            foreach (CraftingIngredient ingredient in recipe.ingredients)
+            {
+                if (string.IsNullOrEmpty(ingredient.itemId) || ingredient.amount <= 0
+                    || !TryRemoveFromSnapshot(snapshot, ingredient.itemId, ingredient.amount))
+                    return false;
+            }
+            if (!TryAddToSnapshot(snapshot, recipe.outputItemId, recipe.outputAmount)) return false;
+            CommitSnapshot(snapshot);
+            return true;
+        }
+
+        private InventoryItem[] CreateSnapshot()
+        {
+            InventoryItem[] snapshot = new InventoryItem[INVENTORY_SIZE];
+            for (int i = 0; i < INVENTORY_SIZE; i++) snapshot[i] = Items[i];
+            return snapshot;
+        }
+
+        private static int CountInSnapshot(InventoryItem[] snapshot, string itemId)
+        {
+            int total = 0;
+            foreach (InventoryItem item in snapshot)
+            {
+                if (!item.IsEmpty && string.Equals(item.ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
+                    total += item.Amount;
+            }
+            return total;
+        }
+
+        private static bool TryRemoveFromSnapshot(InventoryItem[] snapshot, string itemId, int amount)
+        {
+            if (CountInSnapshot(snapshot, itemId) < amount) return false;
+            for (int i = 0; i < snapshot.Length && amount > 0; i++)
+            {
+                InventoryItem item = snapshot[i];
+                if (item.IsEmpty || !string.Equals(item.ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                int removed = Mathf.Min(item.Amount, amount);
+                item.Amount -= removed;
+                amount -= removed;
+                if (item.Amount <= 0) item.ItemId = string.Empty;
+                snapshot[i] = item;
+            }
+            return amount == 0;
+        }
+
+        private bool TryAddToSnapshot(InventoryItem[] snapshot, string itemId, int amount)
+        {
+            if (string.IsNullOrEmpty(itemId) || amount <= 0) return false;
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+            if (data == null) return false;
+            int maxStack = Mathf.Max(1, data.maxStack);
+
+            for (int i = 0; i < snapshot.Length && amount > 0; i++)
+            {
+                InventoryItem item = snapshot[i];
+                if (item.IsEmpty || !string.Equals(item.ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                int added = Mathf.Min(maxStack - item.Amount, amount);
+                if (added <= 0) continue;
+                item.Amount += added;
+                amount -= added;
+                snapshot[i] = item;
+            }
+
+            if (data.itemType == ItemType.Resource)
+            {
+                AddToEmptySlots(snapshot, itemId, maxStack, ref amount, TOOLBAR_SIZE, INVENTORY_SIZE);
+                AddToEmptySlots(snapshot, itemId, maxStack, ref amount, 0, TOOLBAR_SIZE);
+            }
+            else
+            {
+                AddToEmptySlots(snapshot, itemId, maxStack, ref amount, 0, INVENTORY_SIZE);
+            }
+            return amount == 0;
+        }
+
+        private static void AddToEmptySlots(
+            InventoryItem[] snapshot,
+            string itemId,
+            int maxStack,
+            ref int amount,
+            int start,
+            int end)
+        {
+            for (int i = start; i < end && amount > 0; i++)
+            {
+                if (!snapshot[i].IsEmpty) continue;
+                int added = Mathf.Min(maxStack, amount);
+                snapshot[i] = new InventoryItem { ItemId = itemId, Amount = added };
+                amount -= added;
+            }
+        }
+
+        private void CommitSnapshot(InventoryItem[] snapshot)
+        {
+            for (int i = 0; i < INVENTORY_SIZE; i++) Items.Set(i, snapshot[i]);
+            RPC_NotifyInventoryChanged();
         }
 
         public void UseSelectedItem()
@@ -306,41 +407,17 @@ namespace Outbreak.Inventory
             bool used = false;
             var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
             var stamina = GetComponent<PlayerStamina>();
-            string lowerId = data.itemId.ToLower();
 
-            if (data.itemType == ItemType.Equipment)
+            if (data.itemType == ItemType.Consumable)
             {
-                // 1. Trang bị Khẩu trang y tế
-                if (lowerId.Contains("mask"))
-                {
-                    if (playerState != null)
-                    {
-                        playerState.EquipMask();
-                        used = true;
-                    }
-                }
-                // 2. Trang bị Găng tay y tế tiệt trùng
-                else if (lowerId.Contains("glove"))
-                {
-                    if (playerState != null)
-                    {
-                        playerState.EquipGloves();
-                        used = true;
-                    }
-                }
-            }
-            else if (data.itemType == ItemType.Consumable)
-            {
+                string lowerId = data.itemId.ToLower();
+
                 // 1. Hộp Cứu Thương (Medkit / First Aid)
                 if (lowerId.Contains("medkit") || lowerId.Contains("firstaid") || lowerId.Contains("heal"))
                 {
                     if (playerState != null)
                     {
-                        playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 40f);
-                        if (playerState.CurrentDisease == OUTBREAK.Game.DiseaseType.Bleeding)
-                        {
-                            playerState.CurrentDisease = OUTBREAK.Game.DiseaseType.None;
-                        }
+                        playerState.HealWithMedkit(40f);
                     }
                     if (stamina != null)
                     {
@@ -368,26 +445,6 @@ namespace Outbreak.Inventory
                     {
                         stamina.ResetStamina();
                     }
-                    used = true;
-                }
-                // 4. Thuốc An Thần Liều Cao (Sedative / Calm pills)
-                else if (lowerId.Contains("sedative") || lowerId.Contains("pill") || lowerId.Contains("calm"))
-                {
-                    if (playerState != null)
-                    {
-                        playerState.ApplySedative(30f);
-                        used = true;
-                    }
-                }
-                // Hỗ trợ nếu Mask hoặc Gloves được config dạng Consumable
-                else if (lowerId.Contains("mask") && playerState != null)
-                {
-                    playerState.EquipMask();
-                    used = true;
-                }
-                else if (lowerId.Contains("glove") && playerState != null)
-                {
-                    playerState.EquipGloves();
                     used = true;
                 }
                 // Mặc định cho consumable khác
@@ -525,10 +582,8 @@ namespace Outbreak.Inventory
             if (rb != null)
             {
                 rb.isKinematic = false;
-                rb.interpolation = RigidbodyInterpolation.None;
                 rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-                rb.linearDamping = 1.0f;
-                rb.angularDamping = 1.0f;
+                rb.linearDamping = 0.5f;
 
                 if (isThrow)
                 {
@@ -552,7 +607,7 @@ namespace Outbreak.Inventory
             var pickup = spawnedObj.GetComponent<Interaction.ItemPickupInteractable>();
             if (pickup != null)
             {
-                pickup.InitFromInventory(item.ItemId.ToString(), 1, data);
+                pickup.InitFromInventory(item.ItemId.ToString(), 1, data, item.Durability);
             }
 
             // 7. Trừ số lượng trong inventory
@@ -573,6 +628,28 @@ namespace Outbreak.Inventory
         }
 
         // ─────────────────────────────── RPC ─────────────────────────────────
+
+        public void UpdateItemDurability(int index, float durability)
+        {
+            if (HasStateAuthority) {
+                var item = Items[index];
+                item.Durability = durability;
+                Items.Set(index, item);
+            } else {
+                RPC_UpdateItemDurability(index, durability);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_UpdateItemDurability(int index, float durability)
+        {
+            if (index >= 0 && index < INVENTORY_SIZE)
+            {
+                var item = Items[index];
+                item.Durability = durability;
+                Items.Set(index, item);
+            }
+        }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_NotifyItemUsed()

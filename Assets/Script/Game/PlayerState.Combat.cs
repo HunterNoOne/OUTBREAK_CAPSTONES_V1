@@ -10,12 +10,9 @@ namespace OUTBREAK.Game
         {
             if (!HasStateAuthority) return;
 
+            UpdateTemporaryStatuses();
+            ApplyDiseaseModifiers();
             UpdateFrenzyMeter();
-
-            if (CalmTimer > 0f)
-            {
-                CalmTimer = Mathf.Max(0f, CalmTimer - Runner.DeltaTime);
-            }
 
             if (IsIncapacitated)
             {
@@ -82,17 +79,8 @@ namespace OUTBREAK.Game
 
             if (disease != DiseaseType.None)
             {
-                if ((bool)HasMaskEquipped)
-                {
-                    // Khẩu trang y tế bảo hộ hấp thụ hoàn toàn đòn lây nhiễm bệnh!
-                    BreakMask();
-                    disease = DiseaseType.None;
-                    Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} được Khẩu Trang Y Tế bảo hộ, chặn đứng lây nhiễm dịch bệnh!");
-                }
-                else
-                {
-                    CurrentDisease = disease;
-                }
+                AddDiseaseExposure(disease);
+                CurrentDisease = disease;
             }
 
             // Luôn kiểm tra lại tầng sau khi % thay đổi — dù đòn đánh này không lây bệnh mới,
@@ -117,8 +105,9 @@ namespace OUTBREAK.Game
 
             StatusTier tier = GetCurrentTierData(out int tierIndex);
 
-            if (tierIndex == _lastAppliedTierIndex) return; // Chưa đổi tầng, không cần làm gì thêm
+            if (tierIndex == _lastAppliedTierIndex && CurrentDisease == _lastAppliedTierDisease) return; // Chưa đổi tầng, không cần làm gì thêm
             _lastAppliedTierIndex = tierIndex;
+            _lastAppliedTierDisease = CurrentDisease;
 
             _stats.RemoveModifier("Disease_SpeedMult");
             _stats.RemoveModifier("Disease_KnockbackMult");
@@ -168,6 +157,8 @@ namespace OUTBREAK.Game
 
             CurrentDisease      = DiseaseType.None;
             FrenzyMeter         = 0f; // Được cứu → hết nguy kịch, reset luôn thanh Kích động
+            ClearAllTemporaryStatuses();
+            ClearDiseaseExposure();
 
             // Xóa hết tầng bệnh + modifier liên quan khi được cứu
             ApplyDiseaseModifiers();
@@ -181,7 +172,10 @@ namespace OUTBREAK.Game
 
             CurrentDisease   = DiseaseType.None;
             DamagePercentage = Mathf.Max(0f, DamagePercentage - damageReduced);
+            ClearAllTemporaryStatuses();
+            ClearDiseaseExposure();
 
+            ApplyDiseaseModifiers();
             // Xóa toàn bộ debuff tốc độ và knockback do bệnh gây ra
             _stats?.RemoveModifier("Disease_SpeedMult");
             _stats?.RemoveModifier("Disease_KnockbackMult");

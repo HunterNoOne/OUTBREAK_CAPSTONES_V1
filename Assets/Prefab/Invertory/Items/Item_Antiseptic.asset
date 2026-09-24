@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: Item_Antiseptic
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: resource_antiseptic
+  itemName: "Dung D\u1ECBch S\xE1t Khu\u1EA9n"
+  description: "Dung d\u1ECBch y t\u1EBF d\xF9ng \u0111\u1EC3 kh\u1EED khu\u1EA9n
+    khi ch\u1EBF t\u1EA1o."
+  icon: {fileID: 21300000, guid: 4ef66acd48bd0ba4abe88fad25334f40, type: 3}
+  maxStack: 3
+  itemType: 3
+  dropPrefab: {fileID: 8635244111518594059, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
+  throwForce: 7
+  throwAngle: 12
+  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 0.7

@@ -125,7 +125,7 @@ namespace Outbreak.Visual
         /// </summary>
         private void UpdateHeldItemInstance()
         {
-            if (inventoryManager == null || itemHoldPoint == null) return;
+            if (inventoryManager == null || !inventoryManager.IsNetworkReady || itemHoldPoint == null) return;
 
             int currentSlot = inventoryManager.SelectedSlotIndex;
             string currentId = "";

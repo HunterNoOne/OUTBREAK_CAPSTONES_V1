@@ -14,9 +14,7 @@ public enum MovementState
 }
 
 /// <summary>
-/// Quản lý thể lực cục bộ của một người chơi.
-/// Component này không chứa logic mạng; hệ thống di chuyển chỉ cần gọi
-/// UpdateStamina mỗi nhịp mô phỏng và dùng giá trị trả về để cho phép chạy.
+/// Mô phỏng thể lực trên StateAuthority. PlayerState đồng bộ kết quả tới HUD client.
 /// </summary>
 public sealed class PlayerStamina : MonoBehaviour
 {
@@ -132,6 +130,17 @@ public sealed class PlayerStamina : MonoBehaviour
         CurrentStamina = maxStamina;
         State = MovementState.Idle;
         IsExhausted = false;
+        Changed?.Invoke(this);
+    }
+
+    public void ApplySnapshot(float stamina, MovementState state, bool exhausted)
+    {
+        stamina = Mathf.Clamp(stamina, 0f, maxStamina);
+        if (Mathf.Approximately(CurrentStamina, stamina) && State == state && IsExhausted == exhausted)
+            return;
+        CurrentStamina = stamina;
+        State = state;
+        IsExhausted = exhausted;
         Changed?.Invoke(this);
     }
 

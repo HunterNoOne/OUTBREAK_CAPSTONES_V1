@@ -19,10 +19,16 @@ public partial class PlayerController : NetworkBehaviour
     // ── Knockback & Stun ──────────────────────────────────────────────
     [Networked] private Vector3 _knockbackVelocity  { get; set; }
     [Networked] private float _stunTimeRemaining { get; set; }
+    // Chỉ được đặt bởi Hành động 1 của NPC_Attack_Cube. Đồng bộ để đúng người chơi
+    // bị tấn công thấy panel "BỊ CHOÁNG" với thời gian còn lại chính xác.
+    [Networked] private float _npcStunPanelTimeRemaining { get; set; }
+    [Networked] private float _npcDetentionPanelTimeRemaining { get; set; }
     [Networked] private TickTimer _knockbackImmunityTimer { get; set; }
     [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
 
     public bool IsStunned => _stunTimeRemaining > 0f;
+    public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
+    public float NPCDetentionPanelTimeRemaining => _npcDetentionPanelTimeRemaining;
 
     // ── Skill Points ──────────────────────────────────────────────────
     /// <summary>
@@ -39,6 +45,7 @@ public partial class PlayerController : NetworkBehaviour
     // ── Classroom Event ───────────────────────────────────────────────
     [Networked] public NetworkBool IsSeated { get; set; }
     [Networked] public NetworkBool IsSeatLocked { get; set; }
+    [Networked] public NetworkBool HasCompletedClassroomQuiz { get; set; }
     public Outbreak.Game.Classroom.ClassroomDeskInteractable CurrentDesk { get; set; }
 
     // ── Components ────────────────────────────────────────────────────
@@ -49,9 +56,12 @@ public partial class PlayerController : NetworkBehaviour
     private Outbreak.Inventory.InventoryManager _inventoryManager;
 
     private Animator _animator;
-    private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
+    private static readonly int AnimSpeedHash  = Animator.StringToHash("Speed");
+    private static readonly int AnimHandupHash = Animator.StringToHash("handup");
 
-    [Networked] private float AnimSpeed { get; set; }
+    [Networked] private float    AnimSpeed  { get; set; }
+    /// <summary>True khi player đang cầm item trong tay → bật layer/state handup.</summary>
+    [Networked] public  NetworkBool AnimHandup { get; set; }
 
     private ChangeDetector _changeDetector;
 
@@ -66,23 +76,31 @@ public partial class PlayerController : NetworkBehaviour
         _playerStats        = GetComponent<OUTBREAK.Game.PlayerStats>();
         _inventoryManager   = GetComponent<Outbreak.Inventory.InventoryManager>();
         _animator           = GetComponentInChildren<Animator>();
-        if (_animator != null)
-        {
-            _animator.applyRootMotion = false;
-        }
+        InitializeRoleVisuals();
     }
 
     public override void Spawned()
     {
         _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
 
-  
         if (characterController != null)
             characterController.enabled = HasStateAuthority;
+
+        // NetworkTransform conflict với CharacterController khi cả hai cùng ghi position.
+        // State Authority (local player) tự di chuyển qua CC.Move() → tắt NT để không bị "kéo về" vị trí cũ.
+        // Remote clients không chạy CC → để NT bật để interpolate vị trí từ server.
+        var nt = GetComponent<Fusion.NetworkTransform>();
+        if (nt != null)
+            nt.enabled = !HasStateAuthority;
 
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
         BindLocalInventoryUI();
+        RefreshRoleVisuals(true);
+
+        // This HUD is client-local: no other player's position is rendered.
+        if (HasInputAuthority && GetComponent<OUTBREAK.UI.LocalPlayerMiniMap>() == null)
+            gameObject.AddComponent<OUTBREAK.UI.LocalPlayerMiniMap>();
     }
 
     public override void Render()
@@ -117,11 +135,19 @@ public partial class PlayerController : NetworkBehaviour
             BindLocalInventoryUI();
         }
 
+        if (HasInputAuthority && _boundInventoryUI != null)
+        {
+            RefreshLocalInventoryVisibility();
+        }
+
+        RefreshRoleVisuals();
+
         // Animator: áp giá trị Speed đã đồng bộ mạng lên Blend Tree
         // Render() chạy trên mọi client nên mọi người đều thấy animation đúng.
         if (_animator != null)
         {
-            _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
+            _animator.SetFloat(AnimSpeedHash,  AnimSpeed,  0.1f, Time.deltaTime);
+            _animator.SetBool (AnimHandupHash, (bool)AnimHandup);
         }
     }
 
@@ -133,6 +159,25 @@ public partial class PlayerController : NetworkBehaviour
         Debug.Log($"[PlayerController] SkillPoints += {amount} → {SkillPoints}");
     }
 
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    public void RPC_LeaveDesk()
+    {
+        if (CurrentDesk != null)
+        {
+            CurrentDesk.ReleaseSeat(Object.InputAuthority);
+            CurrentDesk = null;
+        }
+        IsSeated = false;
+        Debug.Log($"[PlayerController] {Object.InputAuthority} đã rời bàn học.");
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    public void RPC_MarkQuizCompleted()
+    {
+        HasCompletedClassroomQuiz = true;
+        Debug.Log($"[PlayerController] {Object.InputAuthority} đã hoàn thành bài kiểm tra Lớp Học.");
+    }
+
     /// <summary>
     /// Kiểm tra và tiêu hao Skill Point tại Crafting Table.
     /// Chỉ thực thi trên Host (HasStateAuthority).
@@ -141,6 +186,7 @@ public partial class PlayerController : NetworkBehaviour
     public bool TryConsumeSkillPoint(int amount = 1)
     {
         if (!HasStateAuthority) return false;
+        if (amount < 0) return false;
         if (SkillPoints < amount) return false;
         SkillPoints -= amount;
         Debug.Log($"[PlayerController] SkillPoints consumed {amount} → {SkillPoints}");

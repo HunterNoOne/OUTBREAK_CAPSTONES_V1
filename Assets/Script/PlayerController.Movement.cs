@@ -5,20 +5,10 @@ public partial class PlayerController
 {
     public override void FixedUpdateNetwork()
     {
-        // Khi đang ở trong sảnh chờ (Lobby Scene), nhân vật đứng yên tuyệt đối (Idle animation)
-        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (currentScene.Contains("Lobby"))
-        {
-            AnimSpeed = 0f;
-            if (characterController != null && characterController.enabled)
-            {
-                characterController.enabled = false;
-            }
-            return;
-        }
-
         if (!GetInput(out NetworkInputData inputData))
             return;
+
+        if (!HasStateAuthority) return;
 
         // Nếu đang bị choáng (Knockback), không nhận input di chuyển
         bool isStunned = _stunTimeRemaining > 0f;
@@ -30,7 +20,9 @@ public partial class PlayerController
         float staminaDrainMult = 1f;
         float staminaRegenMult = 1f;
 
-        if (_playerState != null)
+        // Fusion can execute this component's first network tick before PlayerState.Spawned().
+        // Networked values must not be accessed until PlayerState reports that it is ready.
+        if (_playerState != null && _playerState.IsNetworkReady)
         {
             isIncapacitated = _playerState.IsIncapacitated;
             crawlBlockedByTier = _playerState.CurrentTierBlocksCrawlWhenIncapacitated;
@@ -45,7 +37,7 @@ public partial class PlayerController
         bool isMoving = moveInput.sqrMagnitude > 0.001f;
         bool slowRequested = (bool)inputData.SlowWalk;
         bool sprintAllowed = !sprintBlockedByTier;
-        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed;
+        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed && !isIncapacitated;
 
         bool canRun = false;
         if (playerStamina != null)
@@ -66,8 +58,7 @@ public partial class PlayerController
             canRun = runRequested && isMoving;
         }
 
-        if (!HasStateAuthority)
-            return;
+        _playerState?.PublishStamina();
 
         if (characterController != null && !characterController.enabled)
             characterController.enabled = true;
@@ -81,6 +72,10 @@ public partial class PlayerController
 
         if (_stunTimeRemaining > 0f)
             _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
+        if (_npcStunPanelTimeRemaining > 0f)
+            _npcStunPanelTimeRemaining = Mathf.Max(0f, _npcStunPanelTimeRemaining - Runner.DeltaTime);
+        if (_npcDetentionPanelTimeRemaining > 0f)
+            _npcDetentionPanelTimeRemaining = Mathf.Max(0f, _npcDetentionPanelTimeRemaining - Runner.DeltaTime);
 
         bool isStunned_physics = _stunTimeRemaining > 0f;
 
@@ -93,9 +88,13 @@ public partial class PlayerController
         verticalVelocity += gravity * Runner.DeltaTime;
 
         float effectiveMoveSpeed = _playerStats != null ? _playerStats.MoveSpeed : moveSpeed;
+        if (_playerState != null)
+            effectiveMoveSpeed *= _playerState.TemporaryMoveSpeedMultiplier;
         float effectiveRunSpeed  = effectiveMoveSpeed * (runSpeed / moveSpeed);
 
         float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;
+        if (_playerState != null && _playerState.IsInfected && _playerStats != null)
+            baseMoveSpeed = _playerStats.GetInfectedMovementSpeed(canRun, slowRequested);
 
         if (isIncapacitated)
         {
@@ -110,20 +109,24 @@ public partial class PlayerController
         float currentMoveSpeed = baseMoveSpeed;
         Vector3 horizontalMove = Vector3.zero;
 
+        Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
+
+        if (!isStunned_physics && !isIncapacitated)
+        {
+            if (isMoving)
+            {
+                // Chỉ xoay theo camera khi đang di chuyển → tránh lắc khi đứng yên quay camera
+                transform.rotation = Quaternion.Slerp(transform.rotation, cameraRotation, rotationSpeed * Runner.DeltaTime);
+            }
+            // Khi đứng yên: giữ nguyên hướng đang đứng, không Slerp theo camera
+        }
+
         if (isMoving)
         {
             if (moveInput.sqrMagnitude > 1f)
                 moveInput.Normalize();
 
-            Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
             horizontalMove = cameraRotation * new Vector3(moveInput.x, 0f, moveInput.y) * currentMoveSpeed;
-
-            Vector3 lookDirection = new Vector3(horizontalMove.x, 0f, horizontalMove.z);
-            if (lookDirection.sqrMagnitude > 0.001f)
-            {
-                Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Runner.DeltaTime);
-            }
         }
 
         Vector3 finalVelocity = horizontalMove + Vector3.up * verticalVelocity + _knockbackVelocity;
@@ -137,6 +140,7 @@ public partial class PlayerController
             transform.position += finalVelocity * Runner.DeltaTime;
         }
 
+        _playerState?.ReportGroundContact(characterController != null && characterController.isGrounded && verticalVelocity <= 0f);
         float targetAnimSpeed;
         if (isStunned_physics || isIncapacitated)
             targetAnimSpeed = 0f;
@@ -151,6 +155,16 @@ public partial class PlayerController
 
         AnimSpeed = targetAnimSpeed;
 
+        // ── Handup: giơ tay khi đang cầm item ────────────────────────────
+        bool holdingItem = false;
+        if (_inventoryManager != null)
+        {
+            int slot = _inventoryManager.SelectedSlotIndex;
+            if (slot >= 0 && slot < Outbreak.Inventory.InventoryManager.INVENTORY_SIZE)
+                holdingItem = !_inventoryManager.Items[slot].IsEmpty;
+        }
+        AnimHandup = holdingItem;
+
         // Process inventory inputs on server tick
         UpdateInventoryInputs(inputData);
     }
@@ -159,6 +173,8 @@ public partial class PlayerController
     {
         if (!HasStateAuthority) return;
 
+        if (force.sqrMagnitude < 0.0001f) return;
+
         if (!_knockbackImmunityTimer.ExpiredOrNotRunning(Runner))
             return;
 
@@ -166,9 +182,46 @@ public partial class PlayerController
         if (force.y > 0f)
             verticalVelocity = force.y;
 
-        _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 1.5f);
+        ApplyStun(stunDuration);
         _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
 
         Debug.Log($"[PlayerController] Knockback applied: force={force.magnitude:F1} stun={_stunTimeRemaining:F2}s");
+    }
+
+    /// <summary>Khóa điều khiển nhân vật trong thời gian chỉ định (dùng cho NPC Attack Cube).</summary>
+    public void ApplyStun(float duration)
+    {
+        if (!HasStateAuthority) return;
+        _stunTimeRemaining = Mathf.Max(_stunTimeRemaining, Mathf.Clamp(duration, 0.05f, 60f));
+    }
+
+    /// <summary>
+    /// Hành động 1 của NPC Attack Cube: khóa di chuyển 10 giây và kích hoạt HUD "BỊ CHOÁNG".
+    /// </summary>
+    public void ApplyNPCStun(float duration = 10f)
+    {
+        if (!HasStateAuthority) return;
+        float clampedDuration = Mathf.Clamp(duration, 0.1f, 60f);
+        ApplyStun(clampedDuration);
+        _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, clampedDuration);
+    }
+
+    /// <summary>Hành động 2 của NPC Attack Cube: khóa người chơi và hiển thị panel bị trói/nhốt.</summary>
+    public void ApplyNPCDetention(float duration = 25f)
+    {
+        if (!HasStateAuthority) return;
+        float clampedDuration = Mathf.Clamp(duration, 0.1f, 60f);
+        ApplyStun(clampedDuration);
+        _npcDetentionPanelTimeRemaining = Mathf.Max(_npcDetentionPanelTimeRemaining, clampedDuration);
+    }
+
+    /// <summary>Dịch chuyển an toàn do host thực hiện, dùng khi NPC bắt giữ người chơi.</summary>
+    public void TeleportByNPC(Vector3 position)
+    {
+        if (!HasStateAuthority) return;
+        if (characterController != null) characterController.enabled = false;
+        transform.position = position;
+        verticalVelocity = 0f;
+        if (characterController != null) characterController.enabled = true;
     }
 }

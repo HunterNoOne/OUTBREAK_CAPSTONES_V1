@@ -220,8 +220,29 @@ namespace Outbreak.UI
             }
         }
 
+        private bool _roleAllowsInventory = true;
+
+        public void SetRoleVisibility(bool visible)
+        {
+            _roleAllowsInventory = visible;
+            if (toolbarPanel != null) toolbarPanel.SetActive(visible);
+            if (!visible)
+            {
+                CloseBag();
+            }
+        }
+
+        public void CloseBag()
+        {
+            if (inventoryBagPanel != null) inventoryBagPanel.SetActive(false);
+            IsBagOpen = false;
+            EndDrag();
+            HideTooltip();
+        }
+
         public void ToggleBag()
         {
+            if (!_roleAllowsInventory) return;
             if (inventoryBagPanel == null) return;
 
             bool nextActive = !inventoryBagPanel.activeSelf;

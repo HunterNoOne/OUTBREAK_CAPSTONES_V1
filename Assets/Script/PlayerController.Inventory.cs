@@ -12,6 +12,13 @@ public partial class PlayerController
 
     private void UpdateInventoryInputs(NetworkInputData inputData)
     {
+        bool infectedControls = _playerState != null && _playerState.IsInfected;
+        if (infectedControls)
+        {
+            _useItemHoldTimer = 0f;
+            return;
+        }
+
         // ── Inventory: chọn ô toolbar ──────────────────────────────────────
         if (_inventoryManager != null && inputData.SelectedToolbarSlot >= 0)
         {
@@ -51,7 +58,7 @@ public partial class PlayerController
                 if (!held.IsEmpty && _inventoryManager.itemDatabase != null)
                 {
                     var d = _inventoryManager.itemDatabase.GetById(held.ItemId.ToString());
-                    if (d != null && (d.itemType == ItemType.Consumable || d.itemType == ItemType.Equipment))
+                    if (d != null && d.itemType == ItemType.Consumable)
                         holdingUse = true;
                 }
             }
@@ -64,10 +71,6 @@ public partial class PlayerController
                 {
                     // Đủ thời gian giữ → kích hoạt dùng đồ
                     _inventoryManager.UseSelectedItem();
-                    var heldCtrl = GetComponent<HeldItemController>();
-                    if (heldCtrl != null)
-                        heldCtrl.TriggerUseAnimation();
-
                     var heldVisual = GetComponentInChildren<Outbreak.Visual.PlayerHeldItemVisual>();
                     if (heldVisual != null)
                         heldVisual.TriggerUseAnimation();

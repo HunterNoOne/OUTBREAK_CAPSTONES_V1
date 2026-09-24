@@ -10,6 +10,7 @@ public partial class PlayerController
     private StaminaHUD boundStaminaHUD;
     private PlayerStatusHUD[] boundStatusHUDs;
     private Outbreak.UI.InventoryUIManager _boundInventoryUI;
+    private OUTBREAK.Core.PlayerRole _lastInventoryRole = OUTBREAK.Core.PlayerRole.Unassigned;
 
     private void BindLocalStaminaHUD()
     {
@@ -61,14 +62,16 @@ public partial class PlayerController
 
     private void OnGUI()
     {
-        if (!showDebugRoleLabel) return;
-
         // Chỉ vẽ trên client thực sự điều khiển player này (không vẽ cho player khác trên màn hình mình)
         if (Object != null && Object.IsValid && !HasInputAuthority) return;
 
-        if (_playerState == null) return;
-        // Networked properties are only valid after Spawned() is called
-        if (_playerState.Object == null || !_playerState.Object.IsValid) return;
+        if (_playerState == null || !_playerState.IsNetworkReady) return;
+
+        DrawNPCStunPanel();
+        DrawNPCDetentionPanel();
+
+        if (!showDebugRoleLabel) return;
+
 
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby"))
             return;
@@ -85,6 +88,78 @@ public partial class PlayerController
 
         string label = $"ROLE: {role}" + (_playerState.IsIncapacitated ? "  (GỤC NGÃ)" : "");
         GUI.Box(GetRoleLabelRect(), label, style);
+    }
+
+    private void DrawNPCStunPanel()
+    {
+        if (NPCStunPanelTimeRemaining <= 0f) return;
+
+        const float width = 300f;
+        const float height = 98f;
+        Rect panel = new Rect((Screen.width - width) * 0.5f, 76f, width, height);
+        GUIStyle boxStyle = new GUIStyle(GUI.skin.box)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = 26,
+            fontStyle = FontStyle.Bold
+        };
+        boxStyle.normal.textColor = new Color(1f, 0.88f, 0.12f);
+        boxStyle.normal.background = Texture2D.whiteTexture;
+
+        Color previousColor = GUI.color;
+        GUI.color = new Color(0.12f, 0.08f, 0.01f, 0.92f);
+        GUI.Box(panel, GUIContent.none, boxStyle);
+        GUI.color = previousColor;
+
+        GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = 25,
+            fontStyle = FontStyle.Bold,
+            normal = { textColor = new Color(1f, 0.86f, 0.1f) }
+        };
+        GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "BỊ CHOÁNG", titleStyle);
+
+        GUIStyle timerStyle = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = 18,
+            normal = { textColor = Color.white }
+        };
+        GUI.Label(new Rect(panel.x, panel.y + 49f, panel.width, 30f),
+            $"Tỉnh lại sau: {Mathf.CeilToInt(NPCStunPanelTimeRemaining)} giây", timerStyle);
+    }
+
+    private void DrawNPCDetentionPanel()
+    {
+        if (NPCDetentionPanelTimeRemaining <= 0f) return;
+
+        const float width = 380f;
+        const float height = 98f;
+        Rect panel = new Rect((Screen.width - width) * 0.5f, 76f, width, height);
+
+        Color previousColor = GUI.color;
+        GUI.color = new Color(0.28f, 0.04f, 0.04f, 0.94f);
+        GUI.Box(panel, GUIContent.none);
+        GUI.color = previousColor;
+
+        GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = 23,
+            fontStyle = FontStyle.Bold,
+            normal = { textColor = new Color(1f, 0.4f, 0.25f) }
+        };
+        GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "BỊ TRÓI VÀ NHỐT", titleStyle);
+
+        GUIStyle timerStyle = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = 18,
+            normal = { textColor = Color.white }
+        };
+        GUI.Label(new Rect(panel.x, panel.y + 49f, panel.width, 30f),
+            $"Được thả sau: {Mathf.CeilToInt(NPCDetentionPanelTimeRemaining)} giây", timerStyle);
     }
 
 
@@ -128,34 +203,30 @@ public partial class PlayerController
         if (!HasInputAuthority || _inventoryManager == null)
             return;
 
-        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (sceneName.IndexOf("Lobby", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-            sceneName.IndexOf("Login", System.StringComparison.OrdinalIgnoreCase) >= 0)
-        {
-            return;
-        }
-
         Outbreak.UI.InventoryUIManager inventoryUI =
             UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
-
-        // Nếu map mới chưa có sẵn Canvas, tự động nạp Prefab chuẩn từ Resources (chuẩn Unity, không render bằng code)
-        if (inventoryUI == null)
-        {
-            GameObject prefab = Resources.Load<GameObject>("UI/Canvas_Inventory_HUD");
-            if (prefab != null)
-            {
-                GameObject instance = UnityEngine.Object.Instantiate(prefab);
-                instance.name = "Canvas_Inventory_HUD";
-                inventoryUI = instance.GetComponentInChildren<Outbreak.UI.InventoryUIManager>();
-            }
-        }
-
         if (inventoryUI == null)
             return;
 
         inventoryUI.BindInventory(_inventoryManager);
         _boundInventoryUI = inventoryUI;
+        _lastInventoryRole = OUTBREAK.Core.PlayerRole.Unassigned;
+        RefreshLocalInventoryVisibility();
 
-        Debug.Log("<color=#00F5FF>[PlayerController] InventoryUIManager bound to local player's InventoryManager.</color>");
+        Debug.Log("[PlayerController] InventoryUIManager bound to local player's InventoryManager.");
+    }
+
+    private void RefreshLocalInventoryVisibility()
+    {
+        if (!HasInputAuthority || _playerState == null || _boundInventoryUI == null)
+            return;
+
+        OUTBREAK.Core.PlayerRole currentRole = _playerState.CurrentRole;
+        if (_lastInventoryRole == currentRole)
+            return;
+
+        _lastInventoryRole = currentRole;
+        _boundInventoryUI.SetRoleVisibility(currentRole == OUTBREAK.Core.PlayerRole.Survivor
+            || currentRole == OUTBREAK.Core.PlayerRole.DCA);
     }
 }
