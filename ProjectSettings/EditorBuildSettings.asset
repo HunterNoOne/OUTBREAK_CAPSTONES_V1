@@ -15,6 +15,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Dat/Map1_MedicalFacility.unity
     guid: e897932288135a24aa4409052d13ebb9
   - enabled: 1
+    path: Assets/Scenes/Dat/Map bio 1.unity
+    guid: e28c66fda58af3c4a861854699366623
+  - enabled: 1
     path: Assets/Scenes/Phuc/Login.unity
     guid: 22c19543fcacf7844bf53b64da64cb14
   - enabled: 1

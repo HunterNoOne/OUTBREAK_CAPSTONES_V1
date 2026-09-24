@@ -23,7 +23,7 @@ namespace OUTBREAK.Lobby
             {
                 MapId = 0,
                 MapName = "Map 1: Cơ Sở Y Tế (Medical Facility)",
-                ScenePath = "Assets/Scenes/Dat/Map1_MedicalFacility.unity",
+                ScenePath = "Assets/Scenes/Dat/Map bio 1.unity",
                 Description = "Cơ sở cách ly khẩn cấp với các phòng thí nghiệm, phòng bệnh và máy chủ.",
                 ThemeColor = new Color(0.15f, 0.4f, 0.7f, 1f)
             },
