@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0e487432e4434e75a84c0975ad0243fb, type: 3}
   m_Name: Map1MinimapConfig
   m_EditorClassIdentifier: 
-  mapSprite: {fileID: 21300000, guid: 8a4063b64fbe02a4ca50bb7e64da3c1a, type: 3}
+  mapSprite: {fileID: -1768473971, guid: 3aa2f9ade966fa64694c382804e548ef, type: 3}
   worldMin: {x: 0, y: 0}
   worldMax: {x: 160, y: 160}
