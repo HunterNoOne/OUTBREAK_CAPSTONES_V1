@@ -70,11 +70,6 @@ public sealed class StaminaHUD : MonoBehaviour
     private PlayerState playerState;
     private float findPlayerTimer = 0f;
 
-    private static Sprite _cachedCardBg;
-    private static Sprite _cachedBarBg;
-    private static Sprite _cachedPillBg;
-    private static Sprite _cachedSolidWhite;
-
     public PlayerStamina Source => source;
 
     private void Awake()
@@ -100,68 +95,7 @@ public sealed class StaminaHUD : MonoBehaviour
     }
 
     /// <summary>
-    /// Tạo Sprite bo tròn góc mượt mà kèm đường viền (Border) công nghệ cao.
-    /// </summary>
-    private static Sprite CreateRoundedSprite(int size, int radius, Color fillColor, Color borderColor, float borderThickness = 1.5f)
-    {
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Bilinear;
-        tex.wrapMode = TextureWrapMode.Clamp;
-
-        Color[] pixels = new Color[size * size];
-        float r = radius;
-        float half = size * 0.5f;
-
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float px = x < half ? (r - x) : (x - (size - 1 - r));
-                float py = y < half ? (r - y) : (y - (size - 1 - r));
-
-                float dist = 0f;
-                if (px > 0 && py > 0)
-                {
-                    dist = Mathf.Sqrt(px * px + py * py) - r;
-                }
-
-                float alpha = Mathf.Clamp01(1f - dist);
-                if (alpha <= 0.001f)
-                {
-                    pixels[y * size + x] = Color.clear;
-                }
-                else
-                {
-                    float innerDist = dist + borderThickness;
-                    float borderAlpha = Mathf.Clamp01(1f - Mathf.Abs(innerDist));
-                    Color pixelCol = innerDist > 0
-                        ? Color.Lerp(fillColor, borderColor, borderAlpha)
-                        : fillColor;
-                    pixelCol.a *= alpha;
-                    pixels[y * size + x] = pixelCol;
-                }
-            }
-        }
-
-        tex.SetPixels(pixels);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
-    }
-
-    private static Sprite GetSolidWhiteSprite()
-    {
-        if (_cachedSolidWhite != null) return _cachedSolidWhite;
-        Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
-        Color[] cols = new Color[16];
-        for (int i = 0; i < cols.Length; i++) cols[i] = Color.white;
-        tex.SetPixels(cols);
-        tex.Apply();
-        _cachedSolidWhite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f));
-        return _cachedSolidWhite;
-    }
-
-    /// <summary>
-    /// Xây dựng và chuẩn hóa toàn bộ bố cục Card Kính Mờ Panel_StaminaHUD (380x95 px).
+    /// Khong render bang code: Tu dong tim va ket noi voi cac UI component co san tren Prefab/Hierarchy.
     /// </summary>
     public void EnsureCardLayout()
     {
@@ -171,247 +105,79 @@ public sealed class StaminaHUD : MonoBehaviour
             OUTBREAK.UI.UICanvasStandardizer.StandardizeCanvas(parentCanvas);
         }
 
-        // 1. Root Card RectTransform: Width = 380, Height = 95, Top - Left (30, -30)
         cardRect = GetComponent<RectTransform>();
-        if (cardRect != null)
-        {
-            cardRect.anchorMin = new Vector2(0f, 1f);
-            cardRect.anchorMax = new Vector2(0f, 1f);
-            cardRect.pivot = new Vector2(0f, 1f);
-            cardRect.localScale = Vector3.one;
-            cardRect.sizeDelta = new Vector2(380f, 95f);
-            cardRect.anchoredPosition = new Vector2(30f, -30f);
-        }
 
-        // Nền Card Kính Mờ: #071520 (Alpha = 0.85), viền neon #00F5FF (Alpha = 0.35, 12px bo góc)
+        // Gan sprite kinh mo Sci-Fi neu chua co
         cardBackgroundImage = GetComponent<Image>();
-        if (cardBackgroundImage == null)
-            cardBackgroundImage = gameObject.AddComponent<Image>();
-
-        if (_cachedCardBg == null)
+        if (cardBackgroundImage != null && cardBackgroundImage.sprite == null)
         {
-            _cachedCardBg = CreateRoundedSprite(48, 12,
-                new Color(0.027f, 0.082f, 0.125f, 0.85f),
-                new Color(0f, 0.96f, 1f, 0.35f),
-                1.5f);
+            Sprite glassSprite = Resources.Load<Sprite>("UI/spr_panel_glass_neon");
+            if (glassSprite != null)
+            {
+                cardBackgroundImage.sprite = glassSprite;
+                cardBackgroundImage.type = Image.Type.Sliced;
+            }
         }
-        cardBackgroundImage.sprite = _cachedCardBg;
-        cardBackgroundImage.type = Image.Type.Sliced;
-        cardBackgroundImage.color = Color.white;
-        cardBackgroundImage.raycastTarget = false;
 
         if (canvasGroup == null)
             canvasGroup = GetComponent<CanvasGroup>();
-        if (canvasGroup == null)
-            canvasGroup = gameObject.AddComponent<CanvasGroup>();
 
-        TMP_FontAsset font = titleText != null ? titleText.font : null;
-
-        // 2. Hàng 1 (Header):
-        // Title: "THỂ LỰC" (fontSize = 16, Bold, màu trắng)
+        // Header Title
         if (titleText == null)
         {
             Transform tT = transform.Find("TitleText");
             if (tT == null) tT = transform.Find("Txt_Title");
             if (tT != null) titleText = tT.GetComponent<TMP_Text>();
         }
-        if (titleText != null)
-        {
-            RectTransform trt = titleText.rectTransform;
-            trt.anchorMin = new Vector2(0f, 1f);
-            trt.anchorMax = new Vector2(0f, 1f);
-            trt.pivot = new Vector2(0f, 1f);
-            trt.anchoredPosition = new Vector2(18f, -14f);
-            trt.sizeDelta = new Vector2(150f, 22f);
 
-            titleText.text = "THỂ LỰC";
-            titleText.fontSize = 16f;
-            titleText.fontStyle = FontStyles.Bold;
-            titleText.color = Color.white;
-            titleText.alignment = TextAlignmentOptions.Left;
-            titleText.raycastTarget = false;
-        }
-
-        // Value: "100 / 100" (fontSize = 14, màu xám nhạt #A0C0D0)
+        // Header Value
         if (valueText == null)
         {
             Transform vT = transform.Find("ValueText");
             if (vT == null) vT = transform.Find("Txt_Value");
             if (vT != null) valueText = vT.GetComponent<TMP_Text>();
         }
-        if (valueText != null)
-        {
-            RectTransform vrt = valueText.rectTransform;
-            vrt.anchorMin = new Vector2(1f, 1f);
-            vrt.anchorMax = new Vector2(1f, 1f);
-            vrt.pivot = new Vector2(1f, 1f);
-            vrt.anchoredPosition = new Vector2(-18f, -14f);
-            vrt.sizeDelta = new Vector2(140f, 22f);
 
-            valueText.fontSize = 14f;
-            valueText.fontStyle = FontStyles.Normal;
-            valueText.color = new Color(0.627f, 0.753f, 0.816f, 1f); // #A0C0D0
-            valueText.alignment = TextAlignmentOptions.Right;
-            valueText.raycastTarget = false;
-        }
-
-        // 3. Hàng 2 (Thanh tiến trình Stamina Bar):
-        // Container khung thanh: Chiều cao = 12px, bo tròn 6px, nền đen tối #0B202E, RectMask2D
-        Transform barT = transform.Find("Panel_BarContainer");
-        if (barT == null)
+        // Bar container
+        if (barContainerRect == null)
         {
-            // Kiểm tra Bar cũ
-            barT = transform.Find("BarBackground");
+            Transform barT = transform.Find("Panel_BarContainer");
+            if (barT == null) barT = transform.Find("BarBackground");
             if (barT != null)
             {
-                barT.name = "Panel_BarContainer";
-            }
-            else
-            {
-                GameObject barGO = new GameObject("Panel_BarContainer", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
-                barGO.transform.SetParent(transform, false);
-                barT = barGO.transform;
+                barContainerRect = barT.GetComponent<RectTransform>();
+                barBackgroundImage = barT.GetComponent<Image>();
             }
         }
 
-        barContainerRect = barT.GetComponent<RectTransform>();
-        barContainerRect.anchorMin = new Vector2(0f, 1f);
-        barContainerRect.anchorMax = new Vector2(1f, 1f);
-        barContainerRect.pivot = new Vector2(0.5f, 1f);
-        barContainerRect.anchoredPosition = new Vector2(0f, -42f);
-        barContainerRect.sizeDelta = new Vector2(-36f, 12f); // Lề trái 18px, phải 18px => rộng 344px
-
-        barBackgroundImage = barT.GetComponent<Image>();
-        if (barBackgroundImage == null)
-            barBackgroundImage = barT.gameObject.AddComponent<Image>();
-
-        if (_cachedBarBg == null)
+        // Fill Image
+        if (fillImage == null && barContainerRect != null)
         {
-            _cachedBarBg = CreateRoundedSprite(32, 6,
-                new Color(0.043f, 0.125f, 0.180f, 1f), // #0B202E
-                new Color(0.08f, 0.22f, 0.32f, 0.5f),
-                1f);
-        }
-        barBackgroundImage.sprite = _cachedBarBg;
-        barBackgroundImage.type = Image.Type.Sliced;
-        barBackgroundImage.color = Color.white;
-        barBackgroundImage.raycastTarget = false;
-
-        RectMask2D mask = barT.GetComponent<RectMask2D>();
-        if (mask == null)
-            mask = barT.gameObject.AddComponent<RectMask2D>();
-
-        // Fill Bar (Image type = Filled, Horizontal, Cyan Neon #00F5FF)
-        if (fillImage == null)
-        {
-            Transform fT = barT.Find("BarFill");
-            if (fT == null) fT = barT.Find("Fill");
+            Transform fT = barContainerRect.Find("BarFill");
+            if (fT == null) fT = barContainerRect.Find("Fill");
             if (fT != null) fillImage = fT.GetComponent<Image>();
         }
-        if (fillImage == null)
-        {
-            GameObject fGO = new GameObject("BarFill", typeof(RectTransform), typeof(Image));
-            fGO.transform.SetParent(barT, false);
-            fillImage = fGO.GetComponent<Image>();
-        }
-        else if (fillImage.transform.parent != barT)
-        {
-            fillImage.transform.SetParent(barT, false);
-        }
 
-        fillImage.sprite = GetSolidWhiteSprite();
-        fillImage.type = Image.Type.Filled;
-        fillImage.fillMethod = Image.FillMethod.Horizontal;
-        fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
-        fillImage.color = normalColor;
-        fillImage.raycastTarget = false;
-
-        RectTransform fillRT = fillImage.rectTransform;
-        fillRT.anchorMin = Vector2.zero;
-        fillRT.anchorMax = Vector2.one;
-        fillRT.offsetMin = Vector2.zero;
-        fillRT.offsetMax = Vector2.zero;
-        fillRT.pivot = new Vector2(0f, 0.5f);
-        fillRT.localScale = Vector3.one;
-
-        // 4. Hàng 3 (Sub-info):
-        // Bên trái: stateText ("ĐỨNG YÊN" / "ĐANG HỒI PHỤC", fontSize = 12, light cyan #80F0FF)
+        // State Text
         if (stateText == null)
         {
             Transform sT = transform.Find("StateText");
             if (sT == null) sT = transform.Find("Txt_State");
             if (sT != null) stateText = sT.GetComponent<TMP_Text>();
         }
-        if (stateText != null)
-        {
-            RectTransform srt = stateText.rectTransform;
-            srt.anchorMin = new Vector2(0f, 0f);
-            srt.anchorMax = new Vector2(0f, 0f);
-            srt.pivot = new Vector2(0f, 0f);
-            srt.anchoredPosition = new Vector2(18f, 14f);
-            srt.sizeDelta = new Vector2(200f, 20f);
 
-            stateText.fontSize = 12f;
-            stateText.fontStyle = FontStyles.Bold;
-            stateText.color = new Color(0.502f, 0.941f, 1f, 1f); // #80F0FF
-            stateText.alignment = TextAlignmentOptions.Left;
-            stateText.raycastTarget = false;
+        // Badge Role
+        if (badgeRoleContainer == null)
+        {
+            Transform badgeT = transform.Find("Badge_Role");
+            if (badgeT != null)
+            {
+                badgeRoleContainer = badgeT.GetComponent<RectTransform>();
+                Transform rTxtT = badgeT.Find("Txt_Role");
+                if (rTxtT != null) badgeRoleText = rTxtT.GetComponent<TMP_Text>();
+            }
         }
 
-        // Bên phải: Badge_Role dạng viên thuốc viền neon chứa "ROLE: DCA" (fontSize = 11, bold, #00F5FF)
-        Transform badgeT = transform.Find("Badge_Role");
-        if (badgeT == null)
-        {
-            GameObject bGO = new GameObject("Badge_Role", typeof(RectTransform), typeof(Image));
-            bGO.transform.SetParent(transform, false);
-            badgeT = bGO.transform;
-
-            GameObject txtGO = new GameObject("Txt_Role", typeof(RectTransform), typeof(TextMeshProUGUI));
-            txtGO.transform.SetParent(badgeT, false);
-        }
-
-        badgeRoleContainer = badgeT.GetComponent<RectTransform>();
-        badgeRoleContainer.anchorMin = new Vector2(1f, 0f);
-        badgeRoleContainer.anchorMax = new Vector2(1f, 0f);
-        badgeRoleContainer.pivot = new Vector2(1f, 0f);
-        badgeRoleContainer.anchoredPosition = new Vector2(-18f, 12f);
-        badgeRoleContainer.sizeDelta = new Vector2(92f, 22f);
-
-        Image badgeImg = badgeT.GetComponent<Image>();
-        if (_cachedPillBg == null)
-        {
-            _cachedPillBg = CreateRoundedSprite(48, 11,
-                new Color(0.035f, 0.11f, 0.16f, 0.95f),
-                new Color(0f, 0.96f, 1f, 0.8f),
-                1.2f);
-        }
-        badgeImg.sprite = _cachedPillBg;
-        badgeImg.type = Image.Type.Sliced;
-        badgeImg.color = Color.white;
-        badgeImg.raycastTarget = false;
-
-        Transform rTxtT = badgeT.Find("Txt_Role");
-        if (rTxtT != null)
-        {
-            badgeRoleText = rTxtT.GetComponent<TMP_Text>();
-            if (badgeRoleText == null) badgeRoleText = rTxtT.gameObject.AddComponent<TextMeshProUGUI>();
-
-            RectTransform rtrt = badgeRoleText.rectTransform;
-            rtrt.anchorMin = Vector2.zero;
-            rtrt.anchorMax = Vector2.one;
-            rtrt.offsetMin = Vector2.zero;
-            rtrt.offsetMax = Vector2.zero;
-
-            if (font != null) badgeRoleText.font = font;
-            badgeRoleText.fontSize = 11f;
-            badgeRoleText.fontStyle = FontStyles.Bold;
-            badgeRoleText.color = normalColor;
-            badgeRoleText.alignment = TextAlignmentOptions.Center;
-            badgeRoleText.raycastTarget = false;
-            badgeRoleText.text = "ROLE: DCA";
-        }
-
-        // Tắt mọi nút hoặc text ROLE lạc trôi ngoài Canvas để UI luôn gọn gàng
         DisableExternalRoleArtifacts(parentCanvas);
     }
 
@@ -426,7 +192,6 @@ public sealed class StaminaHUD : MonoBehaviour
             string n = child.name.ToLower();
             if ((n.Contains("role") || n.Contains("dca")) && !n.Contains("stamina"))
             {
-                // Nếu là một GameObject nhỏ hiển thị role lạc trôi
                 if (child.GetComponent<Button>() != null || child.name.StartsWith("Btn_Role") || child.name.StartsWith("Badge_Role"))
                 {
                     child.gameObject.SetActive(false);
@@ -437,36 +202,17 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private void EnsureFrenzyMeterUI()
     {
-        if (!showFrenzyMeter || frenzyFillImage != null)
+        if (!showFrenzyMeter || frenzyFillImage != null || barContainerRect == null)
             return;
 
-        if (barContainerRect == null) return;
-
-        GameObject bgGO = new GameObject("FrenzyMeterBackground", typeof(RectTransform), typeof(Image));
-        bgGO.transform.SetParent(barContainerRect, false);
-        RectTransform bgRect = bgGO.GetComponent<RectTransform>();
-        bgRect.anchorMin = new Vector2(0f, 0f);
-        bgRect.anchorMax = new Vector2(1f, 0f);
-        bgRect.pivot = new Vector2(0.5f, 0f);
-        bgRect.anchoredPosition = Vector2.zero;
-        bgRect.sizeDelta = new Vector2(0f, frenzyBarHeight);
-        frenzyBackgroundImage = bgGO.GetComponent<Image>();
-        frenzyBackgroundImage.color = frenzyBackgroundColor;
-        frenzyBackgroundImage.raycastTarget = false;
-
-        GameObject fillGO = new GameObject("FrenzyMeterFill", typeof(RectTransform), typeof(Image));
-        fillGO.transform.SetParent(bgRect, false);
-        RectTransform fillRectT = fillGO.GetComponent<RectTransform>();
-        fillRectT.anchorMin = new Vector2(0f, 0f);
-        fillRectT.anchorMax = new Vector2(0f, 1f);
-        fillRectT.pivot = new Vector2(0f, 0.5f);
-        fillRectT.anchoredPosition = Vector2.zero;
-        fillRectT.sizeDelta = Vector2.zero;
-        frenzyFillImage = fillGO.GetComponent<Image>();
-        frenzyFillImage.color = frenzyColor;
-        frenzyFillImage.raycastTarget = false;
-
-        frenzyBackgroundImage.gameObject.SetActive(false);
+        Transform bgT = barContainerRect.Find("FrenzyMeterBackground");
+        if (bgT != null)
+        {
+            frenzyBackgroundImage = bgT.GetComponent<Image>();
+            Transform fillT = bgT.Find("FrenzyMeterFill");
+            if (fillT != null)
+                frenzyFillImage = fillT.GetComponent<Image>();
+        }
     }
 
     private void RefreshFrenzyBar()
