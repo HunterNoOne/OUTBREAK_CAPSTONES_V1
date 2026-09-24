@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -423,7 +424,7 @@ namespace Outbreak.Editor
             return slotUI;
         }
 
-        [MenuItem("OUTBREAK/Inventory/2. Áp dụng Prefab Sci-Fi vào Scene đang mở")]
+        [MenuItem("OUTBREAK/Inventory/2. Nâng cấp trực tiếp ToolbarPanel & BagPanel trên Scene hiện tại")]
         public static void ApplyToCurrentScene()
         {
             string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
@@ -434,38 +435,229 @@ namespace Outbreak.Editor
                 return;
             }
 
-            GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH_1);
-            if (prefabAsset == null)
-            {
-                prefabAsset = CreateInventoryPrefab();
-            }
+            Sprite sprSlotSlate  = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_SLOT_SLATE);
+            Sprite sprSlotCyan   = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_SLOT_CYAN);
+            Sprite sprSlotOrange = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_SLOT_ORANGE);
+            Sprite sprGlassPanel = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_GLASS_PANEL);
+            TMP_FontAsset font   = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FONT_PATH)
+                                   ?? AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/Nunito-VariableFont_wght SDF.asset")
+                                   ?? TMPro.TMP_Settings.defaultFontAsset;
 
-            // Dọn dẹp Canvas cũ trong Scene
-            var oldManagers = Object.FindObjectsByType<InventoryUIManager>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (var m in oldManagers)
+            // 1. Tìm ToolbarPanel và BagPanel có sẵn trong Scene (nằm trong Canvas =========)
+            GameObject toolbarGO = GameObject.Find("ToolbarPanel") ?? GameObject.Find("Panel_Toolbar");
+            GameObject bagGO = GameObject.Find("BagPanel") ?? GameObject.Find("Panel_InventoryTab");
+
+            // Tìm Canvas chính của Scene (thường là Canvas =========)
+            Canvas targetCanvas = null;
+            if (toolbarGO != null) targetCanvas = toolbarGO.GetComponentInParent<Canvas>();
+            if (targetCanvas == null && bagGO != null) targetCanvas = bagGO.GetComponentInParent<Canvas>();
+            if (targetCanvas == null)
             {
-                if (m != null && m.gameObject != null)
+                var allCanvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                foreach (var c in allCanvases)
                 {
-                    Canvas oldCanvas = m.GetComponentInParent<Canvas>();
-                    if (oldCanvas != null && oldCanvas.gameObject != null && oldCanvas.name != "Canvas_LobbyUI")
+                    if (c.name.Contains("Canvas") && !c.name.Contains("CCTV") && !c.name.Contains("Quiz"))
                     {
-                        Undo.DestroyObjectImmediate(oldCanvas.gameObject);
-                    }
-                    else
-                    {
-                        Undo.DestroyObjectImmediate(m.gameObject);
+                        targetCanvas = c;
+                        break;
                     }
                 }
             }
 
-            // Đặt Prefab mới vào Scene
-            GameObject newInstance = (GameObject)PrefabUtility.InstantiatePrefab(prefabAsset);
-            newInstance.name = "Canvas_Inventory_HUD";
-            Undo.RegisterCreatedObjectUndo(newInstance, "Apply Sci-Fi Inventory Prefab");
+            if (targetCanvas == null)
+            {
+                Debug.LogWarning("[InventoryUIBuilder] Không tìm thấy Canvas trong Scene hiện tại!");
+                return;
+            }
+
+            // Ghi nhận Undo toàn bộ thay đổi
+            Undo.RegisterFullObjectHierarchyUndo(targetCanvas.gameObject, "Upgrade Inventory Sci-Fi in Scene");
+
+            float totalWidth = 258f; // Chiều rộng chuẩn xác của Hotbar & Bag
+
+            // 2. Nâng cấp ToolbarPanel (Hotbar 4 ô) có sẵn
+            if (toolbarGO != null)
+            {
+                RectTransform tbRT = toolbarGO.GetComponent<RectTransform>();
+                tbRT.anchorMin = new Vector2(1f, 0f);
+                tbRT.anchorMax = new Vector2(1f, 0f);
+                tbRT.pivot = new Vector2(1f, 0f);
+                tbRT.anchoredPosition = new Vector2(-30f, 30f);
+                tbRT.sizeDelta = new Vector2(totalWidth, 60f);
+
+                HorizontalLayoutGroup hg = toolbarGO.GetComponent<HorizontalLayoutGroup>();
+                if (hg == null) hg = toolbarGO.AddComponent<HorizontalLayoutGroup>();
+                hg.childControlWidth = false;
+                hg.childControlHeight = false;
+                hg.childForceExpandWidth = false;
+                hg.childForceExpandHeight = false;
+                hg.childAlignment = TextAnchor.MiddleRight;
+                hg.spacing = 6f;
+
+                // Nâng cấp từng ô trong Toolbar
+                var slotUIs = toolbarGO.GetComponentsInChildren<InventorySlotUI>(true);
+                for (int i = 0; i < slotUIs.Length; i++)
+                {
+                    var s = slotUIs[i];
+                    RectTransform sRT = s.GetComponent<RectTransform>();
+                    sRT.sizeDelta = new Vector2(60f, 60f);
+
+                    Image img = s.GetComponent<Image>();
+                    if (img != null)
+                    {
+                        img.sprite = sprSlotSlate;
+                        img.type = Image.Type.Sliced;
+                        img.color = Color.white;
+                    }
+
+                    s.sprNormal = sprSlotSlate;
+                    s.sprSelected = sprSlotCyan;
+                    s.sprHover = sprSlotOrange;
+
+                    // Tắt outline cũ
+                    var outline = s.GetComponent<Outline>();
+                    if (outline != null) outline.enabled = false;
+
+                    // Tắt slotNameText
+                    if (s.slotNameText != null) s.slotNameText.enabled = false;
+
+                    // Thêm/cập nhật HotkeyText (1, 2, 3, 4)
+                    Transform hkT = s.transform.Find("HotkeyText");
+                    if (hkT == null)
+                    {
+                        GameObject hkGO = new GameObject("HotkeyText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                        hkGO.transform.SetParent(s.transform, false);
+                        hkT = hkGO.transform;
+                    }
+                    RectTransform hkr = hkT.GetComponent<RectTransform>();
+                    hkr.anchorMin = new Vector2(0f, 1f);
+                    hkr.anchorMax = new Vector2(0f, 1f);
+                    hkr.pivot = new Vector2(0f, 1f);
+                    hkr.anchoredPosition = new Vector2(4f, -3f);
+                    hkr.sizeDelta = new Vector2(18f, 18f);
+
+                    TextMeshProUGUI hkTxt = hkT.GetComponent<TextMeshProUGUI>();
+                    if (font != null) hkTxt.font = font;
+                    hkTxt.fontSize = 11f;
+                    hkTxt.fontStyle = FontStyles.Bold;
+                    hkTxt.color = new Color(0.5f, 0.98f, 1f, 0.95f);
+                    hkTxt.text = (i + 1).ToString();
+                    hkTxt.alignment = TextAlignmentOptions.TopLeft;
+                    s.slotHotkeyText = hkTxt;
+                }
+            }
+
+            // 3. Nâng cấp BagPanel (Kho đồ 12 ô) có sẵn
+            if (bagGO != null)
+            {
+                RectTransform bagRT = bagGO.GetComponent<RectTransform>();
+                bagRT.anchorMin = new Vector2(1f, 0f);
+                bagRT.anchorMax = new Vector2(1f, 0f);
+                bagRT.pivot = new Vector2(1f, 0f);
+                bagRT.anchoredPosition = new Vector2(-30f, 102f); // Cách Hotbar 12px
+                bagRT.sizeDelta = new Vector2(totalWidth, 226f);
+
+                Image bagImg = bagGO.GetComponent<Image>();
+                if (bagImg != null)
+                {
+                    bagImg.sprite = sprGlassPanel;
+                    bagImg.type = Image.Type.Sliced;
+                    bagImg.color = new Color(5f / 255f, 15f / 255f, 23f / 255f, 0.88f);
+                }
+
+                // Tắt outline cũ của BagPanel
+                var bOutline = bagGO.GetComponent<Outline>();
+                if (bOutline != null) bOutline.enabled = false;
+
+                // Thêm/cập nhật Header "KHO TRANG BỊ [TAB]"
+                Transform hdrT = bagGO.transform.Find("Header_Panel");
+                if (hdrT == null)
+                {
+                    GameObject hdrGO = new GameObject("Header_Panel", typeof(RectTransform));
+                    hdrGO.transform.SetParent(bagGO.transform, false);
+                    hdrT = hdrGO.transform;
+                }
+                RectTransform hr = hdrT.GetComponent<RectTransform>();
+                hr.anchorMin = new Vector2(0f, 1f);
+                hr.anchorMax = new Vector2(1f, 1f);
+                hr.pivot = new Vector2(0.5f, 1f);
+                hr.anchoredPosition = new Vector2(0f, -4f);
+                hr.sizeDelta = new Vector2(0f, 28f);
+
+                Transform titleT = hdrT.Find("Txt_Title");
+                if (titleT == null)
+                {
+                    GameObject titleObj = new GameObject("Txt_Title", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    titleObj.transform.SetParent(hdrT, false);
+                    titleT = titleObj.transform;
+                }
+                RectTransform tr = titleT.GetComponent<RectTransform>();
+                tr.anchorMin = Vector2.zero;
+                tr.anchorMax = Vector2.one;
+                tr.offsetMin = new Vector2(12f, 0f);
+                tr.offsetMax = new Vector2(-12f, 0f);
+
+                TextMeshProUGUI titleTxt = titleT.GetComponent<TextMeshProUGUI>();
+                if (font != null) titleTxt.font = font;
+                titleTxt.text = "KHO TRANG BỊ  <color=#00F5FF>[TAB]</color>";
+                titleTxt.fontSize = 11.5f;
+                titleTxt.fontStyle = FontStyles.Bold;
+                titleTxt.characterSpacing = 1.2f;
+                titleTxt.color = new Color(0.75f, 0.92f, 1f, 0.95f);
+                titleTxt.alignment = TextAlignmentOptions.MidlineLeft;
+
+                // Nâng cấp từng ô trong Túi đồ
+                var bagSlots = bagGO.GetComponentsInChildren<InventorySlotUI>(true);
+                for (int i = 0; i < bagSlots.Length; i++)
+                {
+                    var s = bagSlots[i];
+                    Image img = s.GetComponent<Image>();
+                    if (img != null)
+                    {
+                        img.sprite = sprSlotSlate;
+                        img.type = Image.Type.Sliced;
+                        img.color = Color.white;
+                    }
+
+                    s.sprNormal = sprSlotSlate;
+                    s.sprSelected = sprSlotCyan;
+                    s.sprHover = sprSlotOrange;
+
+                    var outline = s.GetComponent<Outline>();
+                    if (outline != null) outline.enabled = false;
+
+                    if (s.slotNameText != null) s.slotNameText.enabled = false;
+                }
+            }
+
+            // 4. Đồng bộ tham chiếu vào InventoryUIManager
+            InventoryUIManager manager = targetCanvas.GetComponentInChildren<InventoryUIManager>(true);
+            if (manager != null)
+            {
+                manager.toolbarPanel = toolbarGO;
+                manager.inventoryBagPanel = bagGO;
+                manager.rootCanvas = targetCanvas;
+
+                List<InventorySlotUI> allSlotsList = new List<InventorySlotUI>();
+                if (toolbarGO != null) allSlotsList.AddRange(toolbarGO.GetComponentsInChildren<InventorySlotUI>(true));
+                if (bagGO != null) allSlotsList.AddRange(bagGO.GetComponentsInChildren<InventorySlotUI>(true));
+                manager.slots = allSlotsList.ToArray();
+
+                for (int i = 0; i < manager.slots.Length; i++)
+                {
+                    if (manager.slots[i] != null)
+                    {
+                        manager.slots[i].slotIndex = i;
+                        manager.slots[i].parentUIManager = manager;
+                    }
+                }
+            }
 
             EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
-            Debug.Log($"<color=#22C55E>[InventoryUIBuilder] ĐÃ CẬP NHẬT GIAO DIỆN SCENE THÀNH CÔNG VỚI PREFAB CHUẨN CỦA UNITY!</color>");
+            Debug.Log($"<color=#22C55E>[InventoryUIBuilder] ĐÃ NÂNG CẤP TRỰC TIẾP TOOLBAR VÀ BAGPANEL TRÊN CANVAS THÀNH CÔNG!</color>");
+            EditorUtility.DisplayDialog("Thành công", "Đã nâng cấp ToolbarPanel và BagPanel trên Scene hiện tại sang giao diện Sci-Fi Glassmorphism hoàn chỉnh!\nNhấn Ctrl + S để lưu Scene lại.", "OK");
         }
     }
 }
 #endif
+
