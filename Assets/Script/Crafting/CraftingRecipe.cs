@@ -30,6 +30,11 @@ namespace Outbreak.Crafting
         [Min(0.1f)] public float craftDuration = 5f;
         [Min(0)] public int skillPointCost;
 
+        [Header("Personal Unlock")]
+        public bool unlockedByDefault = true;
+        [Range(0, 63)] public int unlockIndex;
+        [Min(0)] public int unlockCost = 1;
+
         [Header("Output")]
         public string outputItemId;
         [Min(1)] public int outputAmount = 1;

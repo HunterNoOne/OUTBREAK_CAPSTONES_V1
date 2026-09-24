@@ -16,7 +16,10 @@ namespace Outbreak.Crafting
         InventoryFull,
         InvalidPlayer,
         StationBusy,
-        MissingSkillPoints
+        MissingSkillPoints,
+        RecipeLocked,
+        Unlocked,
+        LootUnavailable
     }
 
     public sealed class CraftingStationInteractable : NetworkInteractableObject
@@ -65,7 +68,7 @@ namespace Outbreak.Crafting
         public override string GetInteractionPrompt(PlayerController player)
         {
             PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
-            if (state == null || (!state.IsSurvivor && !state.IsDCA)) return string.Empty;
+            if (state == null || !state.IsSurvivor) return string.Empty;
             if (state.IsIncapacitated) return "Không thể chế tạo khi đang gục";
             if (IsCrafting && (player.Object == null || player.Object.Id != ActiveCrafterId))
                 return "Bàn y tế đang được sử dụng";
@@ -102,6 +105,28 @@ namespace Outbreak.Crafting
             RPC_RequestCraft(player.Object.Id, recipeId);
         }
 
+        public void RequestUnlock(PlayerController player, string recipeId)
+        {
+            if (player != null && player.Object != null) RPC_RequestUnlock(player.Object.Id, recipeId);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestUnlock(NetworkId playerId, NetworkString<_32> recipeId, RpcInfo info = default)
+        {
+            if (!TryResolveAuthorizedPlayer(playerId, info, out var player)) return;
+            var recipe = recipeDatabase != null ? recipeDatabase.GetById(recipeId.ToString()) : null;
+            if (recipe == null || recipe.stationType != stationType || !CanUseCraftingStation(player)
+                || !IsWithinReachAndVisible(player)) return;
+            if (IsCrafting) { SendResult(player.Object.InputAuthority, CraftingResult.StationBusy); return; }
+            if (player.HasRecipe(recipe)) { SendResult(player.Object.InputAuthority, CraftingResult.Unlocked); return; }
+            if (player.SkillPoints < recipe.unlockCost)
+            { SendResult(player.Object.InputAuthority, CraftingResult.MissingSkillPoints); return; }
+            if (recipe.unlockIndex < 0 || recipe.unlockIndex >= 64 || player.Inventory == null) return;
+            if (!CraftingLootDirector.For(Runner).EnsureLoot(Runner, gameObject.scene, recipe, player.Inventory.itemDatabase))
+            { SendResult(player.Object.InputAuthority, CraftingResult.LootUnavailable); return; }
+            if (player.TryUnlockRecipe(recipe)) SendResult(player.Object.InputAuthority, CraftingResult.Unlocked);
+        }
+
         public void RequestCancel(PlayerController player)
         {
             if (player == null || player.Object == null) return;
@@ -129,6 +154,11 @@ namespace Outbreak.Crafting
                 || !IsWithinReachAndVisible(player))
             {
                 SendResult(player.Object.InputAuthority, CraftingResult.InvalidPlayer);
+                return;
+            }
+            if (!player.HasRecipe(recipe))
+            {
+                SendResult(player.Object.InputAuthority, CraftingResult.RecipeLocked);
                 return;
             }
             InventoryManager inventory = player.Inventory;
@@ -232,7 +262,7 @@ namespace Outbreak.Crafting
         private static bool CanUseCraftingStation(PlayerController player)
         {
             PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
-            return state != null && (state.IsSurvivor || state.IsDCA) && !state.IsIncapacitated;
+            return state != null && state.IsSurvivor && !state.IsIncapacitated;
         }
 
         private bool IsWithinReachAndVisible(PlayerController player)

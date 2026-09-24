@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 7d6ba3f8619c19242928a17619a5dcbb, type: 3}
+  m_Name: Recipe_Adrenaline
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Crafting.CraftingRecipe
+  recipeId: recipe_adrenaline
+  displayName: Adrenaline
+  description: Ho tro the luc va di chuyen.
+  icon: {fileID: 21300000, guid: d1a7b003a1b2c3d4e5f6000000000003, type: 3}
+  stationType: 0
+  ingredients:
+  - itemId: resource_antiseptic
+    amount: 1
+  - itemId: resource_bandage
+    amount: 2
+  - itemId: resource_medical_case
+    amount: 1
+  craftDuration: 6
+  skillPointCost: 0
+  unlockedByDefault: 0
+  unlockIndex: 2
+  unlockCost: 1
+  outputItemId: item_adrenaline
+  outputAmount: 1

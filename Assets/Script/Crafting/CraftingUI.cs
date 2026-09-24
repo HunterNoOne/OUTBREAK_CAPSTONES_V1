@@ -24,6 +24,12 @@ namespace Outbreak.Crafting
         [SerializeField] private Button craftButton;
         [SerializeField] private Button closeButton;
 
+        [SerializeField] private Button previousButton;
+        [SerializeField] private Button nextButton;
+        [SerializeField] private TMP_Text pageText;
+        private int _page;
+        private readonly System.Collections.Generic.List<CraftingRecipe> _recipes = new();
+
         private static int _closedFrame = -1;
         private CraftingStationInteractable _station;
         private PlayerController _player;
@@ -42,6 +48,8 @@ namespace Outbreak.Crafting
             Instance = this;
             craftButton.onClick.AddListener(StartCraft);
             closeButton.onClick.AddListener(() => Close(true));
+            if (previousButton != null) previousButton.onClick.AddListener(() => ChangePage(-1));
+            if (nextButton != null) nextButton.onClick.AddListener(() => ChangePage(1));
             SetVisible(false);
         }
 
@@ -74,7 +82,12 @@ namespace Outbreak.Crafting
             _station = station;
             _player = player;
             _inventory = player.Inventory;
-            _recipe = FirstMedicalRecipe(station.RecipeDatabase);
+            _recipes.Clear();
+            if (station.RecipeDatabase != null)
+                foreach (var recipe in station.RecipeDatabase.Recipes)
+                    if (recipe != null && recipe.stationType == CraftingStationType.Medical) _recipes.Add(recipe);
+            _page = Mathf.Clamp(_page, 0, Mathf.Max(0, _recipes.Count - 1));
+            _recipe = _recipes.Count > 0 ? _recipes[_page] : null;
             if (_inventory != null) _inventory.OnInventoryChanged += Refresh;
             _open = true;
             SetVisible(true);
@@ -94,7 +107,7 @@ namespace Outbreak.Crafting
             }
             PlayerState state = _player != null ? _player.GetComponent<PlayerState>() : null;
             if (_station == null || _player == null || state == null
-                || (!state.IsSurvivor && !state.IsDCA) || state.IsIncapacitated)
+                || !state.IsSurvivor || state.IsIncapacitated)
             {
                 Close(false);
                 return;
@@ -124,7 +137,17 @@ namespace Outbreak.Crafting
             if (_station == null || _player == null || _recipe == null) return;
             statusText.text = "ĐANG GỬI YÊU CẦU...";
             craftButton.interactable = false;
-            _station.RequestCraft(_player, _recipe.recipeId);
+            if (_player.HasRecipe(_recipe)) _station.RequestCraft(_player, _recipe.recipeId);
+            else _station.RequestUnlock(_player, _recipe.recipeId);
+        }
+
+        private void ChangePage(int delta)
+        {
+            if (_recipes.Count == 0 || _station == null || _station.IsCrafting) return;
+            _page = (_page + delta + _recipes.Count) % _recipes.Count;
+            _recipe = _recipes[_page];
+            statusText.text = string.Empty;
+            ApplyRecipe(); Refresh();
         }
 
         private void ApplyRecipe()
@@ -185,6 +208,21 @@ namespace Outbreak.Crafting
                 return;
             }
             bool busy = _station.IsCrafting;
+            bool unlocked = _player.HasRecipe(_recipe);
+            if (pageText != null) pageText.text = $"{_page + 1}/{_recipes.Count}";
+            if (previousButton != null) previousButton.interactable = !busy && _recipes.Count > 1;
+            if (nextButton != null) nextButton.interactable = !busy && _recipes.Count > 1;
+            skillPointText.gameObject.SetActive(true);
+            skillPointText.text = $"BẠN CÓ: {_player.SkillPoints} SP";
+            recipeIcon.color = unlocked ? Color.white : new Color(0.35f, 0.35f, 0.35f);
+            recipeNameText.text = _recipe.displayName.ToUpperInvariant() + (unlocked ? "" : " [KHÓA]");
+            if (!unlocked)
+            {
+                craftButton.interactable = !busy && _player.SkillPoints >= _recipe.unlockCost;
+                var unlockLabel = craftButton.GetComponentInChildren<TMP_Text>();
+                if (unlockLabel != null) unlockLabel.text = $"MỞ KHÓA — {_recipe.unlockCost} SP";
+                return;
+            }
             bool materials = HasAllIngredients();
             bool points = _player.SkillPoints >= _recipe.skillPointCost;
             bool fits = materials && _inventory.CanCraft(_recipe);
@@ -238,8 +276,11 @@ namespace Outbreak.Crafting
 
         private static string ResultLabel(CraftingResult result) => result switch
         {
+            CraftingResult.Unlocked => "ĐÃ MỞ KHÓA RIÊNG — HÃY TÌM NGUYÊN LIỆU TRÊN MAP",
+            CraftingResult.RecipeLocked => "BẠN CHƯA MỞ CÔNG THỨC NÀY",
+            CraftingResult.LootUnavailable => "MAP CHƯA ĐỦ ĐIỂM NGUYÊN LIỆU — CHƯA TRỪ SP",
             CraftingResult.Started => "ĐANG CHẾ TẠO...",
-            CraftingResult.Completed => "ĐÃ CHẾ TẠO HỘP CỨU THƯƠNG",
+            CraftingResult.Completed => "CHẾ TẠO THÀNH CÔNG — ĐÃ THÊM VÀO TÚI",
             CraftingResult.Cancelled => "ĐÃ HỦY CHẾ TẠO",
             CraftingResult.MissingIngredients => "NGUYÊN LIỆU ĐÃ THAY ĐỔI",
             CraftingResult.InventoryFull => "KHÔNG ĐỦ CHỖ TRỐNG",

@@ -95,10 +95,58 @@ namespace OUTBREAK.Editor
             CraftingRecipeDatabase recipeDatabase = BuildRecipeDatabase(recipe);
             BuildStationPrefab(recipeDatabase, steel, dark, white, red, teal);
             BuildCraftingUiPrefab();
+            BuildUnlockContent(itemDatabase, recipeDatabase, glass, white, teal);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[Crafting] Survivor Medkit recipe, ingredients, UI and complete prefabs generated.");
+        }
+
+        private static void BuildUnlockContent(ItemDatabase items, CraftingRecipeDatabase database,
+            Material glass, Material white, Material teal)
+        {
+            string[] ids = { "syringe", "antibody", "stimulant" };
+            string[] names = { "Ống Tiêm", "Mẫu Kháng Thể", "Hoạt Chất Kích Thích" };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                var icon = BuildIcon(ids[i], i == 1 ? Color.cyan : i == 2 ? Color.yellow : Color.white, IconKind.Bottle);
+                var prefab = BuildPickup(ids[i], "resource_" + ids[i], names[i], ResourceRoot + "/" + ids[i] + ".prefab",
+                    root => BuildAntiseptic(root, glass, white, teal));
+                AddToItemDatabase(items, Item("Item_" + ids[i], "resource_" + ids[i], names[i],
+                    "Nguyên liệu chế tạo y tế.", icon, 5, prefab));
+            }
+            var so = new SerializedObject(database);
+            var list = so.FindProperty("recipes"); list.arraySize = 3;
+            for (int i = 1; i <= 2; i++)
+            {
+                string id = i == 1 ? "vaccine" : "adrenaline";
+                string path = RecipeRoot + "/Recipe_" + id + ".asset";
+                var recipe = AssetDatabase.LoadAssetAtPath<CraftingRecipe>(path);
+                if (recipe == null) { recipe = ScriptableObject.CreateInstance<CraftingRecipe>(); AssetDatabase.CreateAsset(recipe, path); }
+                recipe.recipeId = "recipe_" + id; recipe.displayName = i == 1 ? "Vaccine" : "Adrenaline";
+                recipe.description = i == 1 ? "Chữa bệnh và xóa tích lũy trạng thái." : "Hỗ trợ thể lực và di chuyển.";
+                recipe.outputItemId = i == 1 ? "item_vaccine" : "item_adrenaline";
+                var output = items.GetById(recipe.outputItemId);
+                if (output == null) throw new System.InvalidOperationException("Missing output: " + recipe.outputItemId);
+                recipe.icon = output.icon; recipe.craftDuration = 6; recipe.skillPointCost = 0;
+                recipe.unlockedByDefault = false; recipe.unlockIndex = i; recipe.unlockCost = 1;
+                recipe.ingredients = new[] {
+                    new CraftingIngredient { itemId = "resource_syringe", amount = 1 },
+                    new CraftingIngredient { itemId = i == 1 ? "resource_antibody" : "resource_stimulant", amount = 1 },
+                    new CraftingIngredient { itemId = "resource_antiseptic", amount = 1 }
+                };
+                EditorUtility.SetDirty(recipe); list.GetArrayElementAtIndex(i).objectReferenceValue = recipe;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Directory.CreateDirectory(Root + "/SpawnPoints");
+            var point = new GameObject("CraftingLootSpawnPoint", typeof(CraftingLootSpawnPoint));
+            PrefabUtility.SaveAsPrefabAsset(point, Root + "/SpawnPoints/CraftingLootSpawnPoint.prefab");
+            Object.DestroyImmediate(point);
+            // Convenient linked prefab for designers; runtime still loads the Resources prefab.
+            Directory.CreateDirectory(Root + "/UI");
+            var ui = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(UiRoot + "/CraftingUI.prefab"));
+            PrefabUtility.SaveAsPrefabAsset(ui, Root + "/UI/CraftingUI.prefab");
+            Object.DestroyImmediate(ui);
         }
 
         private static NetworkObject BuildPickup(
@@ -373,8 +421,17 @@ namespace OUTBREAK.Editor
                 Button craft = Button("Craft", panel, "CHẾ TẠO", new Vector2(0f, 34f),
                     new Vector2(300f, 56f), new Vector2(0.5f, 0f), new Color(0.08f, 0.58f, 0.49f));
 
+                var previous = Button("PreviousRecipe", panel, "<", new Vector2(30f, -260f),
+                    new Vector2(48f, 34f), new Vector2(0f, 1f), new Color(0.08f, 0.3f, 0.28f));
+                var next = Button("NextRecipe", panel, ">", new Vector2(-30f, -260f),
+                    new Vector2(48f, 34f), new Vector2(1f, 1f), new Color(0.08f, 0.3f, 0.28f));
+                var page = Label("Page", panel, "1/3", new Vector2(280f, -263f),
+                    new Vector2(200f, 28f), 18, Color.white, TextAlignmentOptions.Center);
                 CraftingUI ui = root.GetComponent<CraftingUI>();
                 SerializedObject so = new SerializedObject(ui);
+                Ref(so, "previousButton", previous);
+                Ref(so, "nextButton", next);
+                Ref(so, "pageText", page);
                 Ref(so, "canvasGroup", group);
                 Ref(so, "recipeIcon", icon);
                 Ref(so, "recipeNameText", name);

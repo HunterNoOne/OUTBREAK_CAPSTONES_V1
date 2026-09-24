@@ -31,6 +31,14 @@ namespace OUTBREAK.Editor
             EditorGUIUtility.PingObject(group);
         }
 
+        [MenuItem("OUTBREAK/Setup/Place Crafting Loot Point At Selection")]
+        public static void PlaceLootPoint()
+        {
+            Vector3 anchor = Selection.activeTransform != null ? Selection.activeTransform.position
+                : SceneView.lastActiveSceneView != null ? SceneView.lastActiveSceneView.pivot : Vector3.zero;
+            Place("Assets/Prefab/Crafting/SpawnPoints/CraftingLootSpawnPoint.prefab", null, anchor, Quaternion.identity);
+        }
+
         private static void Place(
             string prefabPath,
             Transform parent,

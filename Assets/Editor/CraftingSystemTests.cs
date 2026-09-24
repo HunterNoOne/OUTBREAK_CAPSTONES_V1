@@ -114,10 +114,46 @@ namespace OUTBREAK.Editor.Tests
             CraftingStationInteractable station = stationObject.GetComponent<CraftingStationInteractable>();
             Assert.IsTrue(station.CanInteract(player));
             playerObject.GetComponent<PlayerState>().CurrentRole = PlayerRole.DCA;
-            Assert.IsTrue(station.CanInteract(player), "DCA can use the medical crafting station.");
+            Assert.IsFalse(station.CanInteract(player), "Crafting is Survivor-only.");
             playerObject.GetComponent<PlayerState>().CurrentRole = PlayerRole.Infected;
             Assert.IsFalse(station.CanInteract(player), "Infected cannot use Survivor crafting.");
             playerObject.GetComponent<PlayerState>().CurrentRole = PlayerRole.Survivor;
+
+            var vaccine = station.RecipeDatabase.GetById("recipe_vaccine");
+            Assert.IsNotNull(vaccine);
+            Assert.IsFalse(player.HasRecipe(vaccine));
+            station.RequestUnlock(player, vaccine.recipeId);
+            yield return WaitForTicks(runner, 0.2f);
+            Assert.IsFalse(player.HasRecipe(vaccine), "Zero SP cannot unlock.");
+            player.RPC_AddSkillPoint(2);
+            yield return WaitForTicks(runner, 0.2f);
+            station.RequestUnlock(player, vaccine.recipeId);
+            yield return WaitForTicks(runner, 0.2f);
+            Assert.AreEqual(2, player.SkillPoints, "Missing loot points must not consume SP.");
+            for (int i = 0; i < 3; i++)
+            {
+                var point = new GameObject("Loot " + i, typeof(CraftingLootSpawnPoint));
+                point.transform.position = new Vector3(10 + i * 3, 0, 10);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(point, station.gameObject.scene);
+            }
+            station.RequestCraft(player, vaccine.recipeId);
+            yield return WaitForTicks(runner, 0.2f);
+            Assert.IsFalse(station.IsCrafting, "Locked recipe rejected by authority.");
+            station.RequestUnlock(player, vaccine.recipeId);
+            yield return WaitForTicks(runner, 0.2f);
+            Assert.IsTrue(player.HasRecipe(vaccine));
+            Assert.AreEqual(1, player.SkillPoints);
+            int lootCount = Object.FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None).Length;
+            Assert.AreEqual(3, lootCount);
+            station.RequestUnlock(player, vaccine.recipeId);
+            yield return WaitForTicks(runner, 0.2f);
+            Assert.AreEqual(1, player.SkillPoints, "Duplicate unlock must not charge again.");
+            Assert.AreEqual(lootCount, Object.FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None).Length);
+            var other = runner.Spawn(playerPrefab, new Vector3(20, 0.2f, 0), Quaternion.identity);
+            var otherPlayer = other.GetComponent<PlayerController>();
+            other.GetComponent<PlayerState>().CurrentRole = PlayerRole.Survivor;
+            Assert.IsFalse(otherPlayer.HasRecipe(vaccine), "Unlock must stay personal.");
+            runner.Despawn(other);
 
             Clear(inventory);
             inventory.AddItem("resource_bandage", 2);
