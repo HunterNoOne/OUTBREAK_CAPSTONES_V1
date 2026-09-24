@@ -153,7 +153,7 @@ namespace Outbreak.Test
         }
 
 #if UNITY_EDITOR
-        [MenuItem("OUTBREAK/Testing/Spawn 3 Teammate Dummies in Scene", false, 20)]
+        // [MenuItem("OUTBREAK/Testing/Spawn 3 Teammate Dummies in Scene", false, 20)]
         public static void MenuSpawnDummies()
         {
             Vector3 center = Vector3.zero;

@@ -10,8 +10,8 @@ namespace OUTBREAK.Editor
 {
     public static class CreateCleanLobbyUI
     {
-        [MenuItem("OUTBREAK/🛠 Dựng Khung UI Lobby Mới (Interactive)", false, 2)]
-        [MenuItem("Tools/Dựng Khung UI Lobby Mới", false, 1)]
+        // [MenuItem("OUTBREAK/🛠 Dựng Khung UI Lobby Mới (Interactive)", false, 2)]
+        // [MenuItem("Tools/Dựng Khung UI Lobby Mới", false, 1)]
         public static void BuildLobbyUI()
         {
             // ─────────────────────────────────────────────────────────────────
@@ -203,8 +203,8 @@ namespace OUTBREAK.Editor
                       "Toàn bộ Network Controller cũ được bảo toàn 100%.</color>");
         }
 
-        [MenuItem("OUTBREAK/✨ Làm Sạch Thumbnail Map 1 (Tẩy Viền Vàng)", false, 15)]
-        [MenuItem("Tools/OUTBREAK/Clean Map 1 Thumbnail", false, 15)]
+        // [MenuItem("OUTBREAK/✨ Làm Sạch Thumbnail Map 1 (Tẩy Viền Vàng)", false, 15)]
+        // [MenuItem("Tools/OUTBREAK/Clean Map 1 Thumbnail", false, 15)]
         public static void CleanMap1Thumbnail()
         {
             string srcPath = "Assets/Resources/UI/spr_map1_thumb.png";

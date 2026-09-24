@@ -26,9 +26,18 @@ namespace OUTBREAK.Lobby
             if (readyPulse == null) readyPulse = GetComponentInChildren<UIReadyPulseEffect>(true);
         }
 
+        private float syncTimer = 0f;
+
         private void Update()
         {
-            SyncNetworkPlayers();
+            if (playerNames == null || playerNames.Count == 0) return;
+
+            syncTimer += Time.deltaTime;
+            if (syncTimer >= 0.5f)
+            {
+                syncTimer = 0f;
+                SyncNetworkPlayers();
+            }
         }
 
         private void SyncNetworkPlayers()

@@ -16,8 +16,8 @@ namespace OUTBREAK.Editor
     /// </summary>
     public static class WireOldLogicToNewUI
     {
-        [MenuItem("Tools/Wire Old Logic To New UI", false, 0)]
-        [MenuItem("OUTBREAK/🔗 Cắm Dây Logic Cũ Vào UI Mới", false, 1)]
+        // [MenuItem("Tools/Wire Old Logic To New UI", false, 0)]
+        // [MenuItem("OUTBREAK/🔗 Cắm Dây Logic Cũ Vào UI Mới", false, 1)]
         public static void WireMenu()
         {
             int wiredCount = WireInternal(showDialog: true);

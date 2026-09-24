@@ -36,7 +36,6 @@ namespace OUTBREAK.Lobby
         [SerializeField] private TMP_InputField inputRoomCode;
         [SerializeField] private Button btnJoinRoom;
         [SerializeField] private TextMeshProUGUI txtMenuStatus;
-        [SerializeField] private Button btnTestDirectRoom;
 
         [Header("Room UI - Header & Exit")]
         [SerializeField] private Button btnExitRoom;
@@ -90,11 +89,11 @@ namespace OUTBREAK.Lobby
             public GameObject badgeHost;
         }
 
-        private bool isMockMode = false;
         private bool isClientReady = false;
         private int lastSyncedMapIndex = 0;
         private string currentRoomCode = "OUT-2026";
         private float playerPollTimer = 0f;
+        private float lobbyCleanupTimer = 0f;
         private NetworkRunner registeredRunner = null;
         private static Sprite[] cachedAvatars = null;
 
@@ -177,7 +176,6 @@ namespace OUTBREAK.Lobby
             if (networkManager != null && networkManager.runner != null && networkManager.runner.IsRunning)
             {
                 RegisterRunnerCallbacks(networkManager.runner);
-                isMockMode = false;
                 string activeCode = networkManager.runner.SessionInfo.IsValid ? networkManager.runner.SessionInfo.Name : currentRoomCode;
                 SetLobbyState(true, activeCode);
                 RefreshPlayerListUI();
@@ -214,7 +212,13 @@ namespace OUTBREAK.Lobby
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            DisableLobbyMovementAndCrosshair();
+            // Tối ưu hóa hiệu năng: Giảm tần suất quét object từ mỗi frame (60Hz) xuống 0.5s/lần
+            lobbyCleanupTimer += Time.deltaTime;
+            if (lobbyCleanupTimer >= 0.5f)
+            {
+                lobbyCleanupTimer = 0f;
+                DisableLobbyMovementAndCrosshair();
+            }
 
             if (isInRoom)
             {
@@ -471,12 +475,6 @@ namespace OUTBREAK.Lobby
                 btnJoinRoom.onClick.AddListener(OnJoinRoomClicked);
             }
 
-            if (btnTestDirectRoom != null)
-            {
-                btnTestDirectRoom.onClick.RemoveListener(OpenTestRoomDirectly);
-                btnTestDirectRoom.onClick.AddListener(OpenTestRoomDirectly);
-            }
-
             // Room Buttons
             if (btnExitRoom != null)
             {
@@ -541,7 +539,6 @@ namespace OUTBREAK.Lobby
 
             if (btnCreateRoom != null) btnCreateRoom.onClick.RemoveListener(OnCreateRoomClicked);
             if (btnJoinRoom != null) btnJoinRoom.onClick.RemoveListener(OnJoinRoomClicked);
-            if (btnTestDirectRoom != null) btnTestDirectRoom.onClick.RemoveListener(OpenTestRoomDirectly);
 
             if (btnExitRoom != null) btnExitRoom.onClick.RemoveListener(OnExitRoomClicked);
             if (btnReady != null) btnReady.onClick.RemoveListener(OnReadyOrStartClicked);
@@ -1727,7 +1724,6 @@ namespace OUTBREAK.Lobby
 
         public void OnCreateRoomClicked()
         {
-            isMockMode = false;
             Debug.Log("<color=#00F5FF>[LobbyUIBridge] Người chơi bấm TẠO PHÒNG...</color>");
 
             if (lobbyUIManager != null)
@@ -1752,7 +1748,6 @@ namespace OUTBREAK.Lobby
 
         public void OnJoinRoomClicked()
         {
-            isMockMode = false;
             string code = "";
             if (inputJoinCode != null && !string.IsNullOrEmpty(inputJoinCode.text))
             {
@@ -1790,18 +1785,9 @@ namespace OUTBREAK.Lobby
             }
         }
 
-        public void OpenTestRoomDirectly()
-        {
-            isMockMode = true;
-            currentRoomCode = "OUT-2026";
-            SetLobbyState(true, "OUT-2026");
-            Debug.Log("<color=#00FFA3><b>[LobbyUIBridge]</b> Đã vào phòng thành công! Toàn bộ quyền Host được bật để kiểm tra giao diện.</color>");
-        }
-
         public void OnExitRoomClicked()
         {
             Debug.Log("<color=#FFD700>[LobbyUIBridge] Thoát phòng, quay lại trạng thái Chưa Vào Phòng.</color>");
-            isMockMode = false;
             isClientReady = false;
 
             if (networkManager != null)
@@ -1937,7 +1923,7 @@ namespace OUTBREAK.Lobby
             Debug.Log($"<color=#FF5555>[LobbyUIBridge] OnShutdown: {shutdownReason}</color>");
             SetLobbyState(false);
         }
-        public void OnConnectedToServer(NetworkRunner runner)
+        void INetworkRunnerCallbacks.OnConnectedToServer(NetworkRunner runner)
         {
             Debug.Log("<color=#00F5FF>[LobbyUIBridge] OnConnectedToServer</color>");
             RegisterRunnerCallbacks(runner);
@@ -1958,7 +1944,7 @@ namespace OUTBREAK.Lobby
                 }
             }
         }
-        public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
+        void INetworkRunnerCallbacks.OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
         {
             Debug.Log($"<color=#FF5555>[LobbyUIBridge] OnDisconnectedFromServer: {reason}</color>");
             SetLobbyState(false);
@@ -2031,8 +2017,6 @@ namespace OUTBREAK.Lobby
         {
             get
             {
-                if (isMockMode) return true;
-
                 if (networkManager == null || networkManager.runner == null || !networkManager.runner.IsRunning)
                     return true;
 
@@ -2413,7 +2397,6 @@ namespace OUTBREAK.Lobby
 
         private int GetActivePlayerCount()
         {
-            if (isMockMode) return 1;
             if (networkManager != null && networkManager.runner != null && networkManager.runner.IsRunning)
             {
                 return new List<PlayerRef>(networkManager.runner.ActivePlayers).Count;
@@ -2423,7 +2406,6 @@ namespace OUTBREAK.Lobby
 
         private bool CheckAllClientsReady()
         {
-            if (isMockMode) return true;
             if (networkManager == null || networkManager.runner == null || !networkManager.runner.IsRunning) return true;
 
             var activeLobbyPlayers = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
@@ -2481,9 +2463,9 @@ namespace OUTBREAK.Lobby
                 ? new List<PlayerRef>(runner.ActivePlayers)
                 : new List<PlayerRef>();
 
-            if (activePlayers.Count == 0 && isMockMode)
+            if (activePlayers.Count == 0)
             {
-                UpdateMockOrStandaloneSlots();
+                UpdateStandaloneSlot();
                 return;
             }
 
@@ -2746,7 +2728,7 @@ namespace OUTBREAK.Lobby
             }
         }
 
-        private void UpdateMockOrStandaloneSlots()
+        private void UpdateStandaloneSlot()
         {
             EnsurePanelPlayerListStructure();
 
@@ -2796,7 +2778,7 @@ namespace OUTBREAK.Lobby
 
             if (rosterModal != null)
             {
-                var mockRoster = new List<LobbyPlayerRosterModal.PlayerRosterItemData>
+                var standaloneRoster = new List<LobbyPlayerRosterModal.PlayerRosterItemData>
                 {
                     new LobbyPlayerRosterModal.PlayerRosterItemData
                     {
@@ -2808,10 +2790,10 @@ namespace OUTBREAK.Lobby
                         statusText = "ĐÃ SẴN SÀNG",
                         statusColor = new Color(0f, 1f, 0.533f),
                         avatarSprite = GetAvatarSprite(0),
-                        pingMs = 15
+                        pingMs = 5
                     }
                 };
-                rosterModal.RefreshRoster(mockRoster, IsHost, HandleKickPlayer);
+                rosterModal.RefreshRoster(standaloneRoster, IsHost, HandleKickPlayer);
             }
         }
 
@@ -2851,7 +2833,6 @@ namespace OUTBREAK.Lobby
             inputRoomCode = roomCodeInput;
             btnJoinRoom = joinRoomBtn;
             txtMenuStatus = menuStatusTxt;
-            btnTestDirectRoom = testDirectBtn;
 
             btnExitRoom = exitRoomBtn;
             txtRoomCode = roomCodeText;

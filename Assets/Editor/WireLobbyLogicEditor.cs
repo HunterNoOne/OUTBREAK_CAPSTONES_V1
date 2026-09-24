@@ -11,7 +11,7 @@ namespace OUTBREAK.Editor
 {
     public static class WireLobbyLogicEditor
     {
-        [MenuItem("OUTBREAK/🔗 Cắm Dây Logic Mạng Sang [NEW]_Canvas_Lobby", false, 30)]
+        // [MenuItem("OUTBREAK/🔗 Cắm Dây Logic Mạng Sang [NEW]_Canvas_Lobby", false, 30)]
         public static void WireLogic()
         {
             // 1. Tìm Canvas mới

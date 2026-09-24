@@ -8,7 +8,7 @@ namespace OUTBREAK.Editor
 {
     public static class CreateCleanLoginUI
     {
-        [MenuItem("OUTBREAK/🛠 Dựng Khung UI Login Mới", false, 0)]
+        // [MenuItem("OUTBREAK/🛠 Dựng Khung UI Login Mới", false, 0)]
         public static void BuildLoginUI()
         {
             // ─────────────────────────────────────────────────────────────────
