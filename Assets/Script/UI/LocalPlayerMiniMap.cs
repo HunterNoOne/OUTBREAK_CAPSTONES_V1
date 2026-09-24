@@ -46,11 +46,11 @@ namespace OUTBREAK.UI
         [Tooltip("Khoảng đệm khung nền MiniMapPanel bao quanh Map Image")]
         [SerializeField] private Vector2 panelPadding = new Vector2(24f, 32f);
 
-        [Header("Giới hạn Tọa độ Thế giới Map 1 (0m -> 160m)")]
+        [Header("Giới hạn Tọa độ Thế giới (Map 1: 0->200m, Map 2: 0->160m)")]
         [Tooltip("Tọa độ góc Tây-Nam (South-West)")]
         [SerializeField] private Vector2 worldMin = new Vector2(0f, 0f);
         [Tooltip("Tọa độ góc Đông-Bắc (North-East)")]
-        [SerializeField] private Vector2 worldMax = new Vector2(160f, 160f);
+        [SerializeField] private Vector2 worldMax = new Vector2(200f, 200f);
 
         [Header("Căn Chỉnh Viền Lề Bản Đồ (Loại Bỏ Viền Xám Ngoài Tường Bao)")]
         [Tooltip("Tỉ lệ lề viền của ảnh Map Image (X=Trái, Y=Phải, Z=Dưới, W=Trên). Giúp loại bỏ khoảng viền ngoài của ảnh để mũi tên trùng khớp 100% với phòng ốc.")]
@@ -112,6 +112,8 @@ namespace OUTBREAK.UI
                 mapHeight = mapSize;
             }
 
+            ValidateAndFixWorldBounds();
+
             owner = GetComponent<PlayerController>();
 
             // Nếu script này gắn trên PlayerController (bởi PlayerController.cs)
@@ -153,6 +155,7 @@ namespace OUTBREAK.UI
                 }
             }
 
+            ValidateAndFixWorldBounds();
             LoadConfig();
             SetupUIReferences();
             ApplyMapSize();
@@ -194,16 +197,82 @@ namespace OUTBREAK.UI
 #if UNITY_EDITOR
         private void OnValidate()
         {
+            ValidateAndFixWorldBounds();
+            FindExistingReferencesIfNull();
             ApplyMapSize();
             SetupMarkerVisual();
+        }
+
+        private void FindExistingReferencesIfNull()
+        {
+            Transform root = isSceneCanvasInstance ? transform : dynamicCanvasRoot;
+            if (root == null) root = transform;
+
+            if (mapPanel == null)
+            {
+                Transform panelTr = root.Find("MiniMapPanel");
+                if (panelTr != null) mapPanel = panelTr.gameObject;
+            }
+            if (mapPanel != null)
+            {
+                if (mapImage == null)
+                {
+                    Transform mapTr = mapPanel.transform.Find("MapImage");
+                    if (mapTr == null) mapTr = mapPanel.transform.Find("Map 1");
+                    if (mapTr != null) mapImage = mapTr.GetComponent<Image>();
+                }
+                if (marker == null)
+                {
+                    Transform markerTr = mapPanel.transform.Find("PlayerMarker");
+                    if (markerTr == null && mapImage != null) markerTr = mapImage.transform.Find("PlayerMarker");
+                    if (markerTr != null) marker = markerTr.GetComponent<RectTransform>();
+                }
+            }
+            if (mapImage != null && mapRect == null)
+            {
+                mapRect = mapImage.GetComponent<RectTransform>();
+            }
         }
 
         [ContextMenu("Căn Chỉnh Kích Thước & Marker Ngay")]
         public void RefreshMinimapInEditor()
         {
+            ValidateAndFixWorldBounds();
             SetupUIReferences();
             ApplyMapSize();
             SetupMarkerVisual();
+        }
+
+        [ContextMenu("Tự Động Đo Đạc & Cập Nhật Tọa Độ Map (World Bounds)")]
+        public void AutoCalibrateBoundsInEditor()
+        {
+            ValidateAndFixWorldBounds();
+            ApplyMapSize();
+            SetupMarkerVisual();
+            Debug.Log($"[MiniMap] Đã hiệu chỉnh world bounds: Min={worldMin}, Max={worldMax}");
+        }
+
+        [ContextMenu("Lấy Kích Thước Hiện Tại Của MapImage")]
+        public void SyncSizeFromMapImage()
+        {
+            if (mapImage == null && mapPanel != null)
+            {
+                Transform mapTr = mapPanel.transform.Find("MapImage");
+                if (mapTr == null) mapTr = mapPanel.transform.Find("Map 1");
+                if (mapTr != null) mapImage = mapTr.GetComponent<Image>();
+            }
+
+            if (mapImage != null)
+            {
+                RectTransform rt = mapImage.GetComponent<RectTransform>();
+                if (rt != null && rt.sizeDelta.x >= 50f && rt.sizeDelta.y >= 50f)
+                {
+                    mapWidth = rt.sizeDelta.x;
+                    mapHeight = rt.sizeDelta.y;
+                    ApplyMapSize();
+                    Debug.Log($"[MiniMap] Đã cập nhật kích thước mapWidth={mapWidth}, mapHeight={mapHeight} từ MapImage RectTransform.");
+                }
+            }
         }
 #endif
 
@@ -212,6 +281,7 @@ namespace OUTBREAK.UI
             if (player == null) return;
             if (player.Object != null && player.Object.IsValid && !player.HasInputAuthority) return;
             owner = player;
+            ValidateAndFixWorldBounds();
             UpdateMarker(instant: true);
         }
 
@@ -256,7 +326,15 @@ namespace OUTBREAK.UI
         {
             if (config == null)
             {
-                config = Resources.Load<MinimapMapConfig>(Map1ConfigPath);
+                string sceneName = SceneManager.GetActiveScene().name;
+                if (sceneName.Contains("Map2") || sceneName.Contains("Bio"))
+                {
+                    config = Resources.Load<MinimapMapConfig>("Minimap/Map2MinimapConfig");
+                }
+                else
+                {
+                    config = Resources.Load<MinimapMapConfig>(Map1ConfigPath);
+                }
             }
 
             if (config != null)
@@ -267,6 +345,51 @@ namespace OUTBREAK.UI
                     worldMin = config.worldMin;
                     worldMax = config.worldMax;
                 }
+            }
+
+            ValidateAndFixWorldBounds();
+        }
+
+        /// <summary>
+        /// Tự động xác định và hiệu chỉnh tọa độ thế giới (world bounds) chính xác theo Scene hoặc vật thể trong map.
+        /// Map 1 (Sacred Quarantine Hospital): Rộng 200m x Dài 200m (từ x=0..200, z=0..200).
+        /// Map 2 (Bio Research Complex): Rộng 160m x Dài 160m (từ x=0..160, z=0..160).
+        /// </summary>
+        public void ValidateAndFixWorldBounds()
+        {
+            // 1. Tự động đo đạc theo các bức tường rào biên Boundary_Perimeter_Walls trong Scene nếu có
+            var westWall = GameObject.Find("Bound_West");
+            var eastWall = GameObject.Find("Bound_East");
+            var southWall = GameObject.Find("Bound_South") ?? GameObject.Find("Bound_South_L");
+            var northWall = GameObject.Find("Bound_North") ?? GameObject.Find("Bound_North_L");
+
+            if (westWall != null && eastWall != null && southWall != null && northWall != null)
+            {
+                float minX = westWall.transform.position.x;
+                float maxX = eastWall.transform.position.x;
+                float minZ = southWall.transform.position.z;
+                float maxZ = northWall.transform.position.z;
+
+                if (maxX > minX && maxZ > minZ)
+                {
+                    worldMin = new Vector2(minX, minZ);
+                    worldMax = new Vector2(maxX, maxZ);
+                    return;
+                }
+            }
+
+            // 2. Xác định theo tên Scene
+            string sceneName = SceneManager.GetActiveScene().name;
+            if (sceneName.Contains("Map2") || sceneName.Contains("Bio"))
+            {
+                worldMin = new Vector2(0f, 0f);
+                worldMax = new Vector2(160f, 160f);
+            }
+            else
+            {
+                // Map 1 Medical Facility luôn là 200m x 200m
+                worldMin = new Vector2(0f, 0f);
+                worldMax = new Vector2(200f, 200f);
             }
         }
 
@@ -315,6 +438,14 @@ namespace OUTBREAK.UI
                 marker.pivot = new Vector2(0.5f, 0.5f);
                 marker.sizeDelta = Vector2.one * markerSize;
                 marker.localScale = Vector3.one;
+
+                if (mapPanel != null && marker.parent == mapPanel.transform && mapImage != null)
+                {
+                    if (marker.GetSiblingIndex() < mapImage.transform.GetSiblingIndex())
+                    {
+                        marker.SetSiblingIndex(mapImage.transform.GetSiblingIndex() + 1);
+                    }
+                }
             }
         }
 
@@ -406,10 +537,19 @@ namespace OUTBREAK.UI
 
             if (marker != null)
             {
-                // Đảm bảo marker luôn là con trực tiếp của mapImage để đồng bộ tọa độ tuyệt đối
-                if (mapImage != null && marker.parent != mapImage.transform)
+                // Cho phép marker nằm trong mapPanel (ngang cấp với mapImage) hoặc làm con của mapImage
+                if (mapImage != null && marker.parent != mapImage.transform && (mapPanel == null || marker.parent != mapPanel.transform))
                 {
-                    marker.SetParent(mapImage.transform, false);
+                    marker.SetParent(mapPanel != null ? mapPanel.transform : mapImage.transform, false);
+                }
+
+                // Nếu marker nằm cùng cấp trong mapPanel, đảm bảo nó nằm dưới mapImage để hiển thị đè lên trên ảnh bản đồ
+                if (mapPanel != null && marker.parent == mapPanel.transform && mapImage != null)
+                {
+                    if (marker.GetSiblingIndex() < mapImage.transform.GetSiblingIndex())
+                    {
+                        marker.SetSiblingIndex(mapImage.transform.GetSiblingIndex() + 1);
+                    }
                 }
 
                 // Dọn dẹp script vẽ tự do cũ nếu còn sót lại, khôi phục Image chuẩn
@@ -600,6 +740,16 @@ namespace OUTBREAK.UI
         {
             if (owner == null || marker == null) return;
 
+            // Đảm bảo world bounds luôn đúng với Map 1 (tránh bị kẹt giá trị cũ 160m)
+            if (worldMax == new Vector2(160f, 160f))
+            {
+                string sName = SceneManager.GetActiveScene().name;
+                if (sName.Contains("Map1") || sName.Contains("Medical") || GameObject.Find("Bound_East") != null)
+                {
+                    ValidateAndFixWorldBounds();
+                }
+            }
+
             Vector3 position = owner.transform.position;
             float normX = Mathf.Clamp01(Mathf.InverseLerp(worldMin.x, worldMax.x, position.x));
             float normY = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, position.z));
@@ -618,13 +768,30 @@ namespace OUTBREAK.UI
 
             float targetX = Mathf.Lerp(minX, maxX, normX) + markerOffset.x;
             float targetY = Mathf.Lerp(minY, maxY, normY) + markerOffset.y;
-            Vector2 targetPos = new Vector2(targetX, targetY);
 
             // Góc quay: Hướng mắt / thân người chơi chính trong thế giới thực tế
             float targetAngle = -owner.transform.eulerAngles.y + rotationOffset;
 
-            // Cập nhật vị trí và góc quay của marker
-            marker.anchoredPosition = targetPos;
+            // Đặt vị trí marker:
+            // Nếu marker là con trực tiếp của mapImage → dùng anchoredPosition trực tiếp.
+            // Nếu marker nằm ở cấp khác (ví dụ trong MiniMapPanel ngang cấp MapImage)
+            // → chuyển đổi vị trí qua world space để đảm bảo chính xác 100%.
+            if (mapRect != null && marker.parent != mapRect.transform)
+            {
+                // Chuyển vị trí local của MapImage sang world space
+                Vector3 worldPos = mapRect.TransformPoint(new Vector3(targetX, targetY, 0f));
+                // Chuyển world space về local space của parent của marker
+                Vector3 localPos = marker.parent.InverseTransformPoint(worldPos);
+                marker.anchorMin = new Vector2(0.5f, 0.5f);
+                marker.anchorMax = new Vector2(0.5f, 0.5f);
+                marker.pivot = new Vector2(0.5f, 0.5f);
+                marker.localPosition = new Vector3(localPos.x, localPos.y, 0f);
+            }
+            else
+            {
+                marker.anchoredPosition = new Vector2(targetX, targetY);
+            }
+
             marker.localEulerAngles = new Vector3(0f, 0f, targetAngle);
 
             // Cập nhật màu sắc hiển thị

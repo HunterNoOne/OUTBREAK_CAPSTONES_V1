@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mapSprite: {fileID: -1768473971, guid: 3aa2f9ade966fa64694c382804e548ef, type: 3}
   worldMin: {x: 0, y: 0}
-  worldMax: {x: 160, y: 160}
+  worldMax: {x: 200, y: 200}
