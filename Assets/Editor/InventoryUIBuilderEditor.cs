@@ -17,7 +17,6 @@ namespace Outbreak.Editor
     /// - Header 28px: "KHO TRANG BỊ [TAB]" font SVN-Avo bold size 12.
     /// - Nền ô trống: #091622 (Alpha 0.65), viền sáng Cyan Neon #00FFFF khi selected.
     /// </summary>
-    [InitializeOnLoad]
     public static class InventoryUIBuilderEditor
     {
         private const string PREFAB_PATH_1 = "Assets/Prefab/UI/Canvas_Inventory_HUD.prefab";
@@ -28,16 +27,6 @@ namespace Outbreak.Editor
         private const string SPR_SLOT_ORANGE = "Assets/Resources/UI/spr_panel_slot_orange.png";
         private const string SPR_GLASS_PANEL = "Assets/Resources/UI/spr_panel_glass_neon.png";
         private const string FONT_PATH       = "Assets/Fonts/SVN-Avo Bold SDF.asset";
-
-        static InventoryUIBuilderEditor()
-        {
-            EditorApplication.delayCall += AutoBuildPrefab;
-        }
-
-        private static void AutoBuildPrefab()
-        {
-            CreateInventoryPrefab();
-        }
 
         [MenuItem("OUTBREAK/Inventory/1. Tạo & Cập nhật Prefab Inventory Sci-Fi (Edit Mode)")]
         public static GameObject CreateInventoryPrefab()
