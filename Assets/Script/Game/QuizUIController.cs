@@ -85,6 +85,8 @@ public class QuizUIController : MonoBehaviour
     // ────────────────────────────────────────────────────────────────────────
     public static QuizUIController Instance { get; private set; }
 
+    public Action onQuizCompleted; // Callback khi hoàn thành quiz (đỗ)
+
     // ────────────────────────────────────────────────────────────────────────
     // Lifecycle
     // ────────────────────────────────────────────────────────────────────────
@@ -138,6 +140,7 @@ public class QuizUIController : MonoBehaviour
     public async void OpenQuiz(PlayerController player, string category = "")
     {
         _player = player;
+        onQuizCompleted = null; // Xóa callback cũ
 
         // Reset state
         _currentIndex    = 0;
@@ -330,9 +333,14 @@ public class QuizUIController : MonoBehaviour
             txtRewardNotification.text = "+1 ĐIỂM KỸ NĂNG TRONG TRẬN!\nHãy đến Bàn Chế Tạo để craft vật phẩm.";
 
             if (_player != null)
+            {
                 _player.RPC_AddSkillPoint(1);
+                _player.RPC_MarkQuizCompleted();
+            }
 
             UpdateSkillBadge();
+
+            onQuizCompleted?.Invoke();
         }
         else
         {
@@ -345,10 +353,25 @@ public class QuizUIController : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        // Bấm ESC để thoát Quiz giữa chừng
+        if (gameObject.activeSelf && Input.GetKeyDown(KeyCode.Escape))
+        {
+            OnCloseQuiz();
+        }
+    }
+
     private void OnCloseQuiz()
     {
         SetPlayerInputLocked(false);
-        _player = null;
+        
+        if (_player != null)
+        {
+            // Báo cho server rời bàn học (nếu đang ngồi)
+            _player.RPC_LeaveDesk();
+            _player = null;
+        }
 
         gameObject.SetActive(false);
     }

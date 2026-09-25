@@ -120,6 +120,9 @@ namespace Outbreak.Interaction
             if (NetworkedFailCooldownTimer > 0f) return false;
             if (player == null) return false;
 
+            var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
+            if (taskObj != null && !taskObj.IsTaskActive) return false;
+
             // Tính khoảng cách tới bề mặt gần nhất thay vì tâm (tương tự DoorInteractable)
             Vector3 playerPos = player.transform.position;
             float minDist = Vector3.Distance(transform.position, playerPos);
@@ -197,10 +200,11 @@ namespace Outbreak.Interaction
                     NetworkedIsRepaired = true;
                     NetworkedCurrentStage = totalStages;
 
-                    // Notify TaskManager if it exists
-                    if (Outbreak.Game.TaskManager.Instance != null)
+                    // Notify TaskManager via GameTaskObject
+                    var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
+                    if (taskObj != null)
                     {
-                        Outbreak.Game.TaskManager.Instance.CompleteTask(1);
+                        taskObj.ReportComplete();
                     }
                     
                     Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.GeneratorComplete);
@@ -260,9 +264,10 @@ namespace Outbreak.Interaction
                     {
                         NetworkedIsRepaired = true;
                         NetworkedCurrentStage = totalStages;
-                        if (Outbreak.Game.TaskManager.Instance != null)
+                        var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
+                        if (taskObj != null)
                         {
-                            Outbreak.Game.TaskManager.Instance.CompleteTask(1);
+                            taskObj.ReportComplete();
                         }
                         
                         Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.GeneratorComplete);

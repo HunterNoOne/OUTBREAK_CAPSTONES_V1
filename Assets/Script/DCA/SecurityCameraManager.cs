@@ -142,131 +142,206 @@ public class SecurityCameraManager : MonoBehaviour
         }
         else if (currentViewState == CamViewState.MultiViewTV)
         {
-            // Phím F: Quay về DCA Dashboard
+            // Phím F/C: Quay về DCA Dashboard
             if (keyboard.cKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame)
             {
                 CloseAllCameraViewsToDashboard();
+            }
+            // Phím Q/E hoặc Trái/Phải: Chuyển trang (Page)
+            else if (keyboard.eKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame)
+            {
+                LoadTVPage(currentTVPage + 1);
+            }
+            else if (keyboard.qKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame)
+            {
+                LoadTVPage(currentTVPage - 1);
             }
         }
     }
 
     #region Khởi tạo Render Textures & Màn Hình TV
 
+    private int currentTVPage = 0;
+
     /// <summary>
-    /// Tạo 6 RenderTexture động gán vào 6 Camera và 6 RawImage trên màn hình TV.
-    /// Khắc phục 100% lỗi màn hình đen: chuẩn 24-bit depth, tự thêm Camera component nếu thiếu,
-    /// kích hoạt toàn bộ cha con, và đồng bộ Culling Mask với scene.
+    /// Tạo 6 RenderTexture động gán vào 6 RawImage trên màn hình TV.
+    /// Không còn tạo 11 RenderTexture, tiết kiệm RAM và GPU!
     /// </summary>
     private void InitializeCameraRenderTextures()
     {
         if (cameras == null || cameras.Length == 0) return;
 
-        // Đảm bảo cha của camera (SECURITY_CAMERAS) được bật
         var rootCams = GameObject.Find("SECURITY_CAMERAS");
         if (rootCams != null) rootCams.SetActive(true);
 
-        camRenderTextures = new RenderTexture[cameras.Length];
-        for (int i = 0; i < cameras.Length; i++)
+        int maxScreens = tvCameraScreens != null ? tvCameraScreens.Length : 6;
+        camRenderTextures = new RenderTexture[maxScreens];
+        
+        for (int i = 0; i < maxScreens; i++)
         {
-            if (cameras[i] == null) continue;
-
-            // 1. Tạo RenderTexture chuẩn 24-bit depth (HDRP/URP/Built-in đều hỗ trợ)
             camRenderTextures[i] = new RenderTexture(960, 540, 24, RenderTextureFormat.Default);
-            camRenderTextures[i].name = $"RT_SecurityCam_{i + 1}";
+            camRenderTextures[i].name = $"RT_SecurityCam_Screen_{i + 1}";
             camRenderTextures[i].antiAliasing = 1;
             camRenderTextures[i].useMipMap = false;
             camRenderTextures[i].autoGenerateMips = false;
             camRenderTextures[i].Create();
+        }
 
-            // 2. Lấy hoặc tự động bổ sung Component Camera nếu GameObject bị thiếu
+        for (int i = 0; i < cameras.Length; i++)
+        {
+            if (cameras[i] == null) continue;
             Camera cam = cameras[i].CamComponent;
             if (cam == null)
             {
                 cam = cameras[i].gameObject.AddComponent<Camera>();
                 cameras[i].CamComponent = cam;
-                Debug.LogWarning($"[SecurityCameraManager] '{cameras[i].gameObject.name}' bị thiếu Component Camera -> Đã tự động thêm mới!");
             }
-
-            // 3. Cấu hình thông số quang học cho Camera an ninh
             cam.targetDisplay = 0;
-            cam.targetTexture = camRenderTextures[i];
-
-            // Đồng bộ Culling Mask để camera nhìn thấy toàn bộ vật thể — KHÔNG copy clearFlags/backgroundColor
-            // từ player camera vì player cam có Post-Processing Volume → copy sẽ gây bloom cộng dồn (cháy sáng)
-            if (sceneFallbackCamera != null)
-            {
-                cam.cullingMask = sceneFallbackCamera.cullingMask;
-            }
-            else
-            {
-                if (cam.cullingMask == 0) cam.cullingMask = ~0; // Render mọi Layer
-            }
-            // [FIX CHÁY SÁNG] Luôn dùng Skybox + nền đen riêng, không thừa kế từ player cam
+            
+            if (sceneFallbackCamera != null) cam.cullingMask = sceneFallbackCamera.cullingMask;
+            else if (cam.cullingMask == 0) cam.cullingMask = ~0;
+            
             cam.clearFlags = CameraClearFlags.Skybox;
             cam.backgroundColor = Color.black;
-
             cam.nearClipPlane = 0.1f;
             if (cam.farClipPlane < 500f) cam.farClipPlane = 1000f;
 
-            // 4. Kích hoạt toàn bộ cây phân cấp từ cha đến con để chắc chắn activeInHierarchy = true
-            Transform p = cameras[i].transform;
-            while (p != null)
+            if (cameras[i].IsWorldTV)
             {
-                if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
-                p = p.parent;
+                // Camera TV 3D: tạo RenderTexture riêng, bật ngay, chiếu lên TV trong phòng
+                InitializeWorldTVCamera(cameras[i], cam);
             }
-            cam.gameObject.SetActive(true);
-            cam.enabled = true;
-
-            Debug.Log($"[SecurityCamera TV] Đã kích hoạt Camera #{i + 1} ({cameras[i].roomName}): Vị trí={cam.transform.position}, Đang hoạt động={cam.gameObject.activeInHierarchy}");
+            else
+            {
+                // Camera DCA: tắt ban đầu, chỉ bật khi DCA mở Dashboard
+                cam.enabled = false;
+                cam.gameObject.SetActive(false);
+            }
         }
     }
 
     /// <summary>
-    /// Tự động tìm kiếm các RawImage và Button trong tvScreensContainer, gán texture và màu trắng
+    /// Khởi tạo camera gán TV 3D trong scene.
+    /// Camera này có RenderTexture riêng, luôn chạy độc lập, KHÔNG bị ảnh hưởng bởi phân trang DCA.
     /// </summary>
+    private void InitializeWorldTVCamera(SecurityCameraPoint camPoint, Camera cam)
+    {
+        var rt = new RenderTexture(960, 540, 24, RenderTextureFormat.Default);
+        rt.name = $"RT_WorldTV_{camPoint.cameraCode}";
+        rt.antiAliasing = 1;
+        rt.useMipMap = false;
+        rt.autoGenerateMips = false;
+        rt.Create();
+
+        cam.targetTexture = rt;
+
+        // Bật toàn bộ phân cấp cha để camera hoạt động
+        Transform p = camPoint.transform;
+        while (p != null)
+        {
+            if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+            p = p.parent;
+        }
+        cam.gameObject.SetActive(true);
+        cam.enabled = true;
+
+        // Chiếu thẳng lên RawImage của TV 3D trong phòng
+        camPoint.worldTVTarget.texture = rt;
+        camPoint.worldTVTarget.color = Color.white;
+
+        Debug.Log($"[SecurityCamera] WorldTV '{camPoint.cameraCode}' ({camPoint.roomName}) đã khởi động và chiếu lên TV 3D.");
+    }
+
     private void InitializeTVScreens()
     {
         if (tvScreensContainer != null && (tvCameraScreens == null || tvCameraScreens.Length == 0))
         {
-            var rawImgs = tvScreensContainer.GetComponentsInChildren<RawImage>(true);
-            tvCameraScreens = rawImgs;
+            tvCameraScreens = tvScreensContainer.GetComponentsInChildren<RawImage>(true);
         }
 
         if (tvScreensContainer != null && (tvCameraButtons == null || tvCameraButtons.Length == 0))
         {
-            var btns = tvScreensContainer.GetComponentsInChildren<Button>(true);
-            tvCameraButtons = btns;
+            tvCameraButtons = tvScreensContainer.GetComponentsInChildren<Button>(true);
+        }
+    }
+
+    private void LoadTVPage(int pageIndex)
+    {
+        if (cameras == null || cameras.Length == 0) return;
+        int maxScreens = tvCameraScreens != null ? tvCameraScreens.Length : 6;
+        int totalPages = Mathf.CeilToInt((float)cameras.Length / maxScreens);
+        
+        // Loop trang nếu bấm quá tay
+        if (pageIndex >= totalPages) pageIndex = 0;
+        if (pageIndex < 0) pageIndex = totalPages - 1;
+
+        currentTVPage = pageIndex;
+        int startIndex = currentTVPage * maxScreens;
+
+        // 1. Tắt tất cả camera để giải phóng tài nguyên
+        for (int i = 0; i < cameras.Length; i++)
+        {
+            if (cameras[i] != null && cameras[i].CamComponent != null)
+            {
+                cameras[i].CamComponent.enabled = false;
+                cameras[i].CamComponent.gameObject.SetActive(false);
+            }
         }
 
-        // Gán Render Texture và Click event cho từng màn hình con
-        int count = Mathf.Min(cameras != null ? cameras.Length : 0, tvCameraScreens != null ? tvCameraScreens.Length : 0);
-        for (int i = 0; i < count; i++)
+        // 2. Bật 6 camera của trang hiện tại
+        for (int i = 0; i < maxScreens; i++)
         {
-            int index = i;
-
-            if (tvCameraScreens != null && i < tvCameraScreens.Length && tvCameraScreens[i] != null)
+            int camIdx = startIndex + i;
+            
+            // Xóa UI cũ
+            if (tvCameraScreens != null && i < tvCameraScreens.Length)
             {
-                // ĐẶC BIỆT: Bắt buộc màu RawImage là Trắng (1, 1, 1, 1) để không bị ám màu đen
-                tvCameraScreens[i].color = Color.white;
-
-                if (camRenderTextures != null && i < camRenderTextures.Length)
-                {
-                    tvCameraScreens[i].texture = camRenderTextures[i];
-                }
-
-                // Cập nhật tên phòng lên màn hình con nếu có Text
+                tvCameraScreens[i].texture = null;
+                tvCameraScreens[i].color = Color.black;
+                
                 TextMeshProUGUI label = tvCameraScreens[i].GetComponentInChildren<TextMeshProUGUI>();
-                if (label != null && cameras != null && i < cameras.Length && cameras[i] != null)
-                {
-                    label.text = $"{cameras[i].cameraCode}: {cameras[i].roomName.ToUpper()}";
-                }
+                if (label != null) label.text = "NO SIGNAL";
+                
+                if (tvCameraButtons != null && i < tvCameraButtons.Length)
+                    tvCameraButtons[i].interactable = false;
             }
 
-            if (tvCameraButtons != null && i < tvCameraButtons.Length && tvCameraButtons[i] != null)
+            // Gán camera nếu có
+            if (camIdx < cameras.Length && cameras[camIdx] != null && cameras[camIdx].CamComponent != null)
             {
-                tvCameraButtons[i].onClick.RemoveAllListeners();
-                tvCameraButtons[i].onClick.AddListener(() => OpenSingleCCTV(index));
+                Camera cam = cameras[camIdx].CamComponent;
+                
+                Transform p = cameras[camIdx].transform;
+                while (p != null)
+                {
+                    if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+                    p = p.parent;
+                }
+                
+                if (camRenderTextures != null && i < camRenderTextures.Length)
+                {
+                    cam.targetTexture = camRenderTextures[i];
+                    cam.gameObject.SetActive(true);
+                    cam.enabled = true;
+                    cam.Render();
+                    
+                    if (tvCameraScreens != null && i < tvCameraScreens.Length)
+                    {
+                        tvCameraScreens[i].texture = camRenderTextures[i];
+                        tvCameraScreens[i].color = Color.white;
+                        
+                        TextMeshProUGUI label = tvCameraScreens[i].GetComponentInChildren<TextMeshProUGUI>();
+                        if (label != null) label.text = $"{cameras[camIdx].cameraCode}: {cameras[camIdx].roomName.ToUpper()}";
+                        
+                        if (tvCameraButtons != null && i < tvCameraButtons.Length)
+                        {
+                            tvCameraButtons[i].interactable = true;
+                            int capturedCamIdx = camIdx;
+                            tvCameraButtons[i].onClick.RemoveAllListeners();
+                            tvCameraButtons[i].onClick.AddListener(() => OpenSingleCCTV(capturedCamIdx));
+                        }
+                    }
+                }
             }
         }
     }
@@ -275,79 +350,31 @@ public class SecurityCameraManager : MonoBehaviour
 
     #region Chuyển đổi trạng thái (Dashboard <-> TV Grid <-> Single CCTV)
 
-    /// <summary>
-    /// Bước 1: Từ Dashboard bấm nút [Btn_Security_Camera] ➔ Mở màn hình TV 6 camera
-    /// </summary>
     public void OpenTVGrid()
     {
         currentViewState = CamViewState.MultiViewTV;
         FindLocalPlayerComponents();
         CacheSceneFallbackCamera();
 
-        // 1. Tắt camera điều khiển nhân vật
         if (localPlayerCamera != null) localPlayerCamera.enabled = false;
         if (localPlayerActualCamera != null) localPlayerActualCamera.enabled = false;
-
-        // [FIX CHÁY SÁNG] Bật DisplayKeeper để giữ Display 1 có camera khi PlayerCam đã tắt
         if (displayKeeperCamera != null) displayKeeperCamera.enabled = true;
 
-        // 2. Kích hoạt toàn bộ 6 camera xuất hình vào RenderTexture và ép render ngay lập tức
-        if (cameras != null)
-        {
-            for (int i = 0; i < cameras.Length; i++)
-            {
-                if (cameras[i] != null && cameras[i].CamComponent != null)
-                {
-                    Camera cam = cameras[i].CamComponent;
-                    if (camRenderTextures != null && i < camRenderTextures.Length)
-                    {
-                        cam.targetTexture = camRenderTextures[i];
-                    }
+        // Tính trang chứa camera hiện tại để load đúng trang đó
+        int maxScreens = tvCameraScreens != null ? tvCameraScreens.Length : 6;
+        currentTVPage = currentCamIndex / maxScreens;
+        LoadTVPage(currentTVPage);
 
-                    // Kích hoạt toàn bộ phân cấp cha
-                    Transform p = cameras[i].transform;
-                    while (p != null)
-                    {
-                        if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
-                        p = p.parent;
-                    }
-
-                    cam.gameObject.SetActive(true);
-                    cam.enabled = true;
-                    cam.Render(); // Ép render 1 frame ngay lập tức để không bị trễ đen
-                }
-            }
-        }
-
-        // Cập nhật lại texture và màu trắng cho RawImage
-        if (tvCameraScreens != null && camRenderTextures != null)
-        {
-            for (int i = 0; i < tvCameraScreens.Length; i++)
-            {
-                if (tvCameraScreens[i] != null)
-                {
-                    tvCameraScreens[i].color = Color.white;
-                    if (i < camRenderTextures.Length)
-                        tvCameraScreens[i].texture = camRenderTextures[i];
-                }
-            }
-        }
-
-        // 3. Hiển thị UI
         if (cctvCanvas != null) cctvCanvas.SetActive(true);
         if (tvGridPanel != null) tvGridPanel.SetActive(true);
         if (singleViewPanel != null) singleViewPanel.SetActive(false);
 
-        // 4. Mở chuột để click chọn camera
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        Debug.Log("[SecurityCameraManager] Đã mở màn hình TV 6 Camera (Multi-View). Bấm vào 1 camera để phóng to.");
+        Debug.Log("[SecurityCameraManager] Đã mở màn hình TV. Bấm Q/E để chuyển trang.");
     }
 
-    /// <summary>
-    /// Bước 2: Bấm vào 1 trong 6 ô camera trên màn hình TV ➔ Phóng to camera đó (Single CCTV)
-    /// </summary>
     public void OpenSingleCCTV(int camIndex)
     {
         if (cameras == null || camIndex < 0 || camIndex >= cameras.Length) return;
@@ -355,47 +382,37 @@ public class SecurityCameraManager : MonoBehaviour
         currentViewState = CamViewState.SingleCCTV;
         currentCamIndex = camIndex;
 
-        // 1. Ẩn màn hình TV, Bật giao diện Single View HUD
         if (tvGridPanel != null) tvGridPanel.SetActive(false);
         if (singleViewPanel != null) singleViewPanel.SetActive(true);
         if (cctvCanvas != null) cctvCanvas.SetActive(true);
 
-        // 1b. [FIX CHÁY SÁNG] Tắt camera người chơi để tránh nhiều camera
-        //     render đồng thời lên Display 1 (gây overexposure / bloom chồng nhau)
         FindLocalPlayerComponents();
         if (localPlayerActualCamera != null) localPlayerActualCamera.enabled = false;
         if (localPlayerCamera != null) localPlayerCamera.enabled = false;
 
-        // 2. Chuyển camera được chọn thành Fullscreen (targetTexture = null để xuất thẳng ra Display 1)
+        // Tắt hết camera của TV Grid
         for (int i = 0; i < cameras.Length; i++)
         {
-            if (cameras[i] == null || cameras[i].CamComponent == null) continue;
-
-            if (i == camIndex)
+            if (cameras[i] != null && cameras[i].CamComponent != null)
             {
-                // Camera được chọn: Xuất toàn màn hình Display 1
-                cameras[i].CamComponent.targetTexture = null;
-                cameras[i].CamComponent.targetDisplay = 0;
-                cameras[i].CamComponent.gameObject.SetActive(true);
-                cameras[i].CamComponent.enabled = true;
-            }
-            else
-            {
-                // Các camera khác: Vẫn giữ targetTexture ngầm
-                if (camRenderTextures != null && i < camRenderTextures.Length)
+                if (i == camIndex)
                 {
-                    cameras[i].CamComponent.targetTexture = camRenderTextures[i];
+                    cameras[i].CamComponent.targetTexture = null;
+                    cameras[i].CamComponent.targetDisplay = 0;
+                    cameras[i].CamComponent.gameObject.SetActive(true);
+                    cameras[i].CamComponent.enabled = true;
+                }
+                else
+                {
+                    cameras[i].CamComponent.enabled = false;
+                    cameras[i].CamComponent.gameObject.SetActive(false);
                 }
             }
         }
 
         UpdateCameraUI(currentCamIndex);
-        Debug.Log($"[SecurityCameraManager] Đã phóng to Camera #{currentCamIndex}: {cameras[currentCamIndex].roomName}. Bấm C hoặc F để quay về TV.");
     }
 
-    /// <summary>
-    /// Đổi góc nhìn giữa 6 camera khi đang ở chế độ phóng to toàn màn hình (Q/E)
-    /// </summary>
     private void SwitchSingleCamera(int newIndex)
     {
         if (cameras == null || cameras.Length == 0) return;
@@ -403,16 +420,12 @@ public class SecurityCameraManager : MonoBehaviour
         int oldIndex = currentCamIndex;
         currentCamIndex = Mathf.Clamp(newIndex, 0, cameras.Length - 1);
 
-        // Trả camera cũ về render texture
         if (oldIndex != currentCamIndex && cameras[oldIndex] != null && cameras[oldIndex].CamComponent != null)
         {
-            if (camRenderTextures != null && oldIndex < camRenderTextures.Length)
-            {
-                cameras[oldIndex].CamComponent.targetTexture = camRenderTextures[oldIndex];
-            }
+            cameras[oldIndex].CamComponent.enabled = false;
+            cameras[oldIndex].CamComponent.gameObject.SetActive(false);
         }
 
-        // Bật camera mới toàn màn hình
         if (cameras[currentCamIndex] != null && cameras[currentCamIndex].CamComponent != null)
         {
             cameras[currentCamIndex].CamComponent.targetTexture = null;
@@ -424,20 +437,8 @@ public class SecurityCameraManager : MonoBehaviour
         UpdateCameraUI(currentCamIndex);
     }
 
-    /// <summary>
-    /// Bước 3: Đang ở Single CCTV, bấm [C] hoặc [F] ➔ Quay về Màn hình TV 6 camera
-    /// </summary>
     public void ReturnToTVGrid()
     {
-        // Trả camera hiện tại về RenderTexture của nó
-        if (cameras != null && currentCamIndex >= 0 && currentCamIndex < cameras.Length && cameras[currentCamIndex] != null)
-        {
-            if (cameras[currentCamIndex].CamComponent != null && camRenderTextures != null && currentCamIndex < camRenderTextures.Length)
-            {
-                cameras[currentCamIndex].CamComponent.targetTexture = camRenderTextures[currentCamIndex];
-            }
-        }
-
         OpenTVGrid();
     }
 

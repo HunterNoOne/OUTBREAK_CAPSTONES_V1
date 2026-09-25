@@ -23,6 +23,7 @@ namespace Outbreak.Interaction
         [Networked] public NetworkString<_32> NetworkItemId { get; set; }
         [Networked] public NetworkString<_64> NetworkItemName { get; set; }
         [Networked] public int NetworkAmount { get; set; }
+        [Networked] public float NetworkDurability { get; set; } // Lượng pin lưu trên mạng
 
         // Runtime reference (điền khi được spawn từ Drop/Throw)
         private ItemData _itemData;
@@ -60,6 +61,7 @@ namespace Outbreak.Interaction
                 NetworkItemId = itemId;
                 NetworkItemName = itemName;
                 NetworkAmount = amount;
+                NetworkDurability = 100f; // Mặc định đầy pin
             }
             SyncRuntimeCache();
         }
@@ -83,7 +85,7 @@ namespace Outbreak.Interaction
         /// <summary>
         /// Gọi sau khi Spawn() để gán dữ liệu từ ô Inventory khi người chơi Drop/Throw.
         /// </summary>
-        public void InitFromInventory(string id, int qty, ItemData data)
+        public void InitFromInventory(string id, int qty, ItemData data, float durability = 100f)
         {
             itemId    = id;
             amount    = qty;
@@ -106,6 +108,7 @@ namespace Outbreak.Interaction
                 NetworkItemId = id;
                 NetworkAmount = qty;
                 NetworkItemName = itemName;
+                NetworkDurability = durability;
             }
         }
 
@@ -171,10 +174,10 @@ namespace Outbreak.Interaction
                         return;
                     }
 
-                    bool added = inventory.AddItem(currentId, currentAmt);
+                    bool added = inventory.AddItem(currentId, currentAmt, NetworkDurability);
                     if (added)
                     {
-                        Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt})");
+                        Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt}, Pin: {NetworkDurability})");
                         Runner.Despawn(Object);
                     }
                     else

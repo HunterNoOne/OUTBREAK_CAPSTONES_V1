@@ -20,7 +20,7 @@ namespace Outbreak.Inventory
     {
         [Header("References")]
         [Tooltip("Empty GameObject gắn trên bone tay phải của character model")]
-        [SerializeField] private Transform itemHoldPoint;
+        [SerializeField] public Transform itemHoldPoint;
 
         [Tooltip("InventoryManager của nhân vật này (tự tìm nếu để trống)")]
         [SerializeField] private InventoryManager inventoryManager;
@@ -61,7 +61,7 @@ namespace Outbreak.Inventory
         /// </summary>
         private void UpdateHeldVisual()
         {
-            if (inventoryManager == null || itemHoldPoint == null) return;
+            if (inventoryManager == null || !inventoryManager.IsNetworkReady || itemHoldPoint == null) return;
 
             int    currentSlot = inventoryManager.SelectedSlotIndex;
             string currentId   = string.Empty;

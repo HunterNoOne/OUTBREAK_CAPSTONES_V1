@@ -58,6 +58,10 @@ public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
     public bool CanInteract(PlayerController player)
     {
         if (player == null) return false;
+
+        var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
+        if (taskObj != null && !taskObj.IsTaskActive) return false;
+
         if (_localUsesThisMatch >= maxUsesPerPlayer) return false;
         if (IsOnCooldown()) return false;
         return true;
@@ -101,6 +105,20 @@ public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
         // Mở UI Quiz
         _quizUI.OpenQuiz(player, quizCategory);
         Debug.Log($"[KnowledgeTerminal] Opened quiz for player. Uses this match: {_localUsesThisMatch}/{maxUsesPerPlayer}");
+
+        // TODO: Ideally we should report complete when quiz actually finishes successfully.
+        // For now, we report complete when it's accessed, or if there's a callback we should use it.
+        // Assuming we report complete when interacted for now, or check if QuizUIController has a callback.
+        // Let's add a callback if possible, or just complete it here.
+        var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
+        if (taskObj != null)
+        {
+            // Note: If you want it to complete only when the player wins the quiz,
+            // we should subscribe to a quiz completion event or pass an action.
+            // But currently the plan says "Thêm gọi GetComponent<GameTaskObject>()?.ReportComplete() khi quiz hoàn thành."
+            // Assuming we just call it here for now or if we can pass a callback to OpenQuiz.
+            _quizUI.onQuizCompleted = () => taskObj.ReportComplete();
+        }
     }
 
     public void OnHoldProgress(PlayerController player, float progress) { /* Không dùng (Instant) */ }

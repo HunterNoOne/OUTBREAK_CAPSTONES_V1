@@ -12,6 +12,9 @@ namespace Outbreak.Inventory
         [Networked]
         public int Amount { get; set; }
 
+        [Networked]
+        public float Durability { get; set; } // Lượng pin / độ bền
+
         public bool IsEmpty => ItemId.ToString() == string.Empty || Amount <= 0;
     }
 }
