@@ -113,12 +113,8 @@ public partial class PlayerController
 
         if (!isStunned_physics && !isIncapacitated)
         {
-            if (isMoving)
-            {
-                // Chỉ xoay theo camera khi đang di chuyển → tránh lắc khi đứng yên quay camera
-                transform.rotation = Quaternion.Slerp(transform.rotation, cameraRotation, rotationSpeed * Runner.DeltaTime);
-            }
-            // Khi đứng yên: giữ nguyên hướng đang đứng, không Slerp theo camera
+            // Luôn xoay model theo hướng camera
+            transform.rotation = Quaternion.Slerp(transform.rotation, cameraRotation, rotationSpeed * Runner.DeltaTime);
         }
 
         if (isMoving)
