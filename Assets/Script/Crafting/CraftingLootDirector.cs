@@ -33,7 +33,23 @@ namespace Outbreak.Crafting
                     int index = Random.Range(0, points.Count);
                     var point = points[index]; points.RemoveAt(index);
                     var item = database.GetById(ingredient.itemId);
-                    var obj = runner.Spawn(item.dropPrefab, point.transform.position + Vector3.up * 0.05f,
+                    Vector3 spawnPosition = point.transform.position;
+                    RaycastHit[] groundHits = Physics.RaycastAll(spawnPosition + Vector3.up * 2f,
+                        Vector3.down, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    System.Array.Sort(groundHits, (left, right) => left.distance.CompareTo(right.distance));
+                    bool foundGround = false;
+                    foreach (RaycastHit ground in groundHits)
+                    {
+                        if (ground.normal.y < 0.7f || ground.collider.GetComponentInParent<PlayerController>() != null
+                            || ground.collider.GetComponentInParent<ItemPickupInteractable>() != null)
+                            continue;
+                        spawnPosition = ground.point + Vector3.up * 0.05f;
+                        foundGround = true;
+                        break;
+                    }
+                    if (!foundGround)
+                        throw new System.InvalidOperationException("Loot point has no ground: " + point.name);
+                    var obj = runner.Spawn(item.dropPrefab, spawnPosition,
                         point.transform.rotation);
                     if (obj == null) throw new System.InvalidOperationException("Loot spawn failed");
                     spawned.Add(obj);

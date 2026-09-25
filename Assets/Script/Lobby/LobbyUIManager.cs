@@ -29,6 +29,8 @@ namespace OUTBREAK.Lobby
 
         private string currentRoomCode;
         private bool isCodeVisible = true;
+        public static bool ReturnedFromGame { get; set; }
+        public static string LastRoomCode { get; set; }
 
         private void Start()
         {
@@ -57,7 +59,14 @@ namespace OUTBREAK.Lobby
             btnStartGame.onClick.AddListener(OnStartGameClicked);
             btnDisconnect?.onClick.AddListener(OnDisconnectClicked);
 
-            ShowMenuPanel();
+            if (ReturnedFromGame && !string.IsNullOrEmpty(LastRoomCode))
+            {
+                currentRoomCode = LastRoomCode;
+                ReturnedFromGame = false;
+                ShowRoomPanel(currentRoomCode);
+                ShowStatus("Trở về phòng chờ sau trận!", new Color(0.4f, 1f, 0.4f));
+            }
+            else ShowMenuPanel();
         }
 
         private void OnDestroy()

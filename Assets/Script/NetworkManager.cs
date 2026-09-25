@@ -58,6 +58,25 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public static NetWorkManager Instance { get; private set; }
 
+    public void ReturnAllToLobby()
+    {
+        if (runner == null || !runner.IsServer) return;
+        int lobbyIndex = -1;
+        for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings; i++)
+        {
+            string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+            if (path.Contains("Trieu_LobbyScene")) { lobbyIndex = i; break; }
+        }
+        if (lobbyIndex < 0)
+        {
+            Debug.LogError("[NetWorkManager] Trieu_LobbyScene không có trong Build Settings.");
+            return;
+        }
+        OUTBREAK.Lobby.LobbyUIManager.ReturnedFromGame = true;
+        OUTBREAK.Lobby.LobbyUIManager.LastRoomCode = runner.SessionInfo.Name;
+        runner.LoadScene(SceneRef.FromIndex(lobbyIndex));
+    }
+
     private void Awake()
     {
         // Keep game looping and processing network packets when window loses focus

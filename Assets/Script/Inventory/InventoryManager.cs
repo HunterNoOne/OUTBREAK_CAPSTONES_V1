@@ -5,7 +5,7 @@ using Outbreak.Crafting;
 
 namespace Outbreak.Inventory
 {
-    public class InventoryManager : NetworkBehaviour
+    public partial class InventoryManager : NetworkBehaviour
     {
         // 0-3: Toolbar, 4+(BAG_COLUMNS*BAG_ROWS): Bag
         public const int TOOLBAR_SIZE = 4; // 4 ô thanh phím tắt (Toolbar)
