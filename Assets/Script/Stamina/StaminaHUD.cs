@@ -72,6 +72,35 @@ public sealed class StaminaHUD : MonoBehaviour
 
     public PlayerStamina Source => source;
 
+    private InfectedStaminaSkin _infectedSkin;
+    private Graphic[] _survivorGraphics;
+    private bool[] _survivorGraphicsEnabled;
+    public bool UsesInfectedSkin => _infectedSkin != null && _infectedSkin.gameObject.activeSelf;
+
+    private void ApplyRoleSkin(bool infected)
+    {
+        if (infected && _infectedSkin == null)
+        {
+            var prefab = Resources.Load<InfectedStaminaSkin>("UI/InfectedStaminaSkin");
+            if (prefab == null) return;
+            _survivorGraphics = GetComponentsInChildren<Graphic>(true);
+            _survivorGraphicsEnabled = new bool[_survivorGraphics.Length];
+            for (int i = 0; i < _survivorGraphics.Length; i++) _survivorGraphicsEnabled[i] = _survivorGraphics[i].enabled;
+            _infectedSkin = Instantiate(prefab, transform, false);
+            RectTransform rect = (RectTransform)_infectedSkin.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+        if (_infectedSkin == null) return;
+        _infectedSkin.gameObject.SetActive(infected);
+        if (_survivorGraphics != null)
+        {
+            for (int i = 0; i < _survivorGraphics.Length; i++)
+                if (_survivorGraphics[i] != null) _survivorGraphics[i].enabled = !infected && _survivorGraphicsEnabled[i];
+        }
+    }
+
     private void Awake()
     {
         EnsureCardLayout();
@@ -261,6 +290,11 @@ public sealed class StaminaHUD : MonoBehaviour
 
         SetVisible(true);
 
+        if (playerState != null)
+        {
+            ApplyRoleSkin(playerState.IsInfected);
+        }
+
         if (source != null)
         {
             Refresh(false);
@@ -354,6 +388,12 @@ public sealed class StaminaHUD : MonoBehaviour
         {
             fillImage.fillAmount = displayedFill;
             fillImage.color = GetBarColor(targetFill);
+        }
+
+        if (UsesInfectedSkin)
+        {
+            _infectedSkin.Refresh(displayedFill, $"{Mathf.CeilToInt(source.CurrentStamina)} / {Mathf.CeilToInt(source.MaxStamina)}",
+                GetStateLabel(), source.IsExhausted, source.IsRunning);
         }
 
         Color stateColor = GetStateColor();
