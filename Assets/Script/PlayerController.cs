@@ -56,11 +56,8 @@ public partial class PlayerController : NetworkBehaviour
     private Outbreak.Inventory.InventoryManager _inventoryManager;
 
     private Animator _animator;
-<<<<<<< HEAD
     private Animator _lastCheckedAnimator;
     private bool _hasHandupParam;
-=======
->>>>>>> origin/Trieu_Add_Task
     private static readonly int AnimSpeedHash  = Animator.StringToHash("Speed");
     private static readonly int AnimHandupHash = Animator.StringToHash("handup");
 
