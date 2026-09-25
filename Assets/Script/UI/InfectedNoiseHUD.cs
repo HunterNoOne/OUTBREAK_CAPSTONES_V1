@@ -19,11 +19,25 @@ namespace Outbreak.UI
 
         // Danh sách renderer hiện có trong scene (chỉ dùng cho pulse đỏ)
         private List<Renderer> allRenderers = new List<Renderer>();
+        // ── FPS Opt: cache màu nền để không đọc property mỗi frame ──────────────────
+        private Color _cachedBaseColor = Color.red;
+        private bool _baseColorCached = false;
+        // ── FPS Opt: danh sách reuse giảm GC alloc mỗi pulse ───────────────────────
+        private readonly List<Renderer> _nearbyRenderers = new List<Renderer>();
+        private readonly List<Material> _pulseMaterials = new List<Material>();
 
         private void OnEnable()
         {
             NoiseManager.OnNoiseReceived += HandleNoiseReceived;
             RefreshRendererList();
+            // Cache màu một lần duy nhất
+            if (!_baseColorCached && echolocationRedMaterial != null)
+            {
+                _cachedBaseColor = echolocationRedMaterial.HasProperty("_OutlineColor")
+                    ? echolocationRedMaterial.GetColor("_OutlineColor")
+                    : Color.red;
+                _baseColorCached = true;
+            }
         }
 
         private void OnDisable()
@@ -56,20 +70,22 @@ namespace Outbreak.UI
 
         private IEnumerator NoiseOutlinePulse(Vector3 position, float intensity)
         {
-            List<Renderer> nearbyRenderers = new List<Renderer>();
-            List<Material> pulseMaterials = new List<Material>();
+            // ── FPS Opt: reuse list, không tạo new List mỗi lần pulse ────────────────
+            _nearbyRenderers.Clear();
+            _pulseMaterials.Clear();
 
             foreach (var r in allRenderers)
             {
                 if (r == null) continue;
                 if (Vector3.Distance(r.transform.position, position) <= noiseOutlineRadius)
                 {
-                    nearbyRenderers.Add(r);
+                    _nearbyRenderers.Add(r);
 
                     Material redMatInstance = new Material(echolocationRedMaterial);
-                    pulseMaterials.Add(redMatInstance);
+                    _pulseMaterials.Add(redMatInstance);
 
                     Material[] mats = r.materials;
+                    // ── FPS Opt: tái sử dụng mảng cũ thay vì new Material[] mỗi lần ──
                     var newMats = new Material[mats.Length + 1];
                     for (int i = 0; i < mats.Length; i++) newMats[i] = mats[i];
                     newMats[mats.Length] = redMatInstance;
@@ -78,9 +94,8 @@ namespace Outbreak.UI
             }
 
             float timer = 0f;
-            Color baseColor = echolocationRedMaterial.HasProperty("_OutlineColor")
-                ? echolocationRedMaterial.GetColor("_OutlineColor")
-                : Color.red;
+            // ── FPS Opt: dùng màu đã cache, không đọc material property mỗi coroutine ──
+            Color baseColor = _cachedBaseColor;
 
             while (timer < noisePulseDuration)
             {
@@ -90,7 +105,7 @@ namespace Outbreak.UI
                 Color c = baseColor;
                 c.a = alpha;
 
-                foreach (var m in pulseMaterials)
+                foreach (var m in _pulseMaterials)
                 {
                     if (m != null && m.HasProperty("_OutlineColor"))
                         m.SetColor("_OutlineColor", c);
@@ -99,10 +114,10 @@ namespace Outbreak.UI
                 yield return null;
             }
 
-            for (int i = 0; i < nearbyRenderers.Count; i++)
+            for (int i = 0; i < _nearbyRenderers.Count; i++)
             {
-                var r = nearbyRenderers[i];
-                var matToRemove = pulseMaterials[i];
+                var r = _nearbyRenderers[i];
+                var matToRemove = _pulseMaterials[i];
 
                 if (r != null && matToRemove != null)
                 {

@@ -104,6 +104,12 @@ namespace OUTBREAK.UI
         private Transform dynamicCanvasRoot;
         private static Sprite _defaultGeneratedArrowSprite;
 
+        // ── FPS Optimization: Throttle timers ──────────────────────────────
+        private float _findPlayerTimer = 0f;
+        private const float FindPlayerInterval = 1f; // tìm player tối đa 1 lần/giây
+        private bool _worldBoundsValidated = false;   // cache để tránh GameObject.Find mỗi frame
+        private OUTBREAK.Game.PlayerState _cachedPlayerState; // cache để tránh GetComponent mỗi frame
+
         private void Awake()
         {
             if (mapSize > 100f && mapSize != 500f && mapWidth == 500f && mapHeight == 500f)
@@ -171,10 +177,15 @@ namespace OUTBREAK.UI
                 ToggleVisibility();
             }
 
-            // Nếu chưa tìm thấy local player thì tìm
+            // ── FPS Opt: Chỉ tìm player tối đa 1 lần/giây thay vì mỗi frame ──
             if (owner == null || (owner.Object != null && owner.Object.IsValid && !owner.HasInputAuthority))
             {
-                FindLocalPlayer();
+                _findPlayerTimer -= Time.deltaTime;
+                if (_findPlayerTimer <= 0f)
+                {
+                    _findPlayerTimer = FindPlayerInterval;
+                    FindLocalPlayer();
+                }
             }
         }
 
@@ -281,7 +292,10 @@ namespace OUTBREAK.UI
             if (player == null) return;
             if (player.Object != null && player.Object.IsValid && !player.HasInputAuthority) return;
             owner = player;
+            _cachedPlayerState = player.GetComponent<OUTBREAK.Game.PlayerState>();
+            _worldBoundsValidated = false; // reset để ValidateAndFixWorldBounds chạy lại 1 lần
             ValidateAndFixWorldBounds();
+            _worldBoundsValidated = true;
             UpdateMarker(instant: true);
         }
 
@@ -740,14 +754,11 @@ namespace OUTBREAK.UI
         {
             if (owner == null || marker == null) return;
 
-            // Đảm bảo world bounds luôn đúng với Map 1 (tránh bị kẹt giá trị cũ 160m)
-            if (worldMax == new Vector2(160f, 160f))
+            // ── FPS Opt: Chỉ validate world bounds 1 lần khi bind player, không gọi GameObject.Find mỗi frame ──
+            if (!_worldBoundsValidated)
             {
-                string sName = SceneManager.GetActiveScene().name;
-                if (sName.Contains("Map1") || sName.Contains("Medical") || GameObject.Find("Bound_East") != null)
-                {
-                    ValidateAndFixWorldBounds();
-                }
+                ValidateAndFixWorldBounds();
+                _worldBoundsValidated = true;
             }
 
             Vector3 position = owner.transform.position;
@@ -811,7 +822,10 @@ namespace OUTBREAK.UI
         public Color GetMarkerColor()
         {
             if (owner == null) return Color.white;
-            OUTBREAK.Game.PlayerState state = owner.GetComponent<OUTBREAK.Game.PlayerState>();
+            // ── FPS Opt: Dùng cached PlayerState thay vì GetComponent mỗi frame ──
+            OUTBREAK.Game.PlayerState state = _cachedPlayerState != null
+                ? _cachedPlayerState
+                : owner.GetComponent<OUTBREAK.Game.PlayerState>();
             if (state == null || !state.IsNetworkReady) return new Color(0.15f, 0.9f, 1f);
 
             switch (state.CurrentRole)

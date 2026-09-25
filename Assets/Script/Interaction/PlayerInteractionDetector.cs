@@ -1,13 +1,16 @@
 ﻿using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Interaction.Implementations;
+using OUTBREAK.Game;
 using UnityEngine;
 
 public class PlayerInteractionDetector : NetworkBehaviour
 {
     [Header("Detection Settings")]
     [SerializeField] private float detectRadius = 2.5f;
+#pragma warning disable CS0414
     [SerializeField] private float rayDistance = 3.0f;
+#pragma warning restore CS0414
     [SerializeField] private LayerMask interactableLayer = ~0; // Mặc định quét mọi layer hoặc Interactable layer
 
     private PlayerController playerController;
@@ -103,6 +106,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 var candidate = hit.collider.GetComponentInParent<IInteractable>();
                 if (candidate != null)
                 {
+                    if (ShouldIgnoreInteractable(candidate))
+                        continue;
+
                     // Khoảng cách từ người chơi đến vật thể được nhắm tới
                     float distToPlayer = Vector3.Distance(transform.position, hit.collider.transform.position);
                     if (distToPlayer <= 8f)
@@ -139,7 +145,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     continue;
 
                 var interactable = col.GetComponentInParent<IInteractable>();
-                if (interactable != null && IsInteractableInRange(interactable))
+                if (interactable != null
+                    && !ShouldIgnoreInteractable(interactable)
+                    && IsInteractableInRange(interactable))
                 {
                     // Only accept if facing object (<= 65 deg) or item near feet (<= 1.2m)
                     Vector3 toCol = col.transform.position - transform.position;
@@ -290,6 +298,15 @@ public class PlayerInteractionDetector : NetworkBehaviour
         return Vector3.Distance(comp.transform.position, playerPos) <= maxDist;
     }
 
+    private bool ShouldIgnoreInteractable(IInteractable interactable)
+    {
+        PlayerState playerState = GetComponent<PlayerState>();
+        if (interactable is ItemPickupInteractable or Outbreak.Crafting.CraftingStationInteractable)
+            return playerState == null || (!playerState.IsSurvivor && !playerState.IsDCA);
+
+        return false;
+    }
+
     private void HandleInteractionInput(float dt)
     {
         if (currentInteractable == null || !currentInteractable.CanInteract(playerController))
@@ -419,6 +436,13 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private void TriggerInteract(IInteractable interactable)
     {
         if (interactable == null) return;
+
+        // RPC bên dưới chạy trên StateAuthority (Host). UI phải mở ngay trên máy đang bấm E.
+        if (interactable is Outbreak.Crafting.CraftingStationInteractable station
+            && interactable.CanInteract(playerController))
+        {
+            Outbreak.Crafting.CraftingUI.Open(station, playerController);
+        }
 
         // Nếu đối tượng là NetworkBehaviour và có NetworkObject đã spawn -> gửi RPC qua NetworkId
         if (interactable is NetworkBehaviour netBehaviour && netBehaviour.Object != null && netBehaviour.Object.IsValid)

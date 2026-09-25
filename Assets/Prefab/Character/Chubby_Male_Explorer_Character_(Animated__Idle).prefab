@@ -860,10 +860,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCamera
   playerCamera: {fileID: 854906243109140929}
-  offset: {x: 0, y: 0, z: 0.1}
+  offset: {x: 0, y: 0, z: 0}
   mouseSensitivity: 0.2
   minPitch: -35
-  maxPitch: 35
+  maxPitch: 40
   minDistance: 0.5
   collisionRadius: 0.2
   zoomInSpeed: 20

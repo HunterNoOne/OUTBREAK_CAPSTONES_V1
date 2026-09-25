@@ -119,3 +119,5 @@ InitTestScene*.unity*
 # Documentation & Local config
 tailieu/
 .vsconfig
+
+ProfilerCaptures/

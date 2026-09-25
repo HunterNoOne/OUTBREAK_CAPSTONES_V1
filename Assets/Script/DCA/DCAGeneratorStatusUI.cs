@@ -154,12 +154,10 @@ namespace OUTBREAK.DCA
 
                 float progressPercent = 0f;
                 bool isRepaired = false;
-                bool isSparks = false;
 
                 if (view.interactable != null)
                 {
                     isRepaired = view.interactable.IsRepaired;
-                    // totalRepairTime mặc định là 20s
                     float currentProg = view.interactable.RepairProgress;
                     progressPercent = Mathf.Clamp01(currentProg / 20.0f);
                 }

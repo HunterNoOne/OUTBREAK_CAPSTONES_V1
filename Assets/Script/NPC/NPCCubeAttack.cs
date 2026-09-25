@@ -24,7 +24,9 @@ public class NPCCubeAttack : MonoBehaviour
     [Header("Attack")]
     [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
     [SerializeField, Min(0.05f)] private float attackCooldown = 1.1f;
+#pragma warning disable CS0414
     [SerializeField, Min(0.1f)] private float stunDuration = 10f;
+#pragma warning restore CS0414
     [SerializeField, Min(0.1f)] private float captureDuration = 25f;
     [Tooltip("Điểm nhốt người chơi khi NPC chọn hành động Bắt. Nếu trống, tìm GameObject tên NPC_Detention_Point.")]
     [SerializeField] private Transform detentionPoint;

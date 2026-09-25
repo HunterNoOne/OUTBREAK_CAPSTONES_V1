@@ -128,6 +128,11 @@ public class NPCCubePatrol : MonoBehaviour
     private float _hopYOffset = 0f;
     private float _hopVelocity = 0f;
 
+    // ── FPS Opt: Throttle DetectPlayers – không scan mỗi frame ──────────────────────────
+    private float _nextDetectTime = 0f;
+    private const float DetectInterval = 0.1f; // tối đa 10 lần/giây thay vì 60+
+    private readonly List<Transform> _cachedPlayerTransforms = new List<Transform>(8);
+
     // Properties public cho UI/Editor đọc
     public NPCState CurrentState => _currentState;
     public Transform DetectedPlayer => _detectedPlayer;
@@ -165,12 +170,22 @@ public class NPCCubePatrol : MonoBehaviour
         SetState(NPCState.Patrol);
     }
 
+    // ── FPS Opt: xóa cache khi NPC được bật lại để tìm player mới ──
+    private void OnEnable()  => _cachedPlayerTransforms.Clear();
+
+    /// <summary>Gọi khi player mới join/leave để NPC quét lại danh sách.</summary>
+    public void InvalidatePlayerCache() => _cachedPlayerTransforms.Clear();
+
     private void Update()
     {
         float dt = Time.deltaTime;
 
-        // 1. Quét tìm kiếm người chơi
-        DetectPlayers();
+        // ── FPS Opt: chỉ quét tìm player tối đa 10 lần/giây, không phải mỗi frame ──
+        if (Time.time >= _nextDetectTime)
+        {
+            _nextDetectTime = Time.time + DetectInterval;
+            DetectPlayers();
+        }
 
         // 2. Cập nhật máy trạng thái (FSM)
         UpdateStateMachine(dt);
@@ -333,36 +348,38 @@ public class NPCCubePatrol : MonoBehaviour
         Transform bestPlayer = null;
         float closestDist = float.MaxValue;
 
-        // 1. Tìm qua PlayerController trong Scene
-        var players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-        foreach (var p in players)
+        // ── FPS Opt: Refresh cached player list (rẻ hơn FindObjectsByType mỗi lần) ──
+        _cachedPlayerTransforms.RemoveAll(t => t == null);
+        if (_cachedPlayerTransforms.Count == 0)
         {
-            if (p == null || !p.gameObject.activeInHierarchy) continue;
-            float dist = Vector3.Distance(transform.position, p.transform.position);
+            // Chỉ scan lại khi list rỗng (player mới join hoặc chưa có ai)
+            var found = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+            foreach (var p in found)
+                if (p != null && p.gameObject.activeInHierarchy)
+                    _cachedPlayerTransforms.Add(p.transform);
+
+            if (_cachedPlayerTransforms.Count == 0)
+            {
+                // Fallback: tag
+                GameObject[] tagged = GameObject.FindGameObjectsWithTag("Player");
+                foreach (var go in tagged)
+                    if (go != gameObject) _cachedPlayerTransforms.Add(go.transform);
+            }
+        }
+
+        // 1. Tìm player gần nhất từ cached list
+        foreach (var pt in _cachedPlayerTransforms)
+        {
+            if (pt == null) continue;
+            float dist = Vector3.Distance(transform.position, pt.position);
             if (dist < closestDist)
             {
                 closestDist = dist;
-                bestPlayer = p.transform;
+                bestPlayer = pt;
             }
         }
 
-        // 2. Nếu chưa có (chạy test local offline), tìm theo Tag "Player" hoặc MainCamera
-        if (bestPlayer == null)
-        {
-            GameObject[] taggedPlayers = GameObject.FindGameObjectsWithTag("Player");
-            foreach (var go in taggedPlayers)
-            {
-                if (go == gameObject) continue;
-                float dist = Vector3.Distance(transform.position, go.transform.position);
-                if (dist < closestDist)
-                {
-                    closestDist = dist;
-                    bestPlayer = go.transform;
-                }
-            }
-        }
-
-        // 3. Fallback: MainCamera nếu người chơi là camera góc nhìn thứ nhất
+        // 2. Fallback: MainCamera
         if (bestPlayer == null && Camera.main != null)
         {
             float dist = Vector3.Distance(transform.position, Camera.main.transform.position);
@@ -382,7 +399,7 @@ public class NPCCubePatrol : MonoBehaviour
         // Kiểm tra xem người chơi này có thực sự "thấy được" hay không
         bool canSeePlayer = false;
 
-        // Trường hợp A: Quá gần (Panic Proximity) -> Dù sau lưng cũng phát hiện thấy và hoảng sợ
+        // Trường hợp A: Quá gần (Panic Proximity)
         if (closestDist <= panicProximityRadius)
         {
             canSeePlayer = true;
@@ -396,7 +413,6 @@ public class NPCCubePatrol : MonoBehaviour
 
             if (angle <= fieldOfView * 0.5f)
             {
-                // Kiểm tra tia nhìn (Line of Sight) không bị tường chắn
                 Vector3 eyeOrigin = transform.position + Vector3.up * 0.5f;
                 Vector3 playerTarget = bestPlayer.position + Vector3.up * 0.8f;
                 Vector3 rayDir = (playerTarget - eyeOrigin).normalized;
@@ -404,15 +420,11 @@ public class NPCCubePatrol : MonoBehaviour
 
                 if (Physics.Raycast(eyeOrigin, rayDir, out RaycastHit hit, rayDist, obstacleLayer))
                 {
-                    // Nếu chạm trúng Player hoặc con của Player
                     if (hit.transform == bestPlayer || hit.transform.IsChildOf(bestPlayer))
-                    {
                         canSeePlayer = true;
-                    }
                 }
                 else
                 {
-                    // Không có vật cản nào chắn giữa 2 bên
                     canSeePlayer = true;
                 }
             }
@@ -421,14 +433,11 @@ public class NPCCubePatrol : MonoBehaviour
         if (canSeePlayer)
         {
             _detectedPlayer = bestPlayer;
-
-            // Nếu đang tuần tra hoặc cảnh giác mà thấy người chơi -> Giật mình và chuyển sang né chạy!
             if (_currentState == NPCState.Patrol || _currentState == NPCState.Alert)
             {
                 TriggerPanicHop();
                 SetState(NPCState.Flee);
             }
-            // Nếu đang trốn mà người chơi đến quá gần -> Lại tháo chạy sang góc khác!
             else if (_currentState == NPCState.Hidden && closestDist <= panicProximityRadius)
             {
                 TriggerPanicHop();
@@ -437,8 +446,6 @@ public class NPCCubePatrol : MonoBehaviour
         }
         else
         {
-            // Không còn thấy người chơi (ra xa, ngoài FOV hoặc bị tường che):
-            // hủy né/nấp và trở về tuyến tuần tra thay vì chạy vô tận theo hướng cũ.
             _detectedPlayer = null;
             if (_currentState != NPCState.Patrol)
                 ReturnToPatrolRoute();

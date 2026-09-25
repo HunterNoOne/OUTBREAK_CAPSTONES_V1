@@ -56,8 +56,11 @@ public partial class PlayerController : NetworkBehaviour
     private Outbreak.Inventory.InventoryManager _inventoryManager;
 
     private Animator _animator;
+<<<<<<< HEAD
     private Animator _lastCheckedAnimator;
     private bool _hasHandupParam;
+=======
+>>>>>>> origin/Trieu_Add_Task
     private static readonly int AnimSpeedHash  = Animator.StringToHash("Speed");
     private static readonly int AnimHandupHash = Animator.StringToHash("handup");
 
@@ -100,9 +103,11 @@ public partial class PlayerController : NetworkBehaviour
         BindLocalInventoryUI();
         RefreshRoleVisuals(true);
 
-        // This HUD is client-local: no other player's position is rendered.
         if (HasInputAuthority && GetComponent<OUTBREAK.UI.LocalPlayerMiniMap>() == null)
             gameObject.AddComponent<OUTBREAK.UI.LocalPlayerMiniMap>();
+
+        // ── FPS Opt: Thông báo NPC cập nhật cache player khi có player mới ──
+        NotifyNPCPlayerCacheInvalid();
     }
 
     public override void Render()
@@ -180,6 +185,13 @@ public partial class PlayerController : NetworkBehaviour
         Debug.Log($"[PlayerController] SkillPoints += {amount} → {SkillPoints}");
     }
 
+    /// <summary>Thông báo tất cả NPC xóa cache player khi có thay đổi.</summary>
+    private static void NotifyNPCPlayerCacheInvalid()
+    {
+        var npcs = UnityEngine.Object.FindObjectsByType<NPCCubePatrol>(FindObjectsSortMode.None);
+        foreach (var npc in npcs)
+            if (npc != null) npc.InvalidatePlayerCache();
+    }
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
     public void RPC_LeaveDesk()
     {

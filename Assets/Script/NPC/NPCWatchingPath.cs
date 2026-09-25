@@ -292,37 +292,45 @@ public class NPCWatchingPath : MonoBehaviour
         _runtimePatrolIndex = (_runtimePatrolIndex + 1) % _runtimePatrolPoints.Count;
     }
 
-    /// <summary>Tạo 8 mốc tuần tra nằm trong biên map để NPC DCA đi khắp khu vực.</summary>
+    // \u2500\u2500 FPS Opt: cache map bounds \u0111\u1ec3 kh\u00f4ng scan to\u00e0n b\u1ed9 Renderer m\u1ed7i l\u1ea7n NPC init \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+    private static bool _mapBoundsCached = false;
+    private static Bounds _cachedMapBounds;
+
+    /// <summary>T\u1ea1o 8 m\u1ed1c tu\u1ea7n tra n\u1eb1m trong bi\u00ean map \u0111\u1ec3 NPC DCA \u0111i kh\u1eafp khu v\u1ef1c.</summary>
     private void CreateMapPatrolRoute()
     {
         _runtimePatrolPoints.Clear();
         _runtimePatrolIndex = 0;
 
-        Renderer[] renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
-        if (renderers.Length == 0) return;
-
-        // Chỉ lấy renderer lớn (sàn/tòa nhà map), bỏ các renderer nhỏ của player, UI và NPC.
-        bool foundMapBounds = false;
-        Bounds mapBounds = default;
-        foreach (Renderer renderer in renderers)
+        // ── FPS Opt: chỉ scan Renderer 1 lần cho toàn bộ game session ──────────────────────────
+        if (!_mapBoundsCached)
         {
-            if (!renderer.gameObject.activeInHierarchy) continue;
-            Bounds bounds = renderer.bounds;
-            if (bounds.size.x * bounds.size.z < 100f) continue;
+            Renderer[] renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            if (renderers.Length == 0) return;
 
-            if (!foundMapBounds)
+            // Chỉ lấy renderer lớn (sàn/tòa nhà map), bỏ các renderer nhỏ của player, UI và NPC.
+            bool foundMapBounds = false;
+            Bounds mapBounds = default;
+            foreach (Renderer renderer in renderers)
             {
-                mapBounds = bounds;
-                foundMapBounds = true;
-            }
-            else mapBounds.Encapsulate(bounds);
-        }
-        if (!foundMapBounds) return;
+                if (!renderer.gameObject.activeInHierarchy) continue;
+                Bounds bounds = renderer.bounds;
+                if (bounds.size.x * bounds.size.z < 100f) continue;
 
-        Vector3 center = mapBounds.center;
+                if (!foundMapBounds) { mapBounds = bounds; foundMapBounds = true; }
+                else mapBounds.Encapsulate(bounds);
+            }
+            if (!foundMapBounds) return;
+
+            _cachedMapBounds = mapBounds;
+            _mapBoundsCached = true;
+        }
+
+        // Dùng bounds đã cache
+        Vector3 center = _cachedMapBounds.center;
         center.y = transform.position.y;
-        float halfX = Mathf.Max(4f, mapBounds.size.x * 0.35f);
-        float halfZ = Mathf.Max(4f, mapBounds.size.z * 0.35f);
+        float halfX = Mathf.Max(4f, _cachedMapBounds.size.x * 0.35f);
+        float halfZ = Mathf.Max(4f, _cachedMapBounds.size.z * 0.35f);
         Vector3[] route =
         {
             center + new Vector3(-halfX, 0f, -halfZ * 0.5f),

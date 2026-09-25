@@ -1,4 +1,4 @@
-﻿using UnityEditor;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -47,11 +47,11 @@ namespace Outbreak.EditorScripts
             GameObject headerGO = CreateUIObject("HeaderPanel", panelQuizGO.transform);
             SetRect(headerGO, new Vector2(0, 0.85f), new Vector2(1, 1), Vector2.zero, Vector2.zero);
             
-            TextMeshProUGUI txtTitle = CreateText("Text_Title", headerGO.transform, "TRáº M KIáº¾N THá»¨C Y Táº¾", 40, TextAlignmentOptions.Center);
+            TextMeshProUGUI txtTitle = CreateText("Text_Title", headerGO.transform, "TRẠM KIẾN THỨC Y TẾ", 40, TextAlignmentOptions.Center);
             SetRect(txtTitle.gameObject, new Vector2(0, 0.5f), new Vector2(1, 1), Vector2.zero, Vector2.zero);
             controller.GetType().GetField("txtTitle", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtTitle);
 
-            TextMeshProUGUI txtIndex = CreateText("Text_QuestionIndex", headerGO.transform, "CÃ¢u 1 / 10", 30, TextAlignmentOptions.Left);
+            TextMeshProUGUI txtIndex = CreateText("Text_QuestionIndex", headerGO.transform, "Câu 1 / 10", 30, TextAlignmentOptions.Left);
             SetRect(txtIndex.gameObject, new Vector2(0.05f, 0), new Vector2(0.4f, 0.5f), Vector2.zero, Vector2.zero);
             controller.GetType().GetField("txtQuestionIndex", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtIndex);
 
@@ -84,8 +84,8 @@ namespace Outbreak.EditorScripts
             // --- Question ---
             GameObject questionGO = CreateUIObject("QuestionPanel", panelQuizGO.transform);
             SetRect(questionGO, new Vector2(0.05f, 0.6f), new Vector2(0.95f, 0.75f), Vector2.zero, Vector2.zero);
-            TextMeshProUGUI txtQ = CreateText("Text_Question", questionGO.transform, "Ná»™i dung cÃ¢u há»i?", 35, TextAlignmentOptions.TopLeft);
-            txtQ.textWrappingMode = TextWrappingModes.Normal;
+            TextMeshProUGUI txtQ = CreateText("Text_Question", questionGO.transform, "Nội dung câu hỏi?", 35, TextAlignmentOptions.TopLeft);
+            txtQ.textWrappingMode = TMPro.TextWrappingModes.Normal;
             SetRect(txtQ.gameObject, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             controller.GetType().GetField("txtQuestion", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtQ);
 
@@ -127,12 +127,12 @@ namespace Outbreak.EditorScripts
             panelFbGO.SetActive(false);
             controller.GetType().GetField("panelFeedback", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, panelFbGO);
 
-            TextMeshProUGUI txtFbRes = CreateText("Text_Result", panelFbGO.transform, "ÄÃºng/Sai", 50, TextAlignmentOptions.Center);
+            TextMeshProUGUI txtFbRes = CreateText("Text_Result", panelFbGO.transform, "Đúng/Sai", 50, TextAlignmentOptions.Center);
             SetRect(txtFbRes.gameObject, new Vector2(0, 0.7f), new Vector2(1, 0.9f), Vector2.zero, Vector2.zero);
             controller.GetType().GetField("txtFeedbackResult", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtFbRes);
 
-            TextMeshProUGUI txtFbExp = CreateText("Text_Explanation", panelFbGO.transform, "Giáº£i thÃ­ch...", 30, TextAlignmentOptions.Center);
-            txtFbExp.textWrappingMode = TextWrappingModes.Normal;
+            TextMeshProUGUI txtFbExp = CreateText("Text_Explanation", panelFbGO.transform, "Giải thích...", 30, TextAlignmentOptions.Center);
+            txtFbExp.textWrappingMode = TMPro.TextWrappingModes.Normal;
             SetRect(txtFbExp.gameObject, new Vector2(0.1f, 0.3f), new Vector2(0.9f, 0.6f), Vector2.zero, Vector2.zero);
             controller.GetType().GetField("txtFeedbackExplanation", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtFbExp);
 
@@ -141,7 +141,7 @@ namespace Outbreak.EditorScripts
             Image nImg = btnNextGO.AddComponent<Image>();
             nImg.color = new Color32(6, 182, 212, 255); // Cyan
             Button btnNext = btnNextGO.AddComponent<Button>();
-            TextMeshProUGUI tNext = CreateText("Text", btnNextGO.transform, "CÃ¢u tiáº¿p theo ->", 30, TextAlignmentOptions.Center);
+            TextMeshProUGUI tNext = CreateText("Text", btnNextGO.transform, "Câu tiếp theo ->", 30, TextAlignmentOptions.Center);
             SetRect(tNext.gameObject, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             controller.GetType().GetField("btnNextQuestion", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, btnNext);
 
@@ -153,17 +153,17 @@ namespace Outbreak.EditorScripts
             panelResGO.SetActive(false);
             controller.GetType().GetField("panelResult", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, panelResGO);
 
-            TextMeshProUGUI txtResTitle = CreateText("Text_Title", panelResGO.transform, "Tá»”NG Káº¾T", 50, TextAlignmentOptions.Center);
+            TextMeshProUGUI txtResTitle = CreateText("Text_Title", panelResGO.transform, "TỔNG KẾT", 50, TextAlignmentOptions.Center);
             SetRect(txtResTitle.gameObject, new Vector2(0, 0.8f), new Vector2(1, 1), Vector2.zero, Vector2.zero);
             controller.GetType().GetField("txtResultTitle", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtResTitle);
 
-            TextMeshProUGUI txtResScore = CreateText("Text_Score", panelResGO.transform, "Äáº¡t 8/10", 40, TextAlignmentOptions.Center);
+            TextMeshProUGUI txtResScore = CreateText("Text_Score", panelResGO.transform, "Đạt 8/10", 40, TextAlignmentOptions.Center);
             SetRect(txtResScore.gameObject, new Vector2(0, 0.6f), new Vector2(1, 0.8f), Vector2.zero, Vector2.zero);
             controller.GetType().GetField("txtResultScore", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtResScore);
 
             GameObject passGO = CreateUIObject("Panel_Passed", panelResGO.transform);
             SetRect(passGO, new Vector2(0, 0.2f), new Vector2(1, 0.6f), Vector2.zero, Vector2.zero);
-            TextMeshProUGUI txtPass = CreateText("Text_Reward", passGO.transform, "ðŸŽ‰ +1 SKILL POINT!", 35, TextAlignmentOptions.Center);
+            TextMeshProUGUI txtPass = CreateText("Text_Reward", passGO.transform, "🎉 +1 SKILL POINT!", 35, TextAlignmentOptions.Center);
             txtPass.color = new Color32(16, 185, 129, 255);
             SetRect(txtPass.gameObject, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             controller.GetType().GetField("panelPassedReward", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, passGO);
@@ -171,7 +171,7 @@ namespace Outbreak.EditorScripts
 
             GameObject failGO = CreateUIObject("Panel_Failed", panelResGO.transform);
             SetRect(failGO, new Vector2(0, 0.2f), new Vector2(1, 0.6f), Vector2.zero, Vector2.zero);
-            TextMeshProUGUI txtFail = CreateText("Text_Advice", failGO.transform, "Cáº§n cá»‘ gáº¯ng thÃªm!", 30, TextAlignmentOptions.Center);
+            TextMeshProUGUI txtFail = CreateText("Text_Advice", failGO.transform, "Cần cố gắng thêm!", 30, TextAlignmentOptions.Center);
             txtFail.color = new Color32(239, 68, 68, 255);
             SetRect(txtFail.gameObject, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             controller.GetType().GetField("panelFailedAdvice", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, failGO);
@@ -182,7 +182,7 @@ namespace Outbreak.EditorScripts
             Image cImg = btnCloseGO.AddComponent<Image>();
             cImg.color = new Color32(100, 116, 139, 255);
             Button btnClose = btnCloseGO.AddComponent<Button>();
-            TextMeshProUGUI tClose = CreateText("Text", btnCloseGO.transform, "QUAY Láº I TRáº¬N Äáº¤U", 25, TextAlignmentOptions.Center);
+            TextMeshProUGUI tClose = CreateText("Text", btnCloseGO.transform, "QUAY LẠI TRẬN ĐẤU", 25, TextAlignmentOptions.Center);
             SetRect(tClose.gameObject, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             controller.GetType().GetField("btnCloseQuiz", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, btnClose);
 
@@ -218,9 +218,8 @@ namespace Outbreak.EditorScripts
             tmpro.fontSize = size;
             tmpro.alignment = align;
             tmpro.color = Color.white;
-            tmpro.raycastTarget = false; // TrÃ¡nh text cháº·n tia click vÃ o Button
+            tmpro.raycastTarget = false; // Tránh text chặn tia click vào Button
             return tmpro;
         }
     }
 }
-
