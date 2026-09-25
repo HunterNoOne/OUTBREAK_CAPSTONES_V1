@@ -154,8 +154,16 @@ namespace OUTBREAK.Lobby
 
         private void HandleCursorLock()
         {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            // Chỉ ép mở chuột khi chưa vào phòng (ở Menu tạo/nhập mã phòng).
+            // Khi đã vào phòng, nhường quyền điều khiển con trỏ cho PlayerCamera (hỗ trợ Alt / Middle Click).
+            bool inRoom = (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom)
+                          || (networkManager != null && networkManager.runner != null && networkManager.runner.IsRunning);
+
+            if (!inRoom)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
         }
 
         public void OnCreateRoomClicked()
