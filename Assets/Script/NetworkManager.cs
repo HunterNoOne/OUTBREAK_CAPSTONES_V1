@@ -478,10 +478,17 @@ public async void JoinRoomWithCode(string roomCode)
         data.Move = move;
 
         // Camera Yaw for directional movement relative to view angle
-        // Dùng PlayerCamera.CurrentYaw thay vì cam.transform.eulerAngles.y
+        // Dùng PlayerCamera.CurrentYaws thay vì cam.transform.eulerAngles.y
         // để tránh lag 1 frame (OnInput chạy TRƯỚC LateUpdate nên camera transform chưa được cập nhật)
-        data.Yaw   = PlayerCamera.CurrentYaw;
-        data.Pitch = PlayerCamera.CurrentPitch;
+        if (PlayerCamera.CurrentYaws.TryGetValue(runner, out float yaw))
+            data.Yaw = yaw;
+        else
+            data.Yaw = PlayerCamera.CurrentYaw;
+            
+        if (PlayerCamera.CurrentPitchs.TryGetValue(runner, out float pitch))
+            data.Pitch = pitch;
+        else
+            data.Pitch = PlayerCamera.CurrentPitch;
 
         data.Ability1 = (_pendingInfectedButtons & 1) != 0;
         data.Ability3 = (_pendingInfectedButtons & 2) != 0;

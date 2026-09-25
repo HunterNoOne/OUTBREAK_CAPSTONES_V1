@@ -41,6 +41,9 @@ public class PlayerCamera : NetworkBehaviour
     /// Yaw của local player camera — cập nhật ngay khi chuột di chuyển (trước LateUpdate).
     /// Dùng cho OnInput() của Fusion để tránh lag 1 frame so với cam.transform.eulerAngles.y.
     /// </summary>
+    public static System.Collections.Generic.Dictionary<NetworkRunner, float> CurrentYaws = new System.Collections.Generic.Dictionary<NetworkRunner, float>();
+    public static System.Collections.Generic.Dictionary<NetworkRunner, float> CurrentPitchs = new System.Collections.Generic.Dictionary<NetworkRunner, float>();
+
     public static float CurrentYaw { get; private set; } = 0f;
     public static float CurrentPitch { get; private set; } = 35f;
 
@@ -117,12 +120,14 @@ public class PlayerCamera : NetworkBehaviour
 
         if (playerCamera != null)
         {
+            Camera oldMain = Camera.main;
             playerCamera.nearClipPlane = 0.05f;
             playerCamera.gameObject.SetActive(true);
-            playerCamera.tag = "MainCamera";
 
-            if (Camera.main != null && Camera.main != playerCamera)
-                Camera.main.gameObject.SetActive(false);
+            if (oldMain != null && oldMain != playerCamera)
+                oldMain.gameObject.SetActive(false);
+
+            playerCamera.tag = "MainCamera";
 
             var conditions = playerCamera.GetComponent<PlayerConditionPresenter>() ?? playerCamera.gameObject.AddComponent<PlayerConditionPresenter>();
             conditions.Bind(GetComponent<OUTBREAK.Game.PlayerState>(), playerCamera);
@@ -227,6 +232,11 @@ public class PlayerCamera : NetworkBehaviour
 
         CurrentYaw   = _yaw;
         CurrentPitch = _pitch;
+        if (Runner != null)
+        {
+            CurrentYaws[Runner] = _yaw;
+            CurrentPitchs[Runner] = _pitch;
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────

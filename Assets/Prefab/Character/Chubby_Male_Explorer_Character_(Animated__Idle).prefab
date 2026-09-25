@@ -787,9 +787,9 @@ MonoBehaviour:
   infectedVisualWorldScale: 4
   infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
   infectedVisualLocalEulerAngles: {x: 0, y: 0, z: 0}
-  slowSpeed: 4
-  moveSpeed: 8
-  runSpeed: 12
+  slowSpeed: 2
+  moveSpeed: 4
+  runSpeed: 9
   rotationSpeed: 15
   jumpForce: 10
   gravity: -18

@@ -88,12 +88,6 @@ public partial class PlayerController : NetworkBehaviour
         if (characterController != null)
             characterController.enabled = HasStateAuthority;
 
-        // NetworkTransform conflict với CharacterController khi cả hai cùng ghi position.
-        // State Authority (local player) tự di chuyển qua CC.Move() → tắt NT để không bị "kéo về" vị trí cũ.
-        // Remote clients không chạy CC → để NT bật để interpolate vị trí từ server.
-        var nt = GetComponent<Fusion.NetworkTransform>();
-        if (nt != null)
-            nt.enabled = !HasStateAuthority;
 
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
