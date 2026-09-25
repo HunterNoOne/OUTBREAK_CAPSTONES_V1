@@ -1,0 +1,84 @@
+using UnityEngine;
+
+namespace OUTBREAK.UI
+{
+    /// <summary>
+    /// Minimap camera controller following Brackeys Minimap tutorial.
+    /// Camera Orthographic chiếu từ trên xuống RenderTexture.
+    /// Tự động bám theo Local Player và xoay Marker chỉ hướng trên Canvas.
+    /// </summary>
+    public class MiniMapFollowing : MonoBehaviour
+    {
+        [Header("Target & Marker")]
+        [Tooltip("Transform của người chơi (để trống sẽ tự động tìm Local Player)")]
+        public Transform player;
+
+        [Tooltip("RectTransform của mũi tên/tam giác marker trên Canvas UI")]
+        public RectTransform playerMarker;
+
+        [Header("Camera Settings")]
+        [Tooltip("Độ cao của Minimap Camera so với nhân vật")]
+        public float height = 30f;
+
+        [Tooltip("Nếu tích chọn: Bản đồ xoay theo góc nhìn nhân vật. Nếu bỏ tích: Bản đồ cố định hướng Bắc, Marker xoay.")]
+        public bool rotateWithPlayer = false;
+
+        private void LateUpdate()
+        {
+            // Tự động tìm Local Player nếu chưa gán
+            if (player == null)
+            {
+                FindLocalPlayer();
+                if (player == null) return;
+            }
+
+            // Cập nhật vị trí Camera đi theo Player
+            Vector3 targetPos = player.position;
+            targetPos.y += height;
+            transform.position = targetPos;
+
+            // Xử lý góc quay
+            if (rotateWithPlayer)
+            {
+                // Camera xoay theo hướng nhìn người chơi
+                transform.rotation = Quaternion.Euler(90f, player.eulerAngles.y, 0f);
+
+                // Marker trên UI luôn hướng thẳng lên trên
+                if (playerMarker != null)
+                {
+                    playerMarker.localEulerAngles = Vector3.zero;
+                }
+            }
+            else
+            {
+                // Camera cố định hướng Bắc (nhìn thẳng xuống trục Y)
+                transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+                // Marker trên Canvas xoay theo hướng người chơi
+                if (playerMarker != null)
+                {
+                    playerMarker.localEulerAngles = new Vector3(0f, 0f, -player.eulerAngles.y);
+                }
+            }
+        }
+
+        private void FindLocalPlayer()
+        {
+            var controllers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+            foreach (var pc in controllers)
+            {
+                if (pc.HasInputAuthority)
+                {
+                    player = pc.transform;
+                    break;
+                }
+            }
+
+            // Fallback trường hợp test offline / không có Network
+            if (player == null && controllers.Length > 0)
+            {
+                player = controllers[0].transform;
+            }
+        }
+    }
+}

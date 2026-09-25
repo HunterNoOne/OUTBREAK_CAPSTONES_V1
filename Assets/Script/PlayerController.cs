@@ -98,9 +98,9 @@ public partial class PlayerController : NetworkBehaviour
         BindLocalInventoryUI();
         RefreshRoleVisuals(true);
 
-        // This HUD is client-local: no other player's position is rendered.
-        if (HasInputAuthority && GetComponent<OUTBREAK.UI.LocalPlayerMiniMap>() == null)
-            gameObject.AddComponent<OUTBREAK.UI.LocalPlayerMiniMap>();
+        // Minimap hiện tại sử dụng MiniMapCanvas + RenderTexture + MiniMapFollowing.
+        // if (HasInputAuthority && GetComponent<OUTBREAK.UI.LocalPlayerMiniMap>() == null)
+        //     gameObject.AddComponent<OUTBREAK.UI.LocalPlayerMiniMap>();
     }
 
     public override void Render()
