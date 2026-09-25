@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: Item_stimulant
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: resource_stimulant
+  itemName: "Ho\u1EA1t Ch\u1EA5t K\xEDch Th\xEDch"
+  description: "Nguy\xEAn li\u1EC7u ch\u1EBF t\u1EA1o y t\u1EBF."
+  icon: {fileID: 21300000, guid: 8cd7d029851a8154e936b47faa8aa12d, type: 3}
+  maxStack: 5
+  itemType: 3
+  dropPrefab: {fileID: 7826410394146392488, guid: 8a7d06fa85451cd458509f9816a4ef3d, type: 3}
+  throwForce: 7
+  throwAngle: 12
+  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 0.7

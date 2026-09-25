@@ -325,6 +325,7 @@ MonoBehaviour:
   itemId: resource_medical_case
   itemName: "H\u1ED9p Y T\u1EBF R\u1ED7ng"
   amount: 1
+  simulatePhysicsOnSpawn: 0
   _NetworkItemId:
     _length: 0
     _data:

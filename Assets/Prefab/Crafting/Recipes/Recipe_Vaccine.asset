@@ -8,20 +8,21 @@ MonoBehaviour:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7d6ba3f8619c19242928a17619a5dcbb, type: 3}
   m_Name: Recipe_Vaccine
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Crafting.CraftingRecipe
   recipeId: recipe_vaccine
   displayName: Vaccine
-  description: Xoa benh va tich luy trang thai.
+  description: "Ch\u1EEFa b\u1EC7nh v\xE0 x\xF3a t\xEDch l\u0169y tr\u1EA1ng th\xE1i."
   icon: {fileID: 21300000, guid: d1a7b002a1b2c3d4e5f6000000000002, type: 3}
   stationType: 0
   ingredients:
+  - itemId: resource_syringe
+    amount: 1
+  - itemId: resource_antibody
+    amount: 1
   - itemId: resource_antiseptic
-    amount: 1
-  - itemId: resource_medical_case
-    amount: 1
-  - itemId: resource_bandage
     amount: 1
   craftDuration: 6
   skillPointCost: 0

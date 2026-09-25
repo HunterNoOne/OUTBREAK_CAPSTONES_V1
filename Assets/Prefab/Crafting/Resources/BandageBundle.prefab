@@ -323,6 +323,7 @@ MonoBehaviour:
   itemId: resource_bandage
   itemName: "B\u0103ng G\u1EA1c"
   amount: 1
+  simulatePhysicsOnSpawn: 0
   _NetworkItemId:
     _length: 0
     _data:

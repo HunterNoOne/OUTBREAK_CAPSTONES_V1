@@ -27,5 +27,8 @@ MonoBehaviour:
     amount: 1
   craftDuration: 5
   skillPointCost: 0
+  unlockedByDefault: 1
+  unlockIndex: 0
+  unlockCost: 1
   outputItemId: item_medkit
   outputAmount: 1
