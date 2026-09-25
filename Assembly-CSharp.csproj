@@ -93,6 +93,7 @@
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyNetworkUIBridge.ProceduralUI.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryItem.cs" />
     <Compile Include="Assets\Script\UI\GamePauseUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseAuthManager.cs" />
@@ -201,6 +202,7 @@
     <Compile Include="Assets\Script\Game\PowerZoneController.cs" />
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\FuelGeneratorInteractable.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyNetworkUIBridge.PlayerList.cs" />
     <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />

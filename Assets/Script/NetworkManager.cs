@@ -378,7 +378,18 @@ public async void JoinRoomWithCode(string roomCode)
         data.SelectedToolbarSlot = -1;
 
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (currentScene.Contains("Lobby") || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
+        bool isLobbyScene = currentScene.Contains("Lobby");
+
+        // Trong Lobby: Chỉ block input di chuyển nếu chưa vào phòng hoặc đang gõ text vào InputField
+        bool isTypingInInput = UnityEngine.EventSystems.EventSystem.current != null && 
+                               UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject != null && 
+                               UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null;
+
+        bool isLobbyBlocked = isLobbyScene && (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance == null || 
+                                              !OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom || 
+                                              isTypingInInput);
+
+        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
         {
             _pendingInfectedButtons = 0;
             input.Set(data);
@@ -449,7 +460,7 @@ public async void JoinRoomWithCode(string roomCode)
 
         bool isPointerOverUI = UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
 
-        if (Mouse.current != null)
+        if (Mouse.current != null && !isLobbyScene)
         {
             if (Mouse.current.leftButton.isPressed && !isPointerOverUI)
             {

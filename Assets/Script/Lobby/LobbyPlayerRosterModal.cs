@@ -128,78 +128,320 @@ namespace OUTBREAK.Lobby
         }
 
         /// <summary>
-        /// Khong render bang code: Tu dong tim va ket noi cac component co san tren Hierarchy.
+        /// Tự động tìm hoặc kiến tạo cấu trúc UI hoàn chỉnh trên Canvas Hierarchy:
+        /// Dim_Background, Dialog_Card (750x560px), Header_Group, Thanh tìm kiếm, và Lưới danh sách 2 cột.
         /// </summary>
         public void EnsureUIStructure()
         {
-            if (dialogCard == null)
-            {
-                Transform cardT = transform.Find("Dialog_Card");
-                if (cardT != null) dialogCard = cardT.GetComponent<RectTransform>();
-            }
+            RectTransform rootRect = GetComponent<RectTransform>();
+            if (rootRect == null) rootRect = gameObject.AddComponent<RectTransform>();
+            rootRect.anchorMin = Vector2.zero;
+            rootRect.anchorMax = Vector2.one;
+            rootRect.offsetMin = Vector2.zero;
+            rootRect.offsetMax = Vector2.zero;
 
+            TMP_FontAsset font = GetComponentInParent<Canvas>()?.GetComponentInChildren<TextMeshProUGUI>(true)?.font;
+
+            // 1. Dim Background phủ mờ toàn màn hình
             if (dimBackground == null)
             {
                 Transform dimT = transform.Find("Dim_Background");
-                if (dimT != null) dimBackground = dimT.gameObject;
+                if (dimT != null)
+                {
+                    dimBackground = dimT.gameObject;
+                }
+                else
+                {
+                    dimBackground = new GameObject("Dim_Background", typeof(RectTransform), typeof(Image), typeof(Button));
+                    dimBackground.transform.SetParent(transform, false);
+                }
             }
 
-            if (dialogCard != null)
+            RectTransform dimRT = dimBackground.GetComponent<RectTransform>();
+            dimRT.anchorMin = Vector2.zero;
+            dimRT.anchorMax = Vector2.one;
+            dimRT.offsetMin = Vector2.zero;
+            dimRT.offsetMax = Vector2.zero;
+
+            Image dimImg = dimBackground.GetComponent<Image>();
+            dimImg.color = new Color(0f, 0.03f, 0.06f, 0.82f);
+            dimImg.raycastTarget = true;
+
+            Button dimBtn = dimBackground.GetComponent<Button>();
+            if (dimBtn != null)
             {
-                dialogCanvasGroup = dialogCard.GetComponent<CanvasGroup>();
+                dimBtn.onClick.RemoveListener(Close);
+                dimBtn.onClick.AddListener(Close);
+            }
 
-                Image cardImg = dialogCard.GetComponent<Image>();
-                if (cardImg != null && cardImg.sprite == null)
+            // 2. Dialog Card: 750px x 560px căn giữa màn hình
+            if (dialogCard == null)
+            {
+                Transform cardT = transform.Find("Dialog_Card");
+                if (cardT != null)
                 {
-                    Sprite glass = Resources.Load<Sprite>("UI/spr_panel_glass_neon");
-                    if (glass != null)
-                    {
-                        cardImg.sprite = glass;
-                        cardImg.type = Image.Type.Sliced;
-                    }
+                    dialogCard = cardT.GetComponent<RectTransform>();
                 }
-
-                if (txtTitle == null)
+                else
                 {
-                    Transform t = dialogCard.Find("Txt_Title");
-                    if (t != null) txtTitle = t.GetComponent<TextMeshProUGUI>();
-                }
-
-                if (txtSubtitle == null)
-                {
-                    Transform t = dialogCard.Find("Txt_Subtitle");
-                    if (t != null) txtSubtitle = t.GetComponent<TextMeshProUGUI>();
-                }
-
-                if (btnClose == null)
-                {
-                    Transform t = dialogCard.Find("Btn_Close");
-                    if (t != null) btnClose = t.GetComponent<Button>();
-                }
-
-                if (inputSearchPlayer == null)
-                {
-                    Transform t = dialogCard.Find("Input_SearchPlayer");
-                    if (t != null) inputSearchPlayer = t.GetComponent<TMP_InputField>();
-                }
-
-                if (scrollRoster == null)
-                {
-                    Transform t = dialogCard.Find("Scroll_Roster");
-                    if (t != null)
-                    {
-                        scrollRoster = t.GetComponent<ScrollRect>();
-                        if (gridContent == null && scrollRoster != null && scrollRoster.content != null)
-                            gridContent = scrollRoster.content;
-                    }
-                }
-
-                if (txtEmptySearchResult == null)
-                {
-                    Transform t = dialogCard.Find("Txt_EmptySearchResult");
-                    if (t != null) txtEmptySearchResult = t.GetComponent<TextMeshProUGUI>();
+                    GameObject cardGO = new GameObject("Dialog_Card", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+                    cardGO.transform.SetParent(transform, false);
+                    dialogCard = cardGO.GetComponent<RectTransform>();
                 }
             }
+
+            dialogCard.anchorMin = new Vector2(0.5f, 0.5f);
+            dialogCard.anchorMax = new Vector2(0.5f, 0.5f);
+            dialogCard.pivot = new Vector2(0.5f, 0.5f);
+            dialogCard.anchoredPosition = Vector2.zero;
+            dialogCard.sizeDelta = new Vector2(750f, 560f);
+
+            Image cardImg = dialogCard.GetComponent<Image>();
+            Sprite glass = Resources.Load<Sprite>("UI/spr_panel_glass_neon");
+            if (glass != null)
+            {
+                cardImg.sprite = glass;
+                cardImg.type = Image.Type.Sliced;
+            }
+            cardImg.color = new Color(0.02f, 0.08f, 0.14f, 0.95f);
+            cardImg.raycastTarget = true;
+
+            dialogCanvasGroup = dialogCard.GetComponent<CanvasGroup>();
+            if (dialogCanvasGroup == null) dialogCanvasGroup = dialogCard.gameObject.AddComponent<CanvasGroup>();
+
+            // 3. Header Cụm Tiêu Đề
+            Transform headerT = dialogCard.Find("Header_Group");
+            if (headerT == null)
+            {
+                GameObject hGO = new GameObject("Header_Group", typeof(RectTransform));
+                hGO.transform.SetParent(dialogCard, false);
+                headerT = hGO.transform;
+            }
+            RectTransform hRT = headerT.GetComponent<RectTransform>();
+            hRT.anchorMin = new Vector2(0f, 1f);
+            hRT.anchorMax = new Vector2(1f, 1f);
+            hRT.pivot = new Vector2(0.5f, 1f);
+            hRT.anchoredPosition = new Vector2(0f, -16f);
+            hRT.sizeDelta = new Vector2(-48f, 50f);
+
+            // Title
+            Transform tT = headerT.Find("Txt_Title");
+            if (tT == null)
+            {
+                GameObject tGO = new GameObject("Txt_Title", typeof(RectTransform), typeof(TextMeshProUGUI));
+                tGO.transform.SetParent(headerT, false);
+                tT = tGO.transform;
+            }
+            txtTitle = tT.GetComponent<TextMeshProUGUI>();
+            if (font != null) txtTitle.font = font;
+            txtTitle.text = "QUẢN LÝ THÀNH VIÊN PHÒNG";
+            txtTitle.fontSize = 20f;
+            txtTitle.fontStyle = FontStyles.Bold;
+            txtTitle.color = Color.white;
+            txtTitle.alignment = TextAlignmentOptions.TopLeft;
+            txtTitle.raycastTarget = false;
+            RectTransform tRT = txtTitle.rectTransform;
+            tRT.anchorMin = new Vector2(0f, 1f);
+            tRT.anchorMax = new Vector2(1f, 1f);
+            tRT.pivot = new Vector2(0f, 1f);
+            tRT.anchoredPosition = new Vector2(0f, 0f);
+            tRT.sizeDelta = new Vector2(-60f, 26f);
+
+            // Subtitle
+            Transform stT = headerT.Find("Txt_Subtitle");
+            if (stT == null)
+            {
+                GameObject stGO = new GameObject("Txt_Subtitle", typeof(RectTransform), typeof(TextMeshProUGUI));
+                stGO.transform.SetParent(headerT, false);
+                stT = stGO.transform;
+            }
+            txtSubtitle = stT.GetComponent<TextMeshProUGUI>();
+            if (font != null) txtSubtitle.font = font;
+            txtSubtitle.text = "Danh sách chi tiết tất cả người chơi trong phòng (Tối thiểu 4 người để bắt đầu)";
+            txtSubtitle.fontSize = 12f;
+            txtSubtitle.color = new Color(0.5f, 0.94f, 1f, 0.85f);
+            txtSubtitle.alignment = TextAlignmentOptions.TopLeft;
+            txtSubtitle.raycastTarget = false;
+            RectTransform stRT = txtSubtitle.rectTransform;
+            stRT.anchorMin = new Vector2(0f, 0f);
+            stRT.anchorMax = new Vector2(1f, 0f);
+            stRT.pivot = new Vector2(0f, 0f);
+            stRT.anchoredPosition = new Vector2(0f, 0f);
+            stRT.sizeDelta = new Vector2(-60f, 20f);
+
+            // Nút Close X góc trên phải
+            Transform closeT = headerT.Find("Btn_CloseRoster");
+            if (closeT == null)
+            {
+                GameObject cGO = new GameObject("Btn_CloseRoster", typeof(RectTransform), typeof(Image), typeof(Button));
+                cGO.transform.SetParent(headerT, false);
+                closeT = cGO.transform;
+            }
+            btnClose = closeT.GetComponent<Button>();
+            RectTransform closeRT = closeT.GetComponent<RectTransform>();
+            closeRT.anchorMin = new Vector2(1f, 1f);
+            closeRT.anchorMax = new Vector2(1f, 1f);
+            closeRT.pivot = new Vector2(1f, 1f);
+            closeRT.anchoredPosition = new Vector2(0f, 4f);
+            closeRT.sizeDelta = new Vector2(36f, 36f);
+
+            Image closeImg = closeT.GetComponent<Image>();
+            Sprite closeSprite = Resources.Load<Sprite>("UI/spr_icon_copy");
+            if (closeSprite != null) closeImg.sprite = closeSprite;
+            closeImg.color = new Color(0f, 0.96f, 1f, 0.9f);
+            closeImg.raycastTarget = true;
+
+            // 4. Thanh Công Cụ / Ô Tìm Kiếm (Input_SearchPlayer)
+            Transform searchT = dialogCard.Find("Input_SearchPlayer");
+            if (searchT == null)
+            {
+                GameObject sGO = new GameObject("Input_SearchPlayer", typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
+                sGO.transform.SetParent(dialogCard, false);
+                searchT = sGO.transform;
+
+                GameObject taGO = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
+                taGO.transform.SetParent(searchT, false);
+
+                GameObject phGO = new GameObject("Placeholder", typeof(RectTransform), typeof(TextMeshProUGUI));
+                phGO.transform.SetParent(taGO.transform, false);
+
+                GameObject tInputGO = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+                tInputGO.transform.SetParent(taGO.transform, false);
+            }
+
+            RectTransform sRT = searchT.GetComponent<RectTransform>();
+            sRT.anchorMin = new Vector2(0f, 1f);
+            sRT.anchorMax = new Vector2(1f, 1f);
+            sRT.pivot = new Vector2(0.5f, 1f);
+            sRT.anchoredPosition = new Vector2(0f, -76f);
+            sRT.sizeDelta = new Vector2(-48f, 40f);
+
+            Image sImg = searchT.GetComponent<Image>();
+            Sprite slate = Resources.Load<Sprite>("UI/spr_panel_slot_slate");
+            if (slate != null) { sImg.sprite = slate; sImg.type = Image.Type.Sliced; }
+            sImg.color = new Color(0.04f, 0.11f, 0.18f, 0.95f);
+
+            Transform taT = searchT.Find("TextArea");
+            RectTransform taRT = taT.GetComponent<RectTransform>();
+            taRT.anchorMin = Vector2.zero;
+            taRT.anchorMax = Vector2.one;
+            taRT.offsetMin = new Vector2(16f, 4f);
+            taRT.offsetMax = new Vector2(-16f, -4f);
+
+            TextMeshProUGUI phTxt = taT.Find("Placeholder")?.GetComponent<TextMeshProUGUI>();
+            if (phTxt != null)
+            {
+                if (font != null) phTxt.font = font;
+                phTxt.text = "Tìm kiếm theo tên người chơi...";
+                phTxt.fontSize = 13f;
+                phTxt.fontStyle = FontStyles.Italic;
+                phTxt.color = new Color(0.4f, 0.6f, 0.75f, 0.7f);
+                phTxt.alignment = TextAlignmentOptions.Left;
+                phTxt.rectTransform.anchorMin = Vector2.zero;
+                phTxt.rectTransform.anchorMax = Vector2.one;
+                phTxt.rectTransform.offsetMin = Vector2.zero;
+                phTxt.rectTransform.offsetMax = Vector2.zero;
+            }
+
+            TextMeshProUGUI tInputTxt = taT.Find("Text")?.GetComponent<TextMeshProUGUI>();
+            if (tInputTxt != null)
+            {
+                if (font != null) tInputTxt.font = font;
+                tInputTxt.fontSize = 13.5f;
+                tInputTxt.fontStyle = FontStyles.Bold;
+                tInputTxt.color = Color.white;
+                tInputTxt.alignment = TextAlignmentOptions.Left;
+                tInputTxt.rectTransform.anchorMin = Vector2.zero;
+                tInputTxt.rectTransform.anchorMax = Vector2.one;
+                tInputTxt.rectTransform.offsetMin = Vector2.zero;
+                tInputTxt.rectTransform.offsetMax = Vector2.zero;
+            }
+
+            inputSearchPlayer = searchT.GetComponent<TMP_InputField>();
+            inputSearchPlayer.textViewport = taRT;
+            inputSearchPlayer.textComponent = tInputTxt;
+            inputSearchPlayer.placeholder = phTxt;
+
+            // 5. Scroll_Roster & GridLayoutGroup 2 cột
+            Transform scrollT = dialogCard.Find("Scroll_Roster");
+            if (scrollT == null)
+            {
+                GameObject scGO = new GameObject("Scroll_Roster", typeof(RectTransform), typeof(ScrollRect));
+                scGO.transform.SetParent(dialogCard, false);
+                scrollT = scGO.transform;
+
+                GameObject vpGO = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+                vpGO.transform.SetParent(scrollT, false);
+
+                GameObject contentGO = new GameObject("Content", typeof(RectTransform), typeof(GridLayoutGroup), typeof(ContentSizeFitter));
+                contentGO.transform.SetParent(vpGO.transform, false);
+            }
+
+            scrollRoster = scrollT.GetComponent<ScrollRect>();
+            RectTransform scrollRT = scrollT.GetComponent<RectTransform>();
+            scrollRT.anchorMin = Vector2.zero;
+            scrollRT.anchorMax = Vector2.one;
+            scrollRT.offsetMin = new Vector2(24f, 20f);
+            scrollRT.offsetMax = new Vector2(-24f, -128f);
+
+            Transform vpT = scrollT.Find("Viewport");
+            RectTransform vpRT = vpT.GetComponent<RectTransform>();
+            vpRT.anchorMin = Vector2.zero;
+            vpRT.anchorMax = Vector2.one;
+            vpRT.offsetMin = Vector2.zero;
+            vpRT.offsetMax = Vector2.zero;
+
+            Transform contentT = vpT.Find("Content");
+            gridContent = contentT.GetComponent<RectTransform>();
+            gridContent.anchorMin = new Vector2(0f, 1f);
+            gridContent.anchorMax = new Vector2(1f, 1f);
+            gridContent.pivot = new Vector2(0.5f, 1f);
+            gridContent.anchoredPosition = Vector2.zero;
+
+            GridLayoutGroup glg = contentT.GetComponent<GridLayoutGroup>();
+            if (glg == null) glg = contentT.gameObject.AddComponent<GridLayoutGroup>();
+            glg.cellSize = new Vector2(340f, 62f);
+            glg.spacing = new Vector2(16f, 12f);
+            glg.startCorner = GridLayoutGroup.Corner.UpperLeft;
+            glg.startAxis = GridLayoutGroup.Axis.Horizontal;
+            glg.childAlignment = TextAnchor.UpperCenter;
+            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            glg.constraintCount = 2;
+
+            ContentSizeFitter csf = contentT.GetComponent<ContentSizeFitter>();
+            if (csf == null) csf = contentT.gameObject.AddComponent<ContentSizeFitter>();
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+
+            scrollRoster.viewport = vpRT;
+            scrollRoster.content = gridContent;
+            scrollRoster.horizontal = false;
+            scrollRoster.vertical = true;
+            scrollRoster.movementType = ScrollRect.MovementType.Clamped;
+
+            // 6. Text khi không tìm thấy kết quả tìm kiếm
+            Transform emptyT = dialogCard.Find("Txt_EmptySearchResult");
+            if (emptyT == null)
+            {
+                GameObject eGO = new GameObject("Txt_EmptySearchResult", typeof(RectTransform), typeof(TextMeshProUGUI));
+                eGO.transform.SetParent(dialogCard, false);
+                emptyT = eGO.transform;
+            }
+            txtEmptySearchResult = emptyT.GetComponent<TextMeshProUGUI>();
+            if (font != null) txtEmptySearchResult.font = font;
+            txtEmptySearchResult.text = "Không tìm thấy người chơi nào phù hợp!";
+            txtEmptySearchResult.fontSize = 14f;
+            txtEmptySearchResult.fontStyle = FontStyles.Italic;
+            txtEmptySearchResult.color = new Color(0.6f, 0.7f, 0.8f, 0.8f);
+            txtEmptySearchResult.alignment = TextAlignmentOptions.Center;
+            txtEmptySearchResult.raycastTarget = false;
+            RectTransform eRT = txtEmptySearchResult.rectTransform;
+            eRT.anchorMin = new Vector2(0.5f, 0.5f);
+            eRT.anchorMax = new Vector2(0.5f, 0.5f);
+            eRT.pivot = new Vector2(0.5f, 0.5f);
+            eRT.anchoredPosition = new Vector2(0f, -40f);
+            eRT.sizeDelta = new Vector2(400f, 40f);
+            txtEmptySearchResult.gameObject.SetActive(false);
         }
 
         public void Open()
@@ -207,6 +449,22 @@ namespace OUTBREAK.Lobby
             EnsureUIStructure();
             gameObject.SetActive(true);
             isOpen = true;
+
+            if (btnClose != null)
+            {
+                btnClose.onClick.RemoveListener(Close);
+                btnClose.onClick.AddListener(Close);
+            }
+
+            if (dimBackground != null)
+            {
+                Button dimBtn = dimBackground.GetComponent<Button>();
+                if (dimBtn != null)
+                {
+                    dimBtn.onClick.RemoveListener(Close);
+                    dimBtn.onClick.AddListener(Close);
+                }
+            }
 
             if (inputSearchPlayer != null)
             {
