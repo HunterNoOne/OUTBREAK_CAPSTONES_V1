@@ -86,9 +86,12 @@ namespace Outbreak.Interaction
 
             if (!player.Inventory.HasItem(requiredItemId, out int _)) return false;
 
-            // Không nạp khi đang còn nhiều thời gian (tránh lãng phí)
-            float remaining = NetworkedFuelTimer.IsRunning ? (NetworkedFuelTimer.RemainingTime(Runner) ?? 0f) : 0f;
-            if (remaining > fuelDurationSeconds * 0.8f) return false; // Chỉ cho nạp khi còn dưới 80%
+            // Không nạp khi đang còn nhiều thời gian (chỉ áp dụng sau khi quest hoàn thành)
+            if (NetworkedQuestCompleted)
+            {
+                float remaining = NetworkedFuelTimer.IsRunning ? (NetworkedFuelTimer.RemainingTime(Runner) ?? 0f) : 0f;
+                if (remaining > fuelDurationSeconds * 0.8f) return false; // Chỉ cho nạp khi còn dưới 80%
+            }
 
             return true;
         }

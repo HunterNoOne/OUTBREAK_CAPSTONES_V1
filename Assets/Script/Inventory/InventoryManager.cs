@@ -28,7 +28,9 @@ namespace Outbreak.Inventory
 
         [Header("Drop / Throw")]
         [Tooltip("Khoảng cách tính từ người chơi khi thả đồ (m)")]
+#pragma warning disable CS0414
         [SerializeField] private float dropOffset = 1.2f;
+#pragma warning restore CS0414
         [Tooltip("Lực đẩy nhỏ khi Drop (không phải throw)")]
         [SerializeField] private float dropImpulse = 2f;
 
@@ -44,10 +46,7 @@ namespace Outbreak.Inventory
             _isNetworkReady = true;
             if (HasStateAuthority && giveTestItemsOnSpawn)
             {
-                AddItem("item_medkit", 1);
-                AddItem("item_vaccine", 1);
-                AddItem("item_adrenaline", 2);
-                AddItem("Key", 1);
+     
             }
             OnNetworkReady?.Invoke();
             OnInventoryChanged?.Invoke();
@@ -68,8 +67,8 @@ namespace Outbreak.Inventory
             ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
             int maxStack = data != null ? data.maxStack : 1;
 
-            // 1. Kiểm tra cộng dồn vào các ô đã có cùng itemId (trong phạm vi 4 ô)
-            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            // 1. Kiểm tra cộng dồn vào các ô đã có cùng itemId (ưu tiên 4 ô toolbar rồi đến 12 ô bag)
+            for (int i = 0; i < INVENTORY_SIZE; i++)
             {
                 if (!Items[i].IsEmpty && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
                 {
@@ -93,8 +92,8 @@ namespace Outbreak.Inventory
                 }
             }
 
-            // 2. Tìm ô trống trong 4 ô toolbar
-            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            // 2. Tìm ô trống (ưu tiên toolbar 0-3, sau đó đến bag 4-15)
+            for (int i = 0; i < INVENTORY_SIZE; i++)
             {
                 if (Items[i].IsEmpty)
                 {
@@ -109,7 +108,7 @@ namespace Outbreak.Inventory
                 }
             }
 
-            Debug.LogWarning($"[InventoryManager] Kho đồ 4 ô đã đầy! Không thể nhặt thêm '{itemId}'.");
+            Debug.LogWarning($"[InventoryManager] Toàn bộ kho đồ ({INVENTORY_SIZE} ô) đã đầy! Không thể nhặt thêm '{itemId}'.");
             return false;
         }
 
@@ -316,8 +315,17 @@ namespace Outbreak.Inventory
         private bool TryAddToSnapshot(InventoryItem[] snapshot, string itemId, int amount)
         {
             if (string.IsNullOrEmpty(itemId) || amount <= 0) return false;
-            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
-            if (data == null) return false;
+            if (itemDatabase == null)
+            {
+                Debug.LogWarning($"[InventoryManager] itemDatabase bị NULL! Hãy gán ItemDatabase vào Player prefab.");
+                return false;
+            }
+            ItemData data = itemDatabase.GetById(itemId);
+            if (data == null)
+            {
+                Debug.LogWarning($"[InventoryManager] Không tìm thấy '{itemId}' trong ItemDatabase!");
+                return false;
+            }
             int maxStack = Mathf.Max(1, data.maxStack);
 
             for (int i = 0; i < snapshot.Length && amount > 0; i++)

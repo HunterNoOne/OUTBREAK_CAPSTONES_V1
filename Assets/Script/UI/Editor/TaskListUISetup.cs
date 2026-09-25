@@ -184,7 +184,7 @@ namespace Outbreak.EditorTools
             tmp.fontSize = 18;
             tmp.color = Color.white;
             tmp.alignment = TextAlignmentOptions.Left;
-            tmp.enableWordWrapping = true;
+            tmp.textWrappingMode = TMPro.TextWrappingModes.Normal;
             
             LayoutElement layoutElement = textGO.AddComponent<LayoutElement>();
             layoutElement.flexibleWidth = 1; // Để chữ giãn ra chiếm hết chiều ngang còn lại

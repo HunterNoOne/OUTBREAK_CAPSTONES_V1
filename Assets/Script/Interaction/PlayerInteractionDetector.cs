@@ -8,7 +8,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
 {
     [Header("Detection Settings")]
     [SerializeField] private float detectRadius = 2.5f;
+#pragma warning disable CS0414
     [SerializeField] private float rayDistance = 3.0f;
+#pragma warning restore CS0414
     [SerializeField] private LayerMask interactableLayer = ~0; // Mặc định quét mọi layer hoặc Interactable layer
 
     private PlayerController playerController;

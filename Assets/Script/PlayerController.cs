@@ -86,9 +86,6 @@ public partial class PlayerController : NetworkBehaviour
         if (characterController != null)
             characterController.enabled = HasStateAuthority;
 
-        // NetworkTransform conflict với CharacterController khi cả hai cùng ghi position.
-        // State Authority (local player) tự di chuyển qua CC.Move() → tắt NT để không bị "kéo về" vị trí cũ.
-        // Remote clients không chạy CC → để NT bật để interpolate vị trí từ server.
         var nt = GetComponent<Fusion.NetworkTransform>();
         if (nt != null)
             nt.enabled = !HasStateAuthority;
@@ -98,9 +95,11 @@ public partial class PlayerController : NetworkBehaviour
         BindLocalInventoryUI();
         RefreshRoleVisuals(true);
 
-        // This HUD is client-local: no other player's position is rendered.
         if (HasInputAuthority && GetComponent<OUTBREAK.UI.LocalPlayerMiniMap>() == null)
             gameObject.AddComponent<OUTBREAK.UI.LocalPlayerMiniMap>();
+
+        // ── FPS Opt: Thông báo NPC cập nhật cache player khi có player mới ──
+        NotifyNPCPlayerCacheInvalid();
     }
 
     public override void Render()
@@ -157,6 +156,14 @@ public partial class PlayerController : NetworkBehaviour
     {
         SkillPoints += amount;
         Debug.Log($"[PlayerController] SkillPoints += {amount} → {SkillPoints}");
+    }
+
+    /// <summary>Thông báo tất cả NPC xóa cache player khi có thay đổi.</summary>
+    private static void NotifyNPCPlayerCacheInvalid()
+    {
+        var npcs = UnityEngine.Object.FindObjectsByType<NPCCubePatrol>(FindObjectsSortMode.None);
+        foreach (var npc in npcs)
+            if (npc != null) npc.InvalidatePlayerCache();
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]

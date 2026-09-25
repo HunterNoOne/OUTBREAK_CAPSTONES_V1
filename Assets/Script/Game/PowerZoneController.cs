@@ -91,6 +91,14 @@ namespace Outbreak.Game
             {
                 _isFading = false;
                 _isPowered = _fadeTarget;
+                
+                if (!_fadeTarget) // Nếu tắt điện thì khi mờ dần xong sẽ tắt hẳn component
+                {
+                    for (int i = 0; i < zoneLights.Count; i++)
+                    {
+                        if (zoneLights[i] != null) zoneLights[i].enabled = false;
+                    }
+                }
             }
         }
 
@@ -106,6 +114,15 @@ namespace Outbreak.Game
                 _fadeTarget = on;
                 _fadeProgress = 0f;
                 _isFading = true;
+
+                if (on) // Nếu bật điện thì phải bật component lên trước khi fade
+                {
+                    for (int i = 0; i < zoneLights.Count; i++)
+                    {
+                        if (zoneLights[i] != null) zoneLights[i].enabled = true;
+                    }
+                }
+
                 Debug.Log($"[PowerZone] Đang fade {(on ? "sáng" : "tối")} ({zoneLights.Count} đèn)...");
             }
             else

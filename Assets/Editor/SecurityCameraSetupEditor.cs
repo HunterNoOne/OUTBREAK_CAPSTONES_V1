@@ -145,7 +145,7 @@ public class SecurityCameraManagerEditor : Editor
 
     private void FindAndAssignAllCameras(SecurityCameraManager manager)
     {
-        var camPoints = FindObjectsOfType<SecurityCameraPoint>(true);
+        var camPoints = FindObjectsByType<SecurityCameraPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         if (camPoints.Length == 0)
         {
             Debug.LogWarning("[Setup] Không tìm thấy SecurityCameraPoint nào trong Scene!");

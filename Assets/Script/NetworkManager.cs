@@ -569,7 +569,10 @@ public async void JoinRoomWithCode(string roomCode)
             img.color = new UnityEngine.Color(0.04f, 0.05f, 0.08f, 1f);
             var cg = overlay.AddComponent<UnityEngine.CanvasGroup>();
 
-            var mgr = overlay.AddComponent<OUTBREAK.Game.LoadingScreenManager>();
+            // \u2500\u2500 FIX: LoadingScreenManager.Awake() g\u1ecdi DontDestroyOnLoad(gameObject).
+            // DontDestroyOnLoad ch\u1ec9 ho\u1ea1t \u0111\u1ed9ng v\u1edbi root GameObject.
+            // \u0110\u01b0a Manager l\u00ean canvas (root) thay v\u00ec overlay (child). \u2500\u2500
+            var mgr = canvas.AddComponent<OUTBREAK.Game.LoadingScreenManager>();
 
             // Short delay before Show so Awake runs first
             StartCoroutine(AutoShowLoading(mgr));

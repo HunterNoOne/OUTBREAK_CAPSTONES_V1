@@ -44,6 +44,8 @@ namespace Outbreak.Player
         
         private int _activeSlot = -1;
         private float _lastSyncTime = 0f;
+        // ── FPS Opt: cache holdPoint để không GetComponentInChildren mỗi frame ──
+        private Transform _cachedHoldPoint = null;
 
         private void Awake()
         {
@@ -96,16 +98,10 @@ namespace Outbreak.Player
             if (UnityEngine.InputSystem.Keyboard.current != null &&
                 UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame)
             {
-                Debug.Log($"[Flashlight] Bấm F. HasFlashlight: {_hasFlashlight}, Pin: {_currentBattery}, Tìm thấy đèn: {_currentLight != null}");
                 // Chỉ bật được nếu có đèn pin và còn pin
                 if (_hasFlashlight && _currentBattery > 0)
                 {
                     SetFlashlight(!_isOn);
-                    Debug.Log($"[Flashlight] Trạng thái đèn hiện tại: {_isOn}");
-                }
-                else
-                {
-                    Debug.LogWarning($"[Flashlight] Lỗi không bật được! _hasFlashlight = {_hasFlashlight}, _currentBattery = {_currentBattery}");
                 }
             }
 
@@ -170,7 +166,7 @@ namespace Outbreak.Player
 
         /// <summary>
         /// Tìm Light component bên trong mô hình đang được HeldItemController spawn ra.
-        /// HeldItemController spawn visual vào ItemHoldPoint nên tui tìm từ đó.
+        /// ── FPS Opt: chỉ GetComponentInChildren khi holdPoint thay đổi ──
         /// </summary>
         private void RefreshLightReference()
         {
@@ -180,12 +176,15 @@ namespace Outbreak.Player
             Transform holdPoint = _heldItem.itemHoldPoint;
             if (holdPoint == null) return;
 
+            // ── FPS Opt: chỉ scan lại nếu holdPoint thay đổi (ví dụ: đổi weapon) ──
+            if (holdPoint == _cachedHoldPoint && _currentLight != null) return;
+            _cachedHoldPoint = holdPoint;
+
             // Tìm Light trong các child của holdPoint
             Light found = holdPoint.GetComponentInChildren<Light>();
 
             if (found != _currentLight)
             {
-                Debug.Log($"[Flashlight] Đã tìm thấy Light trong tay: {found != null}");
                 // Model mới được spawn → cập nhật tham chiếu và áp lại trạng thái
                 _currentLight = found;
                 if (_currentLight != null)

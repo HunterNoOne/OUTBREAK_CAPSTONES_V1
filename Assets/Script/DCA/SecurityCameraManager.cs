@@ -519,22 +519,19 @@ public class SecurityCameraManager : MonoBehaviour
     {
         if (displayKeeperCamera == null)
         {
+            // \u2500\u2500 FIX: DontDestroyOnLoad ch\u1ec9 ho\u1ea1t \u0111\u1ed9ng v\u1edbi root GameObject.
+            // T\u1ea1o object \u1edf root tr\u01b0\u1edbc, g\u1ecdi DontDestroyOnLoad, sau \u0111\u00f3 m\u1edbi g\u00e1n parent. \u2500\u2500
             GameObject keeperObj = new GameObject("DCA_DisplayKeeper_Camera");
-            keeperObj.transform.SetParent(transform);
             displayKeeperCamera = keeperObj.AddComponent<Camera>();
             displayKeeperCamera.clearFlags = CameraClearFlags.SolidColor;
             displayKeeperCamera.backgroundColor = Color.black;
-            displayKeeperCamera.cullingMask = 0; // Không render bất kỳ vật thể 3D nào
-            displayKeeperCamera.depth = -100;    // Luôn nằm dưới cùng
+            displayKeeperCamera.cullingMask = 0;
+            displayKeeperCamera.depth = -100;
             displayKeeperCamera.targetDisplay = 0;
-
-            // [FIX CHÁY SÁNG] Mặc định TẮT — camera này là Base Camera thứ 2 trên Display 1.
-            // Nếu để enabled=true trong gameplay, URP/HDRP sẽ chạy Post-Processing 2 lần
-            // (PlayerCam + KeeperCam) → cộng dồn Bloom/Exposure → cháy sáng.
-            // Chỉ bật khi đang xem CCTV (PlayerCamera đã tắt), rồi tắt lại khi trở về gameplay.
             displayKeeperCamera.enabled = false;
 
-            DontDestroyOnLoad(keeperObj);
+            DontDestroyOnLoad(keeperObj); // ph\u1ea3i g\u1ecdi tr\u01b0\u1edbc SetParent
+            keeperObj.transform.SetParent(transform);
         }
     }
 

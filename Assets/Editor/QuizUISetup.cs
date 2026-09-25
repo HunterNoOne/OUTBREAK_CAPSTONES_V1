@@ -85,7 +85,7 @@ namespace Outbreak.EditorScripts
             GameObject questionGO = CreateUIObject("QuestionPanel", panelQuizGO.transform);
             SetRect(questionGO, new Vector2(0.05f, 0.6f), new Vector2(0.95f, 0.75f), Vector2.zero, Vector2.zero);
             TextMeshProUGUI txtQ = CreateText("Text_Question", questionGO.transform, "Nội dung câu hỏi?", 35, TextAlignmentOptions.TopLeft);
-            txtQ.enableWordWrapping = true;
+            txtQ.textWrappingMode = TMPro.TextWrappingModes.Normal;
             SetRect(txtQ.gameObject, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             controller.GetType().GetField("txtQuestion", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtQ);
 
@@ -132,7 +132,7 @@ namespace Outbreak.EditorScripts
             controller.GetType().GetField("txtFeedbackResult", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtFbRes);
 
             TextMeshProUGUI txtFbExp = CreateText("Text_Explanation", panelFbGO.transform, "Giải thích...", 30, TextAlignmentOptions.Center);
-            txtFbExp.enableWordWrapping = true;
+            txtFbExp.textWrappingMode = TMPro.TextWrappingModes.Normal;
             SetRect(txtFbExp.gameObject, new Vector2(0.1f, 0.3f), new Vector2(0.9f, 0.6f), Vector2.zero, Vector2.zero);
             controller.GetType().GetField("txtFeedbackExplanation", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(controller, txtFbExp);
 
