@@ -4707,6 +4707,8 @@ MonoBehaviour:
   mapSelectionUI: {fileID: 0}
   panelMenuModal: {fileID: 0}
   panelRoom: {fileID: 0}
+  panelMapSelection: {fileID: 0}
+  panelPlayerList: {fileID: 0}
   panelRoomActions: {fileID: 0}
   btnCreateRoomAction: {fileID: 0}
   inputJoinCode: {fileID: 0}
@@ -4715,7 +4717,6 @@ MonoBehaviour:
   inputRoomCode: {fileID: 0}
   btnJoinRoom: {fileID: 0}
   txtMenuStatus: {fileID: 0}
-  btnTestDirectRoom: {fileID: 0}
   btnExitRoom: {fileID: 0}
   btnSettings: {fileID: 0}
   settingsModal: {fileID: 0}
@@ -10396,7 +10397,8 @@ Transform:
   m_LocalPosition: {x: -127.878784, y: 577.2344, z: 528.7136}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1716642002}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1316564343
@@ -13766,8 +13768,8 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1716641998}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -528.7136}
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -13777,11 +13779,11 @@ RectTransform:
   - {fileID: 760314197}
   - {fileID: 9229964}
   - {fileID: 1159302554}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1297581044}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 127.878784, y: -577.2344}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
 --- !u!213 &1718012868
@@ -14390,6 +14392,8 @@ MonoBehaviour:
   runner: {fileID: 2142430024}
   playerPrefab:
     RawGuidValue: 1befa83d04390db4588abfe2bf2170bf
+  infectedPrefab:
+    RawGuidValue: fc714bf1e93c6554695b882de4c92473
 --- !u!4 &1782139653
 Transform:
   m_ObjectHideFlags: 0
@@ -17717,7 +17721,6 @@ SceneRoots:
   - {fileID: 286279331}
   - {fileID: 2142430025}
   - {fileID: 1782139653}
-  - {fileID: 1716642002}
   - {fileID: 915871841}
   - {fileID: 1297581044}
   - {fileID: 2131878191}
