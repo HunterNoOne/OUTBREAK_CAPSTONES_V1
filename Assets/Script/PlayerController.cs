@@ -86,10 +86,6 @@ public partial class PlayerController : NetworkBehaviour
         if (characterController != null)
             characterController.enabled = HasStateAuthority;
 
-        var nt = GetComponent<Fusion.NetworkTransform>();
-        if (nt != null)
-            nt.enabled = !HasStateAuthority;
-
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
         BindLocalInventoryUI();

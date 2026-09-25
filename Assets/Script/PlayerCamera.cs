@@ -41,6 +41,10 @@ public class PlayerCamera : NetworkBehaviour
     /// Yaw của local player camera — cập nhật ngay khi chuột di chuyển (trước LateUpdate).
     /// Dùng cho OnInput() của Fusion để tránh lag 1 frame so với cam.transform.eulerAngles.y.
     /// </summary>
+    public static System.Collections.Generic.Dictionary<NetworkRunner, float> CurrentYaws = new System.Collections.Generic.Dictionary<NetworkRunner, float>();
+    public static System.Collections.Generic.Dictionary<NetworkRunner, float> CurrentPitchs = new System.Collections.Generic.Dictionary<NetworkRunner, float>();
+
+    // Giữ lại fallback cho code cũ nêú có (tạm thời)
     public static float CurrentYaw { get; private set; } = 0f;
     public static float CurrentPitch { get; private set; } = 35f;
 
@@ -62,7 +66,7 @@ public class PlayerCamera : NetworkBehaviour
     private float _desiredDistance;
 
     // ─────────────────────────────────────────────────────────────────────
-    private void Start()
+    public override void Spawned()
     {
         _desiredDistance = offset.magnitude;
         _currentDistance = _desiredDistance;
@@ -82,13 +86,15 @@ public class PlayerCamera : NetworkBehaviour
 
         if (playerCamera != null)
         {
+            Camera oldMain = Camera.main;
             playerCamera.gameObject.SetActive(true);
+            
+            if (oldMain != null && oldMain != playerCamera)
+                oldMain.gameObject.SetActive(false);
+
             playerCamera.tag = "MainCamera";
             var conditions = playerCamera.GetComponent<PlayerConditionPresenter>() ?? playerCamera.gameObject.AddComponent<PlayerConditionPresenter>();
             conditions.Bind(GetComponent<OUTBREAK.Game.PlayerState>(), playerCamera);
-
-            if (Camera.main != null && Camera.main != playerCamera)
-                Camera.main.gameObject.SetActive(false);
         }
 
         Cursor.lockState = CursorLockMode.Locked;
@@ -131,6 +137,11 @@ public class PlayerCamera : NetworkBehaviour
         // Cập nhật static ngay sau khi tính toán để OnInput() đọc được giá trị mới nhất
         CurrentYaw   = _yaw;
         CurrentPitch = _pitch;
+        if (Runner != null)
+        {
+            CurrentYaws[Runner] = _yaw;
+            CurrentPitchs[Runner] = _pitch;
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────
