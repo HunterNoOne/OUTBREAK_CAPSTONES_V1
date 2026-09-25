@@ -12,8 +12,8 @@ EditorBuildSettings:
     path: Assets/Scenes/Phuc/Trieu_LobbyScene.unity
     guid: cb95bf6380def4f4caa109493044269c
   - enabled: 1
-    path: Assets/Scenes/Trieu/Map bio 1.unity
-    guid: ee63253dbd6027a4c8dc691600ef5139
+    path: Assets/Scenes/Phuc/Map bio 1.unity
+    guid: 00808af72d2355742b95092e6fee5b45
   - enabled: 1
     path: Assets/Scenes/Phuc/Map1_MedicalFacility.unity
     guid: 45f27268d6c6a314d8cf85f9807a1a67
