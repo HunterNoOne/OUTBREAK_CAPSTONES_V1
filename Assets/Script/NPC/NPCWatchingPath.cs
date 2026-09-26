@@ -28,7 +28,9 @@ public class NPCWatchingPath : MonoBehaviour
     [Tooltip("Layer vật cản NPC không được đi xuyên qua. Để Everything nếu tường dùng layer Default.")]
     [SerializeField] private LayerMask obstacleMask = ~0;
     [Tooltip("Khoảng hở nhỏ giữ NPC đứng trước bề mặt vật cản.")]
-    [SerializeField, Min(0f)] private float collisionSkinWidth = 0.05f;
+    [SerializeField, Min(0f)] private float collisionSkinWidth = 0.15f;
+    [Tooltip("Chiều cao bước chân (m): Bỏ qua va chạm với sàn và vật cản/props thấp bên dưới độ cao này")]
+    [SerializeField, Min(0f)] private float stepOffset = 0.35f;
 
     [Header("DCA command")]
     [Tooltip("Khi bật, NPC sẽ đi theo DCA đã được chỉ định sau khi hết lệnh di chuyển.")]
@@ -268,8 +270,25 @@ public class NPCWatchingPath : MonoBehaviour
 
         Vector3 direction = toTarget / distance;
         float requestedStep = Mathf.Min(moveSpeed * deltaTime, distance);
-        float allowedStep = GetUnobstructedStep(direction, requestedStep);
-        transform.position += direction * allowedStep;
+        float allowedStep = GetUnobstructedStep(direction, requestedStep, out Vector3 wallNormal);
+        if (allowedStep > 0.001f)
+        {
+            transform.position += direction * allowedStep;
+        }
+        else if (wallNormal != Vector3.zero)
+        {
+            // Trượt dọc theo mặt phẳng tường khi va chạm góc chéo
+            Vector3 slideDir = Vector3.ProjectOnPlane(direction, wallNormal).normalized;
+            slideDir.y = 0;
+            if (slideDir.sqrMagnitude > 0.01f)
+            {
+                float slideStep = GetUnobstructedStep(slideDir, requestedStep * 0.8f, out _);
+                if (slideStep > 0.001f)
+                {
+                    transform.position += slideDir * slideStep;
+                }
+            }
+        }
         if (rotationSpeed > 0f)
         {
             Quaternion targetRotation = Quaternion.LookRotation(direction, Vector3.up);
@@ -292,45 +311,37 @@ public class NPCWatchingPath : MonoBehaviour
         _runtimePatrolIndex = (_runtimePatrolIndex + 1) % _runtimePatrolPoints.Count;
     }
 
-    // \u2500\u2500 FPS Opt: cache map bounds \u0111\u1ec3 kh\u00f4ng scan to\u00e0n b\u1ed9 Renderer m\u1ed7i l\u1ea7n NPC init \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-    private static bool _mapBoundsCached = false;
-    private static Bounds _cachedMapBounds;
-
-    /// <summary>T\u1ea1o 8 m\u1ed1c tu\u1ea7n tra n\u1eb1m trong bi\u00ean map \u0111\u1ec3 NPC DCA \u0111i kh\u1eafp khu v\u1ef1c.</summary>
+    /// <summary>Tạo 8 mốc tuần tra nằm trong biên map để NPC DCA đi khắp khu vực.</summary>
     private void CreateMapPatrolRoute()
     {
         _runtimePatrolPoints.Clear();
         _runtimePatrolIndex = 0;
 
-        // ── FPS Opt: chỉ scan Renderer 1 lần cho toàn bộ game session ──────────────────────────
-        if (!_mapBoundsCached)
+        Renderer[] renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+        if (renderers.Length == 0) return;
+
+        // Chỉ lấy renderer lớn (sàn/tòa nhà map), bỏ các renderer nhỏ của player, UI và NPC.
+        bool foundMapBounds = false;
+        Bounds mapBounds = default;
+        foreach (Renderer renderer in renderers)
         {
-            Renderer[] renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
-            if (renderers.Length == 0) return;
+            if (!renderer.gameObject.activeInHierarchy) continue;
+            Bounds bounds = renderer.bounds;
+            if (bounds.size.x * bounds.size.z < 100f) continue;
 
-            // Chỉ lấy renderer lớn (sàn/tòa nhà map), bỏ các renderer nhỏ của player, UI và NPC.
-            bool foundMapBounds = false;
-            Bounds mapBounds = default;
-            foreach (Renderer renderer in renderers)
+            if (!foundMapBounds)
             {
-                if (!renderer.gameObject.activeInHierarchy) continue;
-                Bounds bounds = renderer.bounds;
-                if (bounds.size.x * bounds.size.z < 100f) continue;
-
-                if (!foundMapBounds) { mapBounds = bounds; foundMapBounds = true; }
-                else mapBounds.Encapsulate(bounds);
+                mapBounds = bounds;
+                foundMapBounds = true;
             }
-            if (!foundMapBounds) return;
-
-            _cachedMapBounds = mapBounds;
-            _mapBoundsCached = true;
+            else mapBounds.Encapsulate(bounds);
         }
+        if (!foundMapBounds) return;
 
-        // Dùng bounds đã cache
-        Vector3 center = _cachedMapBounds.center;
+        Vector3 center = mapBounds.center;
         center.y = transform.position.y;
-        float halfX = Mathf.Max(4f, _cachedMapBounds.size.x * 0.35f);
-        float halfZ = Mathf.Max(4f, _cachedMapBounds.size.z * 0.35f);
+        float halfX = Mathf.Max(4f, mapBounds.size.x * 0.35f);
+        float halfZ = Mathf.Max(4f, mapBounds.size.z * 0.35f);
         Vector3[] route =
         {
             center + new Vector3(-halfX, 0f, -halfZ * 0.5f),
@@ -347,17 +358,32 @@ public class NPCWatchingPath : MonoBehaviour
 
     /// <summary>
     /// Quét thể tích collider của NPC theo hướng di chuyển trước khi cập nhật vị trí.
-    /// Script từng gán trực tiếp transform.position nên physics không thể ngăn NPC xuyên tường.
+    /// Bỏ qua sàn nhà, vật cản thấp bên dưới stepOffset và các MeshCollider không phải tường.
     /// </summary>
-    private float GetUnobstructedStep(Vector3 direction, float requestedStep)
+    private float GetUnobstructedStep(Vector3 direction, float requestedStep, out Vector3 hitWallNormal)
     {
+        hitWallNormal = Vector3.zero;
         if (_movementCollider == null || requestedStep <= 0f) return requestedStep;
 
         Bounds bounds = _movementCollider.bounds;
-        Vector3 halfExtents = bounds.extents;
+        float clearance = Mathf.Clamp(stepOffset, 0.1f, bounds.size.y * 0.8f);
+        float sweepHeight = Mathf.Max(0.2f, bounds.size.y - clearance);
+
+        Vector3 sweepCenter = new Vector3(
+            bounds.center.x,
+            bounds.min.y + clearance + (sweepHeight * 0.5f),
+            bounds.center.z
+        );
+
+        Vector3 sweepHalfExtents = new Vector3(
+            bounds.extents.x * 0.75f,
+            sweepHeight * 0.5f,
+            bounds.extents.z * 0.75f
+        );
+
         int hitCount = Physics.BoxCastNonAlloc(
-            bounds.center,
-            halfExtents,
+            sweepCenter,
+            sweepHalfExtents,
             direction,
             _collisionHits,
             transform.rotation,
@@ -369,22 +395,100 @@ public class NPCWatchingPath : MonoBehaviour
         for (int i = 0; i < hitCount; i++)
         {
             RaycastHit hit = _collisionHits[i];
-            if (!IsBlockingCollider(hit.collider)) continue;
-            allowedStep = Mathf.Min(allowedStep, Mathf.Max(0f, hit.distance - collisionSkinWidth));
+            if (!IsWallObstacle(hit.collider, hit)) continue;
+            float safeDist = Mathf.Max(0f, hit.distance - collisionSkinWidth);
+            if (safeDist < allowedStep)
+            {
+                allowedStep = safeDist;
+                hitWallNormal = hit.normal;
+            }
         }
+
+        // Multi-Raycast bổ trợ tầm ngực và hai bên hông
+        Vector3 forward = direction.normalized;
+        Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+        float rayCheckDist = requestedStep + collisionSkinWidth + 0.1f;
+
+        Vector3[] rayOrigins = new Vector3[]
+        {
+            transform.position + Vector3.up * 0.6f,
+            transform.position + Vector3.up * 0.6f - right * 0.3f,
+            transform.position + Vector3.up * 0.6f + right * 0.3f,
+            transform.position + Vector3.up * 0.95f,
+            transform.position + Vector3.up * (stepOffset + 0.05f)
+        };
+
+        for (int r = 0; r < rayOrigins.Length; r++)
+        {
+            if (Physics.Raycast(rayOrigins[r], forward, out RaycastHit rayHit, rayCheckDist, obstacleMask, QueryTriggerInteraction.Ignore))
+            {
+                if (!IsWallObstacle(rayHit.collider, rayHit)) continue;
+                float safeDist = Mathf.Max(0f, rayHit.distance - collisionSkinWidth);
+                if (safeDist < allowedStep)
+                {
+                    allowedStep = safeDist;
+                    hitWallNormal = rayHit.normal;
+                }
+            }
+        }
+
         return allowedStep;
     }
 
-    private bool IsBlockingCollider(Collider collider)
+    private bool IsWallObstacle(Collider hitCol, RaycastHit hit)
     {
-        if (collider == null) return false;
+        if (hitCol == null) return false;
 
-        Transform other = collider.transform;
+        Transform other = hitCol.transform;
         if (other == transform || other.IsChildOf(transform) || transform.IsChildOf(other))
             return false;
+        if (hitCol.isTrigger) return false;
 
         // Người chơi là mục tiêu, không phải tường; NPC vẫn phải đến trong attack range.
-        return collider.GetComponentInParent<PlayerState>() == null;
+        if (hitCol.GetComponentInParent<PlayerState>() != null || hitCol.GetComponentInParent<PlayerController>() != null)
+            return false;
+
+        string colName = hitCol.name.ToLower();
+        string rootName = hitCol.transform.root.name.ToLower();
+
+        // 1. Sàn nhà, mặt đất, dốc nằm ngang -> TUYỆT ĐỐI BỎ QUA (không phải tường)
+        if (colName.Contains("floor") || colName.Contains("ground") || colName.Contains("terrain") ||
+            rootName.Contains("floor") || rootName.Contains("ground") || rootName.Contains("terrain"))
+        {
+            return false;
+        }
+
+        // Nếu pháp tuyến va chạm hướng lên trời (bề mặt sàn, dốc đi được)
+        if (hit.normal != Vector3.zero && hit.normal.y > 0.55f)
+        {
+            return false;
+        }
+
+        // 2. Nhận diện từ khóa TƯỜNG / VÁCH NGĂN / BIÊN GIỚI HẠN
+        bool isWallByName = colName.Contains("wall") || colName.Contains("bound") ||
+                            colName.Contains("fence") || colName.Contains("barrier") ||
+                            colName.Contains("partition") || colName.Contains("pillar") ||
+                            colName.Contains("column") || rootName.Contains("wall") ||
+                            rootName.Contains("bound");
+
+        if (isWallByName)
+        {
+            return true;
+        }
+
+        // 3. Đối với MeshCollider: bỏ qua các MeshCollider không phải tường để không bị vướng
+        if (hitCol is MeshCollider)
+        {
+            return false;
+        }
+
+        // 4. Đối với các loại Collider hình học khác (BoxCollider, CapsuleCollider): mặt phẳng dựng đứng là tường
+        if (hit.normal != Vector3.zero && Mathf.Abs(hit.normal.y) < 0.45f)
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private void AdvanceWaypoint()
