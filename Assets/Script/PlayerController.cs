@@ -94,8 +94,6 @@ public partial class PlayerController : NetworkBehaviour
         BindLocalInventoryUI();
         RefreshRoleVisuals(true);
 
-        if (HasInputAuthority && GetComponent<OUTBREAK.UI.LocalPlayerMiniMap>() == null)
-            gameObject.AddComponent<OUTBREAK.UI.LocalPlayerMiniMap>();
 
         // ── FPS Opt: Thông báo NPC cập nhật cache player khi có player mới ──
         NotifyNPCPlayerCacheInvalid();

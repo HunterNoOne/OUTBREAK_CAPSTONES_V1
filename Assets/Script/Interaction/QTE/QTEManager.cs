@@ -69,10 +69,11 @@ namespace Outbreak.Interaction.QTE
             isActive = true;
             onCompleteCallback = callback;
             currentAngle = 0f;
+            warningTimer = warningDelay;
             isSpinning = false;
             // Kiểm tra trạng thái Bình Tĩnh (uống Thuốc An Thần) của người chơi cục bộ
             isCalmActive = false;
-            var playerStates = FindObjectsOfType<OUTBREAK.Game.PlayerState>();
+            var playerStates = FindObjectsByType<OUTBREAK.Game.PlayerState>(FindObjectsSortMode.None);
             foreach (var ps in playerStates)
             {
                 if (ps != null && ps.Object != null && ps.HasInputAuthority && ps.IsCalm)

@@ -67,10 +67,12 @@
     <Compile Include="Assets\Script\UI\MinimapMapConfig.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
     <Compile Include="Assets\Script\NetworkInputData.cs" />
+    <Compile Include="Assets\Script\Game\Items\SpawnConfigFetcher.cs" />
     <Compile Include="Assets\Script\UI\ConditionIconView.cs" />
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
     <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
+    <Compile Include="Assets\Script\Game\Items\ItemSpawnerSystem.cs" />
     <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
@@ -104,7 +106,6 @@
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerStamina.cs" />
-    <Compile Include="Assets\Script\UI\LocalPlayerMiniMap.cs" />
     <Compile Include="Assets\Script\Interaction\IInteractable.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
     <Compile Include="Assets\Script\Game\DiseaseType.cs" />
@@ -129,6 +130,7 @@
     <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
     <Compile Include="Assets\Script\Test\TestTeammateSpawner.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />
+    <Compile Include="Assets\Script\Game\Items\ItemSpawnConfig.cs" />
     <Compile Include="Assets\Script\Game\CombatProfile.cs" />
     <Compile Include="Assets\Script\DCA\AutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
@@ -199,6 +201,7 @@
     <Compile Include="Assets\Script\Game\Classroom\ClassroomUIController.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemDispenserInteractable.cs" />
     <Compile Include="Assets\Script\Inventory\ItemDatabase.cs" />
+    <Compile Include="Assets\Script\Game\Items\PropSpawnPoint.cs" />
     <Compile Include="Assets\Script\Firebase\SessionManager.cs" />
     <Compile Include="Assets\Script\Game\PowerZoneController.cs" />
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />

@@ -155,6 +155,12 @@ public class AuthService : IAuthService
         string role = finalSnap.TryGetValue<string>("role", out var r) ? r : "Player";
         bool isBanned = finalSnap.TryGetValue<bool>("isBanned", out var b) && b;
 
+        // Auto-sync Custom Claim to Firebase Auth
+        try {
+            var claims = new Dictionary<string, object> { { "role", role.ToLower() } };
+            await FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
+        } catch { /* ignore */ }
+
         return new UserProfileDto(
             finalSnap.GetValue<string>("uid"),
             finalSnap.GetValue<string>("username"),
@@ -283,6 +289,15 @@ public class AuthService : IAuthService
         }
 
         DocumentSnapshot finalSnap = await targetDocRef.GetSnapshotAsync();
+        string role = finalSnap.TryGetValue<string>("role", out var r) ? r : "Player";
+        bool isBanned = finalSnap.TryGetValue<bool>("isBanned", out var b) && b;
+
+        // Auto-sync Custom Claim to Firebase Auth
+        try {
+            var claims = new Dictionary<string, object> { { "role", role.ToLower() } };
+            await FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
+        } catch { /* ignore */ }
+
         return new UserProfileDto(
             finalSnap.GetValue<string>("uid"),
             finalSnap.GetValue<string>("username"),
@@ -290,7 +305,9 @@ public class AuthService : IAuthService
             finalSnap.GetValue<string>("avatarUrl"),
             finalSnap.GetValue<double>("eloRating"),
             isNewUser,
-            newSessionId
+            newSessionId,
+            role,
+            isBanned
         );
     }
 

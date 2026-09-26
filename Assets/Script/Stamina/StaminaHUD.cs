@@ -63,7 +63,6 @@ public sealed class StaminaHUD : MonoBehaviour
     [SerializeField] private Color frenzyColor = new Color(0.85f, 0.15f, 0.9f, 1f);
     [SerializeField] private Color frenzyPulseColor = new Color(1f, 0.35f, 1f, 1f);
     [SerializeField] private Color frenzyBackgroundColor = new Color(0.05f, 0.05f, 0.05f, 0.7f);
-    [SerializeField, Min(2f)] private float frenzyBarHeight = 4f;
     [SerializeField] private float frenzyPulseSpeed = 9f;
 
     private float displayedFill = 1f;
