@@ -159,6 +159,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
 
+        // Hiện Loading Screen khi bắt đầu kết nối
+        OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Đang Tạo Phòng...", $"Đang khởi tạo máy chủ phòng {roomCode}...");
+
         var result = await runner.StartGame(new StartGameArgs()
         {
             GameMode = GameMode.Host,
@@ -168,11 +171,17 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (result.Ok)
         {
+            // Tắt Loading Screen vì đã vào phòng thành công (để hiện giao diện Lobby phòng chờ)
+            OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+            
             Debug.Log($"Room {roomCode} Created");
             OnRoomCreated?.Invoke(roomCode);
         }
         else
         {
+            // Ẩn Loading Screen nếu thất bại
+            OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+            
             string reason = result.ShutdownReason.ToString();
             Debug.LogError($"Host failed: {reason}");
             OnHostFailed?.Invoke(reason);
@@ -202,6 +211,9 @@ public async void JoinRoomWithCode(string roomCode)
     if (sceneManager == null)
         sceneManager = gameObject.AddComponent<NetworkSceneManagerDefault>();
 
+    // Hiện Loading Screen khi bắt đầu kết nối
+    OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Đang Kết Nối...", $"Đang tìm và tham gia phòng {roomCode}...");
+
     var result = await runner.StartGame(new StartGameArgs()
     {
         GameMode = GameMode.Client,
@@ -211,11 +223,17 @@ public async void JoinRoomWithCode(string roomCode)
 
     if (result.Ok)
     {
+        // Tắt Loading Screen vì đã join thành công
+        OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+
         Debug.Log($"[JOIN SUCCESS] Session = '{roomCode}'");
         OnRoomJoined?.Invoke(roomCode);
     }
     else
     {
+        // Ẩn Loading Screen nếu thất bại
+        OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+
         Debug.LogError(
             $"[JOIN FAILED] " +
             $"Session='{roomCode}' " +
