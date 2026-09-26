@@ -104,8 +104,8 @@ namespace OUTBREAK.DCA
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
 
-            // 3. Phím F: Bật / Tắt Dashboard
-            if (keyboard.fKey.wasPressedThisFrame)
+            // 3. Phím C: Bật / Tắt Dashboard
+            if (keyboard.cKey.wasPressedThisFrame)
             {
                 // Nếu đang soi camera an ninh thì không bật đè dashboard mà để camera tự thoát
                 if (SecurityCameraManager.Instance != null && SecurityCameraManager.Instance.isViewingCamera)
@@ -146,7 +146,7 @@ namespace OUTBREAK.DCA
             // Vô hiệu hóa xoay camera người chơi khi đang mở bảng điều khiển
             if (localPlayerCamera != null) localPlayerCamera.enabled = false;
 
-            Debug.Log("[DCADashboard] Đã mở DCA Tactical Dashboard (Phím F).");
+            Debug.Log("[DCADashboard] Đã mở DCA Tactical Dashboard (Phím C).");
         }
 
         public void CloseDashboard()

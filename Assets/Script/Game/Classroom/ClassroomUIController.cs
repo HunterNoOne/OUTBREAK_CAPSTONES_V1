@@ -41,9 +41,15 @@ namespace Outbreak.Game.UI
 
                     float time = ClassroomEventManager.Instance.StateTimer.IsRunning ? (ClassroomEventManager.Instance.StateTimer.RemainingTime(ClassroomEventManager.Instance.Runner) ?? 0f) : 0f;
                     
-                    statusText.text = "ĐANG PHÂN TÍCH Y TẾ...";
-                    statusText.color = Color.yellow;
-                    timerText.text = $"{Mathf.CeilToInt(time)}s";
+                    if (statusText != null)
+                    {
+                        statusText.text = "ĐANG PHÂN TÍCH Y TẾ...";
+                        statusText.color = Color.yellow;
+                    }
+                    if (timerText != null)
+                    {
+                        timerText.text = $"{Mathf.CeilToInt(time)}s";
+                    }
 
                     if (progressSlider != null)
                     {
