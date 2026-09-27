@@ -173,9 +173,9 @@ namespace OUTBREAK.Editor
             }
 
             GetMapRouteBounds(out Vector3 center, out Vector2 size);
-            GameObject routeRoot = new GameObject("NPC_AttackCube_Path");
-            NPCPatrolPath route = routeRoot.AddComponent<NPCPatrolPath>();
-            route.GenerateRectanglePath(center, size.x, size.y);
+            GameObject routeRoot = new GameObject(GetNextAttackCubePathName());
+            NPCWatchingPath route = routeRoot.AddComponent<NPCWatchingPath>();
+            route.GenerateRectangleWatchPoints(center, size.x, size.y);
 
             foreach (NPCWatchingPath path in validAttackPaths)
             {
@@ -185,7 +185,19 @@ namespace OUTBREAK.Editor
             Undo.RegisterCreatedObjectUndo(routeRoot, "Create NPC Attack Cube Path");
             Selection.activeGameObject = routeRoot;
             EditorSceneManager.MarkSceneDirty(routeRoot.scene);
-            Debug.Log($"[OUTBREAK] Đã tạo NPC_AttackCube_Path và gán cho {validAttackPaths.Count} NPC_Attack_Cube.", routeRoot);
+            Debug.Log($"[OUTBREAK] Đã tạo {routeRoot.name} (NPCWatchingPath) và gán cho {validAttackPaths.Count} NPC_Attack_Cube.", routeRoot);
+        }
+
+        private static string GetNextAttackCubePathName()
+        {
+            const string baseName = "NPC_AttackCube_Path";
+            if (GameObject.Find(baseName) == null) return baseName;
+            for (int i = 1; i < 64; i++)
+            {
+                string candidate = $"{baseName} ({i})";
+                if (GameObject.Find(candidate) == null) return candidate;
+            }
+            return $"{baseName} ({System.DateTime.Now.Ticks})";
         }
 
         private static void GetMapRouteBounds(out Vector3 center, out Vector2 size)

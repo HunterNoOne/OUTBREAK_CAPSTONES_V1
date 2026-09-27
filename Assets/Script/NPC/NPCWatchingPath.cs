@@ -13,7 +13,7 @@ using UnityEngine;
 [SelectionBase]
 public class NPCWatchingPath : MonoBehaviour
 {
-    public enum MovementMode { Patrol, DCACommand, FollowDCA, CombatChase, Departing }
+    public enum MovementMode { Patrol, DCACommand, FollowDCA, CombatChase, Escorting, Departing }
 
     [Header("Autonomous patrol")]
     [Tooltip("Các điểm NPC tự đi qua. Nếu để trống, các Transform con trực tiếp sẽ được dùng làm waypoint.")]
@@ -38,18 +38,23 @@ public class NPCWatchingPath : MonoBehaviour
     [SerializeField, Min(0.1f)] private float commanderFollowDistance = 2f;
 
     private int _waypointIndex;
+    private int _pathDirection = 1;
     private float _waitTimer;
     private readonly List<Vector3> _runtimePatrolPoints = new List<Vector3>();
     private int _runtimePatrolIndex;
     private Vector3 _commandDestination;
     private Vector3 _combatDestination;
+    private Vector3 _escortDestination;
     private Vector3 _departureDestination;
     private float _despawnAtTime = -1f;
     private bool _hasCommandDestination;
     private bool _hasCombatDestination;
+    private bool _hasEscortDestination;
     private PlayerState _commander;
     private Collider _movementCollider;
     private readonly RaycastHit[] _collisionHits = new RaycastHit[16];
+    private bool _isRouteMarker;
+    private bool _phaseThroughWalls;
 
     public MovementMode CurrentMode { get; private set; } = MovementMode.Patrol;
     public PlayerState Commander => _commander;
@@ -73,13 +78,111 @@ public class NPCWatchingPath : MonoBehaviour
         watchPoints.Clear();
         if (routeRoot != null)
         {
-            foreach (Transform point in routeRoot)
-                if (point != null) watchPoints.Add(point);
+            NPCWatchingPath marker = routeRoot.GetComponent<NPCWatchingPath>();
+            if (marker != null && marker != this)
+                marker.CopyWatchPointsInto(watchPoints);
+
+            if (watchPoints.Count == 0)
+            {
+                foreach (Transform point in routeRoot)
+                    if (point != null) watchPoints.Add(point);
+            }
         }
 
         _waypointIndex = 0;
+        _pathDirection = 1;
         _waitTimer = 0f;
         if (watchPoints.Count > 0) CurrentMode = MovementMode.Patrol;
+    }
+
+    /// <summary>Tạo 4 waypoint cho object NPC_AttackCube_Path. Không dùng NPCPatrolPath.</summary>
+    public void GenerateRectangleWatchPoints(Vector3 center, float width, float length)
+    {
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            Transform child = transform.GetChild(i);
+            if (child == null) continue;
+            if (Application.isPlaying) Destroy(child.gameObject);
+            else DestroyImmediate(child.gameObject);
+        }
+
+        watchPoints.Clear();
+        float hx = width * 0.5f;
+        float hz = length * 0.5f;
+        Vector3[] corners =
+        {
+            center + new Vector3(-hx, 0f, -hz),
+            center + new Vector3(hx, 0f, -hz),
+            center + new Vector3(hx, 0f, hz),
+            center + new Vector3(-hx, 0f, hz)
+        };
+
+        for (int i = 0; i < corners.Length; i++)
+        {
+            GameObject waypoint = new GameObject($"Waypoint_{i + 1}");
+            waypoint.transform.SetParent(transform);
+            waypoint.transform.position = corners[i];
+            watchPoints.Add(waypoint.transform);
+        }
+    }
+
+    public void CopyWatchPointsInto(List<Transform> dest)
+    {
+        if (dest == null) return;
+        CollectChildWaypointsIfEmpty();
+        for (int i = 0; i < watchPoints.Count; i++)
+        {
+            if (watchPoints[i] != null && !dest.Contains(watchPoints[i]))
+                dest.Add(watchPoints[i]);
+        }
+    }
+
+    /// <summary>
+    /// Sau khi tấn công: tuần tra tiếp trên route mới (hoặc cùng route nhưng điểm/hướng khác).
+    /// Không despawn và không chọn lại đúng waypoint đang đi.
+    /// </summary>
+    public void ContinuePatrolOnDifferentRoad(bool routeAlreadyChanged)
+    {
+        _hasCombatDestination = false;
+        _hasEscortDestination = false;
+        _hasCommandDestination = false;
+        _despawnAtTime = -1f;
+        _waitTimer = 0f;
+        CurrentMode = MovementMode.Patrol;
+        _pathDirection = Random.value < 0.5f ? -1 : 1;
+
+        int count = watchPoints.Count > 0 ? watchPoints.Count : _runtimePatrolPoints.Count;
+        if (count <= 1) return;
+
+        int current = watchPoints.Count > 0 ? _waypointIndex : _runtimePatrolIndex;
+        int nextIndex;
+        if (routeAlreadyChanged)
+        {
+            nextIndex = Random.Range(0, count);
+        }
+        else
+        {
+            nextIndex = Random.Range(0, count - 1);
+            if (nextIndex >= current) nextIndex++;
+        }
+
+        if (watchPoints.Count > 0) _waypointIndex = nextIndex;
+        else _runtimePatrolIndex = nextIndex;
+    }
+
+    public void SetEscortDestination(Vector3 destination)
+    {
+        _escortDestination = destination;
+        _hasEscortDestination = true;
+        _hasCombatDestination = false;
+        CurrentMode = MovementMode.Escorting;
+    }
+
+    public bool HasReachedPoint(Vector3 point)
+    {
+        Vector3 offset = point - transform.position;
+        offset.y = 0f;
+        return offset.magnitude <= arrivalDistance * 1.75f;
     }
 
     /// <summary>
@@ -102,12 +205,25 @@ public class NPCWatchingPath : MonoBehaviour
     private void Awake()
     {
         _movementCollider = GetComponent<Collider>();
+        _isRouteMarker = GetComponent<NPCCubeAttack>() == null;
+        _phaseThroughWalls = !_isRouteMarker;
+        if (_phaseThroughWalls)
+        {
+            if (_movementCollider != null)
+                _movementCollider.isTrigger = true;
+            Rigidbody body = GetComponent<Rigidbody>();
+            if (body != null)
+            {
+                body.isKinematic = true;
+                body.detectCollisions = false;
+            }
+        }
         CollectChildWaypointsIfEmpty();
-
     }
 
     private void Update()
     {
+        if (_isRouteMarker) return;
         if (_despawnAtTime > 0f && Time.time >= _despawnAtTime)
         {
             Destroy(gameObject);
@@ -201,6 +317,9 @@ public class NPCWatchingPath : MonoBehaviour
             case MovementMode.CombatChase:
                 if (_hasCombatDestination) MoveTowards(_combatDestination, deltaTime);
                 break;
+            case MovementMode.Escorting:
+                if (_hasEscortDestination) MoveTowards(_escortDestination, deltaTime);
+                break;
             case MovementMode.Departing:
                 MoveTowards(_departureDestination, deltaTime);
                 break;
@@ -270,22 +389,26 @@ public class NPCWatchingPath : MonoBehaviour
 
         Vector3 direction = toTarget / distance;
         float requestedStep = Mathf.Min(moveSpeed * deltaTime, distance);
-        float allowedStep = GetUnobstructedStep(direction, requestedStep, out Vector3 wallNormal);
-        if (allowedStep > 0.001f)
+        if (_phaseThroughWalls)
         {
-            transform.position += direction * allowedStep;
+            transform.position += direction * requestedStep;
         }
-        else if (wallNormal != Vector3.zero)
+        else
         {
-            // Trượt dọc theo mặt phẳng tường khi va chạm góc chéo
-            Vector3 slideDir = Vector3.ProjectOnPlane(direction, wallNormal).normalized;
-            slideDir.y = 0;
-            if (slideDir.sqrMagnitude > 0.01f)
+            float allowedStep = GetUnobstructedStep(direction, requestedStep, out Vector3 wallNormal);
+            if (allowedStep > 0.001f)
             {
-                float slideStep = GetUnobstructedStep(slideDir, requestedStep * 0.8f, out _);
-                if (slideStep > 0.001f)
+                transform.position += direction * allowedStep;
+            }
+            else if (wallNormal != Vector3.zero)
+            {
+                Vector3 slideDir = Vector3.ProjectOnPlane(direction, wallNormal).normalized;
+                slideDir.y = 0;
+                if (slideDir.sqrMagnitude > 0.01f)
                 {
-                    transform.position += slideDir * slideStep;
+                    float slideStep = GetUnobstructedStep(slideDir, requestedStep * 0.8f, out _);
+                    if (slideStep > 0.001f)
+                        transform.position += slideDir * slideStep;
                 }
             }
         }
@@ -308,7 +431,11 @@ public class NPCWatchingPath : MonoBehaviour
 
         if (!MoveTowards(_runtimePatrolPoints[_runtimePatrolIndex], deltaTime)) return;
         _waitTimer = waitAtPointSeconds;
-        _runtimePatrolIndex = (_runtimePatrolIndex + 1) % _runtimePatrolPoints.Count;
+        _runtimePatrolIndex += _pathDirection;
+        int count = _runtimePatrolPoints.Count;
+        if (count <= 0) return;
+        if (_runtimePatrolIndex >= count) _runtimePatrolIndex = 0;
+        else if (_runtimePatrolIndex < 0) _runtimePatrolIndex = count - 1;
     }
 
     /// <summary>Tạo 8 mốc tuần tra nằm trong biên map để NPC DCA đi khắp khu vực.</summary>
@@ -494,9 +621,24 @@ public class NPCWatchingPath : MonoBehaviour
     private void AdvanceWaypoint()
     {
         if (watchPoints.Count <= 1) return;
-        _waypointIndex++;
+        _waypointIndex += _pathDirection;
+        if (loopPath)
+        {
+            if (_waypointIndex >= watchPoints.Count) _waypointIndex = 0;
+            else if (_waypointIndex < 0) _waypointIndex = watchPoints.Count - 1;
+            return;
+        }
+
         if (_waypointIndex >= watchPoints.Count)
-            _waypointIndex = loopPath ? 0 : watchPoints.Count - 1;
+        {
+            _waypointIndex = watchPoints.Count - 1;
+            _pathDirection = -1;
+        }
+        else if (_waypointIndex < 0)
+        {
+            _waypointIndex = 0;
+            _pathDirection = 1;
+        }
     }
 
     private void CollectChildWaypointsIfEmpty()
@@ -506,20 +648,45 @@ public class NPCWatchingPath : MonoBehaviour
         foreach (Transform child in transform) watchPoints.Add(child);
     }
 
+    public static bool IsAttackCubePathObject(Transform route)
+    {
+        if (route == null) return false;
+        if (route.GetComponent<NPCCubeAttack>() != null) return false;
+        string objectName = route.name;
+        if (objectName == "NPC_AttackCube_Path") return true;
+        return objectName.StartsWith("NPC_AttackCube_Path (", System.StringComparison.Ordinal)
+            || objectName.StartsWith("NPC_AttackCube_Path(", System.StringComparison.Ordinal);
+    }
+
     private static bool IsValidDCA(PlayerState player) => player != null
         && player.gameObject.activeInHierarchy
         && player.CurrentRole == PlayerRole.DCA;
 
+    private void OnDrawGizmos()
+    {
+        if (!_isRouteMarker && !IsAttackCubePathObject(transform)) return;
+        DrawPathGizmos(new Color(1f, 0.35f, 0.15f, 0.9f));
+    }
+
     private void OnDrawGizmosSelected()
     {
-        Gizmos.color = Color.cyan;
-        if (watchPoints == null) return;
+        DrawPathGizmos(Color.cyan);
+    }
+
+    private void DrawPathGizmos(Color color)
+    {
+        CollectChildWaypointsIfEmpty();
+        if (watchPoints == null || watchPoints.Count == 0) return;
+        Gizmos.color = color;
         for (int i = 0; i < watchPoints.Count; i++)
         {
             if (watchPoints[i] == null) continue;
             Gizmos.DrawWireSphere(watchPoints[i].position, arrivalDistance);
-            if (i > 0 && watchPoints[i - 1] != null)
-                Gizmos.DrawLine(watchPoints[i - 1].position, watchPoints[i].position);
+            int next = i + 1;
+            if (next < watchPoints.Count && watchPoints[next] != null)
+                Gizmos.DrawLine(watchPoints[i].position, watchPoints[next].position);
+            else if (next >= watchPoints.Count && loopPath && watchPoints.Count > 1 && watchPoints[0] != null)
+                Gizmos.DrawLine(watchPoints[i].position, watchPoints[0].position);
         }
     }
 }
