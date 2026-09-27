@@ -55,6 +55,7 @@ public class NPCWatchingPath : MonoBehaviour
     private readonly RaycastHit[] _collisionHits = new RaycastHit[16];
     private bool _isRouteMarker;
     private bool _phaseThroughWalls;
+    private float _speedMultiplier = 1f;
 
     public MovementMode CurrentMode { get; private set; } = MovementMode.Patrol;
     public PlayerState Commander => _commander;
@@ -148,6 +149,7 @@ public class NPCWatchingPath : MonoBehaviour
         _hasCommandDestination = false;
         _despawnAtTime = -1f;
         _waitTimer = 0f;
+        _speedMultiplier = 1f;
         CurrentMode = MovementMode.Patrol;
         _pathDirection = Random.value < 0.5f ? -1 : 1;
 
@@ -176,6 +178,12 @@ public class NPCWatchingPath : MonoBehaviour
         _hasEscortDestination = true;
         _hasCombatDestination = false;
         CurrentMode = MovementMode.Escorting;
+    }
+
+    /// <summary>Hệ số nhân lên tốc độ tuần tra của chính NPC_Attack_Cube (1 = bình thường).</summary>
+    public void SetSpeedMultiplier(float multiplier)
+    {
+        _speedMultiplier = Mathf.Max(0.01f, multiplier);
     }
 
     public bool HasReachedPoint(Vector3 point)
@@ -388,7 +396,7 @@ public class NPCWatchingPath : MonoBehaviour
         if (distance <= arrivalDistance) return true;
 
         Vector3 direction = toTarget / distance;
-        float requestedStep = Mathf.Min(moveSpeed * deltaTime, distance);
+        float requestedStep = Mathf.Min(moveSpeed * _speedMultiplier * deltaTime, distance);
         if (_phaseThroughWalls)
         {
             transform.position += direction * requestedStep;

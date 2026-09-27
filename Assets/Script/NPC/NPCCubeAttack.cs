@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using OUTBREAK.Core;
 using OUTBREAK.Game;
+using TMPro;
 using UnityEngine;
 
 /// <summary>
 /// AI chạm trán cho NPC_Attack_Cube. Khi thấy người chơi, NPC chọn ngẫu nhiên
-/// một lần: làm choáng 10 giây hoặc trói 25 giây rồi hộ tống tới điểm giam.
-/// Sau mỗi lần tấn công, NPC đổi sang path khác và không lặp lại cùng hành động
-/// lên cùng một người chơi.
+/// một lần: làm choáng 10 giây hoặc trói 25 giây rồi hộ tống tới điểm giam (x8 tốc độ).
+/// NPC đã tấn công một người chơi thì không tấn công lại người đó; nếu gặp lại sẽ hiện chữ trên đầu.
 /// </summary>
 [RequireComponent(typeof(NPCWatchingPath))]
 public class NPCCubeAttack : MonoBehaviour
@@ -24,11 +24,10 @@ public class NPCCubeAttack : MonoBehaviour
     [Header("Attack")]
     [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
     [SerializeField, Min(0.05f)] private float attackCooldown = 1.1f;
-#pragma warning disable CS0414
     [SerializeField, Min(0.1f)] private float stunDuration = 10f;
-#pragma warning restore CS0414
     [SerializeField, Min(0.1f)] private float captureDuration = 25f;
     [SerializeField, Min(1f)] private float escortTimeoutSeconds = 40f;
+    [SerializeField, Min(1f)] private float escortSpeedMultiplier = 8f;
     [Tooltip("Điểm nhốt người chơi khi NPC chọn hành động Bắt. Nếu trống, tìm GameObject tên NPC_Detention_Point.")]
     [SerializeField] private Transform detentionPoint;
     [Tooltip("Route NPC đang tuần tra. Nếu trống, tự tìm NPC_AttackCube_Path trong Scene.")]
@@ -50,8 +49,9 @@ public class NPCCubeAttack : MonoBehaviour
     private float _nextTargetRefreshTime;
     private float _nextAttackTime;
     private float _escortDeadline;
-    private readonly HashSet<int> _stunnedPlayerIds = new HashSet<int>();
-    private readonly HashSet<int> _boundPlayerIds = new HashSet<int>();
+    private readonly HashSet<int> _attackedPlayerIds = new HashSet<int>();
+    private TextMeshPro _alreadyAttackedLabel;
+    private bool _showAlreadyAttackedLabel;
 
     public PlayerState CurrentTarget => _target;
 
@@ -135,26 +135,26 @@ public class NPCCubeAttack : MonoBehaviour
             AttackTarget(_target);
     }
 
+    private void LateUpdate()
+    {
+        UpdateAlreadyAttackedLabel();
+    }
+
     private void RefreshLockedTarget()
     {
-        if (_hasLockedEncounter && IsStillValidHuntTarget(_target, _lockedAction))
+        _showAlreadyAttackedLabel = IsPreviouslyAttackedPlayerVisible();
+
+        if (_hasLockedEncounter && IsStillValidHuntTarget(_target))
             return;
 
         _hasLockedEncounter = false;
         _target = null;
 
-        bool preferBind = Random.value >= 0.5f;
-        PlayerState stunTarget = FindBestVisibleTarget(EncounterAction.Stun);
-        PlayerState bindTarget = FindBestVisibleTarget(EncounterAction.Bind);
+        PlayerState nextTarget = FindBestVisibleTarget();
+        if (nextTarget == null) return;
 
-        if (preferBind && bindTarget != null)
-            LockEncounter(bindTarget, EncounterAction.Bind);
-        else if (!preferBind && stunTarget != null)
-            LockEncounter(stunTarget, EncounterAction.Stun);
-        else if (bindTarget != null)
-            LockEncounter(bindTarget, EncounterAction.Bind);
-        else if (stunTarget != null)
-            LockEncounter(stunTarget, EncounterAction.Stun);
+        EncounterAction action = Random.value < 0.5f ? EncounterAction.Stun : EncounterAction.Bind;
+        LockEncounter(nextTarget, action);
     }
 
     private void LockEncounter(PlayerState target, EncounterAction action)
@@ -164,23 +164,23 @@ public class NPCCubeAttack : MonoBehaviour
         _hasLockedEncounter = true;
     }
 
-    private bool IsStillValidHuntTarget(PlayerState candidate, EncounterAction action)
+    private bool IsStillValidHuntTarget(PlayerState candidate)
     {
-        if (candidate == null || !CanTarget(candidate) || AlreadyUsedActionOn(candidate, action))
+        if (candidate == null || !CanTarget(candidate) || AlreadyAttacked(candidate))
             return false;
 
         float keepRange = detectionRange * 1.6f;
         return HorizontalDistanceTo(candidate.transform.position) <= keepRange;
     }
 
-    private PlayerState FindBestVisibleTarget(EncounterAction action)
+    private PlayerState FindBestVisibleTarget()
     {
         PlayerState bestTarget = null;
         float closestSqrDistance = detectionRange * detectionRange;
 
         foreach (PlayerState candidate in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
         {
-            if (!CanTarget(candidate) || AlreadyUsedActionOn(candidate, action)) continue;
+            if (!CanTarget(candidate) || AlreadyAttacked(candidate)) continue;
             Vector3 offset = candidate.transform.position - transform.position;
             offset.y = 0f;
             float sqrDistance = offset.sqrMagnitude;
@@ -191,13 +191,24 @@ public class NPCCubeAttack : MonoBehaviour
         return bestTarget;
     }
 
-    private bool AlreadyUsedActionOn(PlayerState candidate, EncounterAction action)
+    private bool AlreadyAttacked(PlayerState candidate)
     {
-        if (candidate == null) return true;
-        int id = candidate.GetInstanceID();
-        return action == EncounterAction.Bind
-            ? _boundPlayerIds.Contains(id)
-            : _stunnedPlayerIds.Contains(id);
+        return candidate != null && _attackedPlayerIds.Contains(candidate.GetInstanceID());
+    }
+
+    private bool IsPreviouslyAttackedPlayerVisible()
+    {
+        foreach (PlayerState candidate in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+        {
+            if (!AlreadyAttacked(candidate) || candidate == null || !candidate.gameObject.activeInHierarchy)
+                continue;
+
+            Vector3 offset = candidate.transform.position - transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude > detectionRange * detectionRange) continue;
+            if (HasLineOfSight(candidate, offset)) return true;
+        }
+        return false;
     }
 
     private bool CanTarget(PlayerState candidate)
@@ -241,19 +252,19 @@ public class NPCCubeAttack : MonoBehaviour
 
         EncounterAction action = _hasLockedEncounter ? _lockedAction
             : (Random.value < 0.5f ? EncounterAction.Stun : EncounterAction.Bind);
-        if (AlreadyUsedActionOn(target, action))
-            action = action == EncounterAction.Stun ? EncounterAction.Bind : EncounterAction.Stun;
-        if (AlreadyUsedActionOn(target, action))
+        if (AlreadyAttacked(target))
         {
+            _showAlreadyAttackedLabel = true;
             ClearHunt();
             SwitchToDifferentPath();
             return;
         }
 
+        _attackedPlayerIds.Add(target.GetInstanceID());
+
         if (action == EncounterAction.Stun)
         {
-            const float npcStunSeconds = 10f;
-            _stunnedPlayerIds.Add(target.GetInstanceID());
+            float npcStunSeconds = stunDuration;
             targetController.ApplyNPCStun(npcStunSeconds);
             StunVFX.Show(targetController, npcStunSeconds);
             Debug.Log($"[NPCCubeAttack] {target.name} bị NPC làm choáng {npcStunSeconds:F0}s.", this);
@@ -262,8 +273,7 @@ public class NPCCubeAttack : MonoBehaviour
             return;
         }
 
-        const float bindSeconds = 25f;
-        _boundPlayerIds.Add(target.GetInstanceID());
+        float bindSeconds = captureDuration;
         targetController.ApplyNPCDetention(bindSeconds);
         StunVFX.Show(targetController, bindSeconds);
         Debug.Log($"[NPCCubeAttack] {target.name} bị NPC trói {bindSeconds:F0}s.", this);
@@ -281,6 +291,7 @@ public class NPCCubeAttack : MonoBehaviour
         _isEscorting = true;
         _hasLockedEncounter = false;
         _escortDeadline = Time.time + escortTimeoutSeconds;
+        _movement.SetSpeedMultiplier(escortSpeedMultiplier);
         _movement.SetEscortDestination(GetDetentionWorldPosition());
     }
 
@@ -314,6 +325,7 @@ public class NPCCubeAttack : MonoBehaviour
     {
         _isEscorting = false;
         _escortController = null;
+        _movement.SetSpeedMultiplier(1f);
         ClearHunt();
         SwitchToDifferentPath();
         if (placedAtDetention)
@@ -421,6 +433,45 @@ public class NPCCubeAttack : MonoBehaviour
         Vector3 offset = point - transform.position;
         offset.y = 0f;
         return offset.magnitude;
+    }
+
+    private void UpdateAlreadyAttackedLabel()
+    {
+        EnsureAlreadyAttackedLabel();
+        bool visible = !_isEscorting && _showAlreadyAttackedLabel;
+        if (_alreadyAttackedLabel.gameObject.activeSelf != visible)
+            _alreadyAttackedLabel.gameObject.SetActive(visible);
+        if (!visible) return;
+
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            Vector3 toCamera = _alreadyAttackedLabel.transform.position - cam.transform.position;
+            if (toCamera.sqrMagnitude > 0.0001f)
+                _alreadyAttackedLabel.transform.rotation = Quaternion.LookRotation(toCamera);
+        }
+    }
+
+    private void EnsureAlreadyAttackedLabel()
+    {
+        if (_alreadyAttackedLabel != null) return;
+
+        GameObject labelObject = new GameObject("AlreadyAttackedLabel");
+        labelObject.transform.SetParent(transform, false);
+        labelObject.transform.localPosition = new Vector3(0f, 1.45f, 0f);
+
+        _alreadyAttackedLabel = labelObject.AddComponent<TextMeshPro>();
+        if (TMP_Settings.defaultFontAsset != null)
+            _alreadyAttackedLabel.font = TMP_Settings.defaultFontAsset;
+        _alreadyAttackedLabel.text = "đã tấn công người chơi này rồi, đang tìm người chơi khác";
+        _alreadyAttackedLabel.fontSize = 2.6f;
+        _alreadyAttackedLabel.alignment = TextAlignmentOptions.Center;
+        _alreadyAttackedLabel.color = Color.white;
+        _alreadyAttackedLabel.enableWordWrapping = true;
+        _alreadyAttackedLabel.overflowMode = TextOverflowModes.Overflow;
+        _alreadyAttackedLabel.rectTransform.sizeDelta = new Vector2(10f, 2.4f);
+        _alreadyAttackedLabel.sortingOrder = 20;
+        labelObject.SetActive(false);
     }
 
     private void OnDrawGizmosSelected()
