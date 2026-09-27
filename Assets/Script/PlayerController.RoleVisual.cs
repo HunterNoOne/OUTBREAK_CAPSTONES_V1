@@ -24,7 +24,7 @@ public partial class PlayerController
 
     private void RefreshRoleVisuals(bool force = false)
     {
-        if (_playerState == null) return;
+        if (_playerState == null || !_playerState.IsNetworkReady) return;
 
         PlayerRole role = _playerState.CurrentRole;
         if (!force && role == _renderedVisualRole) return;

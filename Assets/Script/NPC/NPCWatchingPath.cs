@@ -668,6 +668,7 @@ public class NPCWatchingPath : MonoBehaviour
 
     private static bool IsValidDCA(PlayerState player) => player != null
         && player.gameObject.activeInHierarchy
+        && player.IsNetworkReady
         && player.CurrentRole == PlayerRole.DCA;
 
     private void OnDrawGizmos()

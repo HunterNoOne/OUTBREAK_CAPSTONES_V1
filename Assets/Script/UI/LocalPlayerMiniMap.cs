@@ -178,7 +178,10 @@ namespace OUTBREAK.UI
             }
 
             // ── FPS Opt: Chỉ tìm player tối đa 1 lần/giây thay vì mỗi frame ──
-            if (owner == null || (owner.Object != null && owner.Object.IsValid && !owner.HasInputAuthority))
+            // Infected prefab không có PlayerController → dùng _cachedPlayerState
+            bool needsFind = _cachedPlayerState == null
+                && (owner == null || (owner.Object != null && owner.Object.IsValid && !owner.HasInputAuthority));
+            if (needsFind)
             {
                 _findPlayerTimer -= Time.deltaTime;
                 if (_findPlayerTimer <= 0f)
@@ -191,7 +194,8 @@ namespace OUTBREAK.UI
 
         private void LateUpdate()
         {
-            if (marker != null && owner != null)
+            // Infected: owner có thể null nhưng đã bind qua _cachedPlayerState
+            if (marker != null && (owner != null || _cachedPlayerState != null))
             {
                 UpdateMarker(instant: false);
             }
@@ -858,11 +862,10 @@ namespace OUTBREAK.UI
 
         public Color GetMarkerColor()
         {
-            if (owner == null) return Color.white;
-            // ── FPS Opt: Dùng cached PlayerState thay vì GetComponent mỗi frame ──
+            // Infected không có PlayerController → owner null, dùng _cachedPlayerState
             OUTBREAK.Game.PlayerState state = _cachedPlayerState != null
                 ? _cachedPlayerState
-                : owner.GetComponent<OUTBREAK.Game.PlayerState>();
+                : (owner != null ? owner.GetComponent<OUTBREAK.Game.PlayerState>() : null);
             if (state == null || !state.IsNetworkReady) return new Color(0.15f, 0.9f, 1f);
 
             switch (state.CurrentRole)

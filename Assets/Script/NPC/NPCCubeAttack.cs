@@ -44,6 +44,7 @@ public class NPCCubeAttack : MonoBehaviour
     private NPCWatchingPath _movement;
     private PlayerState _target;
     private PlayerController _escortController;
+    private InfectedController _escortInfected;
     private EncounterAction _lockedAction;
     private bool _hasLockedEncounter;
     private bool _isEscorting;
@@ -214,11 +215,14 @@ public class NPCCubeAttack : MonoBehaviour
 
     private bool CanTarget(PlayerState candidate)
     {
-        if (candidate == null || !candidate.gameObject.activeInHierarchy || candidate.IsIncapacitated)
+        if (candidate == null || !candidate.gameObject.activeInHierarchy)
             return false;
-        
-        // Kiểm tra xem PlayerState đã được spawned chưa (Fusion network requirement)
-        if (candidate.Object == null || !candidate.Object.IsValid)
+
+        // Fusion: không đọc [Networked] (IsIncapacitated/CurrentRole) trước Spawned()
+        if (!candidate.IsNetworkReady || candidate.Object == null || !candidate.Object.IsValid)
+            return false;
+
+        if (candidate.IsIncapacitated)
             return false;
         
         // Kiểm tra stunned cho cả PlayerController và InfectedController
@@ -284,19 +288,15 @@ public class NPCCubeAttack : MonoBehaviour
         if (action == EncounterAction.Stun)
         {
             float npcStunSeconds = stunDuration;
-            
-            // Apply stun cho PlayerController hoặc InfectedController
+
             if (targetController != null)
             {
                 targetController.ApplyNPCStun(npcStunSeconds);
                 StunVFX.Show(targetController, npcStunSeconds);
             }
-            else if (infectedController != null)
-            {
+            if (infectedController != null)
                 infectedController.ApplyNPCStun(npcStunSeconds);
-                // StunVFX.Show() chỉ hỗ trợ PlayerController, bỏ qua VFX cho Infected
-            }
-            
+
             Debug.Log($"[NPCCubeAttack] {target.name} bị NPC làm choáng {npcStunSeconds:F0}s.", this);
             ClearHunt();
             SwitchToDifferentPath();
@@ -304,26 +304,19 @@ public class NPCCubeAttack : MonoBehaviour
         }
 
         float bindSeconds = captureDuration;
-        
-        // Apply detention cho PlayerController hoặc InfectedController
+
         if (targetController != null)
         {
             targetController.ApplyNPCDetention(bindSeconds);
             StunVFX.Show(targetController, bindSeconds);
             _escortController = targetController;
         }
-        else if (infectedController != null)
+        if (infectedController != null)
         {
             infectedController.ApplyNPCDetention(bindSeconds);
-            // StunVFX.Show() chỉ hỗ trợ PlayerController, bỏ qua VFX cho Infected
-            // Infected sử dụng InfectedController, không thể escort như PlayerController
-            // Chỉ stun tại chỗ
-            ClearHunt();
-            SwitchToDifferentPath();
-            Debug.Log($"[NPCCubeAttack] {target.name} (Infected) bị NPC trói {bindSeconds:F0}s tại chỗ.", this);
-            return;
+            _escortInfected = infectedController;
         }
-        
+
         Debug.Log($"[NPCCubeAttack] {target.name} bị NPC trói {bindSeconds:F0}s.", this);
 
         Transform prison = FindDetentionPoint();
@@ -344,7 +337,8 @@ public class NPCCubeAttack : MonoBehaviour
 
     private void UpdateEscort()
     {
-        if (_escortController == null || _target == null || !_target.gameObject.activeInHierarchy)
+        Transform escortTransform = GetEscortTransform();
+        if (escortTransform == null || _target == null || !_target.gameObject.activeInHierarchy)
         {
             FinishEscort(false);
             return;
@@ -354,24 +348,40 @@ public class NPCCubeAttack : MonoBehaviour
         _movement.SetEscortDestination(prisonPosition);
 
         Vector3 carryPosition = transform.position - transform.forward * 1.25f;
-        carryPosition.y = _escortController.transform.position.y;
+        carryPosition.y = escortTransform.position.y;
         if (HasServerAuthority())
-            _escortController.TeleportByNPC(carryPosition);
+            TeleportEscort(carryPosition);
 
         bool timedOut = Time.time >= _escortDeadline;
         if (!timedOut && !_movement.HasReachedPoint(prisonPosition))
             return;
 
         if (HasServerAuthority())
-            _escortController.TeleportByNPC(prisonPosition);
+            TeleportEscort(prisonPosition);
 
         FinishEscort(true);
+    }
+
+    private Transform GetEscortTransform()
+    {
+        if (_escortController != null) return _escortController.transform;
+        if (_escortInfected != null) return _escortInfected.transform;
+        return null;
+    }
+
+    private void TeleportEscort(Vector3 position)
+    {
+        if (_escortController != null)
+            _escortController.TeleportByNPC(position);
+        if (_escortInfected != null)
+            _escortInfected.TeleportByNPC(position);
     }
 
     private void FinishEscort(bool placedAtDetention)
     {
         _isEscorting = false;
         _escortController = null;
+        _escortInfected = null;
         _movement.SetSpeedMultiplier(1f);
         ClearHunt();
         SwitchToDifferentPath();
@@ -384,6 +394,7 @@ public class NPCCubeAttack : MonoBehaviour
         _target = null;
         _hasLockedEncounter = false;
         _escortController = null;
+        _escortInfected = null;
         _isEscorting = false;
     }
 

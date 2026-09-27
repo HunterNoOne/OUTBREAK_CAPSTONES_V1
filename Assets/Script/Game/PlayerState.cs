@@ -77,9 +77,11 @@ namespace OUTBREAK.Game
         public Action OnNetworkReady;
 
         // ── Helpers ──────────────────────────────────────────────────────
-        public bool IsInfected => CurrentRole == PlayerRole.Infected;
-        public bool IsSurvivor => CurrentRole == PlayerRole.Survivor;
-        public bool IsDCA      => CurrentRole == PlayerRole.DCA;
+        // Phải kiểm tra _isNetworkReady trước — Fusion ném InvalidOperationException
+        // nếu đọc [Networked] CurrentRole trước khi Spawned() chạy.
+        public bool IsInfected => _isNetworkReady && CurrentRole == PlayerRole.Infected;
+        public bool IsSurvivor => _isNetworkReady && CurrentRole == PlayerRole.Survivor;
+        public bool IsDCA      => _isNetworkReady && CurrentRole == PlayerRole.DCA;
 
         // ── Config ───────────────────────────────────────────────────────
         [SerializeField] private float maxIncapacitationTime = 30f;
