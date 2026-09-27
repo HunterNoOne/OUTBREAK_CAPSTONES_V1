@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OUTBREAK.Core;
 using OUTBREAK.Game;
+using Outbreak.Infected;
 using TMPro;
 using UnityEngine;
 
@@ -215,8 +216,18 @@ public class NPCCubeAttack : MonoBehaviour
     {
         if (candidate == null || !candidate.gameObject.activeInHierarchy || candidate.IsIncapacitated)
             return false;
+        
+        // Kiểm tra xem PlayerState đã được spawned chưa (Fusion network requirement)
+        if (candidate.Object == null || !candidate.Object.IsValid)
+            return false;
+        
+        // Kiểm tra stunned cho cả PlayerController và InfectedController
         PlayerController controller = candidate.GetComponent<PlayerController>();
         if (controller != null && controller.IsStunned)
+            return false;
+        
+        InfectedController infectedController = candidate.GetComponent<InfectedController>();
+        if (infectedController != null && infectedController.IsStunned)
             return false;
 
         return candidate.CurrentRole switch
@@ -247,11 +258,19 @@ public class NPCCubeAttack : MonoBehaviour
         _nextAttackTime = Time.time + attackCooldown;
         if (!HasServerAuthority()) return;
 
+        // Hỗ trợ cả PlayerController và InfectedController
         PlayerController targetController = target.GetComponent<PlayerController>();
-        if (targetController == null) return;
+        InfectedController infectedController = target.GetComponent<InfectedController>();
+        
+        if (targetController == null && infectedController == null)
+        {
+            Debug.LogWarning($"[NPCCubeAttack] {target.name} không có PlayerController hoặc InfectedController!", this);
+            return;
+        }
 
         EncounterAction action = _hasLockedEncounter ? _lockedAction
             : (Random.value < 0.5f ? EncounterAction.Stun : EncounterAction.Bind);
+        
         if (AlreadyAttacked(target))
         {
             _showAlreadyAttackedLabel = true;
@@ -265,8 +284,19 @@ public class NPCCubeAttack : MonoBehaviour
         if (action == EncounterAction.Stun)
         {
             float npcStunSeconds = stunDuration;
-            targetController.ApplyNPCStun(npcStunSeconds);
-            StunVFX.Show(targetController, npcStunSeconds);
+            
+            // Apply stun cho PlayerController hoặc InfectedController
+            if (targetController != null)
+            {
+                targetController.ApplyNPCStun(npcStunSeconds);
+                StunVFX.Show(targetController, npcStunSeconds);
+            }
+            else if (infectedController != null)
+            {
+                infectedController.ApplyNPCStun(npcStunSeconds);
+                // StunVFX.Show() chỉ hỗ trợ PlayerController, bỏ qua VFX cho Infected
+            }
+            
             Debug.Log($"[NPCCubeAttack] {target.name} bị NPC làm choáng {npcStunSeconds:F0}s.", this);
             ClearHunt();
             SwitchToDifferentPath();
@@ -274,8 +304,26 @@ public class NPCCubeAttack : MonoBehaviour
         }
 
         float bindSeconds = captureDuration;
-        targetController.ApplyNPCDetention(bindSeconds);
-        StunVFX.Show(targetController, bindSeconds);
+        
+        // Apply detention cho PlayerController hoặc InfectedController
+        if (targetController != null)
+        {
+            targetController.ApplyNPCDetention(bindSeconds);
+            StunVFX.Show(targetController, bindSeconds);
+            _escortController = targetController;
+        }
+        else if (infectedController != null)
+        {
+            infectedController.ApplyNPCDetention(bindSeconds);
+            // StunVFX.Show() chỉ hỗ trợ PlayerController, bỏ qua VFX cho Infected
+            // Infected sử dụng InfectedController, không thể escort như PlayerController
+            // Chỉ stun tại chỗ
+            ClearHunt();
+            SwitchToDifferentPath();
+            Debug.Log($"[NPCCubeAttack] {target.name} (Infected) bị NPC trói {bindSeconds:F0}s tại chỗ.", this);
+            return;
+        }
+        
         Debug.Log($"[NPCCubeAttack] {target.name} bị NPC trói {bindSeconds:F0}s.", this);
 
         Transform prison = FindDetentionPoint();
@@ -286,7 +334,6 @@ public class NPCCubeAttack : MonoBehaviour
             return;
         }
 
-        _escortController = targetController;
         _target = target;
         _isEscorting = true;
         _hasLockedEncounter = false;

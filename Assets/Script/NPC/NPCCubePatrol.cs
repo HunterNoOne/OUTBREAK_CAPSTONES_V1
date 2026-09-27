@@ -357,6 +357,19 @@ public class NPCCubePatrol : MonoBehaviour
             }
         }
 
+        // 1b. Tìm qua InfectedController trong Scene (hỗ trợ Role Infected)
+        var infectedPlayers = FindObjectsByType<Outbreak.Infected.InfectedController>(FindObjectsSortMode.None);
+        foreach (var inf in infectedPlayers)
+        {
+            if (inf == null || !inf.gameObject.activeInHierarchy) continue;
+            float dist = Vector3.Distance(transform.position, inf.transform.position);
+            if (dist < closestDist)
+            {
+                closestDist = dist;
+                bestPlayer = inf.transform;
+            }
+        }
+
         // 2. Nếu chưa có (chạy test local offline), tìm theo Tag "Player" hoặc MainCamera
         if (bestPlayer == null)
         {

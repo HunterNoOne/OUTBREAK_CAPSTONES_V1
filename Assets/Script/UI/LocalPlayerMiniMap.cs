@@ -321,6 +321,30 @@ namespace OUTBREAK.UI
                     }
                 }
             }
+            
+            // Fallback: Tìm InfectedController cho Role Infected
+            if (owner == null)
+            {
+                var infectedPlayers = FindObjectsByType<Outbreak.Infected.InfectedController>(FindObjectsSortMode.None);
+                foreach (var inf in infectedPlayers)
+                {
+                    if (inf != null && inf.Object != null && inf.Object.IsValid && inf.HasInputAuthority)
+                    {
+                        // Bind transform của Infected player
+                        owner = inf.GetComponent<PlayerController>(); // null nhưng giữ logic
+                        _cachedPlayerState = inf.GetComponent<OUTBREAK.Game.PlayerState>();
+                        
+                        // Sử dụng transform trực tiếp từ InfectedController
+                        if (_cachedPlayerState != null)
+                        {
+                            ValidateAndFixWorldBounds();
+                            UpdateMarker(instant: true);
+                            Debug.Log($"[LocalPlayerMiniMap] Đã bind Infected player: {inf.name}", this);
+                        }
+                        break;
+                    }
+                }
+            }
         }
 
         private static bool IsLocalPlayerOrOffline(PlayerController pc)
@@ -752,7 +776,20 @@ namespace OUTBREAK.UI
 
         private void UpdateMarker(bool instant = false)
         {
-            if (owner == null || marker == null) return;
+            // Hỗ trợ cả PlayerController và InfectedController
+            Transform playerTransform = null;
+            
+            if (owner != null)
+            {
+                playerTransform = owner.transform;
+            }
+            else if (_cachedPlayerState != null)
+            {
+                // Sử dụng PlayerState transform cho Infected
+                playerTransform = _cachedPlayerState.transform;
+            }
+            
+            if (playerTransform == null || marker == null) return;
 
             // ── FPS Opt: Chỉ validate world bounds 1 lần khi bind player, không gọi GameObject.Find mỗi frame ──
             if (!_worldBoundsValidated)
@@ -761,7 +798,7 @@ namespace OUTBREAK.UI
                 _worldBoundsValidated = true;
             }
 
-            Vector3 position = owner.transform.position;
+            Vector3 position = playerTransform.position;
             float normX = Mathf.Clamp01(Mathf.InverseLerp(worldMin.x, worldMax.x, position.x));
             float normY = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, position.z));
 
@@ -781,7 +818,7 @@ namespace OUTBREAK.UI
             float targetY = Mathf.Lerp(minY, maxY, normY) + markerOffset.y;
 
             // Góc quay: Hướng mắt / thân người chơi chính trong thế giới thực tế
-            float targetAngle = -owner.transform.eulerAngles.y + rotationOffset;
+            float targetAngle = -playerTransform.eulerAngles.y + rotationOffset;
 
             // Đặt vị trí marker:
             // Nếu marker là con trực tiếp của mapImage → dùng anchoredPosition trực tiếp.

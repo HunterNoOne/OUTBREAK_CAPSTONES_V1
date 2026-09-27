@@ -74,6 +74,21 @@ namespace OUTBREAK.UI
                 }
             }
 
+            // Fallback: Tìm InfectedController cho Role Infected
+            if (player == null)
+            {
+                var infectedControllers = FindObjectsByType<Outbreak.Infected.InfectedController>(FindObjectsSortMode.None);
+                foreach (var ic in infectedControllers)
+                {
+                    if (ic.HasInputAuthority)
+                    {
+                        player = ic.transform;
+                        Debug.Log($"[MiniMapFollowing] Đã tìm thấy Infected player: {ic.name}", this);
+                        break;
+                    }
+                }
+            }
+
             // Fallback trường hợp test offline / không có Network
             if (player == null && controllers.Length > 0)
             {

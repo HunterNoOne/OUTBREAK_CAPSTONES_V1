@@ -17,10 +17,11 @@ namespace Outbreak.Infected
         [Networked] private float verticalVelocity { get; set; }
         [Networked] private Vector3 _knockbackVelocity { get; set; }
         [Networked] private float _stunTimeRemaining { get; set; }
+        [Networked] private float _npcDetentionTimeRemaining { get; set; }
         [Networked] private TickTimer _knockbackImmunityTimer { get; set; }
         [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
 
-        public bool IsStunned => _stunTimeRemaining > 0f;
+        public bool IsStunned => _stunTimeRemaining > 0f || _npcDetentionTimeRemaining > 0f;
 
         // Components
         private CharacterController characterController;
@@ -99,6 +100,9 @@ namespace Outbreak.Infected
 
             if (_stunTimeRemaining > 0f)
                 _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
+            
+            if (_npcDetentionTimeRemaining > 0f)
+                _npcDetentionTimeRemaining = Mathf.Max(0f, _npcDetentionTimeRemaining - Runner.DeltaTime);
 
             if (inputData.Jump && isGrounded && !isStunned && !isIncapacitated)
             {
@@ -184,6 +188,26 @@ namespace Outbreak.Infected
 
             _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 1.5f);
             _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
+        }
+        
+        /// <summary>
+        /// Áp dụng hiệu ứng stun từ NPC_Attack_Cube.
+        /// </summary>
+        public void ApplyNPCStun(float duration)
+        {
+            if (!HasStateAuthority) return;
+            _stunTimeRemaining = Mathf.Max(_stunTimeRemaining, duration);
+            Debug.Log($"[InfectedController] {name} bị NPC stun {duration:F1}s", this);
+        }
+        
+        /// <summary>
+        /// Áp dụng hiệu ứng detention (trói) từ NPC_Attack_Cube.
+        /// </summary>
+        public void ApplyNPCDetention(float duration)
+        {
+            if (!HasStateAuthority) return;
+            _npcDetentionTimeRemaining = Mathf.Max(_npcDetentionTimeRemaining, duration);
+            Debug.Log($"[InfectedController] {name} bị NPC detention {duration:F1}s", this);
         }
     }
 }
