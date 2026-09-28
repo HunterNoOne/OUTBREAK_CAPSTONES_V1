@@ -213,8 +213,10 @@ public class NPCWatchingPath : MonoBehaviour
     private void Awake()
     {
         _movementCollider = GetComponent<Collider>();
+        // _isRouteMarker = true khi object này là đường đi (marker), không phải NPC thật.
+        // Route marker mới xuyên tường; NPC_Attack_Cube thật phải bị cản bởi tường.
         _isRouteMarker = GetComponent<NPCCubeAttack>() == null;
-        _phaseThroughWalls = !_isRouteMarker;
+        _phaseThroughWalls = _isRouteMarker;   // Route marker xuyên tường; NPC thật KHÔNG xuyên tường.
         if (_phaseThroughWalls)
         {
             if (_movementCollider != null)

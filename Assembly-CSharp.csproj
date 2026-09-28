@@ -176,6 +176,7 @@
     <Compile Include="Assets\Script\UI\MiniMapFollowing.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Exposure.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\CameraController.cs" />
+    <Compile Include="Assets\Script\NPC\AttackCube_FindingRandomPath.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark03.cs" />
     <Compile Include="Assets\Script\UI\FlashlightBatteryUI.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.TemporaryStatus.cs" />
