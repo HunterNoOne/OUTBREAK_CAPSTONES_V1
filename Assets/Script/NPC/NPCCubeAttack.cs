@@ -11,7 +11,8 @@ using UnityEngine;
 /// một lần: làm choáng 10 giây (Hành động 1) hoặc trói 25 giây + teleport ngay vào
 /// điểm giam (Hành động 2). Sau mỗi lần tấn công, NPC vào AttackCube_FindingRandomPath
 /// (nếu có) để "lang thang" tạm thời, rồi chuyển sang NPC_AttackCube_Path ngẫu nhiên.
-/// Sau 60 giây kể từ lần tấn công cuối, NPC được phép tấn công người chơi mới.
+/// Sau mỗi lần tấn công NPC cooldown ngẫu nhiên 65–70 giây rồi tiếp tục tấn công,
+/// không phân biệt đã tấn công người chơi đó chưa.
 /// </summary>
 [RequireComponent(typeof(NPCWatchingPath))]
 public class NPCCubeAttack : MonoBehaviour
@@ -30,8 +31,10 @@ public class NPCCubeAttack : MonoBehaviour
     [SerializeField, Min(0.05f)] private float attackCooldown = 1.1f;
     [SerializeField, Min(0.1f)] private float stunDuration = 10f;
     [SerializeField, Min(0.1f)] private float captureDuration = 25f;
-    [Tooltip("Thời gian chờ (giây) sau mỗi lần tấn công trước khi NPC được phép tấn công người chơi mới.")]
-    [SerializeField, Min(1f)] private float postAttackCooldown = 65f;
+    [Tooltip("Thời gian cooldown tối thiểu (giây) sau mỗi lần tấn công.")]
+    [SerializeField, Min(1f)] private float postAttackCooldownMin = 65f;
+    [Tooltip("Thời gian cooldown tối đa (giây) sau mỗi lần tấn công. Sẽ chọn ngẫu nhiên trong khoảng Min–Max.")]
+    [SerializeField, Min(1f)] private float postAttackCooldownMax = 70f;
     [Tooltip("Điểm nhốt người chơi khi NPC chọn hành động Bắt. Nếu trống, tìm GameObject tên NPC_Detention_Point.")]
     [SerializeField] private Transform detentionPoint;
     [Tooltip("Route NPC đang tuần tra. Nếu trống, tự tìm NPC_AttackCube_Path trong Scene.")]
@@ -50,11 +53,8 @@ public class NPCCubeAttack : MonoBehaviour
     private bool _hasLockedEncounter;
     private float _nextTargetRefreshTime;
     private float _nextAttackTime;
-    // Thời điểm NPC được phép tìm + tấn công người chơi mới (sau mỗi lần tấn công chờ postAttackCooldown giây)
+    // Thời điểm NPC được phép tìm + tấn công lại (sau mỗi lần tấn công chờ cooldown ngẫu nhiên 65–70 giây)
     private float _attackCooldownEndTime;
-    private readonly HashSet<int> _attackedPlayerIds = new HashSet<int>();
-    private TextMeshPro _alreadyAttackedLabel;
-    private bool _showAlreadyAttackedLabel;
 
     // Trạng thái "đang đi theo AttackCube_FindingRandomPath" sau khi tấn công
     private bool _isFindingPath;
@@ -129,7 +129,7 @@ public class NPCCubeAttack : MonoBehaviour
             return;
         }
 
-        // Trong cooldown 60s sau tấn công: chỉ tuần tra, không tìm mục tiêu
+        // Trong cooldown sau tấn công: chỉ tuần tra, không tìm mục tiêu
         if (Time.time < _attackCooldownEndTime)
         {
             _movement.ClearCombatDestination();
@@ -151,11 +151,6 @@ public class NPCCubeAttack : MonoBehaviour
         _movement.SetCombatDestination(_target.transform.position);
         if (HorizontalDistanceTo(_target.transform.position) <= attackRange && Time.time >= _nextAttackTime)
             AttackTarget(_target);
-    }
-
-    private void LateUpdate()
-    {
-        UpdateAlreadyAttackedLabel();
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -323,8 +318,6 @@ public class NPCCubeAttack : MonoBehaviour
 
     private void RefreshLockedTarget()
     {
-        _showAlreadyAttackedLabel = IsPreviouslyAttackedPlayerVisible();
-
         if (_hasLockedEncounter && IsStillValidHuntTarget(_target))
             return;
 
@@ -347,7 +340,7 @@ public class NPCCubeAttack : MonoBehaviour
 
     private bool IsStillValidHuntTarget(PlayerState candidate)
     {
-        if (candidate == null || !CanTarget(candidate) || AlreadyAttacked(candidate))
+        if (candidate == null || !CanTarget(candidate))
             return false;
 
         float keepRange = detectionRange * 1.6f;
@@ -361,7 +354,7 @@ public class NPCCubeAttack : MonoBehaviour
 
         foreach (PlayerState candidate in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
         {
-            if (!CanTarget(candidate) || AlreadyAttacked(candidate)) continue;
+            if (!CanTarget(candidate)) continue;
             Vector3 offset = candidate.transform.position - transform.position;
             offset.y = 0f;
             float sqrDistance = offset.sqrMagnitude;
@@ -370,26 +363,6 @@ public class NPCCubeAttack : MonoBehaviour
             closestSqrDistance = sqrDistance;
         }
         return bestTarget;
-    }
-
-    private bool AlreadyAttacked(PlayerState candidate)
-    {
-        return candidate != null && _attackedPlayerIds.Contains(candidate.GetInstanceID());
-    }
-
-    private bool IsPreviouslyAttackedPlayerVisible()
-    {
-        foreach (PlayerState candidate in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
-        {
-            if (!AlreadyAttacked(candidate) || candidate == null || !candidate.gameObject.activeInHierarchy)
-                continue;
-
-            Vector3 offset = candidate.transform.position - transform.position;
-            offset.y = 0f;
-            if (offset.sqrMagnitude > detectionRange * detectionRange) continue;
-            if (HasLineOfSight(candidate, offset)) return true;
-        }
-        return false;
     }
 
     private bool CanTarget(PlayerState candidate)
@@ -455,17 +428,7 @@ public class NPCCubeAttack : MonoBehaviour
         EncounterAction action = _hasLockedEncounter ? _lockedAction
             : (Random.value < 0.5f ? EncounterAction.Stun : EncounterAction.Bind);
 
-        if (AlreadyAttacked(target))
-        {
-            _showAlreadyAttackedLabel = true;
-            ClearHunt();
-            AfterAttackRoutine();
-            return;
-        }
-
-        _attackedPlayerIds.Add(target.GetInstanceID());
-
-        // ── Hành động 1: Stun (không thay đổi) ──────────────────────────
+        // ── Hành động 1: Stun ────────────────────────────────────────────
         if (action == EncounterAction.Stun)
         {
             float npcStunSeconds = stunDuration;
@@ -530,12 +493,16 @@ public class NPCCubeAttack : MonoBehaviour
 
     /// <summary>
     /// Được gọi sau mỗi lần tấn công (cả Stun lẫn Bind).
-    /// Khởi động cooldown 60s và bắt đầu pha đi theo AttackCube_FindingRandomPath.
+    /// Khởi động cooldown ngẫu nhiên 65–70 giây và bắt đầu pha đi theo AttackCube_FindingRandomPath.
+    /// Sau cooldown NPC sẽ tiếp tục tấn công bình thường (không dừng hẳn).
     /// </summary>
     private void AfterAttackRoutine()
     {
-        // Bắt đầu cooldown 60s — trong thời gian này NPC không thể tấn công người mới
-        _attackCooldownEndTime = Time.time + postAttackCooldown;
+        // Chọn ngẫu nhiên cooldown trong khoảng postAttackCooldownMin – postAttackCooldownMax
+        float cooldown = Random.Range(postAttackCooldownMin, postAttackCooldownMax);
+        _attackCooldownEndTime = Time.time + cooldown;
+
+        Debug.Log($"[NPCCubeAttack] Bắt đầu cooldown {cooldown:F1}s sau tấn công.", this);
 
         // Vào AttackCube_FindingRandomPath (nếu có) trước khi về NPC_AttackCube_Path
         EnterFindingRandomPath();
@@ -656,49 +623,6 @@ public class NPCCubeAttack : MonoBehaviour
         Vector3 offset = point - transform.position;
         offset.y = 0f;
         return offset.magnitude;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────
-    // "ĐÃ TẤN CÔNG" LABEL
-    // ─────────────────────────────────────────────────────────────────────
-
-    private void UpdateAlreadyAttackedLabel()
-    {
-        EnsureAlreadyAttackedLabel();
-        bool visible = !_isFindingPath && _showAlreadyAttackedLabel;
-        if (_alreadyAttackedLabel.gameObject.activeSelf != visible)
-            _alreadyAttackedLabel.gameObject.SetActive(visible);
-        if (!visible) return;
-
-        Camera cam = Camera.main;
-        if (cam != null)
-        {
-            Vector3 toCamera = _alreadyAttackedLabel.transform.position - cam.transform.position;
-            if (toCamera.sqrMagnitude > 0.0001f)
-                _alreadyAttackedLabel.transform.rotation = Quaternion.LookRotation(toCamera);
-        }
-    }
-
-    private void EnsureAlreadyAttackedLabel()
-    {
-        if (_alreadyAttackedLabel != null) return;
-
-        GameObject labelObject = new GameObject("AlreadyAttackedLabel");
-        labelObject.transform.SetParent(transform, false);
-        labelObject.transform.localPosition = new Vector3(0f, 1.45f, 0f);
-
-        _alreadyAttackedLabel = labelObject.AddComponent<TextMeshPro>();
-        if (TMP_Settings.defaultFontAsset != null)
-            _alreadyAttackedLabel.font = TMP_Settings.defaultFontAsset;
-        _alreadyAttackedLabel.text = "đã tấn công người chơi này rồi, đang tìm người chơi khác";
-        _alreadyAttackedLabel.fontSize = 2.6f;
-        _alreadyAttackedLabel.alignment = TextAlignmentOptions.Center;
-        _alreadyAttackedLabel.color = Color.white;
-        _alreadyAttackedLabel.enableWordWrapping = true;
-        _alreadyAttackedLabel.overflowMode = TextOverflowModes.Overflow;
-        _alreadyAttackedLabel.rectTransform.sizeDelta = new Vector2(10f, 2.4f);
-        _alreadyAttackedLabel.sortingOrder = 20;
-        labelObject.SetActive(false);
     }
 
     private void OnDrawGizmosSelected()
