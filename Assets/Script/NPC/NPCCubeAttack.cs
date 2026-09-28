@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OUTBREAK.Core;
 using OUTBREAK.Game;
+using Outbreak.Game;
 using Outbreak.Infected;
 using TMPro;
 using UnityEngine;
@@ -475,7 +476,10 @@ public class NPCCubeAttack : MonoBehaviour
                 StunVFX.Show(targetController, npcStunSeconds);
             }
             if (infectedController != null)
+            {
                 infectedController.ApplyNPCStun(npcStunSeconds);
+                StunVFX.Show(infectedController, npcStunSeconds);
+            }
 
             Debug.Log($"[NPCCubeAttack] {target.name} bị NPC làm choáng {npcStunSeconds:F0}s.", this);
             ClearHunt();
@@ -485,29 +489,37 @@ public class NPCCubeAttack : MonoBehaviour
 
         // ── Hành động 2: Bind + Teleport ngay vào Detention Point ────────
         float bindSeconds = captureDuration;
+        Vector3 prisonPos = GetDetentionWorldPosition();
 
         if (targetController != null)
         {
             targetController.ApplyNPCDetention(bindSeconds);
             StunVFX.Show(targetController, bindSeconds);
         }
+
+        // Với Infected: dùng combined RPC để đảm bảo detention + teleport xảy ra đồng thời
+        // trên StateAuthority (client) — tránh race condition giữa hai RPC riêng biệt.
         if (infectedController != null)
-            infectedController.ApplyNPCDetention(bindSeconds);
+        {
+            infectedController.ApplyNPCDetentionAndTeleport(bindSeconds, prisonPos);
+            StunVFX.Show(infectedController, bindSeconds);
+        }
 
         Debug.Log($"[NPCCubeAttack] {target.name} bị NPC trói {bindSeconds:F0}s.", this);
 
-        // Teleport ngay cả NPC lẫn người chơi vào NPC_Detention_Point
-        Vector3 prisonPos = GetDetentionWorldPosition();
+        // Teleport NPC và Survivor (nếu có) về điểm giam
         if (HasServerAuthority())
         {
-            // Dịch chuyển người chơi vào điểm giam
+            // Dịch chuyển Survivor vào điểm giam (Infected đã xử lý qua ApplyNPCDetentionAndTeleport)
             if (targetController != null)
                 targetController.TeleportByNPC(prisonPos);
-            if (infectedController != null)
-                infectedController.TeleportByNPC(prisonPos);
 
-            // Dịch chuyển NPC đến điểm giam cùng lúc
+            // Dịch chuyển NPC đến điểm giam trên host, sau đó broadcast tới tất cả client
+            // (NPC là plain MonoBehaviour không có NetworkTransform nên cần relay qua NoiseManager)
+            Vector3 npcPositionBeforeTeleport = transform.position;
             transform.position = prisonPos;
+            if (Outbreak.Game.NoiseManager.Instance != null)
+                Outbreak.Game.NoiseManager.Instance.BroadcastNPCTeleport(npcPositionBeforeTeleport, prisonPos);
         }
 
         Debug.Log($"[NPCCubeAttack] Dịch chuyển NPC + {target.name} ngay vào NPC_Detention_Point.", this);
@@ -697,11 +709,13 @@ public class NPCCubeAttack : MonoBehaviour
         Gizmos.DrawWireSphere(transform.position, attackRange);
 
         // Hiện cooldown còn lại trong Scene view khi đang chạy
+#if UNITY_EDITOR
         if (Application.isPlaying && Time.time < _attackCooldownEndTime)
         {
             float remaining = _attackCooldownEndTime - Time.time;
             UnityEditor.Handles.Label(transform.position + Vector3.up * 2f,
                 $"Cooldown: {remaining:F0}s");
         }
+#endif
     }
 }

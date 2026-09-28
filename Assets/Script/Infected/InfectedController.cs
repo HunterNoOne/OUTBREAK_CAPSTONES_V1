@@ -312,6 +312,31 @@ namespace Outbreak.Infected
             _npcDetentionTimeRemaining = Mathf.Max(_npcDetentionTimeRemaining, clamped);
         }
 
+        /// <summary>
+        /// Gọi từ NPCCubeAttack (host/server) — áp dụng detention + teleport về điểm giam
+        /// trong một RPC duy nhất, đảm bảo cả hai hành động xảy ra đồng thời trên StateAuthority.
+        /// </summary>
+        public void ApplyNPCDetentionAndTeleport(float duration, Vector3 position)
+        {
+            if (Object == null || !Object.IsValid) return;
+            if (!HasStateAuthority)
+            {
+                RPC_ApplyNPCDetentionAndTeleport(duration, position);
+                return;
+            }
+
+            // Áp dụng detention
+            float clamped = Mathf.Clamp(duration, 0.1f, 60f);
+            _stunTimeRemaining = Mathf.Max(_stunTimeRemaining, clamped);
+            _npcDetentionTimeRemaining = Mathf.Max(_npcDetentionTimeRemaining, clamped);
+
+            // Teleport ngay về điểm giam
+            if (characterController != null) characterController.enabled = false;
+            transform.position = position;
+            verticalVelocity = 0f;
+            if (characterController != null) characterController.enabled = true;
+        }
+
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_ApplyNPCStun(float duration)
         {
@@ -322,6 +347,12 @@ namespace Outbreak.Infected
         private void RPC_ApplyNPCDetention(float duration)
         {
             ApplyNPCDetention(duration);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ApplyNPCDetentionAndTeleport(float duration, Vector3 position)
+        {
+            ApplyNPCDetentionAndTeleport(duration, position);
         }
 
         public void TeleportByNPC(Vector3 position)
