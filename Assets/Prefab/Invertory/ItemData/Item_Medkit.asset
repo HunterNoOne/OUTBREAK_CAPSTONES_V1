@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
-  m_Name: Item_Medkit
+  m_Name: item_medkit
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_medkit
   itemName: "H\u1ED9p C\u1EE9u Th\u01B0\u01A1ng"

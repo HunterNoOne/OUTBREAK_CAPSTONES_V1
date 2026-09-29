@@ -413,59 +413,48 @@ namespace Outbreak.Inventory
             if (data == null) return false;
 
             bool used = false;
+            bool shouldConsume = true;
             var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
             var stamina = GetComponent<PlayerStamina>();
 
-            if (data.itemType == ItemType.Consumable)
+            // 1. Radar / Scanner (Thiết bị dò tìm, có thể là Tool/Equipment hoặc Consumable)
+            string baseId = data.itemId.ToLower();
+            if (baseId.Contains("radar") || baseId.Contains("scanner"))
             {
-                string lowerId = data.itemId.ToLower();
-
-                // 1. Hộp Cứu Thương (Medkit / First Aid)
-                if (lowerId.Contains("medkit") || lowerId.Contains("firstaid") || lowerId.Contains("heal"))
+                if (OUTBREAK.UI.ItemRadarScanner.Instance != null)
                 {
-                    if (playerState != null)
-                    {
-                        playerState.HealWithMedkit(40f);
-                    }
-                    if (stamina != null)
-                    {
-                        stamina.RestoreStamina(20f);
-                    }
+                    OUTBREAK.UI.ItemRadarScanner.Instance.ToggleRadar();
+                }
+                used = true;
+                shouldConsume = false; // Thiết bị điện tử chỉ bật/tắt, không biến mất
+            }
+            else if (data.itemType == ItemType.Consumable)
+            {
+                // 2. Hộp Cứu Thương (Medkit / First Aid)
+                if (baseId.Contains("medkit") || baseId.Contains("firstaid") || baseId.Contains("heal"))
+                {
+                    if (playerState != null) playerState.HealWithMedkit(40f);
+                    if (stamina != null) stamina.RestoreStamina(20f);
                     used = true;
                 }
-                // 2. Vaccine / Kháng Sinh (Antidote / Cure)
-                else if (lowerId.Contains("vaccine") || lowerId.Contains("cure") || lowerId.Contains("antidote"))
+                // 3. Vaccine / Kháng Sinh (Antidote / Cure)
+                else if (baseId.Contains("vaccine") || baseId.Contains("cure") || baseId.Contains("antidote"))
                 {
-                    if (playerState != null)
-                    {
-                        playerState.CureDisease(15f);
-                    }
-                    if (stamina != null)
-                    {
-                        stamina.RestoreStamina(25f);
-                    }
+                    if (playerState != null) playerState.CureDisease(15f);
+                    if (stamina != null) stamina.RestoreStamina(25f);
                     used = true;
                 }
-                // 3. Adrenaline (Hồi full thể lực & thoát kiệt sức)
-                else if (lowerId.Contains("adrenaline") || lowerId.Contains("stim") || lowerId.Contains("energy"))
+                // 4. Adrenaline (Hồi full thể lực & thoát kiệt sức)
+                else if (baseId.Contains("adrenaline") || baseId.Contains("stim") || baseId.Contains("energy"))
                 {
-                    if (stamina != null)
-                    {
-                        stamina.ResetStamina();
-                    }
+                    if (stamina != null) stamina.ResetStamina();
                     used = true;
                 }
                 // Mặc định cho consumable khác
                 else
                 {
-                    if (playerState != null)
-                    {
-                        playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 30f);
-                    }
-                    if (stamina != null)
-                    {
-                        stamina.RestoreStamina(40f);
-                    }
+                    if (playerState != null) playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 30f);
+                    if (stamina != null) stamina.RestoreStamina(40f);
                     used = true;
                 }
             }
@@ -477,16 +466,19 @@ namespace Outbreak.Inventory
 
             if (used)
             {
-                if (item.Amount > 1)
+                if (shouldConsume)
                 {
-                    var updated = new InventoryItem();
-                    updated.ItemId = item.ItemId;
-                    updated.Amount = item.Amount - 1;
-                    Items.Set(slotIndex, updated);
-                }
-                else
-                {
-                    RemoveItem(slotIndex);
+                    if (item.Amount > 1)
+                    {
+                        var updated = new InventoryItem();
+                        updated.ItemId = item.ItemId;
+                        updated.Amount = item.Amount - 1;
+                        Items.Set(slotIndex, updated);
+                    }
+                    else
+                    {
+                        RemoveItem(slotIndex);
+                    }
                 }
 
                 RPC_NotifyItemUsed();

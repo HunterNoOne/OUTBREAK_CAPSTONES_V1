@@ -70,14 +70,18 @@ namespace OUTBREAK.UI
                 if (pc.HasInputAuthority)
                 {
                     player = pc.transform;
-                    break;
+                    return;
                 }
             }
 
-            // Fallback trường hợp test offline / không có Network
+            // Fallback trường hợp test offline (không có network thì mới lấy player đầu tiên)
             if (player == null && controllers.Length > 0)
             {
-                player = controllers[0].transform;
+                var runner = FindAnyObjectByType<Fusion.NetworkRunner>();
+                if (runner == null || !runner.IsRunning)
+                {
+                    player = controllers[0].transform;
+                }
             }
         }
     }

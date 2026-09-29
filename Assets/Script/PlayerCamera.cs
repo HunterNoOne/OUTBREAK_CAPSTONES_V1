@@ -145,6 +145,24 @@ public class PlayerCamera : NetworkBehaviour
             {
                 playerCamera.cullingMask |= (1 << vmLayer);
             }
+
+            // Ẩn model của bản thân khỏi camera local
+            // Dùng layer "LocalPlayer" riêng để tránh ẩn nhầm model của player khác
+            int localPlayerLayer = LayerMask.NameToLayer("LocalPlayer");
+            if (localPlayerLayer >= 0)
+            {
+                // Đổi tất cả renderer của nhân vật mình sang layer "LocalPlayer"
+                foreach (var r in GetComponentsInChildren<Renderer>(true))
+                    r.gameObject.layer = localPlayerLayer;
+
+                // Camera của mình KHÔNG nhìn thấy layer "LocalPlayer" (tức là không nhìn thấy model của mình)
+                playerCamera.cullingMask &= ~(1 << localPlayerLayer);
+            }
+            else
+            {
+                // Fallback nếu chưa tạo layer "LocalPlayer": không ẩn gì cả (player vẫn thấy nhau)
+                Debug.LogWarning("[PlayerCamera] Không tìm thấy Layer 'LocalPlayer'. Hãy tạo layer này trong Project Settings > Tags and Layers để ẩn model của mình khỏi camera.");
+            }
         }
 
         // 4. Luôn loại trừ Layer của Player khỏi collisionMask để tránh tự va chạm với nhân vật

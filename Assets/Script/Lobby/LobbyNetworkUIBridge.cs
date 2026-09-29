@@ -839,17 +839,11 @@ namespace OUTBREAK.Lobby
             {
                 if (lobbyUIManager.InputRoomCode != null)
                     lobbyUIManager.InputRoomCode.text = code;
-                lobbyUIManager.OnJoinRoomClicked();
-                SetLobbyState(true, code);
+                lobbyUIManager.OnJoinRoomClicked(code);
             }
             else if (networkManager != null)
             {
                 networkManager.JoinRoomWithCode(code);
-                SetLobbyState(true, code);
-            }
-            else
-            {
-                SetLobbyState(true, code);
             }
         }
 

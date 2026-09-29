@@ -10,17 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
-  m_Name: item_flashlight
+  m_Name: item_radar
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
-  itemId: item_flashlight
-  itemName: "\u0110\xE8m pin "
-  description: 
-  icon: {fileID: 21300000, guid: a8e065fd4bb4ec344955c18c8572c8eb, type: 3}
+  itemId: item_radar
+  itemName: Radar
+  description: "T\xECm c\xE1c item xung quanh"
+  icon: {fileID: 21300000, guid: f13831c53dee834498a1bd07cb3666ed, type: 3}
   maxStack: 1
   itemType: 1
-  dropPrefab: {fileID: 4134540166648201299, guid: 6d0b0ece252e5d6428606cdda11a6a82, type: 3}
+  dropPrefab: {fileID: 445027587591278840, guid: ef92f5b58e283064f8067631e60de600, type: 3}
   throwForce: 10
   throwAngle: 15
-  heldPositionOffset: {x: 0, y: 0, z: 0}
-  heldRotationOffset: {x: -70, y: -90, z: 0}
-  heldScale: 1
+  heldPositionOffset: {x: 0.008, y: 0.064, z: -0.046}
+  heldRotationOffset: {x: 72, y: 72, z: 17}
+  heldScale: 0.3

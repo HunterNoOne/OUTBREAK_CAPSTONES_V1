@@ -179,7 +179,12 @@ namespace OUTBREAK.Lobby
 
         public void OnJoinRoomClicked()
         {
-            string code = inputRoomCode != null ? inputRoomCode.text.Trim().ToUpper() : "";
+            OnJoinRoomClicked(null);
+        }
+
+        public void OnJoinRoomClicked(string overrideCode)
+        {
+            string code = !string.IsNullOrEmpty(overrideCode) ? overrideCode.Trim().ToUpper() : (inputRoomCode != null ? inputRoomCode.text.Trim().ToUpper() : "");
             if (string.IsNullOrEmpty(code))
             {
                 ShowStatus("Vui lòng nhập mã phòng!", Color.yellow);
@@ -189,9 +194,21 @@ namespace OUTBREAK.Lobby
             currentRoomCode = code;
             if (networkManager != null)
             {
+                // Lắng nghe sự kiện Join thành công trước khi hiển thị UI phòng
+                System.Action<string> onJoinSuccess = null;
+                onJoinSuccess = (joinedCode) => 
+                {
+                    networkManager.OnRoomJoined -= onJoinSuccess;
+                    ShowRoomPanel(joinedCode);
+                };
+                networkManager.OnRoomJoined += onJoinSuccess;
+
                 networkManager.JoinRoomWithCode(currentRoomCode);
             }
-            ShowRoomPanel(currentRoomCode);
+            else
+            {
+                ShowRoomPanel(currentRoomCode);
+            }
         }
 
         public void OnCopyCodeClicked()
