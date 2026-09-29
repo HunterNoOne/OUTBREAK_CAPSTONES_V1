@@ -67,6 +67,8 @@ namespace OUTBREAK.UI
         [SerializeField] private Color markerColor = Color.white;
         [Tooltip("Bù góc xoay (độ) nếu Sprite gốc không chỉ thẳng lên trên")]
         [SerializeField] private float rotationOffset = 0f;
+        [Tooltip("Nếu bật: Marker xoay theo hướng nhìn người chơi. Tắt: Marker đứng im cố định (không xoay).")]
+        [SerializeField] private bool rotateMarkerWithPlayer = false;
         [Tooltip("Đảo ngược trục ngang X")]
         [SerializeField] private bool invertX = false;
         [Tooltip("Đảo ngược trục dọc Y")]
@@ -92,12 +94,17 @@ namespace OUTBREAK.UI
         [SerializeField] private GameObject mapPanel;
         [SerializeField] private RectTransform mapRect;
         [SerializeField] private Image mapImage;
+        [SerializeField] private RawImage mapRawImage;
         [SerializeField] private Button toggleButton;
         [SerializeField] private Text toggleLabel;
         [SerializeField] private TMPro.TMP_Text toggleLabelTMP;
         [SerializeField] private RectTransform marker;
         [SerializeField] private Image markerImage;
         [SerializeField] private Graphic markerGraphic;
+
+        [Header("MiniMapCanvas (Camera/RenderTexture - ẩn khi mở LocalMiniMap)")]
+        [Tooltip("Kéo thả GameObject MiniMapCanvas vào đây. Khi mở LocalMiniMapCanvas sẽ tự ẩn MiniMapCanvas và ngược lại.")]
+        [SerializeField] private GameObject miniMapCanvas;
 
         private PlayerController owner;
         private bool isSceneCanvasInstance;
@@ -138,6 +145,8 @@ namespace OUTBREAK.UI
             // Nếu script này gắn trên Canvas trong Scene (LocalMiniMapCanvas)
             isSceneCanvasInstance = true;
             SceneInstance = this;
+
+            GetMiniMapCanvas();
         }
 
         private void Start()
@@ -165,16 +174,38 @@ namespace OUTBREAK.UI
             LoadConfig();
             SetupUIReferences();
             ApplyMapSize();
+
+            // Khởi tạo trạng thái ẩn/hiện ban đầu
+            if (hideOnStart)
+            {
+                SetVisibility(false);
+            }
+            else
+            {
+                SetVisibility(mapPanel != null && mapPanel.activeSelf);
+            }
+
             UpdateMarker(instant: true);
         }
 
         private void Update()
         {
-            // Phím tắt M để bật/tắt nhanh qua New Input System
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.mKey.wasPressedThisFrame)
+            // Phím tắt M để bật/tắt nhanh qua New Input System hoặc Legacy Input
+            if (UnityEngine.EventSystems.EventSystem.current != null)
             {
-                ToggleVisibility();
+                var sel = UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject;
+                if (sel != null && (sel.GetComponent<InputField>() != null || sel.GetComponent<TMPro.TMP_InputField>() != null))
+                {
+                    // Đang focus text input, không xử lý phím tắt M
+                }
+                else
+                {
+                    CheckMKeyInput();
+                }
+            }
+            else
+            {
+                CheckMKeyInput();
             }
 
             // ── FPS Opt: Chỉ tìm player tối đa 1 lần/giây thay vì mỗi frame ──
@@ -192,8 +223,40 @@ namespace OUTBREAK.UI
             }
         }
 
+        private void CheckMKeyInput()
+        {
+            bool mPressed = false;
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.mKey.wasPressedThisFrame)
+            {
+                mPressed = true;
+            }
+            else
+            {
+                try
+                {
+                    if (Input.GetKeyDown(KeyCode.M))
+                    {
+                        mPressed = true;
+                    }
+                }
+                catch
+                {
+                    // Tránh lỗi nếu New Input System vô hiệu hóa Legacy Input
+                }
+            }
+
+            if (mPressed)
+            {
+                ToggleVisibility();
+            }
+        }
+
         private void LateUpdate()
         {
+            // Nếu mapPanel đang ẩn thì không cần cập nhật marker
+            if (mapPanel != null && !mapPanel.activeSelf) return;
+
             // Infected: owner có thể null nhưng đã bind qua _cachedPlayerState
             if (marker != null && (owner != null || _cachedPlayerState != null))
             {
@@ -230,22 +293,42 @@ namespace OUTBREAK.UI
             }
             if (mapPanel != null)
             {
-                if (mapImage == null)
+                if (mapRawImage == null)
+                {
+                    mapRawImage = mapPanel.GetComponentInChildren<RawImage>(true);
+                }
+
+                if (mapRawImage != null)
+                {
+                    if (mapRect == null) mapRect = mapRawImage.rectTransform;
+                }
+                else if (mapImage == null)
                 {
                     Transform mapTr = mapPanel.transform.Find("MapImage");
                     if (mapTr == null) mapTr = mapPanel.transform.Find("Map 1");
-                    if (mapTr != null) mapImage = mapTr.GetComponent<Image>();
+                    if (mapTr != null)
+                    {
+                        mapImage = mapTr.GetComponent<Image>();
+                        if (mapRect == null) mapRect = mapTr.GetComponent<RectTransform>();
+                    }
                 }
+
                 if (marker == null)
                 {
+                    Transform mapImgTr = mapRect != null ? mapRect.transform : (mapImage != null ? mapImage.transform : null);
                     Transform markerTr = mapPanel.transform.Find("PlayerMarker");
-                    if (markerTr == null && mapImage != null) markerTr = mapImage.transform.Find("PlayerMarker");
+                    if (markerTr == null && mapImgTr != null) markerTr = mapImgTr.Find("PlayerMarker");
                     if (markerTr != null) marker = markerTr.GetComponent<RectTransform>();
                 }
             }
             if (mapImage != null && mapRect == null)
             {
                 mapRect = mapImage.GetComponent<RectTransform>();
+            }
+
+            if (miniMapCanvas == null)
+            {
+                GetMiniMapCanvas();
             }
         }
 
@@ -440,6 +523,10 @@ namespace OUTBREAK.UI
         /// </summary>
         public void ApplyMapSize()
         {
+            if (mapRect == null && mapRawImage != null)
+            {
+                mapRect = mapRawImage.rectTransform;
+            }
             if (mapRect == null && mapImage != null)
             {
                 mapRect = mapImage.GetComponent<RectTransform>();
@@ -472,22 +559,21 @@ namespace OUTBREAK.UI
                 }
             }
 
-            // Đảm bảo marker luôn có kích thước và pivot chuẩn giữa (0.5, 0.5)
+            // Đảm bảo marker luôn ở chính giữa (0, 0)
             if (marker != null)
             {
+                if (mapRect != null && marker.parent != mapRect)
+                {
+                    marker.SetParent(mapRect, false);
+                }
+
                 marker.anchorMin = new Vector2(0.5f, 0.5f);
                 marker.anchorMax = new Vector2(0.5f, 0.5f);
                 marker.pivot = new Vector2(0.5f, 0.5f);
+                marker.anchoredPosition = Vector2.zero;
                 marker.sizeDelta = Vector2.one * markerSize;
                 marker.localScale = Vector3.one;
-
-                if (mapPanel != null && marker.parent == mapPanel.transform && mapImage != null)
-                {
-                    if (marker.GetSiblingIndex() < mapImage.transform.GetSiblingIndex())
-                    {
-                        marker.SetSiblingIndex(mapImage.transform.GetSiblingIndex() + 1);
-                    }
-                }
+                marker.localEulerAngles = new Vector3(0f, 0f, rotationOffset);
             }
         }
 
@@ -531,68 +617,102 @@ namespace OUTBREAK.UI
             Sprite sprite = config != null ? config.mapSprite : null;
 
             // 2. Tìm hoặc tạo Map Image (Map 1)
-            if (mapImage == null)
+            // Hỗ trợ cả Image (Sprite) và RawImage (RenderTexture) - Giữ nguyên RawImage không thay đổi
+            Transform existingMapTr = null;
+            if (mapRawImage == null)
             {
-                Transform mapTr = mapPanel.transform.Find("MapImage");
-                if (mapTr == null) mapTr = mapPanel.transform.Find("Map 1");
-                if (mapTr != null) mapImage = mapTr.GetComponent<Image>();
+                mapRawImage = mapPanel.GetComponentInChildren<RawImage>(true);
             }
 
-            if (mapImage == null)
+            if (mapRawImage != null)
             {
-                GameObject mapObj = CreateImage("Map 1", mapPanel.transform, Color.white);
-                mapImage = mapObj.GetComponent<Image>();
-                mapRect = mapObj.GetComponent<RectTransform>();
+                existingMapTr = mapRawImage.transform;
+                mapRect = mapRawImage.rectTransform;
             }
             else
             {
-                mapRect = mapImage.GetComponent<RectTransform>();
-            }
+                if (mapImage == null)
+                {
+                    Transform mapTr = mapPanel.transform.Find("MapImage");
+                    if (mapTr == null) mapTr = mapPanel.transform.Find("Map 1");
+                    if (mapTr != null)
+                    {
+                        mapImage = mapTr.GetComponent<Image>();
+                        existingMapTr = mapTr;
+                    }
+                }
+                else
+                {
+                    existingMapTr = mapImage.transform;
+                }
 
-            if (mapImage != null && mapImage.sprite == null && sprite != null)
-            {
-                mapImage.sprite = sprite;
+                if (mapImage == null && existingMapTr != null)
+                {
+                    mapRect = existingMapTr.GetComponent<RectTransform>();
+                }
+                else if (mapImage == null)
+                {
+                    GameObject mapObj = CreateImage("Map 1", mapPanel.transform, Color.white);
+                    mapImage = mapObj.GetComponent<Image>();
+                    mapRect = mapObj.GetComponent<RectTransform>();
+                    existingMapTr = mapObj.transform;
+                }
+                else
+                {
+                    mapRect = mapImage.GetComponent<RectTransform>();
+                    existingMapTr = mapImage.transform;
+                }
+
+                if (mapImage != null && mapImage.sprite == null && sprite != null)
+                {
+                    mapImage.sprite = sprite;
+                }
             }
 
             // Áp dụng kích cỡ Map Image
             ApplyMapSize();
 
             // 3. Tìm hoặc tạo Marker (Mũi tên người chơi chính)
+            Transform mapImageTransform = mapRect != null ? mapRect.transform : (existingMapTr ?? (mapPanel != null ? mapPanel.transform : null));
             if (marker == null)
             {
-                Transform markerTr = mapImage != null ? mapImage.transform.Find("PlayerMarker") : null;
-                if (markerTr == null && mapImage != null) markerTr = mapImage.transform.Find("LocalPlayerMarker");
-                if (markerTr == null && mapPanel != null)
+                if (mapImageTransform != null)
                 {
-                    markerTr = mapPanel.transform.Find("PlayerMarker");
-                    if (markerTr == null) markerTr = mapPanel.transform.Find("LocalPlayerMarker");
+                    Transform markerTr = mapImageTransform.Find("PlayerMarker");
+                    if (markerTr == null) markerTr = mapImageTransform.Find("LocalPlayerMarker");
+                    if (markerTr != null) marker = markerTr.GetComponent<RectTransform>();
                 }
-                if (markerTr != null) marker = markerTr.GetComponent<RectTransform>();
+                if (marker == null && mapPanel != null)
+                {
+                    Transform markerTr = mapPanel.transform.Find("PlayerMarker");
+                    if (markerTr == null) markerTr = mapPanel.transform.Find("LocalPlayerMarker");
+                    if (markerTr != null) marker = markerTr.GetComponent<RectTransform>();
+                }
             }
 
-            if (marker == null && mapImage != null)
+            if (marker == null && mapImageTransform != null)
             {
                 GameObject markerObj = new GameObject("PlayerMarker", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-                markerObj.transform.SetParent(mapImage.transform, false);
+                markerObj.transform.SetParent(mapImageTransform, false);
                 marker = markerObj.GetComponent<RectTransform>();
             }
 
             if (marker != null)
             {
-                // Cho phép marker nằm trong mapPanel (ngang cấp với mapImage) hoặc làm con của mapImage
-                if (mapImage != null && marker.parent != mapImage.transform && (mapPanel == null || marker.parent != mapPanel.transform))
+                // PlayerMarker phải là con trực tiếp của mapRect để đứng chính giữa bản đồ
+                if (mapRect != null && marker.parent != mapRect)
                 {
-                    marker.SetParent(mapPanel != null ? mapPanel.transform : mapImage.transform, false);
+                    marker.SetParent(mapRect, false);
                 }
 
-                // Nếu marker nằm cùng cấp trong mapPanel, đảm bảo nó nằm dưới mapImage để hiển thị đè lên trên ảnh bản đồ
-                if (mapPanel != null && marker.parent == mapPanel.transform && mapImage != null)
-                {
-                    if (marker.GetSiblingIndex() < mapImage.transform.GetSiblingIndex())
-                    {
-                        marker.SetSiblingIndex(mapImage.transform.GetSiblingIndex() + 1);
-                    }
-                }
+                // Cố định marker đứng chính giữa MapImage (anchor + pivot đều = 0.5, anchoredPosition = Vector2.zero)
+                marker.anchorMin = new Vector2(0.5f, 0.5f);
+                marker.anchorMax = new Vector2(0.5f, 0.5f);
+                marker.pivot = new Vector2(0.5f, 0.5f);
+                marker.anchoredPosition = Vector2.zero;
+                marker.sizeDelta = Vector2.one * markerSize;
+                marker.localScale = Vector3.one;
+                marker.localEulerAngles = new Vector3(0f, 0f, rotationOffset);
 
                 // Dọn dẹp script vẽ tự do cũ nếu còn sót lại, khôi phục Image chuẩn
                 var legacyGraphic = marker.GetComponent<MinimapMarkerGraphic>();
@@ -621,14 +741,6 @@ namespace OUTBREAK.UI
 
                 markerImage.preserveAspect = true;
                 markerImage.raycastTarget = false;
-
-                // Chuẩn hóa Transform cho Marker: Pivot (0.5, 0.5) tại chính giữa để xoay không bị lệch tâm
-                marker.anchorMin = new Vector2(0.5f, 0.5f);
-                marker.anchorMax = new Vector2(0.5f, 0.5f);
-                marker.pivot = new Vector2(0.5f, 0.5f);
-                marker.sizeDelta = Vector2.one * markerSize;
-                marker.localScale = Vector3.one;
-                marker.anchoredPosition3D = Vector3.zero;
 
                 SetupMarkerVisual();
             }
@@ -680,11 +792,8 @@ namespace OUTBREAK.UI
                 toggleButton.onClick.AddListener(ToggleVisibility);
             }
 
-            // Bắt đầu game: mặc định ẩn Minimap theo cấu hình
-            if (hideOnStart && mapPanel != null)
-            {
-                mapPanel.SetActive(false);
-            }
+            // 5. Tìm tham chiếu MiniMapCanvas nếu chưa gán
+            GetMiniMapCanvas();
 
             UpdateToggleLabel();
         }
@@ -764,10 +873,102 @@ namespace OUTBREAK.UI
 
         public void ToggleVisibility()
         {
-            if (mapPanel == null) return;
+            if (mapPanel == null)
+            {
+                SetupUIReferences();
+                if (mapPanel == null) return;
+            }
+
             bool nextState = !mapPanel.activeSelf;
-            mapPanel.SetActive(nextState);
+            SetVisibility(nextState);
+        }
+
+        public void SetVisibility(bool visible)
+        {
+            if (mapPanel == null)
+            {
+                SetupUIReferences();
+                if (mapPanel == null) return;
+            }
+
+            mapPanel.SetActive(visible);
+
+            // Khi mở LocalMiniMapCanvas → ẩn MiniMapCanvas (camera/RenderTexture)
+            // Khi đóng LocalMiniMapCanvas → hiện lại MiniMapCanvas
+            var mm = GetMiniMapCanvas();
+            if (mm != null)
+            {
+                mm.SetActive(!visible);
+            }
+
             UpdateToggleLabel();
+
+            if (visible && marker != null)
+            {
+                UpdateMarker(instant: true);
+            }
+        }
+
+        public GameObject GetMiniMapCanvas()
+        {
+            if (miniMapCanvas != null) return miniMapCanvas;
+
+            // 1. Tìm trong cùng cha (ví dụ Canvas cha chứa cả LocalMiniMapCanvas và MiniMapCanvas)
+            if (transform.parent != null)
+            {
+                Transform t = transform.parent.Find("MiniMapCanvas");
+                if (t != null)
+                {
+                    miniMapCanvas = t.gameObject;
+                    return miniMapCanvas;
+                }
+            }
+
+            // 2. Tìm trong Scene hiện tại (bao gồm cả Inactive objects)
+            var scene = gameObject.scene;
+            if (scene.isLoaded)
+            {
+                var roots = scene.GetRootGameObjects();
+                foreach (var root in roots)
+                {
+                    if (root.name == "MiniMapCanvas")
+                    {
+                        miniMapCanvas = root;
+                        return miniMapCanvas;
+                    }
+                    var match = FindChildRecursive(root.transform, "MiniMapCanvas");
+                    if (match != null)
+                    {
+                        miniMapCanvas = match.gameObject;
+                        return miniMapCanvas;
+                    }
+                }
+            }
+
+            // 3. Fallback: tìm qua Resources.FindObjectsOfTypeAll
+            var allTransforms = Resources.FindObjectsOfTypeAll<Transform>();
+            foreach (var t in allTransforms)
+            {
+                if (t.gameObject.scene == gameObject.scene && t.gameObject.name == "MiniMapCanvas")
+                {
+                    miniMapCanvas = t.gameObject;
+                    return miniMapCanvas;
+                }
+            }
+
+            return null;
+        }
+
+        private static Transform FindChildRecursive(Transform parent, string targetName)
+        {
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform child = parent.GetChild(i);
+                if (child.name == targetName) return child;
+                Transform found = FindChildRecursive(child, targetName);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private void UpdateToggleLabel()
@@ -782,69 +983,39 @@ namespace OUTBREAK.UI
         {
             // Hỗ trợ cả PlayerController và InfectedController
             Transform playerTransform = null;
-            
+
             if (owner != null)
             {
                 playerTransform = owner.transform;
             }
             else if (_cachedPlayerState != null)
             {
-                // Sử dụng PlayerState transform cho Infected
                 playerTransform = _cachedPlayerState.transform;
             }
-            
-            if (playerTransform == null || marker == null) return;
 
-            // ── FPS Opt: Chỉ validate world bounds 1 lần khi bind player, không gọi GameObject.Find mỗi frame ──
-            if (!_worldBoundsValidated)
+            if (marker == null) return;
+
+            // PlayerMarker luôn đứng chính giữa MapImage (không dịch chuyển vị trí theo tọa độ thế giới)
+            if (mapRect != null && marker.parent != mapRect)
             {
-                ValidateAndFixWorldBounds();
-                _worldBoundsValidated = true;
+                marker.SetParent(mapRect, false);
             }
 
-            Vector3 position = playerTransform.position;
-            float normX = Mathf.Clamp01(Mathf.InverseLerp(worldMin.x, worldMax.x, position.x));
-            float normY = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, position.z));
+            marker.anchorMin = new Vector2(0.5f, 0.5f);
+            marker.anchorMax = new Vector2(0.5f, 0.5f);
+            marker.pivot = new Vector2(0.5f, 0.5f);
+            marker.anchoredPosition = Vector2.zero;
 
-            if (invertX) normX = 1f - normX;
-            if (invertY) normY = 1f - normY;
-
-            float w = (mapRect != null && mapRect.rect.width > 0f) ? mapRect.rect.width : mapWidth;
-            float h = (mapRect != null && mapRect.rect.height > 0f) ? mapRect.rect.height : mapHeight;
-
-            // Khớp chính xác phạm vi bên trong viền tường bao của Map Image
-            float minX = -0.5f * w + mapImageMargins.x * w;
-            float maxX =  0.5f * w - mapImageMargins.y * w;
-            float minY = -0.5f * h + mapImageMargins.z * h;
-            float maxY =  0.5f * h - mapImageMargins.w * h;
-
-            float targetX = Mathf.Lerp(minX, maxX, normX) + markerOffset.x;
-            float targetY = Mathf.Lerp(minY, maxY, normY) + markerOffset.y;
-
-            // Góc quay: Hướng mắt / thân người chơi chính trong thế giới thực tế
-            float targetAngle = -playerTransform.eulerAngles.y + rotationOffset;
-
-            // Đặt vị trí marker:
-            // Nếu marker là con trực tiếp của mapImage → dùng anchoredPosition trực tiếp.
-            // Nếu marker nằm ở cấp khác (ví dụ trong MiniMapPanel ngang cấp MapImage)
-            // → chuyển đổi vị trí qua world space để đảm bảo chính xác 100%.
-            if (mapRect != null && marker.parent != mapRect.transform)
+            // Marker đứng im cố định (không xoay theo hướng người chơi)
+            if (rotateMarkerWithPlayer && playerTransform != null)
             {
-                // Chuyển vị trí local của MapImage sang world space
-                Vector3 worldPos = mapRect.TransformPoint(new Vector3(targetX, targetY, 0f));
-                // Chuyển world space về local space của parent của marker
-                Vector3 localPos = marker.parent.InverseTransformPoint(worldPos);
-                marker.anchorMin = new Vector2(0.5f, 0.5f);
-                marker.anchorMax = new Vector2(0.5f, 0.5f);
-                marker.pivot = new Vector2(0.5f, 0.5f);
-                marker.localPosition = new Vector3(localPos.x, localPos.y, 0f);
+                float targetAngle = -playerTransform.eulerAngles.y + rotationOffset;
+                marker.localEulerAngles = new Vector3(0f, 0f, targetAngle);
             }
             else
             {
-                marker.anchoredPosition = new Vector2(targetX, targetY);
+                marker.localEulerAngles = new Vector3(0f, 0f, rotationOffset);
             }
-
-            marker.localEulerAngles = new Vector3(0f, 0f, targetAngle);
 
             // Cập nhật màu sắc hiển thị
             if (markerImage != null)
