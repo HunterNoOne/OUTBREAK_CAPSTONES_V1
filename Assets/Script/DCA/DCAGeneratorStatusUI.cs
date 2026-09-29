@@ -49,6 +49,12 @@ namespace OUTBREAK.DCA
 
         private void Update()
         {
+            // Nếu chưa tìm thấy máy nào (do Fusion chưa spawn kịp), thử lại
+            if (itemViews.Count == 0)
+            {
+                InitializeGenerators();
+                return;
+            }
             // Cập nhật thông số tiến độ theo thời gian thực
             UpdateAllGeneratorsUI();
         }
@@ -113,30 +119,32 @@ namespace OUTBREAK.DCA
 
                 Transform lightT = genT.Find("WarningLight_Red");
 
+                var view = new GeneratorItemView
+                {
+                    genName = genT.name,
+                    interactable = gi,
+                    warningLightTransform = lightT
+                };
+
                 if (generatorListContainer != null && generatorItemPrefab != null)
                 {
                     GameObject itemObj = Instantiate(generatorItemPrefab, generatorListContainer);
                     itemObj.SetActive(true);
 
-                    var view = new GeneratorItemView
-                    {
-                        genName = genT.name,
-                        interactable = gi,
-                        warningLightTransform = lightT,
-                        txtName = itemObj.transform.Find("Text_Name")?.GetComponent<TextMeshProUGUI>(),
-                        txtProgress = itemObj.transform.Find("Text_Progress")?.GetComponent<TextMeshProUGUI>(),
-                        txtState = itemObj.transform.Find("Text_State")?.GetComponent<TextMeshProUGUI>(),
-                        imgIndicatorLight = itemObj.transform.Find("Image_Indicator")?.GetComponent<Image>(),
-                        sliderProgress = itemObj.GetComponentInChildren<Slider>()
-                    };
+                    view.txtName = itemObj.transform.Find("Text_Name")?.GetComponent<TextMeshProUGUI>();
+                    view.txtProgress = itemObj.transform.Find("Text_Progress")?.GetComponent<TextMeshProUGUI>();
+                    view.txtState = itemObj.transform.Find("Text_State")?.GetComponent<TextMeshProUGUI>();
+                    view.imgIndicatorLight = itemObj.transform.Find("Image_Indicator")?.GetComponent<Image>();
+                    view.sliderProgress = itemObj.GetComponentInChildren<Slider>();
 
                     if (view.txtName != null)
                     {
                         view.txtName.text = FormatGenName(genT.name);
                     }
-
-                    itemViews.Add(view);
                 }
+
+                // Luôn thêm vào danh sách để đếm đúng tổng số máy kể cả khi không có prefab
+                itemViews.Add(view);
             }
 
             UpdateAllGeneratorsUI();
@@ -159,7 +167,8 @@ namespace OUTBREAK.DCA
                 {
                     isRepaired = view.interactable.IsRepaired;
                     float currentProg = view.interactable.RepairProgress;
-                    progressPercent = Mathf.Clamp01(currentProg / 20.0f);
+                    float repairMax = view.interactable.TotalRepairTime;
+                    progressPercent = (repairMax > 0f) ? Mathf.Clamp01(currentProg / repairMax) : 0f;
                 }
 
                 if (isRepaired)
@@ -191,15 +200,20 @@ namespace OUTBREAK.DCA
 
             if (textSummaryCount != null)
             {
-                textSummaryCount.text = $"MÁY PHÁT ĐIỆN HOÀN THÀNH: {repairedCount} / {Mathf.Max(total, 6)}";
+                textSummaryCount.text = $"MÁY PHÁT ĐIỆN HOÀN THÀNH: {repairedCount} / {total}";
             }
         }
 
         private string FormatGenName(string rawName)
         {
-            // Làm đẹp tên hiển thị từ "GEN_1_ICU_Ward" thành "MÁY 1: ICU WARD"
-            string clean = rawName.Replace("GEN_", "MÁY ").Replace("_", " ").ToUpper();
-            return clean;
+            // Xử lý tên dạng "GEN_1_ICU_Ward" hoặc "May phat so 1" / "May phat dien so 2"
+            if (rawName.StartsWith("GEN_", System.StringComparison.OrdinalIgnoreCase))
+            {
+                string clean = rawName.Replace("GEN_", "MÁY ").Replace("_", " ").ToUpper();
+                return clean;
+            }
+            // Tên tiếng Việt như "May phat so 1", "May phat dien so 2" -> giữ nguyên và viết hoa
+            return rawName.ToUpper();
         }
     }
 }
