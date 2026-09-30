@@ -502,6 +502,11 @@ public class NPCWatchingPath : MonoBehaviour
         hitWallNormal = Vector3.zero;
         if (_movementCollider == null || requestedStep <= 0f) return requestedStep;
 
+        // BoxCastNonAlloc requires a unit-length direction; skip the cast if the
+        // vector is degenerate (e.g. ProjectOnPlane result that collapsed to zero).
+        direction = direction.normalized;
+        if (direction.sqrMagnitude < 0.9f) return requestedStep;
+
         Bounds bounds = _movementCollider.bounds;
         float clearance = Mathf.Clamp(stepOffset, 0.1f, bounds.size.y * 0.8f);
         float sweepHeight = Mathf.Max(0.2f, bounds.size.y - clearance);

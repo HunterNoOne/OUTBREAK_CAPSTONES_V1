@@ -34,6 +34,12 @@ namespace OUTBREAK.DCA
         [Tooltip("Tên Trigger 'Open' trong Animator Controller")]
         [SerializeField] private string triggerOpen = "Open";
 
+        [Tooltip("Tên State 'Closed' trong Animator Controller (dùng để freeze sau khi đóng)")]
+        [SerializeField] private string stateNameClosed = "Bio_AutoDoor_Closed";
+
+        [Tooltip("Tên State 'Open' trong Animator Controller (dùng để freeze sau khi mở)")]
+        [SerializeField] private string stateNameOpen = "Bio_AutoDoor_Open";
+
         [Header("Timing")]
         [Tooltip("Giây cửa đóng trước khi tự mở lại")]
         [SerializeField] private float lockdownDuration = 45f;
@@ -70,13 +76,31 @@ namespace OUTBREAK.DCA
         private float  _localRemainingTimer;
         private float  _localCooldownTimer;
 
+        // ─── Animation Guard – chỉ gọi SetTrigger khi trạng thái THAY ĐỔI ────────
+        // Dùng nullable để lần đầu luôn apply (khi Spawned / Awake).
+        private bool? _lastAppliedClosed = null;
+
+        // Coroutine đang chờ freeze sau khi clip Closed chạy xong
+        private Coroutine _freezeCoroutine;
+
         // ─── Properties ──────────────────────────────────────────────────────────
 
         public string DoorDisplayName      => doorDisplayName;
 
-        /// <summary>Cửa có đang đóng không?</summary>
+        /// <summary>
+        /// Cửa có đang đóng không?
+        /// Guard kép: true khi NetworkedIsClosed=true HOẶC còn timer > 0
+        /// (tránh Networked state thoáng false trong prediction/rollback).
+        /// </summary>
         public bool IsClosed
-            => (Object != null && Object.IsValid) ? (bool)NetworkedIsClosed : _localIsClosed;
+        {
+            get
+            {
+                if (Object != null && Object.IsValid)
+                    return NetworkedIsClosed || NetworkedRemainingTimer > 0f;
+                return _localIsClosed;
+            }
+        }
 
         /// <summary>Giây còn lại trước khi tự mở</summary>
         public float RemainingLockdownTime
@@ -129,8 +153,11 @@ namespace OUTBREAK.DCA
 
         public override void Spawned()
         {
-            // Đồng bộ trạng thái ngay khi vừa spawn vào mạng
-            ApplyAnimatorState(IsClosed);
+            // Đồng bộ trạng thái ngay khi vừa spawn vào mạng.
+            // Dùng trực tiếp NetworkedIsClosed thay vì property IsClosed để tránh
+            // trường hợp Object.IsValid chưa ổn định ngay lúc Spawned() chạy.
+            bool spawnedClosed = (bool)NetworkedIsClosed;
+            ApplyAnimatorState(spawnedClosed);
         }
 
         public override void FixedUpdateNetwork()
@@ -143,7 +170,7 @@ namespace OUTBREAK.DCA
                 if (NetworkedRemainingTimer <= 0f)
                 {
                     // Hết 45s → tự mở lại
-                    NetworkedIsClosed      = false;
+                    NetworkedIsClosed       = false;
                     NetworkedRemainingTimer = 0f;
                     NetworkedCooldownTimer  = actionCooldown;
                     RPC_SyncOpenSound();
@@ -159,8 +186,11 @@ namespace OUTBREAK.DCA
 
         public override void Render()
         {
-            // Client cập nhật Animator theo biến networked mỗi frame render
-            ApplyAnimatorState(NetworkedIsClosed);
+            // Guard kép: chỉ trigger "Open" khi cửa thực sự không còn đóng
+            // VÀ timer đã hết – tránh trigger "Open" sớm do Networked state
+            // thoáng qua false trong quá trình prediction/rollback của Fusion.
+            bool shouldBeClosed = NetworkedIsClosed || NetworkedRemainingTimer > 0f;
+            ApplyAnimatorState(shouldBeClosed);
         }
 
         // ─── Local (Offline / Editor) Update ─────────────────────────────────────
@@ -188,10 +218,7 @@ namespace OUTBREAK.DCA
                 _localCooldownTimer -= Time.deltaTime;
                 if (_localCooldownTimer < 0f) _localCooldownTimer = 0f;
             }
-            else
-            {
-                ApplyAnimatorState(false);
-            }
+            // KHÔNG gọi ApplyAnimatorState mỗi frame khi idle → tránh loop Open trigger
         }
 
         // ─── Public API – DCA Button gọi ─────────────────────────────────────────
@@ -254,24 +281,102 @@ namespace OUTBREAK.DCA
         // ─── Helpers ──────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Kích hoạt đúng Trigger trên Animator.
-        /// Closed = true  → trigger "Close" (clip Y 2.78 → 0 xuống khóa)
-        /// Closed = false → trigger "Open"  (clip Y 0 → 2.78 kéo lên)
+        /// Kích hoạt đúng Trigger trên Animator – CHỈ gọi SetTrigger khi trạng thái
+        /// thực sự thay đổi so với lần apply trước, tránh loop animation.
+        /// Closed = true  → trigger "Close" rồi freeze Animator tại frame cuối
+        ///                   (ngăn Animator tự chạy transition sang Open).
+        /// Closed = false → unfreeze + trigger "Open" (clip Y 0 → 2.78 kéo lên).
         /// </summary>
         private void ApplyAnimatorState(bool closed)
         {
             if (doorAnimator == null) return;
 
+            // Bỏ qua nếu trạng thái không đổi → animation không bị reset/loop
+            if (_lastAppliedClosed.HasValue && _lastAppliedClosed.Value == closed)
+                return;
+
+            _lastAppliedClosed = closed;
+
             if (closed)
             {
+                // Đảm bảo Animator đang bật trước khi trigger
+                doorAnimator.enabled = true;
+
+                // Hủy coroutine freeze cũ nếu còn đang chạy
+                if (_freezeCoroutine != null)
+                {
+                    StopCoroutine(_freezeCoroutine);
+                    _freezeCoroutine = null;
+                }
+
                 if (!string.IsNullOrEmpty(triggerClose))
                     doorAnimator.SetTrigger(triggerClose);
+
+                // Chờ clip Closed chạy xong rồi freeze Animator
+                // → ngăn Animator tự transition sang Open
+                _freezeCoroutine = StartCoroutine(FreezeAfterClip(stateNameClosed));
             }
             else
             {
+                // Hủy coroutine freeze nếu còn đang chờ
+                if (_freezeCoroutine != null)
+                {
+                    StopCoroutine(_freezeCoroutine);
+                    _freezeCoroutine = null;
+                }
+
+                // Unfreeze rồi trigger Open
+                doorAnimator.enabled = true;
+
                 if (!string.IsNullOrEmpty(triggerOpen))
                     doorAnimator.SetTrigger(triggerOpen);
+
+                // Chờ clip Open chạy xong rồi freeze (giữ cửa ở trạng thái mở)
+                _freezeCoroutine = StartCoroutine(FreezeAfterClip(stateNameOpen));
             }
+        }
+
+        /// <summary>
+        /// Đợi Animator vào đúng state <paramref name="stateName"/>,
+        /// chờ clip chạy xong (normalizedTime >= 1), rồi freeze bằng cách
+        /// disable Animator – giữ nguyên frame cuối, không chạy transition tiếp.
+        /// </summary>
+        private IEnumerator FreezeAfterClip(string stateName)
+        {
+            if (doorAnimator == null) yield break;
+
+            // Chờ tối đa 5s để Animator vào đúng state
+            float waitLimit = 5f;
+            float elapsed   = 0f;
+
+            while (elapsed < waitLimit)
+            {
+                yield return null;
+                elapsed += Time.unscaledDeltaTime;
+
+                AnimatorStateInfo info = doorAnimator.GetCurrentAnimatorStateInfo(0);
+                if (info.IsName(stateName))
+                    break; // đã vào đúng state, thoát vòng chờ
+            }
+
+            // Chờ clip chạy đến gần hết (normalizedTime >= 0.95) tránh cắt sớm
+            float clipWait = 3f;
+            elapsed = 0f;
+            while (elapsed < clipWait)
+            {
+                yield return null;
+                elapsed += Time.unscaledDeltaTime;
+
+                AnimatorStateInfo info = doorAnimator.GetCurrentAnimatorStateInfo(0);
+                if (info.IsName(stateName) && info.normalizedTime >= 0.95f)
+                    break;
+            }
+
+            // Freeze: tắt Animator – giữ nguyên pose cuối, không transition tiếp
+            if (doorAnimator != null)
+                doorAnimator.enabled = false;
+
+            _freezeCoroutine = null;
         }
 
         private void PlaySFX(bool closed)

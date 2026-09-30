@@ -52,23 +52,10 @@
     <Analyzer Include="C:\Users\DELL PRECISION 5570\Documents\GitHub\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
-    <Compile Include="Assets\Editor\InfectedNetworkTests.cs" />
-    <Compile Include="Assets\Editor\PlayerFeedbackAssetsBuilder.cs" />
-    <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
-    <Compile Include="Assets\Editor\CreateCleanLobbyUI.cs" />
-    <Compile Include="Assets\Editor\CraftingSystemTests.cs" />
-    <Compile Include="Assets\Editor\InfectedGameplayChecks.cs" />
-    <Compile Include="Assets\Editor\QTEUISetup.cs" />
-    <Compile Include="Assets\Editor\InfectedHudPrefabBuilder.cs" />
-    <Compile Include="Assets\Editor\LobbyUISetup.cs" />
-    <Compile Include="Assets\Editor\HDRPAutoMaterialSetup.cs" />
-    <Compile Include="Assets\Editor\ProceduralMapGenerator.cs" />
-    <Compile Include="Assets\Editor\SetupPlayerStatusHUD.cs" />
-    <Compile Include="Assets\Editor\SecurityCameraSetupEditor.cs" />
-    <Compile Include="Assets\Editor\ItemDatabaseEditorWindow.cs" />
     <Compile Include="Assets\Editor\WireOldLogicToNewUI.cs" />
     <Compile Include="Assets\Editor\InteractionUISetup.cs" />
+    <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
+    <Compile Include="Assets\Editor\InfectedNetworkTests.cs" />
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
     <Compile Include="Assets\Editor\CreateCleanLoginUI.cs" />
     <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
@@ -77,15 +64,28 @@
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
     <Compile Include="Assets\Editor\GameSceneSetup.cs" />
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />
+    <Compile Include="Assets\Editor\PlayerFeedbackAssetsBuilder.cs" />
     <Compile Include="Assets\Editor\WireLobbyLogicEditor.cs" />
+    <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
+    <Compile Include="Assets\Editor\CreateCleanLobbyUI.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackPreview.cs" />
     <Compile Include="Assets\Editor\FootprintPlacementTests.cs" />
     <Compile Include="Assets\Editor\SetupDiseaseTierProfile.cs" />
+    <Compile Include="Assets\Editor\CraftingSystemTests.cs" />
+    <Compile Include="Assets\Editor\InfectedGameplayChecks.cs" />
     <Compile Include="Assets\Editor\QuizUISetup.cs" />
+    <Compile Include="Assets\Editor\QTEUISetup.cs" />
     <Compile Include="Assets\Editor\InventoryUIManagerEditor.cs" />
+    <Compile Include="Assets\Editor\InfectedHudPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\LobbyUISetup.cs" />
     <Compile Include="Assets\Editor\InventoryUIBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\HDRPAutoMaterialSetup.cs" />
     <Compile Include="Assets\Editor\UserProfileHUDSetup.cs" />
     <Compile Include="Assets\Editor\CraftingContentBuilder.cs" />
+    <Compile Include="Assets\Editor\ProceduralMapGenerator.cs" />
+    <Compile Include="Assets\Editor\SetupPlayerStatusHUD.cs" />
+    <Compile Include="Assets\Editor\SecurityCameraSetupEditor.cs" />
+    <Compile Include="Assets\Editor\ItemDatabaseEditorWindow.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\ExternalDependencyManager\Editor\1.2.188\Google.IOSResolver.dll" />

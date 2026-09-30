@@ -919,6 +919,11 @@ public class NPCCubePatrol : MonoBehaviour
         hitWallNormal = Vector3.zero;
         if (requestedStep <= 0f) return 0f;
 
+        // BoxCastNonAlloc requires a unit-length direction; skip the cast if the
+        // vector is degenerate (e.g. ProjectOnPlane result that collapsed to zero).
+        direction = direction.normalized;
+        if (direction.sqrMagnitude < 0.9f) return requestedStep;
+
         float allowedStep = requestedStep;
 
         // 1. Quét BoxCast ở độ cao trên stepOffset (không chạm sàn nhà MeshCollider)
