@@ -1,4 +1,5 @@
 using UnityEngine;
+using Fusion;
 using Outbreak.Inventory;
 
 namespace Outbreak.Player
@@ -13,7 +14,7 @@ namespace Outbreak.Player
     /// 2. Đảm bảo ItemData của đèn pin có dropPrefab có chứa Light (Spotlight) bên trong.
     /// 3. Không cần gán gì thêm, script tự tìm HeldItemController và Light.
     /// </summary>
-    public class FlashlightController : MonoBehaviour
+    public class FlashlightController : NetworkBehaviour
     {
         [Header("Settings")]
         [SerializeField] private string flashlightItemId = "item_flashlight";
@@ -47,6 +48,22 @@ namespace Outbreak.Player
         // ── FPS Opt: cache holdPoint để không GetComponentInChildren mỗi frame ──
         private Transform _cachedHoldPoint = null;
 
+        [Networked, OnChangedRender(nameof(OnFlashlightStateChanged))]
+        public NetworkBool IsOnNetworked { get; set; }
+
+        private void OnFlashlightStateChanged()
+        {
+            _isOn = IsOnNetworked;
+            if (_currentLight != null)
+                _currentLight.enabled = _isOn;
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        public void Rpc_ToggleFlashlight(NetworkBool on)
+        {
+            IsOnNetworked = on;
+        }
+
         private void Awake()
         {
             _player = GetComponentInParent<PlayerController>();
@@ -56,6 +73,9 @@ namespace Outbreak.Player
 
         private void Update()
         {
+            // Luôn cập nhật tham chiếu Light từ model đang cầm trên tay cho cả Proxy và InputAuthority
+            RefreshLightReference();
+
             if (_player == null || !_player.HasInputAuthority) return;
 
             bool hadFlashlight = _hasFlashlight;
@@ -105,9 +125,6 @@ namespace Outbreak.Player
                 }
             }
 
-            // Luôn cập nhật tham chiếu Light từ model đang cầm trên tay
-            RefreshLightReference();
-            
             // Xử lý giảm pin, cảnh báo và nhấp nháy
             HandleBattery();
         }
@@ -194,7 +211,7 @@ namespace Outbreak.Player
                     _currentLight.spotAngle = _spotAngle;
                     _currentLight.range = _range;
                     
-                    if (_currentBattery > _lowBatteryThreshold)
+                    if (_player == null || !_player.HasInputAuthority || _currentBattery > _lowBatteryThreshold)
                         _currentLight.intensity = _defaultIntensity;
                         
                     _currentLight.enabled = _isOn;
@@ -207,6 +224,14 @@ namespace Outbreak.Player
             _isOn = on;
             if (_currentLight != null)
                 _currentLight.enabled = on;
+
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority)
+                    IsOnNetworked = on;
+                else if (HasInputAuthority)
+                    Rpc_ToggleFlashlight(on);
+            }
         }
 
         // ---- API cho việc sạc pin ---- //

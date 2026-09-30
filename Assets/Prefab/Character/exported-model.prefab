@@ -629,6 +629,7 @@ MonoBehaviour:
   - {fileID: 3620869911973324948}
   - {fileID: 6926555719047778402}
   - {fileID: 1032225366730435112}
+  - {fileID: -532398337097572140}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &5359553008674204010
 MonoBehaviour:
@@ -855,7 +856,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d84be32440432342a86f5d8b41f00da, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VivoxVoiceManager
-  isLocalPlayer: 1
+  roomName: Map_bio_1
+  pushToTalkKey: 36
 --- !u!4 &4055651498132643873 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -3910990755373119420, guid: 804b67f02176bab41845d46e782f84dd, type: 3}

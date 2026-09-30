@@ -67,7 +67,8 @@ namespace OUTBREAK.UI
             var controllers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
             foreach (var pc in controllers)
             {
-                if (pc.HasInputAuthority)
+                // Kiểm tra Object hợp lệ trước khi lấy HasInputAuthority để tránh lỗi NullReference trên client
+                if (pc != null && pc.Object != null && pc.Object.IsValid && pc.HasInputAuthority)
                 {
                     player = pc.transform;
                     return;
@@ -78,6 +79,11 @@ namespace OUTBREAK.UI
             if (player == null && controllers.Length > 0)
             {
                 var runner = FindAnyObjectByType<Fusion.NetworkRunner>();
+                if (runner == null && Fusion.NetworkRunner.Instances.Count > 0)
+                {
+                    runner = Fusion.NetworkRunner.Instances[0];
+                }
+
                 if (runner == null || !runner.IsRunning)
                 {
                     player = controllers[0].transform;

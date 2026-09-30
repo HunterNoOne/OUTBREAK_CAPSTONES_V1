@@ -57,9 +57,12 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventHandler.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\KnowledgeTerminalInteractable.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileData.cs" />
+    <Compile Include="Assets\Script\PlayerTalkingIndicator.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyPlayerListModule.cs" />
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
+    <Compile Include="Assets\Script\UI\VoiceChatHUD.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityVisuals.cs" />
     <Compile Include="Assets\Script\Game\GameTaskObject.cs" />
@@ -83,6 +86,7 @@
     <Compile Include="Assets\Script\Lobby\RoleTestOverride.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
     <Compile Include="Assets\Script\PlayerController.HUD.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyMapModule.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />
     <Compile Include="Assets\Script\Game\CombatProfile.cs" />
     <Compile Include="Assets\Script\DCA\AutoDoorController.cs" />
@@ -111,6 +115,7 @@
     <Compile Include="Assets\Script\UI\StatusEffectCatalog.cs" />
     <Compile Include="Assets\Script\Firebase\DarkStylizedLoginEnhancer.cs" />
     <Compile Include="Assets\Script\UI\MiniMapFollowing.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyRoomActionsModule.cs" />
     <Compile Include="Assets\Script\UI\FlashlightBatteryUI.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.TemporaryStatus.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMapSelectionToggle.cs" />

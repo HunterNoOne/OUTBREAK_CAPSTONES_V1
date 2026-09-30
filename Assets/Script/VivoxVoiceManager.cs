@@ -4,131 +4,226 @@ using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Vivox;
 using UnityEngine.InputSystem;
+using System.Linq;
+using Fusion;
 
-public class VivoxVoiceManager : MonoBehaviour
+/// <summary>
+/// VivoxVoiceManager - Quản lý Voice Chat 3D (Proximity Audio).
+/// Kế thừa NetworkBehaviour để tự detect HasInputAuthority (local player).
+/// Gắn lên cả PlayerPrefab và InfectedPrefab — chỉ local player mới init Vivox.
+/// </summary>
+public class VivoxVoiceManager : NetworkBehaviour
 {
-    // Đổi biến này thành biến kiểm tra Local Player của mạng bạn đang dùng
-    // (Ví dụ: HasInputAuthority nếu dùng Fusion, IsOwner nếu dùng Netcode)
-    public bool isLocalPlayer = true; 
+    // isLocalPlayer tự được xác định qua HasInputAuthority (Fusion)
+    // Không cần set tay nữa!
+    private bool isLocalPlayer => HasInputAuthority;
 
     [Header("Cài đặt Voice")]
-    public string roomName = "Lobby_Outbreak_01"; // Tên phòng (cùng phòng mới nghe thấy nhau)
-    public Key pushToTalkKey = Key.V; // Phím bấm để nói (Dùng Input System mới)
-    
-    private bool isVivoxInitialized = false;
-    private bool isJoiningChannel = false; // Chặn gọi Join nhiều lần cùng lúc
+    public string roomName = "Lobby_Outbreak_01";
+    public Key pushToTalkKey = Key.V;
 
-    async void Start()
+    // ── Static event — PlayerTalkingIndicator lắng nghe ──────────────────────
+    // Truyền ra GameObject của player đang nói (dùng cho World-space icon)
+    public static event System.Action<GameObject, bool> OnPlayerTalkingChanged;
+
+    // Báo cho VoiceChatHUD biết Local Player đã spawn/despawn để hiện/ẩn HUD
+    public static event System.Action<bool> OnLocalPlayerSpawnStateChanged;
+    public static bool IsLocalPlayerSpawned { get; private set; }
+
+    // Mức độ âm thanh (0.0 -> 1.0) của mic local player
+    public static float LocalSpeechEnergy { get; private set; }
+
+    // ── Static: dùng chung cho tất cả instance ──────────────────────────────
+    private static bool s_vivoxReady = false;       // Vivox đã init + login + join xong
+    private static bool s_isInitializing = false;   // Đang trong quá trình init
+    private static string s_currentChannel = null;  // Kênh đang tham gia
+    // ────────────────────────────────────────────────────────────────────────
+
+    public override void Spawned()
     {
-        // CHÚ Ý: Chỉ local player (người cầm máy) mới kết nối Mic và đăng nhập
-        if (!isLocalPlayer) return;
+        if (!HasInputAuthority) return;
+
+        // Tự lấy tên session Photon Fusion làm tên kênh Vivox
+        // (2 người trong cùng 1 phòng sẽ cùng 1 kênh voice)
+        if (Runner != null && Runner.SessionInfo != null && !string.IsNullOrEmpty(Runner.SessionInfo.Name))
+        {
+            roomName = "OUTBREAK_" + Runner.SessionInfo.Name;
+            Debug.Log($"[Vivox] Kênh voice: {roomName}");
+        }
+
+        IsLocalPlayerSpawned = true;
+        OnLocalPlayerSpawnStateChanged?.Invoke(true);
+
+        _ = InitVivoxAsync();
+    }
+
+    public override void Despawned(Fusion.NetworkRunner runner, bool hasState)
+    {
+        if (HasInputAuthority)
+        {
+            IsLocalPlayerSpawned = false;
+            OnLocalPlayerSpawnStateChanged?.Invoke(false);
+        }
+    }
+
+    async System.Threading.Tasks.Task InitVivoxAsync()
+    {
+
+        // Nếu đang init từ instance khác → chờ rồi kiểm tra lại
+        if (s_isInitializing)
+        {
+            await WaitForVivoxReady();
+            return;
+        }
+
+        // Nếu đã sẵn sàng và đang ở đúng kênh → không làm gì cả
+        if (s_vivoxReady && s_currentChannel == roomName)
+        {
+            Debug.Log("[Vivox] Đã kết nối từ trước, bỏ qua init lại.");
+            return;
+        }
+
+        s_isInitializing = true;
 
         try
         {
-            // 1. Dọn dẹp phiên cũ nếu có (QUAN TRỌNG: Ngăn lỗi 5049 "Only one ether channel")
-            //    Khi player bị Destroy rồi Spawn lại (đổi scene/respawn), Vivox vẫn giữ kênh cũ
-            if (VivoxService.Instance != null)
+            // 1. Khởi tạo Unity Services với Profile ngẫu nhiên
+            //    (Giúp 2 game trên cùng máy không trùng ID)
+            var options = new InitializationOptions();
+            options.SetProfile("Player_" + UnityEngine.Random.Range(0, 1000000));
+            await UnityServices.InitializeAsync(options);
+
+            // 2. Đăng nhập ẩn danh
+            if (!AuthenticationService.Instance.IsSignedIn)
             {
                 try
                 {
-                    if (VivoxService.Instance.ActiveChannels.Count > 0)
-                        await VivoxService.Instance.LeaveAllChannelsAsync();
-
-                    if (VivoxService.Instance.IsLoggedIn)
-                        await VivoxService.Instance.LogoutAsync();
+                    await AuthenticationService.Instance.SignInAnonymouslyAsync();
                 }
-                catch { /* Bỏ qua lỗi dọn dẹp — có thể chưa init lần đầu */ }
+                catch (Exception ex) when (ex.Message.Contains("already") || ex.Message.Contains("Invalid state"))
+                {
+                    Debug.LogWarning("[Vivox] Auth đang xử lý, chờ 1.5s...");
+                    await System.Threading.Tasks.Task.Delay(1500);
+                }
             }
 
-            // 2. Khởi tạo Unity Services với Profile ngẫu nhiên 
-            // (Giúp mở 2 game trên cùng 1 máy tính mà không bị trùng ID)
-            InitializationOptions options = new InitializationOptions();
-            options.SetProfile("Player_" + UnityEngine.Random.Range(0, 1000000).ToString());
-            await UnityServices.InitializeAsync(options);
-
-            // 3. Đăng nhập ẩn danh Unity Authentication
-            if (!AuthenticationService.Instance.IsSignedIn)
-                await AuthenticationService.Instance.SignInAnonymouslyAsync();
-
-            // 4. Khởi tạo Vivox SDK
+            // 3. Khởi tạo Vivox SDK (chỉ 1 lần)
             await VivoxService.Instance.InitializeAsync();
-            isVivoxInitialized = true;
 
-            // 5. Đăng nhập Vivox rồi mới Join kênh
-            await VivoxService.Instance.LoginAsync();
-            await JoinPositionalVoiceChannelAsync(roomName);
+            // 4. Login Vivox (chỉ 1 lần)
+            if (!VivoxService.Instance.IsLoggedIn)
+            {
+                await VivoxService.Instance.LoginAsync();
+            }
+
+            // 5. Join kênh Positional 3D
+            await JoinChannelSafeAsync(roomName);
+
+            s_vivoxReady = true;
+            s_currentChannel = roomName;
         }
         catch (Exception e)
         {
             Debug.LogError("[Vivox] Lỗi khởi tạo: " + e.Message);
+            s_vivoxReady = false;
+        }
+        finally
+        {
+            s_isInitializing = false;
         }
     }
 
-    private async System.Threading.Tasks.Task JoinPositionalVoiceChannelAsync(string channelName)
+    /// <summary>Chờ instance khác init xong (tối đa 10 giây)</summary>
+    private async System.Threading.Tasks.Task WaitForVivoxReady()
     {
-        // Chặn gọi trùng lặp
-        if (isJoiningChannel) return;
-        isJoiningChannel = true;
-
-        try
+        int waited = 0;
+        while (s_isInitializing && waited < 100)
         {
-            // Đảm bảo không còn kênh nào đang mở (phòng khi gọi Join lại sau Respawn)
-            if (VivoxService.Instance.ActiveChannels.Count > 0)
-                await VivoxService.Instance.LeaveAllChannelsAsync();
+            await System.Threading.Tasks.Task.Delay(100);
+            waited++;
+        }
+        Debug.Log(s_vivoxReady
+            ? "[Vivox] Dùng lại kết nối sẵn có."
+            : "[Vivox] Chờ init quá thời gian, có thể Vivox lỗi.");
+    }
 
-            // Tùy chọn âm thanh 3D Positional
-            Channel3DProperties positionalProps = new Channel3DProperties(
-                32,      // audibleDistance: Xa 32 mét là không nghe thấy
-                5,       // conversationalDistance: Cách 5 mét nghe rõ 100%
-                1.0f,    // audioFadeIntensityByDistance
+    /// <summary>Join kênh an toàn — rời kênh cũ trước nếu cần</summary>
+    private async System.Threading.Tasks.Task JoinChannelSafeAsync(string channelName)
+    {
+        // Rời kênh khác nếu đang ở kênh sai
+        if (VivoxService.Instance.ActiveChannels.Count > 0 &&
+            !VivoxService.Instance.ActiveChannels.ContainsKey(channelName))
+        {
+            await VivoxService.Instance.LeaveAllChannelsAsync();
+        }
+
+        // Chỉ join nếu chưa ở trong kênh này
+        if (!VivoxService.Instance.ActiveChannels.ContainsKey(channelName))
+        {
+            var props = new Channel3DProperties(
+                32,   // audibleDistance: mét
+                5,    // conversationalDistance: mét
+                1.0f,
                 AudioFadeModel.InverseByDistance
             );
 
             await VivoxService.Instance.JoinPositionalChannelAsync(
                 channelName,
                 ChatCapability.AudioOnly,
-                positionalProps
+                props
             );
 
-            Debug.Log($"[Vivox] Đã join kênh Voice 3D: {channelName}");
+            Debug.Log($"[Vivox] Đã join kênh: {channelName}");
+        }
 
-            // Mặc định tắt Mic khi mới vào (bấm V để nói)
-            VivoxService.Instance.MuteInputDevice();
-        }
-        catch (Exception e)
-        {
-            Debug.LogError("[Vivox] Lỗi join kênh: " + e.Message);
-        }
-        finally
-        {
-            isJoiningChannel = false;
-        }
+        // Tắt mic mặc định (Push-To-Talk)
+        VivoxService.Instance.MuteInputDevice();
     }
 
     void Update()
     {
-        if (!isLocalPlayer || !isVivoxInitialized) return;
+        if (!isLocalPlayer || !s_vivoxReady) return;
         if (VivoxService.Instance == null) return;
         if (!VivoxService.Instance.ActiveChannels.ContainsKey(roomName)) return;
 
-        // --- PUSH-TO-TALK: Bấm V để nói ---
+        // Push-To-Talk
         if (Keyboard.current != null)
         {
             if (Keyboard.current[pushToTalkKey].wasPressedThisFrame)
+            {
                 VivoxService.Instance.UnmuteInputDevice();
+                OnPlayerTalkingChanged?.Invoke(gameObject, true);  // Báo đang nói
+            }
             else if (Keyboard.current[pushToTalkKey].wasReleasedThisFrame)
+            {
                 VivoxService.Instance.MuteInputDevice();
+                OnPlayerTalkingChanged?.Invoke(gameObject, false); // Báo ngừng nói
+            }
         }
 
-        // --- Cập nhật vị trí 3D liên tục ---
+        // Lấy mức độ âm thanh của mic để truyền ra cho UI
+        if (VivoxService.Instance.ActiveChannels.TryGetValue(roomName, out var channelParticipants))
+        {
+            var localParticipant = channelParticipants.FirstOrDefault(p => p.IsSelf);
+            if (localParticipant != null)
+            {
+                LocalSpeechEnergy = (float)localParticipant.AudioEnergy;
+            }
+        }
+        else
+        {
+            LocalSpeechEnergy = 0f;
+        }
+
+        // Cập nhật vị trí 3D
         if (Camera.main != null)
         {
-            Transform earTransform = Camera.main.transform;
+            var ear = Camera.main.transform;
             VivoxService.Instance.Set3DPosition(
-                gameObject.transform.position, // Vị trí miệng (phát tiếng)
-                earTransform.position,         // Vị trí tai (nghe tiếng)
-                earTransform.forward,          // Hướng nhìn
-                earTransform.up,               // Hướng lên
+                transform.position,
+                ear.position,
+                ear.forward,
+                ear.up,
                 roomName
             );
         }
@@ -136,13 +231,21 @@ public class VivoxVoiceManager : MonoBehaviour
 
     private async void OnDestroy()
     {
-        if (!isVivoxInitialized || !isLocalPlayer) return;
-        if (VivoxService.Instance == null) return;
+        if (!isLocalPlayer) return;
+
+        // Chỉ dọn dẹp khi object này là người đang dùng Vivox
+        // (tránh instance phụ vô tình logout của instance chính)
+        if (!s_vivoxReady) return;
+
+        s_vivoxReady = false;
+        s_currentChannel = null;
 
         try
         {
-            if (VivoxService.Instance.ActiveChannels.ContainsKey(roomName))
-                await VivoxService.Instance.LeaveChannelAsync(roomName);
+            if (VivoxService.Instance == null) return;
+
+            if (VivoxService.Instance.ActiveChannels.Count > 0)
+                await VivoxService.Instance.LeaveAllChannelsAsync();
 
             if (VivoxService.Instance.IsLoggedIn)
                 await VivoxService.Instance.LogoutAsync();
