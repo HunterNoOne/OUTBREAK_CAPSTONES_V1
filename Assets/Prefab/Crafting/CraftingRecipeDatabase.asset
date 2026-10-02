@@ -15,3 +15,4 @@ MonoBehaviour:
   recipes:
   - {fileID: 11400000, guid: a1e8a3b13da24a741b825018119f5f90, type: 2}
   - {fileID: 11400000, guid: c73e507f9d426183a2cd34ef56017823, type: 2}
+  - {fileID: 11400000, guid: c55ee005ff664f6180ab12cd34ef5605, type: 2}

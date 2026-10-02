@@ -1,4 +1,4 @@
-﻿using Fusion;
+using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Interaction.Implementations;
 using OUTBREAK.Game;
@@ -74,7 +74,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         InteractionUI.Instance.ShowPrompt(
                             prompt,
                             canAct && currentInteractable.InteractionType == InteractType.Hold,
-                            0f
+                            0f,
+                            canAct
                         );
                     }
                 }
@@ -211,7 +212,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     InteractionUI.Instance.ShowPrompt(
                         prompt,
                         canAct && currentInteractable.InteractionType == InteractType.Hold,
-                        0f
+                        0f,
+                        canAct
                     );
                 }
                 else if (InteractionUI.Instance != null)
@@ -259,7 +261,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         InteractionUI.Instance.ShowPrompt(
                             prompt,
                             canAct && currentInteractable.InteractionType == InteractType.Hold,
-                            currentProgress
+                            currentProgress,
+                            canAct
                         );
                     }
                     else

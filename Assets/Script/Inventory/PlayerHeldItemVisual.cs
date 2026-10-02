@@ -156,22 +156,84 @@ namespace Outbreak.Visual
                 _currentHeldInstance = null;
             }
 
-            if (string.IsNullOrEmpty(itemId) || inventoryManager.itemDatabase == null)
+            EnsureModelReferences();
+            EnsureHandHold();
+            if (string.IsNullOrEmpty(itemId) || inventoryManager.itemDatabase == null || itemHoldPoint == null)
                 return;
 
             ItemData data = inventoryManager.itemDatabase.GetById(itemId);
-            if (data == null || data.dropPrefab == null)
+            string id = itemId.ToLower();
+            GameObject visualSource = data != null && data.dropPrefab != null ? data.dropPrefab.gameObject : null;
+            if (visualSource == null && id.Contains("plant_"))
+                visualSource = Resources.Load<GameObject>(HeldPlantResource(id));
+            if (visualSource == null && id.Contains("seed"))
+                visualSource = Resources.Load<GameObject>("Crafting/WheatSeed");
+            if (visualSource == null && id.Contains("seed"))
+                visualSource = Resources.Load<GameObject>("Crafting/ExampleSeedPickup");
+            if (visualSource == null)
                 return;
 
-            // Instantiate prefab 3D để làm visual
-            _currentHeldInstance = Instantiate(data.dropPrefab.gameObject, itemHoldPoint);
+            _currentHeldInstance = Instantiate(visualSource, itemHoldPoint);
             _currentHeldInstance.name = $"HeldItem_{itemId}";
-
-            // Vô hiệu hóa toàn bộ logic mạng, vật lý và collider trên bản visual
             CleanVisualObject(_currentHeldInstance);
-
-            // Tùy chỉnh vị trí, góc xoay và tỉ lệ cho từng loại item cầm trên tay
+            MakeHeldVisible(_currentHeldInstance);
             ApplyItemTransformConfig(itemId, _currentHeldInstance);
+        }
+
+        private void EnsureHandHold()
+        {
+            Transform hand = null;
+            Animator animator = GetComponentInChildren<Animator>();
+            if (animator != null && animator.isHuman)
+                hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (hand == null)
+                hand = FindChildByName(transform, "RightHand");
+            if (hand == null)
+                hand = FindChildByName(transform, "mixamorig:RightHand");
+            if (hand == null) return;
+            if (itemHoldPoint != null && itemHoldPoint.parent == hand) return;
+
+            GameObject hold = new GameObject("ItemHoldPoint");
+            hold.transform.SetParent(hand, false);
+            hold.transform.localPosition = new Vector3(0f, 0.04f, 0.06f);
+            hold.transform.localRotation = Quaternion.identity;
+            itemHoldPoint = hold.transform;
+        }
+
+        private static Transform FindChildByName(Transform root, string boneName)
+        {
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == boneName || child.name.EndsWith(boneName))
+                    return child;
+            }
+            return null;
+        }
+
+        private static string HeldPlantResource(string itemId)
+        {
+            if (itemId.Contains("aloe")) return "Crafting/HeldPlant_Aloe";
+            if (itemId.Contains("herb")) return "Crafting/HeldPlant_Herb";
+            return "Crafting/HeldPlant_Mint";
+        }
+
+        private static void MakeHeldVisible(GameObject held)
+        {
+            Shader shader = Shader.Find("HDRP/Lit");
+            Texture2D color = Resources.Load<Texture2D>("Crafting/WheatSeed_D");
+            foreach (Renderer renderer in held.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.enabled = true;
+                if (renderer.sharedMaterial != null && renderer.sharedMaterial.shader != null
+                    && renderer.sharedMaterial.shader.name != "Hidden/InternalErrorShader")
+                    continue;
+                if (shader == null) continue;
+                Material material = new Material(shader);
+                if (color != null && material.HasProperty("_BaseColorMap"))
+                    material.SetTexture("_BaseColorMap", color);
+                material.color = new Color(0.85f, 0.75f, 0.35f);
+                renderer.sharedMaterial = material;
+            }
         }
 
         private void CleanVisualObject(GameObject go)
@@ -213,7 +275,19 @@ namespace Outbreak.Visual
         {
             string id = itemId.ToLower();
 
-            if (id.Contains("vaccine"))
+            if (id.Contains("plant_"))
+            {
+                instance.transform.localPosition = new Vector3(0f, 0.02f, 0.04f);
+                instance.transform.localRotation = Quaternion.Euler(0f, 20f, 0f);
+                instance.transform.localScale = Vector3.one * 0.22f;
+            }
+            else if (id.Contains("seed"))
+            {
+                instance.transform.localPosition = new Vector3(0.02f, 0.04f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(10f, 40f, 0f);
+                instance.transform.localScale = Vector3.one * 0.35f;
+            }
+            else if (id.Contains("vaccine"))
             {
                 // Ống tiêm Vaccine: cầm gọn dọc lòng bàn tay, mũi kim hướng về trước
                 instance.transform.localPosition = new Vector3(0.02f, 0.05f, 0.08f);

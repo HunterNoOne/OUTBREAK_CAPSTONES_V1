@@ -421,7 +421,13 @@ namespace Outbreak.Inventory
                 string lowerId = data.itemId.ToLower();
 
                 // 1. Hộp Cứu Thương (Medkit / First Aid)
-                if (lowerId.Contains("medkit") || lowerId.Contains("firstaid") || lowerId.Contains("heal"))
+                if (lowerId.Contains("strong_heal"))
+                {
+                    if (playerState != null) playerState.HealWithMedkit(80f);
+                    if (stamina != null) stamina.RestoreStamina(40f);
+                    used = true;
+                }
+                else if (lowerId.Contains("medkit") || lowerId.Contains("firstaid") || lowerId.Contains("heal"))
                 {
                     if (playerState != null)
                     {

@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using Outbreak.Crafting;
+using Outbreak.Interaction;
 using Outbreak.Inventory;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace OUTBREAK.EditorTools
@@ -55,6 +58,133 @@ namespace OUTBREAK.EditorTools
             CreateSeedPickup();
             AssetDatabase.SaveAssets();
             Debug.Log("[Plant] Đã tạo ExamplePlantPot và ExampleSeedPickup trong Assets/Prefab/Crafting. Kéo cả hai vào map.");
+        }
+
+        [MenuItem("OUTBREAK/Plant/Rải bịch hạt ngẫu nhiên")]
+        public static void ScatterSeedBags()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Crafting/ExampleSeedPickup.prefab");
+            GameObject example = GameObject.Find("ExampleSeedPickup");
+            if (prefab == null || example == null)
+            {
+                Debug.LogError("[Plant] Mở map có ExampleSeedPickup rồi chạy lại. Prefab example không bị đổi.");
+                return;
+            }
+
+            Vector3 origin = example.transform.position;
+            string[] ids = { "item_seed_mint", "item_seed_aloe", "item_seed_herb" };
+            string[] labels = { "Hạt bạc hà", "Hạt nha đam", "Hạt thảo dược" };
+            var occupied = new List<Vector3> { origin };
+            foreach (ItemPickupInteractable pickup in Object.FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None))
+                occupied.Add(pickup.transform.position);
+
+            int placed = 0;
+            for (int attempt = 0; attempt < 80 && placed < 6; attempt++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(4.5f, 16f);
+                Vector3 flat = origin + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                Vector3 point = flat;
+                if (Physics.Raycast(flat + Vector3.up * 4f, Vector3.down, out RaycastHit hit, 8f))
+                    point = hit.point;
+                point.y = origin.y;
+
+                bool crowded = false;
+                foreach (Vector3 taken in occupied)
+                {
+                    if (Vector3.Distance(new Vector3(taken.x, 0f, taken.z), new Vector3(point.x, 0f, point.z)) < 2.4f)
+                    {
+                        crowded = true;
+                        break;
+                    }
+                }
+                if (crowded) continue;
+
+                int kind = placed % 3;
+                GameObject bag = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                bag.name = $"SeedBag_{kind}_{placed + 1}";
+                bag.transform.SetPositionAndRotation(point, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+                ItemPickupInteractable item = bag.GetComponent<ItemPickupInteractable>();
+                SerializedObject serialized = new SerializedObject(item);
+                serialized.FindProperty("itemId").stringValue = ids[kind];
+                serialized.FindProperty("itemName").stringValue = labels[kind];
+                serialized.FindProperty("amount").intValue = 1;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Undo.RegisterCreatedObjectUndo(bag, "Rải bịch hạt");
+                occupied.Add(point);
+                placed++;
+            }
+
+            if (placed > 0)
+                EditorSceneManager.MarkSceneDirty(example.scene);
+            Debug.Log($"[Plant] Đã rải {placed} bịch hạt quanh example. ExampleSeedPickup giữ nguyên tại {origin}.");
+        }
+
+        [MenuItem("OUTBREAK/Plant/Rải chậu ngẫu nhiên")]
+        public static void ScatterPots()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            GameObject roundPot = AssetDatabase.LoadAssetAtPath<GameObject>(PotPath);
+            GameObject shortPot = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Stylized Plants in Pots/Prefabs/Pots/Pot_2.prefab");
+            GameObject example = GameObject.Find("ExamplePlantPot");
+            if (prefab == null || roundPot == null || shortPot == null || example == null)
+            {
+                Debug.LogError("[Plant] Mở map có ExamplePlantPot rồi chạy lại. Chậu example không bị đổi.");
+                return;
+            }
+
+            Vector3 origin = example.transform.position;
+            GameObject[] potModels = { roundPot, shortPot };
+            var occupied = new List<Vector3> { origin };
+            foreach (PlantPotInteractable existing in Object.FindObjectsByType<PlantPotInteractable>(FindObjectsSortMode.None))
+                occupied.Add(existing.transform.position);
+
+            int placed = 0;
+            for (int attempt = 0; attempt < 80 && placed < 4; attempt++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(5f, 14f);
+                Vector3 flat = origin + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                Vector3 point = flat;
+                if (Physics.Raycast(flat + Vector3.up * 4f, Vector3.down, out RaycastHit hit, 8f))
+                    point = hit.point;
+                point.y = origin.y;
+
+                bool crowded = false;
+                foreach (Vector3 taken in occupied)
+                {
+                    if (Vector3.Distance(new Vector3(taken.x, 0f, taken.z), new Vector3(point.x, 0f, point.z)) < 3f)
+                    {
+                        crowded = true;
+                        break;
+                    }
+                }
+                if (crowded) continue;
+
+                GameObject pot = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                pot.name = $"PlantPot_{placed + 1}";
+                pot.transform.SetPositionAndRotation(point, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+                ReplacePotMesh(pot.transform, potModels[placed % potModels.Length]);
+                Undo.RegisterCreatedObjectUndo(pot, "Rải chậu");
+                occupied.Add(point);
+                placed++;
+            }
+
+            if (placed > 0)
+                EditorSceneManager.MarkSceneDirty(example.scene);
+            Debug.Log($"[Plant] Đã rải {placed} chậu quanh example. Không dùng chậu dài Pot_3. ExamplePlantPot giữ nguyên.");
+        }
+
+        private static void ReplacePotMesh(Transform potRoot, GameObject potModel)
+        {
+            Transform oldPot = potRoot.Find("Pot");
+            if (oldPot != null)
+                Object.DestroyImmediate(oldPot.gameObject);
+            GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(potModel, potRoot);
+            visual.name = "Pot";
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.identity;
+            visual.transform.SetAsFirstSibling();
         }
 
         private static void CreateSeedPickup()

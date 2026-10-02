@@ -1,4 +1,5 @@
 using Fusion;
+using Outbreak.Crafting;
 using UnityEngine;
 using Outbreak.Inventory;
 using OUTBREAK.Game;
@@ -56,14 +57,41 @@ namespace Outbreak.Interaction
             }
 
             // Nếu đặt sẵn ngoài map (không qua Drop/Throw), khởi tạo Networked properties từ Inspector
-            if (HasStateAuthority && string.IsNullOrEmpty(NetworkItemId.ToString()))
+            if (HasStateAuthority)
             {
-                NetworkItemId = itemId;
-                NetworkItemName = itemName;
-                NetworkAmount = amount;
-                NetworkDurability = 100f; // Mặc định đầy pin
+                ClassifySeedBag();
+                if (string.IsNullOrEmpty(NetworkItemId.ToString()))
+                {
+                    NetworkItemId = itemId;
+                    NetworkItemName = itemName;
+                    NetworkAmount = amount;
+                    NetworkDurability = 100f;
+                }
             }
             SyncRuntimeCache();
+        }
+
+        private void ClassifySeedBag()
+        {
+            if (itemId != PlantPotInteractable.SeedItemId && itemId != "item_seed") return;
+            int kind = Mathf.Abs(Mathf.RoundToInt(transform.position.x + transform.position.z * 2f)) % 3;
+            switch (kind)
+            {
+                case 0:
+                    itemId = "item_seed_mint";
+                    itemName = "Hạt bạc hà";
+                    break;
+                case 1:
+                    itemId = "item_seed_aloe";
+                    itemName = "Hạt nha đam";
+                    break;
+                default:
+                    itemId = "item_seed_herb";
+                    itemName = "Hạt thảo dược";
+                    break;
+            }
+            _currentItemId = itemId;
+            _currentItemName = itemName;
         }
 
         public override void Render()
