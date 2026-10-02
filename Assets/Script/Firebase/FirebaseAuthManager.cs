@@ -78,7 +78,27 @@ public class FirebaseAuthManager : MonoBehaviour
                 }
             }
 
-            OnLoginFailed?.Invoke("Không thể kết nối đến máy chủ game. Vui lòng thử lại.");
+            // Fallback: If Firebase authentication succeeded, but the Render backend is sleeping or unreachable,
+            // construct a local profile so the player can continue into the game.
+            Debug.LogWarning("[FirebaseAuthManager] Backend verify timed out or failed. Creating fallback profile from Firebase User.");
+            string displayName = !string.IsNullOrWhiteSpace(result.User.DisplayName) 
+                ? result.User.DisplayName 
+                : (!string.IsNullOrWhiteSpace(result.User.Email) ? result.User.Email.Split('@')[0] : "Player");
+
+            var fallbackProfile = new UserProfileData
+            {
+                uid = result.User.UserId,
+                username = displayName,
+                email = result.User.Email ?? email,
+                avatarUrl = result.User.PhotoUrl != null ? result.User.PhotoUrl.ToString() : "",
+                eloRating = 1000,
+                isNewUser = false,
+                sessionId = "fallback_" + Guid.NewGuid().ToString("N").Substring(0, 8)
+            };
+
+            GameSession.CurrentUser = fallbackProfile;
+            GameSession.FirebaseIdToken = idToken;
+            OnLoginSuccess?.Invoke(fallbackProfile);
         }
         catch (FirebaseException ex)
         {
@@ -125,7 +145,20 @@ public class FirebaseAuthManager : MonoBehaviour
             }
         }
 
-        OnLoginFailed?.Invoke("Không thể xác thực tài khoản Google với máy chủ.");
+        Debug.LogWarning("[FirebaseAuthManager] PostGoogleAuth failed or timed out. Creating fallback profile for Google user.");
+        var fallbackProfile = new UserProfileData
+        {
+            uid = "google_user_" + Guid.NewGuid().ToString("N").Substring(0, 10),
+            username = "GooglePlayer",
+            email = "google_player@outbreak.game",
+            avatarUrl = "",
+            eloRating = 1000,
+            isNewUser = false,
+            sessionId = "fallback_gg_" + Guid.NewGuid().ToString("N").Substring(0, 8)
+        };
+        GameSession.CurrentUser = fallbackProfile;
+        GameSession.FirebaseIdToken = googleIdToken;
+        OnLoginSuccess?.Invoke(fallbackProfile);
     }
 
     // ══════════════════════════════════════════════════════════════════════

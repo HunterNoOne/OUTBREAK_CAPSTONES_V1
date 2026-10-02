@@ -20,7 +20,7 @@ public class SessionManager : MonoBehaviour
     [SerializeField] private float checkInterval = 5f;
 
     [Tooltip("Scene name to load when session is invalidated.")]
-    [SerializeField] private string loginSceneName = "Login";
+    [SerializeField] private string loginSceneName = "Dat_Login";
 
     /// <summary>
     /// Event triggered when session is invalidated from another device.
@@ -110,6 +110,12 @@ public class SessionManager : MonoBehaviour
                 string uid       = GameSession.CurrentUser.uid;
                 string sessionId = sid;
 
+                // Dev bypass / offline fallback accounts are local only - skip remote validation to prevent kicking
+                if (!string.IsNullOrEmpty(uid) && (uid.StartsWith("dev_") || uid.StartsWith("offline_") || uid.StartsWith("fallback_")))
+                {
+                    continue;
+                }
+
                 Debug.Log($"[SessionManager] Validating session uid={uid}, sid={sessionId}");
 
                 string baseUrl = string.IsNullOrWhiteSpace(apiBaseUrl) ? "http://localhost:5126" : apiBaseUrl.Trim().TrimEnd('/');
@@ -183,10 +189,11 @@ public class SessionManager : MonoBehaviour
         }
 
         // Explicitly reload Login Scene to ensure kicked player is returned immediately
-        if (!string.IsNullOrEmpty(loginSceneName))
-        {
-            Debug.Log($"[SessionManager] Loading {loginSceneName} scene...");
-            SceneManager.LoadScene(loginSceneName);
-        }
+        string targetScene = string.IsNullOrEmpty(loginSceneName) || loginSceneName.Equals("Login", StringComparison.OrdinalIgnoreCase)
+            ? "Dat_Login"
+            : loginSceneName;
+
+        Debug.Log($"[SessionManager] Loading {targetScene} scene...");
+        SceneManager.LoadScene(targetScene);
     }
 }

@@ -52,6 +52,32 @@ public partial class ApiManager : MonoBehaviour
     private string GetBaseUrl()
         => (string.IsNullOrWhiteSpace(apiBaseUrl) ? "http://localhost:5126" : apiBaseUrl).Trim().TrimEnd('/');
 
+    /// <summary>
+    /// Sends a lightweight GET ping to wake up the Render.com container if sleeping.
+    /// </summary>
+    public async Task<bool> WarmUpBackendAsync()
+    {
+        string url = GetBaseUrl();
+        try
+        {
+            Debug.Log($"[ApiManager] Warming up backend at {url}...");
+            using UnityWebRequest req = UnityWebRequest.Get(url);
+            req.timeout = 25;
+            req.certificateHandler = new AcceptAllCertificates();
+            var op = req.SendWebRequest();
+            while (!op.isDone) await Task.Yield();
+
+            bool ready = req.result == UnityWebRequest.Result.Success || req.responseCode > 0;
+            Debug.Log($"[ApiManager] Backend warmup finished. Ready={ready}, Code={req.responseCode}");
+            return ready;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[ApiManager] Backend warmup exception: {ex.Message}");
+            return false;
+        }
+    }
+
     // ══════════════════════════════════════════════════════════════════════
     // 0. DIRECT EMAIL/PASSWORD LOGIN
     // ══════════════════════════════════════════════════════════════════════

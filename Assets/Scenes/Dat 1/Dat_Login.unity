@@ -1811,7 +1811,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &467491544
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1819,7 +1819,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 467491543}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f1b6655c3bd1c3446ab5f986b392976f, type: 3}
   m_Name: 
@@ -3537,7 +3537,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -3635,6 +3635,7 @@ GameObject:
   - component: {fileID: 802548839}
   - component: {fileID: 802548838}
   - component: {fileID: 802548837}
+  - component: {fileID: 941494424}
   m_Layer: 0
   m_Name: '[NEW]_Canvas_Login'
   m_TagString: Untagged
@@ -4458,7 +4459,6 @@ GameObject:
   - component: {fileID: 941494423}
   - component: {fileID: 941494426}
   - component: {fileID: 941494425}
-  - component: {fileID: 941494424}
   m_Layer: 5
   m_Name: AuthPanel
   m_TagString: Untagged
@@ -4496,7 +4496,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 941494422}
+  m_GameObject: {fileID: 802548836}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 79480b6caff89cc4296dd01f9099077e, type: 3}
@@ -8148,7 +8148,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SessionManager
   checkInterval: 5
-  loginSceneName: Login
+  loginSceneName: Dat_Login
   apiBaseUrl: https://outbreak-api.onrender.com/
 --- !u!1 &1458323037
 GameObject:
@@ -8279,7 +8279,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:

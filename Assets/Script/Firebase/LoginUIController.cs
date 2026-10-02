@@ -36,7 +36,7 @@ public class LoginUIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI statusText;
 
     [Header("Scene Transition")]
-    [SerializeField] private string nextSceneName = "LobbyScene";
+    [SerializeField] private string nextSceneName = "Dat_Lobby";
 
     private Coroutine _otpCooldownCoroutine;
 
@@ -70,17 +70,47 @@ public class LoginUIController : MonoBehaviour
         SetButtonsInteractable(true);
     }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void BootstrapLoginScene()
+    {
+        var activeScene = SceneManager.GetActiveScene();
+        bool isLoginScene = activeScene.name.ToLower().Contains("login");
+        GameObject loginCanvas = GameObject.Find("[NEW]_Canvas_Login") ?? GameObject.Find("Panel_LoginCard");
+        
+        if (!isLoginScene && loginCanvas == null) return;
+
+        Debug.Log($"[LoginUIController] 🚀 Runtime Bootstrap running in scene '{activeScene.name}'!");
+
+        GameObject host = loginCanvas;
+        if (host == null)
+        {
+            var canvas = Object.FindFirstObjectByType<Canvas>();
+            if (canvas != null) host = canvas.gameObject;
+        }
+
+        if (host != null)
+        {
+            var ctrl = host.GetComponent<LoginUIController>();
+            if (ctrl == null)
+            {
+                ctrl = host.AddComponent<LoginUIController>();
+                Debug.Log($"[LoginUIController] Dynamically attached LoginUIController to '{host.name}'!");
+            }
+            ctrl.enabled = true;
+            if (string.IsNullOrEmpty(ctrl.nextSceneName) || ctrl.nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase))
+            {
+                ctrl.nextSceneName = "Dat_Lobby";
+            }
+            ctrl.EnsureReferences();
+            ctrl.BindButtonListeners();
+        }
+    }
+
     private void Start()
     {
-        // Tab buttons
-        tabLoginBtn?.onClick.AddListener(ShowLoginTab);
-        tabRegisterBtn?.onClick.AddListener(ShowRegisterTab);
-
-        // Action buttons
-        loginSubmitBtn?.onClick.AddListener(OnLoginSubmitClicked);
-        googleLoginBtn?.onClick.AddListener(OnGoogleLoginClicked);
-        sendOtpBtn?.onClick.AddListener(OnSendOtpClicked);
-        regSubmitBtn?.onClick.AddListener(OnRegisterSubmitClicked);
+        EnsureReferences();
+        BindButtonListeners();
+        Debug.Log($"[LoginUIController] LoginUIController STARTED on '{gameObject.name}'! GoogleBtn={googleLoginBtn != null}, SubmitBtn={loginSubmitBtn != null}");
 
         // Password visibility toggle
         if (togglePasswordBtn != null && loginPasswordField != null)
@@ -96,6 +126,50 @@ public class LoginUIController : MonoBehaviour
         // Default to Login Tab
         ShowLoginTab();
         SetStatus("", Color.white);
+
+        StartCoroutine(AutoWarmUpBackendRoutine());
+    }
+
+    public void BindButtonListeners()
+    {
+        if (tabLoginBtn != null)
+        {
+            tabLoginBtn.onClick.RemoveListener(ShowLoginTab);
+            tabLoginBtn.onClick.AddListener(ShowLoginTab);
+        }
+        if (tabRegisterBtn != null)
+        {
+            tabRegisterBtn.onClick.RemoveListener(ShowRegisterTab);
+            tabRegisterBtn.onClick.AddListener(ShowRegisterTab);
+        }
+        if (loginSubmitBtn != null)
+        {
+            loginSubmitBtn.onClick.RemoveListener(OnLoginSubmitClicked);
+            loginSubmitBtn.onClick.AddListener(OnLoginSubmitClicked);
+        }
+        if (googleLoginBtn != null)
+        {
+            googleLoginBtn.interactable = true;
+            googleLoginBtn.onClick.RemoveListener(OnGoogleLoginClicked);
+            googleLoginBtn.onClick.AddListener(OnGoogleLoginClicked);
+
+            // Ensure child text and icons do not block raycast
+            foreach (var g in googleLoginBtn.GetComponentsInChildren<Graphic>(true))
+            {
+                if (g.gameObject != googleLoginBtn.gameObject)
+                    g.raycastTarget = false;
+            }
+        }
+        if (sendOtpBtn != null)
+        {
+            sendOtpBtn.onClick.RemoveListener(OnSendOtpClicked);
+            sendOtpBtn.onClick.AddListener(OnSendOtpClicked);
+        }
+        if (regSubmitBtn != null)
+        {
+            regSubmitBtn.onClick.RemoveListener(OnRegisterSubmitClicked);
+            regSubmitBtn.onClick.AddListener(OnRegisterSubmitClicked);
+        }
     }
 
     // ── Tab Navigation ─────────────────────────────────────────────────────
@@ -134,6 +208,7 @@ public class LoginUIController : MonoBehaviour
 
     private void OnGoogleLoginClicked()
     {
+        Debug.Log("[LoginUIController] Đã bấm nút Đăng nhập Google! Đang mở trình duyệt...");
         SetStatus("Đang mở trình duyệt để đăng nhập Google...", Color.yellow);
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.LoginWithGoogle();
@@ -249,22 +324,37 @@ public class LoginUIController : MonoBehaviour
     private IEnumerator LoadNextScene(float delay)
     {
         yield return new WaitForSeconds(delay);
-        if (!string.IsNullOrEmpty(nextSceneName))
-            SceneManager.LoadScene(nextSceneName);
+        
+        string target = string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase)
+            ? "Dat_Lobby"
+            : nextSceneName;
+
+        Debug.Log($"[LoginUIController] ➡️ Đang chuyển sang scene '{target}'...");
+        SceneManager.LoadScene(target);
     }
 
-#if UNITY_EDITOR
-    private void Reset()
+    private IEnumerator AutoWarmUpBackendRoutine()
     {
-        AutoWireReferences();
+        yield return new WaitForSeconds(0.2f);
+        if (ApiManager.Instance != null)
+        {
+            Debug.Log("[LoginUIController] Pinging backend to warm up Render server container...");
+            var task = ApiManager.Instance.WarmUpBackendAsync();
+            while (!task.IsCompleted) yield return null;
+            Debug.Log($"[LoginUIController] Backend warm-up complete: Ready={task.Result}");
+        }
     }
 
-    [ContextMenu("Auto-Wire UI References")]
-    public void AutoWireReferences()
+    public void EnsureReferences()
     {
         Transform root = transform;
         var canvas = GetComponentInParent<Canvas>() ?? GetComponent<Canvas>();
         if (canvas != null) root = canvas.transform;
+        else
+        {
+            var foundCanvas = GameObject.Find("[NEW]_Canvas_Login");
+            if (foundCanvas != null) root = foundCanvas.transform;
+        }
 
         if (!loginTab) loginTab = root.Find("Panel_LoginCard/Form_Login")?.gameObject;
         if (!registerTab) registerTab = root.Find("Panel_LoginCard/Form_Register")?.gameObject;
@@ -286,6 +376,20 @@ public class LoginUIController : MonoBehaviour
 
         if (!statusText) statusText = root.Find("Panel_LoginCard/Form_Login/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
 
+        if (string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase))
+            nextSceneName = "Dat_Lobby";
+    }
+
+#if UNITY_EDITOR
+    private void Reset()
+    {
+        AutoWireReferences();
+    }
+
+    [ContextMenu("Auto-Wire UI References")]
+    public void AutoWireReferences()
+    {
+        EnsureReferences();
         UnityEditor.EditorUtility.SetDirty(this);
     }
 #endif
