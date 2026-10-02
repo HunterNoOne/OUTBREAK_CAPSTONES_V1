@@ -301,7 +301,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private bool ShouldIgnoreInteractable(IInteractable interactable)
     {
         PlayerState playerState = GetComponent<PlayerState>();
-        if (interactable is ItemPickupInteractable or Outbreak.Crafting.CraftingStationInteractable)
+        if (interactable is ItemPickupInteractable
+            or Outbreak.Crafting.CraftingStationInteractable
+            or Outbreak.Crafting.PlantPotInteractable)
             return playerState == null || (!playerState.IsSurvivor && !playerState.IsDCA);
 
         return false;

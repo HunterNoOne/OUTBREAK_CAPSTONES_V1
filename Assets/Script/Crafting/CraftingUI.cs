@@ -74,7 +74,7 @@ namespace Outbreak.Crafting
             _station = station;
             _player = player;
             _inventory = player.Inventory;
-            _recipe = FirstMedicalRecipe(station.RecipeDatabase);
+            _recipe = SelectRecipe(station.RecipeDatabase);
             if (_inventory != null) _inventory.OnInventoryChanged += Refresh;
             _open = true;
             SetVisible(true);
@@ -162,6 +162,12 @@ namespace Outbreak.Crafting
                     .Append(name).AppendLine();
             }
             ingredientsText.text = requirements.ToString().TrimEnd();
+            CraftingRecipe selected = SelectRecipe(_station.RecipeDatabase);
+            if (selected != _recipe)
+            {
+                _recipe = selected;
+                ApplyRecipe();
+            }
             RefreshProgress();
             RefreshCraftButton();
         }
@@ -228,12 +234,20 @@ namespace Outbreak.Crafting
             canvasGroup.blocksRaycasts = visible;
         }
 
-        private static CraftingRecipe FirstMedicalRecipe(CraftingRecipeDatabase database)
+        private CraftingRecipe SelectRecipe(CraftingRecipeDatabase database)
         {
             if (database == null) return null;
+            CraftingRecipe first = null;
+            CraftingRecipe vaccine = null;
             foreach (CraftingRecipe recipe in database.Recipes)
-                if (recipe != null && recipe.stationType == CraftingStationType.Medical) return recipe;
-            return null;
+            {
+                if (recipe == null || recipe.stationType != CraftingStationType.Medical) continue;
+                if (first == null) first = recipe;
+                if (recipe.recipeId == "recipe_vaccine") vaccine = recipe;
+            }
+
+            bool hasSample = _inventory != null && _inventory.CountItem(PlantPotInteractable.SampleItemId) > 0;
+            return hasSample && vaccine != null ? vaccine : first;
         }
 
         private static string ResultLabel(CraftingResult result) => result switch

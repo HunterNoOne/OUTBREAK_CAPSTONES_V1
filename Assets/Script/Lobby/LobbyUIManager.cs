@@ -350,6 +350,9 @@ namespace OUTBREAK.Lobby
             int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
             if (sceneIndex != -1) return sceneIndex;
 
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/V2/Map_bio_1.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
             // Fallback 1: Map 1 in Trieu
             sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map1_MedicalFacility.unity");
             if (sceneIndex != -1) return sceneIndex;
@@ -367,7 +370,9 @@ namespace OUTBREAK.Lobby
             for (int i = 0; i < sceneCount; i++)
             {
                 string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
-                if (path.Contains("Map1") || path.Contains("Medical") || path.Contains("GameScene") || path.Contains("BioResearch"))
+                if (path.Contains("Map_bio") || path.Contains("Map bio")
+                    || path.Contains("Map1") || path.Contains("Medical")
+                    || path.Contains("GameScene") || path.Contains("BioResearch"))
                 {
                     return i;
                 }

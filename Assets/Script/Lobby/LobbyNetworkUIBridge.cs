@@ -1434,11 +1434,16 @@ namespace OUTBREAK.Lobby
             sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map2_BioResearch.unity");
             if (sceneIndex != -1) return sceneIndex;
 
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/V2/Map_bio_1.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
             int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
             for (int i = 0; i < sceneCount; i++)
             {
                 string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
-                if (path.Contains("Map1") || path.Contains("Medical") || path.Contains("GameScene") || path.Contains("BioResearch"))
+                if (path.Contains("Map_bio") || path.Contains("Map bio")
+                    || path.Contains("Map1") || path.Contains("Medical")
+                    || path.Contains("GameScene") || path.Contains("BioResearch"))
                 {
                     return i;
                 }
