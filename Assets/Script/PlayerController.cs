@@ -59,6 +59,9 @@ public partial class PlayerController : NetworkBehaviour
     private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
     private static readonly int AnimHandupHash = Animator.StringToHash("handup");
 
+    private bool _animatorHasSpeedParam;
+    private bool _animatorHasHandupParam;
+
     [Networked] private float AnimSpeed { get; set; }
     /// <summary>True khi player đang cầm item trong tay → bật layer/state handup.</summary>
     [Networked] public NetworkBool AnimHandup { get; set; }
@@ -86,12 +89,12 @@ public partial class PlayerController : NetworkBehaviour
         if (characterController != null)
             characterController.enabled = HasStateAuthority;
 
-        // NetworkTransform conflict với CharacterController khi cả hai cùng ghi position.
-        // State Authority (local player) tự di chuyển qua CC.Move() → tắt NT để không bị "kéo về" vị trí cũ.
-        // Remote clients không chạy CC → để NT bật để interpolate vị trí từ server.
+        // Đảm bảo NetworkTransform luôn BẬT trên cả Host và Client:
+        // - Host (StateAuthority): ghi nhận transform để đồng bộ gửi cho các client.
+        // - Client (Proxy): nhận transform từ Host để interpolate vị trí mượt mà.
         var nt = GetComponent<Fusion.NetworkTransform>();
         if (nt != null)
-            nt.enabled = !HasStateAuthority;
+            nt.enabled = true;
 
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
@@ -146,8 +149,10 @@ public partial class PlayerController : NetworkBehaviour
         // Render() chạy trên mọi client nên mọi người đều thấy animation đúng.
         if (_animator != null)
         {
-            _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
-            _animator.SetBool(AnimHandupHash, (bool)AnimHandup);
+            if (_animatorHasSpeedParam)
+                _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
+            if (_animatorHasHandupParam)
+                _animator.SetBool(AnimHandupHash, (bool)AnimHandup);
         }
     }
 

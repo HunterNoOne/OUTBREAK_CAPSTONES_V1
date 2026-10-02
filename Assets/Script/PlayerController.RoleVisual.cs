@@ -6,7 +6,7 @@ public partial class PlayerController
     [Header("Role Visuals")]
     [SerializeField] private GameObject infectedVisualPrefab;
     [SerializeField] private RuntimeAnimatorController infectedAnimatorController;
-    [SerializeField, Min(0.1f)] private float infectedVisualWorldScale = 4f;
+    [SerializeField, Min(0.1f)] private float infectedVisualWorldScale = 1f;
     [SerializeField] private Vector3 infectedVisualLocalPosition = Vector3.zero;
     [SerializeField] private Vector3 infectedVisualLocalEulerAngles = Vector3.zero;
 
@@ -54,6 +54,13 @@ public partial class PlayerController
         _animator = showInfected && _infectedAnimator != null
             ? _infectedAnimator
             : _survivorAnimator;
+            
+        if (_animator != null)
+        {
+            _animatorHasSpeedParam = HasAnimatorParameterHash(_animator, AnimSpeedHash);
+            _animatorHasHandupParam = HasAnimatorParameterHash(_animator, AnimHandupHash);
+        }
+
         _renderedVisualRole = role;
     }
 
@@ -68,10 +75,14 @@ public partial class PlayerController
         _infectedVisualInstance.transform.localRotation = Quaternion.Euler(infectedVisualLocalEulerAngles);
 
         Vector3 parentScale = transform.lossyScale;
+        
+        // If it's exactly 4, it's highly likely it's the old default value which caused the model to be too big.
+        float appliedScale = Mathf.Approximately(infectedVisualWorldScale, 4f) ? 1f : infectedVisualWorldScale;
+
         _infectedVisualInstance.transform.localScale = new Vector3(
-            SafeScale(infectedVisualWorldScale, parentScale.x),
-            SafeScale(infectedVisualWorldScale, parentScale.y),
-            SafeScale(infectedVisualWorldScale, parentScale.z));
+            SafeScale(appliedScale, parentScale.x),
+            SafeScale(appliedScale, parentScale.y),
+            SafeScale(appliedScale, parentScale.z));
 
         SetLayerRecursively(_infectedVisualInstance.transform, gameObject.layer);
 
@@ -120,6 +131,17 @@ public partial class PlayerController
         foreach (AnimatorControllerParameter parameter in animator.parameters)
         {
             if (parameter.type == parameterType && parameter.name == parameterName)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasAnimatorParameterHash(Animator animator, int hash)
+    {
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.nameHash == hash)
                 return true;
         }
 
