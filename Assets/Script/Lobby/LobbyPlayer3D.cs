@@ -39,32 +39,36 @@ namespace OUTBREAK.Lobby
             if (!Object.HasStateAuthority)
             {
                 var hostPlayer = GetHostPlayer();
-                if (hostPlayer != null && LobbyNetworkUIBridge.Instance != null)
+                if (hostPlayer != null)
                 {
-                    LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(hostPlayer.SelectedMapIndex);
+                    var mapMod = FindAnyObjectByType<LobbyMapModule>();
+                    if (mapMod != null) mapMod.SetMapIndex(hostPlayer.SelectedMapIndex);
                 }
+
             }
             
             UpdateUI();
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
-            }
+            var rosterInit = FindAnyObjectByType<LobbyPlayerRosterModule>();
+            if (rosterInit != null) rosterInit.RefreshRoster();
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             base.Despawned(runner, hasState);
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
-            }
+            var roster = FindAnyObjectByType<LobbyPlayerRosterModule>();
+            if (roster != null) roster.RefreshRoster();
         }
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
         public void RpcSetPlayerInfo(string name)
         {
             PlayerName = name;
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        public void RpcSetReady(NetworkBool ready)
+        {
+            IsReady = ready;
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -77,27 +81,21 @@ namespace OUTBREAK.Lobby
         public void RpcSyncSelectedMap(int mapIndex)
         {
             SelectedMapIndex = mapIndex;
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(mapIndex);
-            }
+            var mapModule = FindAnyObjectByType<LobbyMapModule>();
+            if (mapModule != null) mapModule.SetMapIndex(mapIndex);
         }
 
         private void OnPlayerInfoChanged()
         {
             UpdateUI();
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
-            }
+            var roster = FindAnyObjectByType<LobbyPlayerRosterModule>();
+            if (roster != null) roster.RefreshRoster();
         }
 
         private void OnSelectedMapChanged()
         {
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(SelectedMapIndex);
-            }
+            var mapModule = FindAnyObjectByType<LobbyMapModule>();
+            if (mapModule != null) mapModule.SetMapIndex(SelectedMapIndex);
         }
 
         public static LobbyPlayer3D GetHostPlayer()

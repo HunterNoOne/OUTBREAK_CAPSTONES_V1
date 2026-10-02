@@ -1,4 +1,4 @@
-using Fusion;
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace OUTBREAK.Lobby
 {
     /// <summary>
-    /// UI component for browsing and selecting Maps in the Lobby room.
-    /// Synchronizes the selected map index across all clients in the room.
+    /// Component quản lý thuần giao diện hiển thị và duyệt Bản đồ (Map Browser).
+    /// Độc lập hoàn toàn với Network logic, thông báo sự kiện qua OnMapChanged.
     /// </summary>
     public class MapSelectionUI : MonoBehaviour
     {
@@ -17,7 +17,9 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Image imgMapPreview;
         [SerializeField] private Button btnPrevMap;
         [SerializeField] private Button btnNextMap;
-        [SerializeField] private GameObject hostControls; // Hide arrows for non-host
+        [SerializeField] private GameObject hostControls; // Điều khiển qua SetHostState
+
+        public event Action<int> OnMapChanged;
 
         private int _selectedMapIndex = 0;
         public int SelectedMapIndex
@@ -25,44 +27,41 @@ namespace OUTBREAK.Lobby
             get => _selectedMapIndex;
             set
             {
+                if (_selectedMapIndex == value) return;
                 _selectedMapIndex = value;
                 UpdateUI();
+                OnMapChanged?.Invoke(_selectedMapIndex);
             }
         }
 
-        public MapInfo CurrentMap => MapDatabase.GetMap(SelectedMapIndex);
+        public MapInfo CurrentMap => MapDatabase.GetMap(_selectedMapIndex);
 
         private void Start()
         {
             btnPrevMap?.onClick.AddListener(OnPrevClicked);
             btnNextMap?.onClick.AddListener(OnNextClicked);
-
             UpdateUI();
         }
 
-        private void Update()
+        public void SetHostState(bool isHost)
         {
-            // Only the Host (Server) can change maps
             if (hostControls != null)
-            {
-                var net = NetWorkManager.Instance;
-                bool isHost = net != null && net.runner != null && net.runner.IsServer;
                 hostControls.SetActive(isHost);
-            }
         }
 
         private void OnPrevClicked()
         {
             int total = MapDatabase.Maps.Count;
-            SelectedMapIndex = (SelectedMapIndex - 1 + total) % total;
+            if (total == 0) return;
+            SelectedMapIndex = (_selectedMapIndex - 1 + total) % total;
         }
 
         private void OnNextClicked()
         {
             int total = MapDatabase.Maps.Count;
-            SelectedMapIndex = (SelectedMapIndex + 1) % total;
+            if (total == 0) return;
+            SelectedMapIndex = (_selectedMapIndex + 1) % total;
         }
-
 
         public void UpdateUI()
         {

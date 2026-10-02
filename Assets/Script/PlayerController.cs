@@ -48,6 +48,10 @@ public partial class PlayerController : NetworkBehaviour
     [Networked] public NetworkBool HasCompletedClassroomQuiz { get; set; }
     public Outbreak.Game.Classroom.ClassroomDeskInteractable CurrentDesk { get; set; }
 
+    // ── Lobby Networked State ──────────────────────────────────────────
+    [Networked] public NetworkBool IsLobbyReady { get; set; }
+    [Networked] public int SelectedMapIndex { get; set; }
+
     // ── Components ────────────────────────────────────────────────────
     private CharacterController characterController;
     private PlayerStamina playerStamina;
@@ -181,6 +185,21 @@ public partial class PlayerController : NetworkBehaviour
     {
         HasCompletedClassroomQuiz = true;
         Debug.Log($"[PlayerController] {Object.InputAuthority} đã hoàn thành bài kiểm tra Lớp Học.");
+    }
+
+    [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
+    public void RPC_SetLobbyReady(NetworkBool ready)
+    {
+        IsLobbyReady = ready;
+        Debug.Log($"[PlayerController] RPC_SetLobbyReady: {Object.InputAuthority} -> {ready}");
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_SetSelectedMap(int mapIndex)
+    {
+        SelectedMapIndex = mapIndex;
+        var mapMod = FindAnyObjectByType<OUTBREAK.Lobby.LobbyMapModule>();
+        if (mapMod != null) mapMod.SetMapIndex(mapIndex);
     }
 
     /// <summary>

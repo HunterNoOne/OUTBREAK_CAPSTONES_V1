@@ -75,14 +75,19 @@ public partial class PlayerController
         _infectedVisualInstance.transform.localRotation = Quaternion.Euler(infectedVisualLocalEulerAngles);
 
         Vector3 parentScale = transform.lossyScale;
-        
-        // If it's exactly 4, it's highly likely it's the old default value which caused the model to be too big.
-        float appliedScale = Mathf.Approximately(infectedVisualWorldScale, 4f) ? 1f : infectedVisualWorldScale;
+        float targetScale = Mathf.Approximately(infectedVisualWorldScale, 4f) ? 1f : infectedVisualWorldScale;
 
-        _infectedVisualInstance.transform.localScale = new Vector3(
-            SafeScale(appliedScale, parentScale.x),
-            SafeScale(appliedScale, parentScale.y),
-            SafeScale(appliedScale, parentScale.z));
+        if (Mathf.Approximately(targetScale, 1f))
+        {
+            _infectedVisualInstance.transform.localScale = infectedVisualPrefab.transform.localScale;
+        }
+        else
+        {
+            _infectedVisualInstance.transform.localScale = new Vector3(
+                SafeScale(targetScale, parentScale.x),
+                SafeScale(targetScale, parentScale.y),
+                SafeScale(targetScale, parentScale.z));
+        }
 
         SetLayerRecursively(_infectedVisualInstance.transform, gameObject.layer);
 
@@ -94,8 +99,12 @@ public partial class PlayerController
             modelCollider.enabled = false;
 
         _infectedAnimator = _infectedVisualInstance.GetComponentInChildren<Animator>(true);
-        if (_infectedAnimator != null && infectedAnimatorController != null)
-            _infectedAnimator.runtimeAnimatorController = infectedAnimatorController;
+        if (_infectedAnimator != null)
+        {
+            _infectedAnimator.applyRootMotion = false;
+            if (infectedAnimatorController != null)
+                _infectedAnimator.runtimeAnimatorController = infectedAnimatorController;
+        }
 
         _infectedVisualInstance.SetActive(false);
     }

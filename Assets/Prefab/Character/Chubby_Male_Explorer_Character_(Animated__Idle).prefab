@@ -961,7 +961,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   showDebugRoleLabel: 0
-  infectedVisualPrefab: {fileID: 8771091787928289351, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
+  infectedVisualPrefab: {fileID: 596976192462252066, guid: fc714bf1e93c6554695b882de4c92473, type: 3}
   infectedAnimatorController: {fileID: 9100000, guid: 6a99ed65a943c504494cda2eb4bed643, type: 2}
   infectedVisualWorldScale: 4
   infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
@@ -980,6 +980,9 @@ MonoBehaviour:
     _value: 0
   _HasCompletedClassroomQuiz:
     _value: 0
+  _IsLobbyReady:
+    _value: 0
+  _SelectedMapIndex: 0
   _AnimHandup:
     _value: 0
 --- !u!114 &2474560357959528427

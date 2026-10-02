@@ -186,7 +186,7 @@ namespace Outbreak.Infected
 
         private void OnGUI()
         {
-            if (Object != null && Object.IsValid && !HasInputAuthority) return;
+            if (Object == null || !Object.IsValid || !HasInputAuthority) return;
             if (playerState != null && playerState.IsNetworkReady && !playerState.IsInfected) return;
 
             DrawNPCStunPanel();

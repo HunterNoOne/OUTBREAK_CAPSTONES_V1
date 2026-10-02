@@ -34,26 +34,6 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     private int _pendingInfectedButtons;
     private bool _isStartingSession;
 
-    /// <summary>
-    /// Fusion không cho StartGame lại trên NetworkRunner đã Shutdown.
-    /// Luôn hủy runner cũ (nếu không còn chạy) rồi tạo component mới.
-    /// </summary>
-    private void EnsureFreshRunner()
-    {
-        if (runner != null && runner.IsRunning)
-            return;
-
-        if (runner != null)
-        {
-            try { runner.RemoveCallbacks(this); } catch { /* ignore */ }
-            Destroy(runner);
-            runner = null;
-        }
-
-        runner = gameObject.AddComponent<NetworkRunner>();
-        runner.ProvideInput = true;
-        runner.AddCallbacks(this);
-    }
 
     private void ClearRunnerReference(NetworkRunner shuttingDown)
     {
@@ -197,6 +177,36 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    private void EnsureFreshRunner()
+    {
+        if (runner != null)
+        {
+            try { runner.RemoveCallbacks(this); } catch { }
+            try { if (runner.IsRunning) runner.Shutdown(); } catch { }
+            try 
+            { 
+                if (runner.gameObject != gameObject) 
+                    Destroy(runner.gameObject); 
+                else 
+                    Destroy(runner); 
+            } 
+            catch { }
+            runner = null;
+        }
+
+        Transform existingChild = transform.Find("RunnerSession");
+        if (existingChild != null)
+        {
+            DestroyImmediate(existingChild.gameObject);
+        }
+
+        GameObject runnerObj = new GameObject("RunnerSession");
+        runnerObj.transform.SetParent(transform);
+        runner = runnerObj.AddComponent<NetworkRunner>();
+        runner.ProvideInput = true;
+        runner.AddCallbacks(this);
+    }
+
     public async void StartHostWithCode(string roomCode)
     {
         if (_isStartingSession)
@@ -204,6 +214,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             Debug.LogWarning("[NetWorkManager] StartHostWithCode đang chạy, bỏ qua lần gọi trùng.");
             return;
         }
+        EnsureFreshRunner();
 
         if (runner != null && runner.IsRunning)
         {
@@ -497,9 +508,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                                UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject != null && 
                                UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null;
 
-        bool isLobbyBlocked = isLobbyScene && (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance == null || 
-                                              !OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom || 
-                                              isTypingInInput);
+        // Trong Lobby: Cho phép di chuyển nếu đã vào phòng
+        bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
+
+        bool isLobbyBlocked = isLobbyScene && (!isInRoomLobby || isTypingInInput);
 
         if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
         {
