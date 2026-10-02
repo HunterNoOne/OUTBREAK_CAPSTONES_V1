@@ -951,11 +951,11 @@ PlayerSettings:
   captureStartupLogs: {}
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
-  cloudProjectId: 97587db2-2452-4105-875d-5c723c082bab
+  cloudProjectId: ce43b66a-333b-4d5f-8e30-07c65ff13a81
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
   projectName: OUTBREAK_CAPSTONES_V1
-  organizationId: leductrieu01
+  organizationId: thanghauremix-gmail-com
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}

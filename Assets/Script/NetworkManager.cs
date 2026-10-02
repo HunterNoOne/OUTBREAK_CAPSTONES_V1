@@ -15,7 +15,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public event Action<NetworkRunner, PlayerRef> OnPlayerLeftEvent;
 
     [SerializeField]
-    private string lobbySceneName = "Dat_Lobby";
+    private string lobbySceneName = "Trieu_Lobby_V2";
 
     public string LobbySceneName
     {
@@ -453,7 +453,20 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         ClearRunnerReference(runner);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != lobbySceneName)
+
+        PlayerCamera.RestoreSceneCamera();
+        if (OUTBREAK.Lobby.LobbyCoordinator.Instance != null)
+        {
+            OUTBREAK.Lobby.LobbyCoordinator.Instance.EnsureSceneCameraActive();
+            if (OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom && !OUTBREAK.Lobby.LobbyCoordinator.Instance.IsHost)
+            {
+                OUTBREAK.Lobby.LobbyCoordinator.Instance.HandleHostDisconnected();
+                return;
+            }
+        }
+
+        string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (!activeScene.Contains("Lobby") && activeScene != lobbySceneName)
         {
             UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
         }
@@ -464,7 +477,20 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         Debug.Log($"[NetWorkManager] OnDisconnectedFromServer: {reason}");
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != lobbySceneName)
+
+        PlayerCamera.RestoreSceneCamera();
+        if (OUTBREAK.Lobby.LobbyCoordinator.Instance != null)
+        {
+            OUTBREAK.Lobby.LobbyCoordinator.Instance.EnsureSceneCameraActive();
+            if (OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom && !OUTBREAK.Lobby.LobbyCoordinator.Instance.IsHost)
+            {
+                OUTBREAK.Lobby.LobbyCoordinator.Instance.HandleHostDisconnected();
+                return;
+            }
+        }
+
+        string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (!activeScene.Contains("Lobby") && activeScene != lobbySceneName)
         {
             UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
         }

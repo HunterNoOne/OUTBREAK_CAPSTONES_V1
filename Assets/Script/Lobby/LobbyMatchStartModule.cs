@@ -19,7 +19,7 @@ namespace OUTBREAK.Lobby
         [SerializeField] private TextMeshProUGUI txtActionLabel;
 
         [Header("Scene Indices")]
-        [SerializeField] private int sceneIndexMap1 = 1;
+        [SerializeField] private int sceneIndexMap1 = 2;
         [SerializeField] private int sceneIndexMap2 = 2;
 
         public bool IsClientReady { get; private set; } = false;
@@ -54,9 +54,78 @@ namespace OUTBREAK.Lobby
             UpdateVisuals();
         }
 
+        private float pollTimer = 0f;
+
+        private void Update()
+        {
+            if (isHost && !isStarting)
+            {
+                pollTimer += Time.deltaTime;
+                if (pollTimer >= 0.3f)
+                {
+                    pollTimer = 0f;
+                    UpdateVisuals();
+                }
+            }
+        }
+
+        public bool AreAllClientsReady()
+        {
+            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+            if (net == null || net.runner == null || !net.runner.IsRunning) return true;
+
+            var activePlayers = new System.Collections.Generic.List<PlayerRef>(net.runner.ActivePlayers);
+            PlayerRef localHost = net.runner.LocalPlayer;
+
+            var lobby3DList = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
+            var pcList = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+
+            foreach (var player in activePlayers)
+            {
+                if (player == localHost) continue; // Bỏ qua Host
+
+                bool ready = false;
+                if (lobby3DList != null)
+                {
+                    foreach (var lp in lobby3DList)
+                    {
+                        if (lp != null && lp.Object != null && lp.Object.InputAuthority == player)
+                        {
+                            if (lp.IsReady) ready = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!ready && pcList != null)
+                {
+                    foreach (var pc in pcList)
+                    {
+                        if (pc != null && pc.Object != null && pc.Object.InputAuthority == player)
+                        {
+                            if (pc.IsLobbyReady) ready = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!ready)
+                {
+                    return false; // Còn người chơi chưa bấm sẵn sàng
+                }
+            }
+
+            return true;
+        }
+
         private void UpdateVisuals()
         {
-            if (btnAction != null) btnAction.interactable = !isStarting;
+            bool allClientsReady = isHost ? AreAllClientsReady() : true;
+
+            if (btnAction != null)
+            {
+                btnAction.interactable = !isStarting && (!isHost || allClientsReady);
+            }
 
             if (txtActionLabel == null) return;
 
@@ -66,7 +135,7 @@ namespace OUTBREAK.Lobby
             }
             else if (isHost)
             {
-                txtActionLabel.text = "BẮT ĐẦU TRẬN";
+                txtActionLabel.text = allClientsReady ? "BẮT ĐẦU TRẬN" : "CHỜ NGƯỜI CHƠI SẴN SÀNG...";
             }
             else
             {
@@ -129,6 +198,13 @@ namespace OUTBREAK.Lobby
         {
             Debug.Log("<color=#00FF88>[MatchStart] Host bấm BẮT ĐẦU TRẬN!</color>");
 
+            if (!AreAllClientsReady())
+            {
+                Debug.LogWarning("<color=#FFD700>[MatchStart] Không thể bắt đầu trận: Vẫn còn người chơi chưa sẵn sàng!</color>");
+                UpdateVisuals();
+                return;
+            }
+
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net == null)
             {
@@ -166,12 +242,30 @@ namespace OUTBREAK.Lobby
             // Tự động gán Role cho các người chơi
             RoleAssigner.AutoAssignRoles(net.runner);
 
-            // Xác định Scene gameplay cần load
+            // Xác định Scene gameplay cần load từ MapDatabase
             var mapModule = FindAnyObjectByType<LobbyMapModule>();
             int selectedMap = mapModule != null ? mapModule.SelectedMapIndex : 0;
-            int targetSceneIndex = (selectedMap == 1) ? sceneIndexMap2 : sceneIndexMap1;
+            var mapInfo = MapDatabase.GetMap(selectedMap);
 
-            Debug.Log($"<color=#00FF88>[MatchStart] Bắt đầu tải Scene Gameplay Index: {targetSceneIndex}</color>");
+            int targetSceneIndex = -1;
+            if (mapInfo != null && !string.IsNullOrEmpty(mapInfo.ScenePath))
+            {
+                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(mapInfo.ScenePath);
+            }
+
+            // Fallback nếu không tìm thấy qua ScenePath
+            if (targetSceneIndex < 0)
+            {
+                targetSceneIndex = (selectedMap == 1) ? sceneIndexMap2 : sceneIndexMap1;
+            }
+
+            // Fallback an toàn cho Dat 1/V2 (Index 2 là Map_bio_1)
+            if (targetSceneIndex < 0)
+            {
+                targetSceneIndex = 2;
+            }
+
+            Debug.Log($"<color=#00FF88>[MatchStart] Bắt đầu tải Scene Gameplay Index: {targetSceneIndex} (Path: {mapInfo?.ScenePath})</color>");
             await net.runner.LoadScene(SceneRef.FromIndex(targetSceneIndex));
         }
     }

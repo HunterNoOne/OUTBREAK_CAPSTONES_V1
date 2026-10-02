@@ -158,7 +158,10 @@ public class PlayerCamera : NetworkBehaviour
             playerCamera.gameObject.SetActive(true);
 
             if (oldMain != null && oldMain != playerCamera)
+            {
+                _disabledSceneCamera = oldMain;
                 oldMain.gameObject.SetActive(false);
+            }
 
             playerCamera.tag = "MainCamera";
 
@@ -212,6 +215,7 @@ public class PlayerCamera : NetworkBehaviour
         {
             Destroy(playerCamera.gameObject);
         }
+        RestoreSceneCamera();
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -347,5 +351,25 @@ public class PlayerCamera : NetworkBehaviour
 
         playerCamera.transform.position = cameraPosition;
         playerCamera.transform.rotation = rotation;
+    }
+
+    private static Camera _disabledSceneCamera;
+
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        base.Despawned(runner, hasState);
+        RestoreSceneCamera();
+    }
+
+
+    public static void RestoreSceneCamera()
+    {
+        if (_disabledSceneCamera != null)
+        {
+            _disabledSceneCamera.gameObject.SetActive(true);
+            _disabledSceneCamera.enabled = true;
+            _disabledSceneCamera.tag = "MainCamera";
+            _disabledSceneCamera = null;
+        }
     }
 }

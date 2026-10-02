@@ -36,7 +36,7 @@ public class LoginUIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI statusText;
 
     [Header("Scene Transition")]
-    [SerializeField] private string nextSceneName = "Dat_Lobby";
+    [SerializeField] private string nextSceneName = "Trieu_Lobby_V2";
 
     private Coroutine _otpCooldownCoroutine;
 
@@ -97,9 +97,9 @@ public class LoginUIController : MonoBehaviour
                 Debug.Log($"[LoginUIController] Dynamically attached LoginUIController to '{host.name}'!");
             }
             ctrl.enabled = true;
-            if (string.IsNullOrEmpty(ctrl.nextSceneName) || ctrl.nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrEmpty(ctrl.nextSceneName) || ctrl.nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || ctrl.nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase))
             {
-                ctrl.nextSceneName = "Dat_Lobby";
+                ctrl.nextSceneName = "Trieu_Lobby_V2";
             }
             ctrl.EnsureReferences();
             ctrl.BindButtonListeners();
@@ -325,8 +325,8 @@ public class LoginUIController : MonoBehaviour
     {
         yield return new WaitForSeconds(delay);
         
-        string target = string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase)
-            ? "Dat_Lobby"
+        string target = string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase)
+            ? "Trieu_Lobby_V2"
             : nextSceneName;
 
         Debug.Log($"[LoginUIController] ➡️ Đang chuyển sang scene '{target}'...");
@@ -376,8 +376,8 @@ public class LoginUIController : MonoBehaviour
 
         if (!statusText) statusText = root.Find("Panel_LoginCard/Form_Login/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
 
-        if (string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase))
-            nextSceneName = "Dat_Lobby";
+        if (string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase))
+            nextSceneName = "Trieu_Lobby_V2";
     }
 
 #if UNITY_EDITOR

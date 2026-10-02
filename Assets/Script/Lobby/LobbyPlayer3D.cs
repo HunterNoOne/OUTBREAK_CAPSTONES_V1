@@ -28,11 +28,21 @@ namespace OUTBREAK.Lobby
 
         public override void Spawned()
         {
-            if (Object.HasInputAuthority)
+            if (Object.HasInputAuthority || (Object.HasStateAuthority && Runner != null && Runner.IsServer))
             {
                 // I am the local player
-                string myName = GameSession.IsAuthenticated ? GameSession.CurrentUser.username : "Guest_" + Random.Range(1000, 9999);
-                RpcSetPlayerInfo(myName);
+                string myName = GameSession.IsAuthenticated && GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username)
+                    ? GameSession.CurrentUser.username
+                    : "Guest_" + Random.Range(1000, 9999);
+
+                if (Object.HasStateAuthority)
+                {
+                    PlayerName = myName;
+                }
+                else
+                {
+                    RpcSetPlayerInfo(myName);
+                }
             }
 
             // Nếu là Client mới kết nối vào phòng, tự động đồng bộ map hiện tại từ Host
@@ -59,13 +69,13 @@ namespace OUTBREAK.Lobby
             if (roster != null) roster.RefreshRoster();
         }
 
-        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
         public void RpcSetPlayerInfo(string name)
         {
             PlayerName = name;
         }
 
-        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
         public void RpcSetReady(NetworkBool ready)
         {
             IsReady = ready;

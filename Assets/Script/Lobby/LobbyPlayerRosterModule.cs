@@ -105,7 +105,13 @@ namespace OUTBREAK.Lobby
 
             if (runner == null || !runner.IsRunning)
             {
-                DisplaySingleLocalPlayer("Bạn (Chủ phòng)");
+                if (LobbyCoordinator.Instance != null && !LobbyCoordinator.Instance.IsInRoom)
+                {
+                    return;
+                }
+
+                bool isHost = LobbyCoordinator.Instance == null || LobbyCoordinator.Instance.IsHost;
+                DisplaySingleLocalPlayer(isHost ? "Bạn (Chủ phòng)" : "Bạn");
                 return;
             }
 
@@ -174,7 +180,14 @@ namespace OUTBREAK.Lobby
                     }
                 }
 
-                string name = isLocal ? "Bạn" : (p3D != null && !string.IsNullOrEmpty(p3D.PlayerName) ? p3D.PlayerName : $"Người chơi {player.PlayerId}");
+                string myAccountName = GameSession.IsAuthenticated && GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username)
+                    ? GameSession.CurrentUser.username
+                    : "Bạn";
+
+                string name = isLocal ? myAccountName : 
+                              (p3D != null && !string.IsNullOrEmpty(p3D.PlayerName) ? p3D.PlayerName : 
+                              (pcPlayer != null && !string.IsNullOrEmpty(pcPlayer.PlayerName) ? pcPlayer.PlayerName : $"Người chơi {player.PlayerId}"));
+
                 if (isThisHost) name += " (Chủ phòng)";
 
                 if (slot.txtPlayerName != null)
@@ -204,7 +217,7 @@ namespace OUTBREAK.Lobby
                     }
                     else
                     {
-                        slot.txtStatus.text = "<color=#FFD700>ĐANG CHUẨN BỊ</color>";
+                        slot.txtStatus.text = "<color=#FFD700>CHƯA SẴN SÀNG</color>";
                     }
                 }
 
@@ -263,10 +276,14 @@ namespace OUTBREAK.Lobby
         {
             if (playerSlots.Count == 0) return;
 
+            string myName = GameSession.IsAuthenticated && GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username)
+                ? GameSession.CurrentUser.username
+                : (!string.IsNullOrEmpty(localName) ? localName : "Bạn");
+
             var slot0 = playerSlots[0];
             if (slot0.rootSlot != null) slot0.rootSlot.SetActive(true);
-            if (slot0.txtPlayerName != null) slot0.txtPlayerName.text = localName;
-            if (slot0.txtStatus != null) slot0.txtStatus.text = "<color=#00FF88>CHỦ PHÒNG</color>";
+            if (slot0.txtPlayerName != null) slot0.txtPlayerName.text = $"{myName} (Chủ phòng)";
+            if (slot0.txtStatus != null) slot0.txtStatus.text = "<color=#00FF88>ĐÃ SẴN SÀNG</color>";
             if (slot0.badgeHost != null) slot0.badgeHost.SetActive(true);
 
             for (int i = 1; i < playerSlots.Count; i++)

@@ -25,9 +25,15 @@ namespace OUTBREAK.Lobby
         [SerializeField] private GameObject btnReadyRoot;
         [SerializeField] private UnityEngine.UI.Button btnSettings;
         [SerializeField] private LobbySettingsModal settingsModal;
+        [Header("Header Account Info")]
+        [SerializeField] private TMPro.TextMeshProUGUI txtAccountName;
 
         public static LobbyCoordinator Instance { get; private set; }
         public bool IsInRoom { get; private set; } = false;
+        public bool IsHost { get; private set; } = true;
+        public string CurrentRoomCode { get; private set; } = "";
+        private bool isLeavingRoomIntentionally = false;
+        private bool isMigratingHost = false;
 
         public bool IsAnyLobbyMenuOpen()
         {
@@ -39,6 +45,7 @@ namespace OUTBREAK.Lobby
         {
             Instance = this;
             AutoSetupAll();
+            UpdateAccountProfile();
             // Đảm bảo ban đầu ẩn toàn bộ UI trong phòng (Map, Roster, Header Đội hình, Ready, Mã phòng)
             SetLobbyState(false, "OUT-2026", true);
         }
@@ -91,10 +98,15 @@ namespace OUTBREAK.Lobby
 
             if (btnSettings == null)
             {
-                var allButtons = Resources.FindObjectsOfTypeAll<UnityEngine.UI.Button>();
-                foreach (var btn in allButtons)
+                var tr = transform.Find("Header_TopBar/RightStatusGroup/Btn_Settings") ?? transform.Find("Header_Top/RightStatusGroup/Btn_Settings");
+                if (tr != null) btnSettings = tr.GetComponent<UnityEngine.UI.Button>();
+            }
+
+            if (btnSettings == null)
+            {
+                foreach (var btn in GetComponentsInChildren<UnityEngine.UI.Button>(true))
                 {
-                    if (btn != null && btn.gameObject.name == "Btn_Settings" && btn.gameObject.scene.isLoaded)
+                    if (btn != null && btn.gameObject.name == "Btn_Settings")
                     {
                         btnSettings = btn;
                         break;
@@ -131,6 +143,11 @@ namespace OUTBREAK.Lobby
                     actionsObj.transform.SetParent(transform, false);
                     panelRoomActions = actionsObj;
                 }
+            }
+
+            if (panelRoomActions != null)
+            {
+                panelRoomActions.transform.SetSiblingIndex(2);
             }
 
             // 2. Tự động gắn và kết nối các Module con vào các GameObject con nếu chưa có!
@@ -314,6 +331,8 @@ namespace OUTBREAK.Lobby
         public void SetLobbyState(bool inRoom, string roomCode, bool isHost = true)
         {
             IsInRoom = inRoom;
+            IsHost = isHost;
+            CurrentRoomCode = roomCode;
 
             if (panelRoomActions != null) panelRoomActions.SetActive(!inRoom);
 
@@ -327,10 +346,12 @@ namespace OUTBREAK.Lobby
             if (mapModule != null) mapModule.SetHostState(isHost);
             if (matchStartModule != null) matchStartModule.SetHostState(isHost);
             if (rosterModule != null) rosterModule.RefreshRoster();
+            UpdateAccountProfile();
 
             // Mở khóa tương tác chuột để xoay nhân vật 3D trên bục Lobby
             if (inRoom)
             {
+                isLeavingRoomIntentionally = false;
                 var presenter = GetComponent<LobbyUIInteractivePresenter>();
                 if (presenter == null) presenter = gameObject.AddComponent<LobbyUIInteractivePresenter>();
                 presenter.enabled = true;
@@ -365,7 +386,137 @@ namespace OUTBREAK.Lobby
             }
             else
             {
+                isLeavingRoomIntentionally = false;
+                isMigratingHost = false;
                 StopCoroutine("RoutineAutoRefreshRoster");
+
+                if (roomActionsModule != null)
+                {
+                    roomActionsModule.ResetActionsUI();
+                }
+
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+
+                EnsureSceneCameraActive();
+            }
+        }
+
+        public void LeaveRoom()
+        {
+            Debug.Log("<color=#FFD700>[LobbyCoordinator] Người chơi thực hiện RỜI PHÒNG chủ động...</color>");
+            isLeavingRoomIntentionally = true;
+
+            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+            if (net != null && net.runner != null && net.runner.IsRunning)
+            {
+                try { net.runner.Shutdown(); } catch { }
+            }
+
+            SetLobbyState(false, "");
+            EnsureSceneCameraActive();
+        }
+
+        /// <summary>
+        /// Phương án 2: Khi Chủ phòng (Host) rời hoặc rớt mạng, tự động đẩy người chơi Client lên làm Chủ phòng mới!
+        /// </summary>
+        public async void HandleHostDisconnected()
+        {
+            if (isLeavingRoomIntentionally)
+            {
+                Debug.Log("[LobbyCoordinator] Người chơi chủ động rời phòng, không chạy auto-promotion.");
+                return;
+            }
+
+            if (!IsInRoom)
+            {
+                Debug.Log("[LobbyCoordinator] Đã ở ngoài sảnh, bỏ qua xử lý mất Host.");
+                return;
+            }
+
+            if (IsHost)
+            {
+                Debug.Log("[LobbyCoordinator] Là Host hiện tại, bỏ qua auto-promotion.");
+                return;
+            }
+
+            if (isMigratingHost)
+            {
+                Debug.LogWarning("[LobbyCoordinator] Đang trong tiến trình chuyển giao Host, bỏ qua gọi trùng.");
+                return;
+            }
+
+            isMigratingHost = true;
+            string roomCode = CurrentRoomCode;
+            Debug.Log($"<color=#FFD700>[LobbyCoordinator] PHƯƠNG ÁN 2: Host đã ngắt kết nối! Bắt đầu chuyển giao phòng {roomCode} lên làm Chủ phòng mới...</color>");
+
+            OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading(
+                "Chuyển Giao Chủ Phòng",
+                "Chủ phòng trước đã rời phòng.\nĐang tự động chuyển giao quyền Chủ phòng cho bạn..."
+            );
+
+            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+            if (net != null && net.runner != null)
+            {
+                try { net.runner.Shutdown(); } catch { }
+            }
+
+            // Chờ một chút để Cloud giải phóng session cũ
+            await System.Threading.Tasks.Task.Delay(1000);
+
+            bool success = false;
+            if (net != null && !string.IsNullOrEmpty(roomCode))
+            {
+                net.StartHostWithCode(roomCode);
+
+                float elapsed = 0f;
+                while (elapsed < 6f)
+                {
+                    if (net.runner != null && net.runner.IsRunning && net.runner.IsServer)
+                    {
+                        success = true;
+                        break;
+                    }
+                    await System.Threading.Tasks.Task.Delay(100);
+                    elapsed += 0.1f;
+                }
+            }
+
+            OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+            isMigratingHost = false;
+
+            if (success)
+            {
+                Debug.Log($"<color=#00FF88>[LobbyCoordinator] Chuyển giao thành công! Bạn hiện là CHỦ PHÒNG mới của phòng {roomCode}!</color>");
+                SetLobbyState(true, roomCode, isHost: true);
+                if (matchStartModule != null) matchStartModule.SetHostState(true);
+                if (mapModule != null) mapModule.SetHostState(true);
+                if (rosterModule != null) rosterModule.RefreshRoster();
+            }
+            else
+            {
+                Debug.LogWarning($"[LobbyCoordinator] Không thể khởi tạo lại Host cho phòng {roomCode}. An toàn quay về sảnh chính.");
+                SetLobbyState(false, "");
+            }
+        }
+
+        public void EnsureSceneCameraActive()
+        {
+            PlayerCamera.RestoreSceneCamera();
+
+            if (Camera.main != null && Camera.main.gameObject.activeInHierarchy)
+                return;
+
+            var allCams = Resources.FindObjectsOfTypeAll<Camera>();
+            foreach (var cam in allCams)
+            {
+                if (cam != null && cam.gameObject.scene.isLoaded && cam.name.Contains("Main Camera"))
+                {
+                    cam.gameObject.SetActive(true);
+                    cam.enabled = true;
+                    cam.tag = "MainCamera";
+                    break;
+                }
             }
         }
 
@@ -416,6 +567,35 @@ namespace OUTBREAK.Lobby
                         settingsModal = t.GetComponent<LobbySettingsModal>() ?? t.gameObject.AddComponent<LobbySettingsModal>();
                     }
                 }
+            }
+        }
+
+        public void UpdateAccountProfile()
+        {
+#if UNITY_EDITOR
+            if (GameSession.CurrentUser == null)
+            {
+                GameSession.CurrentUser = new UserProfileData
+                {
+                    username = "Tester_Google",
+                    email = "tester@gmail.com"
+                };
+            }
+#endif
+
+            if (txtAccountName == null)
+            {
+                var tr = transform.Find("Header_TopBar/RightStatusGroup/Txt_AccountName") ?? transform.Find("Header_Top/RightStatusGroup/Txt_AccountName");
+                if (tr != null) txtAccountName = tr.GetComponent<TMPro.TextMeshProUGUI>();
+            }
+
+            if (txtAccountName != null)
+            {
+                string username = (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username))
+                    ? GameSession.CurrentUser.username
+                    : (Application.isEditor ? "Tester_Google" : "Khách");
+
+                txtAccountName.text = $"👤 {username}";
             }
         }
     }

@@ -21,6 +21,9 @@ namespace OUTBREAK.Lobby
         [SerializeField] private LobbySettingsModal settingsModal;
         [SerializeField] private Button btnExitRoom;
 
+        [Header("Player Account Profile")]
+        [SerializeField] private TextMeshProUGUI txtAccountName;
+
         private string currentCode = "OUT-2026";
         private Coroutine feedbackCoroutine;
 
@@ -49,22 +52,23 @@ namespace OUTBREAK.Lobby
 
             if (btnSettings == null && transform.parent != null)
             {
-                var settingsTr = transform.parent.Find("Header_TopBar/Btn_Settings") ?? transform.parent.Find("Btn_Settings");
+                var settingsTr = transform.parent.Find("Header_TopBar/Btn_Settings") ?? transform.parent.Find("Btn_Settings") ?? transform.parent.Find("RightStatusGroup/Btn_Settings");
                 if (settingsTr != null) btnSettings = settingsTr.GetComponent<Button>();
             }
+
+            EnsureAccountNameUI();
         }
 
         private void OnEnable()
         {
             if (btnCopyRoomCode != null) btnCopyRoomCode.onClick.AddListener(HandleCopyClicked);
-            if (btnSettings != null) btnSettings.onClick.AddListener(HandleSettingsClicked);
             if (btnExitRoom != null) btnExitRoom.onClick.AddListener(HandleExitClicked);
+            UpdateAccountProfile();
         }
 
         private void OnDisable()
         {
             if (btnCopyRoomCode != null) btnCopyRoomCode.onClick.RemoveListener(HandleCopyClicked);
-            if (btnSettings != null) btnSettings.onClick.RemoveListener(HandleSettingsClicked);
             if (btnExitRoom != null) btnExitRoom.onClick.RemoveListener(HandleExitClicked);
         }
 
@@ -100,9 +104,63 @@ namespace OUTBREAK.Lobby
 
         public void HandleSettingsClicked()
         {
+            if (LobbyCoordinator.Instance != null)
+            {
+                LobbyCoordinator.Instance.EnsureSettingsModal();
+            }
             if (settingsModal != null)
             {
-                settingsModal.gameObject.SetActive(!settingsModal.gameObject.activeSelf);
+                settingsModal.Open();
+            }
+        }
+
+        public void EnsureAccountNameUI()
+        {
+            if (txtAccountName != null) return;
+
+            Transform rightGroup = transform.Find("RightStatusGroup") ?? 
+                                   (transform.parent != null ? transform.parent.Find("RightStatusGroup") ?? transform.parent.Find("Header_TopBar/RightStatusGroup") ?? transform.parent.Find("Header_Top/RightStatusGroup") : null);
+
+            if (rightGroup != null)
+            {
+                var tr = rightGroup.Find("Txt_AccountName");
+                if (tr != null)
+                {
+                    txtAccountName = tr.GetComponent<TextMeshProUGUI>();
+                }
+                else
+                {
+                    // Tạo một nhãn TextMeshProUGUI hiển thị tên người chơi ở góc trên bên phải
+                    GameObject nameObj = new GameObject("Txt_AccountName");
+                    nameObj.transform.SetParent(rightGroup, false);
+                    nameObj.transform.SetSiblingIndex(0);
+
+                    var rect = nameObj.AddComponent<RectTransform>();
+                    rect.anchorMin = new Vector2(0f, 0.5f);
+                    rect.anchorMax = new Vector2(0f, 0.5f);
+                    rect.pivot = new Vector2(1f, 0.5f);
+                    rect.anchoredPosition = new Vector2(-15f, 0f);
+                    rect.sizeDelta = new Vector2(250f, 36f);
+
+                    txtAccountName = nameObj.AddComponent<TextMeshProUGUI>();
+                    txtAccountName.fontSize = 18;
+                    txtAccountName.fontStyle = FontStyles.Bold;
+                    txtAccountName.alignment = TextAlignmentOptions.Right;
+                    txtAccountName.color = new Color(0.2f, 0.9f, 1f, 1f); // Neon Cyan
+                }
+            }
+        }
+
+        public void UpdateAccountProfile()
+        {
+            EnsureAccountNameUI();
+            if (txtAccountName != null)
+            {
+                string username = (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username))
+                    ? GameSession.CurrentUser.username
+                    : (Application.isEditor ? "Tester_Google" : "Khách");
+
+                txtAccountName.text = $"👤 {username}";
             }
         }
 

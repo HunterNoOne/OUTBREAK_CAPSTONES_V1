@@ -221,7 +221,7 @@ namespace OUTBREAK.Lobby
 
             int sceneIndex = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
                 ? UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(mapSelectionUI.CurrentMap.ScenePath)
-                : 1;
+                : 2;
 
             if (sceneIndex != -1)
             {

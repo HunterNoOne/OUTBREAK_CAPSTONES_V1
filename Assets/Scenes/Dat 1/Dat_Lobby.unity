@@ -3677,7 +3677,7 @@ MonoBehaviour:
   panelPlayerList: {fileID: 872619074}
   headerPlayerList: {fileID: 0}
   btnReadyRoot: {fileID: 1203090770}
-  btnSettings: {fileID: 0}
+  btnSettings: {fileID: 840342605}
   settingsModal: {fileID: 1435775754}
 --- !u!1 &541002877 stripped
 GameObject:

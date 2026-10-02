@@ -247,6 +247,17 @@ namespace OUTBREAK.Lobby
                 dialogCanvasGroup.blocksRaycasts = true;
             }
 
+            // Cập nhật nhãn nút Thoát Game / Rời Phòng tùy theo ngữ cảnh
+            bool inRoom = LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom;
+            if (btnQuitGame != null)
+            {
+                var txt = btnQuitGame.GetComponentInChildren<TextMeshProUGUI>();
+                if (txt != null)
+                {
+                    txt.text = inRoom ? "RỜI PHÒNG" : "THOÁT GAME";
+                }
+            }
+
             // Nếu không có animation hoặc dialogCard null, đảm bảo hiển thị tức thì
             if (dialogCard != null)
             {
@@ -292,14 +303,24 @@ namespace OUTBREAK.Lobby
 
         public void OnQuitGameClicked()
         {
-            Debug.Log("<color=#FF4444>[Settings] Người chơi bấm THOÁT GAME -> Đang thoát trò chơi...</color>");
             PlayerPrefs.Save();
+            bool inRoom = LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom;
 
+            if (inRoom)
+            {
+                Debug.Log("<color=#FFD700>[Settings] Người chơi bấm RỜI PHÒNG -> Đang ngắt kết nối và quay lại sảnh...</color>");
+                Close();
+                LobbyCoordinator.Instance.LeaveRoom();
+            }
+            else
+            {
+                Debug.Log("<color=#FF4444>[Settings] Người chơi bấm THOÁT GAME -> Đang thoát trò chơi...</color>");
 #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
+                UnityEditor.EditorApplication.isPlaying = false;
 #else
-            Application.Quit();
+                Application.Quit();
 #endif
+            }
         }
 
         private IEnumerator AnimateOpen()
