@@ -77,8 +77,7 @@ public class PlayerCamera : NetworkBehaviour
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         if (sceneName.Contains("Lobby"))
         {
-            bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom) ||
-                          (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom);
+            bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
             if (!inRoom)
             {
                 if (playerCamera == null)
@@ -189,8 +188,7 @@ public class PlayerCamera : NetworkBehaviour
 
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby"))
         {
-            bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom) ||
-                          (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom);
+            bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
             if (!inRoom)
             {
                 enabled = false;
@@ -209,7 +207,7 @@ public class PlayerCamera : NetworkBehaviour
     private void UpdateCursorState()
     {
         // Khi Menu Tạm Dừng hoặc Túi đồ Inventory hoặc Menu Lobby đang mở, giữ chuột tự do và ngừng xoay camera
-        bool isLobbyMenuOpen = OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsAnyLobbyMenuOpen();
+        bool isLobbyMenuOpen = OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsAnyLobbyMenuOpen();
         if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || isLobbyMenuOpen)
         {
             Cursor.lockState = CursorLockMode.None;

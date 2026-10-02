@@ -425,9 +425,8 @@ public async void JoinRoomWithCode(string roomCode)
                                UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject != null && 
                                UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null;
 
-        // Trong Lobby: Cho phép di chuyển nếu đã vào phòng (kiểm tra cả LobbyCoordinator mới lẫn LobbyNetworkUIBridge cũ)
-        bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom) ||
-                             (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom);
+        // Trong Lobby: Cho phép di chuyển nếu đã vào phòng
+        bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
 
         bool isLobbyBlocked = isLobbyScene && (!isInRoomLobby || isTypingInInput);
 

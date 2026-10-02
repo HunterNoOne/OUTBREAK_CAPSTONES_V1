@@ -45,26 +45,18 @@ namespace OUTBREAK.Lobby
                     if (mapMod != null) mapMod.SetMapIndex(hostPlayer.SelectedMapIndex);
                 }
 
-                if (hostPlayer != null && LobbyNetworkUIBridge.Instance != null)
-                {
-                    LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(hostPlayer.SelectedMapIndex);
-                }
             }
             
             UpdateUI();
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
-            }
+            var rosterInit = FindAnyObjectByType<LobbyPlayerRosterModule>();
+            if (rosterInit != null) rosterInit.RefreshRoster();
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             base.Despawned(runner, hasState);
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
-            }
+            var roster = FindAnyObjectByType<LobbyPlayerRosterModule>();
+            if (roster != null) roster.RefreshRoster();
         }
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
@@ -91,11 +83,6 @@ namespace OUTBREAK.Lobby
             SelectedMapIndex = mapIndex;
             var mapModule = FindAnyObjectByType<LobbyMapModule>();
             if (mapModule != null) mapModule.SetMapIndex(mapIndex);
-
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(mapIndex);
-            }
         }
 
         private void OnPlayerInfoChanged()
@@ -103,22 +90,12 @@ namespace OUTBREAK.Lobby
             UpdateUI();
             var roster = FindAnyObjectByType<LobbyPlayerRosterModule>();
             if (roster != null) roster.RefreshRoster();
-
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
-            }
         }
 
         private void OnSelectedMapChanged()
         {
             var mapModule = FindAnyObjectByType<LobbyMapModule>();
             if (mapModule != null) mapModule.SetMapIndex(SelectedMapIndex);
-
-            if (LobbyNetworkUIBridge.Instance != null)
-            {
-                LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(SelectedMapIndex);
-            }
         }
 
         public static LobbyPlayer3D GetHostPlayer()

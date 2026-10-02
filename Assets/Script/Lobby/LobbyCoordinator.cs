@@ -29,6 +29,11 @@ namespace OUTBREAK.Lobby
         public static LobbyCoordinator Instance { get; private set; }
         public bool IsInRoom { get; private set; } = false;
 
+        public bool IsAnyLobbyMenuOpen()
+        {
+            return !IsInRoom || (settingsModal != null && settingsModal.gameObject.activeSelf);
+        }
+
         private void Reset() => AutoSetupAll();
         private void Awake()
         {

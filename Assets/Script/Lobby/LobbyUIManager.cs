@@ -138,7 +138,7 @@ namespace OUTBREAK.Lobby
 
         private void Update()
         {
-            bool inRoom = (LobbyNetworkUIBridge.Instance != null && LobbyNetworkUIBridge.Instance.IsInRoom)
+            bool inRoom = (LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom)
                           || (networkManager != null && networkManager.runner != null && networkManager.runner.IsRunning);
 
             if (!inRoom)
@@ -199,9 +199,10 @@ namespace OUTBREAK.Lobby
 
         public void OnStartGameClicked()
         {
-            if (LobbyNetworkUIBridge.Instance != null)
+            var matchStart = FindAnyObjectByType<LobbyMatchStartModule>();
+            if (matchStart != null)
             {
-                LobbyNetworkUIBridge.Instance.StartGameAsHostDirect();
+                matchStart.StartMatchAsHost();
                 return;
             }
 
