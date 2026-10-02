@@ -173,9 +173,9 @@ namespace OUTBREAK.Editor
             }
 
             GetMapRouteBounds(out Vector3 center, out Vector2 size);
-            GameObject routeRoot = new GameObject("NPC_AttackCube_Path");
-            NPCPatrolPath route = routeRoot.AddComponent<NPCPatrolPath>();
-            route.GenerateRectanglePath(center, size.x, size.y);
+            GameObject routeRoot = new GameObject(GetNextAttackCubePathName());
+            NPCWatchingPath route = routeRoot.AddComponent<NPCWatchingPath>();
+            route.GenerateRectangleWatchPoints(center, size.x, size.y);
 
             foreach (NPCWatchingPath path in validAttackPaths)
             {
@@ -185,7 +185,103 @@ namespace OUTBREAK.Editor
             Undo.RegisterCreatedObjectUndo(routeRoot, "Create NPC Attack Cube Path");
             Selection.activeGameObject = routeRoot;
             EditorSceneManager.MarkSceneDirty(routeRoot.scene);
-            Debug.Log($"[OUTBREAK] Đã tạo NPC_AttackCube_Path và gán cho {validAttackPaths.Count} NPC_Attack_Cube.", routeRoot);
+            Debug.Log($"[OUTBREAK] Đã tạo {routeRoot.name} (NPCWatchingPath) và gán cho {validAttackPaths.Count} NPC_Attack_Cube.", routeRoot);
+        }
+
+        // ══════════════════════════════════════════════════════════════════════
+        // ── MENU ITEM 7: TẠO ATTACKCUBE_FINDINGRANDOMPATH ─────────────────────
+        // ══════════════════════════════════════════════════════════════════════
+        [MenuItem("OUTBREAK/NPC/7. Tạo AttackCube_FindingRandomPath (Đường Lang Thang Sau Tấn Công)", false, 7)]
+        public static void CreateFindingRandomPath()
+        {
+            Vector3 spawnPos = GetRecommendedSpawnPosition();
+            spawnPos.y = 0f;
+
+            // Đặt tên không trùng với các path đã có
+            string pathName = GetNextFindingRandomPathName();
+            GameObject pathRoot = new GameObject(pathName);
+            pathRoot.transform.position = spawnPos;
+
+            pathRoot.AddComponent<AttackCube_FindingRandomPath>();
+
+            // Tạo 4 waypoint hình chữ nhật mặc định để user thấy ngay
+            CreateDefaultFindingWaypoints(pathRoot, spawnPos, 16f, 16f);
+
+            Undo.RegisterCreatedObjectUndo(pathRoot, "Create AttackCube FindingRandomPath");
+            Selection.activeGameObject = pathRoot;
+            EditorGUIUtility.PingObject(pathRoot);
+
+            if (SceneView.lastActiveSceneView != null)
+            {
+                SceneView.lastActiveSceneView.FrameSelected();
+                SceneView.lastActiveSceneView.ShowNotification(new GUIContent("✅ Đã tạo AttackCube_FindingRandomPath!"));
+            }
+
+            EditorSceneManager.MarkSceneDirty(pathRoot.scene);
+
+            Debug.Log(
+                $"[OUTBREAK] Đã tạo <b>{pathName}</b> (AttackCube_FindingRandomPath) tại {spawnPos}.\n" +
+                "• Kéo thả Waypoint con để điều chỉnh đường đi tùy ý.\n" +
+                "• Bật/tắt 'Is Closed Loop' trên component để NPC vòng lại hoặc đảo chiều.\n" +
+                "• NPC_Attack_Cube sẽ tự tìm path này gần nhất sau mỗi lần tấn công.",
+                pathRoot);
+
+            EditorUtility.DisplayDialog(
+                "OUTBREAK – AttackCube_FindingRandomPath",
+                $"Đã tạo: {pathName}\n\n" +
+                "Hướng dẫn:\n" +
+                "1. Kéo các Waypoint con (Waypoint_1 … Waypoint_4) đến vị trí mong muốn.\n" +
+                "2. Thêm/xóa Waypoint con tùy ý để tạo đường đi phức tạp hơn.\n" +
+                "3. Bật 'Is Closed Loop' = True → NPC đi vòng lại.\n" +
+                "   Bật 'Is Closed Loop' = False → NPC đảo chiều khi hết đường.\n\n" +
+                "NPC_Attack_Cube sẽ tự vào path này gần nhất sau khi tấn công, " +
+                "rồi tìm NPC_AttackCube_Path ngẫu nhiên để tiếp tục tuần tra.",
+                "Đã hiểu"
+            );
+        }
+
+        private static string GetNextFindingRandomPathName()
+        {
+            const string baseName = "AttackCube_FindingRandomPath";
+            if (GameObject.Find(baseName) == null) return baseName;
+            for (int i = 1; i < 64; i++)
+            {
+                string candidate = $"{baseName} ({i})";
+                if (GameObject.Find(candidate) == null) return candidate;
+            }
+            return $"{baseName} ({System.DateTime.Now.Ticks})";
+        }
+
+        private static void CreateDefaultFindingWaypoints(GameObject root, Vector3 center, float width, float length)
+        {
+            float hx = width * 0.5f;
+            float hz = length * 0.5f;
+            Vector3[] corners =
+            {
+                center + new Vector3(-hx, 0f, -hz),
+                center + new Vector3( hx, 0f, -hz),
+                center + new Vector3( hx, 0f,  hz),
+                center + new Vector3(-hx, 0f,  hz)
+            };
+
+            for (int i = 0; i < corners.Length; i++)
+            {
+                GameObject wp = new GameObject($"Waypoint_{i + 1}");
+                wp.transform.SetParent(root.transform, true);
+                wp.transform.position = corners[i];
+            }
+        }
+
+        private static string GetNextAttackCubePathName()
+        {
+            const string baseName = "NPC_AttackCube_Path";
+            if (GameObject.Find(baseName) == null) return baseName;
+            for (int i = 1; i < 64; i++)
+            {
+                string candidate = $"{baseName} ({i})";
+                if (GameObject.Find(candidate) == null) return candidate;
+            }
+            return $"{baseName} ({System.DateTime.Now.Ticks})";
         }
 
         private static void GetMapRouteBounds(out Vector3 center, out Vector2 size)

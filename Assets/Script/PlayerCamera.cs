@@ -47,10 +47,43 @@ public class PlayerCamera : NetworkBehaviour
     public static float CurrentYaw { get; private set; } = 0f;
     public static float CurrentPitch { get; private set; } = 35f;
 
+    private float _nextPlayFollowCheckTime;
+    private Transform _cachedPlayFollow;
+
+    private Vector3 GetTargetPivot()
+    {
+        if (Time.time >= _nextPlayFollowCheckTime || _cachedPlayFollow == null || !_cachedPlayFollow.gameObject.activeInHierarchy || 
+            (_cachedPlayFollow.GetComponentInParent<Animator>() != null && !_cachedPlayFollow.GetComponentInParent<Animator>().enabled))
+        {
+            _nextPlayFollowCheckTime = Time.time + 0.5f;
+            _cachedPlayFollow = null;
+            foreach (Transform child in GetComponentsInChildren<Transform>(false))
+            {
+                if (child.name.Equals("playfolow", System.StringComparison.OrdinalIgnoreCase) ||
+                    child.name.Equals("playfollow", System.StringComparison.OrdinalIgnoreCase) ||
+                    child.name.Equals("CameraFollow", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    // Ignore pivot if its character model (Animator) is disabled
+                    Animator parentAnim = child.GetComponentInParent<Animator>();
+                    if (parentAnim != null && !parentAnim.enabled)
+                        continue;
+
+                    _cachedPlayFollow = child;
+                    break;
+                }
+            }
+        }
+
+        if (_cachedPlayFollow != null && _cachedPlayFollow.gameObject.activeInHierarchy)
+            return _cachedPlayFollow.position;
+
+        return transform.position + Vector3.up * 1.2f;
+    }
+
     public Ray GetAimRay(float yaw, float pitch)
     {
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-        Vector3 pivot = transform.position + Vector3.up * 1.2f;
+        Vector3 pivot = GetTargetPivot();
         Vector3 castDirection = rotation * offset.normalized;
         float distance = offset.magnitude;
         var scene = gameObject.scene.GetPhysicsScene();
@@ -269,8 +302,8 @@ public class PlayerCamera : NetworkBehaviour
         float   wantedDist = offset.magnitude;   // khoảng cách mong muốn gốc
 
         // ── Camera Collision: SphereCast từ pivot về hướng camera ──────────
-        // Pivot = vị trí nhân vật + một chút lên cao (ngang tầm thân trên)
-        Vector3 targetPivot = transform.position + Vector3.up * 1.2f;
+        // Lấy Pivot từ điểm PlayFollow của model hiện tại hoặc dùng mặc định
+        Vector3 targetPivot = GetTargetPivot();
 
         if (!_hasPivot)
         {

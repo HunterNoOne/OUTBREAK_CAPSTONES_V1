@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3799157377883585909
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8564952314553771366}
+  m_Layer: 3
+  m_Name: 'CameraFollow '
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8564952314553771366
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3799157377883585909}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0, y: 0.111, z: -0.189}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 919250905843120156}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &9114754965958714252
 GameObject:
   m_ObjectHideFlags: 0
@@ -546,6 +577,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -3910990755373119420, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1653205818655552728}
+    - targetCorrespondingSourceObject: {fileID: -202632323481464711, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8564952314553771366}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 8771091787928289351, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
       insertIndex: -1
@@ -858,6 +892,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VivoxVoiceManager
   roomName: Map_bio_1
   pushToTalkKey: 36
+--- !u!4 &919250905843120156 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -202632323481464711, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
+  m_PrefabInstance: {fileID: 8210571390619494501}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4055651498132643873 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -3910990755373119420, guid: 804b67f02176bab41845d46e782f84dd, type: 3}

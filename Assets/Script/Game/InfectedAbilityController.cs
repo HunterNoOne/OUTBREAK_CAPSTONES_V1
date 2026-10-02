@@ -139,7 +139,7 @@ namespace OUTBREAK.Game
 
         public override void FixedUpdateNetwork()
         {
-            if (_state == null) return;
+            if (_state == null || !_state.IsNetworkReady) return;
 
             bool infected = _state.IsInfected;
             if (HasStateAuthority && infected != _wasInfected)
@@ -184,7 +184,7 @@ namespace OUTBREAK.Game
         public override void Render()
         {
             UpdateReplicatedVisuals();
-            if (!HasInputAuthority || _state == null) return;
+            if (!HasInputAuthority || _state == null || !_state.IsNetworkReady) return;
 
             EnsureHud();
             if (_hud == null) return;

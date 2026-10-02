@@ -126,6 +126,7 @@ public sealed partial class StaminaHUD : MonoBehaviour
     /// Khong render bang code: Tu dong tim va ket noi voi cac UI component co san tren Prefab/Hierarchy.
     /// </summary>
 
+
     private void Update()
     {
         if (source == null)
@@ -146,9 +147,10 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
         SetVisible(true);
 
-        if (playerState != null)
+        if (playerState != null && playerState.IsNetworkReady)
         {
             ApplyRoleSkin(playerState.IsInfected);
+            ApplyInventoryVisibility();
         }
 
         if (source != null)
@@ -164,7 +166,7 @@ public sealed partial class StaminaHUD : MonoBehaviour
     {
         if (badgeRoleText == null) return;
 
-        if (playerState != null)
+        if (playerState != null && playerState.IsNetworkReady)
         {
             string role = playerState.CurrentRole.ToString().ToUpper();
             badgeRoleText.text = $"ROLE: {role}";
@@ -177,7 +179,7 @@ public sealed partial class StaminaHUD : MonoBehaviour
         }
         else
         {
-            badgeRoleText.text = "ROLE: DCA";
+            badgeRoleText.text = "ROLE: —";
             badgeRoleText.color = normalColor;
         }
     }
@@ -205,8 +207,34 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
             Bind(stamina);
             playerState = player.GetComponent<PlayerState>();
+            ApplyInventoryVisibility();
             return;
         }
+
+        PlayerState localState = PlayerState.FindLocalPlayer();
+        if (localState == null)
+            return;
+
+        PlayerStamina infectedStamina = localState.GetComponent<PlayerStamina>();
+        if (infectedStamina == null)
+            return;
+
+        Bind(infectedStamina);
+        playerState = localState;
+        ApplyInventoryVisibility();
+    }
+
+    private void ApplyInventoryVisibility()
+    {
+        if (playerState == null)
+            return;
+
+        Outbreak.UI.InventoryUIManager inventory =
+            UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
+        if (inventory == null)
+            return;
+
+        inventory.SetRoleVisibility(playerState.IsSurvivor || playerState.IsDCA);
     }
 
     public void Bind(PlayerStamina stamina)
@@ -269,9 +297,12 @@ public sealed partial class StaminaHUD : MonoBehaviour
         }
     }
 
+
+
     private bool IsSprintBlockedByStatus()
     {
-        if (playerState == null || playerState.Object == null || !playerState.Object.IsValid)
+        if (playerState == null || !playerState.IsNetworkReady
+            || playerState.Object == null || !playerState.Object.IsValid)
             return false;
 
         return playerState.IsIncapacitated

@@ -43,17 +43,17 @@
     <UnityVersion>6000.3.22f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Analyzer Include="C:\Users\Boss\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.1\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
-    <Analyzer Include="C:\Users\Boss\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
-    <Analyzer Include="C:\Users\Boss\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
-    <Analyzer Include="C:\Users\Boss\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
+    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
+    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
+    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedNetworkTests.cs" />
+    <Compile Include="Assets\Editor\SettingsPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackAssetsBuilder.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
     <Compile Include="Assets\Editor\CreateCleanLobbyUI.cs" />
@@ -72,12 +72,12 @@
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
     <Compile Include="Assets\Editor\CreateCleanLoginUI.cs" />
     <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
+    <Compile Include="Assets\Editor\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Editor\CraftingContentPreview.cs" />
     <Compile Include="Assets\Editor\InfectedHudPreview.cs" />
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
     <Compile Include="Assets\Editor\GameSceneSetup.cs" />
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />
-    <Compile Include="Assets\Editor\WireLobbyLogicEditor.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackPreview.cs" />
     <Compile Include="Assets\Editor\FootprintPlacementTests.cs" />
     <Compile Include="Assets\Editor\SetupDiseaseTierProfile.cs" />

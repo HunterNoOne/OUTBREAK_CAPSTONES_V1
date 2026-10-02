@@ -9,8 +9,20 @@ public class StunVFX : MonoBehaviour
     public static void Show(PlayerController player, float duration)
     {
         if (player == null) return;
-        StunVFX vfx = player.GetComponent<StunVFX>();
-        if (vfx == null) vfx = player.gameObject.AddComponent<StunVFX>();
+        Show(player as MonoBehaviour, duration);
+    }
+
+    public static void Show(Outbreak.Infected.InfectedController infected, float duration)
+    {
+        if (infected == null) return;
+        Show(infected as MonoBehaviour, duration);
+    }
+
+    private static void Show(MonoBehaviour target, float duration)
+    {
+        if (target == null) return;
+        StunVFX vfx = target.GetComponent<StunVFX>();
+        if (vfx == null) vfx = target.gameObject.AddComponent<StunVFX>();
         vfx._until = Mathf.Max(vfx._until, Time.time + duration);
     }
 

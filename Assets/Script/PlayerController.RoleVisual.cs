@@ -6,7 +6,7 @@ public partial class PlayerController
     [Header("Role Visuals")]
     [SerializeField] private GameObject infectedVisualPrefab;
     [SerializeField] private RuntimeAnimatorController infectedAnimatorController;
-    [SerializeField, Min(0.1f)] private float infectedVisualWorldScale = 4f;
+    [SerializeField, Min(0.1f)] private float infectedVisualWorldScale = 1f;
     [SerializeField] private Vector3 infectedVisualLocalPosition = Vector3.zero;
     [SerializeField] private Vector3 infectedVisualLocalEulerAngles = Vector3.zero;
 
@@ -24,7 +24,7 @@ public partial class PlayerController
 
     private void RefreshRoleVisuals(bool force = false)
     {
-        if (_playerState == null) return;
+        if (_playerState == null || !_playerState.IsNetworkReady) return;
 
         PlayerRole role = _playerState.CurrentRole;
         if (!force && role == _renderedVisualRole) return;
@@ -54,6 +54,13 @@ public partial class PlayerController
         _animator = showInfected && _infectedAnimator != null
             ? _infectedAnimator
             : _survivorAnimator;
+            
+        if (_animator != null)
+        {
+            _animatorHasSpeedParam = HasAnimatorParameterHash(_animator, AnimSpeedHash);
+            _animatorHasHandupParam = HasAnimatorParameterHash(_animator, AnimHandupHash);
+        }
+
         _renderedVisualRole = role;
     }
 
@@ -68,10 +75,19 @@ public partial class PlayerController
         _infectedVisualInstance.transform.localRotation = Quaternion.Euler(infectedVisualLocalEulerAngles);
 
         Vector3 parentScale = transform.lossyScale;
-        _infectedVisualInstance.transform.localScale = new Vector3(
-            SafeScale(infectedVisualWorldScale, parentScale.x),
-            SafeScale(infectedVisualWorldScale, parentScale.y),
-            SafeScale(infectedVisualWorldScale, parentScale.z));
+        float targetScale = Mathf.Approximately(infectedVisualWorldScale, 4f) ? 1f : infectedVisualWorldScale;
+
+        if (Mathf.Approximately(targetScale, 1f))
+        {
+            _infectedVisualInstance.transform.localScale = infectedVisualPrefab.transform.localScale;
+        }
+        else
+        {
+            _infectedVisualInstance.transform.localScale = new Vector3(
+                SafeScale(targetScale, parentScale.x),
+                SafeScale(targetScale, parentScale.y),
+                SafeScale(targetScale, parentScale.z));
+        }
 
         SetLayerRecursively(_infectedVisualInstance.transform, gameObject.layer);
 
@@ -83,8 +99,12 @@ public partial class PlayerController
             modelCollider.enabled = false;
 
         _infectedAnimator = _infectedVisualInstance.GetComponentInChildren<Animator>(true);
-        if (_infectedAnimator != null && infectedAnimatorController != null)
-            _infectedAnimator.runtimeAnimatorController = infectedAnimatorController;
+        if (_infectedAnimator != null)
+        {
+            _infectedAnimator.applyRootMotion = false;
+            if (infectedAnimatorController != null)
+                _infectedAnimator.runtimeAnimatorController = infectedAnimatorController;
+        }
 
         _infectedVisualInstance.SetActive(false);
     }
@@ -120,6 +140,17 @@ public partial class PlayerController
         foreach (AnimatorControllerParameter parameter in animator.parameters)
         {
             if (parameter.type == parameterType && parameter.name == parameterName)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasAnimatorParameterHash(Animator animator, int hash)
+    {
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.nameHash == hash)
                 return true;
         }
 

@@ -42,7 +42,7 @@ namespace Outbreak.Infected
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
-            if (_state == null || !_state.IsInfected || _state.IsIncapacitated
+            if (_state == null || !_state.IsNetworkReady || !_state.IsInfected || _state.IsIncapacitated
                 || (_controller != null && _controller.IsStunned))
             {
                 attackQueued = false;
