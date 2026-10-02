@@ -44,6 +44,7 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Button btnCloseX;
 
         private Coroutine activeAnimation;
+        private bool isExplicitlyOpened = false;
 
         private void Awake()
         {
@@ -55,8 +56,8 @@ namespace OUTBREAK.Lobby
 
         private void Start()
         {
-            // Tự động ẩn khi bắt đầu vào game (nếu Designer đang bật active trong Scene view để xem & chỉnh sửa bằng tay)
-            if (Application.isPlaying)
+            // Chỉ tự động ẩn nếu Modal đang bật sẵn từ trước trong Scene mà người chơi CHƯA bấm mở
+            if (Application.isPlaying && !isExplicitlyOpened)
             {
                 gameObject.SetActive(false);
             }
@@ -218,6 +219,7 @@ namespace OUTBREAK.Lobby
 
         public void Open()
         {
+            isExplicitlyOpened = true;
             Debug.Log($"<color=#00FFA3>[LobbySettingsModal] Open() được gọi trên {gameObject.name}</color>");
 
             // 1. Chắc chắn kích hoạt GameObject của Modal và đưa lên lớp hiển thị trên cùng của Canvas

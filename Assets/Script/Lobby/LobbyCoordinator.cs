@@ -25,7 +25,9 @@ namespace OUTBREAK.Lobby
         [SerializeField] private GameObject btnReadyRoot;
         [SerializeField] private UnityEngine.UI.Button btnSettings;
         [SerializeField] private LobbySettingsModal settingsModal;
-        [Header("Header Account Info")]
+        [Header("Header User Profile UI")]
+        [SerializeField] private TMPro.TMP_Text txtUsername;
+        [SerializeField] private UnityEngine.UI.Image imgAvatar;
         [SerializeField] private TMPro.TextMeshProUGUI txtAccountName;
 
         public static LobbyCoordinator Instance { get; private set; }
@@ -583,19 +585,28 @@ namespace OUTBREAK.Lobby
             }
 #endif
 
-            if (txtAccountName == null)
+            if (txtUsername == null && txtAccountName == null)
             {
-                var tr = transform.Find("Header_TopBar/RightStatusGroup/Txt_AccountName") ?? transform.Find("Header_Top/RightStatusGroup/Txt_AccountName");
-                if (tr != null) txtAccountName = tr.GetComponent<TMPro.TextMeshProUGUI>();
+                var tr = transform.Find("Header_TopBar/RightStatusGroup/UserProfile_Panel/Txt_Username")
+                    ?? transform.Find("Header_TopBar/RightStatusGroup/Txt_AccountName");
+                if (tr != null) txtUsername = tr.GetComponent<TMPro.TMP_Text>();
             }
 
-            if (txtAccountName != null)
-            {
-                string username = (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username))
-                    ? GameSession.CurrentUser.username
-                    : (Application.isEditor ? "Tester_Google" : "Khách");
+            string username = (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username))
+                ? GameSession.CurrentUser.username
+                : (Application.isEditor ? "Tester_Google" : "Khách");
 
-                txtAccountName.text = $"👤 {username}";
+            if (txtUsername != null)
+            {
+                txtUsername.text = username;
+                txtUsername.overflowMode = TMPro.TextOverflowModes.Ellipsis;
+                txtUsername.enableWordWrapping = false;
+            }
+            else if (txtAccountName != null)
+            {
+                txtAccountName.text = username;
+                txtAccountName.overflowMode = TMPro.TextOverflowModes.Ellipsis;
+                txtAccountName.enableWordWrapping = false;
             }
         }
     }

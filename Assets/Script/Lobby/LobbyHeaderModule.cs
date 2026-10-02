@@ -22,6 +22,8 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Button btnExitRoom;
 
         [Header("Player Account Profile")]
+        [SerializeField] private TMP_Text txtUsername;
+        [SerializeField] private Image imgAvatar;
         [SerializeField] private TextMeshProUGUI txtAccountName;
 
         private string currentCode = "OUT-2026";
@@ -123,30 +125,10 @@ namespace OUTBREAK.Lobby
 
             if (rightGroup != null)
             {
-                var tr = rightGroup.Find("Txt_AccountName");
-                if (tr != null)
+                if (txtUsername == null && txtAccountName == null)
                 {
-                    txtAccountName = tr.GetComponent<TextMeshProUGUI>();
-                }
-                else
-                {
-                    // Tạo một nhãn TextMeshProUGUI hiển thị tên người chơi ở góc trên bên phải
-                    GameObject nameObj = new GameObject("Txt_AccountName");
-                    nameObj.transform.SetParent(rightGroup, false);
-                    nameObj.transform.SetSiblingIndex(0);
-
-                    var rect = nameObj.AddComponent<RectTransform>();
-                    rect.anchorMin = new Vector2(0f, 0.5f);
-                    rect.anchorMax = new Vector2(0f, 0.5f);
-                    rect.pivot = new Vector2(1f, 0.5f);
-                    rect.anchoredPosition = new Vector2(-15f, 0f);
-                    rect.sizeDelta = new Vector2(250f, 36f);
-
-                    txtAccountName = nameObj.AddComponent<TextMeshProUGUI>();
-                    txtAccountName.fontSize = 18;
-                    txtAccountName.fontStyle = FontStyles.Bold;
-                    txtAccountName.alignment = TextAlignmentOptions.Right;
-                    txtAccountName.color = new Color(0.2f, 0.9f, 1f, 1f); // Neon Cyan
+                    var tr = rightGroup.Find("UserProfile_Panel/Txt_Username") ?? rightGroup.Find("Txt_AccountName");
+                    if (tr != null) txtUsername = tr.GetComponent<TMP_Text>();
                 }
             }
         }
@@ -154,13 +136,22 @@ namespace OUTBREAK.Lobby
         public void UpdateAccountProfile()
         {
             EnsureAccountNameUI();
-            if (txtAccountName != null)
-            {
-                string username = (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username))
-                    ? GameSession.CurrentUser.username
-                    : (Application.isEditor ? "Tester_Google" : "Khách");
 
-                txtAccountName.text = $"👤 {username}";
+            string username = (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username))
+                ? GameSession.CurrentUser.username
+                : (Application.isEditor ? "Tester_Google" : "Khách");
+
+            if (txtUsername != null)
+            {
+                txtUsername.text = username;
+                txtUsername.overflowMode = TextOverflowModes.Ellipsis;
+                txtUsername.enableWordWrapping = false;
+            }
+            else if (txtAccountName != null)
+            {
+                txtAccountName.text = username;
+                txtAccountName.overflowMode = TextOverflowModes.Ellipsis;
+                txtAccountName.enableWordWrapping = false;
             }
         }
 
