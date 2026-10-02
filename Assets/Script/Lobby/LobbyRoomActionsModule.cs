@@ -25,143 +25,28 @@ namespace OUTBREAK.Lobby
         {
             if (btnCreateRoom == null)
             {
-                var tr = transform.Find("Btn_CreateRoom");
+                var tr = transform.Find("Card_Create_Room/Btn_CreateRoom") ??
+                         transform.Find("Card_Create_Room/Button") ??
+                         transform.Find("Card_Create_Room") ??
+                         transform.Find("Btn_CreateRoom");
                 if (tr != null) btnCreateRoom = tr.GetComponent<Button>();
             }
 
             if (inputJoinCode == null)
             {
-                var tr = transform.Find("Input_JoinCode");
+                var tr = transform.Find("Card_Join_Room/Input_JoinCode") ??
+                         transform.Find("Card_Join_Room/InputField") ??
+                         transform.Find("Input_JoinCode");
                 if (tr != null) inputJoinCode = tr.GetComponent<TMP_InputField>();
             }
 
             if (btnJoinRoom == null)
             {
-                var tr = transform.Find("Btn_JoinRoom");
+                var tr = transform.Find("Card_Join_Room/Btn_JoinRoom") ??
+                         transform.Find("Card_Join_Room/Btn_Join") ??
+                         transform.Find("Card_Join_Room/Button") ??
+                         transform.Find("Btn_JoinRoom");
                 if (tr != null) btnJoinRoom = tr.GetComponent<Button>();
-            }
-
-            if (btnCreateRoom == null || inputJoinCode == null || btnJoinRoom == null)
-            {
-                BuildProceduralUI();
-            }
-        }
-
-        private void BuildProceduralUI()
-        {
-            RectTransform rootRect = GetComponent<RectTransform>();
-            if (rootRect == null) rootRect = gameObject.AddComponent<RectTransform>();
-
-            rootRect.anchorMin = new Vector2(0f, 1f);
-            rootRect.anchorMax = new Vector2(0f, 1f);
-            rootRect.pivot = new Vector2(0f, 1f);
-            rootRect.anchoredPosition = new Vector2(60f, -95f);
-            rootRect.sizeDelta = new Vector2(360f, 42f);
-            transform.SetSiblingIndex(2);
-
-            var bg = GetComponent<Image>();
-            if (bg == null) bg = gameObject.AddComponent<Image>();
-            bg.color = new Color(0.027f, 0.082f, 0.125f, 0.90f);
-
-            // Nút Tạo Phòng
-            if (btnCreateRoom == null)
-            {
-                var cbObj = new GameObject("Btn_CreateRoom", typeof(RectTransform), typeof(Image), typeof(Button));
-                cbObj.transform.SetParent(transform, false);
-                var cbRect = cbObj.GetComponent<RectTransform>();
-                cbRect.anchorMin = new Vector2(0f, 0.5f);
-                cbRect.anchorMax = new Vector2(0f, 0.5f);
-                cbRect.pivot = new Vector2(0f, 0.5f);
-                cbRect.anchoredPosition = new Vector2(6f, 0f);
-                cbRect.sizeDelta = new Vector2(105f, 30f);
-
-                cbObj.GetComponent<Image>().color = new Color(0.12f, 0.72f, 0.48f, 0.95f);
-                btnCreateRoom = cbObj.GetComponent<Button>();
-
-                var txtObj = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-                txtObj.transform.SetParent(cbObj.transform, false);
-                var trRect = txtObj.GetComponent<RectTransform>();
-                trRect.anchorMin = Vector2.zero;
-                trRect.anchorMax = Vector2.one;
-                trRect.sizeDelta = Vector2.zero;
-                var tmp = txtObj.GetComponent<TextMeshProUGUI>();
-                tmp.text = "TẠO PHÒNG";
-                tmp.fontSize = 12f;
-                tmp.fontStyle = FontStyles.Bold;
-                tmp.color = Color.white;
-                tmp.alignment = TextAlignmentOptions.Center;
-            }
-
-            // Input Join Code
-            if (inputJoinCode == null)
-            {
-                var inObj = new GameObject("Input_JoinCode", typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
-                inObj.transform.SetParent(transform, false);
-                var inRect = inObj.GetComponent<RectTransform>();
-                inRect.anchorMin = new Vector2(0f, 0.5f);
-                inRect.anchorMax = new Vector2(0f, 0.5f);
-                inRect.pivot = new Vector2(0f, 0.5f);
-                inRect.anchoredPosition = new Vector2(120f, 0f);
-                inRect.sizeDelta = new Vector2(175f, 30f);
-
-                inObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.4f);
-                inputJoinCode = inObj.GetComponent<TMP_InputField>();
-                inputJoinCode.characterLimit = 8;
-
-                var txtObj = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-                txtObj.transform.SetParent(inObj.transform, false);
-                var trRect = txtObj.GetComponent<RectTransform>();
-                trRect.anchorMin = Vector2.zero;
-                trRect.anchorMax = Vector2.one;
-                trRect.sizeDelta = Vector2.zero;
-                var tmp = txtObj.GetComponent<TextMeshProUGUI>();
-                tmp.fontSize = 13f;
-                tmp.fontStyle = FontStyles.Bold;
-                tmp.color = new Color(0f, 0.9f, 1f, 1f);
-                tmp.alignment = TextAlignmentOptions.Center;
-                inputJoinCode.textComponent = tmp;
-
-                var phObj = new GameObject("Placeholder", typeof(RectTransform), typeof(TextMeshProUGUI));
-                phObj.transform.SetParent(inObj.transform, false);
-                var phRect = phObj.GetComponent<RectTransform>();
-                phRect.anchorMin = Vector2.zero;
-                phRect.anchorMax = Vector2.one;
-                phRect.sizeDelta = Vector2.zero;
-                var phTmp = phObj.GetComponent<TextMeshProUGUI>();
-                phTmp.text = "NHẬP MÃ...";
-                phTmp.fontSize = 11.5f;
-                phTmp.color = new Color(0.5f, 0.7f, 0.8f, 0.6f);
-                phTmp.alignment = TextAlignmentOptions.Center;
-                inputJoinCode.placeholder = phTmp;
-            }
-
-            // Nút Vào Phòng
-            if (btnJoinRoom == null)
-            {
-                var jbObj = new GameObject("Btn_JoinRoom", typeof(RectTransform), typeof(Image), typeof(Button));
-                jbObj.transform.SetParent(transform, false);
-                var jbRect = jbObj.GetComponent<RectTransform>();
-                jbRect.anchorMin = new Vector2(1f, 0.5f);
-                jbRect.anchorMax = new Vector2(1f, 0.5f);
-                jbRect.pivot = new Vector2(1f, 0.5f);
-                jbRect.anchoredPosition = new Vector2(-6f, 0f);
-                jbRect.sizeDelta = new Vector2(50f, 30f);
-
-                jbObj.GetComponent<Image>().color = new Color(0f, 0.72f, 0.85f, 0.95f);
-                btnJoinRoom = jbObj.GetComponent<Button>();
-
-                var txtObj = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-                txtObj.transform.SetParent(jbObj.transform, false);
-                var trRect = txtObj.GetComponent<RectTransform>();
-                trRect.anchorMin = Vector2.zero;
-                trRect.anchorMax = Vector2.one;
-                trRect.sizeDelta = Vector2.zero;
-                var tmp = txtObj.GetComponent<TextMeshProUGUI>();
-                tmp.text = "VÀO";
-                tmp.fontSize = 12f;
-                tmp.fontStyle = FontStyles.Bold;
-                tmp.color = Color.white;
-                tmp.alignment = TextAlignmentOptions.Center;
             }
         }
 
