@@ -39,6 +39,12 @@ namespace OUTBREAK.Lobby
             if (!Object.HasStateAuthority)
             {
                 var hostPlayer = GetHostPlayer();
+                if (hostPlayer != null)
+                {
+                    var mapMod = FindAnyObjectByType<LobbyMapModule>();
+                    if (mapMod != null) mapMod.SetMapIndex(hostPlayer.SelectedMapIndex);
+                }
+
                 if (hostPlayer != null && LobbyNetworkUIBridge.Instance != null)
                 {
                     LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(hostPlayer.SelectedMapIndex);
@@ -67,6 +73,12 @@ namespace OUTBREAK.Lobby
             PlayerName = name;
         }
 
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        public void RpcSetReady(NetworkBool ready)
+        {
+            IsReady = ready;
+        }
+
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         public void RpcSetRole(PlayerRole newRole)
         {
@@ -77,6 +89,9 @@ namespace OUTBREAK.Lobby
         public void RpcSyncSelectedMap(int mapIndex)
         {
             SelectedMapIndex = mapIndex;
+            var mapModule = FindAnyObjectByType<LobbyMapModule>();
+            if (mapModule != null) mapModule.SetMapIndex(mapIndex);
+
             if (LobbyNetworkUIBridge.Instance != null)
             {
                 LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(mapIndex);
@@ -86,6 +101,9 @@ namespace OUTBREAK.Lobby
         private void OnPlayerInfoChanged()
         {
             UpdateUI();
+            var roster = FindAnyObjectByType<LobbyPlayerRosterModule>();
+            if (roster != null) roster.RefreshRoster();
+
             if (LobbyNetworkUIBridge.Instance != null)
             {
                 LobbyNetworkUIBridge.Instance.RefreshPlayerListUI();
@@ -94,6 +112,9 @@ namespace OUTBREAK.Lobby
 
         private void OnSelectedMapChanged()
         {
+            var mapModule = FindAnyObjectByType<LobbyMapModule>();
+            if (mapModule != null) mapModule.SetMapIndex(SelectedMapIndex);
+
             if (LobbyNetworkUIBridge.Instance != null)
             {
                 LobbyNetworkUIBridge.Instance.ApplyMapSelectionVisual(SelectedMapIndex);

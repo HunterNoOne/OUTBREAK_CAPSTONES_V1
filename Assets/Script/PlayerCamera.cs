@@ -77,7 +77,8 @@ public class PlayerCamera : NetworkBehaviour
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         if (sceneName.Contains("Lobby"))
         {
-            bool inRoom = OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom;
+            bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom) ||
+                          (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom);
             if (!inRoom)
             {
                 if (playerCamera == null)
@@ -188,7 +189,8 @@ public class PlayerCamera : NetworkBehaviour
 
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby"))
         {
-            bool inRoom = OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom;
+            bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom) ||
+                          (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom);
             if (!inRoom)
             {
                 enabled = false;

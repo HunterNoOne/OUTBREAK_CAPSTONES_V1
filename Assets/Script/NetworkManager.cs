@@ -148,14 +148,39 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    private void EnsureFreshRunner()
+    {
+        if (runner != null)
+        {
+            try { runner.RemoveCallbacks(this); } catch { }
+            try { if (runner.IsRunning) runner.Shutdown(); } catch { }
+            try 
+            { 
+                if (runner.gameObject != gameObject) 
+                    Destroy(runner.gameObject); 
+                else 
+                    Destroy(runner); 
+            } 
+            catch { }
+            runner = null;
+        }
+
+        Transform existingChild = transform.Find("RunnerSession");
+        if (existingChild != null)
+        {
+            DestroyImmediate(existingChild.gameObject);
+        }
+
+        GameObject runnerObj = new GameObject("RunnerSession");
+        runnerObj.transform.SetParent(transform);
+        runner = runnerObj.AddComponent<NetworkRunner>();
+        runner.ProvideInput = true;
+        runner.AddCallbacks(this);
+    }
+
     public async void StartHostWithCode(string roomCode)
     {
-        if (runner == null)
-        {
-            runner = gameObject.AddComponent<NetworkRunner>();
-            runner.ProvideInput = true;
-            runner.AddCallbacks(this);
-        }
+        EnsureFreshRunner();
 
         var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
 
@@ -192,12 +217,7 @@ public async void JoinRoomWithCode(string roomCode)
 {
     roomCode = roomCode.Trim().ToUpperInvariant();
 
-    if (runner == null)
-    {
-        runner = gameObject.AddComponent<NetworkRunner>();
-        runner.ProvideInput = true;
-        runner.AddCallbacks(this);
-    }
+    EnsureFreshRunner();
 
     Debug.Log($"========== JOIN DEBUG ==========");
     Debug.Log($"[JOIN] Room Code    = '{roomCode}'");
@@ -405,9 +425,11 @@ public async void JoinRoomWithCode(string roomCode)
                                UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject != null && 
                                UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null;
 
-        bool isLobbyBlocked = isLobbyScene && (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance == null || 
-                                              !OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom || 
-                                              isTypingInInput);
+        // Trong Lobby: Cho phép di chuyển nếu đã vào phòng (kiểm tra cả LobbyCoordinator mới lẫn LobbyNetworkUIBridge cũ)
+        bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom) ||
+                             (OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance != null && OUTBREAK.Lobby.LobbyNetworkUIBridge.Instance.IsInRoom);
+
+        bool isLobbyBlocked = isLobbyScene && (!isInRoomLobby || isTypingInInput);
 
         if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
         {

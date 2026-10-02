@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,27 +7,39 @@ namespace OUTBREAK.Lobby
 {
     /// <summary>
     /// Popup Cài Đặt (Settings Modal) phong cách Sci-Fi Glassmorphism.
-    /// Điều khiển Master Volume, SFX Volume, Chế độ Toàn màn hình (Fullscreen)
-    /// và lưu trữ bền vững vào PlayerPrefs.
+    /// Điều khiển Âm thanh tổng (Master), Nhạc nền (BGM), Hiệu ứng âm thanh (SFX),
+    /// Chế độ Toàn màn hình (Fullscreen), nút TIẾP TỤC và nút THOÁT GAME.
+    /// Lưu trữ bền vững vào PlayerPrefs.
     /// Hỗ trợ hiệu ứng mở mượt mà (Fade + Scale nhẹ 0.9 -> 1.0).
     /// </summary>
     public class LobbySettingsModal : MonoBehaviour
     {
         public const string PREF_MASTER_VOLUME = "Settings_MasterVolume";
-        public const string PREF_SFX_VOLUME = "Settings_SFXVolume";
-        public const string PREF_FULLSCREEN = "Settings_FullScreen";
+        public const string PREF_MUSIC_VOLUME  = "Settings_MusicVolume";
+        public const string PREF_SFX_VOLUME    = "Settings_SFXVolume";
+        public const string PREF_FULLSCREEN    = "Settings_FullScreen";
+
+        public static LobbySettingsModal Instance { get; private set; }
 
         [Header("Modal UI Elements")]
         [SerializeField] private GameObject dimBackground;
         [SerializeField] private RectTransform dialogCard;
         [SerializeField] private CanvasGroup dialogCanvasGroup;
 
-        [Header("Controls")]
+        [Header("Audio Controls")]
         [SerializeField] private Slider sliderMasterVolume;
         [SerializeField] private TextMeshProUGUI txtMasterVolumeValue;
+        [SerializeField] private Slider sliderMusicVolume;
+        [SerializeField] private TextMeshProUGUI txtMusicVolumeValue;
         [SerializeField] private Slider sliderSFXVolume;
         [SerializeField] private TextMeshProUGUI txtSFXVolumeValue;
+
+        [Header("Display Controls")]
         [SerializeField] private Toggle toggleFullscreen;
+
+        [Header("Action Buttons")]
+        [SerializeField] private Button btnContinue;
+        [SerializeField] private Button btnQuitGame;
         [SerializeField] private Button btnClose;
         [SerializeField] private Button btnCloseX;
 
@@ -35,9 +47,19 @@ namespace OUTBREAK.Lobby
 
         private void Awake()
         {
+            Instance = this;
             EnsureUIStructure();
             EnsureCanvasGroup();
             LoadAndApplySettings();
+        }
+
+        private void Start()
+        {
+            // Tự động ẩn khi bắt đầu vào game (nếu Designer đang bật active trong Scene view để xem & chỉnh sửa bằng tay)
+            if (Application.isPlaying)
+            {
+                gameObject.SetActive(false);
+            }
         }
 
         private void OnEnable()
@@ -75,7 +97,11 @@ namespace OUTBREAK.Lobby
             float masterVol = PlayerPrefs.GetFloat(PREF_MASTER_VOLUME, 1.0f);
             AudioListener.volume = masterVol;
 
+            float musicVol = PlayerPrefs.GetFloat(PREF_MUSIC_VOLUME, 1.0f);
+            ApplyMusicVolume(musicVol);
+
             float sfxVol = PlayerPrefs.GetFloat(PREF_SFX_VOLUME, 1.0f);
+            ApplySFXVolume(sfxVol);
 
             bool isFull = PlayerPrefs.GetInt(PREF_FULLSCREEN, Screen.fullScreen ? 1 : 0) == 1;
             Screen.fullScreen = isFull;
@@ -84,6 +110,12 @@ namespace OUTBREAK.Lobby
             {
                 sliderMasterVolume.SetValueWithoutNotify(masterVol);
                 UpdateMasterText(masterVol);
+            }
+
+            if (sliderMusicVolume != null)
+            {
+                sliderMusicVolume.SetValueWithoutNotify(musicVol);
+                UpdateMusicText(musicVol);
             }
 
             if (sliderSFXVolume != null)
@@ -106,11 +138,26 @@ namespace OUTBREAK.Lobby
             if (sliderMasterVolume != null)
                 sliderMasterVolume.onValueChanged.AddListener(OnMasterVolumeChanged);
 
+            if (sliderMusicVolume != null)
+                sliderMusicVolume.onValueChanged.AddListener(OnMusicVolumeChanged);
+
             if (sliderSFXVolume != null)
                 sliderSFXVolume.onValueChanged.AddListener(OnSFXVolumeChanged);
 
             if (toggleFullscreen != null)
                 toggleFullscreen.onValueChanged.AddListener(OnFullscreenChanged);
+
+            if (btnContinue != null)
+            {
+                btnContinue.onClick.RemoveListener(Close);
+                btnContinue.onClick.AddListener(Close);
+            }
+
+            if (btnQuitGame != null)
+            {
+                btnQuitGame.onClick.RemoveListener(OnQuitGameClicked);
+                btnQuitGame.onClick.AddListener(OnQuitGameClicked);
+            }
 
             if (btnCloseX != null)
             {
@@ -140,11 +187,20 @@ namespace OUTBREAK.Lobby
             if (sliderMasterVolume != null)
                 sliderMasterVolume.onValueChanged.RemoveListener(OnMasterVolumeChanged);
 
+            if (sliderMusicVolume != null)
+                sliderMusicVolume.onValueChanged.RemoveListener(OnMusicVolumeChanged);
+
             if (sliderSFXVolume != null)
                 sliderSFXVolume.onValueChanged.RemoveListener(OnSFXVolumeChanged);
 
             if (toggleFullscreen != null)
                 toggleFullscreen.onValueChanged.RemoveListener(OnFullscreenChanged);
+
+            if (btnContinue != null)
+                btnContinue.onClick.RemoveListener(Close);
+
+            if (btnQuitGame != null)
+                btnQuitGame.onClick.RemoveListener(OnQuitGameClicked);
 
             if (btnCloseX != null)
                 btnCloseX.onClick.RemoveListener(Close);
@@ -162,23 +218,43 @@ namespace OUTBREAK.Lobby
 
         public void Open()
         {
+            Debug.Log($"<color=#00FFA3>[LobbySettingsModal] Open() được gọi trên {gameObject.name}</color>");
+
+            // 1. Chắc chắn kích hoạt GameObject của Modal và đưa lên lớp hiển thị trên cùng của Canvas
+            gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+
             EnsureUIStructure();
             EnsureCanvasGroup();
             LoadAndApplySettings();
             BindListeners();
 
-            gameObject.SetActive(true);
-
             if (dimBackground != null)
+            {
                 dimBackground.SetActive(true);
+            }
 
             if (dialogCard != null)
+            {
                 dialogCard.gameObject.SetActive(true);
+                dialogCard.localScale = Vector3.one;
+            }
 
-            if (activeAnimation != null)
-                StopCoroutine(activeAnimation);
+            if (dialogCanvasGroup != null)
+            {
+                dialogCanvasGroup.alpha = 1f;
+                dialogCanvasGroup.interactable = true;
+                dialogCanvasGroup.blocksRaycasts = true;
+            }
 
-            activeAnimation = StartCoroutine(AnimateOpen());
+            // Nếu không có animation hoặc dialogCard null, đảm bảo hiển thị tức thì
+            if (dialogCard != null)
+            {
+                if (activeAnimation != null)
+                    StopCoroutine(activeAnimation);
+
+                activeAnimation = StartCoroutine(AnimateOpen());
+            }
         }
 
         /// <summary>
@@ -214,18 +290,34 @@ namespace OUTBREAK.Lobby
             }
         }
 
+        public void OnQuitGameClicked()
+        {
+            Debug.Log("<color=#FF4444>[Settings] Người chơi bấm THOÁT GAME -> Đang thoát trò chơi...</color>");
+            PlayerPrefs.Save();
+
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
         private IEnumerator AnimateOpen()
         {
             if (dialogCard == null) yield break;
 
             EnsureCanvasGroup();
 
-            float duration = 0.20f;
+            float duration = 0.15f;
             float elapsed = 0f;
 
-            dialogCard.localScale = Vector3.one * 0.9f;
+            dialogCard.localScale = Vector3.one * 0.95f;
             if (dialogCanvasGroup != null)
-                dialogCanvasGroup.alpha = 0f;
+            {
+                dialogCanvasGroup.alpha = 0.5f;
+                dialogCanvasGroup.interactable = true;
+                dialogCanvasGroup.blocksRaycasts = true;
+            }
 
             while (elapsed < duration)
             {
@@ -233,16 +325,20 @@ namespace OUTBREAK.Lobby
                 float t = Mathf.Clamp01(elapsed / duration);
                 float smoothT = Mathf.Sin(t * Mathf.PI * 0.5f);
 
-                dialogCard.localScale = Vector3.LerpUnclamped(Vector3.one * 0.9f, Vector3.one, smoothT);
+                dialogCard.localScale = Vector3.LerpUnclamped(Vector3.one * 0.95f, Vector3.one, smoothT);
                 if (dialogCanvasGroup != null)
-                    dialogCanvasGroup.alpha = smoothT;
+                    dialogCanvasGroup.alpha = Mathf.Lerp(0.5f, 1f, smoothT);
 
                 yield return null;
             }
 
             dialogCard.localScale = Vector3.one;
             if (dialogCanvasGroup != null)
+            {
                 dialogCanvasGroup.alpha = 1f;
+                dialogCanvasGroup.interactable = true;
+                dialogCanvasGroup.blocksRaycasts = true;
+            }
 
             activeAnimation = null;
         }
@@ -254,10 +350,42 @@ namespace OUTBREAK.Lobby
             UpdateMasterText(val);
         }
 
+        private void OnMusicVolumeChanged(float val)
+        {
+            PlayerPrefs.SetFloat(PREF_MUSIC_VOLUME, val);
+            UpdateMusicText(val);
+            ApplyMusicVolume(val);
+        }
+
         private void OnSFXVolumeChanged(float val)
         {
             PlayerPrefs.SetFloat(PREF_SFX_VOLUME, val);
             UpdateSFXText(val);
+            ApplySFXVolume(val);
+        }
+
+        private void ApplyMusicVolume(float val)
+        {
+            var sources = FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var src in sources)
+            {
+                if (src != null && src.loop)
+                {
+                    src.volume = val;
+                }
+            }
+        }
+
+        private void ApplySFXVolume(float val)
+        {
+            var sources = FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var src in sources)
+            {
+                if (src != null && !src.loop)
+                {
+                    src.volume = val;
+                }
+            }
         }
 
         private void OnFullscreenChanged(bool isFull)
@@ -271,6 +399,12 @@ namespace OUTBREAK.Lobby
         {
             if (txtMasterVolumeValue != null)
                 txtMasterVolumeValue.text = $"{Mathf.RoundToInt(val * 100f)}%";
+        }
+
+        private void UpdateMusicText(float val)
+        {
+            if (txtMusicVolumeValue != null)
+                txtMusicVolumeValue.text = $"{Mathf.RoundToInt(val * 100f)}%";
         }
 
         private void UpdateSFXText(float val)
@@ -304,64 +438,37 @@ namespace OUTBREAK.Lobby
             }
         }
 
-        public void SetupReferences(
-            GameObject dim,
-            RectTransform card,
-            CanvasGroup cg,
-            Slider masterSlider,
-            TextMeshProUGUI masterTxt,
-            Slider sfxSlider,
-            TextMeshProUGUI sfxTxt,
-            Toggle fullToggle,
-            Button closeBtn,
-            Button closeXBtn)
-        {
-            dimBackground = dim;
-            dialogCard = card;
-            dialogCanvasGroup = cg;
-            sliderMasterVolume = masterSlider;
-            txtMasterVolumeValue = masterTxt;
-            sliderSFXVolume = sfxSlider;
-            txtSFXVolumeValue = sfxTxt;
-            toggleFullscreen = fullToggle;
-            btnClose = closeBtn;
-            btnCloseX = closeXBtn;
-        }
-
         /// <summary>
-        /// Khong render bang code: Tu dong tim va ket noi cac component co san tren Hierarchy.
+        /// Tự động tìm và kết nối các component có sẵn do Designer tạo trên Hierarchy.
+        /// Tuyệt đối KHÔNG sinh GameObject UI bằng code lúc runtime.
         /// </summary>
         public void EnsureUIStructure()
         {
             if (dialogCard == null)
             {
-                Transform card = transform.Find("Dialog_Card");
-                if (card != null) dialogCard = card.GetComponent<RectTransform>();
+                Transform card = transform.Find("Dialog_Card") ?? transform.Find("Card_Settings") ?? transform.Find("Panel_Settings");
+                if (card != null)
+                {
+                    dialogCard = card.GetComponent<RectTransform>();
+                }
+                else
+                {
+                    // Nếu Modal_Settings chính là Panel chứa đồ họa & các nút, tự nhận chính nó
+                    dialogCard = GetComponent<RectTransform>();
+                }
             }
 
             if (dimBackground == null)
             {
-                Transform dim = transform.Find("Dim_Background");
+                Transform dim = transform.Find("Dim_Background") ?? transform.Find("Overlay_Dark");
                 if (dim != null) dimBackground = dim.gameObject;
             }
 
             if (dialogCard != null)
             {
-                Image cardImg = dialogCard.GetComponent<Image>();
-                if (cardImg != null && cardImg.sprite == null)
-                {
-                    Sprite glass = Resources.Load<Sprite>("UI/spr_panel_glass_neon");
-                    if (glass != null)
-                    {
-                        cardImg.sprite = glass;
-                        cardImg.type = Image.Type.Sliced;
-                    }
-                }
-
                 if (sliderMasterVolume == null)
                 {
-                    Transform t = dialogCard.Find("Slider_MasterVolume");
-                    if (t == null) t = dialogCard.Find("Row_MasterVolume");
+                    Transform t = dialogCard.Find("Slider_MasterVolume") ?? dialogCard.Find("Row_MasterVolume") ?? dialogCard.Find("MasterVolume");
                     if (t != null) sliderMasterVolume = t.GetComponentInChildren<Slider>(true);
                 }
 
@@ -370,10 +477,20 @@ namespace OUTBREAK.Lobby
                     txtMasterVolumeValue = sliderMasterVolume.GetComponentInChildren<TextMeshProUGUI>(true);
                 }
 
+                if (sliderMusicVolume == null)
+                {
+                    Transform t = dialogCard.Find("Slider_MusicVolume") ?? dialogCard.Find("Row_MusicVolume") ?? dialogCard.Find("MusicVolume");
+                    if (t != null) sliderMusicVolume = t.GetComponentInChildren<Slider>(true);
+                }
+
+                if (txtMusicVolumeValue == null && sliderMusicVolume != null)
+                {
+                    txtMusicVolumeValue = sliderMusicVolume.GetComponentInChildren<TextMeshProUGUI>(true);
+                }
+
                 if (sliderSFXVolume == null)
                 {
-                    Transform t = dialogCard.Find("Slider_SFXVolume");
-                    if (t == null) t = dialogCard.Find("Row_SFXVolume");
+                    Transform t = dialogCard.Find("Slider_SFXVolume") ?? dialogCard.Find("Row_SFXVolume") ?? dialogCard.Find("SFXVolume");
                     if (t != null) sliderSFXVolume = t.GetComponentInChildren<Slider>(true);
                 }
 
@@ -384,36 +501,35 @@ namespace OUTBREAK.Lobby
 
                 if (toggleFullscreen == null)
                 {
-                    Transform t = dialogCard.Find("Toggle_Fullscreen");
-                    if (t == null) t = dialogCard.Find("Row_Fullscreen");
+                    Transform t = dialogCard.Find("Toggle_Fullscreen") ?? dialogCard.Find("Row_Fullscreen") ?? dialogCard.Find("Fullscreen");
                     if (t != null) toggleFullscreen = t.GetComponentInChildren<Toggle>(true);
+                }
+
+                if (btnContinue == null)
+                {
+                    Transform t = dialogCard.Find("Btn_Continue") ?? dialogCard.Find("Btn_Resume") ?? dialogCard.Find("Btn_Close");
+                    if (t != null) btnContinue = t.GetComponent<Button>();
+                }
+
+                if (btnQuitGame == null)
+                {
+                    Transform t = dialogCard.Find("Btn_QuitGame") ?? dialogCard.Find("Btn_Quit") ?? dialogCard.Find("Btn_Exit");
+                    if (t != null) btnQuitGame = t.GetComponent<Button>();
                 }
 
                 if (btnCloseX == null)
                 {
-                    Transform t = dialogCard.Find("Btn_CloseX");
+                    Transform t = dialogCard.Find("Btn_CloseX") ?? dialogCard.Find("Btn_Close");
                     if (t != null) btnCloseX = t.GetComponent<Button>();
                 }
 
-                if (btnClose == null)
+                if (btnClose == null && btnContinue != null)
                 {
-                    Transform t = dialogCard.Find("Btn_Close");
-                    if (t != null) btnClose = t.GetComponent<Button>();
+                    btnClose = btnContinue;
                 }
             }
 
             EnsureCanvasGroup();
-            CleanUpRedundantCloseButton();
-        }
-
-        private void CleanUpRedundantCloseButton()
-        {
-            if (dialogCard == null) return;
-            Transform cb = dialogCard.Find("Btn_Close");
-            if (cb != null)
-            {
-                cb.gameObject.SetActive(false);
-            }
         }
     }
 }

@@ -38,12 +38,18 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/Trieu/Map_bio_1.unity
     guid: ee63253dbd6027a4c8dc691600ef5139
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Trieu/V2/Trieu_Lobby.unity
     guid: 117625e5bad03ea4791934394649459a
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Trieu/V2/Map_bio_1.unity
     guid: 73729e58f0a0c814c870c02f651126b0
+  - enabled: 1
+    path: Assets/Scenes/Dat 1/V2/Trieu_Lobby.unity
+    guid: 188e137a73197f14aa303f2de8ae911c
+  - enabled: 1
+    path: Assets/Scenes/Dat 1/V2/Map_bio_1.unity
+    guid: b4be9c7edc865324e8d62e255f8c9834
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
