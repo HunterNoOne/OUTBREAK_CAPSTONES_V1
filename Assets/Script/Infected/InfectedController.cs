@@ -17,10 +17,15 @@ namespace Outbreak.Infected
         [Networked] private float verticalVelocity { get; set; }
         [Networked] private Vector3 _knockbackVelocity { get; set; }
         [Networked] private float _stunTimeRemaining { get; set; }
+        [Networked] private float _npcDetentionTimeRemaining { get; set; }
+        // Đồng bộ HUD "BỊ CHOÁNG" — tách khỏi _stunTimeRemaining (knockback cũng dùng stun ngắn).
+        [Networked] private float _npcStunPanelTimeRemaining { get; set; }
         [Networked] private TickTimer _knockbackImmunityTimer { get; set; }
         [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
 
-        public bool IsStunned => _stunTimeRemaining > 0f;
+        public bool IsStunned => _stunTimeRemaining > 0f || _npcDetentionTimeRemaining > 0f;
+        public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
+        public float NPCDetentionPanelTimeRemaining => _npcDetentionTimeRemaining;
 
         // Components
         private CharacterController characterController;
@@ -54,15 +59,24 @@ namespace Outbreak.Infected
 
         public override void FixedUpdateNetwork()
         {
-            if (!GetInput(out NetworkInputData inputData)) return;
             if (!HasStateAuthority) return;
 
-            bool isStunned = _stunTimeRemaining > 0f;
+            if (_stunTimeRemaining > 0f)
+                _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
+            if (_npcStunPanelTimeRemaining > 0f)
+                _npcStunPanelTimeRemaining = Mathf.Max(0f, _npcStunPanelTimeRemaining - Runner.DeltaTime);
+            if (_npcDetentionTimeRemaining > 0f)
+                _npcDetentionTimeRemaining = Mathf.Max(0f, _npcDetentionTimeRemaining - Runner.DeltaTime);
+
+            if (!GetInput(out NetworkInputData inputData)) return;
+
+            // Phải gồm cả NPC detention — ApplyNPCDetention chỉ ghi _npcDetentionTimeRemaining
+            bool isStunned = IsStunned;
             bool isIncapacitated = false;
             float staminaDrainMult = 1f;
             float staminaRegenMult = 1f;
 
-            if (playerState != null)
+            if (playerState != null && playerState.IsNetworkReady)
             {
                 isIncapacitated = playerState.IsIncapacitated;
                 playerState.GetStaminaMultipliers(out staminaDrainMult, out staminaRegenMult);
@@ -72,7 +86,7 @@ namespace Outbreak.Infected
             bool isMoving = moveInput.sqrMagnitude > 0.001f;
             bool slowRequested = (bool)inputData.SlowWalk;
             bool runRequested = (bool)inputData.Sprint && !slowRequested && !isIncapacitated
-                && (playerState == null || !playerState.CurrentTierBlocksSprint);
+                && (playerState == null || !playerState.IsNetworkReady || !playerState.CurrentTierBlocksSprint);
 
             bool canRun = false;
             if (playerStamina != null)
@@ -96,9 +110,6 @@ namespace Outbreak.Infected
 
             if (isGrounded && verticalVelocity < 0f)
                 verticalVelocity = -2f;
-
-            if (_stunTimeRemaining > 0f)
-                _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
 
             if (inputData.Jump && isGrounded && !isStunned && !isIncapacitated)
             {
@@ -173,6 +184,87 @@ namespace Outbreak.Infected
                 _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
         }
 
+        private void OnGUI()
+        {
+            if (Object != null && Object.IsValid && !HasInputAuthority) return;
+            if (playerState != null && playerState.IsNetworkReady && !playerState.IsInfected) return;
+
+            DrawNPCStunPanel();
+            DrawNPCDetentionPanel();
+        }
+
+        private void DrawNPCStunPanel()
+        {
+            if (NPCStunPanelTimeRemaining <= 0f || NPCDetentionPanelTimeRemaining > 0f) return;
+
+            const float width = 300f;
+            const float height = 98f;
+            Rect panel = new Rect((Screen.width - width) * 0.5f, 76f, width, height);
+            GUIStyle boxStyle = new GUIStyle(GUI.skin.box)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 26,
+                fontStyle = FontStyle.Bold
+            };
+            boxStyle.normal.textColor = new Color(1f, 0.88f, 0.12f);
+            boxStyle.normal.background = Texture2D.whiteTexture;
+
+            Color previousColor = GUI.color;
+            GUI.color = new Color(0.12f, 0.08f, 0.01f, 0.92f);
+            GUI.Box(panel, GUIContent.none, boxStyle);
+            GUI.color = previousColor;
+
+            GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 25,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(1f, 0.86f, 0.1f) }
+            };
+            GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "BỊ CHOÁNG", titleStyle);
+
+            GUIStyle timerStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 18,
+                normal = { textColor = Color.white }
+            };
+            GUI.Label(new Rect(panel.x, panel.y + 49f, panel.width, 30f),
+                $"Tỉnh lại sau: {Mathf.CeilToInt(NPCStunPanelTimeRemaining)} giây", timerStyle);
+        }
+
+        private void DrawNPCDetentionPanel()
+        {
+            if (NPCDetentionPanelTimeRemaining <= 0f) return;
+
+            const float width = 380f;
+            const float height = 98f;
+            Rect panel = new Rect((Screen.width - width) * 0.5f, 76f, width, height);
+
+            Color previousColor = GUI.color;
+            GUI.color = new Color(0.28f, 0.04f, 0.04f, 0.94f);
+            GUI.Box(panel, GUIContent.none);
+            GUI.color = previousColor;
+
+            GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 23,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(1f, 0.4f, 0.25f) }
+            };
+            GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "BỊ TRÓI VÀ NHỐT", titleStyle);
+
+            GUIStyle timerStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 18,
+                normal = { textColor = Color.white }
+            };
+            GUI.Label(new Rect(panel.x, panel.y + 49f, panel.width, 30f),
+                $"Được thả sau: {Mathf.CeilToInt(NPCDetentionPanelTimeRemaining)} giây", timerStyle);
+        }
+
         public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
         {
             if (!HasStateAuthority) return;
@@ -184,6 +276,104 @@ namespace Outbreak.Infected
 
             _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 1.5f);
             _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
+        }
+        
+        /// <summary>
+        /// Áp dụng hiệu ứng stun từ NPC_Attack_Cube + HUD "BỊ CHOÁNG".
+        /// </summary>
+        public void ApplyNPCStun(float duration)
+        {
+            if (Object == null || !Object.IsValid) return;
+            if (!HasStateAuthority)
+            {
+                RPC_ApplyNPCStun(duration);
+                return;
+            }
+
+            float clamped = Mathf.Clamp(duration, 0.1f, 60f);
+            _stunTimeRemaining = Mathf.Max(_stunTimeRemaining, clamped);
+            _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, clamped);
+        }
+
+        /// <summary>
+        /// Áp dụng hiệu ứng detention (trói) từ NPC_Attack_Cube + HUD "BỊ TRÓI VÀ NHỐT".
+        /// </summary>
+        public void ApplyNPCDetention(float duration)
+        {
+            if (Object == null || !Object.IsValid) return;
+            if (!HasStateAuthority)
+            {
+                RPC_ApplyNPCDetention(duration);
+                return;
+            }
+
+            float clamped = Mathf.Clamp(duration, 0.1f, 60f);
+            _stunTimeRemaining = Mathf.Max(_stunTimeRemaining, clamped);
+            _npcDetentionTimeRemaining = Mathf.Max(_npcDetentionTimeRemaining, clamped);
+        }
+
+        /// <summary>
+        /// Gọi từ NPCCubeAttack (host/server) — áp dụng detention + teleport về điểm giam
+        /// trong một RPC duy nhất, đảm bảo cả hai hành động xảy ra đồng thời trên StateAuthority.
+        /// </summary>
+        public void ApplyNPCDetentionAndTeleport(float duration, Vector3 position)
+        {
+            if (Object == null || !Object.IsValid) return;
+            if (!HasStateAuthority)
+            {
+                RPC_ApplyNPCDetentionAndTeleport(duration, position);
+                return;
+            }
+
+            // Áp dụng detention
+            float clamped = Mathf.Clamp(duration, 0.1f, 60f);
+            _stunTimeRemaining = Mathf.Max(_stunTimeRemaining, clamped);
+            _npcDetentionTimeRemaining = Mathf.Max(_npcDetentionTimeRemaining, clamped);
+
+            // Teleport ngay về điểm giam
+            if (characterController != null) characterController.enabled = false;
+            transform.position = position;
+            verticalVelocity = 0f;
+            if (characterController != null) characterController.enabled = true;
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ApplyNPCStun(float duration)
+        {
+            ApplyNPCStun(duration);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ApplyNPCDetention(float duration)
+        {
+            ApplyNPCDetention(duration);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ApplyNPCDetentionAndTeleport(float duration, Vector3 position)
+        {
+            ApplyNPCDetentionAndTeleport(duration, position);
+        }
+
+        public void TeleportByNPC(Vector3 position)
+        {
+            if (!HasStateAuthority)
+            {
+                if (Object != null && Object.IsValid)
+                    RPC_TeleportByNPC(position);
+                return;
+            }
+
+            if (characterController != null) characterController.enabled = false;
+            transform.position = position;
+            verticalVelocity = 0f;
+            if (characterController != null) characterController.enabled = true;
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_TeleportByNPC(Vector3 position)
+        {
+            TeleportByNPC(position);
         }
     }
 }

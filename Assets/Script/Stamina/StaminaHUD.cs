@@ -249,7 +249,9 @@ public sealed class StaminaHUD : MonoBehaviour
     {
         if (!showFrenzyMeter || frenzyFillImage == null) return;
 
-        float normalized = playerState != null ? Mathf.Clamp01(playerState.FrenzyMeter / 100f) : 0f;
+        float normalized = playerState != null && playerState.IsNetworkReady
+            ? Mathf.Clamp01(playerState.FrenzyMeter / 100f)
+            : 0f;
         bool show = normalized > 0.001f;
 
         if (frenzyBackgroundImage != null)
@@ -289,7 +291,7 @@ public sealed class StaminaHUD : MonoBehaviour
 
         SetVisible(true);
 
-        if (playerState != null)
+        if (playerState != null && playerState.IsNetworkReady)
         {
             ApplyRoleSkin(playerState.IsInfected);
         }
@@ -307,7 +309,7 @@ public sealed class StaminaHUD : MonoBehaviour
     {
         if (badgeRoleText == null) return;
 
-        if (playerState != null)
+        if (playerState != null && playerState.IsNetworkReady)
         {
             string role = playerState.CurrentRole.ToString().ToUpper();
             badgeRoleText.text = $"ROLE: {role}";
@@ -320,7 +322,7 @@ public sealed class StaminaHUD : MonoBehaviour
         }
         else
         {
-            badgeRoleText.text = "ROLE: DCA";
+            badgeRoleText.text = "ROLE: —";
             badgeRoleText.color = normalColor;
         }
     }
@@ -348,6 +350,25 @@ public sealed class StaminaHUD : MonoBehaviour
 
             Bind(stamina);
             playerState = player.GetComponent<PlayerState>();
+            return;
+        }
+
+        // Infected prefab không có PlayerController
+        var infectedPlayers = UnityEngine.Object.FindObjectsByType<Outbreak.Infected.InfectedController>(
+            FindObjectsInactive.Exclude,
+            FindObjectsSortMode.None);
+
+        foreach (Outbreak.Infected.InfectedController infected in infectedPlayers)
+        {
+            if (infected == null || !infected.HasInputAuthority)
+                continue;
+
+            PlayerStamina stamina = infected.GetComponent<PlayerStamina>();
+            if (stamina == null)
+                continue;
+
+            Bind(stamina);
+            playerState = infected.GetComponent<PlayerState>();
             return;
         }
     }
@@ -473,7 +494,7 @@ public sealed class StaminaHUD : MonoBehaviour
     {
         color = default;
 
-        if (playerState == null)
+        if (playerState == null || !playerState.IsNetworkReady)
             return false;
 
         float damage = playerState.DamagePercentage;
@@ -496,7 +517,9 @@ public sealed class StaminaHUD : MonoBehaviour
     private string GetStateLabel()
     {
         if (IsSprintBlockedByStatus())
-            return playerState != null && playerState.IsIncapacitated ? "GỤC NGÃ" : "CHỈ ĐI BỘ";
+            return playerState != null && playerState.IsNetworkReady && playerState.IsIncapacitated
+                ? "GỤC NGÃ"
+                : "CHỈ ĐI BỘ";
 
         if (source.IsExhausted)
             return "KIỆT SỨC";
@@ -516,7 +539,8 @@ public sealed class StaminaHUD : MonoBehaviour
 
     private bool IsSprintBlockedByStatus()
     {
-        if (playerState == null || playerState.Object == null || !playerState.Object.IsValid)
+        if (playerState == null || !playerState.IsNetworkReady
+            || playerState.Object == null || !playerState.Object.IsValid)
             return false;
 
         return playerState.IsIncapacitated

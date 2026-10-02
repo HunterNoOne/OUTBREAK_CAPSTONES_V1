@@ -983,6 +983,8 @@ namespace OUTBREAK.Lobby
         public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
         {
             Debug.Log($"<color=#FF5555>[LobbyUIBridge] OnShutdown: {shutdownReason}</color>");
+            if (registeredRunner == runner)
+                registeredRunner = null;
             SetLobbyState(false);
         }
         void INetworkRunnerCallbacks.OnConnectedToServer(NetworkRunner runner)

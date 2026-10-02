@@ -139,7 +139,7 @@ namespace OUTBREAK.Game
 
         public override void FixedUpdateNetwork()
         {
-            if (_state == null) return;
+            if (_state == null || !_state.IsNetworkReady) return;
 
             bool infected = _state.IsInfected;
             if (HasStateAuthority && infected != _wasInfected)
@@ -184,7 +184,7 @@ namespace OUTBREAK.Game
         public override void Render()
         {
             UpdateReplicatedVisuals();
-            if (!HasInputAuthority || _state == null) return;
+            if (!HasInputAuthority || _state == null || !_state.IsNetworkReady) return;
 
             EnsureHud();
             if (_hud == null) return;
@@ -502,6 +502,7 @@ namespace OUTBREAK.Game
         {
             return target != null
                 && target != _state
+                && target.IsNetworkReady
                 && target.Object != null && target.Object.IsValid && target.Runner == Runner
                 && !target.IsIncapacitated
                 && (target.CurrentRole == PlayerRole.Survivor || target.CurrentRole == PlayerRole.DCA);
@@ -511,6 +512,7 @@ namespace OUTBREAK.Game
         {
             return target != null
                 && target != _state
+                && target.IsNetworkReady
                 && target.Object != null && target.Object.IsValid && target.Runner == Runner
                 && !target.IsIncapacitated
                 && target.CurrentRole == PlayerRole.Survivor;

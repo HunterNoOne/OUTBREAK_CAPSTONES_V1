@@ -37,6 +37,9 @@ namespace Outbreak.Interaction
         private bool isQTEActive = false;
         private float noiseTimer = 0f; // Thêm timer cho tiếng ồn khi sửa
 
+        /// <summary>Tổng thời gian sửa chữa (để DCAGeneratorStatusUI tính % tiến độ đúng)</summary>
+        public float TotalRepairTime => totalRepairTime;
+
         public float RepairProgress
         {
             get => (Object != null && Object.IsValid) ? (float)NetworkedRepairProgress : localRepairProgress;

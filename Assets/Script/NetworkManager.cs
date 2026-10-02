@@ -32,6 +32,40 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField]
     private NetworkPrefabRef infectedPrefab;
     private int _pendingInfectedButtons;
+    private bool _isStartingSession;
+
+    /// <summary>
+    /// Fusion không cho StartGame lại trên NetworkRunner đã Shutdown.
+    /// Luôn hủy runner cũ (nếu không còn chạy) rồi tạo component mới.
+    /// </summary>
+    private void EnsureFreshRunner()
+    {
+        if (runner != null && runner.IsRunning)
+            return;
+
+        if (runner != null)
+        {
+            try { runner.RemoveCallbacks(this); } catch { /* ignore */ }
+            Destroy(runner);
+            runner = null;
+        }
+
+        runner = gameObject.AddComponent<NetworkRunner>();
+        runner.ProvideInput = true;
+        runner.AddCallbacks(this);
+    }
+
+    private void ClearRunnerReference(NetworkRunner shuttingDown)
+    {
+        if (runner == null || (shuttingDown != null && runner != shuttingDown))
+            return;
+
+        NetworkRunner old = runner;
+        runner = null;
+        try { old.RemoveCallbacks(this); } catch { /* ignore */ }
+        if (old != null)
+            Destroy(old);
+    }
 
     private void Update()
     {
@@ -55,13 +89,28 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public async void Disconnect()
     {
-        if (runner != null)
+        if (runner == null)
+            return;
+
+        NetworkRunner old = runner;
+        runner = null;
+        try
         {
-            await runner.Shutdown();
-            OnDisconnectedFromRoom?.Invoke();
-            Debug.Log("[NetWorkManager] Disconnected from room.");
-            UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
+            if (old.IsRunning)
+                await old.Shutdown();
         }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[NetWorkManager] Disconnect Shutdown: {ex.Message}");
+        }
+
+        try { old.RemoveCallbacks(this); } catch { /* ignore */ }
+        if (old != null)
+            Destroy(old);
+
+        OnDisconnectedFromRoom?.Invoke();
+        Debug.Log("[NetWorkManager] Disconnected from room.");
+        UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
     }
 
     public void ReturnAllToLobby()
@@ -150,24 +199,35 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public async void StartHostWithCode(string roomCode)
     {
-        if (runner == null)
+        if (_isStartingSession)
         {
-            runner = gameObject.AddComponent<NetworkRunner>();
-            runner.ProvideInput = true;
-            runner.AddCallbacks(this);
+            Debug.LogWarning("[NetWorkManager] StartHostWithCode đang chạy, bỏ qua lần gọi trùng.");
+            return;
         }
+
+        if (runner != null && runner.IsRunning)
+        {
+            Debug.Log($"[NetWorkManager] Runner đã chạy — dùng session hiện tại cho Host ({runner.SessionInfo.Name}).");
+            OnRoomCreated?.Invoke(string.IsNullOrEmpty(runner.SessionInfo.Name) ? roomCode : runner.SessionInfo.Name);
+            return;
+        }
+
+        _isStartingSession = true;
+        try
+        {
+            EnsureFreshRunner();
 
         var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
 
         // Hiện Loading Screen khi bắt đầu kết nối
         OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Đang Tạo Phòng...", $"Đang khởi tạo máy chủ phòng {roomCode}...");
 
-        var result = await runner.StartGame(new StartGameArgs()
-        {
-            GameMode = GameMode.Host,
-            SessionName = roomCode,
-            SceneManager = sceneManager
-        });
+            var result = await runner.StartGame(new StartGameArgs()
+            {
+                GameMode = GameMode.Host,
+                SessionName = roomCode,
+                SceneManager = sceneManager
+            });
 
         if (result.Ok)
         {
@@ -187,29 +247,49 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             OnHostFailed?.Invoke(reason);
         }
     }
-
-public async void JoinRoomWithCode(string roomCode)
-{
-    roomCode = roomCode.Trim().ToUpperInvariant();
-
-    if (runner == null)
+    catch (Exception ex)
     {
-        runner = gameObject.AddComponent<NetworkRunner>();
-        runner.ProvideInput = true;
-        runner.AddCallbacks(this);
+        Debug.LogError($"[HOST FAILED] {ex.Message}");
+        ClearRunnerReference(runner);
+        OnHostFailed?.Invoke($"Thất bại: {ex.Message}");
     }
+    finally
+    {
+        _isStartingSession = false;
+    }
+}
 
-    Debug.Log($"========== JOIN DEBUG ==========");
-    Debug.Log($"[JOIN] Room Code    = '{roomCode}'");
-    Debug.Log($"[JOIN] GameMode      = Client");
-    Debug.Log($"[JOIN] Runner        = {runner}");
-    Debug.Log($"[JOIN] IsRunning     = {runner.IsRunning}");
-    Debug.Log($"================================");
+    public async void JoinRoomWithCode(string roomCode)
+    {
+        roomCode = roomCode.Trim().ToUpperInvariant();
 
-    var sceneManager = GetComponent<NetworkSceneManagerDefault>();
+        if (_isStartingSession)
+        {
+            Debug.LogWarning("[NetWorkManager] JoinRoomWithCode đang chạy, bỏ qua lần gọi trùng.");
+            return;
+        }
 
-    if (sceneManager == null)
-        sceneManager = gameObject.AddComponent<NetworkSceneManagerDefault>();
+        if (runner != null && runner.IsRunning)
+        {
+            Debug.LogWarning("[NetWorkManager] Runner đang chạy — Disconnect trước khi Join phòng khác.");
+            OnJoinFailed?.Invoke("Đang trong phòng. Hãy thoát phòng rồi tham gia lại.");
+            return;
+        }
+
+        _isStartingSession = true;
+        try
+        {
+            EnsureFreshRunner();
+
+            Debug.Log($"========== JOIN DEBUG ==========");
+            Debug.Log($"[JOIN] Room Code    = '{roomCode}'");
+            Debug.Log($"[JOIN] GameMode      = Client");
+            Debug.Log($"[JOIN] Runner        = {runner}");
+            Debug.Log($"[JOIN] IsRunning     = {runner.IsRunning}");
+            Debug.Log($"================================");
+
+            var sceneManager = GetComponent<NetworkSceneManagerDefault>()
+                ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
 
     // Hiện Loading Screen khi bắt đầu kết nối
     OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Đang Kết Nối...", $"Đang tìm và tham gia phòng {roomCode}...");
@@ -240,15 +320,26 @@ public async void JoinRoomWithCode(string roomCode)
             $"Reason={result.ShutdownReason}"
         );
 
-        string reason = result.ShutdownReason.ToString();
-
-        OnJoinFailed?.Invoke(
-            reason == "GameNotFound"
-                ? "Không tìm thấy phòng! Kiểm tra lại mã Code."
-                : $"Thất bại: {reason}"
-        );
+                string reason = result.ShutdownReason.ToString();
+                ClearRunnerReference(runner);
+                OnJoinFailed?.Invoke(
+                    reason == "GameNotFound"
+                        ? "Không tìm thấy phòng! Kiểm tra lại mã Code."
+                        : $"Thất bại: {reason}"
+                );
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[JOIN FAILED] {ex.Message}");
+            ClearRunnerReference(runner);
+            OnJoinFailed?.Invoke($"Thất bại: {ex.Message}");
+        }
+        finally
+        {
+            _isStartingSession = false;
+        }
     }
-}
 
     public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
     {
@@ -348,6 +439,7 @@ public async void JoinRoomWithCode(string roomCode)
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
         Debug.Log($"[NetWorkManager] OnShutdown: {shutdownReason}");
+        ClearRunnerReference(runner);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != lobbySceneName)

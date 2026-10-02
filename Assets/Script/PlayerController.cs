@@ -17,7 +17,7 @@ public partial class PlayerController : NetworkBehaviour
     [Networked] private float verticalVelocity { get; set; }
 
     // ── Knockback & Stun ──────────────────────────────────────────────
-    [Networked] private Vector3 _knockbackVelocity  { get; set; }
+    [Networked] private Vector3 _knockbackVelocity { get; set; }
     [Networked] private float _stunTimeRemaining { get; set; }
     // Chỉ được đặt bởi Hành động 1 của NPC_Attack_Cube. Đồng bộ để đúng người chơi
     // bị tấn công thấy panel "BỊ CHOÁNG" với thời gian còn lại chính xác.
@@ -56,14 +56,12 @@ public partial class PlayerController : NetworkBehaviour
     private Outbreak.Inventory.InventoryManager _inventoryManager;
 
     private Animator _animator;
-    private Animator _lastCheckedAnimator;
-    private bool _hasHandupParam;
-    private static readonly int AnimSpeedHash  = Animator.StringToHash("Speed");
+    private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
     private static readonly int AnimHandupHash = Animator.StringToHash("handup");
 
-    [Networked] private float    AnimSpeed  { get; set; }
+    [Networked] private float AnimSpeed { get; set; }
     /// <summary>True khi player đang cầm item trong tay → bật layer/state handup.</summary>
-    [Networked] public  NetworkBool AnimHandup { get; set; }
+    [Networked] public NetworkBool AnimHandup { get; set; }
 
     private ChangeDetector _changeDetector;
 
@@ -73,11 +71,11 @@ public partial class PlayerController : NetworkBehaviour
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
-        playerStamina       = GetComponent<PlayerStamina>();
-        _playerState        = GetComponent<OUTBREAK.Game.PlayerState>();
-        _playerStats        = GetComponent<OUTBREAK.Game.PlayerStats>();
-        _inventoryManager   = GetComponent<Outbreak.Inventory.InventoryManager>();
-        _animator           = GetComponentInChildren<Animator>();
+        playerStamina = GetComponent<PlayerStamina>();
+        _playerState = GetComponent<OUTBREAK.Game.PlayerState>();
+        _playerStats = GetComponent<OUTBREAK.Game.PlayerStats>();
+        _inventoryManager = GetComponent<Outbreak.Inventory.InventoryManager>();
+        _animator = GetComponentInChildren<Animator>();
         InitializeRoleVisuals();
     }
 
@@ -88,6 +86,12 @@ public partial class PlayerController : NetworkBehaviour
         if (characterController != null)
             characterController.enabled = HasStateAuthority;
 
+        // NetworkTransform conflict với CharacterController khi cả hai cùng ghi position.
+        // State Authority (local player) tự di chuyển qua CC.Move() → tắt NT để không bị "kéo về" vị trí cũ.
+        // Remote clients không chạy CC → để NT bật để interpolate vị trí từ server.
+        var nt = GetComponent<Fusion.NetworkTransform>();
+        if (nt != null)
+            nt.enabled = !HasStateAuthority;
 
         BindLocalStaminaHUD();
         BindLocalStatusHUD();
@@ -96,7 +100,7 @@ public partial class PlayerController : NetworkBehaviour
 
 
         // ── FPS Opt: Thông báo NPC cập nhật cache player khi có player mới ──
-        NotifyNPCPlayerCacheInvalid();
+        // NotifyNPCPlayerCacheInvalid();
     }
 
     public override void Render()
@@ -143,30 +147,11 @@ public partial class PlayerController : NetworkBehaviour
         if (_animator != null)
         {
             _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
-
-            if (_animator != _lastCheckedAnimator)
-            {
-                _lastCheckedAnimator = _animator;
-                _hasHandupParam = false;
-                var animParams = _animator.parameters;
-                for (int i = 0; i < animParams.Length; i++)
-                {
-                    if (animParams[i].nameHash == AnimHandupHash)
-                    {
-                        _hasHandupParam = true;
-                        break;
-                    }
-                }
-            }
-
-            if (_hasHandupParam)
-            {
-                _animator.SetBool(AnimHandupHash, (bool)AnimHandup);
-            }
+            _animator.SetBool(AnimHandupHash, (bool)AnimHandup);
         }
     }
 
- 
+
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
     public void RPC_AddSkillPoint(int amount = 1)
     {
@@ -174,13 +159,6 @@ public partial class PlayerController : NetworkBehaviour
         Debug.Log($"[PlayerController] SkillPoints += {amount} → {SkillPoints}");
     }
 
-    /// <summary>Thông báo tất cả NPC xóa cache player khi có thay đổi.</summary>
-    private static void NotifyNPCPlayerCacheInvalid()
-    {
-        var npcs = UnityEngine.Object.FindObjectsByType<NPCCubePatrol>(FindObjectsSortMode.None);
-        foreach (var npc in npcs)
-            if (npc != null) npc.InvalidatePlayerCache();
-    }
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
     public void RPC_LeaveDesk()
     {
@@ -215,4 +193,3 @@ public partial class PlayerController : NetworkBehaviour
         return true;
     }
 }
-
