@@ -60,6 +60,7 @@
     <Compile Include="Assets\Script\PlayerTalkingIndicator.cs" />
     <Compile Include="Assets\Script\Game\PlayerStatusManager.cs" />
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
+    <Compile Include="Assets\Script\WireTask\WireTaskManager.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
@@ -133,6 +134,7 @@
     <Compile Include="Assets\Script\Game\PlayerEquipmentManager.cs" />
     <Compile Include="Assets\Script\Interaction\PlayerInteractionDetector.cs" />
     <Compile Include="Assets\Script\Inventory\PlayerHeldItemVisual.cs" />
+    <Compile Include="Assets\Script\WireTask\WireSocket.cs" />
     <Compile Include="Assets\Script\PlayerController.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomUIController.cs" />
     <Compile Include="Assets\Script\Inventory\ItemDatabase.cs" />
@@ -172,6 +174,7 @@
     <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.VisualState.cs" />
+    <Compile Include="Assets\Script\WireTask\WireTaskUI.cs" />
     <Compile Include="Assets\Script\Game\Items\ItemSpawnerSystem.cs" />
     <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
@@ -222,6 +225,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshSpawner.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\AddStatusEffect.cs" />
+    <Compile Include="Assets\Script\WireTask\WireConnector.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.WireUp.cs" />
     <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
@@ -245,6 +249,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
     <Compile Include="Assets\Script\Game\RoleSpawnPoint.cs" />
+    <Compile Include="Assets\Script\WireTask\EBoxInteraction.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
     <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />
     <Compile Include="Assets\Script\Inventory\ItemThrowTrail.cs" />
