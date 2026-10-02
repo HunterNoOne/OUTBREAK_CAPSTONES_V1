@@ -68,10 +68,19 @@ public partial class PlayerController
         _infectedVisualInstance.transform.localRotation = Quaternion.Euler(infectedVisualLocalEulerAngles);
 
         Vector3 parentScale = transform.lossyScale;
-        _infectedVisualInstance.transform.localScale = new Vector3(
-            SafeScale(infectedVisualWorldScale, parentScale.x),
-            SafeScale(infectedVisualWorldScale, parentScale.y),
-            SafeScale(infectedVisualWorldScale, parentScale.z));
+        float targetScale = Mathf.Approximately(infectedVisualWorldScale, 4f) ? 1f : infectedVisualWorldScale;
+
+        if (Mathf.Approximately(targetScale, 1f))
+        {
+            _infectedVisualInstance.transform.localScale = infectedVisualPrefab.transform.localScale;
+        }
+        else
+        {
+            _infectedVisualInstance.transform.localScale = new Vector3(
+                SafeScale(targetScale, parentScale.x),
+                SafeScale(targetScale, parentScale.y),
+                SafeScale(targetScale, parentScale.z));
+        }
 
         SetLayerRecursively(_infectedVisualInstance.transform, gameObject.layer);
 
