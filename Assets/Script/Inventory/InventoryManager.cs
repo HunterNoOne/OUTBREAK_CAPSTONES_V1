@@ -419,7 +419,7 @@ namespace Outbreak.Inventory
             if (data.actionType == ItemActionType.Equippable)
             {
                 // Nếu là đồ trang bị -> Gửi lệnh sang PlayerEquipmentManager
-                var equipmentManager = GetComponent<Outbreak.Game.PlayerEquipmentManager>();
+                var equipmentManager = GetComponent<OUTBREAK.Game.PlayerEquipmentManager>();
                 if (equipmentManager != null)
                 {
                     used = equipmentManager.EquipItem(data);

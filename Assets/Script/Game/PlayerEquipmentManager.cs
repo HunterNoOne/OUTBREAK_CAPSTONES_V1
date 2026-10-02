@@ -3,7 +3,7 @@ using Fusion;
 using Outbreak.Inventory;
 using Outbreak.Inventory.Effects;
 
-namespace Outbreak.Game
+namespace OUTBREAK.Game
 {
     /// <summary>
     /// Lớp quản lý trang bị đang mặc trên người (Khẩu trang, Áo giáp, Vũ khí)

@@ -257,6 +257,14 @@ namespace OUTBREAK.Game
                 drainMultiplier *= 1.25f + GetTemporaryLevel(TemporaryStatusEffect.Exhaustion) * 0.15f;
                 regenMultiplier *= 0.75f - GetTemporaryLevel(TemporaryStatusEffect.Exhaustion) * 0.05f;
             }
+
+            // --- TÍCH HỢP HỆ THỐNG MỚI (ADRENALINE) ---
+            var statusManager = GetComponent<PlayerStatusManager>();
+            if (statusManager != null && statusManager.HasStatusId("adrenaline"))
+            {
+                drainMultiplier *= 0.1f; // Giảm tiêu hao 90%
+                regenMultiplier *= 3.0f; // Tăng tốc độ hồi 300%
+            }
         }
 
         /// <summary>Ngưỡng % để kích hoạt FrenzyMeter tăng dần — dùng lại trong PlayerState.Combat.cs.</summary>

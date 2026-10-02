@@ -164,7 +164,7 @@ MonoBehaviour:
   itemId: Status_ImmunityBoost
   itemName: Vitamin_C
   amount: 1
-  simulatePhysicsOnSpawn: 0
+  simulatePhysicsOnSpawn: 1
   _NetworkItemId:
     _length: 0
     _data:

@@ -42,6 +42,13 @@ namespace OUTBREAK.Game
 
                 if (dot > 0f)
                 {
+                    // TÍCH HỢP HỆ THỐNG MỚI (IMMUNITY BOOST - Tăng 60% kháng)
+                    var statusManager = GetComponent<PlayerStatusManager>();
+                    if (statusManager != null && statusManager.HasStatusId("immunity"))
+                    {
+                        dot *= 0.4f; // Chỉ nhận 40% sát thương DOT
+                    }
+
                     DamagePercentage += dot * Runner.DeltaTime;
 
                     // % vừa tăng có thể đẩy sang tầng mới ngay trong lúc DOT tick (không cần bị đánh lại)
@@ -74,6 +81,13 @@ namespace OUTBREAK.Game
             if (!HasStateAuthority) return;
             if (IsInfected)        return; // Infected không nhận đòn lethal
             if (IsIncapacitated)   return; // Đang gục không nhận thêm
+
+            // TÍCH HỢP HỆ THỐNG MỚI (IMMUNITY BOOST - Tăng 60% kháng)
+            var statusManager = GetComponent<PlayerStatusManager>();
+            if (statusManager != null && statusManager.HasStatusId("immunity"))
+            {
+                damageAdded *= 0.4f; // Giảm sát thương nhận vào 60%
+            }
 
             DamagePercentage += damageAdded;
 

@@ -2072,6 +2072,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1768421888}
     m_Modifications:
+    - target: {fileID: -8179196124137750684, guid: 00857452f4e031d4c8180b031be4cd4f, type: 3}
+      propertyPath: SortKey
+      value: 790584914
+      objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 00857452f4e031d4c8180b031be4cd4f, type: 3}
       propertyPath: SortKey
       value: 664214698
@@ -4609,6 +4613,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1768421888}
     m_Modifications:
+    - target: {fileID: -8179196124137750684, guid: 00857452f4e031d4c8180b031be4cd4f, type: 3}
+      propertyPath: SortKey
+      value: 3602753766
+      objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 00857452f4e031d4c8180b031be4cd4f, type: 3}
       propertyPath: SortKey
       value: 3476383550
@@ -4867,6 +4875,10 @@ PrefabInstance:
     - target: {fileID: 445027587591278840, guid: ef92f5b58e283064f8067631e60de600, type: 3}
       propertyPath: SortKey
       value: 837386448
+      objectReference: {fileID: 0}
+    - target: {fileID: 4478665882244629364, guid: ef92f5b58e283064f8067631e60de600, type: 3}
+      propertyPath: simulatePhysicsOnSpawn
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6241850421393194026, guid: ef92f5b58e283064f8067631e60de600, type: 3}
       propertyPath: m_Name
@@ -14146,9 +14158,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1768421888}
     m_Modifications:
+    - target: {fileID: -8753255299753466535, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: SortKey
+      value: 959704515
+      objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
       propertyPath: SortKey
       value: 2748867366
+      objectReference: {fileID: 0}
+    - target: {fileID: 3196220250594781572, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: SyncScale
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3196220250594781572, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: SyncParent
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5442525411564404857, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
       propertyPath: m_Name
@@ -24990,6 +25014,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1768421888}
     m_Modifications:
+    - target: {fileID: -8753255299753466535, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: SortKey
+      value: 1026927552
+      objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
       propertyPath: SortKey
       value: 2816090403

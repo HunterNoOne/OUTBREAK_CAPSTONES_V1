@@ -27,5 +27,9 @@ namespace Outbreak.Game.Status
         [Header("Cấu hình riêng (Tùy chọn)")]
         [Tooltip("Lượng sát thương / hồi máu mỗi giây (nếu có)")]
         public float valuePerSecond = 0f;
+
+        [Header("Âm thanh & Hiệu ứng")]
+        [Tooltip("Âm thanh phát ra khi kích hoạt trạng thái (ví dụ: tiếng Ho)")]
+        public AudioClip sfxClip;
     }
 }
