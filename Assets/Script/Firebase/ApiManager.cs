@@ -52,6 +52,32 @@ public partial class ApiManager : MonoBehaviour
     private string GetBaseUrl()
         => (string.IsNullOrWhiteSpace(apiBaseUrl) ? "http://localhost:5126" : apiBaseUrl).Trim().TrimEnd('/');
 
+    /// <summary>
+    /// Sends a lightweight GET ping to wake up the Render.com container if sleeping.
+    /// </summary>
+    public async Task<bool> WarmUpBackendAsync()
+    {
+        string url = GetBaseUrl();
+        try
+        {
+            Debug.Log($"[ApiManager] Warming up backend at {url}...");
+            using UnityWebRequest req = UnityWebRequest.Get(url);
+            req.timeout = 25;
+            req.certificateHandler = new AcceptAllCertificates();
+            var op = req.SendWebRequest();
+            while (!op.isDone) await Task.Yield();
+
+            bool ready = req.result == UnityWebRequest.Result.Success || req.responseCode > 0;
+            Debug.Log($"[ApiManager] Backend warmup finished. Ready={ready}, Code={req.responseCode}");
+            return ready;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[ApiManager] Backend warmup exception: {ex.Message}");
+            return false;
+        }
+    }
+
     // ══════════════════════════════════════════════════════════════════════
     // 0. DIRECT EMAIL/PASSWORD LOGIN
     // ══════════════════════════════════════════════════════════════════════
@@ -84,26 +110,21 @@ public partial class ApiManager : MonoBehaviour
 
         try
         {
-            // Response format: { "idToken": "...", "profile": { "uid": "...", "username": "..." } }
-            // Let's parse profile
-            int profileIdx = responseText.IndexOf("\"profile\":", StringComparison.OrdinalIgnoreCase);
-            string profileJson = profileIdx >= 0 ? responseText.Substring(profileIdx + 10).TrimEnd('}') : responseText;
-
-            UserProfileData profile = JsonUtility.FromJson<UserProfileData>(profileJson);
-            GameSession.CurrentUser = profile;
-
-            // Extract idToken if present
-            int tokenIdx = responseText.IndexOf("\"idToken\":", StringComparison.OrdinalIgnoreCase);
-            if (tokenIdx >= 0)
+            LoginResponseData loginData = JsonUtility.FromJson<LoginResponseData>(responseText);
+            if (loginData == null || loginData.profile == null)
             {
-                int start = responseText.IndexOf("\"", tokenIdx + 10);
-                if (start >= 0)
+                UserProfileData directProfile = JsonUtility.FromJson<UserProfileData>(responseText);
+                if (directProfile != null && !string.IsNullOrEmpty(directProfile.uid))
                 {
-                    int end = responseText.IndexOf("\"", start + 1);
-                    if (end > start)
-                        GameSession.FirebaseIdToken = responseText.Substring(start + 1, end - start - 1);
+                    GameSession.CurrentUser = directProfile;
+                    return (true, "Đăng nhập thành công!", directProfile);
                 }
+                return (false, "Phản hồi dữ liệu từ máy chủ không hợp lệ.", null);
             }
+
+            UserProfileData profile = loginData.profile;
+            GameSession.CurrentUser = profile;
+            GameSession.FirebaseIdToken = loginData.idToken;
 
             Debug.Log($"[ApiManager] Login success: uid={profile.uid}, username={profile.username}");
             return (true, "Đăng nhập thành công!", profile);

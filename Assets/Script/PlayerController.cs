@@ -49,6 +49,7 @@ public partial class PlayerController : NetworkBehaviour
     public Outbreak.Game.Classroom.ClassroomDeskInteractable CurrentDesk { get; set; }
 
     // ── Lobby Networked State ──────────────────────────────────────────
+    [Networked] public string PlayerName { get; set; }
     [Networked] public NetworkBool IsLobbyReady { get; set; }
     [Networked] public int SelectedMapIndex { get; set; }
 
@@ -104,6 +105,22 @@ public partial class PlayerController : NetworkBehaviour
         BindLocalStatusHUD();
         BindLocalInventoryUI();
         RefreshRoleVisuals(true);
+
+        if (HasInputAuthority || (HasStateAuthority && Runner != null && Runner.IsServer))
+        {
+            string myName = GameSession.IsAuthenticated && GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username)
+                ? GameSession.CurrentUser.username
+                : "Player_" + UnityEngine.Random.Range(100, 999);
+
+            if (HasStateAuthority)
+            {
+                PlayerName = myName;
+            }
+            else
+            {
+                RPC_SetPlayerName(myName);
+            }
+        }
 
 
         // ── FPS Opt: Thông báo NPC cập nhật cache player khi có player mới ──
@@ -185,6 +202,12 @@ public partial class PlayerController : NetworkBehaviour
     {
         HasCompletedClassroomQuiz = true;
         Debug.Log($"[PlayerController] {Object.InputAuthority} đã hoàn thành bài kiểm tra Lớp Học.");
+    }
+
+    [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
+    public void RPC_SetPlayerName(string name)
+    {
+        PlayerName = name;
     }
 
     [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]

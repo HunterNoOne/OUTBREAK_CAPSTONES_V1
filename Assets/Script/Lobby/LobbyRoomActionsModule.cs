@@ -57,6 +57,7 @@ namespace OUTBREAK.Lobby
             rootRect.pivot = new Vector2(0f, 1f);
             rootRect.anchoredPosition = new Vector2(60f, -95f);
             rootRect.sizeDelta = new Vector2(360f, 42f);
+            transform.SetSiblingIndex(2);
 
             var bg = GetComponent<Image>();
             if (bg == null) bg = gameObject.AddComponent<Image>();
@@ -166,14 +167,32 @@ namespace OUTBREAK.Lobby
 
         private void OnEnable()
         {
-            if (btnCreateRoom != null) btnCreateRoom.onClick.AddListener(HandleCreateRoomClicked);
-            if (btnJoinRoom != null) btnJoinRoom.onClick.AddListener(HandleJoinRoomClicked);
+            ResetActionsUI();
+            if (btnCreateRoom != null)
+            {
+                btnCreateRoom.onClick.RemoveListener(HandleCreateRoomClicked);
+                btnCreateRoom.onClick.AddListener(HandleCreateRoomClicked);
+            }
+            if (btnJoinRoom != null)
+            {
+                btnJoinRoom.onClick.RemoveListener(HandleJoinRoomClicked);
+                btnJoinRoom.onClick.AddListener(HandleJoinRoomClicked);
+            }
         }
 
         private void OnDisable()
         {
             if (btnCreateRoom != null) btnCreateRoom.onClick.RemoveListener(HandleCreateRoomClicked);
             if (btnJoinRoom != null) btnJoinRoom.onClick.RemoveListener(HandleJoinRoomClicked);
+        }
+
+        public void ResetActionsUI()
+        {
+            SetButtonsInteractable(true);
+            if (inputJoinCode != null)
+            {
+                inputJoinCode.text = string.Empty;
+            }
         }
 
         public async void HandleCreateRoomClicked()
@@ -190,14 +209,27 @@ namespace OUTBREAK.Lobby
 
             // Chờ Runner khởi động thành công (tối đa 4 giây)
             float elapsed = 0f;
+            bool created = false;
             while (elapsed < 4f)
             {
-                if (net != null && net.runner != null && net.runner.IsRunning) break;
+                if (net != null && net.runner != null && net.runner.IsRunning)
+                {
+                    created = true;
+                    break;
+                }
                 await System.Threading.Tasks.Task.Delay(100);
                 elapsed += 0.1f;
             }
 
-            OnRoomEntered?.Invoke(roomCode, true);
+            if (created)
+            {
+                OnRoomEntered?.Invoke(roomCode, true);
+            }
+            else
+            {
+                Debug.LogWarning("[RoomActions] Tạo phòng thất bại hoặc quá thời gian. Đặt lại trạng thái nút bấm.");
+                SetButtonsInteractable(true);
+            }
         }
 
         public async void HandleJoinRoomClicked()
@@ -206,6 +238,7 @@ namespace OUTBREAK.Lobby
             if (string.IsNullOrEmpty(code))
             {
                 Debug.LogWarning("[RoomActions] Mã phòng trống, không thể vào!");
+                SetButtonsInteractable(true);
                 return;
             }
 

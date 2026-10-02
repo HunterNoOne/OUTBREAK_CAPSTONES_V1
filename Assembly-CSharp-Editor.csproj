@@ -78,6 +78,7 @@
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
     <Compile Include="Assets\Editor\GameSceneSetup.cs" />
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />
+    <Compile Include="Assets\Editor\RoomActionsSceneBuilder.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackPreview.cs" />
     <Compile Include="Assets\Editor\FootprintPlacementTests.cs" />
     <Compile Include="Assets\Editor\SetupDiseaseTierProfile.cs" />

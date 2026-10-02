@@ -60,31 +60,72 @@ public class FirebaseAuthManager : MonoBehaviour
     /// </summary>
     public async void LoginWithEmail(string email, string password)
     {
-        if (!AssertReady()) return;
+        Debug.Log($"[FirebaseAuthManager] Đang xử lý đăng nhập email: {email}...");
 
-        try
+        // 1. Ưu tiên gọi trực tiếp REST API qua Server Backend (Kestrel Render)
+        if (ApiManager.Instance != null)
         {
-            AuthResult result = await _auth.SignInWithEmailAndPasswordAsync(email, password);
-            Debug.Log($"[FirebaseAuthManager] Signed in: {result.User.Email}");
-            string idToken = await result.User.TokenAsync(forceRefresh: false);
-
-            if (ApiManager.Instance != null)
+            var (success, message, profile) = await ApiManager.Instance.PostLoginAsync(email, password);
+            if (success && profile != null)
             {
-                UserProfileData profile = await ApiManager.Instance.PostAuthVerifyAsync(idToken);
-                if (profile != null)
+                Debug.Log($"[FirebaseAuthManager] Đăng nhập backend thành công: {profile.username} ({profile.email})");
+                
+                // Đồng bộ Firebase Auth C++ nền nếu sẵn sàng
+                if (_firebaseReady && _auth != null)
                 {
-                    OnLoginSuccess?.Invoke(profile);
-                    return;
+                    try { await _auth.SignInWithEmailAndPasswordAsync(email, password); }
+                    catch { /* non-blocking */ }
                 }
-            }
 
-            OnLoginFailed?.Invoke("Không thể kết nối đến máy chủ game. Vui lòng thử lại.");
+                OnLoginSuccess?.Invoke(profile);
+                return;
+            }
+            else if (!string.IsNullOrEmpty(message) && !message.Contains("Cannot connect", StringComparison.OrdinalIgnoreCase))
+            {
+                Debug.LogWarning($"[FirebaseAuthManager] Đăng nhập thất bại: {message}");
+                OnLoginFailed?.Invoke(message);
+                return;
+            }
         }
-        catch (FirebaseException ex)
+
+        // 2. Dự phòng: Sử dụng Firebase C++ SDK nếu Server Backend không thể kết nối
+        if (_firebaseReady && _auth != null)
         {
-            string msg = FriendlyError(ex);
-            Debug.LogWarning($"[FirebaseAuthManager] Login failed: {msg}");
-            OnLoginFailed?.Invoke(msg);
+            try
+            {
+                AuthResult result = await _auth.SignInWithEmailAndPasswordAsync(email, password);
+                Debug.Log($"[FirebaseAuthManager] Signed in qua Firebase SDK: {result.User.Email}");
+                string idToken = await result.User.TokenAsync(forceRefresh: false);
+
+                string displayName = !string.IsNullOrWhiteSpace(result.User.DisplayName) 
+                    ? result.User.DisplayName 
+                    : (!string.IsNullOrWhiteSpace(result.User.Email) ? result.User.Email.Split('@')[0] : "Player");
+
+                var fallbackProfile = new UserProfileData
+                {
+                    uid = result.User.UserId,
+                    username = displayName,
+                    email = result.User.Email ?? email,
+                    avatarUrl = result.User.PhotoUrl != null ? result.User.PhotoUrl.ToString() : "",
+                    eloRating = 1000,
+                    isNewUser = false,
+                    sessionId = "fallback_" + Guid.NewGuid().ToString("N").Substring(0, 8)
+                };
+
+                GameSession.CurrentUser = fallbackProfile;
+                GameSession.FirebaseIdToken = idToken;
+                OnLoginSuccess?.Invoke(fallbackProfile);
+            }
+            catch (FirebaseException ex)
+            {
+                string msg = FriendlyError(ex);
+                Debug.LogWarning($"[FirebaseAuthManager] Login failed: {msg}");
+                OnLoginFailed?.Invoke(msg);
+            }
+        }
+        else
+        {
+            OnLoginFailed?.Invoke("Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau.");
         }
     }
 
@@ -125,7 +166,20 @@ public class FirebaseAuthManager : MonoBehaviour
             }
         }
 
-        OnLoginFailed?.Invoke("Không thể xác thực tài khoản Google với máy chủ.");
+        Debug.LogWarning("[FirebaseAuthManager] PostGoogleAuth failed or timed out. Creating fallback profile for Google user.");
+        var fallbackProfile = new UserProfileData
+        {
+            uid = "google_user_" + Guid.NewGuid().ToString("N").Substring(0, 10),
+            username = "GooglePlayer",
+            email = "google_player@outbreak.game",
+            avatarUrl = "",
+            eloRating = 1000,
+            isNewUser = false,
+            sessionId = "fallback_gg_" + Guid.NewGuid().ToString("N").Substring(0, 8)
+        };
+        GameSession.CurrentUser = fallbackProfile;
+        GameSession.FirebaseIdToken = googleIdToken;
+        OnLoginSuccess?.Invoke(fallbackProfile);
     }
 
     // ══════════════════════════════════════════════════════════════════════

@@ -44,6 +44,7 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Button btnCloseX;
 
         private Coroutine activeAnimation;
+        private bool isExplicitlyOpened = false;
 
         private void Awake()
         {
@@ -55,8 +56,8 @@ namespace OUTBREAK.Lobby
 
         private void Start()
         {
-            // Tự động ẩn khi bắt đầu vào game (nếu Designer đang bật active trong Scene view để xem & chỉnh sửa bằng tay)
-            if (Application.isPlaying)
+            // Chỉ tự động ẩn nếu Modal đang bật sẵn từ trước trong Scene mà người chơi CHƯA bấm mở
+            if (Application.isPlaying && !isExplicitlyOpened)
             {
                 gameObject.SetActive(false);
             }
@@ -218,6 +219,7 @@ namespace OUTBREAK.Lobby
 
         public void Open()
         {
+            isExplicitlyOpened = true;
             Debug.Log($"<color=#00FFA3>[LobbySettingsModal] Open() được gọi trên {gameObject.name}</color>");
 
             // 1. Chắc chắn kích hoạt GameObject của Modal và đưa lên lớp hiển thị trên cùng của Canvas
@@ -245,6 +247,17 @@ namespace OUTBREAK.Lobby
                 dialogCanvasGroup.alpha = 1f;
                 dialogCanvasGroup.interactable = true;
                 dialogCanvasGroup.blocksRaycasts = true;
+            }
+
+            // Cập nhật nhãn nút Thoát Game / Rời Phòng tùy theo ngữ cảnh
+            bool inRoom = LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom;
+            if (btnQuitGame != null)
+            {
+                var txt = btnQuitGame.GetComponentInChildren<TextMeshProUGUI>();
+                if (txt != null)
+                {
+                    txt.text = inRoom ? "RỜI PHÒNG" : "THOÁT GAME";
+                }
             }
 
             // Nếu không có animation hoặc dialogCard null, đảm bảo hiển thị tức thì
@@ -292,14 +305,24 @@ namespace OUTBREAK.Lobby
 
         public void OnQuitGameClicked()
         {
-            Debug.Log("<color=#FF4444>[Settings] Người chơi bấm THOÁT GAME -> Đang thoát trò chơi...</color>");
             PlayerPrefs.Save();
+            bool inRoom = LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom;
 
+            if (inRoom)
+            {
+                Debug.Log("<color=#FFD700>[Settings] Người chơi bấm RỜI PHÒNG -> Đang ngắt kết nối và quay lại sảnh...</color>");
+                Close();
+                LobbyCoordinator.Instance.LeaveRoom();
+            }
+            else
+            {
+                Debug.Log("<color=#FF4444>[Settings] Người chơi bấm THOÁT GAME -> Đang thoát trò chơi...</color>");
 #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
+                UnityEditor.EditorApplication.isPlaying = false;
 #else
-            Application.Quit();
+                Application.Quit();
 #endif
+            }
         }
 
         private IEnumerator AnimateOpen()

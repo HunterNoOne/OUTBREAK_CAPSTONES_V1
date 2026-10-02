@@ -21,6 +21,11 @@ namespace OUTBREAK.Lobby
         [SerializeField] private LobbySettingsModal settingsModal;
         [SerializeField] private Button btnExitRoom;
 
+        [Header("Player Account Profile")]
+        [SerializeField] private TMP_Text txtUsername;
+        [SerializeField] private Image imgAvatar;
+        [SerializeField] private TextMeshProUGUI txtAccountName;
+
         private string currentCode = "OUT-2026";
         private Coroutine feedbackCoroutine;
 
@@ -49,22 +54,23 @@ namespace OUTBREAK.Lobby
 
             if (btnSettings == null && transform.parent != null)
             {
-                var settingsTr = transform.parent.Find("Header_TopBar/Btn_Settings") ?? transform.parent.Find("Btn_Settings");
+                var settingsTr = transform.parent.Find("Header_TopBar/Btn_Settings") ?? transform.parent.Find("Btn_Settings") ?? transform.parent.Find("RightStatusGroup/Btn_Settings");
                 if (settingsTr != null) btnSettings = settingsTr.GetComponent<Button>();
             }
+
+            EnsureAccountNameUI();
         }
 
         private void OnEnable()
         {
             if (btnCopyRoomCode != null) btnCopyRoomCode.onClick.AddListener(HandleCopyClicked);
-            if (btnSettings != null) btnSettings.onClick.AddListener(HandleSettingsClicked);
             if (btnExitRoom != null) btnExitRoom.onClick.AddListener(HandleExitClicked);
+            UpdateAccountProfile();
         }
 
         private void OnDisable()
         {
             if (btnCopyRoomCode != null) btnCopyRoomCode.onClick.RemoveListener(HandleCopyClicked);
-            if (btnSettings != null) btnSettings.onClick.RemoveListener(HandleSettingsClicked);
             if (btnExitRoom != null) btnExitRoom.onClick.RemoveListener(HandleExitClicked);
         }
 
@@ -100,9 +106,52 @@ namespace OUTBREAK.Lobby
 
         public void HandleSettingsClicked()
         {
+            if (LobbyCoordinator.Instance != null)
+            {
+                LobbyCoordinator.Instance.EnsureSettingsModal();
+            }
             if (settingsModal != null)
             {
-                settingsModal.gameObject.SetActive(!settingsModal.gameObject.activeSelf);
+                settingsModal.Open();
+            }
+        }
+
+        public void EnsureAccountNameUI()
+        {
+            if (txtAccountName != null) return;
+
+            Transform rightGroup = transform.Find("RightStatusGroup") ?? 
+                                   (transform.parent != null ? transform.parent.Find("RightStatusGroup") ?? transform.parent.Find("Header_TopBar/RightStatusGroup") ?? transform.parent.Find("Header_Top/RightStatusGroup") : null);
+
+            if (rightGroup != null)
+            {
+                if (txtUsername == null && txtAccountName == null)
+                {
+                    var tr = rightGroup.Find("UserProfile_Panel/Txt_Username") ?? rightGroup.Find("Txt_AccountName");
+                    if (tr != null) txtUsername = tr.GetComponent<TMP_Text>();
+                }
+            }
+        }
+
+        public void UpdateAccountProfile()
+        {
+            EnsureAccountNameUI();
+
+            string username = (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username))
+                ? GameSession.CurrentUser.username
+                : (Application.isEditor ? "Tester_Google" : "Khách");
+
+            if (txtUsername != null)
+            {
+                txtUsername.text = username;
+                txtUsername.overflowMode = TextOverflowModes.Ellipsis;
+                txtUsername.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            }
+            else if (txtAccountName != null)
+            {
+                txtAccountName.text = username;
+                txtAccountName.overflowMode = TextOverflowModes.Ellipsis;
+                txtAccountName.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             }
         }
 

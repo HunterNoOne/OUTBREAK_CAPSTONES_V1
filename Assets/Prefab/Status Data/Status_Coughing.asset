@@ -18,3 +18,4 @@ MonoBehaviour:
   icon: {fileID: 0}
   duration: 0
   valuePerSecond: 0
+  sfxClip: {fileID: 8300000, guid: d8e5ba43465f744459273e22b7ed07dd, type: 3}
