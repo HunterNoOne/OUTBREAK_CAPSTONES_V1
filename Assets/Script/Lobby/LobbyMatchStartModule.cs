@@ -172,7 +172,7 @@ namespace OUTBREAK.Lobby
             int targetSceneIndex = (selectedMap == 1) ? sceneIndexMap2 : sceneIndexMap1;
 
             Debug.Log($"<color=#00FF88>[MatchStart] Bắt đầu tải Scene Gameplay Index: {targetSceneIndex}</color>");
-            net.runner.LoadScene(SceneRef.FromIndex(targetSceneIndex));
+            await net.runner.LoadScene(SceneRef.FromIndex(targetSceneIndex));
         }
     }
 }
