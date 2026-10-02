@@ -78,6 +78,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             "Assets/Scenes/" + lobbySceneName + ".unity",
             "Assets/Scenes/Lobby/" + lobbySceneName + ".unity",
             "Assets/Scenes/Menu/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Phuc/" + lobbySceneName + ".unity",
             "Assets/Scenes/Trieu/" + lobbySceneName + ".unity",
             "Scenes/Trieu/" + lobbySceneName + ".unity",
             "Scenes/" + lobbySceneName + ".unity",

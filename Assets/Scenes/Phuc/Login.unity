@@ -2305,7 +2305,7 @@ MonoBehaviour:
   sendOtpBtnText: {fileID: 1111911581}
   regSubmitBtn: {fileID: 726648865}
   statusText: {fileID: 1880158411}
-  nextSceneName: Trieu_LobbyScene
+  nextSceneName: Phuc_Lobby
 --- !u!114 &941494425
 MonoBehaviour:
   m_ObjectHideFlags: 0

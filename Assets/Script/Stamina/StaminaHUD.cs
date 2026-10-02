@@ -292,6 +292,7 @@ public sealed class StaminaHUD : MonoBehaviour
         if (playerState != null)
         {
             ApplyRoleSkin(playerState.IsInfected);
+            ApplyInventoryVisibility();
         }
 
         if (source != null)
@@ -348,8 +349,34 @@ public sealed class StaminaHUD : MonoBehaviour
 
             Bind(stamina);
             playerState = player.GetComponent<PlayerState>();
+            ApplyInventoryVisibility();
             return;
         }
+
+        PlayerState localState = PlayerState.FindLocalPlayer();
+        if (localState == null)
+            return;
+
+        PlayerStamina infectedStamina = localState.GetComponent<PlayerStamina>();
+        if (infectedStamina == null)
+            return;
+
+        Bind(infectedStamina);
+        playerState = localState;
+        ApplyInventoryVisibility();
+    }
+
+    private void ApplyInventoryVisibility()
+    {
+        if (playerState == null)
+            return;
+
+        Outbreak.UI.InventoryUIManager inventory =
+            UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
+        if (inventory == null)
+            return;
+
+        inventory.SetRoleVisibility(playerState.IsSurvivor || playerState.IsDCA);
     }
 
     public void Bind(PlayerStamina stamina)

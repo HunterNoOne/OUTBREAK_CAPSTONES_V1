@@ -782,8 +782,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   showDebugRoleLabel: 0
-  infectedVisualPrefab: {fileID: 0}
-  infectedAnimatorController: {fileID: 0}
+  infectedVisualPrefab: {fileID: 8771091787928289351, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
+  infectedAnimatorController: {fileID: 9100000, guid: 6a99ed65a943c504494cda2eb4bed643, type: 2}
   infectedVisualWorldScale: 4
   infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
   infectedVisualLocalEulerAngles: {x: 0, y: 0, z: 0}
