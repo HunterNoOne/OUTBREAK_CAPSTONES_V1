@@ -176,7 +176,7 @@ namespace OUTBREAK.Editor
             xtRT.sizeDelta = Vector2.zero;
             TextMeshProUGUI xtTxt = xTextObj.GetComponent<TextMeshProUGUI>();
             xtTxt.font = fontTitle;
-            xtTxt.text = "✕";
+            xtTxt.text = "X";
             xtTxt.fontSize = 15;
             xtTxt.fontStyle = FontStyles.Bold;
             xtTxt.color = new Color(0f, 0.92f, 1f, 0.95f);

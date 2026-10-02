@@ -202,7 +202,7 @@ namespace OUTBREAK.Lobby
             var matchStart = FindAnyObjectByType<LobbyMatchStartModule>();
             if (matchStart != null)
             {
-                matchStart.StartMatchAsHost();
+                matchStart.StartGameAsHost();
                 return;
             }
 

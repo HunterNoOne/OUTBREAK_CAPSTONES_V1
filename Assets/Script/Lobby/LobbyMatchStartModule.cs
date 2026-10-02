@@ -125,7 +125,7 @@ namespace OUTBREAK.Lobby
             if (roster != null) roster.RefreshRoster();
         }
 
-        private async void StartGameAsHost()
+        public async void StartGameAsHost()
         {
             Debug.Log("<color=#00FF88>[MatchStart] Host bấm BẮT ĐẦU TRẬN!</color>");
 
