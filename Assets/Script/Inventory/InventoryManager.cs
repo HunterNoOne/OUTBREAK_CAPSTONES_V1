@@ -413,54 +413,83 @@ namespace Outbreak.Inventory
             if (data == null) return false;
 
             bool used = false;
-            bool shouldConsume = true;
-            var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
-            var stamina = GetComponent<PlayerStamina>();
+            bool shouldConsume = false;
 
-            // 1. Radar / Scanner (Thiết bị dò tìm, có thể là Tool/Equipment hoặc Consumable)
-            string baseId = data.itemId.ToLower();
-            if (baseId.Contains("radar") || baseId.Contains("scanner"))
+            // Kiểm tra phân loại hành động của vật phẩm
+            if (data.actionType == ItemActionType.Equippable)
             {
-                if (OUTBREAK.UI.ItemRadarScanner.Instance != null)
+                // Nếu là đồ trang bị -> Gửi lệnh sang PlayerEquipmentManager
+                var equipmentManager = GetComponent<Outbreak.Game.PlayerEquipmentManager>();
+                if (equipmentManager != null)
                 {
-                    OUTBREAK.UI.ItemRadarScanner.Instance.ToggleRadar();
+                    used = equipmentManager.EquipItem(data);
+                    shouldConsume = false; // Đồ trang bị thì không biến mất
                 }
-                used = true;
-                shouldConsume = false; // Thiết bị điện tử chỉ bật/tắt, không biến mất
             }
-            else if (data.itemType == ItemType.Consumable)
+            else if (data.actionType == ItemActionType.Consumable)
             {
-                // 2. Hộp Cứu Thương (Medkit / First Aid)
-                if (baseId.Contains("medkit") || baseId.Contains("firstaid") || baseId.Contains("heal"))
+                // Nếu là đồ tiêu thụ (Thuốc, thức ăn...) -> Chạy các hiệu ứng
+                if (data.effects != null && data.effects.Count > 0)
                 {
-                    if (playerState != null) playerState.HealWithMedkit(40f);
-                    if (stamina != null) stamina.RestoreStamina(20f);
-                    used = true;
+                    foreach (var effect in data.effects)
+                    {
+                        if (effect.ApplyEffect(gameObject))
+                        {
+                            used = true;
+                        }
+                    }
                 }
-                // 3. Vaccine / Kháng Sinh (Antidote / Cure)
-                else if (baseId.Contains("vaccine") || baseId.Contains("cure") || baseId.Contains("antidote"))
-                {
-                    if (playerState != null) playerState.CureDisease(15f);
-                    if (stamina != null) stamina.RestoreStamina(25f);
-                    used = true;
-                }
-                // 4. Adrenaline (Hồi full thể lực & thoát kiệt sức)
-                else if (baseId.Contains("adrenaline") || baseId.Contains("stim") || baseId.Contains("energy"))
-                {
-                    if (stamina != null) stamina.ResetStamina();
-                    used = true;
-                }
-                // Mặc định cho consumable khác
                 else
                 {
-                    if (playerState != null) playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 30f);
-                    if (stamina != null) stamina.RestoreStamina(40f);
-                    used = true;
+                    // Fallback logic cũ (nếu chưa chuyển sang xài ItemEffect)
+                    var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
+                    var stamina = GetComponent<PlayerStamina>();
+                    string baseId = data.itemId.ToLower();
+                    
+                    if (baseId.Contains("radar") || baseId.Contains("scanner"))
+                    {
+                        if (OUTBREAK.UI.ItemRadarScanner.Instance != null)
+                            OUTBREAK.UI.ItemRadarScanner.Instance.ToggleRadar();
+                        used = true;
+                        shouldConsume = false;
+                    }
+                    else if (baseId.Contains("medkit") || baseId.Contains("firstaid") || baseId.Contains("heal"))
+                    {
+                        if (playerState != null) playerState.HealWithMedkit(40f);
+                        if (stamina != null) stamina.RestoreStamina(20f);
+                        used = true;
+                        shouldConsume = true;
+                    }
+                    else if (baseId.Contains("vaccine") || baseId.Contains("cure") || baseId.Contains("antidote"))
+                    {
+                        if (playerState != null) playerState.CureDisease(15f);
+                        if (stamina != null) stamina.RestoreStamina(25f);
+                        used = true;
+                        shouldConsume = true;
+                    }
+                    else if (baseId.Contains("adrenaline") || baseId.Contains("stim") || baseId.Contains("energy"))
+                    {
+                        if (stamina != null) stamina.ResetStamina();
+                        used = true;
+                        shouldConsume = true;
+                    }
+                    else
+                    {
+                        if (playerState != null) playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 30f);
+                        if (stamina != null) stamina.RestoreStamina(40f);
+                        used = true;
+                        shouldConsume = true;
+                    }
+                }
+                
+                if (used && data.effects != null && data.effects.Count > 0)
+                {
+                    shouldConsume = true; // Mặc định đồ Consumable có effects sẽ bị tiêu thụ
                 }
             }
             else
             {
-                // Vật phẩm chìa khóa, nhiệm vụ không thể tự ăn/tiêu thụ tại chỗ bằng phím F
+                // ActionType.None
                 used = false;
             }
 
@@ -483,7 +512,7 @@ namespace Outbreak.Inventory
 
                 RPC_NotifyItemUsed();
                 RPC_NotifyInventoryChanged();
-                Debug.Log($"[InventoryManager] Đã sử dụng vật phẩm '{data.itemName}' ở ô {slotIndex}.");
+                Debug.Log($"[InventoryManager] Đã sử dụng/trang bị vật phẩm '{data.itemName}' ở ô {slotIndex}.");
             }
 
             return used;

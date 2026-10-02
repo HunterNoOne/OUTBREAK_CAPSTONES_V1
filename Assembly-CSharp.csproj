@@ -57,6 +57,7 @@
     <Compile Include="Assets\Script\Interaction\Implementations\KnowledgeTerminalInteractable.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileData.cs" />
     <Compile Include="Assets\Script\PlayerTalkingIndicator.cs" />
+    <Compile Include="Assets\Script\Game\PlayerStatusManager.cs" />
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
@@ -76,6 +77,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
+    <Compile Include="Assets\Script\Inventory\Effects\ItemEffect.cs" />
     <Compile Include="Assets\Script\Inventory\HeldItemController.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyCoordinator.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexZoom.cs" />
@@ -127,6 +129,7 @@
     <Compile Include="Assets\Script\Lobby\LobbyPlayer3D.cs" />
     <Compile Include="Assets\Script\Lobby\UIReadyPulseEffect.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Readme.cs" />
+    <Compile Include="Assets\Script\Game\PlayerEquipmentManager.cs" />
     <Compile Include="Assets\Script\Interaction\PlayerInteractionDetector.cs" />
     <Compile Include="Assets\Script\Inventory\PlayerHeldItemVisual.cs" />
     <Compile Include="Assets\Script\PlayerController.cs" />
@@ -214,8 +217,10 @@
     <Compile Include="Assets\Script\Firebase\ApiManager.Quiz.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\DoorInteractable.cs" />
+    <Compile Include="Assets\Script\Inventory\Effects\CureStatusEffect.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshSpawner.cs" />
+    <Compile Include="Assets\Script\Inventory\Effects\AddStatusEffect.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.WireUp.cs" />
     <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
@@ -247,6 +252,7 @@
     <Compile Include="Assets\Script\Crafting\CraftingRecipe.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingEvents.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyHeaderModule.cs" />
+    <Compile Include="Assets\Script\Game\Status\StatusData.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\libnanosockets_LICENSE.txt" />

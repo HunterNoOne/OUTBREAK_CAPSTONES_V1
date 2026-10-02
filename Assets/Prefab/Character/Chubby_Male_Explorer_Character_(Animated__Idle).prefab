@@ -853,6 +853,7 @@ GameObject:
   - component: {fileID: 3868689144474330988}
   - component: {fileID: -6704271066961780422}
   - component: {fileID: 4412101380184600066}
+  - component: {fileID: 7795678011036755868}
   m_Layer: 3
   m_Name: Chubby_Male_Explorer_Character_(Animated__Idle)
   m_TagString: Player
@@ -870,7 +871,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.2, y: 1.2, z: 1.2}
+  m_LocalScale: {x: 1.35, y: 1.35, z: 1.35}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 3914918149782836192}
@@ -967,8 +968,8 @@ MonoBehaviour:
   infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
   infectedVisualLocalEulerAngles: {x: 0, y: 0, z: 0}
   slowSpeed: 1
-  moveSpeed: 2
-  runSpeed: 5
+  moveSpeed: 1.5
+  runSpeed: 3
   rotationSpeed: 15
   jumpForce: 5
   gravity: -12
@@ -1013,6 +1014,7 @@ MonoBehaviour:
   - {fileID: 2054045367899075142}
   - {fileID: 3868689144474330988}
   - {fileID: -6704271066961780422}
+  - {fileID: 7795678011036755868}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &1220589999110179556
 MonoBehaviour:
@@ -1326,6 +1328,24 @@ MonoBehaviour:
   nameLabel: {fileID: 0}
   holdAfterRelease: 0.3
   colorTalking: {r: 0.09, g: 0.87, b: 0.59, a: 1}
+--- !u!114 &7795678011036755868
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3885332549029374771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ca07695f86ed944692bd9ac54b3e4f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.PlayerStatusManager
+  _ActiveStatuses: []
+  allStatuses:
+  - {fileID: 11400000, guid: 20af61c21aad3d94cac8fcb477b2a402, type: 2}
+  - {fileID: 11400000, guid: 1d83aa19fc964da4abe02f8326fa047c, type: 2}
+  - {fileID: 11400000, guid: 0f1c9b79fd7a16b43b0f30641767b0ed, type: 2}
+  - {fileID: 11400000, guid: 8e35b3e8cd8932a46b047d9b5cde1c4d, type: 2}
 --- !u!1 &3959085838953071287
 GameObject:
   m_ObjectHideFlags: 0
