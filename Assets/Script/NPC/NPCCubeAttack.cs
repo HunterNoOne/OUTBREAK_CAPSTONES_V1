@@ -147,7 +147,7 @@ public class NPCCubeAttack : MonoBehaviour
 
     private bool CanTarget(PlayerState candidate)
     {
-        if (candidate == null || !candidate.gameObject.activeInHierarchy || candidate.IsIncapacitated)
+        if (candidate == null || !candidate.gameObject.activeInHierarchy || candidate.Object == null || !candidate.Object.IsValid || candidate.IsIncapacitated)
             return false;
         PlayerController controller = candidate.GetComponent<PlayerController>();
         if (controller != null && controller.IsStunned)

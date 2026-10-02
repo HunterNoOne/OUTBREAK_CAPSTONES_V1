@@ -187,7 +187,7 @@ namespace OUTBREAK.Editor
             // 7. BỔ SUNG TRÌNH ĐIỀU PHỐI TỔNG THỂ & CẮM DÂY LOGIC MẠNG
             // ─────────────────────────────────────────────────────────────────
             canvasObj.AddComponent<LobbyUIInteractivePresenter>();
-            WireLobbyLogicEditor.WireLogic();
+            // WireLobbyLogicEditor.WireLogic();
 
             // ─────────────────────────────────────────────────────────────────
             // 8. HOÀN TẤT & ĐÁNH DẤU SCENE DIRTY
