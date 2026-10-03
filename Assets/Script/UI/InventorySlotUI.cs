@@ -121,9 +121,10 @@ namespace Outbreak.UI
             {
                 if (slotIcon != null && slotIcon != slotBgImage)
                 {
-                    if (data != null && data.icon != null)
-                        slotIcon.sprite = data.icon;
-                    slotIcon.enabled = true;
+                    bool hasIcon = data != null && data.icon != null;
+                    slotIcon.sprite = hasIcon ? data.icon : null;
+                    slotIcon.enabled = hasIcon;
+                    slotIcon.color = Color.white;
                 }
                 else if (slotBgImage != null && data != null && data.icon != null)
                 {

@@ -229,6 +229,49 @@ namespace OUTBREAK.Lobby
             }
         }
 
+
+        private int ResolveGameplaySceneIndex()
+        {
+            string scenePath = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
+                ? mapSelectionUI.CurrentMap.ScenePath
+                : MapDatabase.GetMap(0).ScenePath;
+
+            int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/V2/Map_bio_1.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 1: Map 1 in Trieu
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map1_MedicalFacility.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 2: Map 1 in Scenes root
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Map1_MedicalFacility.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 3: Map 2
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map2_BioResearch.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 4: Iterate scene count in build settings
+            int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+            for (int i = 0; i < sceneCount; i++)
+            {
+                string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+                if (path.Contains("Map_bio") || path.Contains("Map bio")
+                    || path.Contains("Map1") || path.Contains("Medical")
+                    || path.Contains("GameScene") || path.Contains("BioResearch"))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+
+
         public void ShowMenuPanel()
         {
             if (menuPanel != null && !menuPanel.name.Contains("Canvas"))

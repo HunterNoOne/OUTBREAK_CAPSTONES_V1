@@ -104,25 +104,108 @@ namespace Outbreak.Inventory
         /// </summary>
         private void SpawnVisual(ItemData data)
         {
-            if (data.dropPrefab == null)
+            GameObject source = ResolveHeldModel(data);
+            if (source == null)
             {
-                Debug.LogWarning($"[HeldItemController] '{data.itemName}' không có dropPrefab.", this);
+                Debug.LogWarning($"[HeldItemController] '{data.itemName}' không có model cầm tay.", this);
                 return;
             }
 
-            // Instantiate vào itemHoldPoint
-            _currentVisual      = Instantiate(data.dropPrefab.gameObject, itemHoldPoint);
+            _currentVisual = Instantiate(source, itemHoldPoint);
             _currentVisual.name = $"HeldVisual_{data.itemId}";
-
-            // Xóa toàn bộ thành phần không cần thiết cho visual
             StripPhysicsAndNetwork(_currentVisual);
+            foreach (Renderer renderer in _currentVisual.GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = true;
+            int handLayer = itemHoldPoint.gameObject.layer;
+            if (handLayer >= 0)
+                SetLayerRecursive(_currentVisual, handLayer);
 
-            // Áp dụng offset (chỉnh trong Inspector của ItemData asset)
-            _currentVisual.transform.localPosition = data.heldPositionOffset;
-            _currentVisual.transform.localRotation = Quaternion.Euler(data.heldRotationOffset);
-            _currentVisual.transform.localScale    = Vector3.one * data.heldScale;
+            string id = data.itemId.ToLower();
+            if (id.Contains("plant"))
+            {
+                PosePlantInHand(_currentVisual);
+            }
+            else if (id.Contains("seed"))
+            {
+                _currentVisual.transform.localRotation = Quaternion.Euler(8f, 30f, 0f);
+                FitHeldSize(_currentVisual, 0.28f);
+            }
+            else
+            {
+                _currentVisual.transform.localPosition = data.heldPositionOffset;
+                _currentVisual.transform.localRotation = Quaternion.Euler(data.heldRotationOffset);
+                _currentVisual.transform.localScale = Vector3.one * data.heldScale;
+            }
+        }
 
-            Debug.Log($"[HeldItemController] Spawned held visual '{data.itemName}'.");
+        private void PosePlantInHand(GameObject visual)
+        {
+            if (itemHoldPoint == null) return;
+            visual.transform.SetParent(itemHoldPoint, false);
+            int handLayer = itemHoldPoint.gameObject.layer;
+            if (handLayer >= 0)
+                SetLayerRecursive(visual, handLayer);
+
+            visual.transform.localRotation = Quaternion.identity;
+            visual.transform.localScale = Vector3.one;
+            visual.transform.localPosition = Vector3.zero;
+            float height = Mathf.Max(CombinedBounds(visual).size.y, 0.001f);
+            visual.transform.localScale = Vector3.one * (0.28f / height);
+            visual.transform.localRotation = Quaternion.Euler(-18f, 28f, 6f);
+            visual.transform.localPosition = new Vector3(0.02f, 0.04f, 0.03f);
+        }
+
+        private static void FitHeldSize(GameObject visual, float targetHeight)
+        {
+            visual.transform.localScale = Vector3.one;
+            visual.transform.localPosition = Vector3.zero;
+            Bounds bounds = CombinedBounds(visual);
+            float height = Mathf.Max(bounds.size.y, 0.001f);
+            float factor = targetHeight / height;
+            visual.transform.localScale = Vector3.one * factor;
+
+            bounds = CombinedBounds(visual);
+            Transform parent = visual.transform.parent;
+            Vector3 bottom = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            Vector3 localBottom = parent.InverseTransformPoint(bottom);
+            visual.transform.localPosition += new Vector3(0.03f, 0.05f, 0.05f) - localBottom;
+        }
+
+        private static Bounds CombinedBounds(GameObject visual)
+        {
+            Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true);
+            Bounds bounds = new Bounds(visual.transform.position, Vector3.one * 0.05f);
+            bool found = false;
+            foreach (Renderer renderer in renderers)
+            {
+                if (!found)
+                {
+                    bounds = renderer.bounds;
+                    found = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(renderer.bounds);
+                }
+            }
+            return bounds;
+        }
+
+        private static GameObject ResolveHeldModel(ItemData data)
+        {
+            if (data.dropPrefab != null)
+                return data.dropPrefab.gameObject;
+
+            string id = data.itemId.ToLower();
+            if (id.Contains("plant_aloe"))
+                return Resources.Load<GameObject>("Crafting/HeldPlant_Aloe");
+            if (id.Contains("plant_herb"))
+                return Resources.Load<GameObject>("Crafting/HeldPlant_Herb");
+            if (id.Contains("plant_"))
+                return Resources.Load<GameObject>("Crafting/HeldPlant_Mint");
+            if (id.Contains("seed"))
+                return Resources.Load<GameObject>("Crafting/WheatSeed");
+            return null;
         }
 
         /// <summary>

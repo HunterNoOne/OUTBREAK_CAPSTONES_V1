@@ -88,6 +88,7 @@
     <Compile Include="Assets\Script\Game\UI\FuelGeneratorUI.cs" />
     <Compile Include="Assets\Script\Lobby\RoleTestOverride.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
+    <Compile Include="Assets\Script\Crafting\PlantPotInteractable.cs" />
     <Compile Include="Assets\Script\PlayerController.HUD.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMapModule.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />

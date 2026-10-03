@@ -54,6 +54,7 @@ namespace Outbreak.Interaction
         private RectTransform radialRect;
         private LayoutElement radialLayoutElement;
         private RectTransform keycapRect;
+        private TextMeshProUGUI keyLabel;
 
         private static Sprite _cachedCircleSprite;
         private static Sprite _cachedHollowRingSprite;
@@ -351,6 +352,7 @@ namespace Outbreak.Interaction
                     kTxtRect.offsetMax = Vector2.zero;
 
                     if (bestFont != null) kTmp.font = bestFont;
+                    keyLabel = kTmp;
                     kTmp.text = "E";
                     kTmp.fontSize = 22f; // Cỡ chữ 22 theo yêu cầu
                     kTmp.fontStyle = FontStyles.Bold;
@@ -615,9 +617,10 @@ namespace Outbreak.Interaction
             return text;
         }
 
-        public void ShowPrompt(string text, bool showProgress = false, float initialProgress = 0f)
+        public void ShowPrompt(string text, bool showProgress = false, float initialProgress = 0f, bool canPress = true)
         {
             SetCrosshairState(true);
+            SetKeyState(canPress);
 
             if (rootContainer != null)
             {
@@ -721,8 +724,18 @@ namespace Outbreak.Interaction
             }
         }
 
+        private void SetKeyState(bool canPress)
+        {
+            if (keyLabel == null && keycapRect != null)
+                keyLabel = keycapRect.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (keyLabel == null) return;
+            keyLabel.text = canPress ? "E" : "X";
+            keyLabel.color = canPress ? Color.white : new Color(1f, 0.42f, 0.38f, 1f);
+        }
+
         public void Hide()
         {
+            SetKeyState(true);
             if (rootContainer != null)
                 rootContainer.SetActive(false);
 

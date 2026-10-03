@@ -75,6 +75,7 @@
     <Compile Include="Assets\Editor\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Editor\CraftingContentPreview.cs" />
     <Compile Include="Assets\Editor\InfectedHudPreview.cs" />
+    <Compile Include="Assets\Editor\PlantExampleBuilder.cs" />
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
     <Compile Include="Assets\Editor\GameSceneSetup.cs" />
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />

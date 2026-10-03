@@ -1,4 +1,4 @@
-﻿using Fusion;
+using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Interaction.Implementations;
 using OUTBREAK.Game;
@@ -74,7 +74,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         InteractionUI.Instance.ShowPrompt(
                             prompt,
                             canAct && currentInteractable.InteractionType == InteractType.Hold,
-                            0f
+                            0f,
+                            canAct
                         );
                     }
                 }
@@ -211,7 +212,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     InteractionUI.Instance.ShowPrompt(
                         prompt,
                         canAct && currentInteractable.InteractionType == InteractType.Hold,
-                        0f
+                        0f,
+                        canAct
                     );
                 }
                 else if (InteractionUI.Instance != null)
@@ -259,7 +261,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         InteractionUI.Instance.ShowPrompt(
                             prompt,
                             canAct && currentInteractable.InteractionType == InteractType.Hold,
-                            currentProgress
+                            currentProgress,
+                            canAct
                         );
                     }
                     else
@@ -288,7 +291,11 @@ public class PlayerInteractionDetector : NetworkBehaviour
             {
                 if (c != null && c.enabled)
                 {
-                    Vector3 closest = c.ClosestPoint(playerPos);
+                    Vector3 closest;
+                    if (c is MeshCollider mc && !mc.convex)
+                        closest = c.bounds.ClosestPoint(playerPos);
+                    else
+                        closest = c.ClosestPoint(playerPos);
                     minDist = Mathf.Min(minDist, Vector3.Distance(closest, playerPos));
                 }
             }
@@ -301,7 +308,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private bool ShouldIgnoreInteractable(IInteractable interactable)
     {
         PlayerState playerState = GetComponent<PlayerState>();
-        if (interactable is ItemPickupInteractable or Outbreak.Crafting.CraftingStationInteractable)
+        if (interactable is ItemPickupInteractable
+            or Outbreak.Crafting.CraftingStationInteractable
+            or Outbreak.Crafting.PlantPotInteractable)
             return playerState == null || (!playerState.IsSurvivor && !playerState.IsDCA);
 
         return false;
