@@ -301,6 +301,7 @@ namespace OUTBREAK.Lobby
             if (net != null)
             {
                 net.OnPlayerJoinedEvent += HandlePlayerJoinedNetwork;
+                net.OnRoomJoined += HandleRoomJoinedNetwork;
             }
         }
 
@@ -315,7 +316,14 @@ namespace OUTBREAK.Lobby
             if (net != null)
             {
                 net.OnPlayerJoinedEvent -= HandlePlayerJoinedNetwork;
+                net.OnRoomJoined -= HandleRoomJoinedNetwork;
             }
+        }
+
+        private void HandleRoomJoinedNetwork(string code)
+        {
+            Debug.Log($"<color=#00FF88>[LobbyCoordinator] Client kết nối phòng thành công qua mạng: {code}</color>");
+            SetLobbyState(true, code, isHost: false);
         }
 
         private void HandlePlayerJoinedNetwork(Fusion.NetworkRunner runner, Fusion.PlayerRef player)
@@ -348,11 +356,15 @@ namespace OUTBREAK.Lobby
             if (panelMapSelection != null && (panelInRoom == null || !panelMapSelection.transform.IsChildOf(panelInRoom.transform))) panelMapSelection.SetActive(inRoom);
             if (panelPlayerList != null && (panelInRoom == null || !panelPlayerList.transform.IsChildOf(panelInRoom.transform))) panelPlayerList.SetActive(inRoom);
             if (headerPlayerList != null && (panelInRoom == null || !headerPlayerList.transform.IsChildOf(panelInRoom.transform))) headerPlayerList.SetActive(inRoom);
-            if (btnReadyRoot != null && (panelInRoom == null || !btnReadyRoot.transform.IsChildOf(panelInRoom.transform))) btnReadyRoot.SetActive(inRoom);
+            if (btnReadyRoot != null) btnReadyRoot.SetActive(inRoom);
 
             if (headerModule != null) headerModule.SetRoomCode(roomCode);
             if (mapModule != null) mapModule.SetHostState(isHost);
-            if (matchStartModule != null) matchStartModule.SetHostState(isHost);
+            if (matchStartModule != null)
+            {
+                matchStartModule.gameObject.SetActive(inRoom);
+                matchStartModule.SetHostState(isHost);
+            }
             if (rosterModule != null) rosterModule.RefreshRoster();
             UpdateAccountProfile();
 

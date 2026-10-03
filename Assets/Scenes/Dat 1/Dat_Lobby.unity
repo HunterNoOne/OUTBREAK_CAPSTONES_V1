@@ -7264,6 +7264,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Lobby.LobbyMatchStartModule
   btnAction: {fileID: 1203090773}
   txtActionLabel: {fileID: 1069925725}
+  imgBackground: {fileID: 1203090774}
   sceneIndexMap1: 1
   sceneIndexMap2: 2
 --- !u!28 &1225387437

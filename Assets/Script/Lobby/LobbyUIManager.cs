@@ -70,7 +70,7 @@ namespace OUTBREAK.Lobby
             btnJoinRoom?.onClick.AddListener(OnJoinRoomClicked);
             btnCopyCode?.onClick.AddListener(OnCopyCodeClicked);
             btnToggleCodeVisibility?.onClick.AddListener(OnToggleVisibilityClicked);
-            if (btnStartGame != null && btnStartGame.gameObject.name != "Btn_Ready")
+            if (btnStartGame != null && btnStartGame.gameObject.name != "Btn_Ready" && btnStartGame.GetComponent<LobbyMatchStartModule>() == null)
                 btnStartGame.onClick.AddListener(OnStartGameClicked);
             btnDisconnect?.onClick.AddListener(OnDisconnectClicked);
 
@@ -147,7 +147,7 @@ namespace OUTBREAK.Lobby
                 Cursor.visible = true;
             }
 
-            if (btnStartGame != null && btnStartGame.gameObject.name != "Btn_Ready")
+            if (btnStartGame != null && btnStartGame.gameObject.name != "Btn_Ready" && btnStartGame.GetComponent<LobbyMatchStartModule>() == null)
             {
                 bool isHost = networkManager != null && networkManager.runner != null && networkManager.runner.IsServer;
                 btnStartGame.gameObject.SetActive(isHost);
