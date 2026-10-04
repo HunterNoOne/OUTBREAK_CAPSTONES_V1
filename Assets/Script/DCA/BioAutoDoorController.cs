@@ -70,11 +70,15 @@ namespace OUTBREAK.DCA
         /// <summary>Giây cooldown sau khi mở lại</summary>
         [Networked] public float NetworkedCooldownTimer { get; set; }
 
+        /// <summary>Mã 4 chữ số Morse ngẫu nhiên cho cửa trong trận này (đồng bộ qua mạng Fusion)</summary>
+        [Networked] public int NetworkedPasswordCode { get; set; } = -1;
+
         // ─── Local State (Editor / Offline Test) ─────────────────────────────────
 
         private bool   _localIsClosed;
         private float  _localRemainingTimer;
         private float  _localCooldownTimer;
+        private int    _localPasswordCode = -1;
 
         // ─── Animation Guard – chỉ gọi SetTrigger khi trạng thái THAY ĐỔI ────────
         // Dùng nullable để lần đầu luôn apply (khi Spawned / Awake).
@@ -86,6 +90,17 @@ namespace OUTBREAK.DCA
         // ─── Properties ──────────────────────────────────────────────────────────
 
         public string DoorDisplayName      => doorDisplayName;
+
+        /// <summary>Mật mã 4 chữ số của cửa (lấy từ Networked state hoặc local)</summary>
+        public int PasswordCode
+        {
+            get
+            {
+                if (Object != null && Object.IsValid)
+                    return NetworkedPasswordCode;
+                return _localPasswordCode;
+            }
+        }
 
         /// <summary>
         /// Cửa có đang đóng không?
@@ -131,6 +146,9 @@ namespace OUTBREAK.DCA
             _originX      = transform.localPosition.x;
             _originZ      = transform.localPosition.z;
             _originCached = true;
+
+            // Tạo mật mã ngẫu nhiên mới cho trận đấu
+            GenerateNewPasswordCode();
         }
 
         /// <summary>
@@ -158,6 +176,12 @@ namespace OUTBREAK.DCA
             // trường hợp Object.IsValid chưa ổn định ngay lúc Spawned() chạy.
             bool spawnedClosed = (bool)NetworkedIsClosed;
             ApplyAnimatorState(spawnedClosed);
+
+            // Host / StateAuthority tạo mã ngẫu nhiên mới và đồng bộ cho tất cả Client trong trận
+            if (HasStateAuthority)
+            {
+                GenerateNewPasswordCode();
+            }
         }
 
         public override void FixedUpdateNetwork()
@@ -166,15 +190,19 @@ namespace OUTBREAK.DCA
 
             if (NetworkedIsClosed)
             {
-                NetworkedRemainingTimer -= Runner.DeltaTime;
-                if (NetworkedRemainingTimer <= 0f)
+                // Chỉ đếm ngược nếu timer có hạn (> 0 và < 100000s)
+                if (NetworkedRemainingTimer > 0f && NetworkedRemainingTimer < 100000f)
                 {
-                    // Hết 45s → tự mở lại
-                    NetworkedIsClosed       = false;
-                    NetworkedRemainingTimer = 0f;
-                    NetworkedCooldownTimer  = actionCooldown;
-                    RPC_SyncOpenSound();
-                    Debug.Log($"[BioAutoDoor:{doorDisplayName}] Hết {lockdownDuration}s → Tự động MỞ lại.");
+                    NetworkedRemainingTimer -= Runner.DeltaTime;
+                    if (NetworkedRemainingTimer <= 0f)
+                    {
+                        // Hết 45s → tự mở lại
+                        NetworkedIsClosed       = false;
+                        NetworkedRemainingTimer = 0f;
+                        NetworkedCooldownTimer  = actionCooldown;
+                        RPC_SyncOpenSound();
+                        Debug.Log($"[BioAutoDoor:{doorDisplayName}] Hết {lockdownDuration}s → Tự động MỞ lại.");
+                    }
                 }
             }
             else if (NetworkedCooldownTimer > 0f)
@@ -258,6 +286,32 @@ namespace OUTBREAK.DCA
 
         // ─── Fusion RPC ───────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// Tạo mã 4 chữ số ngẫu nhiên hoàn toàn mới cho trận đấu này.
+        /// Đảm bảo mỗi trận vào chơi sẽ luôn đổi một mật mã khác nhau 100%.
+        /// </summary>
+        public void GenerateNewPasswordCode()
+        {
+            int d0 = UnityEngine.Random.Range(0, 10);
+            int d1 = UnityEngine.Random.Range(0, 10);
+            int d2 = UnityEngine.Random.Range(0, 10);
+            int d3 = UnityEngine.Random.Range(0, 10);
+
+            // Không cho phép cả 4 số giống hệt nhau
+            while (d0 == d1 && d1 == d2 && d2 == d3)
+            {
+                d3 = UnityEngine.Random.Range(0, 10);
+            }
+
+            int code = d0 * 1000 + d1 * 100 + d2 * 10 + d3;
+            _localPasswordCode = code;
+
+            if (Object != null && Object.IsValid && HasStateAuthority)
+            {
+                NetworkedPasswordCode = code;
+            }
+        }
+
         /// <summary>Client → StateAuthority: yêu cầu đóng cửa</summary>
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_RequestClose()
@@ -268,6 +322,69 @@ namespace OUTBREAK.DCA
             NetworkedRemainingTimer = lockdownDuration;
             RPC_SyncCloseSound();
             Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÓNG CỬA trong {lockdownDuration}s.");
+        }
+
+        /// <summary>
+        /// Mở cửa ngay lập tức (gọi khi giải mã đúng mã Morse từ DoorPasswordBoard).
+        /// Hoạt động an toàn cả Online (Fusion Network RPC) và Local / Offline.
+        /// </summary>
+        public void RequestOpenDoor()
+        {
+            if (Object != null && Object.IsValid)
+            {
+                RPC_RequestOpen();
+            }
+            else
+            {
+                _localIsClosed       = false;
+                _localRemainingTimer = 0f;
+                _localCooldownTimer  = 0f;
+                PlaySFX(false);
+                ApplyAnimatorState(false);
+                Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ MỞ CỬA (Local).");
+            }
+        }
+
+        /// <summary>Client → StateAuthority: yêu cầu mở cửa ngay</summary>
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestOpen()
+        {
+            NetworkedIsClosed       = false;
+            NetworkedRemainingTimer = 0f;
+            NetworkedCooldownTimer  = 0f;
+            RPC_SyncOpenSound();
+            ApplyAnimatorState(false);
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ MỞ CỬA.");
+        }
+
+        /// <summary>
+        /// Khóa cửa đóng ngay lập tức (không giới hạn timer tự mở) để yêu cầu nhập mã Morse.
+        /// </summary>
+        public void LockDoorClosed()
+        {
+            if (Object != null && Object.IsValid)
+            {
+                RPC_RequestLockClosed();
+            }
+            else
+            {
+                _localIsClosed       = true;
+                _localRemainingTimer = float.MaxValue;
+                PlaySFX(true);
+                ApplyAnimatorState(true);
+                Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ KHÓA CỬA CHỜ MÃ (Local).");
+            }
+        }
+
+        /// <summary>Client → StateAuthority: khóa cửa đóng chờ nhập mã</summary>
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestLockClosed()
+        {
+            NetworkedIsClosed       = true;
+            NetworkedRemainingTimer = float.MaxValue;
+            RPC_SyncCloseSound();
+            ApplyAnimatorState(true);
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ KHÓA CỬA CHỜ MÃ.");
         }
 
         /// <summary>StateAuthority → All: phát âm thanh đóng</summary>
