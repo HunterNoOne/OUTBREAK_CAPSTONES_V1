@@ -1863,8 +1863,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -50, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: -18, y: 0}
+  m_SizeDelta: {x: 50, y: 95}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &70256319
 MonoBehaviour:
@@ -1879,14 +1879,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 1017127227, guid: 621dc3c2265b11d459f5f3a6f4d49e0f, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -12817,12 +12817,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 1
   dragLine: {fileID: 1831983682}
-  lineThickness: 12
-  dragLineColor: {r: 1, g: 0.90196085, b: 0, a: 1}
-  normalColor: {r: 1, g: 0.9294118, b: 0, a: 1}
+  lineThickness: 100
+  dragLineColor: {r: 1, g: 1, b: 1, a: 1}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
   draggingColor: {r: 1, g: 0.90196085, b: 0, a: 1}
-  connectedColor: {r: 1, g: 0.90196085, b: 0, a: 1}
+  connectedColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &642225922
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12836,14 +12836,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.94525933, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 890940694, guid: 51606625baddd2148a60156e95e9aa6b, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -17232,8 +17232,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireSocket
   socketColor: 2
-  normalColor: {r: 0, g: 0.050980397, b: 1, a: 1}
-  connectedColor: {r: 0, g: 0.050980397, b: 1, a: 1}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  connectedColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &880526163
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17247,14 +17247,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0.052785873, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 588516815, guid: 16a4ddc1b0d2a224c9511c6ba22e2c55, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -19047,12 +19047,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 3
   dragLine: {fileID: 1820292503}
-  lineThickness: 12
-  dragLineColor: {r: 1, g: 0.53618693, b: 0, a: 1}
-  normalColor: {r: 1, g: 0.5372549, b: 0, a: 1}
+  lineThickness: 100
+  dragLineColor: {r: 1, g: 1, b: 1, a: 1}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
   draggingColor: {r: 1, g: 0.5372549, b: 0, a: 1}
-  connectedColor: {r: 1, g: 0.5372549, b: 0, a: 1}
+  connectedColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &970873959
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19066,14 +19066,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.6215113, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -261606034, guid: 4920791574863ea43ad4cf5b2ec67a0a, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -26173,12 +26173,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 0
   dragLine: {fileID: 70256318}
-  lineThickness: 12
-  dragLineColor: {r: 1, g: 0, b: 0, a: 1}
-  normalColor: {r: 1, g: 0, b: 0, a: 1}
+  lineThickness: 100
+  dragLineColor: {r: 1, g: 1, b: 1, a: 1}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
   draggingColor: {r: 1, g: 0, b: 0, a: 1}
-  connectedColor: {r: 1, g: 0, b: 0.032975197, a: 1}
+  connectedColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &1351342679
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26192,14 +26192,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -2115348894, guid: ef65252b313f54d4683240fd62e4f4ff, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -27989,8 +27989,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireSocket
   socketColor: 3
-  normalColor: {r: 1, g: 0.6039216, b: 0, a: 1}
-  connectedColor: {r: 1, g: 0.6039216, b: 0, a: 1}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  connectedColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &1412912529
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28004,14 +28004,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.60263634, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -518762835, guid: 134f0deab696fc84996560278cac60ac, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -31419,8 +31419,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -50, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: -18.000046, y: 1}
+  m_SizeDelta: {x: 50, y: 95}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &1587517773
 MonoBehaviour:
@@ -31435,14 +31435,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.0065555573, g: 0, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 750598534, guid: 509097797dcdf3c4e8cda00397ea0416, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -34278,8 +34278,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireSocket
   socketColor: 0
-  normalColor: {r: 1, g: 0, b: 0, a: 1}
-  connectedColor: {r: 1, g: 0, b: 0, a: 1}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  connectedColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &1753347299
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -34293,14 +34293,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -1265031231, guid: 09a8cdc2d558f0d46a15ab9ef622d915, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -35796,8 +35796,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -50, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: -18.000046, y: 1}
+  m_SizeDelta: {x: 50, y: 95}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &1820292504
 MonoBehaviour:
@@ -35812,14 +35812,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.59911716, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 1658604698, guid: 70e40a260176e734f947e8749a35fc76, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -36150,8 +36150,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -50, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: -18.000046, y: 2}
+  m_SizeDelta: {x: 50, y: 95}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &1831983683
 MonoBehaviour:
@@ -36166,14 +36166,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.8954716, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 1459935146, guid: 8a1412948181bd64dae9cd3542611ae4, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -40629,12 +40629,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 2
   dragLine: {fileID: 1587517772}
-  lineThickness: 12
-  dragLineColor: {r: 0, g: 0.05048132, b: 1, a: 1}
-  normalColor: {r: 0, g: 0.050980397, b: 1, a: 1}
+  lineThickness: 100
+  dragLineColor: {r: 1, g: 1, b: 1, a: 1}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
   draggingColor: {r: 0, g: 0.050980397, b: 1, a: 1}
-  connectedColor: {r: 0, g: 0.028196335, b: 1, a: 1}
+  connectedColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &2054542175
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -40648,14 +40648,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0.100171804, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -70186799, guid: e8f893e27557ca1488682b957d337a4f, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -41003,8 +41003,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireSocket
   socketColor: 1
-  normalColor: {r: 1, g: 0.9294118, b: 0, a: 1}
-  connectedColor: {r: 1, g: 0.9294118, b: 0, a: 1}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  connectedColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &2092251184
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41018,14 +41018,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.92910844, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -1570783122, guid: 2a89f947ab763d24c8ffd2408a1d1707, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
