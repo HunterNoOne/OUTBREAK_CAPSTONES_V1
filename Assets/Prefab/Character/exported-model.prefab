@@ -632,12 +632,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e5ba752f1fa49b4fb38ed56a01f25fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Infected.InfectedController
-  slowSpeed: 5
-  moveSpeed: 15
-  runSpeed: 21
+  slowSpeed: 1.1
+  moveSpeed: 1.6
+  runSpeed: 3.1
   rotationSpeed: 15
   jumpForce: 6
-  gravity: -18
+  gravity: -12
   knockbackImmunityDuration: 0.25
   _SpeedMultiplier: 1
 --- !u!114 &162167704376485006

@@ -17,6 +17,7 @@ namespace OUTBREAK.Lobby
         [Header("UI Controls")]
         [SerializeField] private Button btnAction;
         [SerializeField] private TextMeshProUGUI txtActionLabel;
+        [SerializeField] private Image imgBackground;
 
         [Header("Scene Indices")]
         [SerializeField] private int sceneIndexMap1 = 2;
@@ -33,11 +34,16 @@ namespace OUTBREAK.Lobby
         {
             if (btnAction == null) btnAction = GetComponent<Button>();
             if (txtActionLabel == null) txtActionLabel = GetComponentInChildren<TextMeshProUGUI>();
+            if (imgBackground == null && btnAction != null) imgBackground = btnAction.GetComponent<Image>();
         }
 
         private void OnEnable()
         {
-            if (btnAction != null) btnAction.onClick.AddListener(HandleActionClicked);
+            if (btnAction != null)
+            {
+                btnAction.onClick.RemoveListener(HandleActionClicked);
+                btnAction.onClick.AddListener(HandleActionClicked);
+            }
             UpdateVisuals();
         }
 
@@ -51,6 +57,8 @@ namespace OUTBREAK.Lobby
             isHost = host;
             IsClientReady = false;
             isStarting = false;
+            if (gameObject != null && !gameObject.activeSelf) gameObject.SetActive(true);
+            if (btnAction != null && !btnAction.gameObject.activeSelf) btnAction.gameObject.SetActive(true);
             UpdateVisuals();
         }
 
@@ -58,14 +66,23 @@ namespace OUTBREAK.Lobby
 
         private void Update()
         {
-            if (isHost && !isStarting)
+            if (isStarting) return;
+
+            pollTimer += Time.deltaTime;
+            if (pollTimer >= 0.3f)
             {
-                pollTimer += Time.deltaTime;
-                if (pollTimer >= 0.3f)
+                pollTimer = 0f;
+
+                var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+                if (net != null && net.runner != null && net.runner.IsRunning)
                 {
-                    pollTimer = 0f;
-                    UpdateVisuals();
+                    if (net.runner.IsServer != isHost)
+                    {
+                        isHost = net.runner.IsServer;
+                    }
                 }
+
+                UpdateVisuals();
             }
         }
 
@@ -120,6 +137,11 @@ namespace OUTBREAK.Lobby
 
         private void UpdateVisuals()
         {
+            if (btnAction != null && !btnAction.gameObject.activeSelf)
+            {
+                btnAction.gameObject.SetActive(true);
+            }
+
             bool allClientsReady = isHost ? AreAllClientsReady() : true;
 
             if (btnAction != null)
@@ -127,19 +149,44 @@ namespace OUTBREAK.Lobby
                 btnAction.interactable = !isStarting && (!isHost || allClientsReady);
             }
 
-            if (txtActionLabel == null) return;
+            if (txtActionLabel != null)
+            {
+                if (isStarting)
+                {
+                    txtActionLabel.text = "ĐANG TẢI TRẬN...";
+                }
+                else if (isHost)
+                {
+                    txtActionLabel.text = allClientsReady ? "BẮT ĐẦU TRẬN" : "CHỜ NGƯỜI CHƠI SẴN SÀNG...";
+                }
+                else
+                {
+                    txtActionLabel.text = IsClientReady ? "HỦY SẴN SÀNG" : "SẴN SÀNG";
+                }
+            }
 
-            if (isStarting)
+            if (imgBackground != null)
             {
-                txtActionLabel.text = "ĐANG TẢI TRẬN...";
-            }
-            else if (isHost)
-            {
-                txtActionLabel.text = allClientsReady ? "BẮT ĐẦU TRẬN" : "CHỜ NGƯỜI CHƠI SẴN SÀNG...";
-            }
-            else
-            {
-                txtActionLabel.text = IsClientReady ? "HỦY SẴN SÀNG" : "SẴN SÀNG";
+                if (isStarting)
+                {
+                    imgBackground.color = new Color(0.35f, 0.35f, 0.35f, 1f);
+                }
+                else if (isHost)
+                {
+                    // Chủ phòng: Đỏ rực chiến thuật nếu client đã sẵn sàng, đỏ thẫm/tối nếu đang chờ
+                    imgBackground.color = allClientsReady
+                        ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Tactical Crimson
+                        : new Color(0.45f, 0.18f, 0.18f, 0.9f);  // Muted Dark Red
+                }
+                else
+                {
+                    // Client vào phòng cùng phong cách:
+                    // Chưa sẵn sàng -> Màu xanh Cyber Teal/Emerald bắt mắt (#0FB9B1)
+                    // Đã sẵn sàng -> Màu đỏ cam cảnh báo (#D63031) để người chơi có thể bấm hủy sẵn sàng
+                    imgBackground.color = IsClientReady
+                        ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Đỏ để Hủy sẵn sàng
+                        : new Color(0.06f, 0.73f, 0.69f, 1f);    // #0FB9B1 Xanh Teal nổi bật để Sẵn sàng
+                }
             }
         }
 
@@ -163,13 +210,16 @@ namespace OUTBREAK.Lobby
             UpdateVisuals();
             Debug.Log($"<color=#00FF88>[MatchStart] Client đổi trạng thái Sẵn Sàng: {IsClientReady}</color>");
 
+            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+            PlayerRef localPlayer = (net != null && net.runner != null && net.runner.IsRunning) ? net.runner.LocalPlayer : PlayerRef.None;
+
             // Đồng bộ trạng thái IsReady qua mạng tới Host và các người chơi khác
             var activeLobbyPlayers = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
             if (activeLobbyPlayers != null)
             {
                 foreach (var lp in activeLobbyPlayers)
                 {
-                    if (lp != null && lp.Object != null && lp.Object.HasInputAuthority)
+                    if (lp != null && lp.Object != null && (lp.Object.HasInputAuthority || (localPlayer != PlayerRef.None && lp.Object.InputAuthority == localPlayer)))
                     {
                         lp.RpcSetReady(IsClientReady);
                         break;
@@ -182,7 +232,7 @@ namespace OUTBREAK.Lobby
             {
                 foreach (var pc in localPlayers)
                 {
-                    if (pc != null && pc.Object != null && pc.Object.HasInputAuthority)
+                    if (pc != null && pc.Object != null && (pc.Object.HasInputAuthority || (localPlayer != PlayerRef.None && pc.Object.InputAuthority == localPlayer)))
                     {
                         pc.RPC_SetLobbyReady(IsClientReady);
                         break;

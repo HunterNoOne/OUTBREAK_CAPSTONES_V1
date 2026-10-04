@@ -47,7 +47,7 @@ namespace Outbreak.Interaction.Implementations
                 var inv = localPlayer != null ? localPlayer.GetComponent<InventoryManager>() : null;
                 bool hasVaccine = inv != null && (inv.HasItem("item_vaccine") || inv.HasItem("vaccine") || inv.HasItem("Vaccine"));
 
-                if (_targetState != null && _targetState.IsIncapacitated)
+                if (_targetState != null && _targetState.Object != null && _targetState.Object.IsValid && _targetState.IsIncapacitated)
                 {
                     return hasVaccine ? vaccineReviveHoldDuration : basicReviveHoldDuration;
                 }
@@ -71,7 +71,7 @@ namespace Outbreak.Interaction.Implementations
         public override bool CanInteract(PlayerController interactor)
         {
             if (!base.CanInteract(interactor)) return false;
-            if (_targetState == null) return false;
+            if (_targetState == null || _targetState.Object == null || !_targetState.Object.IsValid) return false;
 
             // Không tự tương tác với chính mình
             if (interactor.gameObject == this.gameObject) return false;
@@ -135,7 +135,7 @@ namespace Outbreak.Interaction.Implementations
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            if (_targetState == null) return "";
+            if (_targetState == null || _targetState.Object == null || !_targetState.Object.IsValid) return "";
 
             var inv = player != null ? player.GetComponent<InventoryManager>() : null;
             bool hasVaccine = inv != null && (inv.HasItem("item_vaccine") || inv.HasItem("vaccine") || inv.HasItem("Vaccine"));

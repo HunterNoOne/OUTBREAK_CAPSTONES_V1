@@ -6,14 +6,14 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Dat 1/V2/Dat_Login.unity
-    guid: d4710619e628ec6a45385a94cb9522b0
+    path: Assets/Scenes/Trieu/V3/Trieu_Login.unity
+    guid: ede2b4853568fa240b6506354399e6a6
   - enabled: 1
-    path: Assets/Scenes/Dat 1/V2/Trieu_Lobby_V2.unity
-    guid: e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6
+    path: Assets/Scenes/Trieu/V3/Trieu_Lobby_V2.unity
+    guid: 1f89214f01232a7409beb2f4f75c8fb9
   - enabled: 1
-    path: Assets/Scenes/Phuc/Map_bio_1.unity
-    guid: e037b8863b98a934d9351a98232b9e4a
+    path: Assets/Scenes/Trieu/V3/Map_bio_1.unity
+    guid: bbea53101ed36bb4a9857761f01c6817
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
   m_UseUCBPForAssetBundles: 0

@@ -63,12 +63,31 @@ namespace OUTBREAK.Lobby
                 btnJoinRoom.onClick.RemoveListener(HandleJoinRoomClicked);
                 btnJoinRoom.onClick.AddListener(HandleJoinRoomClicked);
             }
+
+            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+            if (net != null)
+            {
+                net.OnRoomJoined -= HandleNetworkRoomJoined;
+                net.OnRoomJoined += HandleNetworkRoomJoined;
+            }
         }
 
         private void OnDisable()
         {
             if (btnCreateRoom != null) btnCreateRoom.onClick.RemoveListener(HandleCreateRoomClicked);
             if (btnJoinRoom != null) btnJoinRoom.onClick.RemoveListener(HandleJoinRoomClicked);
+
+            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+            if (net != null)
+            {
+                net.OnRoomJoined -= HandleNetworkRoomJoined;
+            }
+        }
+
+        private void HandleNetworkRoomJoined(string roomCode)
+        {
+            Debug.Log($"<color=#00F5FF>[RoomActions] OnRoomJoined nhận từ NetWorkManager: {roomCode}</color>");
+            OnRoomEntered?.Invoke(roomCode, false);
         }
 
         public void ResetActionsUI()
@@ -136,11 +155,11 @@ namespace OUTBREAK.Lobby
                 net.JoinRoomWithCode(code);
             }
 
-            // Chờ Client kết nối thành công vào phòng (tối đa 6 giây)
+            // Chờ Client kết nối thành công vào phòng (tối đa 8 giây)
             float elapsed = 0f;
-            while (elapsed < 6f)
+            while (elapsed < 8f)
             {
-                if (net != null && net.runner != null && net.runner.IsRunning && net.runner.IsCloudReady)
+                if (net != null && net.runner != null && net.runner.IsRunning)
                 {
                     OnRoomEntered?.Invoke(code, false);
                     return;
@@ -149,7 +168,7 @@ namespace OUTBREAK.Lobby
                 elapsed += 0.1f;
             }
 
-            // Nếu sau 6s chưa vào được thì mở lại tương tác để thử lại
+            // Nếu sau 8s chưa vào được thì mở lại tương tác để thử lại
             SetButtonsInteractable(true);
         }
 
