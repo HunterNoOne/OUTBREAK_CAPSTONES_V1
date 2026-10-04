@@ -12817,9 +12817,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 1
   dragLine: {fileID: 1831983682}
-  lineThickness: 6
-  dragLineColor: {r: 1, g: 0.9027963, b: 0, a: 1}
-  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  lineThickness: 12
+  dragLineColor: {r: 1, g: 0.90196085, b: 0, a: 1}
+  normalColor: {r: 1, g: 0.9294118, b: 0, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
   draggingColor: {r: 1, g: 0.90196085, b: 0, a: 1}
   connectedColor: {r: 1, g: 0.90196085, b: 0, a: 1}
@@ -17232,7 +17232,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireSocket
   socketColor: 2
-  normalColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  normalColor: {r: 0, g: 0.050980397, b: 1, a: 1}
   connectedColor: {r: 0, g: 0.050980397, b: 1, a: 1}
 --- !u!114 &880526163
 MonoBehaviour:
@@ -19045,11 +19045,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 38fb3e794ace86a44bd7e3ecdb9687cc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
-  wireColor: 2
+  wireColor: 3
   dragLine: {fileID: 1820292503}
-  lineThickness: 6
+  lineThickness: 12
   dragLineColor: {r: 1, g: 0.53618693, b: 0, a: 1}
-  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  normalColor: {r: 1, g: 0.5372549, b: 0, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
   draggingColor: {r: 1, g: 0.5372549, b: 0, a: 1}
   connectedColor: {r: 1, g: 0.5372549, b: 0, a: 1}
@@ -26173,9 +26173,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 0
   dragLine: {fileID: 70256318}
-  lineThickness: 6
+  lineThickness: 12
   dragLineColor: {r: 1, g: 0, b: 0, a: 1}
-  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  normalColor: {r: 1, g: 0, b: 0, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
   draggingColor: {r: 1, g: 0, b: 0, a: 1}
   connectedColor: {r: 1, g: 0, b: 0.032975197, a: 1}
@@ -27989,7 +27989,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireSocket
   socketColor: 3
-  normalColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  normalColor: {r: 1, g: 0.6039216, b: 0, a: 1}
   connectedColor: {r: 1, g: 0.6039216, b: 0, a: 1}
 --- !u!114 &1412912529
 MonoBehaviour:
@@ -34278,7 +34278,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireSocket
   socketColor: 0
-  normalColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  normalColor: {r: 1, g: 0, b: 0, a: 1}
   connectedColor: {r: 1, g: 0, b: 0, a: 1}
 --- !u!114 &1753347299
 MonoBehaviour:
@@ -40629,9 +40629,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 2
   dragLine: {fileID: 1587517772}
-  lineThickness: 6
+  lineThickness: 12
   dragLineColor: {r: 0, g: 0.05048132, b: 1, a: 1}
-  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  normalColor: {r: 0, g: 0.050980397, b: 1, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
   draggingColor: {r: 0, g: 0.050980397, b: 1, a: 1}
   connectedColor: {r: 0, g: 0.028196335, b: 1, a: 1}
@@ -41003,7 +41003,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireSocket
   socketColor: 1
-  normalColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  normalColor: {r: 1, g: 0.9294118, b: 0, a: 1}
   connectedColor: {r: 1, g: 0.9294118, b: 0, a: 1}
 --- !u!114 &2092251184
 MonoBehaviour:
@@ -41273,7 +41273,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4996820394282718736, guid: df7b798eee6252e4288969f373167938, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -82.795
+      value: -82.638
       objectReference: {fileID: 0}
     - target: {fileID: 4996820394282718736, guid: df7b798eee6252e4288969f373167938, type: 3}
       propertyPath: m_LocalPosition.y
@@ -41317,6 +41317,9 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 4861000645602704462, guid: df7b798eee6252e4288969f373167938, type: 3}
       insertIndex: -1
+      addedObject: {fileID: 2101158845}
+    - targetCorrespondingSourceObject: {fileID: 4861000645602704462, guid: df7b798eee6252e4288969f373167938, type: 3}
+      insertIndex: -1
       addedObject: {fileID: 2101158844}
     - targetCorrespondingSourceObject: {fileID: 4861000645602704462, guid: df7b798eee6252e4288969f373167938, type: 3}
       insertIndex: -1
@@ -41339,13 +41342,25 @@ MonoBehaviour:
   m_GameObject: {fileID: 2101158841}
   m_Enabled: 1
   m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8220a605c7b84e4ab1666235daee792, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireTaskManager
+--- !u!114 &2101158843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2101158841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 095a6704eb01ad54a9ede6393be900c9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 1575684961}
   customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
   interactionDistance: 3
---- !u!114 &2101158843
+--- !u!114 &2101158844
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -41361,18 +41376,27 @@ MonoBehaviour:
   displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   isMandatory: 1
---- !u!114 &2101158844
-MonoBehaviour:
+--- !u!65 &2101158845
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2101158841}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
   m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f8220a605c7b84e4ab1666235daee792, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireTaskManager
+  serializedVersion: 3
+  m_Size: {x: 0.70601296, y: 0.39939898, z: 0.992438}
+  m_Center: {x: -0.00059749186, y: -0.005734496, z: -0.496219}
 --- !u!1 &2111210463
 GameObject:
   m_ObjectHideFlags: 0

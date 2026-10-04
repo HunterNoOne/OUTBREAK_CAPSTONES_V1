@@ -242,12 +242,19 @@ namespace Outbreak.WireTask
         {
             if (result == WireTaskManager.ConnectionResult.Correct)
             {
-                // Đánh dấu connector và socket tương ứng
-                if (_connectors.TryGetValue(color, out var connector) && connector != null)
-                    connector.MarkConnected();
-
-                if (_sockets.TryGetValue(color, out var socket) && socket != null)
+                // Đánh dấu socket trước để lấy vị trí world
+                WireSocket socket = null;
+                if (_sockets.TryGetValue(color, out socket) && socket != null)
                     socket.MarkConnected();
+
+                // Snap DragLine của connector đến vị trí socket (giữ lại đường dây)
+                if (_connectors.TryGetValue(color, out var connector) && connector != null)
+                {
+                    if (socket != null)
+                        connector.MarkConnectedToSocket(socket.transform.position);
+                    else
+                        connector.MarkConnected();
+                }
 
                 // Hiện feedback đúng
                 ShowFeedback($"✓ Dây {GetColorName(color)} đã nối đúng!", colorCorrect);

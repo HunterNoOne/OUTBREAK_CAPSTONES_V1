@@ -97,13 +97,8 @@ namespace Outbreak.WireTask
                 dragLine.gameObject.SetActive(false);
             }
 
-            // Tìm root Canvas
-            _rootCanvas = GetComponentInParent<Canvas>();
-            if (_rootCanvas != null)
-            {
-                Canvas root = _rootCanvas.rootCanvas;
-                if (root != null) _rootCanvas = root;
-            }
+            // Tìm root Canvas — dùng helper để tránh null khi Canvas chưa active
+            RefreshRootCanvas();
 
             // Tìm WirePanel (cha của LeftSide) để làm parent khi kéo
             // Hierarchy: WireCanvas → WirePanel → LeftSide → WireEndpoint
@@ -121,6 +116,9 @@ namespace Outbreak.WireTask
         {
             if (WireTaskManager.Instance != null)
                 WireTaskManager.Instance.OnWireTaskReset += HandleReset;
+
+            // Đảm bảo root canvas luôn hợp lệ khi GameObject được enable
+            RefreshRootCanvas();
         }
 
         private void OnDisable()
@@ -138,6 +136,10 @@ namespace Outbreak.WireTask
         public void OnBeginDrag(PointerEventData eventData)
         {
             if (_isConnected) return;
+
+            // Làm mới root canvas mỗi lần bắt đầu kéo để đảm bảo luôn có giá trị hợp lệ
+            RefreshRootCanvas();
+
             if (WireTaskManager.Instance == null) return;
             if (WireTaskManager.Instance.IsColorConnected(wireColor)) return;
 
@@ -171,18 +173,20 @@ namespace Outbreak.WireTask
             if (!_isDragging) return;
             _isDragging = false;
 
-            // Ẩn và trả DragLine về parent gốc
-            RestoreDragLine();
-
             // Tìm socket dưới con trỏ
             WireSocket targetSocket = GetSocketUnderPointer(eventData);
             if (targetSocket != null)
             {
                 if (WireTaskManager.Instance != null)
                     WireTaskManager.Instance.TryConnect(wireColor, targetSocket.SocketColor);
+                // Nếu nối đúng, DragLine sẽ được giữ lại và snap vào socket bởi MarkConnectedToSocket()
+                // Nếu nối sai, event OnWireTaskReset sẽ kích hoạt HandleReset() → RestoreDragLine()
+                // Nên chỉ ẩn DragLine khi KHÔNG tìm thấy socket nào
             }
             else
             {
+                // Thả ra ngoài → ẩn và trả về gốc
+                RestoreDragLine();
                 SetVisualState(VisualState.Normal);
             }
         }
@@ -203,12 +207,79 @@ namespace Outbreak.WireTask
 
         // ── Public API ────────────────────────────────────────────────────
 
+        /// <summary>
+        /// Đánh dấu đã nối đúng và snap DragLine từ endpoint đến vị trí socket.
+        /// Giữ DragLine hiển thị như đường dây đã nối cố định.
+        /// </summary>
+        /// <param name="socketWorldPos">Vị trí world của socket để snap đầu dây tới</param>
+        public void MarkConnectedToSocket(Vector3 socketWorldPos)
+        {
+            _isConnected = true;
+            _isDragging  = false;
+            SetVisualState(VisualState.Connected);
+
+            if (dragLine == null) return;
+
+            // Đảm bảo DragLine đang ở panel parent (có thể chưa được re-parent nếu chưa kéo)
+            if (dragLine.parent != _dragLinePanelParent)
+            {
+                dragLine.SetParent(_dragLinePanelParent, worldPositionStays: true);
+                dragLine.pivot = new Vector2(0f, 0.5f);
+                dragLine.localScale = Vector3.one;
+            }
+
+            // Snap DragLine: tính khoảng cách và góc từ endpoint đến socket
+            RefreshRootCanvas();
+
+            Camera uiCamera = null;
+            if (_rootCanvas != null)
+            {
+                uiCamera = _rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+                    ? null
+                    : _rootCanvas.worldCamera;
+            }
+
+            RectTransform panelRect = _dragLinePanelParent as RectTransform;
+            if (panelRect == null)
+            {
+                // Fallback: chỉ hiện DragLine mà không snap chính xác
+                dragLine.gameObject.SetActive(true);
+                return;
+            }
+
+            // Vị trí endpoint trong panel
+            Vector2 endpointScreenPos = RectTransformUtility.WorldToScreenPoint(uiCamera, transform.position);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                panelRect, endpointScreenPos, uiCamera, out Vector2 originInPanel);
+
+            // Vị trí socket trong panel
+            Vector2 socketScreenPos = RectTransformUtility.WorldToScreenPoint(uiCamera, socketWorldPos);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                panelRect, socketScreenPos, uiCamera, out Vector2 socketInPanel);
+
+            // Tính hướng và khoảng cách
+            Vector2 dir      = socketInPanel - originInPanel;
+            float   distance = dir.magnitude;
+            float   angle    = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+
+            // Đặt DragLine snap cố định
+            dragLine.anchoredPosition = originInPanel;
+            dragLine.sizeDelta        = new Vector2(distance, lineThickness);
+            dragLine.localEulerAngles = new Vector3(0f, 0f, angle);
+
+            dragLine.gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// Đánh dấu đã nối (fallback không có vị trí socket).
+        /// </summary>
         public void MarkConnected()
         {
             _isConnected = true;
             _isDragging  = false;
             SetVisualState(VisualState.Connected);
-            RestoreDragLine();
+            // Giữ DragLine ở trạng thái hiện tại (đã được UpdateDragLine cập nhật lần cuối)
+            // Không gọi RestoreDragLine() để DragLine không bị ẩn
         }
 
         public void ResetConnector()
@@ -291,9 +362,15 @@ namespace Outbreak.WireTask
             dragLine.localEulerAngles = new Vector3(0f, 0f, angle);
         }
 
-        /// <summary>Tìm WireSocket nằm dưới con trỏ khi thả dây.</summary>
+        /// <summary>
+        /// Tìm WireSocket nằm dưới con trỏ khi thả dây.
+        /// Thử theo thứ tự:
+        ///   1. eventData.hovered (nhanh nhất, cần Raycast Target = true trên socket)
+        ///   2. Tìm socket gần nhất theo vị trí màn hình (fallback khi bị chặn raycast)
+        /// </summary>
         private WireSocket GetSocketUnderPointer(PointerEventData eventData)
         {
+            // Bước 1: tìm qua danh sách hovered của EventSystem
             foreach (var go in eventData.hovered)
             {
                 var socket = go.GetComponent<WireSocket>();
@@ -301,7 +378,80 @@ namespace Outbreak.WireTask
                 socket = go.GetComponentInParent<WireSocket>();
                 if (socket != null) return socket;
             }
+
+            // Bước 2: fallback — tìm WireSocket nào gần con trỏ nhất trong scene
+            // (dùng khi DragLine hoặc overlay chặn raycast tới socket)
+            WireSocket[] allSockets = Object.FindObjectsByType<WireSocket>(FindObjectsSortMode.None);
+            if (allSockets.Length == 0) return null;
+
+            Camera uiCamera = null;
+            if (_rootCanvas != null)
+            {
+                uiCamera = _rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+                    ? null
+                    : _rootCanvas.worldCamera;
+            }
+
+            // Ngưỡng khoảng cách: nếu con trỏ cách tâm socket <= nửa chiều rộng socket thì coi là trúng
+            const float hitThresholdMultiplier = 1.2f; // cho phép dung sai 20%
+
+            foreach (var socket in allSockets)
+            {
+                if (socket == null) continue;
+
+                RectTransform socketRect = socket.GetComponent<RectTransform>();
+                if (socketRect == null) continue;
+
+                // Chuyển vị trí con trỏ sang local space của socket
+                Vector2 localPoint;
+                bool inside = RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    socketRect, eventData.position, uiCamera, out localPoint);
+
+                if (!inside) continue;
+
+                // Kiểm tra điểm nằm trong rect socket (kể cả thêm dung sai)
+                Rect rect = socketRect.rect;
+                float halfW = rect.width  * 0.5f * hitThresholdMultiplier;
+                float halfH = rect.height * 0.5f * hitThresholdMultiplier;
+
+                if (localPoint.x >= -halfW && localPoint.x <= halfW &&
+                    localPoint.y >= -halfH && localPoint.y <= halfH)
+                {
+                    return socket;
+                }
+            }
+
             return null;
+        }
+
+        /// <summary>
+        /// Làm mới tham chiếu root Canvas. Cần gọi khi GameObject được enable hoặc trước khi kéo
+        /// để đảm bảo Canvas không bị null do Canvas chưa active khi Awake chạy.
+        /// </summary>
+        private void RefreshRootCanvas()
+        {
+            if (_rootCanvas != null && _rootCanvas.isActiveAndEnabled) return;
+
+            _rootCanvas = GetComponentInParent<Canvas>();
+            if (_rootCanvas != null)
+            {
+                Canvas root = _rootCanvas.rootCanvas;
+                if (root != null) _rootCanvas = root;
+            }
+
+            // Nếu vẫn null, tìm tất cả Canvas trong scene
+            if (_rootCanvas == null)
+            {
+                Canvas[] allCanvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+                foreach (var c in allCanvases)
+                {
+                    if (c.isRootCanvas && c.isActiveAndEnabled)
+                    {
+                        _rootCanvas = c;
+                        break;
+                    }
+                }
+            }
         }
 
         // ── Visual State ──────────────────────────────────────────────────

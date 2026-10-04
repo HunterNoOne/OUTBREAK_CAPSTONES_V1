@@ -179,9 +179,18 @@ namespace Outbreak.Game
 
         public void CompleteTask(GameTaskObject task)
         {
+            if (task == null) return;
             Debug.Log($"[TaskManager] Nhận yêu cầu CompleteTask: {task.displayName}. HasStateAuthority: {HasStateAuthority}");
             
-            if (!HasStateAuthority) return;
+            if (!HasStateAuthority)
+            {
+                int idx = _allTasks.IndexOf(task);
+                if (idx != -1)
+                {
+                    RPC_RequestCompleteTask(idx);
+                }
+                return;
+            }
             
             CompletedTasks += 1;
             Debug.Log($"[TaskManager] Đã tăng CompletedTasks = {CompletedTasks}/{RequiredTotalTasks}");
@@ -194,6 +203,19 @@ namespace Outbreak.Game
             }
 
             CheckWinCondition();
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestCompleteTask(int taskIndex)
+        {
+            if (taskIndex >= 0 && taskIndex < _allTasks.Count)
+            {
+                var task = _allTasks[taskIndex];
+                if (task != null && task.IsTaskActive && !task.IsCompleted)
+                {
+                    task.ReportComplete();
+                }
+            }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
