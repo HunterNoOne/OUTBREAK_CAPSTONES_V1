@@ -2694,7 +2694,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 321.33905, y: 145}
+  m_AnchoredPosition: {x: 321.33905, y: 150}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &116672349
@@ -12817,7 +12817,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 1
   dragLine: {fileID: 1831983682}
-  lineThickness: 100
+  lineThickness: 96
   dragLineColor: {r: 1, g: 1, b: 1, a: 1}
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
@@ -17087,7 +17087,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -294.66095, y: 134}
+  m_AnchoredPosition: {x: -294.66095, y: 150}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &864805336
@@ -19047,7 +19047,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 3
   dragLine: {fileID: 1820292503}
-  lineThickness: 100
+  lineThickness: 96
   dragLineColor: {r: 1, g: 1, b: 1, a: 1}
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
@@ -26173,7 +26173,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 0
   dragLine: {fileID: 70256318}
-  lineThickness: 100
+  lineThickness: 96
   dragLineColor: {r: 1, g: 1, b: 1, a: 1}
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
@@ -40629,7 +40629,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireConnector
   wireColor: 2
   dragLine: {fileID: 1587517772}
-  lineThickness: 100
+  lineThickness: 96
   dragLineColor: {r: 1, g: 1, b: 1, a: 1}
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   hoverColor: {r: 1, g: 1, b: 0.5, a: 1}
