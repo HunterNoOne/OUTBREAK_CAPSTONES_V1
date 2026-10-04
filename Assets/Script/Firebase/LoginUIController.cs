@@ -20,6 +20,7 @@ public class LoginUIController : MonoBehaviour
     [SerializeField] private TMP_InputField loginEmailField;
     [SerializeField] private TMP_InputField loginPasswordField;
     [SerializeField] private Button loginSubmitBtn;
+    [SerializeField] private TextMeshProUGUI loginSubmitBtnText;
     [SerializeField] private Button googleLoginBtn;
     [SerializeField] private Button togglePasswordBtn;
 
@@ -68,42 +69,6 @@ public class LoginUIController : MonoBehaviour
     {
         SetStatus(reason, Color.red);
         SetButtonsInteractable(true);
-    }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void BootstrapLoginScene()
-    {
-        var activeScene = SceneManager.GetActiveScene();
-        bool isLoginScene = activeScene.name.ToLower().Contains("login");
-        GameObject loginCanvas = GameObject.Find("[NEW]_Canvas_Login") ?? GameObject.Find("Panel_LoginCard");
-        
-        if (!isLoginScene && loginCanvas == null) return;
-
-        Debug.Log($"[LoginUIController] 🚀 Runtime Bootstrap running in scene '{activeScene.name}'!");
-
-        GameObject host = loginCanvas;
-        if (host == null)
-        {
-            var canvas = Object.FindFirstObjectByType<Canvas>();
-            if (canvas != null) host = canvas.gameObject;
-        }
-
-        if (host != null)
-        {
-            var ctrl = host.GetComponent<LoginUIController>();
-            if (ctrl == null)
-            {
-                ctrl = host.AddComponent<LoginUIController>();
-                Debug.Log($"[LoginUIController] Dynamically attached LoginUIController to '{host.name}'!");
-            }
-            ctrl.enabled = true;
-            if (string.IsNullOrEmpty(ctrl.nextSceneName) || ctrl.nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || ctrl.nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase))
-            {
-                ctrl.nextSceneName = "Trieu_Lobby_V2";
-            }
-            ctrl.EnsureReferences();
-            ctrl.BindButtonListeners();
-        }
     }
 
     private void Start()
@@ -197,19 +162,20 @@ public class LoginUIController : MonoBehaviour
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(pass))
         {
-            SetStatus("Vui lòng nhập đầy đủ Email và Mật khẩu.", Color.red);
+            SetStatus("Vui lòng nhập đầy đủ Email và Mật khẩu.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
-        SetStatus("Đang đăng nhập...", Color.yellow);
+        SetStatus("Đang xác thực tài khoản...", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
+        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "ĐANG XÁC THỰC...";
         FirebaseAuthManager.Instance.LoginWithEmail(email, pass);
     }
 
     private void OnGoogleLoginClicked()
     {
         Debug.Log("[LoginUIController] Đã bấm nút Đăng nhập Google! Đang mở trình duyệt...");
-        SetStatus("Đang mở trình duyệt để đăng nhập Google...", Color.yellow);
+        SetStatus("Đang mở trình duyệt để đăng nhập Google...", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.LoginWithGoogle();
     }
@@ -221,11 +187,11 @@ public class LoginUIController : MonoBehaviour
 
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
         {
-            SetStatus("Vui lòng nhập địa chỉ Email hợp lệ để nhận mã OTP.", Color.red);
+            SetStatus("Vui lòng nhập địa chỉ Email hợp lệ để nhận mã OTP.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
-        SetStatus("Đang kiểm tra email và gửi mã OTP...", Color.yellow);
+        SetStatus("Đang kiểm tra email và gửi mã OTP...", new Color(0f, 0.96f, 1f, 1f));
         if (sendOtpBtn) sendOtpBtn.interactable = false;
         FirebaseAuthManager.Instance.SendRegisterOtp(email, username);
     }
@@ -239,23 +205,23 @@ public class LoginUIController : MonoBehaviour
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(pass))
         {
-            SetStatus("Vui lòng nhập Email và Mật khẩu.", Color.red);
+            SetStatus("Vui lòng nhập Email và Mật khẩu.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
         if (pass.Length < 6)
         {
-            SetStatus("Mật khẩu phải có ít nhất 6 ký tự.", Color.red);
+            SetStatus("Mật khẩu phải có ít nhất 6 ký tự.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
         if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
         {
-            SetStatus("Vui lòng nhập mã OTP gồm 6 chữ số.", Color.red);
+            SetStatus("Vui lòng nhập mã OTP gồm 6 chữ số.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
-        SetStatus("Đang xác thực OTP và tạo tài khoản...", Color.yellow);
+        SetStatus("Đang xác thực OTP và tạo tài khoản...", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.ConfirmRegisterWithOtp(email, pass, username, otp);
     }
@@ -264,19 +230,20 @@ public class LoginUIController : MonoBehaviour
 
     private void HandleLoginSuccess(UserProfileData profile)
     {
-        SetStatus($"Đăng nhập thành công! Chào mừng {profile.username}.", Color.green);
+        SetStatus($"Truy cập thành công! Chào mừng {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "THÀNH CÔNG // READY";
         StartCoroutine(LoadNextScene(1.0f));
     }
 
     private void HandleRegisterSuccess(UserProfileData profile)
     {
-        SetStatus($"Đăng ký thành công! Chào mừng {profile.username}.", Color.green);
+        SetStatus($"Đăng ký thành công! Chào mừng {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
         StartCoroutine(LoadNextScene(1.0f));
     }
 
     private void HandleOtpSent(string message)
     {
-        SetStatus(message, Color.green);
+        SetStatus(message, new Color(0f, 1f, 0.65f, 1f));
         if (sendOtpBtn) sendOtpBtn.interactable = false;
         if (_otpCooldownCoroutine != null) StopCoroutine(_otpCooldownCoroutine);
         _otpCooldownCoroutine = StartCoroutine(StartOtpCooldown(60));
@@ -284,8 +251,9 @@ public class LoginUIController : MonoBehaviour
 
     private void HandleAuthFailed(string error)
     {
-        SetStatus(error, Color.red);
+        SetStatus(error, new Color(1f, 0.35f, 0.35f, 1f));
         SetButtonsInteractable(true);
+        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "TRUY CẬP TRẠM // LOGIN";
         if (sendOtpBtn && _otpCooldownCoroutine == null)
             sendOtpBtn.interactable = true;
     }
@@ -365,6 +333,7 @@ public class LoginUIController : MonoBehaviour
         if (!loginEmailField) loginEmailField = root.Find("Panel_LoginCard/Form_Login/Input_Email")?.GetComponent<TMP_InputField>();
         if (!loginPasswordField) loginPasswordField = root.Find("Panel_LoginCard/Form_Login/Input_Password")?.GetComponent<TMP_InputField>();
         if (!loginSubmitBtn) loginSubmitBtn = root.Find("Panel_LoginCard/Form_Login/Btn_SubmitLogin")?.GetComponent<Button>();
+        if (!loginSubmitBtnText && loginSubmitBtn != null) loginSubmitBtnText = loginSubmitBtn.GetComponentInChildren<TextMeshProUGUI>();
         if (!googleLoginBtn) googleLoginBtn = root.Find("Panel_LoginCard/Form_Login/Btn_GoogleLogin")?.GetComponent<Button>();
         if (!togglePasswordBtn && loginPasswordField != null) 
             togglePasswordBtn = loginPasswordField.transform.Find("Icon_Right_Toggle")?.GetComponent<Button>();

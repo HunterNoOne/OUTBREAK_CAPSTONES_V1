@@ -9,6 +9,10 @@ namespace OUTBREAK.Lobby
     /// </summary>
     public class LobbyCoordinator : MonoBehaviour
     {
+        [Header("Panels State")]
+        [SerializeField] private GameObject panelPreRoom;
+        [SerializeField] private GameObject panelInRoom;
+
         [Header("Child Modules")]
         [SerializeField] private LobbyRoomActionsModule roomActionsModule;
         [SerializeField] private LobbyHeaderModule headerModule;
@@ -16,15 +20,19 @@ namespace OUTBREAK.Lobby
         [SerializeField] private LobbyPlayerRosterModule rosterModule;
         [SerializeField] private LobbyMatchStartModule matchStartModule;
 
-        [Header("Root Panels to Toggle")]
+        [Header("Header TopRight Bar")]
+        [SerializeField] private GameObject headerTopRightBar;
+        [SerializeField] private UnityEngine.UI.Button btnSettings;
+        [SerializeField] private LobbySettingsModal settingsModal;
+
+        [Header("Root Panels to Toggle (Legacy Compatibility)")]
         [SerializeField] private GameObject panelRoomActions;
         [SerializeField] private GameObject areaRoomCode;
         [SerializeField] private GameObject panelMapSelection;
         [SerializeField] private GameObject panelPlayerList;
         [SerializeField] private GameObject headerPlayerList;
         [SerializeField] private GameObject btnReadyRoot;
-        [SerializeField] private UnityEngine.UI.Button btnSettings;
-        [SerializeField] private LobbySettingsModal settingsModal;
+
         [Header("Header User Profile UI")]
         [SerializeField] private TMPro.TMP_Text txtUsername;
         [SerializeField] private UnityEngine.UI.Image imgAvatar;
@@ -55,28 +63,52 @@ namespace OUTBREAK.Lobby
         [ContextMenu("⚡ Auto Setup All Modules")]
         public void AutoSetupAll()
         {
+            if (panelPreRoom == null)
+            {
+                var tr = transform.Find("Panel_PreRoom_State") ?? transform.Find("Panel_RoomActions");
+                if (tr != null) panelPreRoom = tr.gameObject;
+            }
+
+            if (panelInRoom == null)
+            {
+                var tr = transform.Find("Panel_InRoom_State");
+                if (tr != null) panelInRoom = tr.gameObject;
+            }
+
+            if (headerTopRightBar == null)
+            {
+                var tr = transform.Find("Header_TopRight_Bar") ??
+                         transform.Find("Header_TopBar/RightStatusGroup") ??
+                         transform.Find("Header_TopBar/Header_TopRight_Bar");
+                if (tr != null) headerTopRightBar = tr.gameObject;
+            }
+
             // 1. Tự tìm các Panel theo đúng cây Hierarchy thực tế
             if (areaRoomCode == null)
             {
-                var tr = transform.Find("Area_RoomCode");
+                var tr = transform.Find("Panel_InRoom_State/Bottom_Action_Bar/RoomCode_Tag") ??
+                         transform.Find("Area_RoomCode");
                 if (tr != null) areaRoomCode = tr.gameObject;
             }
 
             if (panelMapSelection == null)
             {
-                var tr = transform.Find("Panel_MapSelection");
+                var tr = transform.Find("Panel_InRoom_State/Left_MapSelection_Panel") ??
+                         transform.Find("Panel_MapSelection");
                 if (tr != null) panelMapSelection = tr.gameObject;
             }
 
             if (panelPlayerList == null)
             {
-                var tr = transform.Find("Panel_PlayerList");
+                var tr = transform.Find("Panel_InRoom_State/Right_Squad_Panel") ??
+                         transform.Find("Panel_PlayerList");
                 if (tr != null) panelPlayerList = tr.gameObject;
             }
 
             if (headerPlayerList == null)
             {
-                var tr = transform.Find("Header_PlayerList");
+                var tr = transform.Find("Panel_InRoom_State/Right_Squad_Panel/Header_PlayerList") ??
+                         transform.Find("Header_PlayerList");
                 if (tr == null)
                 {
                     var allTmp = GetComponentsInChildren<TMPro.TextMeshProUGUI>(true);
@@ -94,13 +126,16 @@ namespace OUTBREAK.Lobby
 
             if (btnReadyRoot == null)
             {
-                var tr = transform.Find("Btn_Ready");
+                var tr = transform.Find("Panel_InRoom_State/Bottom_Action_Bar/Btn_StartGame") ??
+                         transform.Find("Btn_Ready");
                 if (tr != null) btnReadyRoot = tr.gameObject;
             }
 
             if (btnSettings == null)
             {
-                var tr = transform.Find("Header_TopBar/RightStatusGroup/Btn_Settings") ?? transform.Find("Header_Top/RightStatusGroup/Btn_Settings");
+                var tr = transform.Find("Header_TopRight_Bar/Btn_Settings") ??
+                         transform.Find("Header_TopBar/RightStatusGroup/Btn_Settings") ??
+                         transform.Find("Header_Top/RightStatusGroup/Btn_Settings");
                 if (tr != null) btnSettings = tr.GetComponent<UnityEngine.UI.Button>();
             }
 
@@ -131,32 +166,18 @@ namespace OUTBREAK.Lobby
                 }
             }
 
-            if (panelRoomActions == null)
+            // 2. Kết nối roomActionsModule vào panelPreRoom
+            if (panelPreRoom != null && roomActionsModule == null)
             {
-                var tr = transform.Find("Panel_RoomActions");
-                if (tr != null)
-                {
-                    panelRoomActions = tr.gameObject;
-                }
-                else
-                {
-                    // Tự động tạo Panel_RoomActions chuẩn đẹp ngay trên Canvas!
-                    var actionsObj = new GameObject("Panel_RoomActions", typeof(RectTransform));
-                    actionsObj.transform.SetParent(transform, false);
-                    panelRoomActions = actionsObj;
-                }
+                roomActionsModule = panelPreRoom.GetComponent<LobbyRoomActionsModule>();
             }
-
-            if (panelRoomActions != null)
-            {
-                panelRoomActions.transform.SetSiblingIndex(2);
-            }
-
-            // 2. Tự động gắn và kết nối các Module con vào các GameObject con nếu chưa có!
-            if (panelRoomActions != null && roomActionsModule == null)
+            if (roomActionsModule == null && panelRoomActions != null)
             {
                 roomActionsModule = panelRoomActions.GetComponent<LobbyRoomActionsModule>();
-                if (roomActionsModule == null) roomActionsModule = panelRoomActions.AddComponent<LobbyRoomActionsModule>();
+            }
+            if (roomActionsModule == null)
+            {
+                roomActionsModule = GetComponentInChildren<LobbyRoomActionsModule>(true);
             }
 
             if (roomActionsModule != null)
@@ -165,29 +186,10 @@ namespace OUTBREAK.Lobby
                 roomActionsModule.OnRoomEntered += HandleRoomEntered;
             }
 
-            if (areaRoomCode != null && headerModule == null)
-            {
-                headerModule = areaRoomCode.GetComponent<LobbyHeaderModule>();
-                if (headerModule == null) headerModule = areaRoomCode.AddComponent<LobbyHeaderModule>();
-            }
-
-            if (panelMapSelection != null && mapModule == null)
-            {
-                mapModule = panelMapSelection.GetComponent<LobbyMapModule>();
-                if (mapModule == null) mapModule = panelMapSelection.AddComponent<LobbyMapModule>();
-            }
-
-            if (panelPlayerList != null && rosterModule == null)
-            {
-                rosterModule = panelPlayerList.GetComponent<LobbyPlayerRosterModule>();
-                if (rosterModule == null) rosterModule = panelPlayerList.AddComponent<LobbyPlayerRosterModule>();
-            }
-
-            if (btnReadyRoot != null && matchStartModule == null)
-            {
-                matchStartModule = btnReadyRoot.GetComponent<LobbyMatchStartModule>();
-                if (matchStartModule == null) matchStartModule = btnReadyRoot.AddComponent<LobbyMatchStartModule>();
-            }
+            if (mapModule == null) mapModule = GetComponentInChildren<LobbyMapModule>(true);
+            if (rosterModule == null) rosterModule = GetComponentInChildren<LobbyPlayerRosterModule>(true);
+            if (matchStartModule == null) matchStartModule = GetComponentInChildren<LobbyMatchStartModule>(true);
+            if (headerModule == null) headerModule = GetComponentInChildren<LobbyHeaderModule>(true);
 
             EnsureSettingsModal();
         }
@@ -336,13 +338,17 @@ namespace OUTBREAK.Lobby
             IsHost = isHost;
             CurrentRoomCode = roomCode;
 
-            if (panelRoomActions != null) panelRoomActions.SetActive(!inRoom);
+            // 1. Chuyển đổi 2 Panel trạng thái chính: PreRoom vs InRoom
+            if (panelPreRoom != null) panelPreRoom.SetActive(!inRoom);
+            if (panelInRoom != null) panelInRoom.SetActive(inRoom);
 
-            if (areaRoomCode != null) areaRoomCode.SetActive(inRoom);
-            if (panelMapSelection != null) panelMapSelection.SetActive(inRoom);
-            if (panelPlayerList != null) panelPlayerList.SetActive(inRoom);
-            if (headerPlayerList != null) headerPlayerList.SetActive(inRoom);
-            if (btnReadyRoot != null) btnReadyRoot.SetActive(inRoom);
+            // 2. Tương thích ngược với các GameObject cũ nếu chưa gom vào panelInRoom
+            if (panelRoomActions != null && panelRoomActions != panelPreRoom) panelRoomActions.SetActive(!inRoom);
+            if (areaRoomCode != null && (panelInRoom == null || !areaRoomCode.transform.IsChildOf(panelInRoom.transform))) areaRoomCode.SetActive(inRoom);
+            if (panelMapSelection != null && (panelInRoom == null || !panelMapSelection.transform.IsChildOf(panelInRoom.transform))) panelMapSelection.SetActive(inRoom);
+            if (panelPlayerList != null && (panelInRoom == null || !panelPlayerList.transform.IsChildOf(panelInRoom.transform))) panelPlayerList.SetActive(inRoom);
+            if (headerPlayerList != null && (panelInRoom == null || !headerPlayerList.transform.IsChildOf(panelInRoom.transform))) headerPlayerList.SetActive(inRoom);
+            if (btnReadyRoot != null && (panelInRoom == null || !btnReadyRoot.transform.IsChildOf(panelInRoom.transform))) btnReadyRoot.SetActive(inRoom);
 
             if (headerModule != null) headerModule.SetRoomCode(roomCode);
             if (mapModule != null) mapModule.SetHostState(isHost);
@@ -466,6 +472,8 @@ namespace OUTBREAK.Lobby
             // Chờ một chút để Cloud giải phóng session cũ
             await System.Threading.Tasks.Task.Delay(1000);
 
+            if (this == null) return;
+
             bool success = false;
             if (net != null && !string.IsNullOrEmpty(roomCode))
             {
@@ -480,10 +488,12 @@ namespace OUTBREAK.Lobby
                         break;
                     }
                     await System.Threading.Tasks.Task.Delay(100);
+                    if (this == null) return;
                     elapsed += 0.1f;
                 }
             }
 
+            if (this == null) return;
             OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
             isMigratingHost = false;
 
@@ -587,7 +597,9 @@ namespace OUTBREAK.Lobby
 
             if (txtUsername == null && txtAccountName == null)
             {
-                var tr = transform.Find("Header_TopBar/RightStatusGroup/UserProfile_Panel/Txt_Username")
+                var tr = transform.Find("Header_TopRight_Bar/UserProfile_Card/Txt_Username")
+                    ?? transform.Find("Header_TopRight_Bar/UserProfile_Card/Text")
+                    ?? transform.Find("Header_TopBar/RightStatusGroup/UserProfile_Panel/Txt_Username")
                     ?? transform.Find("Header_TopBar/RightStatusGroup/Txt_AccountName");
                 if (tr != null) txtUsername = tr.GetComponent<TMPro.TMP_Text>();
             }
