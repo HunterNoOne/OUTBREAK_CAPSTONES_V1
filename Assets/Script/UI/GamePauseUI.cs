@@ -166,7 +166,7 @@ namespace OUTBREAK.UI
 
         private void OnLeaveMatchClicked()
         {
-            Debug.Log("<color=#FF5555>[GamePauseUI] Người chơi bấm 'RỜI TRẬN' -> Thoát về sảnh Dat_Lobby...</color>");
+            Debug.Log("<color=#FF5555>[GamePauseUI] Người chơi bấm 'RỜI TRẬN' -> Thoát về sảnh Trieu_Lobby_V2...</color>");
 
             isPaused = false;
             IsGamePaused = false;
@@ -176,12 +176,12 @@ namespace OUTBREAK.UI
 
             if (NetWorkManager.Instance != null)
             {
-                NetWorkManager.Instance.LobbySceneName = "Dat_Lobby";
+                NetWorkManager.Instance.LobbySceneName = "Trieu_Lobby_V2";
                 NetWorkManager.Instance.Disconnect();
             }
             else
             {
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Dat_Lobby");
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Trieu_Lobby_V2");
             }
         }
 
