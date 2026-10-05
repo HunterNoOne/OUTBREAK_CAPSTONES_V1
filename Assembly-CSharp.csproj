@@ -147,12 +147,14 @@
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
+    <Compile Include="Assets\Script\PasswordDoor\PasswordDoorUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextConsoleSimulator.cs" />
     <Compile Include="Assets\Script\Firebase\PasswordVisibilityToggle.cs" />
     <Compile Include="Assets\Script\Stamina\InfectedStaminaSkin.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TeleType.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.cs" />
+    <Compile Include="Assets\Script\PasswordDoor\DoorPasswordBoard.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIInteractivePresenter.cs" />
     <Compile Include="Assets\Script\PlayerController.Inventory.cs" />
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
