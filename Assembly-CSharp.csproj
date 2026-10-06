@@ -63,12 +63,14 @@
     <Compile Include="Assets\Script\WireTask\WireTaskManager.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
+    <Compile Include="Assets\Script\CleanWallTask\DirtAreaInteraction.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
     <Compile Include="Assets\Script\UI\VoiceChatHUD.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityVisuals.cs" />
     <Compile Include="Assets\Script\Game\GameTaskObject.cs" />
     <Compile Include="Assets\Script\Game\PlayerRoleRegistry.cs" />
+    <Compile Include="Assets\Script\CleanWallTask\DirtSpot.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Abilities.cs" />
     <Compile Include="Assets\Script\DCA\DCAGeneratorStatusUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.cs" />
@@ -224,6 +226,7 @@
     <Compile Include="Assets\Script\Firebase\ApiManager.Quiz.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\DoorInteractable.cs" />
+    <Compile Include="Assets\Script\CleanWallTask\CleanWallTaskUI.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\CureStatusEffect.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshSpawner.cs" />
