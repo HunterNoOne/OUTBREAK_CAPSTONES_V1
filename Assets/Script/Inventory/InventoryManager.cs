@@ -209,8 +209,41 @@ namespace Outbreak.Inventory
 
             if (indexA >= 0 && indexA < INVENTORY_SIZE && indexB >= 0 && indexB < INVENTORY_SIZE)
             {
-                var temp = Items[indexA];
-                Items.Set(indexA, Items[indexB]);
+                var itemA = Items[indexA];
+                var itemB = Items[indexB];
+
+                string idA = itemA.ItemId.ToString().ToLower();
+                string idB = itemB.ItemId.ToString().ToLower();
+
+                bool isABattery = idA.Contains("battery");
+                bool isBFlashlight = idB.Contains("flashlight");
+                
+                bool isAFlashlight = idA.Contains("flashlight");
+                bool isBBattery = idB.Contains("battery");
+
+                // Nếu kéo Pin vào Đèn pin (hoặc ngược lại)
+                if ((isABattery && isBFlashlight) || (isAFlashlight && isBBattery))
+                {
+                    int batteryIndex = isABattery ? indexA : indexB;
+                    int flashlightIndex = isAFlashlight ? indexA : indexB;
+
+                    var batteryItem = Items[batteryIndex];
+                    var flashlightItem = Items[flashlightIndex];
+
+                    // Đổi lượng pin (Durability) giữa Đèn pin và Cục pin
+                    float tempDura = flashlightItem.Durability;
+                    flashlightItem.Durability = batteryItem.Durability;
+                    batteryItem.Durability = tempDura;
+
+                    Items.Set(batteryIndex, batteryItem);
+                    Items.Set(flashlightIndex, flashlightItem);
+                    
+                    RPC_NotifyInventoryChanged();
+                    return; // Hoàn tất việc đổi pin, không đổi vị trí đồ
+                }
+
+                var temp = itemA;
+                Items.Set(indexA, itemB);
                 Items.Set(indexB, temp);
 
                 RPC_NotifyInventoryChanged();
@@ -472,6 +505,39 @@ namespace Outbreak.Inventory
                         if (stamina != null) stamina.ResetStamina();
                         used = true;
                         shouldConsume = true;
+                    }
+                    else if (baseId.Contains("battery"))
+                    {
+                        // Thay vì sạc thẳng, người dùng yêu cầu kéo thả trong túi đồ.
+                        used = false;
+                        shouldConsume = false;
+                        Debug.Log("[InventoryManager] Hãy kéo thả Pin vào Đèn pin trong túi đồ để thay pin.");
+                    }
+                    else if (baseId.Contains("flashlight"))
+                    {
+                        // Chuột phải vào đèn pin để tháo pin ra
+                        if (item.Durability > 0)
+                        {
+                            bool added = AddItem("item_battery", 1, item.Durability);
+                            if (added)
+                            {
+                                item.Durability = 0;
+                                Items.Set(slotIndex, item);
+                                used = true;
+                                shouldConsume = false; // Không tiêu thụ đèn pin, chỉ trừ Durability
+                                Debug.Log("[InventoryManager] Đã tháo pin khỏi đèn.");
+                            }
+                            else
+                            {
+                                Debug.LogWarning("[InventoryManager] Túi đầy, không thể tháo pin!");
+                                used = false;
+                            }
+                        }
+                        else
+                        {
+                            Debug.Log("[InventoryManager] Đèn pin đã hết pin, không có gì để tháo.");
+                            used = false;
+                        }
                     }
                     else
                     {
