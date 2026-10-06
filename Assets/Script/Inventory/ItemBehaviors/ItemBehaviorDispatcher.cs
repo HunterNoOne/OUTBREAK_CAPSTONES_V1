@@ -1,0 +1,54 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Outbreak.Inventory.ItemBehaviors
+{
+    /// <summary>
+    /// Điều phối và định tuyến hành vi vật phẩm (Modular Item Behaviors).
+    /// Giúp tách biệt logic từng item khỏi InventoryManager (tuân thủ SRP/OCP).
+    /// </summary>
+    public static class ItemBehaviorDispatcher
+    {
+        private static readonly Dictionary<string, IItemBehavior> _registry =
+            new Dictionary<string, IItemBehavior>(StringComparer.OrdinalIgnoreCase);
+
+        static ItemBehaviorDispatcher()
+        {
+            Register(new AdrenalineBehavior());
+            Register(new SterileGlovesBehavior());
+        }
+
+        public static void Register(IItemBehavior behavior)
+        {
+            if (behavior == null || string.IsNullOrEmpty(behavior.ItemId)) return;
+            _registry[behavior.ItemId] = behavior;
+        }
+
+        /// <summary>
+        /// Thử thực thi hành vi tương ứng với ItemId.
+        /// </summary>
+        /// <param name="itemId">Mã vật phẩm (ví dụ: 'item_adrenaline', 'item_gloves')</param>
+        /// <param name="user">GameObject người chơi</param>
+        /// <param name="itemData">Dữ liệu ScriptableObject của vật phẩm</param>
+        /// <param name="shouldConsume">Đầu ra: Có tiêu hao vật phẩm trong túi đồ không</param>
+        /// <returns>True nếu hành vi tồn tại và thực thi thành công</returns>
+        public static bool TryExecute(string itemId, GameObject user, ItemData itemData, out bool shouldConsume)
+        {
+            shouldConsume = true;
+            if (string.IsNullOrEmpty(itemId)) return false;
+
+            if (_registry.TryGetValue(itemId, out var behavior))
+            {
+                return behavior.Execute(user, itemData);
+            }
+
+            return false;
+        }
+
+        public static bool HasBehavior(string itemId)
+        {
+            return !string.IsNullOrEmpty(itemId) && _registry.ContainsKey(itemId);
+        }
+    }
+}

@@ -17,6 +17,76 @@ namespace Outbreak.Game.Items
         private void Awake()
         {
             Instance = this;
+            EnsureDatabaseItems();
+        }
+
+        private void EnsureDatabaseItems()
+        {
+            ItemDatabase db = null;
+#if UNITY_EDITOR
+            db = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemDatabase>("Assets/Prefab/Invertory/ItemDatabase.asset");
+#endif
+            if (db == null)
+            {
+                db = Resources.Load<ItemDatabase>("ItemDatabase");
+            }
+
+            if (db != null && db.AllItems != null)
+            {
+                foreach (var item in db.AllItems)
+                {
+                    if (item != null && !allItems.Any(x => x != null && x.itemId == item.itemId))
+                    {
+                        allItems.Add(item);
+                    }
+                }
+            }
+        }
+
+        private void Update()
+        {
+            // Phím tắt F9 cho Host/Editor: Spawn ngay 3 phế phẩm trước mặt để test nhanh
+            if (HasStateAuthority && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f9Key.wasPressedThisFrame)
+            {
+                SpawnTestScrapItemsInFrontOfPlayer();
+            }
+        }
+
+        public void SpawnTestScrapItemsInFrontOfPlayer()
+        {
+            var player = FindFirstObjectByType<PlayerController>();
+            Vector3 origin;
+            if (player != null)
+            {
+                origin = player.transform.position + player.transform.forward * 1.5f + Vector3.up * 0.3f;
+            }
+            else
+            {
+                origin = transform.position + Vector3.up * 0.5f;
+            }
+
+            string[] scrapIds = new string[] { "item_gold_coin", "item_scrap_battery", "item_scrap_wires" };
+            for (int i = 0; i < scrapIds.Length; i++)
+            {
+                string id = scrapIds[i];
+                var data = allItems.FirstOrDefault(x => x != null && x.itemId == id);
+                if (data != null && data.dropPrefab != null)
+                {
+                    Vector3 pos = origin + new Vector3((i - 1) * 0.7f, 0f, 0f);
+                    Runner.Spawn(data.dropPrefab, pos, Quaternion.identity, null, (runner, obj) => {
+                        var interactable = obj.GetComponent<Outbreak.Interaction.ItemPickupInteractable>();
+                        if (interactable != null)
+                        {
+                            interactable.InitFromInventory(data.itemId, 1, data);
+                        }
+                    });
+                    Debug.Log($"[ItemSpawnerSystem] Đã spawn phế phẩm test '{data.itemName}' tại {pos}");
+                }
+                else
+                {
+                    Debug.LogWarning($"[ItemSpawnerSystem] Không thể spawn phế phẩm '{id}'. data null? {data == null}, dropPrefab null? {data?.dropPrefab == null}");
+                }
+            }
         }
 
         public override void Spawned()
@@ -33,7 +103,16 @@ namespace Outbreak.Game.Items
                 {
                     Debug.LogWarning("[ItemSpawnerSystem] Không tìm thấy SpawnConfigFetcher để lấy dữ liệu.");
                 }
+
+                // Tự động spawn 1 cụm 3 phế phẩm ngay gần vị trí ban đầu sau 1s để test thuận tiện
+                StartCoroutine(AutoSpawnScrapTestRoutine());
             }
+        }
+
+        private System.Collections.IEnumerator AutoSpawnScrapTestRoutine()
+        {
+            yield return new WaitForSeconds(1.5f);
+            SpawnTestScrapItemsInFrontOfPlayer();
         }
 
         // Hàm này sẽ được gọi khi Game/Match bắt đầu (VD: từ GameManager)

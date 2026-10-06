@@ -315,6 +315,68 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 18424932}
   m_CullTransparentMesh: 1
+--- !u!1001 &23064853
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2125166201396901733, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_Name
+      value: Item_ScrapWires_Pickup
+      objectReference: {fileID: 0}
+    - target: {fileID: 3342745233507106070, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: SortKey
+      value: 2001596140
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -73.971405
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.000001502377
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -18.1178
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: 1077184208169664357, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
 --- !u!1 &25741969
 GameObject:
   m_ObjectHideFlags: 0
@@ -424,13 +486,74 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3455421856
+  SortKey: 3694429760
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 4810329938034076050}
   ForceRemoteRenderTimeframe: 0
+--- !u!1001 &29698988
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8753255299753466535, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: SortKey
+      value: 3630006891
+      objectReference: {fileID: 0}
+    - target: {fileID: 5442525411564404857, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_Name
+      value: item_adrenaline (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -74.87905
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.651
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -18.62
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
 --- !u!1 &43733076
 GameObject:
   m_ObjectHideFlags: 0
@@ -697,7 +820,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1264180671
+  SortKey: 1503188575
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -973,7 +1096,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1183740993189075828, guid: b0843c054e488c24493c046d4e8ae6f6, type: 3}
       propertyPath: SortKey
-      value: 667374129
+      value: 906382033
       objectReference: {fileID: 0}
     - target: {fileID: 6651571642291445536, guid: b0843c054e488c24493c046d4e8ae6f6, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1641,7 +1764,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 358101162
+  SortKey: 597109066
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -2059,7 +2182,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2750881906
+  SortKey: 2989889810
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -2076,7 +2199,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8179196124137750684, guid: 00857452f4e031d4c8180b031be4cd4f, type: 3}
       propertyPath: SortKey
-      value: 2919023931
+      value: 3158031835
       objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 00857452f4e031d4c8180b031be4cd4f, type: 3}
       propertyPath: SortKey
@@ -2530,7 +2653,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1183740993189075828, guid: b0843c054e488c24493c046d4e8ae6f6, type: 3}
       propertyPath: SortKey
-      value: 3149698382
+      value: 3388706286
       objectReference: {fileID: 0}
     - target: {fileID: 6651571642291445536, guid: b0843c054e488c24493c046d4e8ae6f6, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2608,7 +2731,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2345903535231670835, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: SortKey
-      value: 2125776707
+      value: 2364784611
       objectReference: {fileID: 0}
     - target: {fileID: 6077210867850133589, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2735,6 +2858,67 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 196063574}
   m_CullTransparentMesh: 1
+--- !u!1001 &196395756
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8753255299753466535, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: SortKey
+      value: 3892327933
+      objectReference: {fileID: 0}
+    - target: {fileID: 5442525411564404857, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_Name
+      value: item_adrenaline (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -74.87905
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.651
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -18.62
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
 --- !u!1 &197349636
 GameObject:
   m_ObjectHideFlags: 0
@@ -3136,7 +3320,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1429225402586922263, guid: a0e2bf6bb6b8bc846b6b5ea39496cad4, type: 3}
       propertyPath: SortKey
-      value: 3903431621
+      value: 4142439525
       objectReference: {fileID: 0}
     - target: {fileID: 1699364958506849014, guid: a0e2bf6bb6b8bc846b6b5ea39496cad4, type: 3}
       propertyPath: m_LocalPosition.y
@@ -4306,7 +4490,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4156671522
+  SortKey: 100712130
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -4535,7 +4719,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2443009635877455608, guid: 4ccb3389ef14423ebd1d981986e47a75, type: 3}
       propertyPath: SortKey
-      value: 2331568307
+      value: 2570576211
       objectReference: {fileID: 0}
     - target: {fileID: 5442525411564404857, guid: 4ccb3389ef14423ebd1d981986e47a75, type: 3}
       propertyPath: m_Name
@@ -4613,7 +4797,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2345903535231670835, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: SortKey
-      value: 784363119
+      value: 1023371023
       objectReference: {fileID: 0}
     - target: {fileID: 6077210867850133589, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -4878,7 +5062,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8179196124137750684, guid: 00857452f4e031d4c8180b031be4cd4f, type: 3}
       propertyPath: SortKey
-      value: 1436225487
+      value: 1675233391
       objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 00857452f4e031d4c8180b031be4cd4f, type: 3}
       propertyPath: SortKey
@@ -4969,7 +5153,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 360881052
+  SortKey: 599888956
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -5137,7 +5321,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 445027587591278840, guid: ef92f5b58e283064f8067631e60de600, type: 3}
       propertyPath: SortKey
-      value: 2965825465
+      value: 3204833369
       objectReference: {fileID: 0}
     - target: {fileID: 4478665882244629364, guid: ef92f5b58e283064f8067631e60de600, type: 3}
       propertyPath: simulatePhysicsOnSpawn
@@ -5578,7 +5762,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2919350920
+  SortKey: 3158358824
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -6384,7 +6568,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3054298876
+  SortKey: 3293306780
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -6500,7 +6684,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2280175032
+  SortKey: 2519182936
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -6698,7 +6882,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2345903535231670835, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: SortKey
-      value: 900483336
+      value: 1139491240
       objectReference: {fileID: 0}
     - target: {fileID: 6077210867850133589, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -7413,7 +7597,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 421852057
+  SortKey: 660859961
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -7852,7 +8036,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4076029361
+  SortKey: 20069969
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -7969,7 +8153,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3326895671
+  SortKey: 3565903575
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -8076,7 +8260,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4652407429669387629, guid: 95b62d68cda111c4c950ab624e7b63fc, type: 3}
       propertyPath: SortKey
-      value: 962931053
+      value: 1201938957
       objectReference: {fileID: 0}
     - target: {fileID: 6040675028944230784, guid: 95b62d68cda111c4c950ab624e7b63fc, type: 3}
       propertyPath: m_LocalPosition.x
@@ -8294,7 +8478,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2162376671
+  SortKey: 2401384575
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -8346,7 +8530,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3011469565
+  SortKey: 3250477469
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -8404,7 +8588,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1710596362
+  SortKey: 1949604266
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -8551,6 +8735,67 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 539738622}
   m_CullTransparentMesh: 1
+--- !u!1001 &545032299
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2125166201396901733, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_Name
+      value: Item_ScrapWires_Pickup (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3342745233507106070, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: SortKey
+      value: 3719698127
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -72.647934
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0000015759983
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -18.737083
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -90
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915646, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: eb1b298aedfcaed469afea6af247f608, type: 3}
 --- !u!1 &549425370
 GameObject:
   m_ObjectHideFlags: 0
@@ -8723,6 +8968,67 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!1001 &558656238
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8753255299753466535, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: SortKey
+      value: 3629921761
+      objectReference: {fileID: 0}
+    - target: {fileID: 5442525411564404857, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_Name
+      value: item_adrenaline (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -74.87905
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.651
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -18.62
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
 --- !u!1 &573412181
 GameObject:
   m_ObjectHideFlags: 0
@@ -8894,7 +9200,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2809976088
+  SortKey: 3048983992
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -9072,7 +9378,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2128707008
+  SortKey: 2367714912
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -9322,7 +9628,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2398669540
+  SortKey: 2637677444
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -9414,7 +9720,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8635244111518594059, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: SortKey
-      value: 3638535354
+      value: 3877543258
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9832,7 +10138,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2418579270
+  SortKey: 2657587174
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -10139,7 +10445,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1658968563
+  SortKey: 1897976467
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -10324,7 +10630,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -744365790234213371, guid: f168c1485d841714585d02eec11b35d4, type: 3}
       propertyPath: SortKey
-      value: 1324524213
+      value: 1563532117
       objectReference: {fileID: 0}
     - target: {fileID: 2791039948937709813, guid: f168c1485d841714585d02eec11b35d4, type: 3}
       propertyPath: m_LocalPosition.x
@@ -10406,6 +10712,68 @@ Transform:
   m_Children: []
   m_Father: {fileID: 818199221}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &704569848
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2125166201396901731, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_Name
+      value: Item_GoldCoin_Pickup
+      objectReference: {fileID: 0}
+    - target: {fileID: 3342745233507106068, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: SortKey
+      value: 2482470852
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -73.80619
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0000012989499
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -17.515474
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: 7116721945566015181, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
 --- !u!1001 &708783991
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10416,7 +10784,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -744365790234213371, guid: f168c1485d841714585d02eec11b35d4, type: 3}
       propertyPath: SortKey
-      value: 1057496765
+      value: 1296504669
       objectReference: {fileID: 0}
     - target: {fileID: 2791039948937709813, guid: f168c1485d841714585d02eec11b35d4, type: 3}
       propertyPath: m_LocalPosition.x
@@ -10814,7 +11182,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 144497913
+  SortKey: 383505817
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -11739,7 +12107,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8635244111518594059, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: SortKey
-      value: 1388142409
+      value: 1627150313
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -11838,25 +12206,57 @@ PrefabInstance:
       propertyPath: m_Name
       value: AntisepticBottle
       objectReference: {fileID: 0}
+    - target: {fileID: 4012899762455080772, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.4818471e-11
+      objectReference: {fileID: 0}
+    - target: {fileID: 4012899762455080772, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.0000022360473
+      objectReference: {fileID: 0}
+    - target: {fileID: 4012899762455080772, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9999757
+      objectReference: {fileID: 0}
+    - target: {fileID: 4012899762455080772, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.0000000010186341
+      objectReference: {fileID: 0}
+    - target: {fileID: 4012899762455080772, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.000004822074
+      objectReference: {fileID: 0}
+    - target: {fileID: 4012899762455080772, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.0069825314
+      objectReference: {fileID: 0}
+    - target: {fileID: 4012899762455080772, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -0.001
+      objectReference: {fileID: 0}
+    - target: {fileID: 4012899762455080772, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -0.8
+      objectReference: {fileID: 0}
     - target: {fileID: 6935872951845457353, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 545.16486
       objectReference: {fileID: 0}
     - target: {fileID: 6935872951845457353, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.00002217709
+      value: -0.000022128224
       objectReference: {fileID: 0}
     - target: {fileID: 6935872951845457353, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 352.32364
+      value: 352.32352
       objectReference: {fileID: 0}
     - target: {fileID: 6935872951845457353, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.99999994
       objectReference: {fileID: 0}
     - target: {fileID: 6935872951845457353, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: 0.00034529547
       objectReference: {fileID: 0}
     - target: {fileID: 6935872951845457353, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: m_LocalRotation.y
@@ -11864,11 +12264,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6935872951845457353, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 4.1162424e-11
       objectReference: {fileID: 0}
     - target: {fileID: 6935872951845457353, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
+      value: 0.04
       objectReference: {fileID: 0}
     - target: {fileID: 6935872951845457353, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
@@ -11880,7 +12280,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8635244111518594059, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: SortKey
-      value: 3687972115
+      value: 3926980019
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -12041,7 +12441,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3831678988
+  SortKey: 4070686892
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -12197,7 +12597,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2345903535231670835, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: SortKey
-      value: 2202039945
+      value: 2441047849
       objectReference: {fileID: 0}
     - target: {fileID: 6077210867850133589, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -12340,7 +12740,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 486395820
+  SortKey: 725403724
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -12654,7 +13054,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2306342255
+  SortKey: 2545350159
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -12870,7 +13270,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1015775052
+  SortKey: 1254782956
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -13014,6 +13414,67 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 894470206}
   m_CullTransparentMesh: 1
+--- !u!1001 &898928015
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2443009635877455608, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: SortKey
+      value: 1843519794
+      objectReference: {fileID: 0}
+    - target: {fileID: 5442525411564404857, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_Name
+      value: Item_Gloves_Pickup (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -71.57054
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0000014085033
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -18.772453
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
 --- !u!1001 &899844034
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -13024,7 +13485,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 641918462965256455, guid: c0f180852c268a745baf162ae3df719c, type: 3}
       propertyPath: SortKey
-      value: 791730495
+      value: 1030738399
       objectReference: {fileID: 0}
     - target: {fileID: 2723400553871813951, guid: c0f180852c268a745baf162ae3df719c, type: 3}
       propertyPath: m_Name
@@ -13500,6 +13961,67 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 930566023}
   m_CullTransparentMesh: 1
+--- !u!1001 &948391038
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2125166201396901732, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_Name
+      value: Item_ScrapBattery_Pickup
+      objectReference: {fileID: 0}
+    - target: {fileID: 3342745233507106069, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: SortKey
+      value: 1610362158
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -72.47204
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0000014685215
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -19.433561
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915645, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: eb1b298aedfcaed469afea6af247f607, type: 3}
 --- !u!1 &951723791
 GameObject:
   m_ObjectHideFlags: 0
@@ -14428,6 +14950,67 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1001 &1046073452
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2125166201396901731, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_Name
+      value: Item_GoldCoin_Pickup (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3342745233507106068, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: SortKey
+      value: 690050457
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -72.7173
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.015399337
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -17.881126
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -90
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5039250563626915644, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
 --- !u!95 &1046727405
 Animator:
   serializedVersion: 7
@@ -14462,7 +15045,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2494118749
+  SortKey: 2733126653
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -14974,7 +15557,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8753255299753466535, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
       propertyPath: SortKey
-      value: 3088143532
+      value: 3327151436
       objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
       propertyPath: SortKey
@@ -15480,7 +16063,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 975406317
+  SortKey: 1214414221
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -15552,13 +16135,74 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2354508753
+  SortKey: 2593516657
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 7781672953295414328}
   ForceRemoteRenderTimeframe: 0
+--- !u!1001 &1134312032
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8753255299753466535, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: SortKey
+      value: 3635218129
+      objectReference: {fileID: 0}
+    - target: {fileID: 5442525411564404857, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_Name
+      value: item_adrenaline
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -74.87905
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.651
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -18.62
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
 --- !u!1 &1137573252
 GameObject:
   m_ObjectHideFlags: 0
@@ -15668,7 +16312,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 752655961
+  SortKey: 991663865
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -15880,7 +16524,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 913242095
+  SortKey: 1152249999
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -16344,7 +16988,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2345903535231670835, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: SortKey
-      value: 918516396
+      value: 1157524300
       objectReference: {fileID: 0}
     - target: {fileID: 6077210867850133589, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -16502,7 +17146,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4290228904
+  SortKey: 234269512
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -16558,7 +17202,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3362689986
+  SortKey: 3601697890
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -16801,7 +17445,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3016351220
+  SortKey: 3255359124
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -17247,7 +17891,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4134540166648201299, guid: 6d0b0ece252e5d6428606cdda11a6a82, type: 3}
       propertyPath: SortKey
-      value: 1201636479
+      value: 1440644383
       objectReference: {fileID: 0}
     - target: {fileID: 6996288485610435119, guid: 6d0b0ece252e5d6428606cdda11a6a82, type: 3}
       propertyPath: m_Name
@@ -17263,6 +17907,67 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3227345687861828589, guid: 6d0b0ece252e5d6428606cdda11a6a82, type: 3}
   m_PrefabInstance: {fileID: 1278046147}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1278477171
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2443009635877455608, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: SortKey
+      value: 3935824059
+      objectReference: {fileID: 0}
+    - target: {fileID: 5442525411564404857, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_Name
+      value: Item_Gloves_Pickup
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -71.57408
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0000015695405
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -19.105837
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123430, type: 3}
 --- !u!1 &1280918698
 GameObject:
   m_ObjectHideFlags: 0
@@ -17312,7 +18017,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3650169075
+  SortKey: 3889176979
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -17509,7 +18214,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3677775778
+  SortKey: 3916783682
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -19354,7 +20059,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1242897298
+  SortKey: 1481905202
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -19944,7 +20649,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2168698589
+  SortKey: 2407706493
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -19961,7 +20666,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2443009635877455608, guid: 4ccb3389ef14423ebd1d981986e47a75, type: 3}
       propertyPath: SortKey
-      value: 1120258011
+      value: 1359265915
       objectReference: {fileID: 0}
     - target: {fileID: 5442525411564404857, guid: 4ccb3389ef14423ebd1d981986e47a75, type: 3}
       propertyPath: m_Name
@@ -21439,7 +22144,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2345903535231670835, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: SortKey
-      value: 2584027751
+      value: 2823035655
       objectReference: {fileID: 0}
     - target: {fileID: 6077210867850133589, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -21628,6 +22333,67 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1579607813}
   m_CullTransparentMesh: 1
+--- !u!1001 &1581170764
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8753255299753466535, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: SortKey
+      value: 3433920932
+      objectReference: {fileID: 0}
+    - target: {fileID: 5442525411564404857, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_Name
+      value: item_adrenaline (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -74.87905
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.651
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -18.62
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6989640312645030905, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
 --- !u!1 &1589160302
 GameObject:
   m_ObjectHideFlags: 0
@@ -22261,7 +23027,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1944425048
+  SortKey: 2183432952
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -22439,7 +23205,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 309944227
+  SortKey: 548952131
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -22732,7 +23498,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3311489659
+  SortKey: 3550497563
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -23081,7 +23847,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3230861451
+  SortKey: 3469869355
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -23153,7 +23919,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3951996240
+  SortKey: 4191004144
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -23258,7 +24024,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2345903535231670835, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: SortKey
-      value: 4241342928
+      value: 185383536
       objectReference: {fileID: 0}
     - target: {fileID: 6077210867850133589, guid: e4e362cc01efcdb409f4b5bcf4478f6f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -23601,7 +24367,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2385595883
+  SortKey: 2624603787
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -24973,7 +25739,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 441728246
+  SortKey: 680736150
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -25595,7 +26361,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4134540166648201299, guid: 6d0b0ece252e5d6428606cdda11a6a82, type: 3}
       propertyPath: SortKey
-      value: 986045055
+      value: 1225052959
       objectReference: {fileID: 0}
     - target: {fileID: 6996288485610435119, guid: 6d0b0ece252e5d6428606cdda11a6a82, type: 3}
       propertyPath: m_Name
@@ -25720,7 +26486,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3359998666
+  SortKey: 3599006570
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -26206,7 +26972,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8753255299753466535, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
       propertyPath: SortKey
-      value: 3155366569
+      value: 3394374473
       objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 5e87ce6718ea3f5449cf600e37a4ac2e, type: 3}
       propertyPath: SortKey
@@ -26437,7 +27203,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2713512676
+  SortKey: 2952520580
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -26753,7 +27519,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1842187414
+  SortKey: 2081195318
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -26955,7 +27721,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8635244111518594059, guid: 90bb0bb73a6049744ae983ad9b6de62a, type: 3}
       propertyPath: SortKey
-      value: 1082464300
+      value: 1321472204
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -27347,7 +28113,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 134887752
+  SortKey: 373895656
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -27579,7 +28345,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4230848487
+  SortKey: 174889095
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -27620,7 +28386,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3631855889
+  SortKey: 3870863793
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -28195,7 +28961,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3495656247
+  SortKey: 3734664151
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -28236,7 +29002,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1778765704
+  SortKey: 2017773608
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -28379,7 +29145,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2614319063
+  SortKey: 2853326967
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -28885,7 +29651,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2790279542
+  SortKey: 3029287446
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -115341,7 +116107,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 439789959
+  SortKey: 678797863
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -146507,7 +147273,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1370761133
+  SortKey: 1609769037
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -264125,7 +264891,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3116729990
+  SortKey: 3355737894
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -276581,7 +277347,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1882707631
+  SortKey: 2121715535
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -316304,7 +317070,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 903390079
+  SortKey: 1142397983
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -321453,3 +322219,15 @@ SceneRoots:
   - {fileID: 250830632}
   - {fileID: 214707784}
   - {fileID: 1096579171}
+  - {fileID: 704569848}
+  - {fileID: 23064853}
+  - {fileID: 545032299}
+  - {fileID: 1046073452}
+  - {fileID: 948391038}
+  - {fileID: 1278477171}
+  - {fileID: 898928015}
+  - {fileID: 1134312032}
+  - {fileID: 29698988}
+  - {fileID: 1581170764}
+  - {fileID: 196395756}
+  - {fileID: 558656238}

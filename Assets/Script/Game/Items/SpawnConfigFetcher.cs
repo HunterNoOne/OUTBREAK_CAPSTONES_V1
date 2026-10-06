@@ -16,6 +16,36 @@ namespace Outbreak.Game.Items
         [Tooltip("Tỉ lệ rớt mặc định nếu gọi API thất bại, rớt mạng hoặc backend sập.")]
         public List<ItemSpawnConfig> defaultFallbackConfigs = new List<ItemSpawnConfig>();
 
+        private void Awake()
+        {
+            EnsureScrapFallbackConfigs();
+        }
+
+        private void EnsureScrapFallbackConfigs()
+        {
+            if (defaultFallbackConfigs == null)
+            {
+                defaultFallbackConfigs = new List<ItemSpawnConfig>();
+            }
+
+            AddFallbackIfMissing("item_gold_coin", 5, 100f);
+            AddFallbackIfMissing("item_scrap_battery", 5, 100f);
+            AddFallbackIfMissing("item_scrap_wires", 5, 100f);
+        }
+
+        private void AddFallbackIfMissing(string id, int maxCount, float rate)
+        {
+            if (!defaultFallbackConfigs.Any(c => c != null && c.itemID == id))
+            {
+                defaultFallbackConfigs.Add(new ItemSpawnConfig
+                {
+                    itemID = id,
+                    maxCount = maxCount,
+                    spawnRate = rate
+                });
+            }
+        }
+
         // Hàm này có thể được gọi từ Game Manager khi Host/Server bắt đầu map
         public void FetchAndSpawn()
         {

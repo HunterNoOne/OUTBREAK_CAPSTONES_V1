@@ -143,16 +143,55 @@ namespace Outbreak.Interaction
             return minDist <= Mathf.Max(maxInteractionDistance, 3.5f);
         }
 
+        private readonly System.Collections.Generic.List<PlayerRef> _activeRepairers = new System.Collections.Generic.List<PlayerRef>();
+
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_StartRepairing(PlayerRef player)
         {
-            ActiveRepairersCount++;
+            if (!_activeRepairers.Contains(player))
+            {
+                _activeRepairers.Add(player);
+            }
+            ActiveRepairersCount = _activeRepairers.Count;
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_StopRepairing(PlayerRef player)
         {
-            ActiveRepairersCount = Mathf.Max(0, ActiveRepairersCount - 1);
+            _activeRepairers.Remove(player);
+            ActiveRepairersCount = _activeRepairers.Count;
+        }
+
+        private bool AnyActiveRepairerHasGloves()
+        {
+            if (Runner == null) return false;
+            for (int i = 0; i < _activeRepairers.Count; i++)
+            {
+                var pRef = _activeRepairers[i];
+                var pObj = Runner.GetPlayerObject(pRef);
+                if (pObj != null)
+                {
+                    var pState = pObj.GetComponent<OUTBREAK.Game.PlayerState>();
+                    if (Outbreak.Inventory.ItemBehaviors.SterileGlovesBehavior.HasGloves(pState))
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        private void ConsumeGlovesFromActiveRepairers()
+        {
+            if (Runner == null) return;
+            for (int i = 0; i < _activeRepairers.Count; i++)
+            {
+                var pRef = _activeRepairers[i];
+                var pObj = Runner.GetPlayerObject(pRef);
+                if (pObj != null)
+                {
+                    var pState = pObj.GetComponent<OUTBREAK.Game.PlayerState>();
+                    Outbreak.Inventory.ItemBehaviors.SterileGlovesBehavior.ConsumeGloves(pState);
+                }
+            }
         }
 
         public override void FixedUpdateNetwork()
@@ -165,14 +204,25 @@ namespace Outbreak.Interaction
                 return; // Blocks repair while in cooldown
             }
 
+            bool anyGloves = AnyActiveRepairerHasGloves();
+
             if (ActiveRepairersCount > 0 && !NetworkedIsRepaired)
             {
-                // Phát tiếng ồn định kỳ mỗi 2 giây
-                noiseTimer += Runner.DeltaTime;
-                if (noiseTimer >= 0.1f)
+                // Kiểm tra triệt tiêu tiếng ồn khi có người đeo Găng Tay Tiệt Trùng
+                bool silenced = Outbreak.Inventory.ItemBehaviors.SterileGlovesBehavior.ShouldMuteRepairNoise(anyGloves);
+                if (!silenced)
                 {
-                    noiseTimer = 0f;
-                    Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 20f, Outbreak.Game.NoiseType.GeneratorRepairing);
+                    // Phát tiếng ồn định kỳ mỗi 2 giây
+                    noiseTimer += Runner.DeltaTime;
+                    if (noiseTimer >= 0.1f)
+                    {
+                        noiseTimer = 0f;
+                        Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 20f, Outbreak.Game.NoiseType.GeneratorRepairing);
+                    }
+                }
+                else
+                {
+                    noiseTimer = 0f; // Triệt tiêu tiếng ồn hoàn toàn
                 }
             }
             else
@@ -188,6 +238,12 @@ namespace Outbreak.Interaction
                 if (ActiveRepairersCount == 2) multiplier = 1.5f;
                 else if (ActiveRepairersCount >= 3) multiplier = 2.0f;
 
+                // Tăng 30% tốc độ sửa nếu có người sửa dùng Găng Tay Tiệt Trùng
+                if (anyGloves)
+                {
+                    multiplier *= (1f + Outbreak.Inventory.ItemBehaviors.SterileGlovesBehavior.RepairSpeedBonus);
+                }
+
                 float stageThreshold = (float)(NetworkedCurrentStage + 1) / totalStages;
 
                 NetworkedRepairProgress = Mathf.Min(NetworkedRepairProgress + (Runner.DeltaTime * multiplier), totalRepairTime);
@@ -202,6 +258,9 @@ namespace Outbreak.Interaction
                 {
                     NetworkedIsRepaired = true;
                     NetworkedCurrentStage = totalStages;
+
+                    // Tiêu hao găng tay của người chơi đang tham gia sửa
+                    ConsumeGlovesFromActiveRepairers();
 
                     // Notify TaskManager via GameTaskObject
                     var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
@@ -267,6 +326,7 @@ namespace Outbreak.Interaction
                     {
                         NetworkedIsRepaired = true;
                         NetworkedCurrentStage = totalStages;
+                        ConsumeGlovesFromActiveRepairers();
                         var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
                         if (taskObj != null)
                         {
