@@ -33,17 +33,19 @@ namespace OUTBREAK.Game
 
         public bool EquipMask()
         {
-            if (!HasStateAuthority) return false;
+            bool isNetworkActive = Object != null && Runner != null && Runner.IsRunning;
+            if (isNetworkActive && !HasStateAuthority) return false;
             HasMaskEquipped = true;
-            Debug.Log($"[PlayerState.Equipment] {Object.InputAuthority} đã đeo Khẩu Trang Y Tế bảo hộ!");
+            Debug.Log($"[PlayerState.Equipment] Đã đeo Khẩu Trang Y Tế bảo hộ!");
             return true;
         }
 
         public bool EquipGloves()
         {
-            if (!HasStateAuthority) return false;
+            bool isNetworkActive = Object != null && Runner != null && Runner.IsRunning;
+            if (isNetworkActive && !HasStateAuthority) return false;
             HasGlovesEquipped = true;
-            Debug.Log($"[PlayerState.Equipment] {Object.InputAuthority} đã đeo Găng Tay Y Tế Tiệt Trùng!");
+            Debug.Log($"[PlayerState.Equipment] Đã đeo Găng Tay Y Tế Tiệt Trùng!");
             return true;
         }
 

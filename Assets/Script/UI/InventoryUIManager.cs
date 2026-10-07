@@ -32,6 +32,7 @@ namespace Outbreak.UI
         public TextMeshProUGUI tooltipTitleText;
         public TextMeshProUGUI tooltipTypeText;
         public TextMeshProUGUI tooltipDescText;
+        public ItemTooltipUI customTooltipUI;
 
         [Header("Drag & Drop Visual")]
         public Canvas rootCanvas;
@@ -120,12 +121,19 @@ namespace Outbreak.UI
                 if (t != null) toolbarPanel = t.gameObject;
             }
 
-            // Tự động tìm Tooltip Panel nếu chưa gán
-            if (tooltipPanel == null)
+            // Tắt hoàn toàn bảng Tooltip rời rạc cũ nếu có
+            if (tooltipPanel != null)
             {
-                Transform t = transform.Find("Panel_ItemTooltip");
-                if (t == null) t = transform.Find("TooltipPanel");
-                if (t != null) tooltipPanel = t.gameObject;
+                tooltipPanel.SetActive(false);
+            }
+            if (tooltipTitleText != null) tooltipTitleText.gameObject.SetActive(false);
+            if (tooltipDescText != null) tooltipDescText.gameObject.SetActive(false);
+            if (tooltipTypeText != null) tooltipTypeText.gameObject.SetActive(false);
+
+            // Đảm bảo khởi tạo Bảng Tooltip duy nhất (UI_ItemTooltip)
+            if (customTooltipUI == null)
+            {
+                customTooltipUI = ItemTooltipUI.GetOrCreateTooltip(rootCanvas != null ? rootCanvas.transform : transform);
             }
 
             // Tự động gom danh sách Slot con nếu chưa gán trong Inspector
@@ -278,66 +286,43 @@ namespace Outbreak.UI
 
         // ─────────────────────────────── Tooltip ───────────────────────────────────────
 
+        // ─────────────────────────────── Tooltip ───────────────────────────────────────
+
         public void ShowTooltip(ItemData data, InventoryItem item, Vector3 slotWorldPos)
         {
-            if (tooltipPanel == null) return;
+            // Tắt hoàn toàn bảng text rời rạc cũ để không bị đè chữ lên Hotbar
+            if (tooltipPanel != null && tooltipPanel.activeSelf)
+                tooltipPanel.SetActive(false);
 
-            string itemName = data != null ? data.itemName : (!item.IsEmpty ? item.ItemId.ToString() : "");
-            if (string.IsNullOrEmpty(itemName))
+            if (customTooltipUI == null)
             {
-                HideTooltip();
+                customTooltipUI = ItemTooltipUI.GetOrCreateTooltip(rootCanvas != null ? rootCanvas.transform : transform);
+            }
+
+            if (customTooltipUI != null)
+            {
+                customTooltipUI.Show(data, item, slotWorldPos);
                 return;
             }
 
-            if (tooltipTitleText != null)
-                tooltipTitleText.text = itemName;
-
-            if (tooltipTypeText != null)
+            if (ItemTooltipUI.Instance != null)
             {
-                if (data != null)
-                {
-                    string typeStr = data.itemType switch
-                    {
-                        ItemType.Consumable => "VẬT PHẨM TIÊU HAO",
-                        ItemType.Equipment  => "TRANG BỊ BẢO HỘ",
-                        ItemType.Key        => "VẬT PHẨM NHIỆM VỤ",
-                        ItemType.Weapon     => "VŨ KHÍ",
-                        ItemType.Resource   => "NGUYÊN LIỆU",
-                        ItemType.Ammo       => "ĐẠN DƯỢC",
-                        _                   => "VẬT PHẨM"
-                    };
-                    tooltipTypeText.text = typeStr;
-                }
-                else
-                {
-                    tooltipTypeText.text = "VẬT PHẨM";
-                }
+                ItemTooltipUI.Instance.Show(data, item, slotWorldPos);
             }
-
-            if (tooltipDescText != null)
-            {
-                tooltipDescText.text = data != null && !string.IsNullOrEmpty(data.description)
-                    ? data.description
-                    : (item.Amount > 1 ? $"Số lượng: x{item.Amount}" : "Vật phẩm sinh tồn");
-            }
-
-            RectTransform ttRect = tooltipPanel.GetComponent<RectTransform>();
-            if (ttRect != null && rootCanvas != null)
-            {
-                Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(null, slotWorldPos);
-                RectTransform canvasRect = rootCanvas.GetComponent<RectTransform>();
-                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, null, out Vector2 localPoint))
-                {
-                    ttRect.anchoredPosition = new Vector2(localPoint.x - 135f, localPoint.y + 20f);
-                }
-            }
-
-            tooltipPanel.SetActive(true);
-            tooltipPanel.transform.SetAsLastSibling();
         }
 
         public void HideTooltip()
         {
+            if (customTooltipUI != null)
+            {
+                customTooltipUI.Hide();
+            }
+            else if (ItemTooltipUI.Instance != null)
+            {
+                ItemTooltipUI.Instance.Hide();
+            }
+
+            // Đảm bảo bảng rời rạc cũ luôn bị ẩn
             if (tooltipPanel != null)
                 tooltipPanel.SetActive(false);
         }
@@ -404,8 +389,50 @@ namespace Outbreak.UI
 
         public void UseItem(int slotIndex)
         {
-            if (_inventorySource != null)
+            if (_inventorySource == null)
             {
+                var pc = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
+                if (pc != null) _inventorySource = pc.GetComponent<InventoryManager>();
+                if (_inventorySource == null) _inventorySource = UnityEngine.Object.FindFirstObjectByType<InventoryManager>();
+            }
+
+            if (_inventorySource != null && slotIndex >= 0 && slotIndex < _inventorySource.Items.Length)
+            {
+                var item = _inventorySource.Items[slotIndex];
+                if (!item.IsEmpty)
+                {
+                    ItemData data = _inventorySource.itemDatabase != null ? _inventorySource.itemDatabase.GetById(item.ItemId.ToString()) : null;
+                    if (data != null)
+                    {
+                        string useMsg = $"Đã sử dụng {data.itemName}!";
+                        string itemIdLower = data.itemId.ToLower();
+                        if (itemIdLower.Contains("adrenaline"))
+                        {
+                            useMsg = "Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)";
+                            StatusBuffHUD.TriggerAdrenalineBuff(10f);
+                        }
+                        else if (itemIdLower.Contains("gloves"))
+                        {
+                            useMsg = "Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)";
+                            StatusBuffHUD.TriggerGlovesBuff();
+                        }
+                        else if (itemIdLower.Contains("sedative") || itemIdLower.Contains("pill"))
+                        {
+                            useMsg = "Đã uống Thuốc An Thần! (Giảm căng thẳng)";
+                            StatusBuffHUD.TriggerSedativeBuff(30f);
+                        }
+                        else if (itemIdLower.Contains("mask"))
+                        {
+                            useMsg = "Đã đeo Khẩu Trang Y Tế! (Bảo hộ)";
+                            StatusBuffHUD.TriggerMaskBuff();
+                        }
+
+                        ItemToastNotificationUI.ShowNotification(useMsg);
+                        ItemToastNotificationUI.ShowToast(useMsg, data.icon);
+                        ItemUseToastUI.ShowToast(useMsg, data.icon);
+                    }
+                }
+
                 _inventorySource.RequestUseItem(slotIndex);
             }
         }

@@ -111,6 +111,8 @@ public sealed partial class StaminaHUD : MonoBehaviour
             accentImage.gameObject.SetActive(false);
 
         EnsureFrenzyMeterUI();
+
+        Outbreak.UI.StatusBuffHUD.EnsureInstance();
     }
 
     private void OnEnable()
@@ -120,6 +122,7 @@ public sealed partial class StaminaHUD : MonoBehaviour
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);
         RefreshFrenzyBar();
+        Outbreak.UI.StatusBuffHUD.EnsureInstance();
     }
 
     /// <summary>

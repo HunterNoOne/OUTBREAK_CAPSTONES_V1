@@ -57,6 +57,7 @@
     <Compile Include="Assets\Script\Interaction\Implementations\KnowledgeTerminalInteractable.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileData.cs" />
     <Compile Include="Assets\Script\PlayerTalkingIndicator.cs" />
+    <Compile Include="Assets\Script\UI\StatusBuffHUD.cs" />
     <Compile Include="Assets\Script\Game\PlayerStatusManager.cs" />
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
     <Compile Include="Assets\Script\WireTask\WireTaskManager.cs" />
@@ -88,6 +89,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\WarpTextExample.cs" />
     <Compile Include="Assets\Script\Game\UI\FuelGeneratorUI.cs" />
     <Compile Include="Assets\Script\Lobby\RoleTestOverride.cs" />
+    <Compile Include="Assets\Script\UI\ItemUseToastUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
     <Compile Include="Assets\Script\Crafting\PlantPotInteractable.cs" />
     <Compile Include="Assets\Script\PlayerController.HUD.cs" />
@@ -133,6 +135,7 @@
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Script\Game\PlayerEquipmentManager.cs" />
     <Compile Include="Assets\Script\Interaction\PlayerInteractionDetector.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\IItemBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\PlayerHeldItemVisual.cs" />
     <Compile Include="Assets\Script\WireTask\WireSocket.cs" />
     <Compile Include="Assets\Script\PlayerController.cs" />
@@ -163,6 +166,7 @@
     <Compile Include="Assets\Script\UI\InfectedAbilitySlotUI.cs" />
     <Compile Include="Assets\Script\Interaction\QTE\QTEManager.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\RescueInteractable.cs" />
+    <Compile Include="Assets\Script\UI\ItemTooltipUI.cs" />
     <Compile Include="Assets\Script\NetworkManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\EnvMapAnimator.cs" />
     <Compile Include="Assets\Script\Lobby\UIButtonHoverEffect.cs" />
@@ -171,15 +175,18 @@
     <Compile Include="Assets\Script\UI\ItemRadarScanner.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
     <Compile Include="Assets\Script\NetworkInputData.cs" />
+    <Compile Include="Assets\Script\UI\ItemToastNotificationUI.cs" />
     <Compile Include="Assets\Script\Game\Items\SpawnConfigFetcher.cs" />
     <Compile Include="Assets\Script\UI\ConditionIconView.cs" />
     <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.VisualState.cs" />
     <Compile Include="Assets\Script\WireTask\WireTaskUI.cs" />
+    <Compile Include="Assets\Script\UI\StatusBuffSlotUI.cs" />
     <Compile Include="Assets\Script\Game\Items\ItemSpawnerSystem.cs" />
     <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\AdrenalineBehavior.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />
     <Compile Include="Assets\Script\Firebase\LoginTabSwitcher.cs" />
     <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
@@ -199,6 +206,8 @@
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.DiseaseLookup.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerStamina.cs" />
     <Compile Include="Assets\Script\UI\LocalPlayerMiniMap.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\ItemBehaviorDispatcher.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\SterileGlovesBehavior.cs" />
     <Compile Include="Assets\Script\Interaction\IInteractable.cs" />
     <Compile Include="Assets\Script\Game\DiseaseType.cs" />
     <Compile Include="Assets\Script\Player\IKAimController.cs" />
@@ -1604,6 +1613,10 @@
       <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.VisualScripting.Flow">
       <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Flow.dll</HintPath>
       <Private>False</Private>
@@ -1654,10 +1667,6 @@
     </Reference>
     <Reference Include="Unity.RenderPipelines.GPUDriven.Runtime">
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.GPUDriven.Runtime.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.Core.Runtime">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.RenderPipelines.HighDefinition.Runtime">

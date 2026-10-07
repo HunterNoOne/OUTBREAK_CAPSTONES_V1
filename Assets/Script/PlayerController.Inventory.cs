@@ -30,7 +30,7 @@ public partial class PlayerController
         {
             Vector3 aimForward = Quaternion.Euler(0f, inputData.Yaw, 0f) * Vector3.forward;
             transform.rotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
-            Vector3 origin  = transform.position + Vector3.up * 1.0f;
+            Vector3 origin  = transform.position + Vector3.up * 0.6f;
             _inventoryManager.DropSelectedItem(origin, aimForward, isThrow: false);
         }
 
@@ -39,7 +39,7 @@ public partial class PlayerController
         {
             Vector3 aimForward = Quaternion.Euler(0f, inputData.Yaw, 0f) * Vector3.forward;
             transform.rotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
-            Vector3 origin  = transform.position + Vector3.up * 1.3f;
+            Vector3 origin  = transform.position + Vector3.up * 1.0f;
             _inventoryManager.DropSelectedItem(origin, aimForward, isThrow: true);
         }
 

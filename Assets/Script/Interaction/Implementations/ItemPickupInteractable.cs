@@ -228,17 +228,17 @@ namespace Outbreak.Interaction
 
             if (!HasStateAuthority) return;
 
-            // Bảo vệ chống rơi xuyên sàn hoặc văng ra ngoài không gian (Anti-fall through floor)
-            if (transform.position.y < -0.5f)
+            // Bảo vệ chống rơi xuyên map vào void (Void recovery an toàn)
+            if (transform.position.y < -15f)
             {
-                Vector3 rayOrigin = new Vector3(transform.position.x, 5f, transform.position.z);
-                if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 25f, ~0, QueryTriggerInteraction.Ignore))
+                Vector3 rayOrigin = new Vector3(transform.position.x, 15f, transform.position.z);
+                if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 50f, ~0, QueryTriggerInteraction.Ignore))
                 {
-                    transform.position = hit.point + Vector3.up * 0.15f;
+                    transform.position = hit.point + Vector3.up * 0.2f;
                 }
                 else
                 {
-                    transform.position = new Vector3(transform.position.x, 0.15f, transform.position.z);
+                    transform.position = new Vector3(transform.position.x, 0.5f, transform.position.z);
                 }
 
                 var rb = GetComponent<Rigidbody>();

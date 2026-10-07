@@ -308,6 +308,13 @@ namespace Outbreak.Visual
                 instance.transform.localRotation = Quaternion.Euler(20f, 0f, -15f);
                 instance.transform.localScale = Vector3.one * 0.75f;
             }
+            else if (id.Contains("gloves"))
+            {
+                // Hộp găng tay tiệt trùng: cầm gọn trong lòng bàn tay
+                instance.transform.localPosition = new Vector3(0.03f, 0.02f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(10f, 45f, 0f);
+                instance.transform.localScale = Vector3.one * 0.6f;
+            }
             else if (id.Contains("core"))
             {
                 // Lõi năng lượng: cầm trước lòng bàn tay
