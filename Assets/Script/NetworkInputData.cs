@@ -13,11 +13,13 @@ public struct NetworkInputData : INetworkInput
     public NetworkBool SlowWalk;
     public NetworkBool Attack;
 
-    // Infected abilities. Ability 2 is passive (Incubation Zone).
+    // Infected abilities. 1 Fever, 2 Contaminated Strike, 3 Paralysis, 4 Outbreak.
     public NetworkBool Ability1;
+    public NetworkBool Ability2;
     public NetworkBool Ability3;
     public NetworkBool Ability4;
     public NetworkBool CancelAbility;
+    public NetworkBool EvolveHold;
 
     // ── Inventory ──────────────────────────────────────────────────────────
     /// <summary>Phím G: Thả đồ nhẹ xuống đất</summary>

@@ -106,7 +106,7 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
         _notice.alignment = TextAlignmentOptions.Center;
         _notice.color = new Color(1f, 0.78f, 0.7f, 1f);
         _notice.raycastTarget = false;
-        _notice.enableWordWrapping = false;
+        _notice.textWrappingMode = TextWrappingModes.NoWrap;
         _notice.outlineWidth = 0.16f;
         _notice.outlineColor = new Color(0.15f, 0.02f, 0.02f, 0.9f);
         noticeObject.SetActive(false);

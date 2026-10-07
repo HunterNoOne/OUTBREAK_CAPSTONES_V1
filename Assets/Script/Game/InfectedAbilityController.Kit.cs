@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Fusion;
-using Outbreak.Inventory;
 using UnityEngine;
 
 namespace OUTBREAK.Game
@@ -114,14 +113,6 @@ namespace OUTBREAK.Game
                 GaugeFarmPoints = (byte)Mathf.Min(GaugeFarmCap, GaugeFarmPoints + points);
             }
             OutbreakGauge = Mathf.Min(100f, OutbreakGauge + points);
-        }
-
-        private void ContaminateItem(PlayerState target)
-        {
-            InventoryManager inventory = target.GetComponent<InventoryManager>();
-            if (inventory == null) return;
-            int playerId = Object != null ? Object.InputAuthority.PlayerId : -1;
-            inventory.ContaminateRandomMedical(playerId);
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]

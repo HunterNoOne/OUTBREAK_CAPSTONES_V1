@@ -14,12 +14,14 @@ public partial class PlayerController
     private Animator _survivorAnimator;
     private GameObject _infectedVisualInstance;
     private Animator _infectedAnimator;
+    private OUTBREAK.Game.InfectedAbilityController _infectedAbilities;
     private PlayerRole _renderedVisualRole = PlayerRole.Unassigned;
 
     private void InitializeRoleVisuals()
     {
         _survivorAnimator = _animator;
         _survivorRenderers = GetComponentsInChildren<Renderer>(true);
+        _infectedAbilities = GetComponent<OUTBREAK.Game.InfectedAbilityController>();
     }
 
     private void RefreshRoleVisuals(bool force = false)
@@ -112,6 +114,14 @@ public partial class PlayerController
     public void PlayRoleAttackAnimation()
     {
         SetAnimatorTrigger("Attack");
+        PlayerCamera cameraController = GetComponent<PlayerCamera>();
+        if (cameraController != null)
+            cameraController.PlayInfectedAttackFeedback();
+    }
+
+    public void PlayRoleFeverCastAnimation()
+    {
+        SetAnimatorTrigger("FeverCast");
     }
 
     public void PlayRoleSniffAnimation()
