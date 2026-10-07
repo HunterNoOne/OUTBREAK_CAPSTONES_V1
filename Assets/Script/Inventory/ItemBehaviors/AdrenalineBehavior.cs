@@ -1,12 +1,14 @@
 using UnityEngine;
 using Outbreak.Inventory;
 using OUTBREAK.Game;
+using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
     /// <summary>
     /// Hành vi kích hoạt của Ống Tiêm Adrenaline (item_adrenaline).
     /// Hồi 100% Stamina ngay lập tức, xóa trạng thái kiệt sức và phát âm thanh tiêm thuốc.
+    /// Hiển thị Toast thông báo nổi và kích hoạt dải Status Buff HUD.
     /// </summary>
     public class AdrenalineBehavior : IItemBehavior
     {
@@ -58,14 +60,18 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
             }
 
-            // 5. Phát SFX tiêm thuốc
+            // 4. Phát SFX tiêm thuốc
             PlayInjectionSFX(user);
 
-            // Hiển thị Toast thông báo nổi
-            Outbreak.UI.ItemUseToastUI.ShowToast("Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)", itemData != null ? itemData.icon : null);
+            // 5. Kích hoạt Status Buff HUD ngay lập tức
+            StatusBuffHUD.TriggerAdrenalineBuff(10f);
+
+            // 6. Hiển thị Toast thông báo nổi tức thì
+            string toastMsg = "Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)";
+            ItemToastNotificationUI.ShowNotification(toastMsg);
+            ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 
             Debug.Log($"[AdrenalineBehavior] {user.name} đã dùng Adrenaline: Đầy 100% Stamina, xóa kiệt sức!");
-            // 4. Trả về true để Inventory trừ 1 số lượng vật phẩm
             return true;
         }
 
@@ -79,7 +85,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 audioSource.maxDistance = 15f;
             }
 
-            // Tận dụng sound có sẵn trong project
             var clip = Resources.Load<AudioClip>("Audio/Injection")
                        ?? Resources.Load<AudioClip>("Dùng Băng Gạc");
             if (clip != null)

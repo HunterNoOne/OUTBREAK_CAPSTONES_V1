@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
     /// <summary>
     /// Điều phối và định tuyến hành vi vật phẩm (Modular Item Behaviors).
     /// Giúp tách biệt logic từng item khỏi InventoryManager (tuân thủ SRP/OCP).
+    /// Đảm bảo khi dùng thành công (Execute == true), Toast Notification luôn được kích hoạt.
     /// </summary>
     public static class ItemBehaviorDispatcher
     {
@@ -40,7 +42,12 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (_registry.TryGetValue(itemId, out var behavior))
             {
-                return behavior.Execute(user, itemData);
+                bool success = behavior.Execute(user, itemData);
+                if (success)
+                {
+                    Debug.Log($"<color=#00FFA3>[ItemBehaviorDispatcher]</color> Đã thực thi thành công item: {itemId} cho {user?.name}");
+                }
+                return success;
             }
 
             return false;

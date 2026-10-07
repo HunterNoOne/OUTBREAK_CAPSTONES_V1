@@ -427,6 +427,8 @@ namespace Outbreak.UI
                             StatusBuffHUD.TriggerMaskBuff();
                         }
 
+                        ItemToastNotificationUI.ShowNotification(useMsg);
+                        ItemToastNotificationUI.ShowToast(useMsg, data.icon);
                         ItemUseToastUI.ShowToast(useMsg, data.icon);
                     }
                 }

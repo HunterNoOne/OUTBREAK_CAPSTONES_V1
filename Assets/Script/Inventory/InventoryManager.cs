@@ -585,6 +585,7 @@ namespace Outbreak.Inventory
                 }
 
                 RPC_NotifyItemUsed();
+                RPC_NotifyItemUsedToOwner(data.itemId.ToString());
                 RPC_NotifyInventoryChanged();
                 Debug.Log($"[InventoryManager] Đã sử dụng/trang bị vật phẩm '{data.itemName}' ở ô {slotIndex}.");
             }
@@ -787,6 +788,40 @@ namespace Outbreak.Inventory
             if (heldVisual != null)
             {
                 heldVisual.TriggerUseAnimation();
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+        private void RPC_NotifyItemUsedToOwner(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return;
+
+            string idLower = itemId.ToLower();
+            if (idLower.Contains("adrenaline"))
+            {
+                Outbreak.UI.StatusBuffHUD.TriggerAdrenalineBuff(10f);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)");
+            }
+            else if (idLower.Contains("gloves"))
+            {
+                Outbreak.UI.StatusBuffHUD.TriggerGlovesBuff();
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)");
+            }
+            else if (idLower.Contains("sedative") || idLower.Contains("pill"))
+            {
+                Outbreak.UI.StatusBuffHUD.TriggerSedativeBuff(30f);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã uống Thuốc An Thần! (Giảm căng thẳng)");
+            }
+            else if (idLower.Contains("mask"))
+            {
+                Outbreak.UI.StatusBuffHUD.TriggerMaskBuff();
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Khẩu Trang Y Tế! (Bảo hộ)");
+            }
+            else
+            {
+                ItemData d = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+                string name = d != null ? d.itemName : itemId;
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"Đã sử dụng {name}!");
             }
         }
 

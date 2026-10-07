@@ -1,6 +1,7 @@
 using UnityEngine;
 using Outbreak.Inventory;
 using OUTBREAK.Game;
+using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
@@ -8,6 +9,7 @@ namespace Outbreak.Inventory.ItemBehaviors
     /// Hành vi của Găng Tay Tiệt Trùng (item_gloves).
     /// - Khi dùng từ túi đồ: Đeo lên tay, đồng bộ visual và trạng thái trang bị.
     /// - Khi sửa máy phát điện: Tăng 30% tốc độ sửa, triệt tiêu tiếng ồn, tiêu hao sau 1 máy hoàn tất.
+    /// - Hiển thị Toast thông báo nổi và kích hoạt dải Status Buff HUD.
     /// </summary>
     public class SterileGlovesBehavior : IItemBehavior
     {
@@ -42,8 +44,13 @@ namespace Outbreak.Inventory.ItemBehaviors
             // Phát âm thanh đeo găng tay
             PlayEquipSFX(user);
 
-            // Hiển thị Toast thông báo nổi
-            Outbreak.UI.ItemUseToastUI.ShowToast("Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)", itemData != null ? itemData.icon : null);
+            // Kích hoạt Status Buff HUD ngay lập tức
+            StatusBuffHUD.TriggerGlovesBuff();
+
+            // Hiển thị Toast thông báo nổi tức thì
+            string toastMsg = "Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)";
+            ItemToastNotificationUI.ShowNotification(toastMsg);
+            ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 
             Debug.Log($"[SterileGlovesBehavior] {user.name} đã đeo Găng Tay Tiệt Trùng thành công!");
             return true;
