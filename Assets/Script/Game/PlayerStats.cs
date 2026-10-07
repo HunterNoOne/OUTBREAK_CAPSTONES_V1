@@ -60,9 +60,9 @@ namespace OUTBREAK.Game
         public float baseAttackCooldown      = 1f;
 
         [Header("Infected movement (spawned and converted)")]
-        [Min(0f)] public float infectedWalkSpeed = 9f;
-        [Min(0f)] public float infectedSprintSpeed = 14f;
-        [Min(0f)] public float infectedSlowSpeed = 3.5f;
+        [Min(0f)] public float infectedWalkSpeed = 3.6f;
+        [Min(0f)] public float infectedSprintSpeed = 5.8f;
+        [Min(0f)] public float infectedSlowSpeed = 2.2f;
 
         public float GetInfectedMovementSpeed(bool sprint, bool slow)
         {
@@ -142,6 +142,18 @@ namespace OUTBREAK.Game
 
         /// <summary>Lấy danh sách modifier để hiển thị trên HUD (read-only).</summary>
         public IReadOnlyList<StatModifier> ActiveModifiers => _modifiers;
+
+        public void SetInfectedPace(float walk, float sprint)
+        {
+            infectedWalkSpeed = Mathf.Max(0f, walk);
+            infectedSprintSpeed = Mathf.Max(0f, sprint);
+        }
+
+        public void SetEvolutionModifiers(float damageDelta, float cooldownDelta)
+        {
+            AddModifier(new StatModifier("Infected_Evo_Damage", StatType.DamageMultiplier, damageDelta));
+            AddModifier(new StatModifier("Infected_Evo_Cooldown", StatType.AttackCooldown, cooldownDelta));
+        }
 
         // ── Internal ─────────────────────────────────────────────────────
         private void Update()

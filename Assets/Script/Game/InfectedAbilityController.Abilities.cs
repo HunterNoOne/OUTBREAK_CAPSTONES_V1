@@ -9,12 +9,44 @@ namespace OUTBREAK.Game
 {
     public sealed partial class InfectedAbilityController
     {
-        private void FireFeverProjectile(float yaw, float pitch)
+        private void BeginFeverCast(float yaw, float pitch)
         {
             SelectedAbility = InfectedAbilitySelection.None;
+            FeverReadyTimer = default;
             FeverCooldownTimer = TickTimer.CreateFromSeconds(Runner, feverCooldown);
+            FeverCastYaw = yaw;
+            FeverCastPitch = pitch;
+            FeverCasting = true;
+            FeverAttackHeld = true;
+            FeverCastTimer = TickTimer.CreateFromSeconds(Runner, feverReleaseDelay);
+            RPC_PlayAbilityAnimation(2);
+        }
+
+        private void TickFeverCast()
+        {
+            if (!FeverCasting || !FeverCastTimer.ExpiredOrNotRunning(Runner)) return;
+            FeverCasting = false;
+            FeverCastTimer = default;
+            FireFeverProjectile(FeverCastYaw, FeverCastPitch);
+        }
+
+        private void CancelFeverCast()
+        {
+            FeverCasting = false;
+            FeverCastTimer = default;
+        }
+
+        private void FireFeverProjectile(float yaw, float pitch)
+        {
             CharacterController body = GetComponent<CharacterController>();
-            FeverPosition = body != null ? transform.TransformPoint(body.center) : transform.position + Vector3.up;
+            Vector3 facing = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            float bodyRadius = body != null
+                ? body.radius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.z))
+                : 0.45f;
+            Vector3 bodyCenter = body != null ? transform.TransformPoint(body.center) : transform.position + Vector3.up * 0.55f;
+            FeverPosition = bodyCenter + Vector3.up * 0.35f
+                + facing * (bodyRadius + feverProjectileRadius + 0.08f)
+                + Quaternion.Euler(0f, yaw, 0f) * Vector3.right * 0.18f;
             Vector3 direction = Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward;
             PlayerCamera cameraRig = GetComponent<PlayerCamera>();
             Ray aimRay = cameraRig != null ? cameraRig.GetAimRay(yaw, pitch) : new Ray(FeverPosition, direction);
@@ -33,7 +65,6 @@ namespace OUTBREAK.Game
             FeverDirection = (aimPoint - FeverPosition).normalized;
             FeverDistanceLeft = feverProjectileRange;
             FeverFlying = true;
-            RPC_PlayAbilityAnimation(2);
         }
 
         private void UpdateFeverProjectile()
@@ -79,8 +110,9 @@ namespace OUTBREAK.Game
             PlayerState target = collider.GetComponentInParent<PlayerState>();
             if (IsValidTarget(target))
             {
-                target.ApplyDamageAndDisease(feverDamage, DiseaseType.None);
-                target.ApplyTemporaryStatus(TemporaryStatusEffect.Fever, feverDuration);
+                if (feverDamage > 0f)
+                    target.ApplyDamageAndDisease(feverDamage, DiseaseType.None);
+                target.ApplyFeverStrike();
             }
             RPC_PlayFeverImpact(point);
         }
@@ -93,6 +125,7 @@ namespace OUTBREAK.Game
 
         private void UpdateReplicatedVisuals()
         {
+            RenderInfectiousTrail();
             if (FeverFlying)
             {
                 if (_feverVisual == null) _feverVisual = InfectedAbilityVisuals.CreateFeverProjectile(feverProjectileRadius);
@@ -148,17 +181,15 @@ namespace OUTBREAK.Game
 
         private void ActivateOutbreak()
         {
-            OutbreakCooldownTimer = TickTimer.CreateFromSeconds(Runner, outbreakCooldown);
             OutbreakDurationTimer = TickTimer.CreateFromSeconds(Runner, outbreakDuration);
             RPC_PlayAbilityAnimation(1);
-
+            scentRadius = 45f;
+            trailMarkerLifetime = 12f;
+            _outbreakModifiersApplied = true;
             if (_stats == null) return;
 
             _stats.AddModifier(new StatModifier(OutbreakMoveId, StatType.MoveSpeed, outbreakMoveBonus));
             _stats.AddModifier(new StatModifier(OutbreakAttackSpeedId, StatType.AttackCooldown, -outbreakAttackCooldownReduction));
-            _stats.AddModifier(new StatModifier(OutbreakDamageId, StatType.DamageMultiplier, outbreakDamageBonus));
-            _stats.AddModifier(new StatModifier(OutbreakKnockbackId, StatType.KnockbackReceived, -1f));
-            _outbreakModifiersApplied = true;
         }
 
         private void RemoveOutbreakModifiers()
@@ -170,7 +201,12 @@ namespace OUTBREAK.Game
                 _stats.RemoveModifier(OutbreakDamageId);
                 _stats.RemoveModifier(OutbreakKnockbackId);
             }
+            scentRadius = 35f;
+            trailMarkerLifetime = 8f;
             _outbreakModifiersApplied = false;
+            OutbreakGauge = 0f;
+            GaugeFarmTarget = -1;
+            GaugeFarmPoints = 0;
         }
 
         private bool IsTrackedTargetValid()

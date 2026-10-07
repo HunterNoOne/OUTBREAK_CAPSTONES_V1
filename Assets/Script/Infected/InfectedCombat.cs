@@ -32,7 +32,7 @@ namespace Outbreak.Infected
 
         private void Awake()
         {
-            _animator = GetComponentInChildren<Animator>();
+            _animator = InfectedAnimatorResolver.Find(gameObject);
             _controller = GetComponent<InfectedController>();
             _abilities = GetComponent<InfectedAbilityController>();
             _state = GetComponent<PlayerState>();
@@ -99,7 +99,15 @@ namespace Outbreak.Infected
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_PlayAttackAnimation()
         {
-            if (_animator != null) _animator.SetTrigger(AnimAttackHash);
+            if (_animator != null)
+            {
+                _animator.ResetTrigger(AnimAttackHash);
+                _animator.SetTrigger(AnimAttackHash);
+            }
+
+            PlayerCamera cameraController = GetComponent<PlayerCamera>();
+            if (cameraController != null)
+                cameraController.PlayInfectedAttackFeedback();
         }
 
         private void OnDrawGizmosSelected()

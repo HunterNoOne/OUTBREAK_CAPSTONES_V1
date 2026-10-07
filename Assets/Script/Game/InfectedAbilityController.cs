@@ -42,6 +42,7 @@ namespace OUTBREAK.Game
         [SerializeField, Min(1f)] private float feverProjectileSpeed = 22f;
         [SerializeField, Min(1f)] private float feverProjectileRange = 28f;
         [SerializeField, Min(0.01f)] private float feverProjectileRadius = 0.25f;
+        [SerializeField, Min(0.01f)] private float feverReleaseDelay = 0.75f;
 
         [Header("Incubation Zone - Passive")]
         [SerializeField, Min(1f)] private float incubationInterval = 20f;
@@ -62,6 +63,64 @@ namespace OUTBREAK.Game
         [SerializeField, Range(0f, 1f)] private float outbreakMoveBonus = 0.25f;
         [SerializeField, Range(0f, 1f)] private float outbreakAttackCooldownReduction = 0.15f;
         [SerializeField, Range(0f, 1f)] private float outbreakDamageBonus = 0.15f;
+        [SerializeField] private InfectedAbilityHUD abilityHudPrefab;
+        [SerializeField] private InfectedEvolutionHUD evolutionHudPrefab;
+        [SerializeField] private InfectedSkillPickHUD skillPickHudPrefab;
+        private InfectedEvolutionHUD _evolutionHud;
+        private InfectedSkillPickHUD _skillPickHud;
+        private float _baseFeverDamage = -1f;
+        private float _baseFeverCooldown;
+        private float _baseIncubationInterval;
+        private float _baseIncubationRadius;
+        private float _baseParalysisDuration;
+        private float _baseOutbreakDuration;
+        private float _baseOutbreakDamage;
+
+        public void ApplyLoadout(PlayerState state)
+        {
+            if (state == null)
+                return;
+            CacheLoadoutBases();
+            feverDamage = 0f;
+            feverCooldown = 12f;
+            paralysisCooldown = 16f;
+            paralysisBonusDamage = 0f;
+            outbreakDuration = 10f;
+            outbreakCooldown = 0f;
+            outbreakMoveBonus = 0.15f;
+            outbreakAttackCooldownReduction = 0.13f;
+            outbreakDamageBonus = 0f;
+            scentRadius = 35f;
+            trailMarkerLifetime = 8f;
+            trailSampleInterval = 0.6f;
+        }
+
+        private static byte BranchOf(PlayerState state, InfectedSkillId skill)
+        {
+            if (state.PrimarySkill == skill)
+                return state.PrimaryBranch;
+            if (state.SecondarySkill == skill)
+                return state.SecondaryBranch;
+            return 0;
+        }
+
+        private void CacheLoadoutBases()
+        {
+            if (_baseFeverDamage >= 0f)
+                return;
+            _baseFeverDamage = feverDamage;
+            _baseFeverCooldown = feverCooldown;
+            _baseIncubationInterval = incubationInterval;
+            _baseIncubationRadius = incubationZoneRadius;
+            _baseParalysisDuration = paralysisDuration;
+            _baseOutbreakDuration = outbreakDuration;
+            _baseOutbreakDamage = outbreakDamageBonus;
+        }
+
+        public void SetScentRadius(float radius)
+        {
+            scentRadius = Mathf.Max(1f, radius);
+        }
 
         [Networked] public InfectedAbilitySelection SelectedAbility { get; private set; }
         [Networked] public PlayerRef TrackedTarget { get; private set; }
@@ -69,6 +128,11 @@ namespace OUTBREAK.Game
         [Networked] private TickTimer ScentRevealTimer { get; set; }
         [Networked] private TickTimer TrackTimer { get; set; }
         [Networked] private TickTimer FeverCooldownTimer { get; set; }
+        [Networked] private TickTimer FeverCastTimer { get; set; }
+        [Networked] private NetworkBool FeverCasting { get; set; }
+        [Networked] private NetworkBool FeverAttackHeld { get; set; }
+        [Networked] private float FeverCastYaw { get; set; }
+        [Networked] private float FeverCastPitch { get; set; }
         [Networked] private TickTimer IncubationTimer { get; set; }
         [Networked] private TickTimer ParalysisCooldownTimer { get; set; }
         [Networked] private TickTimer OutbreakCooldownTimer { get; set; }
@@ -117,6 +181,10 @@ namespace OUTBREAK.Game
         public float OutbreakActiveRemaining => Remaining(OutbreakDurationTimer);
         public bool IsOutbreakActive => OutbreakDurationTimer.IsRunning && !OutbreakDurationTimer.Expired(Runner);
         public bool HasArmedAbility => SelectedAbility != InfectedAbilitySelection.None;
+        public bool ShowFever => _state != null && _state.OwnsSkill(InfectedSkillId.Fever);
+        public bool ShowIncubation => _state != null && _state.OwnsSkill(InfectedSkillId.Incubation);
+        public bool ShowParalysis => _state != null && _state.OwnsSkill(InfectedSkillId.Paralysis);
+        public bool ShowOutbreak => _state != null && _state.OutbreakForm != 0;
 
         public override void Spawned()
         {
@@ -124,7 +192,12 @@ namespace OUTBREAK.Game
             _stats = GetComponent<PlayerStats>();
 
             if (HasInputAuthority)
+            {
+                ApplyKitIcons();
                 EnsureHud();
+                EnsureEvolutionHud();
+                EnsureSkillPickHud();
+            }
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)
@@ -135,6 +208,10 @@ namespace OUTBREAK.Game
                 Destroy(_activeZone.gameObject);
             if (_hud != null)
                 Destroy(_hud.gameObject);
+            if (_evolutionHud != null)
+                Destroy(_evolutionHud.gameObject);
+            if (_skillPickHud != null)
+                Destroy(_skillPickHud.gameObject);
         }
 
         public override void FixedUpdateNetwork()
@@ -151,34 +228,46 @@ namespace OUTBREAK.Game
                     ResetInfectedState();
             }
 
-            if (!HasStateAuthority || !infected || _state.IsIncapacitated) return;
+            if (!HasStateAuthority || !infected) return;
+
+            // A released projectile keeps flying even if its caster is downed.
+            UpdateFeverProjectile();
+            bool stunned = GetComponent<PlayerController>() is PlayerController player && player.IsStunned
+                || GetComponent<Outbreak.Infected.InfectedController>() is Outbreak.Infected.InfectedController infectedController
+                    && infectedController.IsStunned;
+            if (_state.IsIncapacitated)
+            {
+                CancelFeverCast();
+                return;
+            }
+
+            if (stunned) CancelFeverCast();
+            else TickFeverCast();
 
             UpdateAutomaticAbilities();
-            UpdateFeverProjectile();
+            TickArmedStrikes();
+            TickInfectiousTrail();
+            TickOutbreakRecovery();
 
-            if (GetComponent<PlayerController>() is PlayerController player && player.IsStunned
-                || GetComponent<Outbreak.Infected.InfectedController>() is Outbreak.Infected.InfectedController infectedController
-                    && infectedController.IsStunned) return;
+            if (stunned) return;
 
             if (!GetInput(out NetworkInputData input)) return;
 
             if (input.CancelAbility)
-                SelectedAbility = InfectedAbilitySelection.None;
-
-            if (input.Ability1 && FeverCooldownTimer.ExpiredOrNotRunning(Runner))
-                SelectedAbility = InfectedAbilitySelection.FeverShot;
-
-            if (input.Ability3 && ParalysisCooldownTimer.ExpiredOrNotRunning(Runner))
-                SelectedAbility = InfectedAbilitySelection.ParalysisStrike;
-
-            if (input.Ability4 && OutbreakCooldownTimer.ExpiredOrNotRunning(Runner))
-                ActivateOutbreak();
-
-            if (input.Attack && SelectedAbility == InfectedAbilitySelection.FeverShot)
             {
-                _lastConsumedPrimaryAttackTick = Runner.Tick.Raw;
-                FireFeverProjectile(input.Yaw, input.Pitch);
+                if (SelectedAbility == InfectedAbilitySelection.FeverShot)
+                    FeverReadyTimer = default;
+                SelectedAbility = InfectedAbilitySelection.None;
             }
+
+            if (_state.OwnsSkill(InfectedSkillId.Fever) && input.Ability1)
+                ArmFever();
+            if (_state.OwnsSkill(InfectedSkillId.Incubation) && input.Ability2)
+                ArmContaminate();
+            if (_state.OwnsSkill(InfectedSkillId.Paralysis) && input.Ability3)
+                ArmParalysis();
+            if (_state.OutbreakForm != 0 && input.Ability4 && OutbreakGauge >= 100f && !IsOutbreakActive)
+                ActivateOutbreak();
         }
 
         public override void Render()
@@ -188,7 +277,8 @@ namespace OUTBREAK.Game
 
             EnsureHud();
             if (_hud == null) return;
-            bool infected = _state.IsInfected;
+            bool infected = _state.IsInfected
+                && !UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby");
             _hud.SetVisible(infected);
             if (!infected)
             {
@@ -202,10 +292,19 @@ namespace OUTBREAK.Game
 
         public bool ShouldConsumePrimaryAttack(NetworkInputData input)
         {
-            if (_state == null || !_state.IsInfected) return false;
-            return _lastConsumedPrimaryAttackTick == Runner.Tick.Raw
-                || SelectedAbility == InfectedAbilitySelection.FeverShot
-                || (input.Ability1 && FeverCooldownTimer.ExpiredOrNotRunning(Runner));
+            if (!HasStateAuthority || _state == null || !_state.IsInfected) return false;
+            if (FeverAttackHeld)
+            {
+                if (!input.Attack) FeverAttackHeld = false;
+                return true;
+            }
+            if (FeverCasting || _lastConsumedPrimaryAttackTick == Runner.Tick.Raw) return true;
+            if (!input.Attack || SelectedAbility != InfectedAbilitySelection.FeverShot || !FeverArmed)
+                return false;
+
+            BeginFeverCast(input.Yaw, input.Pitch);
+            _lastConsumedPrimaryAttackTick = Runner.Tick.Raw;
+            return true;
         }
 
         public bool TryApplyParalysisStrike(PlayerState target)
@@ -251,12 +350,14 @@ namespace OUTBREAK.Game
             SelectedAbility = InfectedAbilitySelection.None;
             TrackedTarget = PlayerRef.None;
             ScentCooldownTimer = TickTimer.CreateFromSeconds(Runner, scentScanInterval);
-            IncubationTimer = TickTimer.CreateFromSeconds(Runner, incubationInterval);
+            IncubationTimer = default;
         }
 
         private void ResetInfectedState()
         {
             FeverFlying = false;
+            CancelFeverCast();
+            FeverAttackHeld = false;
             SelectedAbility = InfectedAbilitySelection.None;
             TrackedTarget = PlayerRef.None;
             ScentCooldownTimer = default;
@@ -277,16 +378,7 @@ namespace OUTBREAK.Game
         {
             if (_activeZone != null) _activeZone.Tick(Runner.DeltaTime);
             if (ScentCooldownTimer.ExpiredOrNotRunning(Runner))
-            {
-                ScanForScentTarget();
                 ScentCooldownTimer = TickTimer.CreateFromSeconds(Runner, scentScanInterval);
-            }
-
-            if (IncubationTimer.ExpiredOrNotRunning(Runner))
-            {
-                SpawnIncubationZone();
-                IncubationTimer = TickTimer.CreateFromSeconds(Runner, incubationInterval);
-            }
 
             if (TrackedTarget != PlayerRef.None
                 && (TrackTimer.ExpiredOrNotRunning(Runner) || !IsTrackedTargetValid()))
@@ -301,7 +393,6 @@ namespace OUTBREAK.Game
 
         private void ScanForScentTarget()
         {
-            ScentRevealTimer = TickTimer.CreateFromSeconds(Runner, scentRevealDuration);
             RPC_PlayAbilityAnimation(0);
 
             PlayerState nearest = null;
@@ -321,11 +412,23 @@ namespace OUTBREAK.Game
             {
                 TrackedTarget = PlayerRef.None;
                 TrackTimer = default;
+                ScentRevealTimer = default;
+                RPC_NotifyScentMiss();
                 return;
             }
 
+            ScentRevealTimer = TickTimer.CreateFromSeconds(Runner, scentRevealDuration);
             TrackedTarget = nearest.Object.InputAuthority;
             TrackTimer = TickTimer.CreateFromSeconds(Runner, scentTrackDuration);
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+        private void RPC_NotifyScentMiss()
+        {
+            if (_hud == null)
+                EnsureHud();
+            if (_hud != null)
+                _hud.ShowNotice("Không phát hiện mục tiêu");
         }
 
     }

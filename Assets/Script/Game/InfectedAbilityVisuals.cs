@@ -20,7 +20,7 @@ namespace OUTBREAK.Game
             result.transform.localScale = Vector3.one * radius;
         }
 
-        public static GameObject CreateTrailMarker(RaycastHit ground, Vector3 direction, bool left, float duration)
+        public static GameObject CreateTrailMarker(RaycastHit ground, Vector3 direction, bool left, float duration, float clarity = 0.7f)
         {
             GameObject result = Primitive(left ? "Left scent footprint" : "Right scent footprint",
                 PrimitiveType.Quad, new Vector3(0.34f, 0.7f, 1f));
@@ -29,7 +29,9 @@ namespace OUTBREAK.Game
             result.transform.SetPositionAndRotation(ground.point + ground.normal * 0.006f,
                 Quaternion.LookRotation(ground.normal, tangent));
             Material template = Resources.Load<Material>("UI/ScentFootprint");
-            Material material = template != null ? new Material(template) : CreateMaterial(new Color(0.3f, 1f, 0.65f));
+            Color tint = new Color(0.75f, 0.12f, 0.1f, Mathf.Lerp(0.22f, 0.95f, Mathf.Clamp01(clarity)));
+            Material material = template != null ? new Material(template) : CreateMaterial(tint);
+            SetColor(material, tint);
             if (left && material.HasProperty("_UnlitColorMap"))
             {
                 material.SetTextureScale("_UnlitColorMap", new Vector2(-1f, 1f));
@@ -96,7 +98,7 @@ namespace OUTBREAK.Game
             target.AddComponent<InfectedWorldEffect>().Initialize(material, duration, 0f);
         }
 
-        private static Material CreateMaterial(Color color)
+        internal static Material CreateMaterial(Color color)
         {
             Shader shader = Shader.Find("HDRP/Unlit") ?? Shader.Find("Unlit/Color");
             Material material = new Material(shader);

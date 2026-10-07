@@ -65,6 +65,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
     <Compile Include="Assets\Script\CleanWallTask\DirtAreaInteraction.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.Trail.cs" />
     <Compile Include="Assets\Script\UI\VoiceChatHUD.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityVisuals.cs" />
@@ -77,6 +78,7 @@
     <Compile Include="Assets\Script\Game\PlayerStats.cs" />
     <Compile Include="Assets\Script\UI\FlashlightHeldUI.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.Kit.cs" />
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
@@ -117,6 +119,7 @@
     <Compile Include="Assets\Script\Infected\InfectedCombat.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMatchStartModule.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.Evolution.cs" />
     <Compile Include="Assets\Script\Game\InfectedWorldEffect.cs" />
     <Compile Include="Assets\Script\Infected\InfectedInteractionDetector.cs" />
     <Compile Include="Assets\Script\Inventory\ItemData.cs" />
@@ -164,6 +167,7 @@
     <Compile Include="Assets\Script\PlayerController.Inventory.cs" />
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
     <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
+    <Compile Include="Assets\Script\UI\InfectedSkillPickHUD.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.Layout.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilitySlotUI.cs" />
     <Compile Include="Assets\Script\Interaction\QTE\QTEManager.cs" />
@@ -205,6 +209,7 @@
     <Compile Include="Assets\Script\Lobby\CopyRoomCodeButton.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_ExampleScript_01.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMPro_InstructionOverlay.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.SkillLoadout.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.DiseaseLookup.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerStamina.cs" />
     <Compile Include="Assets\Script\UI\LocalPlayerMiniMap.cs" />
@@ -224,6 +229,7 @@
     <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
     <Compile Include="Assets\Script\Test\TestTeammateSpawner.cs" />
     <Compile Include="Assets\Script\Game\Items\ItemSpawnConfig.cs" />
+    <Compile Include="Assets\Script\UI\InfectedEvolutionHUD.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
     <Compile Include="Assets\Script\PlayerController.RoleVisual.cs" />
     <Compile Include="Assets\Script\Game\FootprintPlacement.cs" />
@@ -241,12 +247,14 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshSpawner.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\AddStatusEffect.cs" />
     <Compile Include="Assets\Script\WireTask\WireConnector.cs" />
+    <Compile Include="Assets\Script\Infected\Evolution\InfectedEvolutionTable.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.WireUp.cs" />
     <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingStationInteractable.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Equipment.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingUI.cs" />
+    <Compile Include="Assets\Script\Infected\InfectedAnimatorResolver.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Exposure.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\CameraController.cs" />
     <Compile Include="Assets\Script\NPC\AttackCube_FindingRandomPath.cs" />

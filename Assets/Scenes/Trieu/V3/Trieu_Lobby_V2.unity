@@ -8466,7 +8466,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 986609483}
-  - component: {fileID: 986609484}
   m_Layer: 0
   m_Name: Header_TopRight_Bar
   m_TagString: Untagged
@@ -8496,18 +8495,6 @@ RectTransform:
   m_AnchoredPosition: {x: -30, y: -30}
   m_SizeDelta: {x: 440, y: 48}
   m_Pivot: {x: 1, y: 1}
---- !u!114 &986609484
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 986609482}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30649d3a9efe99c4e824211a029354c3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
 --- !u!1 &986609500
 GameObject:
   m_ObjectHideFlags: 0
@@ -13639,7 +13626,7 @@ MonoBehaviour:
   playerPrefab:
     RawGuidValue: 6f484c446c6e291478678d86571d757a
   infectedPrefab:
-    RawGuidValue: fc714bf1e93c6554695b882de4c92473
+    RawGuidValue: eb55b1cba93273c4eb27be4a2609f558
 --- !u!4 &1782139653
 Transform:
   m_ObjectHideFlags: 0

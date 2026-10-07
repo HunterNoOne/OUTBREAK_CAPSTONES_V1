@@ -21,6 +21,7 @@ public sealed partial class StaminaHUD : MonoBehaviour
 {
     [Header("Nguồn dữ liệu")]
     [SerializeField] private PlayerStamina source;
+    [SerializeField] private InfectedStaminaSkin infectedSkinPrefab;
 
     [Header("Tham chiếu UI")]
     [SerializeField] private CanvasGroup canvasGroup;
@@ -34,6 +35,9 @@ public sealed partial class StaminaHUD : MonoBehaviour
     [SerializeField] private TMP_Text valueText;
     [SerializeField] private TMP_Text stateText;
     [SerializeField] private TMP_Text controlHintText;
+    [SerializeField] private GameObject healthRoot;
+    [SerializeField] private Image healthFillImage;
+    [SerializeField] private TMP_Text healthValue;
     [SerializeField] private RectTransform badgeRoleContainer;
     [SerializeField] private TMP_Text badgeRoleText;
 
@@ -68,6 +72,24 @@ public sealed partial class StaminaHUD : MonoBehaviour
     private float displayedFill = 1f;
     private PlayerState playerState;
     private float findPlayerTimer = 0f;
+    private Vector2 _baseCardPosition;
+    private Vector2 _baseCardSize;
+    private bool _cardLayoutCaptured;
+    private RectTransform _voiceRect;
+    private float _voiceSearchTimer;
+
+    private RectTransform VoiceRect()
+    {
+        if (_voiceRect != null)
+            return _voiceRect;
+        _voiceSearchTimer -= Time.unscaledDeltaTime;
+        if (_voiceSearchTimer > 0f)
+            return null;
+        _voiceSearchTimer = 1f;
+        OUTBREAK.UI.VoiceChatHUD voice = UnityEngine.Object.FindFirstObjectByType<OUTBREAK.UI.VoiceChatHUD>(FindObjectsInactive.Include);
+        _voiceRect = voice != null ? voice.transform as RectTransform : null;
+        return _voiceRect;
+    }
 
     public PlayerStamina Source => source;
 
@@ -80,24 +102,56 @@ public sealed partial class StaminaHUD : MonoBehaviour
     {
         if (infected && _infectedSkin == null)
         {
-            var prefab = Resources.Load<InfectedStaminaSkin>("UI/InfectedStaminaSkin");
-            if (prefab == null) return;
+            if (infectedSkinPrefab == null) return;
             _survivorGraphics = GetComponentsInChildren<Graphic>(true);
             _survivorGraphicsEnabled = new bool[_survivorGraphics.Length];
             for (int i = 0; i < _survivorGraphics.Length; i++) _survivorGraphicsEnabled[i] = _survivorGraphics[i].enabled;
-            _infectedSkin = Instantiate(prefab, transform, false);
+            _infectedSkin = Instantiate(infectedSkinPrefab, transform, false);
             RectTransform rect = (RectTransform)_infectedSkin.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.localScale = new Vector3(0.92f, 0.78f, 1f);
         }
         if (_infectedSkin == null) return;
         _infectedSkin.gameObject.SetActive(infected);
+        PlaceCardForRole(infected);
         if (_survivorGraphics != null)
         {
             for (int i = 0; i < _survivorGraphics.Length; i++)
                 if (_survivorGraphics[i] != null) _survivorGraphics[i].enabled = !infected && _survivorGraphicsEnabled[i];
         }
+    }
+
+    private void PlaceCardForRole(bool infected)
+    {
+        if (cardRect == null)
+            return;
+        if (!_cardLayoutCaptured)
+        {
+            _baseCardPosition = cardRect.anchoredPosition;
+            _baseCardSize = cardRect.sizeDelta;
+            _cardLayoutCaptured = true;
+        }
+
+        if (!infected)
+        {
+            cardRect.anchoredPosition = _baseCardPosition;
+            cardRect.sizeDelta = _baseCardSize;
+            return;
+        }
+
+        const float width = 432f;
+        const float height = 318f;
+        const float margin = 12f;
+        float y = margin;
+        RectTransform parent = cardRect.parent as RectTransform;
+        if (parent != null && parent.rect.height > height + margin)
+            y = parent.rect.height - height - margin;
+
+        cardRect.sizeDelta = new Vector2(width, height);
+        cardRect.anchoredPosition = new Vector2(margin, y);
     }
 
     private void Awake()
@@ -121,6 +175,7 @@ public sealed partial class StaminaHUD : MonoBehaviour
         TryBindLocalPlayer();
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);
+        RefreshHealthBar(true);
         RefreshFrenzyBar();
         Outbreak.UI.StatusBuffHUD.EnsureInstance();
     }
@@ -157,10 +212,9 @@ public sealed partial class StaminaHUD : MonoBehaviour
         }
 
         if (source != null)
-        {
             Refresh(false);
-        }
 
+        RefreshHealthBar(false);
         UpdateRoleBadge();
         RefreshFrenzyBar();
     }
@@ -254,6 +308,7 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);
+        RefreshHealthBar(true);
         RefreshFrenzyBar();
         UpdateRoleBadge();
     }

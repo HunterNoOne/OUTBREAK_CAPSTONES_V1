@@ -22,6 +22,7 @@ namespace OUTBREAK.Game
             IncapacitationTimer = 0f;
             CurrentDisease      = DiseaseType.None;
             DamagePercentage    = 0f;
+            InfectedHealth      = InfectedMaxHealth;
             FrenzyMeter         = 0f;
             ClearAllTemporaryStatuses();
             ClearDiseaseExposure();
@@ -30,6 +31,16 @@ namespace OUTBREAK.Game
 
             // Xóa tất cả modifier (bệnh, buff cũ...)
             _stats?.ClearAllModifiers();
+            float pointSum = 0f;
+            int infectedCount = 0;
+            foreach (PlayerState other in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+            {
+                if (other == null || other == this || !other.IsInfected)
+                    continue;
+                pointSum += other.EvolutionPoints;
+                infectedCount++;
+            }
+            BeginConvertedInfected(infectedCount > 0 ? pointSum / infectedCount : 0f, 0);
 
             // Thông báo toàn phòng để xử lý hiệu ứng
             RPC_OnConverted(Object.InputAuthority);

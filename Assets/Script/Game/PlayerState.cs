@@ -15,6 +15,7 @@ namespace OUTBREAK.Game
         [Networked] public DiseaseType  CurrentDisease    { get; set; }
         [Networked] public NetworkBool  IsIncapacitated   { get; set; }
         [Networked] public float        IncapacitationTimer { get; set; }
+        [Networked] public float        InfectedHealth      { get; private set; }
 
         /// <summary>
         /// Thanh đo Kích động (0-100), tự tăng khi DamagePercentage vượt <see cref="staminaStressThreshold2"/>
@@ -82,10 +83,17 @@ namespace OUTBREAK.Game
         public bool IsInfected => _isNetworkReady && CurrentRole == PlayerRole.Infected;
         public bool IsSurvivor => _isNetworkReady && CurrentRole == PlayerRole.Survivor;
         public bool IsDCA      => _isNetworkReady && CurrentRole == PlayerRole.DCA;
+        public float InfectedMaxHealth => infectedMaxHealth;
+        public float InfectedNormalizedHealth => infectedMaxHealth > 0f
+            ? Mathf.Clamp01(InfectedHealth / infectedMaxHealth)
+            : 0f;
 
         // ── Config ───────────────────────────────────────────────────────
         [SerializeField] private float maxIncapacitationTime = 30f;
         [SerializeField] private float baseResistance        = 100f;
+        [Header("Infected Health")]
+        [SerializeField, Min(1f)] private float infectedMaxHealth = 100f;
+        [SerializeField, Min(0.1f)] private float infectedRecoveryDelay = 6f;
         [Tooltip("Còn bao nhiêu giây trước khi biến đổi thì bắn cảnh báo OnConversionWarning.")]
         [SerializeField] private float conversionWarningTime = 5f;
 
@@ -136,6 +144,12 @@ namespace OUTBREAK.Game
             if (HasStateAuthority)
             {
                 CurrentRole = PlayerRoleRegistry.GetRole(Object.InputAuthority);
+                NoteMatchStart();
+                if (IsInfected)
+                {
+                    InfectedHealth = infectedMaxHealth;
+                    BeginOriginalInfected();
+                }
                 PublishStamina();
                 Debug.Log($"[PlayerState] {Object.InputAuthority} spawned as {CurrentRole}");
             }
@@ -220,7 +234,7 @@ namespace OUTBREAK.Game
         public bool HasTierProfile => tierProfile != null;
 
         public bool CurrentTierBlocksSprint => GetCurrentTierData(out _).blocksSprint;
-        public bool CurrentTierBlocksJump => GetCurrentTierData(out _).blocksJump || HasTemporaryStatus(TemporaryStatusEffect.Paralysis);
+        public bool CurrentTierBlocksJump => GetCurrentTierData(out _).blocksJump;
         public bool CurrentTierBlocksCrawlWhenIncapacitated => GetCurrentTierData(out _).blocksCrawlWhenIncapacitated;
 
         // ── Global Stamina Stress Helper ──────────────────────────────────
@@ -248,15 +262,13 @@ namespace OUTBREAK.Game
 
             if (HasTemporaryStatus(TemporaryStatusEffect.Fever))
             {
-                drainMultiplier *= 1.1f + GetTemporaryLevel(TemporaryStatusEffect.Fever) * 0.1f;
-                regenMultiplier *= 0.8f - GetTemporaryLevel(TemporaryStatusEffect.Fever) * 0.05f;
+                int fever = Mathf.Clamp(GetTemporaryLevel(TemporaryStatusEffect.Fever), 1, 4);
+                regenMultiplier *= fever switch { 1 => 0.90f, 2 => 0.80f, 3 => 0.65f, _ => 0.50f };
+                drainMultiplier *= fever switch { 1 => 1f, 2 => 1.05f, 3 => 1.10f, _ => 1.20f };
             }
 
-            if (HasTemporaryStatus(TemporaryStatusEffect.Exhaustion))
-            {
-                drainMultiplier *= 1.25f + GetTemporaryLevel(TemporaryStatusEffect.Exhaustion) * 0.15f;
-                regenMultiplier *= 0.75f - GetTemporaryLevel(TemporaryStatusEffect.Exhaustion) * 0.05f;
-            }
+            if (InfectionLevel >= 3)
+                regenMultiplier *= InfectionLevel >= 4 ? 0.75f : 0.85f;
 
             // --- TÍCH HỢP HỆ THỐNG MỚI (ADRENALINE) ---
             var statusManager = GetComponent<PlayerStatusManager>();

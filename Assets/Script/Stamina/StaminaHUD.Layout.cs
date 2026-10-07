@@ -110,6 +110,47 @@ public sealed partial class StaminaHUD
         }
     }
 
+    private float _displayedHealth = 1f;
+
+    private void RefreshHealthBar(bool immediate)
+    {
+        bool valid = playerState != null && playerState.Object != null && playerState.Object.IsValid
+            && playerState.IsNetworkReady;
+        bool infected = valid && playerState.IsInfected;
+        if (healthRoot != null)
+            healthRoot.SetActive(valid && !infected);
+        if (!valid)
+            return;
+
+        if (infected)
+        {
+            float maximum = playerState.InfectedMaxHealth;
+            float current = Mathf.Clamp(playerState.InfectedHealth, 0f, maximum);
+            float infectedTarget = maximum > 0f ? current / maximum : 0f;
+            _displayedHealth = immediate
+                ? infectedTarget
+                : Mathf.MoveTowards(_displayedHealth, infectedTarget, Time.unscaledDeltaTime * fillAnimationSpeed);
+            if (UsesInfectedSkin)
+                _infectedSkin.RefreshHealth(_displayedHealth, current, maximum, playerState.IsIncapacitated);
+            return;
+        }
+
+        if (healthFillImage == null)
+            return;
+
+        float maxHealth = 100f;
+        float remaining = Mathf.Clamp(maxHealth - playerState.DamagePercentage, 0f, maxHealth);
+        if (playerState.IsIncapacitated)
+            remaining = 0f;
+        float target = remaining / maxHealth;
+        _displayedHealth = immediate
+            ? target
+            : Mathf.MoveTowards(_displayedHealth, target, Time.unscaledDeltaTime * fillAnimationSpeed);
+        healthFillImage.fillAmount = _displayedHealth;
+        if (healthValue != null)
+            healthValue.text = Mathf.CeilToInt(remaining).ToString();
+    }
+
     private void EnsureFrenzyMeterUI()
     {
         if (!showFrenzyMeter || frenzyFillImage != null || barContainerRect == null)

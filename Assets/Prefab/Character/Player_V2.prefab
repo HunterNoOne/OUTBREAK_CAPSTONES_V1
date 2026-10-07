@@ -315,8 +315,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   showDebugRoleLabel: 0
-  infectedVisualPrefab: {fileID: 596976192462252066, guid: fc714bf1e93c6554695b882de4c92473, type: 3}
-  infectedAnimatorController: {fileID: 9100000, guid: 6a99ed65a943c504494cda2eb4bed643, type: 2}
+  infectedVisualPrefab: {fileID: 596976192462252066, guid: eb55b1cba93273c4eb27be4a2609f558, type: 3}
+  infectedAnimatorController: {fileID: 9100000, guid: e4f3ac3571b6c3e4f9284c12d2c805b2, type: 2}
   infectedVisualWorldScale: 4
   infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
   infectedVisualLocalEulerAngles: {x: 0, y: 0, z: 0}
@@ -409,6 +409,15 @@ MonoBehaviour:
   collisionMask:
     serializedVersion: 2
     m_Bits: 55
+  infectedCameraOffset: {x: 0, y: -0.18, z: 0.24}
+  infectedAttackLocalOffset: {x: 0, y: -0.22, z: 0.18}
+  infectedAttackEulerOffset: {x: 5, y: 0, z: 0}
+  infectedAttackCameraDuration: 0.95
+  infectedAttackFovKick: 0
+  collisionRadius: 0.2
+  minDistance: 0.5
+  zoomInSpeed: 20
+  zoomOutSpeed: 10
 --- !u!114 &5468627113279166608
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -459,6 +468,18 @@ MonoBehaviour:
   _HasGlovesEquipped:
     _value: 0
   _CalmTimer: 0
+  _EvolutionPoints: 0
+  _EvolutionStage: 0
+  _EvolutionHold: 0
+  _InfectionLevel: 0
+  _InfectionExposure: 0
+  _PrimarySkill: 0
+  _SecondarySkill: 0
+  _PrimaryBranch: 0
+  _SecondaryBranch: 0
+  _OutbreakForm: 0
+  _GenePoints: 0
+  _PendingPickStage: 0
   exposureMemorySeconds: 30
   paralysisContinuousLimit: 4.5
   paralysisRecoverySeconds: 1.5
@@ -470,12 +491,15 @@ MonoBehaviour:
   _IsIncapacitated:
     _value: 0
   _IncapacitationTimer: 0
+  _InfectedHealth: 0
   _FrenzyMeter: 0
   _CurrentRole: 0
   _IsGrounded:
     _value: 0
   maxIncapacitationTime: 30
   baseResistance: 100
+  infectedMaxHealth: 100
+  infectedRecoveryDelay: 6
   conversionWarningTime: 5
   tierProfile: {fileID: 11400000, guid: 6df1f20df514f6041acbe143ea788c9b, type: 2}
   staminaStressThreshold1: 50
@@ -538,6 +562,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7d1e8f23b9c4d74a61e8b7c2f5d9031, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.InfectedAbilityController
+  _OutbreakGauge: 0
   scentScanInterval: 12
   scentRadius: 35
   scentRevealDuration: 3
@@ -554,6 +579,7 @@ MonoBehaviour:
   feverProjectileSpeed: 22
   feverProjectileRange: 28
   feverProjectileRadius: 0.25
+  feverReleaseDelay: 0.75
   incubationInterval: 20
   incubationZoneDuration: 10
   incubationZoneRadius: 3
@@ -568,6 +594,9 @@ MonoBehaviour:
   outbreakMoveBonus: 0.25
   outbreakAttackCooldownReduction: 0.15
   outbreakDamageBonus: 0.15
+  abilityHudPrefab: {fileID: 819982707718002843, guid: 9854ed34340b58e439de63420750430d, type: 3}
+  evolutionHudPrefab: {fileID: 8300000000000000006, guid: 9a1e7c3b5d8f4a2e6b0c4d8f1a3e5b70, type: 3}
+  skillPickHudPrefab: {fileID: 8400000000000010006, guid: d5f0a2b84c6e4d1f8a9b0c3e7d5f1a24, type: 3}
   _SelectedAbility: 0
 --- !u!114 &2513116077752733033
 MonoBehaviour:
