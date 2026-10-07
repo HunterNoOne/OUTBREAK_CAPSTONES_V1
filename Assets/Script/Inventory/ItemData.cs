@@ -64,6 +64,9 @@ namespace Outbreak.Inventory
 
         [Tooltip("Tỉ lệ model khi cầm trên tay (mặc định 0.7 để không quá to)")]
         public float heldScale = 0.7f;
+        [Header("Animation")]
+        [Tooltip("0 = Mặc định (Pistol/One-handed), 1 = Súng trường (Two-handed), 2 = Cận chiến (Melee), 3 = Ném (Grenade)")]
+        public int animPose = 0;
     }
 
     public enum ItemType

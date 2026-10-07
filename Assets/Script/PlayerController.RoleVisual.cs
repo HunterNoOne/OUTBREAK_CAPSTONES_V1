@@ -43,7 +43,19 @@ public partial class PlayerController
         }
 
         if (_survivorAnimator != null)
+        {
             _survivorAnimator.enabled = !showInfected;
+            if (!showInfected)
+            {
+                // Bắt buộc RigBuilder khởi động lại an toàn (Tắt/Bật lại component để tránh lỗi PlayableGraph của Animator)
+                var rigBuilder = _survivorAnimator.GetComponent<UnityEngine.Animations.Rigging.RigBuilder>();
+                if (rigBuilder != null) 
+                {
+                    rigBuilder.enabled = false;
+                    rigBuilder.enabled = true;
+                }
+            }
+        }
 
         if (_infectedVisualInstance != null)
             _infectedVisualInstance.SetActive(showInfected);
@@ -59,6 +71,7 @@ public partial class PlayerController
         {
             _animatorHasSpeedParam = HasAnimatorParameterHash(_animator, AnimSpeedHash);
             _animatorHasHandupParam = HasAnimatorParameterHash(_animator, AnimHandupHash);
+            _animatorHasItemPoseParam = HasAnimatorParameterHash(_animator, AnimItemPoseHash);
         }
 
         _renderedVisualRole = role;

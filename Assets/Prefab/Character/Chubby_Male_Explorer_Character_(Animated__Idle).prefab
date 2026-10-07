@@ -59,7 +59,7 @@ Transform:
   m_GameObject: {fileID: 342550959782892106}
   serializedVersion: 2
   m_LocalRotation: {x: 0.04279102, y: -0.7101656, z: -0.042976655, w: 0.7014177}
-  m_LocalPosition: {x: -0.05122653, y: 0.12884246, z: 0.08970551}
+  m_LocalPosition: {x: 0.025, y: 0.004, z: 0.076}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -981,6 +981,7 @@ MonoBehaviour:
     _value: 0
   _HasCompletedClassroomQuiz:
     _value: 0
+  _PlayerName: 
   _IsLobbyReady:
     _value: 0
   _SelectedMapIndex: 0
@@ -1046,14 +1047,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCamera
   playerCamera: {fileID: 854906243109140929}
-  offset: {x: 0, y: -0.3, z: 0.2}
+  offset: {x: 0, y: 0, z: 0.2}
   mouseSensitivity: 0.2
   minPitch: -35
   maxPitch: 40
-  minDistance: 0.5
-  collisionRadius: 0.2
-  zoomInSpeed: 20
-  zoomOutSpeed: 4
   collisionMask:
     serializedVersion: 2
     m_Bits: 55

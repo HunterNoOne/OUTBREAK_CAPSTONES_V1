@@ -153,13 +153,23 @@ public partial class PlayerController
 
         // ── Handup: giơ tay khi đang cầm item ────────────────────────────
         bool holdingItem = false;
+        int currentPose = 0;
         if (_inventoryManager != null)
         {
             int slot = _inventoryManager.SelectedSlotIndex;
             if (slot >= 0 && slot < Outbreak.Inventory.InventoryManager.INVENTORY_SIZE)
-                holdingItem = !_inventoryManager.Items[slot].IsEmpty;
+            {
+                var item = _inventoryManager.Items[slot];
+                holdingItem = !item.IsEmpty;
+                if (holdingItem && _inventoryManager.itemDatabase != null)
+                {
+                    var data = _inventoryManager.itemDatabase.GetById(item.ItemId.ToString());
+                    if (data != null) currentPose = data.animPose;
+                }
+            }
         }
         AnimHandup = holdingItem;
+        AnimItemPose = currentPose;
 
         // Process inventory inputs on server tick
         UpdateInventoryInputs(inputData);

@@ -6,33 +6,23 @@ public class PlayerCamera : NetworkBehaviour
 {
     [SerializeField] private Camera playerCamera;
 
-    [Header("Camera Offset")]
-    [SerializeField] private Vector3 offset = new Vector3(0f, 5f, -7f);
+    [Header("Camera Offset (First-Person)")]
+    [Tooltip("Vị trí mắt của nhân vật (so với vị trí chân)")]
+    [SerializeField] private Vector3 offset = new Vector3(0f, 1.6f, 0f);
 
     [Header("Mouse Settings")]
     [SerializeField] private float mouseSensitivity = 0.2f;
-    [SerializeField] private float minPitch = 10f;
-    [SerializeField] private float maxPitch = 60f;
-
-    [Header("Camera Collision (tránh chui vào model)")]
-    [Tooltip("Khoảng cách tối thiểu từ pivot đến camera (không bao giờ chui vào model)")]
-    [SerializeField] private float minDistance = 0.5f;
-
-    [Tooltip("Bán kính SphereCast — nhỏ thì sát tường hơn, lớn thì an toàn hơn")]
-    [SerializeField] private float collisionRadius = 0.2f;
-
-    [Tooltip("Tốc độ camera thu ngắn lại khi bị chặn")]
-    [SerializeField] private float zoomInSpeed  = 20f;
-
-    [Tooltip("Tốc độ camera giãn ra khi hết chướng ngại vật")]
-    [SerializeField] private float zoomOutSpeed = 4f;
+    [Tooltip("Góc ngửa lên tối đa (âm)")]
+    [SerializeField] private float minPitch = -85f;
+    [Tooltip("Góc cúi xuống tối đa (dương)")]
+    [SerializeField] private float maxPitch = 85f;
 
     [Tooltip("Layer của Player — camera sẽ bỏ qua layer này để không tự va chạm với mình")]
     [SerializeField] private LayerMask collisionMask = ~0; // mặc định: tất cả layer
 
     // ─────────────────────────────────────────────────────────────────────
     private float _yaw   = 0f;
-    private float _pitch = 35f;
+    private float _pitch = 0f;
 
     /// <summary>Góc yaw hiện tại — đọc bởi PlayerController để xác định hướng di chuyển.</summary>
     public float Yaw => _yaw;
@@ -45,7 +35,7 @@ public class PlayerCamera : NetworkBehaviour
     public static System.Collections.Generic.Dictionary<NetworkRunner, float> CurrentPitchs = new System.Collections.Generic.Dictionary<NetworkRunner, float>();
 
     public static float CurrentYaw { get; private set; } = 0f;
-    public static float CurrentPitch { get; private set; } = 35f;
+    public static float CurrentPitch { get; private set; } = 0f;
 
     private float _nextPlayFollowCheckTime;
     private Transform _cachedPlayFollow;
@@ -83,26 +73,14 @@ public class PlayerCamera : NetworkBehaviour
     public Ray GetAimRay(float yaw, float pitch)
     {
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-        Vector3 pivot = GetTargetPivot();
-        Vector3 castDirection = rotation * offset.normalized;
-        float distance = offset.magnitude;
-        var scene = gameObject.scene.GetPhysicsScene();
-        if (scene.SphereCast(pivot, collisionRadius, castDirection, out RaycastHit hit,
-            distance, collisionMask, QueryTriggerInteraction.Ignore))
-            distance = Mathf.Clamp(hit.distance - 0.05f, minDistance, distance);
-        return new Ray(pivot + castDirection * distance, rotation * Vector3.forward);
+        Vector3 cameraPosition = transform.position + rotation * offset; // Tính toán vị trí tương đối
+        
+        // Trong FPS, tia bắn ra trực tiếp từ vị trí mắt camera theo hướng nhìn (forward)
+        return new Ray(cameraPosition, rotation * Vector3.forward);
     }
 
     /// <summary>Camera thành phần của player, dùng bởi HeldItemController để gắn Viewmodel.</summary>
     public Camera Camera => playerCamera;
-
-    // Khoảng cách hiện tại (được smooth khi collision xảy ra)
-    private float _currentDistance;
-    private float _desiredDistance;
-
-    // Pivot được ổn định và làm mượt để chống rung lắc khi nhân vật Idle
-    private Vector3 _currentPivot;
-    private bool _hasPivot = false;
 
     // ─────────────────────────────────────────────────────────────────────
     private void Start()
@@ -128,8 +106,11 @@ public class PlayerCamera : NetworkBehaviour
             }
         }
 
-        _desiredDistance = offset.magnitude;
-        _currentDistance = _desiredDistance;
+        // Khởi tạo FPS camera
+        if (playerCamera != null)
+        {
+            playerCamera.nearClipPlane = 0.01f;
+        }
 
         // 1. Tắt Root Motion của Animator để animation idle không bao giờ giật/lắc transform nhân vật
         var anim = GetComponentInChildren<Animator>();
@@ -301,53 +282,11 @@ public class PlayerCamera : NetworkBehaviour
 
         Quaternion rotation = Quaternion.Euler(_pitch, _yaw, 0f);
 
-        // Hướng camera (từ pivot ra sau nhân vật)
-        Vector3 offsetDir = offset.normalized;   // hướng chuẩn hóa
-        float   wantedDist = offset.magnitude;   // khoảng cách mong muốn gốc
+        // Trong FPS, camera dính liền với vị trí nhân vật cộng thêm offset (chiều cao mắt)
+        Vector3 cameraPosition = transform.position + transform.rotation * offset;
 
-        // ── Camera Collision: SphereCast từ pivot về hướng camera ──────────
-        // Lấy Pivot từ điểm PlayFollow của model hiện tại hoặc dùng mặc định
-        Vector3 targetPivot = GetTargetPivot();
-
-        if (!_hasPivot)
-        {
-            _currentPivot = targetPivot;
-            _hasPivot = true;
-        }
-        else
-        {
-            // Deadzone chống rung lắc: nếu nhân vật đứng yên (độ lệch vị trí < 3mm), giữ nguyên pivot 100% không rung lắc
-            float dist = Vector3.Distance(_currentPivot, targetPivot);
-            if (dist > 0.003f)
-            {
-                _currentPivot = Vector3.Lerp(_currentPivot, targetPivot, Time.deltaTime * 20f);
-            }
-        }
-
-        Vector3 pivot = _currentPivot;
-        Vector3 castDir = rotation * offsetDir;   // hướng trong world-space
-
-        float safeDistance = wantedDist;
-
-        if (Physics.SphereCast(
-                pivot,
-                collisionRadius,
-                castDir,
-                out RaycastHit hit,
-                wantedDist,
-                collisionMask,
-                QueryTriggerInteraction.Ignore))
-        {
-            // Có vật cản → giới hạn khoảng cách, nhưng không nhỏ hơn minDistance
-            safeDistance = Mathf.Clamp(hit.distance - 0.05f, minDistance, wantedDist);
-        }
-
-        // Smooth distance: thu nhanh, giãn chậm (cảm giác tự nhiên)
-        float lerpSpeed = (safeDistance < _currentDistance) ? zoomInSpeed : zoomOutSpeed;
-        _currentDistance = Mathf.Lerp(_currentDistance, safeDistance, Time.deltaTime * lerpSpeed);
-
-        // Đặt vị trí và hướng camera
-        Vector3 cameraPosition = pivot + castDir * _currentDistance;
+        // Nếu muốn giữ camera ở đúng vị trí ngang (không bị offset lắc lư theo người xoay nghiêng), ta có thể dùng:
+        // Vector3 cameraPosition = transform.position + new Vector3(0, offset.y, 0);
 
         playerCamera.transform.position = cameraPosition;
         playerCamera.transform.rotation = rotation;
