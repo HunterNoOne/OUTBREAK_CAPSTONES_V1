@@ -10,12 +10,25 @@ namespace OUTBREAK.Game
         {
             if (!HasStateAuthority) return;
 
+            if (IsInfected && !IsIncapacitated)
+                TickEvolution();
             UpdateTemporaryStatuses();
+            TickBleeding();
+            TickInfectiousExposure();
             ApplyDiseaseModifiers();
             UpdateFrenzyMeter();
 
             if (IsIncapacitated)
             {
+                if (IsInfected)
+                {
+                    if (IncapacitationTimer > 0f)
+                        IncapacitationTimer -= Runner.DeltaTime;
+                    if (IncapacitationTimer <= 0f)
+                        RecoverInfected();
+                    return;
+                }
+
                 // Đếm ngược, hết giờ → biến đổi
                 if (IncapacitationTimer > 0f)
                 {
@@ -105,6 +118,70 @@ namespace OUTBREAK.Game
             float resistance = _stats != null ? _stats.Resistance : baseResistance;
             if (DamagePercentage >= resistance)
                 EnterIncapacitated();
+        }
+
+        public void ApplyInfectedDamage(float damage)
+        {
+            if (!HasStateAuthority || !IsInfected || IsIncapacitated || damage <= 0f)
+                return;
+
+            InfectedHealth = Mathf.Max(0f, InfectedHealth - damage);
+            ShowBiteHit();
+            if (InfectedHealth > 0f)
+                return;
+
+            IsIncapacitated = true;
+            IncapacitationTimer = infectedRecoveryDelay;
+            Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} Infected bị hạ, hồi phục sau {infectedRecoveryDelay:F1}s.");
+        }
+
+        private void RecoverInfected()
+        {
+            InfectedHealth = infectedMaxHealth;
+            IsIncapacitated = false;
+            IncapacitationTimer = 0f;
+            Debug.Log($"[PlayerState.Combat] {Object.InputAuthority} Infected đã hồi phục đầy máu.");
+        }
+
+        private Coroutine _biteFlash;
+
+        public void ShowBiteHit()
+        {
+            if (!HasStateAuthority)
+                return;
+            RPC_ShowBiteHit();
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_ShowBiteHit()
+        {
+            if (_biteFlash != null)
+                StopCoroutine(_biteFlash);
+            _biteFlash = StartCoroutine(FlashBodyRed());
+        }
+
+        private System.Collections.IEnumerator FlashBodyRed()
+        {
+            Renderer[] renderers = GetComponentsInChildren<Renderer>(false);
+            var block = new MaterialPropertyBlock();
+            Color hit = new Color(1f, 0.15f, 0.1f, 1f);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null) continue;
+                renderer.GetPropertyBlock(block);
+                block.SetColor("_BaseColor", hit);
+                block.SetColor("_EmissiveColor", hit * 2f);
+                renderer.SetPropertyBlock(block);
+            }
+
+            yield return new WaitForSeconds(0.18f);
+
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null)
+                    renderers[i].SetPropertyBlock(null);
+            }
         }
 
         // ─────────────────────────────────────────────────────────────────

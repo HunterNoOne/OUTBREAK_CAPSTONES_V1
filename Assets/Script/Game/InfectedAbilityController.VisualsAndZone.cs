@@ -12,42 +12,30 @@ namespace OUTBREAK.Game
 
         private void UpdateTrailVisuals()
         {
-            if (TrackedTarget != _lastRenderedTarget)
-            {
-                _lastRenderedTarget = TrackedTarget;
-                _hasPendingTrailPosition = false;
-                _nextFootLeft = false;
-            }
-            if (TrackedTarget == PlayerRef.None || TrackRemaining <= 0f) return;
-            if (Time.time < _nextTrailSampleTime) return;
-            _nextTrailSampleTime = Time.time + Mathf.Min(trailSampleInterval, 0.1f);
-            PlayerState target = FindPlayerState(TrackedTarget);
-            if (!IsScentTarget(target) || !target.IsGrounded || target.IsIncapacitated)
-            {
-                _hasPendingTrailPosition = false;
-                return;
-            }
-            Vector3 current = target.transform.position;
-            if (!_hasPendingTrailPosition)
-            {
-                _pendingTrailPosition = current;
-                _hasPendingTrailPosition = true;
-                return;
-            }
-            Vector3 direction = current - _pendingTrailPosition;
-            direction.y = 0f;
-            if (direction.sqrMagnitude < 0.75f * 0.75f) return;
-            _pendingTrailPosition = current;
-            if (direction.sqrMagnitude > 25f) return; // Teleports do not leave a path between floors.
-            if (!FootprintPlacement.TryPlace(target.transform, direction.normalized, _nextFootLeft, out RaycastHit ground)) return;
-            _localTrails.RemoveAll(marker => marker == null);
-            _localTrails.Add(InfectedAbilityVisuals.CreateTrailMarker(ground, direction, _nextFootLeft, trailMarkerLifetime));
-            _nextFootLeft = !_nextFootLeft;
+            UpdatePassiveScent();
         }
         private void EnsureHud()
         {
             if (_hud == null)
-                _hud = InfectedAbilityHUD.Create(this);
+                _hud = InfectedAbilityHUD.Create(this, abilityHudPrefab);
+        }
+
+        private void EnsureEvolutionHud()
+        {
+            if (_evolutionHud != null || evolutionHudPrefab == null || _state == null)
+                return;
+            _evolutionHud = Instantiate(evolutionHudPrefab);
+            _evolutionHud.name = "[Infected Evolution HUD]";
+            _evolutionHud.Bind(_state);
+        }
+
+        private void EnsureSkillPickHud()
+        {
+            if (_skillPickHud != null || skillPickHudPrefab == null || _state == null)
+                return;
+            _skillPickHud = Instantiate(skillPickHudPrefab);
+            _skillPickHud.name = "[Infected Skill Pick HUD]";
+            _skillPickHud.Bind(_state);
         }
 
         private float Remaining(TickTimer timer)
@@ -61,7 +49,7 @@ namespace OUTBREAK.Game
             if (animationId == 0)
                 PlayRoleAnimation("Sniff");
             else if (animationId == 2)
-                PlayRoleAnimation("Attack");
+                PlayRoleAnimation("FeverCast");
             else
                 PlayRoleAnimation("Howl");
         }
@@ -72,12 +60,13 @@ namespace OUTBREAK.Game
             if (controller != null)
             {
                 if (triggerName == "Attack") controller.PlayRoleAttackAnimation();
+                else if (triggerName == "FeverCast") controller.PlayRoleFeverCastAnimation();
                 else if (triggerName == "Sniff") controller.PlayRoleSniffAnimation();
                 else controller.PlayRoleOutbreakAnimation();
                 return;
             }
 
-            Animator animator = GetComponentInChildren<Animator>(true);
+            Animator animator = Outbreak.Infected.InfectedAnimatorResolver.Find(gameObject, true);
             if (animator == null) return;
             foreach (AnimatorControllerParameter parameter in animator.parameters)
             {

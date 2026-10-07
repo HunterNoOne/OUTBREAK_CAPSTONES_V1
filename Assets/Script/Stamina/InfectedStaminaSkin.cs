@@ -3,21 +3,57 @@ using UnityEngine.UI;
 
 public sealed class InfectedStaminaSkin : MonoBehaviour
 {
-    [SerializeField] private RectTransform fill;
-    [SerializeField] private Graphic fillGraphic;
-    [SerializeField] private Graphic accent;
-    [SerializeField] private Text valueText;
+    [Header("Stamina V2")]
+    [SerializeField] private Image staminaFill;
+    [SerializeField] private Text staminaValueText;
     [SerializeField] private Text stateText;
+
+    [Header("Health V2")]
+    [SerializeField] private Image healthFill;
+    [SerializeField] private Text healthValueText;
+
+    private static readonly Color StaminaOrange = new Color(1f, 0.48f, 0.08f, 1f);
+    private static readonly Color StaminaBright = new Color(1f, 0.64f, 0.12f, 1f);
+    private static readonly Color StaminaLow = new Color(1f, 0.2f, 0.04f, 1f);
+
     public void Refresh(float normalized, string value, string label, bool exhausted, bool running)
     {
-        fill.localScale = new Vector3(Mathf.Clamp01(normalized), 1f, 1f);
-        Color color = running ? new Color(1f, 0.4f, 0.13f) : new Color(0.86f, 0.2f, 0.08f);
-        if (normalized <= 0.25f) color = new Color(1f, 0.15f, 0.08f);
-        if (exhausted) color = Color.Lerp(new Color(0.35f, 0.025f, 0.02f), color, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f));
-        fillGraphic.color = color;
-        accent.color = Color.Lerp(new Color(0.32f, 0.13f, 0.09f), color, 0.5f);
-        valueText.text = value;
-        stateText.text = label;
-        stateText.color = exhausted ? new Color(1f, 0.45f, 0.25f) : new Color(0.87f, 0.82f, 0.77f);
+        normalized = Mathf.Clamp01(normalized);
+        if (staminaFill != null)
+        {
+            staminaFill.fillAmount = normalized;
+            Color color = running ? StaminaBright : StaminaOrange;
+            if (normalized <= 0.25f)
+                color = Color.Lerp(StaminaLow, StaminaOrange, normalized / 0.25f);
+            if (exhausted)
+                color = Color.Lerp(new Color(0.32f, 0.04f, 0.01f), StaminaLow,
+                    0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f));
+            staminaFill.color = color;
+        }
+        if (staminaValueText != null)
+            staminaValueText.text = value;
+        if (stateText != null)
+        {
+            stateText.text = label;
+            stateText.color = exhausted ? new Color(1f, 0.35f, 0.12f) : new Color(1f, 0.72f, 0.32f);
+        }
+    }
+
+    public void RefreshHealth(float normalized, float current, float maximum, bool defeated)
+    {
+        normalized = Mathf.Clamp01(normalized);
+        if (healthFill != null)
+        {
+            healthFill.fillAmount = normalized;
+            Color healthy = new Color(0.78f, 0.06f, 0.12f, 1f);
+            Color critical = new Color(1f, 0.2f, 0.08f, 1f);
+            healthFill.color = normalized <= 0.25f
+                ? Color.Lerp(critical, healthy, normalized / 0.25f)
+                : healthy;
+            if (defeated)
+                healthFill.color = new Color(0.18f, 0.02f, 0.03f, 1f);
+        }
+        if (healthValueText != null)
+            healthValueText.text = $"{Mathf.CeilToInt(current)} / {Mathf.CeilToInt(maximum)}";
     }
 }

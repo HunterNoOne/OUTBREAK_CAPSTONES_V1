@@ -46,7 +46,7 @@ namespace OUTBREAK.Editor.Tests
             while (!start.IsCompleted && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsTrue(start.IsCompleted && start.Result.Ok, "Offline Fusion runner must start.");
             PlayerRoleRegistry.SetRole(runner.LocalPlayer, PlayerRole.Infected);
-            GameObject infectedPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Character/exported-model.prefab");
+            GameObject infectedPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Character/InfectedVersion2.prefab");
             GameObject survivorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Character/Chubby_Male_Explorer_Character_(Animated__Idle).prefab");
             NetworkObject infected = runner.Spawn(infectedPrefab.GetComponent<NetworkObject>(), new Vector3(0f, 0.2f, 0f), Quaternion.identity, runner.LocalPlayer);
             NetworkObject survivor = runner.Spawn(survivorPrefab.GetComponent<NetworkObject>(), new Vector3(0f, 0.2f, 4f), Quaternion.identity);

@@ -8,6 +8,7 @@ namespace OUTBREAK.Editor
     public static class InfectedHudPrefabBuilder
     {
         public const string PrefabPath = "Assets/Resources/UI/InfectedAbilityHUD.prefab";
+        private const string SlotFramePath = "Assets/UI/Infected V2/HUD UI Infected V2/Empty_Slot_Skill_Infected.png";
 
         [MenuItem("OUTBREAK/Setup/Rebuild Infected HUD Prefab")]
         public static void Build()
@@ -83,7 +84,10 @@ namespace OUTBREAK.Editor
             RectTransform rect = Node("Slot_" + title, parent, new Vector2(x, 16f), new Vector2(148f, 176f), Vector2.zero);
             RectTransform frame = Node("IconFrame", rect, new Vector2(0f, 28f), new Vector2(148f, 148f), Vector2.zero);
             Image background = frame.gameObject.AddComponent<Image>();
-            background.color = new Color(0.1f, 0.13f, 0.15f, 0.97f); background.raycastTarget = false;
+            background.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SlotFramePath);
+            background.color = Color.white;
+            background.preserveAspect = true;
+            background.raycastTarget = false;
             Outline border = frame.gameObject.AddComponent<Outline>();
             border.effectColor = new Color(0.52f, 0.56f, 0.6f); border.effectDistance = Vector2.one * 1.5f;
             Image icon = Image("Icon", frame, Vector2.zero, new Vector2(136f, 136f), new Vector2(0.5f, 0.5f), Color.white);

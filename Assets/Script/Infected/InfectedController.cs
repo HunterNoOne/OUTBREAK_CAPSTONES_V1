@@ -21,6 +21,8 @@ namespace Outbreak.Infected
         // Đồng bộ HUD "BỊ CHOÁNG" — tách khỏi _stunTimeRemaining (knockback cũng dùng stun ngắn).
         [Networked] private float _npcStunPanelTimeRemaining { get; set; }
         [Networked] private TickTimer _knockbackImmunityTimer { get; set; }
+        [Networked] private NetworkBool _jumpInputHeld { get; set; }
+        [Networked] private TickTimer _jumpAnimationLockTimer { get; set; }
         [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
 
         public bool IsStunned => _stunTimeRemaining > 0f || _npcDetentionTimeRemaining > 0f;
@@ -48,7 +50,7 @@ namespace Outbreak.Infected
             playerStamina = GetComponent<PlayerStamina>();
             playerState = GetComponent<PlayerState>();
             playerStats = GetComponent<PlayerStats>();
-            _animator = GetComponentInChildren<Animator>();
+            _animator = InfectedAnimatorResolver.Find(gameObject);
         }
 
         public override void Spawned()
@@ -82,7 +84,8 @@ namespace Outbreak.Infected
                 playerState.GetStaminaMultipliers(out staminaDrainMult, out staminaRegenMult);
             }
 
-            Vector2 moveInput = isStunned ? Vector2.zero : inputData.Move;
+            bool jumpAnimationLocked = !_jumpAnimationLockTimer.ExpiredOrNotRunning(Runner);
+            Vector2 moveInput = isStunned || jumpAnimationLocked ? Vector2.zero : inputData.Move;
             bool isMoving = moveInput.sqrMagnitude > 0.001f;
             bool slowRequested = (bool)inputData.SlowWalk;
             bool runRequested = (bool)inputData.Sprint && !slowRequested && !isIncapacitated
@@ -111,10 +114,16 @@ namespace Outbreak.Infected
             if (isGrounded && verticalVelocity < 0f)
                 verticalVelocity = -2f;
 
-            if (inputData.Jump && isGrounded && !isStunned && !isIncapacitated)
+            bool jumpPressedThisTick = (bool)inputData.Jump && !(bool)_jumpInputHeld;
+            _jumpInputHeld = inputData.Jump;
+
+            if (jumpPressedThisTick && isGrounded && !isStunned && !isIncapacitated)
             {
-                verticalVelocity = jumpForce;
-                if (_animator != null) _animator.SetTrigger(AnimJumpHash);
+                _jumpAnimationLockTimer = TickTimer.CreateFromSeconds(Runner, 1.45f);
+                moveInput = Vector2.zero;
+                isMoving = false;
+                canRun = false;
+                RPC_PlayJumpAnimation();
             }
 
             verticalVelocity += gravity * Runner.DeltaTime;
@@ -135,18 +144,19 @@ namespace Outbreak.Infected
             if (_knockbackVelocity.magnitude < 0.05f) _knockbackVelocity = Vector3.zero;
 
             Vector3 horizontalMove = Vector3.zero;
+            Quaternion cameraFacing = Quaternion.Euler(0f, inputData.Yaw, 0f);
+            if (!isStunned && !isIncapacitated)
+            {
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation,
+                    cameraFacing,
+                    rotationSpeed * Runner.DeltaTime);
+            }
+
             if (isMoving)
             {
                 if (moveInput.sqrMagnitude > 1f) moveInput.Normalize();
-                Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
-                horizontalMove = cameraRotation * new Vector3(moveInput.x, 0f, moveInput.y) * baseMoveSpeed;
-
-                Vector3 lookDirection = new Vector3(horizontalMove.x, 0f, horizontalMove.z);
-                if (lookDirection.sqrMagnitude > 0.001f)
-                {
-                    Quaternion targetRotation = Quaternion.LookRotation(lookDirection, Vector3.up);
-                    transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Runner.DeltaTime);
-                }
+                horizontalMove = cameraFacing * new Vector3(moveInput.x, 0f, moveInput.y) * baseMoveSpeed;
             }
 
             Vector3 finalVelocity = horizontalMove + Vector3.up * verticalVelocity + _knockbackVelocity;
@@ -182,6 +192,16 @@ namespace Outbreak.Infected
         {
             if (_animator != null)
                 _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_PlayJumpAnimation()
+        {
+            if (_animator == null)
+                return;
+
+            _animator.ResetTrigger(AnimJumpHash);
+            _animator.SetTrigger(AnimJumpHash);
         }
 
         private void OnGUI()

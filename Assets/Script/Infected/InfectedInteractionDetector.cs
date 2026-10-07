@@ -23,7 +23,7 @@ namespace Outbreak.Infected
 
         private void Awake()
         {
-            _animator = GetComponentInChildren<Animator>();
+            _animator = InfectedAnimatorResolver.Find(gameObject);
         }
 
         public override void FixedUpdateNetwork()

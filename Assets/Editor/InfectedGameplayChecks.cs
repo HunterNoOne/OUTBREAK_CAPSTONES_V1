@@ -45,7 +45,7 @@ namespace OUTBREAK.Editor
 
         private static void CheckMovementBuff()
         {
-            string[] paths = { "Assets/Prefab/Character/exported-model.prefab",
+            string[] paths = { "Assets/Prefab/Character/InfectedVersion2.prefab",
                 "Assets/Prefab/Character/Chubby_Male_Explorer_Character_(Animated__Idle).prefab" };
             foreach (string path in paths)
             {

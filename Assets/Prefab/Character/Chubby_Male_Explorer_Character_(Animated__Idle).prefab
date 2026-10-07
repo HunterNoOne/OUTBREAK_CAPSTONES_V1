@@ -962,9 +962,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   showDebugRoleLabel: 0
-  infectedVisualPrefab: {fileID: 596976192462252066, guid: fc714bf1e93c6554695b882de4c92473, type: 3}
-  infectedAnimatorController: {fileID: 9100000, guid: 6a99ed65a943c504494cda2eb4bed643, type: 2}
-  infectedVisualWorldScale: 4
+  infectedVisualPrefab: {fileID: 1981373916735950524, guid: e29338b0a744ba2479e13d186f67b846, type: 3}
+  infectedAnimatorController: {fileID: 9100000, guid: e4f3ac3571b6c3e4f9284c12d2c805b2, type: 2}
+  infectedVisualWorldScale: 1
   infectedVisualLocalPosition: {x: 0, y: 0, z: 0}
   infectedVisualLocalEulerAngles: {x: 0, y: 0, z: 0}
   slowSpeed: 1
@@ -981,6 +981,7 @@ MonoBehaviour:
     _value: 0
   _HasCompletedClassroomQuiz:
     _value: 0
+  _PlayerName: 
   _IsLobbyReady:
     _value: 0
   _SelectedMapIndex: 0
@@ -1057,6 +1058,11 @@ MonoBehaviour:
   collisionMask:
     serializedVersion: 2
     m_Bits: 55
+  infectedCameraOffset: {x: 0, y: -0.18, z: 0.24}
+  infectedAttackLocalOffset: {x: 0, y: -0.22, z: 0.18}
+  infectedAttackEulerOffset: {x: 5, y: 0, z: 0}
+  infectedAttackCameraDuration: 0.9480001
+  infectedAttackFovKick: 0
 --- !u!114 &5468627113279166608
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1107,6 +1113,16 @@ MonoBehaviour:
   _HasGlovesEquipped:
     _value: 0
   _CalmTimer: 0
+  _EvolutionPoints: 0
+  _EvolutionStage: 0
+  _EvolutionHold: 0
+  _PrimarySkill: 0
+  _SecondarySkill: 0
+  _PrimaryBranch: 0
+  _SecondaryBranch: 0
+  _OutbreakForm: 0
+  _GenePoints: 0
+  _PendingPickStage: 0
   exposureMemorySeconds: 30
   paralysisContinuousLimit: 4.5
   paralysisRecoverySeconds: 1.5
@@ -1152,9 +1168,9 @@ MonoBehaviour:
   baseKnockbackReceived: 1
   baseAttackRange: 2
   baseAttackCooldown: 1
-  infectedWalkSpeed: 9
-  infectedSprintSpeed: 14
-  infectedSlowSpeed: 3.5
+  infectedWalkSpeed: 3.6
+  infectedSprintSpeed: 5.8
+  infectedSlowSpeed: 2.2
   infectedProfile: {fileID: 11400000, guid: e280ff289b058d7459b2200c1d2362b4, type: 2}
   survivorProfile: {fileID: 11400000, guid: 95a8960e02cd9a948a13da4013a435e3, type: 2}
   dcaProfile: {fileID: 11400000, guid: e7930c9783cb58745845af927790c912, type: 2}
@@ -1216,6 +1232,9 @@ MonoBehaviour:
   outbreakMoveBonus: 0.25
   outbreakAttackCooldownReduction: 0.15
   outbreakDamageBonus: 0.15
+  abilityHudPrefab: {fileID: 819982707718002843, guid: 9854ed34340b58e439de63420750430d, type: 3}
+  evolutionHudPrefab: {fileID: 8300000000000000006, guid: 9a1e7c3b5d8f4a2e6b0c4d8f1a3e5b70, type: 3}
+  skillPickHudPrefab: {fileID: 8400000000000010006, guid: d5f0a2b84c6e4d1f8a9b0c3e7d5f1a24, type: 3}
   _SelectedAbility: 0
 --- !u!114 &2513116077752733033
 MonoBehaviour:

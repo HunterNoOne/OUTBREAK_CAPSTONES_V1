@@ -34,8 +34,21 @@ namespace OUTBREAK.Game
             get { foreach (var effect in TimedEffects) if (GetTemporaryLevel(effect) > 0) return true; return false; }
         }
 
-        public float TemporaryMoveSpeedMultiplier => HasTemporaryStatus(TemporaryStatusEffect.Paralysis)
-            ? Mathf.Max(0.5f, 0.7f - 0.05f * GetTemporaryLevel(TemporaryStatusEffect.Paralysis)) : 1f;
+        public float TemporaryMoveSpeedMultiplier
+        {
+            get
+            {
+                if (!HasTemporaryStatus(TemporaryStatusEffect.Paralysis)) return 1f;
+                return GetTemporaryLevel(TemporaryStatusEffect.Paralysis) switch
+                {
+                    1 => 0.90f,
+                    2 => 0.80f,
+                    3 => 0.70f,
+                    >= 4 => 0.60f,
+                    _ => 1f
+                };
+            }
+        }
 
         public bool HasTemporaryStatus(TemporaryStatusEffect status) => (TemporaryStatuses & status) != 0;
         private static int EffectIndex(TemporaryStatusEffect status) => status switch
@@ -93,6 +106,60 @@ namespace OUTBREAK.Game
             EffectTimers.Set(index, TickTimer.CreateFromSeconds(Runner, remaining));
             EffectDurations.Set(index, remaining);
             TemporaryStatuses |= status;
+        }
+
+        public void ApplyFeverStrike()
+        {
+            if (!HasStateAuthority || IsInfected || IsIncapacitated) return;
+            int level = Mathf.Min(4, GetTemporaryLevel(TemporaryStatusEffect.Fever) + 1);
+            ArmSteppedStatus(TemporaryStatusEffect.Fever, level, 45f);
+        }
+
+        public void ReduceFever(int steps)
+        {
+            if (!HasStateAuthority) return;
+            StepStatus(TemporaryStatusEffect.Fever, -Mathf.Max(1, steps), 45f);
+        }
+
+        public void ApplyParalysisStrike()
+        {
+            if (!HasStateAuthority || IsInfected || IsIncapacitated) return;
+            int level = Mathf.Min(4, GetTemporaryLevel(TemporaryStatusEffect.Paralysis) + 1);
+            ArmSteppedStatus(TemporaryStatusEffect.Paralysis, level, 8f);
+        }
+
+        public void ReduceParalysis(int steps)
+        {
+            if (!HasStateAuthority) return;
+            StepStatus(TemporaryStatusEffect.Paralysis, -Mathf.Max(1, steps), 3f);
+        }
+
+        private void ArmSteppedStatus(TemporaryStatusEffect status, int level, float stepSeconds)
+        {
+            int index = EffectIndex(status);
+            if (index < 0) return;
+            TemporaryExposureLevels.Set(index, level);
+            TickTimer timer = TickTimer.CreateFromSeconds(Runner, stepSeconds);
+            ExposureMemoryTimers.Set(index, timer);
+            EffectTimers.Set(index, timer);
+            EffectDurations.Set(index, stepSeconds);
+            TemporaryStatuses |= status;
+            RecordStatusHit(status);
+        }
+
+        private void StepStatus(TemporaryStatusEffect status, int delta, float nextStepSeconds)
+        {
+            int index = EffectIndex(status);
+            if (index < 0) return;
+            int level = Mathf.Max(0, TemporaryExposureLevels.Get(index) + delta);
+            if (level <= 0)
+            {
+                EndEffect(status);
+                TemporaryExposureLevels.Set(index, 0);
+                ExposureMemoryTimers.Set(index, default);
+                return;
+            }
+            ArmSteppedStatus(status, level, nextStepSeconds);
         }
 
         public void ApplyIncubation(float incubationDuration, float exhaustionDuration)
@@ -153,6 +220,15 @@ namespace OUTBREAK.Game
             foreach (var effect in TimedEffects)
             {
                 int index = EffectIndex(effect);
+                if (effect == TemporaryStatusEffect.Fever || effect == TemporaryStatusEffect.Paralysis)
+                {
+                    if (HasTemporaryStatus(effect) && ExposureMemoryTimers.Get(index).Expired(Runner))
+                    {
+                        float next = effect == TemporaryStatusEffect.Fever ? 45f : 3f;
+                        StepStatus(effect, -1, next);
+                    }
+                    continue;
+                }
                 if (HasTemporaryStatus(effect) && EffectTimers.Get(index).ExpiredOrNotRunning(Runner))
                 {
                     EndEffect(effect);

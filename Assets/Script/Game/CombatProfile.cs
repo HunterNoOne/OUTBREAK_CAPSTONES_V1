@@ -34,6 +34,9 @@ namespace OUTBREAK.Game
         [Tooltip("Nếu true: đòn đánh có thể khiến mục tiêu Gục ngã khi % vượt ngưỡng. False = chỉ push/stun.")]
         public bool isLethal = false;
 
+        [Tooltip("Sát thương HP riêng khi mục tiêu là Infected. Không ảnh hưởng DamagePercentage của Survivor/DCA.")]
+        [Min(0f)] public float damageToInfected = 0f;
+
         [Tooltip("Bệnh lây cho nạn nhân khi bị đánh. None = không lây bệnh.")]
         public DiseaseType diseaseToApply = DiseaseType.None;
 

@@ -64,24 +64,57 @@ namespace OUTBREAK.Game
                 hitAny = true;
                 bool lethal = profile == null || profile.isLethal;
                 float damage = profile != null ? profile.damagePerHit : fallbackDamage;
-                if (lethal && damage > 0f)
-                    target.ApplyDamageAndDisease(damage * (stats != null ? stats.DamageMultiplier : 1f),
-                        profile != null ? profile.diseaseToApply : DiseaseType.None);
-                if (attacker.IsInfected) abilities?.TryApplyParalysisStrike(target);
-
-                float force = profile != null ? profile.knockbackBaseForce : 5f;
-                if (lethal) force += target.DamagePercentage * 0.1f;
-                PlayerStats targetStats = target.GetComponent<PlayerStats>();
-                force *= targetStats != null ? targetStats.KnockbackReceived
-                    : target.GetCurrentTierData(out _).knockbackReceivedMultiplier;
-                Vector3 direction = target.transform.position - attacker.transform.position;
-                direction.y = 0f;
-                direction = direction.sqrMagnitude > 0.001f ? direction.normalized : forward;
-                direction.y = 0.35f;
-                float stun = profile != null ? profile.stunDuration : 0.25f;
-                PlayerController survivorController = target.GetComponent<PlayerController>();
-                if (survivorController != null) survivorController.ApplyKnockback(direction.normalized * force, stun);
-                else target.GetComponent<Outbreak.Infected.InfectedController>()?.ApplyKnockback(direction.normalized * force, stun);
+                if (target.IsInfected && !attacker.IsInfected)
+                {
+                    float infectedDamage = profile != null ? profile.damageToInfected : fallbackDamage;
+                    if (infectedDamage > 0f)
+                        target.ApplyInfectedDamage(infectedDamage * (stats != null ? stats.DamageMultiplier : 1f));
+                }
+                else if (lethal && damage > 0f)
+                {
+                    bool wasDown = target.IsIncapacitated;
+                    float hitDamage = damage;
+                    if (attacker.IsInfected && abilities != null)
+                        hitDamage = abilities.PrepareStrikeDamage(hitDamage);
+                    DiseaseType disease = DiseaseType.None;
+                    if (attacker.IsInfected)
+                    {
+                        float bleedChance = InfectedEvolutionTable.BleedChance(attacker.EvolutionStage);
+                        if (UnityEngine.Random.value < bleedChance)
+                            disease = DiseaseType.Bleeding;
+                    }
+                    else if (profile != null)
+                    {
+                        disease = profile.diseaseToApply;
+                    }
+                    target.ApplyDamageAndDisease(hitDamage * (stats != null ? stats.DamageMultiplier : 1f), disease);
+                    if (attacker.IsInfected)
+                    {
+                        abilities?.ResolveStrike(target);
+                        if (!wasDown && target.IsIncapacitated)
+                            abilities?.NotifyTargetDowned(target);
+                    }
+                }
+                if (attacker.IsInfected)
+                {
+                    attacker.AddEvolutionPoints(InfectedEvolutionTable.BitePoints);
+                    target.ShowBiteHit();
+                }
+                else
+                {
+                    float force = profile != null ? profile.knockbackBaseForce : 5f;
+                    if (lethal) force += target.DamagePercentage * 0.1f;
+                    PlayerStats targetStats = target.GetComponent<PlayerStats>();
+                    force *= targetStats != null ? targetStats.KnockbackReceived
+                        : target.GetCurrentTierData(out _).knockbackReceivedMultiplier;
+                    Vector3 direction = target.transform.position - attacker.transform.position;
+                    direction.y = 0f;
+                    direction = direction.sqrMagnitude > 0.001f ? direction.normalized : forward;
+                    float stun = profile != null ? profile.stunDuration : 0.25f;
+                    PlayerController survivorController = target.GetComponent<PlayerController>();
+                    if (survivorController != null) survivorController.ApplyKnockback(direction * force, stun);
+                    else target.GetComponent<Outbreak.Infected.InfectedController>()?.ApplyKnockback(direction * force, stun);
+                }
             }
             abilities?.NotifyMeleeAttackResolved(hitAny);
             return hitAny;
