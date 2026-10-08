@@ -31,7 +31,7 @@ namespace OUTBREAK.Lobby
             {
                 MapId = 1,
                 MapName = "Map 2: Viện Nghiên Cứu (Bio-Research)",
-                ScenePath = "Assets/Scenes/Dat 1/V2/Map_bio_1.unity",
+                ScenePath = "Assets/Scenes/Dat 1/V3/Map_bio_1_V2.unity",
                 Description = "Khu nghiên cứu công nghệ sinh học và trạm điều phối lưới điện.",
                 ThemeColor = new Color(0.7f, 0.2f, 0.2f, 1f)
             }

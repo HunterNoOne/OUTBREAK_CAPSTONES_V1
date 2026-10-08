@@ -1616,6 +1616,10 @@ namespace OUTBREAK.Editor
                     fontAsset.name = targetAssetName;
                     try
                     {
+                        // Nạp toàn bộ ký tự tiếng Việt và chuyển sang STATIC ATLAS để không bị ghi đè khi Play mode
+                        fontAsset.TryAddCharacters(Outbreak.EditorTools.ConvertFontsToStaticAtlas.FULL_VIETNAMESE_CHARACTERS);
+                        fontAsset.atlasPopulationMode = AtlasPopulationMode.Static;
+
                         AssetDatabase.CreateAsset(fontAsset, targetPath);
                         if (fontAsset.material != null)
                         {

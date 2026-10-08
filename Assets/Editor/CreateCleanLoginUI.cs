@@ -384,8 +384,9 @@ namespace OUTBREAK.Editor
                     {
                         created.name = fontName + " SDF";
 
-                        // Thêm ký tự cơ bản vào atlas trước
-                        created.TryAddCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;':\",./<>? ");
+                        // Thêm đầy đủ ký tự tiếng Việt và chuyển sang STATIC ATLAS để tránh lỗi ghi đè khi Play mode
+                        created.TryAddCharacters(Outbreak.EditorTools.ConvertFontsToStaticAtlas.FULL_VIETNAMESE_CHARACTERS);
+                        created.atlasPopulationMode = AtlasPopulationMode.Static;
 
                         AssetDatabase.CreateAsset(created, sdfPath);
 

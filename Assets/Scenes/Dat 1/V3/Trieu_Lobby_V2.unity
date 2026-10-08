@@ -7456,64 +7456,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 840342602}
   m_CullTransparentMesh: 1
---- !u!1001 &869895966
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -70.855515
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.000000022227795
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -17.322502
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-      propertyPath: m_Name
-      value: Nitrile Glove Box V2
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects:
-    - {fileID: 8164078558771037576, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: ec3278add7b9ea64f87733bfd9fb805c, type: 3}
 --- !u!1 &872619074
 GameObject:
   m_ObjectHideFlags: 0
@@ -8524,7 +8466,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 986609483}
-  - component: {fileID: 986609484}
   m_Layer: 0
   m_Name: Header_TopRight_Bar
   m_TagString: Untagged
@@ -8554,18 +8495,6 @@ RectTransform:
   m_AnchoredPosition: {x: -30, y: -30}
   m_SizeDelta: {x: 440, y: 48}
   m_Pivot: {x: 1, y: 1}
---- !u!114 &986609484
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 986609482}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30649d3a9efe99c4e824211a029354c3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
 --- !u!1 &986609500
 GameObject:
   m_ObjectHideFlags: 0
@@ -13695,9 +13624,9 @@ MonoBehaviour:
   lobbySceneName: Trieu_Lobby_V2
   runner: {fileID: 2142430024}
   playerPrefab:
-    RawGuidValue: 1befa83d04390db4588abfe2bf2170bf
+    RawGuidValue: 6f484c446c6e291478678d86571d757a
   infectedPrefab:
-    RawGuidValue: fc714bf1e93c6554695b882de4c92473
+    RawGuidValue: eb55b1cba93273c4eb27be4a2609f558
 --- !u!4 &1782139653
 Transform:
   m_ObjectHideFlags: 0
@@ -15733,7 +15662,6 @@ GameObject:
   - component: {fileID: 2142430025}
   - component: {fileID: 2142430024}
   - component: {fileID: 2142430023}
-  - component: {fileID: 2142430026}
   m_Layer: 0
   m_Name: NetworkRunner
   m_TagString: Untagged
@@ -15780,21 +15708,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2142430026
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2142430022}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123420, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Lobby.DatLobbyItemSpawner
-  itemDatabase: {fileID: 11400000, guid: f301527cadf123e468ca7d30b9ca8b51, type: 2}
-  startPosition: {x: -1, y: 0.2, z: 2}
-  itemSpacing: 0.8
 --- !u!213 &2142626156
 Sprite:
   m_ObjectHideFlags: 0
@@ -16021,4 +15934,3 @@ SceneRoots:
   - {fileID: 537371703}
   - {fileID: 1533017251}
   - {fileID: 902504315}
-  - {fileID: 869895966}
