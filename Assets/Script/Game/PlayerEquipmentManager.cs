@@ -60,8 +60,15 @@ namespace OUTBREAK.Game
                 }
             }
 
+            if (data.equipSlot == EquipSlot.Face)
+            {
+                var ps = GetComponent<PlayerState>() ?? GetComponentInChildren<PlayerState>();
+                if (ps != null) ps.EquipMask();
+                Outbreak.UI.StatusBuffHUD.TriggerMaskBuff();
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã trang bị Khẩu Trang Y Tế bảo hộ!");
+            }
+
             Debug.Log($"[PlayerEquipmentManager] Đã trang bị: {data.itemName} vào slot {data.equipSlot}");
-            // TODO: Bật model 3D trên cơ thể nhân vật tương ứng
             return true;
         }
 
@@ -73,7 +80,11 @@ namespace OUTBREAK.Game
             switch (slot)
             {
                 case EquipSlot.Hand: oldItemId = EquippedHandItemId.ToString(); EquippedHandItemId = ""; break;
-                case EquipSlot.Face: oldItemId = EquippedFaceItemId.ToString(); EquippedFaceItemId = ""; break;
+                case EquipSlot.Face: 
+                    oldItemId = EquippedFaceItemId.ToString(); 
+                    EquippedFaceItemId = ""; 
+                    (GetComponent<PlayerState>() ?? GetComponentInChildren<PlayerState>())?.BreakMask();
+                    break;
                 case EquipSlot.Body: oldItemId = EquippedBodyItemId.ToString(); EquippedBodyItemId = ""; break;
             }
 

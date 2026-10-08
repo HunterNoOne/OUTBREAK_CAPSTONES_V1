@@ -1,6 +1,7 @@
 
 using Fusion;
 using UnityEngine;
+using Outbreak.Inventory;
 
 namespace OUTBREAK.Game
 {
@@ -94,6 +95,18 @@ namespace OUTBREAK.Game
             if (!HasStateAuthority) return;
             if (IsInfected)        return; // Infected không nhận đòn lethal
             if (IsIncapacitated)   return; // Đang gục không nhận thêm
+
+            // CƠ CHẾ KHẨU TRANG (Mask): Triệt tiêu đòn tấn công dạng khí độc / mầm bệnh
+            if (HasMaskEquipped && disease != DiseaseType.None)
+            {
+                BreakMask();
+                var eq = GetComponent<PlayerEquipmentManager>();
+                if (eq != null) eq.UnequipItem(EquipSlot.Face);
+                var inv = GetComponent<InventoryManager>();
+                if (inv != null) inv.RemoveItemById("Mask", 1);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Khẩu trang đã lọc bỏ đòn khí độc!");
+                return; // Triệt tiêu hoàn toàn đòn lây nhiễm!
+            }
 
             // TÍCH HỢP HỆ THỐNG MỚI (IMMUNITY BOOST - Tăng 60% kháng)
             var statusManager = GetComponent<PlayerStatusManager>();

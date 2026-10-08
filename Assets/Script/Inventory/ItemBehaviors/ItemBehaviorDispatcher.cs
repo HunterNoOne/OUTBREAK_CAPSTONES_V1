@@ -19,6 +19,10 @@ namespace Outbreak.Inventory.ItemBehaviors
         {
             Register(new AdrenalineBehavior());
             Register(new SterileGlovesBehavior());
+            Register(new MedkitBehavior());
+            Register(new VaccineBehavior("item_vaccine"));
+            Register(new VaccineBehavior("item_vaccine_fever"));
+            Register(new SedativeBehavior());
         }
 
         public static void Register(IItemBehavior behavior)

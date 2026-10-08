@@ -64,6 +64,7 @@ namespace OUTBREAK.Game
             for (int i = 0; i < 5; i++) DiseaseExposureLevels.Set(i, 0);
             BleedTimer = default;
             InfectionLevel = 0;
+            InfectionExposure = Mathf.Max(0f, InfectionExposure - 40f);
         }
 
         public void TickBleeding()
@@ -162,6 +163,12 @@ namespace OUTBREAK.Game
             float healed = Mathf.Max(0f, damageReduced) * HealingReceivedMultiplier;
             DamagePercentage = Mathf.Max(0f, DamagePercentage - healed);
             StopBleeding();
+        }
+
+        public void ReduceInfectionExposure(float amount = 40f)
+        {
+            if (!HasStateAuthority) return;
+            InfectionExposure = Mathf.Max(0f, InfectionExposure - amount);
         }
     }
 }

@@ -142,6 +142,23 @@ namespace OUTBREAK.Game
             return false;
         }
 
+        public void ClearNegativeStatuses()
+        {
+            if (!HasStateAuthority) return;
+            for (int i = 0; i < ActiveStatuses.Length; i++)
+            {
+                string sId = ActiveStatuses[i].ToString();
+                if (!string.IsNullOrEmpty(sId))
+                {
+                    var data = allStatuses.Find(x => x.statusId == sId);
+                    if (data != null && data.type == StatusType.Debuff)
+                    {
+                        ActiveStatuses.Set(i, "");
+                    }
+                }
+            }
+        }
+
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         public void RPC_PlayStatusSound(NetworkString<_32> statusId)
         {

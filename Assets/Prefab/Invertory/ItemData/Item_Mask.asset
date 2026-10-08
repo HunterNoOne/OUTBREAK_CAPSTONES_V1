@@ -18,6 +18,10 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123403, type: 3}
   maxStack: 2
   itemType: 6
+  actionType: 2
+  equipSlot: 2
+  equipPrefab: {fileID: 2443009635877455608, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123401, type: 3}
+  effects: []
   dropPrefab: {fileID: 2443009635877455608, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123401, type: 3}
   throwForce: 7.5
   throwAngle: 15
