@@ -375,8 +375,8 @@ namespace OUTBREAK.Game
             TrackedTarget = PlayerRef.None;
             ScentCooldownTimer = TickTimer.CreateFromSeconds(Runner, scentScanInterval);
             IncubationTimer = default;
-            _state?.GrantAllInfectedSkills();
-            OutbreakGauge = 100f;
+            _state?.RefreshPendingPick();
+            OutbreakGauge = 0f;
         }
 
         private void ResetInfectedState()

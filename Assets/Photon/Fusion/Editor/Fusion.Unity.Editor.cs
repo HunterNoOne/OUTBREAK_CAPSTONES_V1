@@ -1755,11 +1755,20 @@ namespace Fusion.Editor {
     }
 
     static void ShutdownRunners() {
+      // Shutdown can remove a runner from the live collection before returning.
+      // Collect all instances first so shutdown never invalidates our enumerator.
+      var snapshot = new System.Collections.Generic.List<NetworkRunner>();
       var runners = NetworkRunner.GetInstancesEnumerator();
-
       while (runners.MoveNext()) {
         if (runners.Current) {
-          runners.Current.Shutdown();
+          snapshot.Add(runners.Current);
+        }
+      }
+      runners.Dispose();
+
+      foreach (var runner in snapshot) {
+        if (runner) {
+          runner.Shutdown();
         }
       }
     }

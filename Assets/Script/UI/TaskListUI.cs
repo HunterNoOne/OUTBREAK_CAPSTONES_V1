@@ -1,10 +1,8 @@
 using UnityEngine;
-using UnityEngine.UI;
 using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 using Fusion;
-using OUTBREAK.Core;
 using OUTBREAK.Game;
 using Outbreak.Game;
 
@@ -18,33 +16,49 @@ namespace Outbreak.UI
         [SerializeField] private GameObject taskEntryPrefab; // Prefab có chứa class TaskEntryUI hoặc cấu trúc tương tự
 
         private Dictionary<GameTaskObject, TaskEntryUI> _entries = new Dictionary<GameTaskObject, TaskEntryUI>();
+        private CanvasGroup _visibility;
+        private PlayerState _localPlayer;
+        private TaskManager _taskManager;
+        private float _nextPlayerSearch;
+
+        private void Awake()
+        {
+            _visibility = GetComponent<CanvasGroup>();
+            if (_visibility == null)
+                _visibility = gameObject.AddComponent<CanvasGroup>();
+            SetVisible(false);
+        }
+
+        private void LateUpdate()
+        {
+            if (_localPlayer == null || _localPlayer.Object == null
+                || !_localPlayer.Object.IsValid || !_localPlayer.HasInputAuthority)
+            {
+                _localPlayer = null;
+                if (Time.unscaledTime >= _nextPlayerSearch)
+                {
+                    // Bind to this HUD's runner when Fusion uses multiple peers.
+                    NetworkRunner runner = NetworkRunner.GetRunnerForGameObject(gameObject);
+                    _localPlayer = PlayerState.FindLocalPlayer(runner);
+                    _nextPlayerSearch = Time.unscaledTime + 0.25f;
+                }
+            }
+
+            // Registry values are local to a process; CurrentRole is replicated to clients.
+            bool visible = _localPlayer != null && _localPlayer.IsNetworkReady
+                && (_localPlayer.IsSurvivor || _localPlayer.IsDCA);
+            SetVisible(visible);
+        }
+
+        private void SetVisible(bool visible)
+        {
+            _visibility.alpha = visible ? 1f : 0f;
+            _visibility.interactable = visible;
+            _visibility.blocksRaycasts = visible;
+        }
 
         private IEnumerator Start()
         {
-            Debug.Log("[TaskListUI] Đang khởi tạo, đợi NetworkRunner...");
-            // Đợi NetworkRunner và LocalPlayer khởi tạo xong
-            NetworkRunner runner = null;
-            while (runner == null || runner.LocalPlayer == PlayerRef.None)
-            {
-                runner = FindFirstObjectByType<NetworkRunner>();
-                yield return new WaitForSeconds(0.5f);
-            }
-
-            Debug.Log($"[TaskListUI] Đã tìm thấy LocalPlayer. Role: {PlayerRoleRegistry.GetRole(runner.LocalPlayer)}");
-
-            // Kiểm tra role local
-            PlayerRole localRole = PlayerRoleRegistry.GetRole(runner.LocalPlayer);
-            
-            // Chỉ hiển thị cho Survivor hoặc DCA
-            bool shouldShow = localRole == PlayerRole.Survivor || localRole == PlayerRole.DCA;
-            
-            if (!shouldShow)
-            {
-                Debug.Log("[TaskListUI] Role không phải Survivor/DCA -> Ẩn UI.");
-                gameObject.SetActive(false);
-                yield break;
-            }
-
             Debug.Log("[TaskListUI] Đợi TaskManager.Instance...");
             // Đợi TaskManager khởi tạo xong
             while (TaskManager.Instance == null)
@@ -53,16 +67,16 @@ namespace Outbreak.UI
             }
             
             Debug.Log("[TaskListUI] Đã link với TaskManager! Subscribe events...");
-
-            TaskManager.Instance.OnTasksActivated += HandleTasksActivated;
-            TaskManager.Instance.OnTaskCompleted += HandleTaskCompleted;
-            TaskManager.Instance.OnAllTasksCompleted += HandleAllTasksCompleted;
+            _taskManager = TaskManager.Instance;
+            _taskManager.OnTasksActivated += HandleTasksActivated;
+            _taskManager.OnTaskCompleted += HandleTaskCompleted;
+            _taskManager.OnAllTasksCompleted += HandleAllTasksCompleted;
             
             // Nếu TaskManager đã khởi tạo xong task trước khi script này chạy
-            if (TaskManager.Instance.ActiveTasks != null && TaskManager.Instance.ActiveTasks.Count > 0)
+            if (_taskManager.ActiveTasks != null && _taskManager.ActiveTasks.Count > 0)
             {
                 Debug.Log($"[TaskListUI] TaskManager đã có {TaskManager.Instance.ActiveTasks.Count} tasks, gọi HandleTasksActivated ngay lập tức!");
-                HandleTasksActivated(TaskManager.Instance.ActiveTasks);
+                HandleTasksActivated(_taskManager.ActiveTasks);
             }
             else
             {
@@ -72,16 +86,21 @@ namespace Outbreak.UI
 
         private void OnDestroy()
         {
-            if (TaskManager.Instance != null)
+            if (_taskManager != null)
             {
-                TaskManager.Instance.OnTasksActivated -= HandleTasksActivated;
-                TaskManager.Instance.OnTaskCompleted -= HandleTaskCompleted;
-                TaskManager.Instance.OnAllTasksCompleted -= HandleAllTasksCompleted;
+                _taskManager.OnTasksActivated -= HandleTasksActivated;
+                _taskManager.OnTaskCompleted -= HandleTaskCompleted;
+                _taskManager.OnAllTasksCompleted -= HandleAllTasksCompleted;
             }
         }
 
         private void HandleTasksActivated(List<GameTaskObject> activeTasks)
         {
+            if (taskEntryPrefab == null || taskListContainer == null)
+            {
+                Debug.LogError("[TaskListUI] Missing task entry prefab or container.", this);
+                return;
+            }
             // Xóa UI cũ (nếu có)
             foreach (Transform child in taskListContainer)
             {
@@ -133,10 +152,10 @@ namespace Outbreak.UI
 
         private void UpdateCounter()
         {
-            if (TaskManager.Instance != null)
+            if (_taskManager != null && _taskManager.Object != null && _taskManager.Object.IsValid)
             {
-                int completed = TaskManager.Instance.CompletedTasks;
-                int total = TaskManager.Instance.RequiredTotalTasks;
+                int completed = _taskManager.CompletedTasks;
+                int total = _taskManager.RequiredTotalTasks;
                 if (counterText != null)
                 {
                     counterText.text = $"{completed}/{total}";
