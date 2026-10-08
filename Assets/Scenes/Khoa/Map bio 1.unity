@@ -24607,61 +24607,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1221510398}
   m_CullTransparentMesh: 1
---- !u!1 &1225194655
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1225194657}
-  - component: {fileID: 1225194656}
-  m_Layer: 0
-  m_Name: DrainCleanTaskManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1225194656
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1225194655}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c8afd1d2909484f4c9952bcd04cd6199, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.DrainCleanTask.DrainCleanTaskManager
-  drainElements:
-  - {fileID: 7877650217355820199}
-  - {fileID: 6338416099757838799}
-  - {fileID: 2801618540898740987}
-  drainGameObjects:
-  - {fileID: 7877650217355820196}
-  - {fileID: 6338416099757838796}
-  - {fileID: 2801618540898740984}
-  taskObject: {fileID: 0}
-  activeDrainIndex: -1
-  currentActiveDrain: {fileID: 0}
---- !u!4 &1225194657
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1225194655}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -48.75941, y: 1.794, z: 12.77254}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1230828968
 GameObject:
   m_ObjectHideFlags: 0
@@ -46397,12 +46342,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8311308992865717201, guid: 59dc44efef290f0459115cf8e521c9df, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1603509840122487435}
-    - targetCorrespondingSourceObject: {fileID: 8311308992865717201, guid: 59dc44efef290f0459115cf8e521c9df, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1603509840122487434}
-    - targetCorrespondingSourceObject: {fileID: 8311308992865717201, guid: 59dc44efef290f0459115cf8e521c9df, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1603509840122487433}
   m_SourcePrefab: {fileID: 100100000, guid: 59dc44efef290f0459115cf8e521c9df, type: 3}
 --- !u!1 &109673327695320812 stripped
 GameObject:
@@ -55329,12 +55268,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9078859444402088963, guid: 16fcf34aa835cf44b91356226bd38614, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1714587341987421134}
-    - targetCorrespondingSourceObject: {fileID: 9078859444402088963, guid: 16fcf34aa835cf44b91356226bd38614, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1714587341987421133}
-    - targetCorrespondingSourceObject: {fileID: 9078859444402088963, guid: 16fcf34aa835cf44b91356226bd38614, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1714587341987421132}
   m_SourcePrefab: {fileID: 100100000, guid: 16fcf34aa835cf44b91356226bd38614, type: 3}
 --- !u!1 &438695433855902816 stripped
 GameObject:
@@ -80948,6 +80881,87 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!1001 &1293880913845740143
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3198518610279176020, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: 'drainElements.Array.data[0]'
+      value: 
+      objectReference: {fileID: 7877650217355820199}
+    - target: {fileID: 3198518610279176020, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: 'drainElements.Array.data[1]'
+      value: 
+      objectReference: {fileID: 6338416099757838799}
+    - target: {fileID: 3198518610279176020, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: 'drainElements.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2801618540898740987}
+    - target: {fileID: 3198518610279176020, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: 'drainGameObjects.Array.data[0]'
+      value: 
+      objectReference: {fileID: 7877650217355820196}
+    - target: {fileID: 3198518610279176020, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: 'drainGameObjects.Array.data[1]'
+      value: 
+      objectReference: {fileID: 6338416099757838796}
+    - target: {fileID: 3198518610279176020, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: 'drainGameObjects.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2801618540898740984}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -48.75941
+      objectReference: {fileID: 0}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.794
+      objectReference: {fileID: 0}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 12.77254
+      objectReference: {fileID: 0}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3611968998357445403, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5915503450953453995, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
+      propertyPath: m_Name
+      value: DrainCleanTaskManager
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0baa2e551e3ba2d479151198880e5ef6, type: 3}
 --- !u!4 &1294227865104325587
 Transform:
   m_ObjectHideFlags: 0
@@ -83142,12 +83156,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5312691774236077129, guid: 5991e7ee14f99e34da23bc289504d0dd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2672722440274560485}
-    - targetCorrespondingSourceObject: {fileID: 5312691774236077129, guid: 5991e7ee14f99e34da23bc289504d0dd, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2672722440274560487}
-    - targetCorrespondingSourceObject: {fileID: 5312691774236077129, guid: 5991e7ee14f99e34da23bc289504d0dd, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2672722440274560486}
   m_SourcePrefab: {fileID: 100100000, guid: 5991e7ee14f99e34da23bc289504d0dd, type: 3}
 --- !u!1 &1368321775386899631 stripped
 GameObject:
@@ -90173,43 +90181,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5077247886220869158, guid: 59dc44efef290f0459115cf8e521c9df, type: 3}
   m_PrefabInstance: {fileID: 109673327695320811}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &1603509840122487433
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 109673327695320812}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0042, y: 0.0064999987, z: 0.00012}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &1603509840122487434
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 109673327695320812}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &1603509840122487435
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -93318,55 +93289,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5427192232478583202, guid: cdc2564e54a04934f8a3d35cf10fd628, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1694445394635355827}
-    - targetCorrespondingSourceObject: {fileID: 5427192232478583202, guid: cdc2564e54a04934f8a3d35cf10fd628, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1694445394635355826}
-    - targetCorrespondingSourceObject: {fileID: 5427192232478583202, guid: cdc2564e54a04934f8a3d35cf10fd628, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1694445394635355825}
   m_SourcePrefab: {fileID: 100100000, guid: cdc2564e54a04934f8a3d35cf10fd628, type: 3}
 --- !u!1 &1694445394635355824 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5427192232478583202, guid: cdc2564e54a04934f8a3d35cf10fd628, type: 3}
   m_PrefabInstance: {fileID: 1694445394635355823}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &1694445394635355825
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1694445394635355824}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0042, y: 0.0065000006, z: 0.00012}
-  m_Center: {x: 0.000000029802322, y: 0, z: 0}
---- !u!114 &1694445394635355826
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1694445394635355824}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &1694445394635355827
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -94243,43 +94171,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2852166599133467928, guid: 16fcf34aa835cf44b91356226bd38614, type: 3}
   m_PrefabInstance: {fileID: 438695433855902815}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &1714587341987421132
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 438695433855902816}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0041999994, y: 0.006500002, z: 0.00012000006}
-  m_Center: {x: 0.000000059604645, y: 0, z: -7.275958e-12}
---- !u!114 &1714587341987421133
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 438695433855902816}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &1714587341987421134
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -98124,12 +98015,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2489181166721842192, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       insertIndex: -1
       addedObject: {fileID: 9213270161315943949}
-    - targetCorrespondingSourceObject: {fileID: 2489181166721842192, guid: 806384d673eb9444c840526a90a861ce, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 9213270161315943948}
-    - targetCorrespondingSourceObject: {fileID: 2489181166721842192, guid: 806384d673eb9444c840526a90a861ce, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 9213270161315943947}
   m_SourcePrefab: {fileID: 100100000, guid: 806384d673eb9444c840526a90a861ce, type: 3}
 --- !u!1 &1854237313159963548 stripped
 GameObject:
@@ -115166,12 +115051,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8135517352417536033, guid: 8d38eab77d09b4e439c8248a5d0c5a63, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5541611972654740547}
-    - targetCorrespondingSourceObject: {fileID: 8135517352417536033, guid: 8d38eab77d09b4e439c8248a5d0c5a63, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5541611972654740546}
-    - targetCorrespondingSourceObject: {fileID: 8135517352417536033, guid: 8d38eab77d09b4e439c8248a5d0c5a63, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5541611972654740545}
   m_SourcePrefab: {fileID: 100100000, guid: 8d38eab77d09b4e439c8248a5d0c5a63, type: 3}
 --- !u!1 &2543555541600804671 stripped
 GameObject:
@@ -119460,43 +119339,6 @@ MonoBehaviour:
   customPrompt: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
   interactionDistance: 3
   isActiveDrain: 1
---- !u!65 &2672722440274560486
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1368321775386899631}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.004200001, y: 0.006499999, z: 0.00012}
-  m_Center: {x: 0, y: 0, z: -7.275958e-12}
---- !u!114 &2672722440274560487
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1368321775386899631}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!4 &2673075280751194322
 Transform:
   m_ObjectHideFlags: 0
@@ -119873,12 +119715,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4849342789269886256, guid: f40da75786ded904cbbefedd6c41c020, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3703855176764713439}
-    - targetCorrespondingSourceObject: {fileID: 4849342789269886256, guid: f40da75786ded904cbbefedd6c41c020, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3703855176764713438}
-    - targetCorrespondingSourceObject: {fileID: 4849342789269886256, guid: f40da75786ded904cbbefedd6c41c020, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3703855176764713437}
   m_SourcePrefab: {fileID: 100100000, guid: f40da75786ded904cbbefedd6c41c020, type: 3}
 --- !u!1 &2698927590422116351 stripped
 GameObject:
@@ -123174,55 +123010,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4840549983898040199, guid: 0dc837b84dc85b2428ea45dc5794b6d7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2801618540898740987}
-    - targetCorrespondingSourceObject: {fileID: 4840549983898040199, guid: 0dc837b84dc85b2428ea45dc5794b6d7, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2801618540898740986}
-    - targetCorrespondingSourceObject: {fileID: 4840549983898040199, guid: 0dc837b84dc85b2428ea45dc5794b6d7, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2801618540898740985}
   m_SourcePrefab: {fileID: 100100000, guid: 0dc837b84dc85b2428ea45dc5794b6d7, type: 3}
 --- !u!1 &2801618540898740984 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4840549983898040199, guid: 0dc837b84dc85b2428ea45dc5794b6d7, type: 3}
   m_PrefabInstance: {fileID: 2801618540898740983}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &2801618540898740985
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2801618540898740984}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0041999994, y: 0.006500002, z: 0.00012000006}
-  m_Center: {x: 0.00000011920929, y: -0.000000029802322, z: 0}
---- !u!114 &2801618540898740986
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2801618540898740984}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &2801618540898740987
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -148041,43 +147834,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7917216806531638143, guid: f40da75786ded904cbbefedd6c41c020, type: 3}
   m_PrefabInstance: {fileID: 2698927590422116350}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &3703855176764713437
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2698927590422116351}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0041999994, y: 0.0065000006, z: 0.00012}
-  m_Center: {x: 0.00000011920929, y: -0.000000029802322, z: 0}
---- !u!114 &3703855176764713438
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2698927590422116351}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &3703855176764713439
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -200755,43 +200511,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6441848948739997952, guid: 8d38eab77d09b4e439c8248a5d0c5a63, type: 3}
   m_PrefabInstance: {fileID: 2543555541600804670}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &5541611972654740545
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2543555541600804671}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.004200001, y: 0.006499999, z: 0.00012}
-  m_Center: {x: 0.000000029802322, y: 0.000000007450581, z: 0}
---- !u!114 &5541611972654740546
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2543555541600804671}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &5541611972654740547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -211947,12 +211666,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6070736611932435533, guid: 02a8191eddb2cc842a3dc793854e03fd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7203108797577116975}
-    - targetCorrespondingSourceObject: {fileID: 6070736611932435533, guid: 02a8191eddb2cc842a3dc793854e03fd, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7203108797577116974}
-    - targetCorrespondingSourceObject: {fileID: 6070736611932435533, guid: 02a8191eddb2cc842a3dc793854e03fd, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7203108797577116973}
   m_SourcePrefab: {fileID: 100100000, guid: 02a8191eddb2cc842a3dc793854e03fd, type: 3}
 --- !u!1 &5909678565828672903 stripped
 GameObject:
@@ -217062,12 +216775,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8504757415052695171, guid: 186686a8d6261914d95f9c9424889fc4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7744519470686856622}
-    - targetCorrespondingSourceObject: {fileID: 8504757415052695171, guid: 186686a8d6261914d95f9c9424889fc4, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7744519470686856621}
-    - targetCorrespondingSourceObject: {fileID: 8504757415052695171, guid: 186686a8d6261914d95f9c9424889fc4, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7744519470686856620}
   m_SourcePrefab: {fileID: 100100000, guid: 186686a8d6261914d95f9c9424889fc4, type: 3}
 --- !u!1 &6115531462523033730 stripped
 GameObject:
@@ -222381,55 +222088,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8500400047578785206, guid: 7f99f45230385494a8278d5320722153, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6305079137686269575}
-    - targetCorrespondingSourceObject: {fileID: 8500400047578785206, guid: 7f99f45230385494a8278d5320722153, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6305079137686269574}
-    - targetCorrespondingSourceObject: {fileID: 8500400047578785206, guid: 7f99f45230385494a8278d5320722153, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6305079137686269573}
   m_SourcePrefab: {fileID: 100100000, guid: 7f99f45230385494a8278d5320722153, type: 3}
 --- !u!1 &6305079137686269572 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8500400047578785206, guid: 7f99f45230385494a8278d5320722153, type: 3}
   m_PrefabInstance: {fileID: 6305079137686269571}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &6305079137686269573
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6305079137686269572}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0042000003, y: 0.0064999997, z: 0.000120000455}
-  m_Center: {x: -0.000000029802322, y: 0, z: 0}
---- !u!114 &6305079137686269574
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6305079137686269572}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &6305079137686269575
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -224117,55 +223781,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2640399166170734153, guid: 21bc67d444e4d5047b2c95ca1e3d8f97, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6338416099757838799}
-    - targetCorrespondingSourceObject: {fileID: 2640399166170734153, guid: 21bc67d444e4d5047b2c95ca1e3d8f97, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6338416099757838798}
-    - targetCorrespondingSourceObject: {fileID: 2640399166170734153, guid: 21bc67d444e4d5047b2c95ca1e3d8f97, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6338416099757838797}
   m_SourcePrefab: {fileID: 100100000, guid: 21bc67d444e4d5047b2c95ca1e3d8f97, type: 3}
 --- !u!1 &6338416099757838796 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2640399166170734153, guid: 21bc67d444e4d5047b2c95ca1e3d8f97, type: 3}
   m_PrefabInstance: {fileID: 6338416099757838795}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &6338416099757838797
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6338416099757838796}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0042000003, y: 0.0064999997, z: 0.000120000455}
-  m_Center: {x: 0, y: 0.000000014901161, z: 0}
---- !u!114 &6338416099757838798
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6338416099757838796}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &6338416099757838799
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -250160,43 +249781,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 490999385323500807, guid: 02a8191eddb2cc842a3dc793854e03fd, type: 3}
   m_PrefabInstance: {fileID: 5909678565828672902}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &7203108797577116973
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5909678565828672903}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0041999994, y: 0.0064999987, z: 0.00012000002}
-  m_Center: {x: 0, y: 0.000000014901161, z: 7.275958e-12}
---- !u!114 &7203108797577116974
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5909678565828672903}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &7203108797577116975
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -269269,43 +268853,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3472797429535891787, guid: 186686a8d6261914d95f9c9424889fc4, type: 3}
   m_PrefabInstance: {fileID: 6115531462523033729}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &7744519470686856620
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6115531462523033730}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0041999994, y: 0.0065000006, z: 0.00012}
-  m_Center: {x: 0.000000029802322, y: 0, z: 0}
---- !u!114 &7744519470686856621
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6115531462523033730}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &7744519470686856622
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -274330,55 +273877,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6627329545184107554, guid: 4ce3685709fce6545af32f7685bfae22, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7877650217355820199}
-    - targetCorrespondingSourceObject: {fileID: 6627329545184107554, guid: 4ce3685709fce6545af32f7685bfae22, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7877650217355820198}
-    - targetCorrespondingSourceObject: {fileID: 6627329545184107554, guid: 4ce3685709fce6545af32f7685bfae22, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7877650217355820197}
   m_SourcePrefab: {fileID: 100100000, guid: 4ce3685709fce6545af32f7685bfae22, type: 3}
 --- !u!1 &7877650217355820196 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 6627329545184107554, guid: 4ce3685709fce6545af32f7685bfae22, type: 3}
   m_PrefabInstance: {fileID: 7877650217355820195}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &7877650217355820197
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7877650217355820196}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0042, y: 0.0064999983, z: 0.00011999997}
-  m_Center: {x: 0.000000059604645, y: 0, z: 0}
---- !u!114 &7877650217355820198
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7877650217355820196}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &7877650217355820199
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -281710,55 +281214,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 734325478241773547, guid: 2dcac6f9b34d5ed4697f275c8124f6fd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8059839197783036417}
-    - targetCorrespondingSourceObject: {fileID: 734325478241773547, guid: 2dcac6f9b34d5ed4697f275c8124f6fd, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 8059839197783036416}
-    - targetCorrespondingSourceObject: {fileID: 734325478241773547, guid: 2dcac6f9b34d5ed4697f275c8124f6fd, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 8059839197783036415}
   m_SourcePrefab: {fileID: 100100000, guid: 2dcac6f9b34d5ed4697f275c8124f6fd, type: 3}
 --- !u!1 &8059839197783036414 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 734325478241773547, guid: 2dcac6f9b34d5ed4697f275c8124f6fd, type: 3}
   m_PrefabInstance: {fileID: 8059839197783036413}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &8059839197783036415
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8059839197783036414}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0041999994, y: 0.0065000006, z: 0.00012}
-  m_Center: {x: 0, y: -0.0000000037252903, z: 0}
---- !u!114 &8059839197783036416
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8059839197783036414}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &8059839197783036417
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -293684,55 +293145,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2985262067483613223, guid: ef1ab6b42c379f74b9a7b0dddb2c675a, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8353314601589727636}
-    - targetCorrespondingSourceObject: {fileID: 2985262067483613223, guid: ef1ab6b42c379f74b9a7b0dddb2c675a, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 8353314601589727635}
-    - targetCorrespondingSourceObject: {fileID: 2985262067483613223, guid: ef1ab6b42c379f74b9a7b0dddb2c675a, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 8353314601589727634}
   m_SourcePrefab: {fileID: 100100000, guid: ef1ab6b42c379f74b9a7b0dddb2c675a, type: 3}
 --- !u!1 &8353314601589727633 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2985262067483613223, guid: ef1ab6b42c379f74b9a7b0dddb2c675a, type: 3}
   m_PrefabInstance: {fileID: 8353314601589727632}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &8353314601589727634
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8353314601589727633}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0041999994, y: 0.0064999987, z: 0.00012000002}
-  m_Center: {x: 0.000000059604645, y: 0.000000029802322, z: 0}
---- !u!114 &8353314601589727635
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8353314601589727633}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &8353314601589727636
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -325121,43 +324539,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
   m_PrefabInstance: {fileID: 1854237313159963547}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &9213270161315943947
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1854237313159963548}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.0041999994, y: 0.006499999, z: 0.00012000002}
-  m_Center: {x: -0.000000029802322, y: 0.000000014901161, z: 0}
---- !u!114 &9213270161315943948
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1854237313159963548}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
-  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
-  isMandatory: 1
 --- !u!114 &9213270161315943949
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -325722,4 +325103,4 @@ SceneRoots:
   - {fileID: 1855527057}
   - {fileID: 500473813}
   - {fileID: 1486778410}
-  - {fileID: 1225194657}
+  - {fileID: 1293880913845740143}
