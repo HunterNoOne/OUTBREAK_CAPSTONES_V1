@@ -64,10 +64,12 @@ public partial class PlayerController : NetworkBehaviour
     private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
     private static readonly int AnimHandupHash = Animator.StringToHash("handup");
     private static readonly int AnimItemPoseHash = Animator.StringToHash("ItemPose");
+    private static readonly int AnimIsAimingHash = Animator.StringToHash("IsAiming");
 
     private bool _animatorHasSpeedParam;
     private bool _animatorHasHandupParam;
     private bool _animatorHasItemPoseParam;
+    private bool _animatorHasIsAimingParam;
 
     [Networked] private float AnimSpeed { get; set; }
     /// <summary>True khi player đang cầm item trong tay → bật layer/state handup.</summary>
@@ -75,6 +77,11 @@ public partial class PlayerController : NetworkBehaviour
     
     /// <summary>Loại dáng cầm (0 = súng lục, 1 = súng trường, 2 = melee...)</summary>
     [Networked] public int AnimItemPose { get; set; }
+
+    [Networked] public NetworkBool AnimIsAiming { get; set; }
+
+    [Networked] private NetworkBool _prevAttack { get; set; }
+    [Networked] private TickTimer _weaponAttackCooldown { get; set; }
 
     private ChangeDetector _changeDetector;
 
@@ -181,6 +188,8 @@ public partial class PlayerController : NetworkBehaviour
                 _animator.SetBool(AnimHandupHash, (bool)AnimHandup);
             if (_animatorHasItemPoseParam)
                 _animator.SetInteger(AnimItemPoseHash, AnimItemPose);
+            if (_animatorHasIsAimingParam)
+                _animator.SetBool(AnimIsAimingHash, (bool)AnimIsAiming);
         }
     }
 

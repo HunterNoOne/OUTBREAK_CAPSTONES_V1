@@ -74,6 +74,7 @@ public partial class PlayerController
             _animatorHasSpeedParam = HasAnimatorParameterHash(_animator, AnimSpeedHash);
             _animatorHasHandupParam = HasAnimatorParameterHash(_animator, AnimHandupHash);
             _animatorHasItemPoseParam = HasAnimatorParameterHash(_animator, AnimItemPoseHash);
+            _animatorHasIsAimingParam = HasAnimatorParameterHash(_animator, AnimIsAimingHash);
         }
 
         _renderedVisualRole = role;

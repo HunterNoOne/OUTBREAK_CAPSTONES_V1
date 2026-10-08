@@ -617,6 +617,11 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 data.Attack = true;
             }
 
+            if (Mouse.current.rightButton.isPressed && !isPointerOverUI)
+            {
+                data.Aim = true;
+            }
+
             // Chuột phải (1 lần) = chọi đồ — tách khỏi Attack để tránh xung đột
             if (Mouse.current.rightButton.wasPressedThisFrame && !isPointerOverUI)
             {
