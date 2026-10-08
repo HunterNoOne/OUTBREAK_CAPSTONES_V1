@@ -47,16 +47,19 @@ namespace OUTBREAK.Game
                 Camera mainCam = Camera.main;
                 if (mainCam != null)
                 {
+                    PlayerCamera pCam = GetComponent<PlayerCamera>();
                     if (HasStatusId("fever"))
                     {
                         // Lắc nhẹ Camera (FOV hoặc Rotation) để tạo cảm giác chóng mặt
                         float wobbleFOV = Mathf.Sin(Time.time * 3f) * 2f; 
-                        mainCam.fieldOfView = Mathf.Lerp(mainCam.fieldOfView, 60f + wobbleFOV, Time.deltaTime * 5f);
+                        if (pCam != null) pCam.AdditionalFOV = wobbleFOV;
+                        else mainCam.fieldOfView = Mathf.Lerp(mainCam.fieldOfView, 60f + wobbleFOV, Time.deltaTime * 5f);
                     }
-                    else if (mainCam.fieldOfView != 60f)
+                    else
                     {
                         // Phục hồi lại bình thường
-                        mainCam.fieldOfView = Mathf.Lerp(mainCam.fieldOfView, 60f, Time.deltaTime * 5f);
+                        if (pCam != null) pCam.AdditionalFOV = 0f;
+                        else if (mainCam.fieldOfView != 60f) mainCam.fieldOfView = Mathf.Lerp(mainCam.fieldOfView, 60f, Time.deltaTime * 5f);
                     }
                 }
             }

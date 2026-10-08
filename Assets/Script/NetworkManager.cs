@@ -34,6 +34,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     private int _pendingInfectedButtons;
     private bool _isStartingSession;
 
+    private float _gKeyHoldTimer = -1f;
+    private bool _pendingDrop = false;
+    private bool _pendingThrow = false;
+
 
     private void ClearRunnerReference(NetworkRunner shuttingDown)
     {
@@ -62,6 +66,29 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (keyboard.digit3Key.wasPressedThisFrame) _pendingInfectedButtons |= 2;
             if (keyboard.digit4Key.wasPressedThisFrame) _pendingInfectedButtons |= 4;
             if (keyboard.escapeKey.wasPressedThisFrame) _pendingInfectedButtons |= 8;
+
+            // G Key Logic for Drop/Throw
+            if (keyboard.gKey.wasPressedThisFrame)
+            {
+                _gKeyHoldTimer = 0f;
+            }
+            if (keyboard.gKey.isPressed && _gKeyHoldTimer >= 0f)
+            {
+                _gKeyHoldTimer += Time.deltaTime;
+                if (_gKeyHoldTimer >= 0.5f) // hold for 0.3s to throw
+                {
+                    _pendingThrow = true;
+                    _gKeyHoldTimer = -1f; // Disable further triggering until re-pressed
+                }
+            }
+            if (keyboard.gKey.wasReleasedThisFrame)
+            {
+                if (_gKeyHoldTimer >= 0f && _gKeyHoldTimer < 0.3f)
+                {
+                    _pendingDrop = true;
+                }
+                _gKeyHoldTimer = -1f;
+            }
         }
         if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
             _pendingInfectedButtons |= 8;
@@ -580,9 +607,17 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed)
                 data.SlowWalk = true;
 
-            // Phím G: Drop item
-            if (Keyboard.current.gKey.wasPressedThisFrame)
+            // Phím G: Drop or Throw item
+            if (_pendingDrop)
+            {
                 data.DropItem = true;
+                _pendingDrop = false;
+            }
+            if (_pendingThrow)
+            {
+                data.ThrowItem = true;
+                _pendingThrow = false;
+            }
 
             // Giữ F để dùng item; PlayerController cần giữ liên tục 1.3 giây.
             if (Keyboard.current.fKey.isPressed)
@@ -622,10 +657,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 data.Aim = true;
             }
 
-            // Chuột phải (1 lần) = chọi đồ — tách khỏi Attack để tránh xung đột
+            // Chuột phải (1 lần) = Hủy chiêu
             if (Mouse.current.rightButton.wasPressedThisFrame && !isPointerOverUI)
             {
-                data.ThrowItem = true;
                 data.CancelAbility = true;
             }
         }
