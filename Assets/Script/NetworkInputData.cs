@@ -26,6 +26,8 @@ public struct NetworkInputData : INetworkInput
     public NetworkBool DropItem;
     /// <summary>Click chuột phải: Chọi mạnh đồ về phía trước</summary>
     public NetworkBool ThrowItem;
+    /// <summary>Giữ chuột phải: Ngắm bắn súng</summary>
+    public NetworkBool Aim;
     /// <summary>Phím F: Sử dụng vật phẩm đang cầm</summary>
     public NetworkBool UseItem;
     /// <summary>Ô toolbar đang được chọn (0-3). -1 = không chọn ô nào</summary>

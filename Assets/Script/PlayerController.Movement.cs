@@ -3,6 +3,8 @@ using UnityEngine;
 
 public partial class PlayerController
 {
+    [Networked] private float CurrentAirSpeed { get; set; }
+
     public override void FixedUpdateNetwork()
     {
         if (!GetInput(out NetworkInputData inputData))
@@ -37,7 +39,8 @@ public partial class PlayerController
         bool isMoving = moveInput.sqrMagnitude > 0.001f;
         bool slowRequested = (bool)inputData.SlowWalk;
         bool sprintAllowed = !sprintBlockedByTier;
-        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed && !isIncapacitated;
+        // Chỉ cho phép chạy nhanh khi đang nhấn phím tiến tới (W) (moveInput.y > 0.1f)
+        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed && !isIncapacitated && moveInput.y > 0.1f;
 
         bool canRun = false;
         if (playerStamina != null)
@@ -106,7 +109,13 @@ public partial class PlayerController
         if (_knockbackVelocity.magnitude < 0.05f)
             _knockbackVelocity = Vector3.zero;
 
-        float currentMoveSpeed = baseMoveSpeed;
+        if (isGrounded || CurrentAirSpeed <= 0f)
+        {
+            CurrentAirSpeed = baseMoveSpeed;
+        }
+        
+        // Chốt tốc độ khi ở trên không trung (tránh việc nhảy lên rồi đè Shift để tăng tốc)
+        float currentMoveSpeed = isGrounded ? baseMoveSpeed : CurrentAirSpeed;
         Vector3 horizontalMove = Vector3.zero;
 
         Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);

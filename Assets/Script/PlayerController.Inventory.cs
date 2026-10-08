@@ -16,8 +16,12 @@ public partial class PlayerController
         if (infectedControls)
         {
             _useItemHoldTimer = 0f;
+            AnimIsAiming = false;
             return;
         }
+
+        // Đọc tín hiệu ngắm bắn
+        AnimIsAiming = inputData.Aim;
 
         // ── Inventory: chọn ô toolbar ──────────────────────────────────────
         if (_inventoryManager != null && inputData.SelectedToolbarSlot >= 0)
@@ -43,47 +47,71 @@ public partial class PlayerController
             _inventoryManager.DropSelectedItem(origin, aimForward, isThrow: true);
         }
 
-        // ── Inventory: Use Item (giữ F/chuột trái ≥ 1.3s để dùng đồ) ────────
-        // Yêu cầu giữ liên tục để tránh dùng nhầm khi nhấn nhanh (mở cửa, nhặt đồ, v.v.)
+        // ── Inventory: Xử lý Tấn công / Bắn / Sử dụng (Click / Giữ) ────────
         if (_inventoryManager != null)
         {
-            bool holdingUse = (bool)inputData.UseItem;
+            bool holdingUse = false;
+            bool justClickedAttack = inputData.Attack && !_prevAttack;
+            _prevAttack = inputData.Attack;
 
-            // Click chuột trái khi đang cầm vật phẩm tiêu hao cũng tính là giữ
-            if (inputData.Attack
-                && _inventoryManager.SelectedSlotIndex >= 0
-                && _inventoryManager.SelectedSlotIndex < InventoryManager.INVENTORY_SIZE)
+            if (_inventoryManager.SelectedSlotIndex >= 0 && _inventoryManager.SelectedSlotIndex < InventoryManager.INVENTORY_SIZE)
             {
                 var held = _inventoryManager.Items[_inventoryManager.SelectedSlotIndex];
                 if (!held.IsEmpty && _inventoryManager.itemDatabase != null)
                 {
-                    var d = _inventoryManager.itemDatabase.GetById(held.ItemId.ToString());
-                    if (d != null && d.itemType == ItemType.Consumable)
-                        holdingUse = true;
+                    var itemDef = _inventoryManager.itemDatabase.GetById(held.ItemId.ToString());
+                    if (itemDef != null)
+                    {
+                        // Nếu là vật phẩm tiêu hao (Consumable) -> Bấm nhanh để vung đập, đè để xài
+                        if (itemDef.itemType == ItemType.Consumable)
+                        {
+                            if (inputData.Attack) holdingUse = true;
+
+                            if (justClickedAttack && _weaponAttackCooldown.ExpiredOrNotRunning(Runner))
+                            {
+                                RPC_PlayWeaponAttack();
+                                _weaponAttackCooldown = TickTimer.CreateFromSeconds(Runner, 0.7f);
+                            }
+                        }
+                        // Nếu là Vũ khí (Weapon) -> Bấm đè hay bấm nhanh đều bắn/chém (theo cooldown)
+                        else if (itemDef.itemType == ItemType.Weapon)
+                        {
+                            if (inputData.Attack && _weaponAttackCooldown.ExpiredOrNotRunning(Runner))
+                            {
+                                RPC_PlayWeaponAttack();
+                                // TODO: Đọc attack speed từ vũ khí, tạm thời để 0.5s
+                                _weaponAttackCooldown = TickTimer.CreateFromSeconds(Runner, 0.5f);
+                            }
+                        }
+                    }
                 }
             }
 
+            // Xử lý giữ phím để dùng đồ tiêu hao
             if (holdingUse)
             {
                 _useItemHoldTimer += Runner.DeltaTime;
-
                 if (_useItemHoldTimer >= UseItemHoldDuration)
                 {
-                    // Đủ thời gian giữ → kích hoạt dùng đồ
                     _inventoryManager.UseSelectedItem();
                     var heldVisual = GetComponentInChildren<Outbreak.Visual.PlayerHeldItemVisual>();
-                    if (heldVisual != null)
-                        heldVisual.TriggerUseAnimation();
-
-                    // Reset timer để không liên tục kích hoạt khi tiếp tục giữ phím
+                    if (heldVisual != null) heldVisual.TriggerUseAnimation();
                     _useItemHoldTimer = 0f;
                 }
             }
             else
             {
-                // Nhả phím → reset hoàn toàn, bắt buộc giữ lại từ đầu
                 _useItemHoldTimer = 0f;
             }
         }
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_PlayWeaponAttack()
+    {
+        // Chơi Animator trigger
+        SetAnimatorTrigger("Attack");
+
+        // Gọi feedback hoặc hiệu ứng riêng nếu có
     }
 }

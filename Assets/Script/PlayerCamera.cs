@@ -43,6 +43,9 @@ public class PlayerCamera : NetworkBehaviour
     private float _desiredDistance;
     private float _currentDistance;
 
+    [HideInInspector] public float AdditionalFOV = 0f;
+    private PlayerController _playerController;
+
     // ─────────────────────────────────────────────────────────────────────
     private float _yaw   = 0f;
     private float _pitch = 0f;
@@ -146,6 +149,8 @@ public class PlayerCamera : NetworkBehaviour
         _cameraPlayerState = GetComponent<OUTBREAK.Game.PlayerState>();
         _desiredDistance = GetActiveCameraOffset().magnitude;
         _currentDistance = _desiredDistance;
+
+        _playerController = GetComponent<PlayerController>();
 
         // 1. Tắt Root Motion của Animator để animation idle không bao giờ giật/lắc transform nhân vật
         var anim = Outbreak.Infected.InfectedAnimatorResolver.Find(gameObject);
@@ -279,7 +284,11 @@ public class PlayerCamera : NetworkBehaviour
 
         float blend = GetInfectedAttackBlend();
         if (playerCamera != null)
-            playerCamera.fieldOfView = Mathf.Lerp(_baseFieldOfView, _baseFieldOfView + infectedAttackFovKick, blend);
+        {
+            float targetBase = (_playerController != null && _playerController.AnimIsAiming) ? 40f : _baseFieldOfView;
+            float targetFov = targetBase + (infectedAttackFovKick * blend) + AdditionalFOV;
+            playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, targetFov, Time.deltaTime * 10f);
+        }
 
         bool showBody = IsInfectedCameraView() || _infectedAttackTimeRemaining > 0f;
         if (showBody)
