@@ -37,7 +37,7 @@ public class LoginUIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI statusText;
 
     [Header("Scene Transition")]
-    [SerializeField] private string nextSceneName = "Trieu_Lobby_V2";
+    [SerializeField] private string nextSceneName = "Phuc_Lobby_V2";
 
     private Coroutine _otpCooldownCoroutine;
 
@@ -294,7 +294,7 @@ public class LoginUIController : MonoBehaviour
         yield return new WaitForSeconds(delay);
         
         string target = string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase)
-            ? "Trieu_Lobby_V2"
+            ? "Phuc_Lobby_V2"
             : nextSceneName;
 
         Debug.Log($"[LoginUIController] ➡️ Đang chuyển sang scene '{target}'...");
@@ -346,7 +346,7 @@ public class LoginUIController : MonoBehaviour
         if (!statusText) statusText = root.Find("Panel_LoginCard/Form_Login/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
 
         if (string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase))
-            nextSceneName = "Trieu_Lobby_V2";
+            nextSceneName = "Phuc_Lobby_V2";
     }
 
 #if UNITY_EDITOR

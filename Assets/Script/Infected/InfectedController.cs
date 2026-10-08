@@ -34,6 +34,7 @@ namespace Outbreak.Infected
         private PlayerStamina playerStamina;
         private PlayerState playerState;
         private PlayerStats playerStats;
+        private InfectedAbilityController _abilities;
         private Animator _animator;
 
         private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
@@ -50,6 +51,7 @@ namespace Outbreak.Infected
             playerStamina = GetComponent<PlayerStamina>();
             playerState = GetComponent<PlayerState>();
             playerStats = GetComponent<PlayerStats>();
+            _abilities = GetComponent<InfectedAbilityController>();
             _animator = InfectedAnimatorResolver.Find(gameObject);
         }
 
@@ -84,8 +86,11 @@ namespace Outbreak.Infected
                 playerState.GetStaminaMultipliers(out staminaDrainMult, out staminaRegenMult);
             }
 
+            InfectedAbilityController outbreak = GetComponent<InfectedAbilityController>();
+            bool outbreakWindup = outbreak != null && outbreak.IsOutbreakWindingUp;
+            bool outbreakActive = outbreak != null && outbreak.IsOutbreakActive;
             bool jumpAnimationLocked = !_jumpAnimationLockTimer.ExpiredOrNotRunning(Runner);
-            Vector2 moveInput = isStunned || jumpAnimationLocked ? Vector2.zero : inputData.Move;
+            Vector2 moveInput = isStunned || jumpAnimationLocked || outbreakWindup ? Vector2.zero : inputData.Move;
             bool isMoving = moveInput.sqrMagnitude > 0.001f;
             bool slowRequested = (bool)inputData.SlowWalk;
             bool runRequested = (bool)inputData.Sprint && !slowRequested && !isIncapacitated
@@ -95,9 +100,10 @@ namespace Outbreak.Infected
             if (playerStamina != null)
             {
                 if (Runner.IsForward)
-                    canRun = playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime, staminaDrainMult, staminaRegenMult);
+                    canRun = playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime, staminaDrainMult, staminaRegenMult, outbreakActive);
                 else
-                    canRun = runRequested && isMoving && !slowRequested && !playerStamina.IsExhausted && playerStamina.CurrentStamina > 0f;
+                    canRun = runRequested && isMoving && !slowRequested
+                        && (!playerStamina.IsExhausted || outbreakActive) && playerStamina.CurrentStamina > 0f;
             }
             else
             {
@@ -117,7 +123,7 @@ namespace Outbreak.Infected
             bool jumpPressedThisTick = (bool)inputData.Jump && !(bool)_jumpInputHeld;
             _jumpInputHeld = inputData.Jump;
 
-            if (jumpPressedThisTick && isGrounded && !isStunned && !isIncapacitated)
+            if (jumpPressedThisTick && isGrounded && !isStunned && !isIncapacitated && !outbreakWindup)
             {
                 _jumpAnimationLockTimer = TickTimer.CreateFromSeconds(Runner, 1.45f);
                 moveInput = Vector2.zero;
@@ -134,6 +140,13 @@ namespace Outbreak.Infected
             float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;
             if (playerStats != null)
                 baseMoveSpeed = playerStats.GetInfectedMovementSpeed(canRun, slowRequested);
+            if (playerState != null)
+            {
+                float slow = outbreak != null
+                    ? outbreak.ResistSlow(playerState.TemporaryMoveSpeedMultiplier)
+                    : playerState.TemporaryMoveSpeedMultiplier;
+                baseMoveSpeed *= slow;
+            }
             if (isIncapacitated) baseMoveSpeed = slowSpeed * 0.5f;
 
             // Áp dụng SpeedMultiplier từ kỹ năng Howl
@@ -191,7 +204,12 @@ namespace Outbreak.Infected
         public override void Render()
         {
             if (_animator != null)
-                _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
+            {
+                float animationSpeed = _abilities != null
+                    ? _abilities.TrailAnimationSpeed(AnimSpeed)
+                    : AnimSpeed;
+                _animator.SetFloat(AnimSpeedHash, animationSpeed, 0.1f, Time.deltaTime);
+            }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]

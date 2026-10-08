@@ -14,6 +14,44 @@ namespace OUTBREAK.Game
         {
             UpdatePassiveScent();
         }
+
+        private ParalysisHandGlow _paralysisHandGlow;
+
+        private void UpdateParalysisHandGlow()
+        {
+            if (VfxLibrary != null)
+            {
+                ClearParalysisHandGlow();
+                return;
+            }
+            bool empowered = _state != null && _state.IsNetworkReady && _state.IsInfected
+                && !_state.IsIncapacitated && ParalysisArmed;
+            if (!empowered)
+            {
+                _paralysisHandGlow?.SetVisible(false);
+                return;
+            }
+
+            PlayerController playerController = GetComponent<PlayerController>();
+            Animator animator = playerController != null
+                ? playerController.InfectedVisualAnimator
+                : Outbreak.Infected.InfectedAnimatorResolver.Find(gameObject, true);
+            if (animator == null) return;
+
+            if (_paralysisHandGlow == null || _paralysisHandGlow.Animator != animator)
+            {
+                ClearParalysisHandGlow();
+                _paralysisHandGlow = new ParalysisHandGlow(animator);
+            }
+            _paralysisHandGlow.SetVisible(true);
+            _paralysisHandGlow.Refresh();
+        }
+
+        private void ClearParalysisHandGlow()
+        {
+            _paralysisHandGlow?.Dispose();
+            _paralysisHandGlow = null;
+        }
         private void EnsureHud()
         {
             if (_hud == null)
@@ -50,6 +88,14 @@ namespace OUTBREAK.Game
                 PlayRoleAnimation("Sniff");
             else if (animationId == 2)
                 PlayRoleAnimation("FeverCast");
+            else if (animationId == 3)
+            {
+                PlayRoleAnimation("Paralysis");
+                if (VfxLibrary != null)
+                    PlayVfxBurst(VfxLibrary.paralysisScream, transform.position + Vector3.up * 1.3f);
+            }
+            else if (animationId == 4)
+                PlayRoleAnimation("Trail");
             else
                 PlayRoleAnimation("Howl");
         }
@@ -62,6 +108,8 @@ namespace OUTBREAK.Game
                 if (triggerName == "Attack") controller.PlayRoleAttackAnimation();
                 else if (triggerName == "FeverCast") controller.PlayRoleFeverCastAnimation();
                 else if (triggerName == "Sniff") controller.PlayRoleSniffAnimation();
+                else if (triggerName == "Paralysis") controller.PlayRoleParalysisAnimation();
+                else if (triggerName == "Trail") controller.PlayRoleTrailAnimation();
                 else controller.PlayRoleOutbreakAnimation();
                 return;
             }
@@ -154,6 +202,116 @@ namespace OUTBREAK.Game
                 if (leftZone == null) return;
                 foreach (PlayerState target in leftZone)
                     _contactTimes.Remove(target);
+            }
+        }
+
+        private sealed class ParalysisHandGlow
+        {
+            private readonly Material _material;
+            private readonly List<GameObject> _roots = new();
+            private readonly List<(Transform hand, Transform middle, Transform palm)> _palms = new();
+            private readonly List<(LineRenderer line, Transform[] joints)> _fingers = new();
+
+            public Animator Animator { get; }
+
+            public ParalysisHandGlow(Animator animator)
+            {
+                Animator = animator;
+                _material = InfectedAbilityVisuals.CreateMaterial(new Color(0.04f, 0.42f, 1f, 0.78f));
+                AddHand("LeftHand");
+                AddHand("RightHand");
+            }
+
+            private void AddHand(string side)
+            {
+                Transform hand = FindBone(Animator.transform, side);
+                if (hand == null) return;
+
+                GameObject root = new GameObject(side + " Paralysis Glow");
+                root.layer = 2;
+                root.transform.SetParent(hand, false);
+                _roots.Add(root);
+
+                GameObject palm = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                palm.name = "Blue Palm";
+                palm.layer = 2;
+                palm.transform.SetParent(root.transform, false);
+                Vector3 scale = hand.lossyScale;
+                palm.transform.localScale = new Vector3(
+                    0.19f / Mathf.Max(0.001f, Mathf.Abs(scale.x)),
+                    0.14f / Mathf.Max(0.001f, Mathf.Abs(scale.y)),
+                    0.25f / Mathf.Max(0.001f, Mathf.Abs(scale.z)));
+                Collider collider = palm.GetComponent<Collider>();
+                if (collider != null)
+                {
+                    collider.enabled = false;
+                    UnityEngine.Object.Destroy(collider);
+                }
+                Renderer renderer = palm.GetComponent<Renderer>();
+                renderer.sharedMaterial = _material;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+
+                Transform middle = FindBone(hand, side + "Middle1");
+                _palms.Add((hand, middle, palm.transform));
+                foreach (string finger in new[] { "Thumb", "Index", "Middle", "Ring", "Pinky" })
+                {
+                    Transform first = FindBone(hand, side + finger + "1");
+                    Transform second = FindBone(hand, side + finger + "2");
+                    Transform third = FindBone(hand, side + finger + "3");
+                    if (first == null || second == null || third == null) continue;
+
+                    GameObject stroke = new GameObject(finger + " Blue Claw");
+                    stroke.layer = 2;
+                    stroke.transform.SetParent(root.transform, false);
+                    LineRenderer line = stroke.AddComponent<LineRenderer>();
+                    line.useWorldSpace = true;
+                    line.positionCount = 4;
+                    line.widthMultiplier = 0.035f;
+                    line.sharedMaterial = _material;
+                    line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    line.receiveShadows = false;
+                    _fingers.Add((line, new[] { hand, first, second, third }));
+                }
+            }
+
+            private static Transform FindBone(Transform root, string suffix)
+            {
+                foreach (Transform bone in root.GetComponentsInChildren<Transform>(true))
+                    if (bone.name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return bone;
+                return null;
+            }
+
+            public void SetVisible(bool visible)
+            {
+                foreach (GameObject root in _roots)
+                    if (root != null) root.SetActive(visible);
+            }
+
+            public void Refresh()
+            {
+                foreach (var (hand, middle, palm) in _palms)
+                {
+                    if (palm != null)
+                        palm.position = middle != null
+                            ? Vector3.Lerp(hand.position, middle.position, 0.5f)
+                            : hand.position;
+                }
+                foreach (var (line, joints) in _fingers)
+                {
+                    if (line == null) continue;
+                    for (int i = 0; i < joints.Length; i++)
+                        line.SetPosition(i, joints[i].position);
+                }
+                float pulse = 0.7f + 0.15f * Mathf.Sin(Time.time * 8f);
+                InfectedAbilityVisuals.SetColor(_material, new Color(0.05f, 0.4f, 1f, pulse));
+            }
+
+            public void Dispose()
+            {
+                foreach (GameObject root in _roots)
+                    if (root != null) UnityEngine.Object.Destroy(root);
+                if (_material != null) UnityEngine.Object.Destroy(_material);
             }
         }
     }

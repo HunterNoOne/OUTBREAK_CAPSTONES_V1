@@ -5,8 +5,110 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 
+[InitializeOnLoad]
 public static class InfectedV2AnimationSetup
 {
+    static InfectedV2AnimationSetup()
+    {
+        EditorApplication.delayCall += EnsureSkillClips;
+    }
+
+    private static void EnsureSkillClips()
+    {
+        EnsurePowerUpClip();
+        try
+        {
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            if (controller == null || model == null)
+                return;
+
+            AnimationClip paralysis = AssetDatabase.LoadAssetAtPath<AnimationClip>(RootFolder + "/InfectedV2_ParalysisScream.anim");
+            if (paralysis != null && !HasState(controller, "Paralysis"))
+                AddSkillState(controller, paralysis, "Paralysis", "Paralysis", new Vector3(520f, 80f));
+
+            if (!HasState(controller, "Trail"))
+            {
+                const string headbuttPath = SourceFolder + "/Zombie Headbutt.fbx";
+                const string trailPath = RootFolder + "/InfectedV2_Trail.anim";
+                ConfigureAnimationImporter(headbuttPath, false);
+                AnimationClip source = LoadMainClip(headbuttPath);
+                AnimationClip trail = CreateCompatibleClip(model, source, trailPath, "InfectedV2_Trail");
+                ValidateClipCompatibility(model, trail);
+                AddSkillState(controller, trail, "Trail", "Trail", new Vector3(520f, 380f));
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+    }
+
+    private static bool HasState(AnimatorController controller, string stateName)
+    {
+        return controller.layers.Any(layer =>
+            layer.stateMachine != null
+            && layer.stateMachine.states.Any(child =>
+                child.state != null && child.state.name == stateName && child.state.motion != null));
+    }
+
+    private static void AddSkillState(
+        AnimatorController controller,
+        AnimationClip clip,
+        string stateName,
+        string triggerName,
+        Vector3 position)
+    {
+        if (!controller.parameters.Any(parameter => parameter.name == triggerName))
+            controller.AddParameter(triggerName, AnimatorControllerParameterType.Trigger);
+
+        AnimatorControllerLayer attackLayer = controller.layers
+            .FirstOrDefault(layer => layer.name == "Upper Body Attack");
+        if (attackLayer == null)
+            return;
+
+        AnimatorStateMachine machine = attackLayer.stateMachine;
+        AnimatorState state = machine.states
+            .Select(child => child.state)
+            .FirstOrDefault(child => child.name == stateName);
+        if (state == null)
+            state = machine.AddState(stateName, position);
+        state.motion = clip;
+        state.speed = 1f;
+
+        if (!machine.anyStateTransitions.Any(transition => transition.destinationState == state))
+            AddTriggeredTransition(machine, state, triggerName);
+        if (machine.defaultState != null && !state.transitions.Any(transition => transition.destinationState == machine.defaultState))
+            AddReturnTransition(state, machine.defaultState, 0.9f);
+
+        EditorUtility.SetDirty(state);
+        EditorUtility.SetDirty(machine);
+        EditorUtility.SetDirty(controller);
+    }
+
+    private static void EnsurePowerUpClip()
+    {
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+        if (controller == null)
+            return;
+        bool ready = controller.layers.Any(layer =>
+            layer.stateMachine != null
+            && layer.stateMachine.states.Any(child =>
+                child.state != null && child.state.name == "Power Up" && child.state.motion != null));
+        if (ready)
+            return;
+        try
+        {
+            BuildPowerUpOnly();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+    }
+
     private const string RootFolder = "Assets/UI/Infected V2";
     private const string SourceFolder = RootFolder + "/source";
     private const string IdlePath = SourceFolder + "/Zombie Idle.fbx";
@@ -16,18 +118,21 @@ public static class InfectedV2AnimationSetup
     private const string JumpPath = SourceFolder + "/Mutant Jumping.fbx";
     private const string AttackPath = SourceFolder + "/Zombie Attack.fbx";
     private const string FeverCastPath = SourceFolder + "/Standing 1H Magic Attack 01.fbx";
+    private const string PowerUpPath = SourceFolder + "/Sword And Shield Power Up.fbx";
     private const string CompatibleIdlePath = RootFolder + "/InfectedV2_Idle.anim";
     private const string CompatibleWalkPath = RootFolder + "/InfectedV2_Walk.anim";
     private const string CompatibleRunPath = RootFolder + "/InfectedV2_Run.anim";
     private const string CompatibleJumpPath = RootFolder + "/InfectedV2_Jump.anim";
     private const string CompatibleAttackPath = RootFolder + "/InfectedV2_Attack.anim";
     private const string CompatibleFeverCastPath = RootFolder + "/InfectedV2_FeverCast.anim";
+    private const string CompatiblePowerUpPath = RootFolder + "/InfectedV2_PowerUp.anim";
     private const string AttackMaskPath = RootFolder + "/InfectedV2_UpperBody.mask";
     private const string ControllerPath = RootFolder + "/InfectedV2.controller";
     private const string MaterialPath = RootFolder + "/InfectedV2_HDRP.mat";
     private const string TestPrefabPath = RootFolder + "/InfectedV2_Animated.prefab";
     private const string NetworkPrefabPath = "Assets/Prefab/Character/InfectedVersion2.prefab";
     private const string PlayerPrefabPath = "Assets/Prefab/Character/Chubby_Male_Explorer_Character_(Animated__Idle).prefab";
+    private const string PlayerV2PrefabPath = "Assets/Prefab/Character/Player_V2.prefab";
     private const string LobbyCharacterPath = "Assets/Resources/Character/LobbyCharacter.prefab";
     private const string VisualName = "InfectedV2Visual";
     private const float TargetHeight = 1.8f;
@@ -46,6 +151,7 @@ public static class InfectedV2AnimationSetup
             ConfigureAnimationImporter(JumpPath, false);
             ConfigureAnimationImporter(AttackPath, false);
             ConfigureAnimationImporter(FeverCastPath, false);
+            ConfigureAnimationImporter(PowerUpPath, false);
 
             AnimationClip sourceIdle = LoadMainClip(IdlePath);
             AnimationClip sourceWalk = LoadMainClip(WalkPath);
@@ -53,6 +159,7 @@ public static class InfectedV2AnimationSetup
             AnimationClip sourceJump = LoadMainClip(JumpPath);
             AnimationClip sourceAttack = LoadMainClip(AttackPath);
             AnimationClip sourceFeverCast = LoadMainClip(FeverCastPath);
+            AnimationClip sourcePowerUp = LoadMainClip(PowerUpPath);
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             if (model == null)
                 throw new InvalidOperationException($"Cannot load model at {ModelPath}");
@@ -63,16 +170,19 @@ public static class InfectedV2AnimationSetup
             AnimationClip jump = CreateCompatibleClip(model, sourceJump, CompatibleJumpPath, "InfectedV2_Jump");
             AnimationClip attack = CreateCompatibleClip(model, sourceAttack, CompatibleAttackPath, "InfectedV2_Attack");
             AnimationClip feverCast = CreateCompatibleClip(model, sourceFeverCast, CompatibleFeverCastPath, "InfectedV2_FeverCast");
-            ValidateClipCompatibility(model, idle, walk, run, jump, attack, feverCast);
+            AnimationClip powerUp = CreateCompatibleClip(model, sourcePowerUp, CompatiblePowerUpPath, "InfectedV2_PowerUp");
+            ValidateClipCompatibility(model, idle, walk, run, jump, attack, feverCast, powerUp);
 
             AnimatorController controller = CreateController(model, idle, walk, run, jump, attack);
             AddFeverCastState(controller, feverCast);
+            AddPowerUpState(controller, powerUp);
             Material material = CreateOrUpdateMaterial();
 
             CreateTestPrefab(model, controller, material);
             float attackCameraDuration = Mathf.Clamp(attack.length / 2f * 0.72f, 0.75f, 1.05f);
             UpdateNetworkInfectedPrefab(model, controller, material, attackCameraDuration);
             UpdateRoleVisualReference(PlayerPrefabPath, controller, attackCameraDuration);
+            UpdateRoleVisualReference(PlayerV2PrefabPath, controller, attackCameraDuration);
             UpdateRoleVisualReference(LobbyCharacterPath, controller, attackCameraDuration);
 
             AssetDatabase.SaveAssets();
@@ -108,6 +218,24 @@ public static class InfectedV2AnimationSetup
         AddFeverCastState(controller, cast);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
+    }
+
+    [MenuItem("Tools/Outbreak/Add Infected V2 Power Up")]
+    public static void BuildPowerUpOnly()
+    {
+        ConfigureAnimationImporter(PowerUpPath, false);
+        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+        if (model == null || controller == null)
+            throw new InvalidOperationException("Build Infected V2 Locomotion before adding Power Up.");
+
+        AnimationClip source = LoadMainClip(PowerUpPath);
+        AnimationClip powerUp = CreateCompatibleClip(model, source, CompatiblePowerUpPath, "InfectedV2_PowerUp");
+        ValidateClipCompatibility(model, powerUp);
+        AddPowerUpState(controller, powerUp);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("[Infected V2] Howl now plays Sword And Shield Power Up.");
     }
 
     private static void ConfigureModelRig()
@@ -432,6 +560,35 @@ public static class InfectedV2AnimationSetup
             AddReturnTransition(castState, machine.defaultState, 0.9f);
 
         EditorUtility.SetDirty(castState);
+        EditorUtility.SetDirty(machine);
+        EditorUtility.SetDirty(controller);
+    }
+
+    private static void AddPowerUpState(AnimatorController controller, AnimationClip powerUp)
+    {
+        if (!controller.parameters.Any(parameter => parameter.name == "Howl"))
+            controller.AddParameter("Howl", AnimatorControllerParameterType.Trigger);
+
+        AnimatorControllerLayer attackLayer = controller.layers
+            .FirstOrDefault(layer => layer.name == "Upper Body Attack");
+        if (attackLayer == null)
+            throw new InvalidOperationException("Infected V2 controller is missing the Upper Body Attack layer.");
+
+        AnimatorStateMachine machine = attackLayer.stateMachine;
+        AnimatorState powerState = machine.states
+            .Select(child => child.state)
+            .FirstOrDefault(state => state.name == "Power Up");
+        if (powerState == null)
+            powerState = machine.AddState("Power Up", new Vector3(520f, 280f));
+        powerState.motion = powerUp;
+        powerState.speed = 1f;
+
+        if (!machine.anyStateTransitions.Any(transition => transition.destinationState == powerState))
+            AddTriggeredTransition(machine, powerState, "Howl");
+        if (!powerState.transitions.Any(transition => transition.destinationState == machine.defaultState))
+            AddReturnTransition(powerState, machine.defaultState, 0.92f);
+
+        EditorUtility.SetDirty(powerState);
         EditorUtility.SetDirty(machine);
         EditorUtility.SetDirty(controller);
     }

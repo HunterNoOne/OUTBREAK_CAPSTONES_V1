@@ -10,7 +10,11 @@ public sealed class InfectedStaminaSkin : MonoBehaviour
 
     [Header("Health V2")]
     [SerializeField] private Image healthFill;
+    [SerializeField] private Image healthFrame;
+    [SerializeField] private Image staminaFrame;
     [SerializeField] private Text healthValueText;
+
+    private static readonly Color OutbreakRed = new Color(1f, 0.18f, 0.04f, 1f);
 
     private static readonly Color StaminaOrange = new Color(1f, 0.48f, 0.08f, 1f);
     private static readonly Color StaminaBright = new Color(1f, 0.64f, 0.12f, 1f);
@@ -39,7 +43,7 @@ public sealed class InfectedStaminaSkin : MonoBehaviour
         }
     }
 
-    public void RefreshHealth(float normalized, float current, float maximum, bool defeated)
+    public void RefreshHealth(float normalized, float current, float maximum, bool defeated, bool raging)
     {
         normalized = Mathf.Clamp01(normalized);
         if (healthFill != null)
@@ -55,5 +59,34 @@ public sealed class InfectedStaminaSkin : MonoBehaviour
         }
         if (healthValueText != null)
             healthValueText.text = $"{Mathf.CeilToInt(current)} / {Mathf.CeilToInt(maximum)}";
+        SetOutbreakFrames(raging && !defeated);
+    }
+
+    private void SetOutbreakFrames(bool raging)
+    {
+        if (healthFrame == null)
+        {
+            Transform art = transform.Find("Health/HealthArt");
+            if (art != null)
+                healthFrame = art.GetComponent<Image>();
+        }
+        if (staminaFrame == null)
+        {
+            Transform art = transform.Find("Stamina/StaminaArt");
+            if (art != null)
+                staminaFrame = art.GetComponent<Image>();
+        }
+
+        Color color = raging ? OutbreakRed : Color.white;
+        if (healthFrame != null)
+        {
+            healthFrame.color = color;
+            healthFrame.rectTransform.localScale = Vector3.one;
+        }
+        if (staminaFrame != null)
+        {
+            staminaFrame.color = color;
+            staminaFrame.rectTransform.localScale = Vector3.one;
+        }
     }
 }

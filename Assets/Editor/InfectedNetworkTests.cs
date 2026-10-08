@@ -71,7 +71,7 @@ namespace OUTBREAK.Editor.Tests
             events.Data.Attack = true;
             yield return WaitForTicks(runner, 0.4f);
             events.Data.Attack = false;
-                        if (target.DamagePercentage < 25f)
+                        if (target.DamagePercentage <= 0f)
             {
                 Vector3 origin = MeleeAttackQuery.GetOrigin(infected.transform, Vector3.forward);
                 CharacterController victimBody = survivor.GetComponent<CharacterController>();
@@ -107,7 +107,9 @@ namespace OUTBREAK.Editor.Tests
             events.Data.Ability4 = true;
             yield return WaitForTicks(runner, 0.12f);
             events.Data.Ability4 = false;
-            Assert.IsTrue(abilities.IsOutbreakActive, "Key 4 must start Outbreak.");
+            Assert.IsTrue(abilities.IsOutbreakWindingUp, "Key 4 must start the power-up windup.");
+            yield return WaitForTicks(runner, 2.2f);
+            Assert.IsTrue(abilities.IsOutbreakActive, "Key 4 must start Outbreak after the windup.");
             Assert.AreEqual(17.5f, infected.GetComponent<PlayerStats>().GetInfectedMovementSpeed(true, false), 0.01f);
             yield return WaitForTicks(runner, 8.1f);
             Assert.IsFalse(abilities.IsOutbreakActive, "Outbreak must end after its duration.");

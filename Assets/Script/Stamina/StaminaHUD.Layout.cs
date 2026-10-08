@@ -131,7 +131,11 @@ public sealed partial class StaminaHUD
                 ? infectedTarget
                 : Mathf.MoveTowards(_displayedHealth, infectedTarget, Time.unscaledDeltaTime * fillAnimationSpeed);
             if (UsesInfectedSkin)
-                _infectedSkin.RefreshHealth(_displayedHealth, current, maximum, playerState.IsIncapacitated);
+            {
+                bool raging = playerState.GetComponent<InfectedAbilityController>() is InfectedAbilityController outbreak
+                    && outbreak.IsOutbreakActive;
+                _infectedSkin.RefreshHealth(_displayedHealth, current, maximum, playerState.IsIncapacitated, raging);
+            }
             return;
         }
 

@@ -15,7 +15,26 @@ namespace OUTBREAK.Game
 
         public bool OwnsSkill(InfectedSkillId skill)
         {
-            return skill != InfectedSkillId.None && (PrimarySkill == skill || SecondarySkill == skill);
+            if (skill == InfectedSkillId.None)
+                return false;
+            if (IsInfected
+                && (skill == InfectedSkillId.Fever
+                    || skill == InfectedSkillId.Incubation
+                    || skill == InfectedSkillId.Paralysis))
+                return true;
+            return PrimarySkill == skill || SecondarySkill == skill;
+        }
+
+        internal void GrantAllInfectedSkills()
+        {
+            if (!HasStateAuthority)
+                return;
+            PrimarySkill = InfectedSkillId.Fever;
+            SecondarySkill = InfectedSkillId.Incubation;
+            PrimaryBranch = 1;
+            SecondaryBranch = 1;
+            OutbreakForm = 1;
+            PendingPickStage = 0;
         }
 
         public bool NeedsSkillPick => PendingPickStage != 0;

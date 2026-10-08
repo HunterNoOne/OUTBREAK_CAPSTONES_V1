@@ -263,12 +263,15 @@ namespace OUTBREAK.Game
             if (HasTemporaryStatus(TemporaryStatusEffect.Fever))
             {
                 int fever = Mathf.Clamp(GetTemporaryLevel(TemporaryStatusEffect.Fever), 1, 4);
-                regenMultiplier *= fever switch { 1 => 0.90f, 2 => 0.80f, 3 => 0.65f, _ => 0.50f };
-                drainMultiplier *= fever switch { 1 => 1f, 2 => 1.05f, 3 => 1.10f, _ => 1.20f };
+                regenMultiplier *= fever switch { 1 => 0.90f, 2 => 0.80f, 3 => 0.70f, _ => 0.60f };
+                drainMultiplier *= fever switch { 1 => 1f, 2 => 1.10f, 3 => 1.15f, _ => 1.25f };
             }
 
-            if (InfectionLevel >= 3)
-                regenMultiplier *= InfectionLevel >= 4 ? 0.75f : 0.85f;
+            if (InfectionLevel >= 2)
+                regenMultiplier *= InfectionLevel switch { 2 => 0.95f, 3 => 0.85f, _ => 0.80f };
+
+            regenMultiplier = Mathf.Max(0.50f, regenMultiplier);
+            drainMultiplier = Mathf.Min(1.35f, drainMultiplier);
 
             // --- TÍCH HỢP HỆ THỐNG MỚI (ADRENALINE) ---
             var statusManager = GetComponent<PlayerStatusManager>();
@@ -277,6 +280,10 @@ namespace OUTBREAK.Game
                 drainMultiplier *= 0.1f; // Giảm tiêu hao 90%
                 regenMultiplier *= 3.0f; // Tăng tốc độ hồi 300%
             }
+
+            InfectedAbilityController outbreak = GetComponent<InfectedAbilityController>();
+            if (outbreak != null && outbreak.IsOutbreakActive)
+                drainMultiplier = 0f;
         }
 
         /// <summary>Ngưỡng % để kích hoạt FrenzyMeter tăng dần — dùng lại trong PlayerState.Combat.cs.</summary>
