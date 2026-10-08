@@ -552,6 +552,8 @@ GameObject:
   - component: {fileID: 5169826051467239185}
   - component: {fileID: 5554914196156996260}
   - component: {fileID: -8113025332576491454}
+  - component: {fileID: 8745488714293428136}
+  - component: {fileID: -8339957117569507761}
   m_Layer: 0
   m_Name: LAB3_Drain_STORAGE.001
   m_TagString: Untagged
@@ -653,3 +655,40 @@ MonoBehaviour:
   customPrompt: "D\u1ECDn c\u1ED1ng tho\xE1t kh\xED"
   interactionDistance: 3
   isActiveDrain: 1
+--- !u!65 &8745488714293428136
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8135517352417536033}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.004200001, y: 0.0064999997, z: 0.00012}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &-8339957117569507761
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8135517352417536033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
+  taskId: 
+  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
+  taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
+  isMandatory: 1
