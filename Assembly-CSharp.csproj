@@ -78,6 +78,7 @@
     <Compile Include="Assets\Script\Game\PlayerStats.cs" />
     <Compile Include="Assets\Script\UI\FlashlightHeldUI.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Kit.cs" />
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
@@ -87,6 +88,7 @@
     <Compile Include="Assets\Script\Inventory\HeldItemController.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyCoordinator.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexZoom.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainInteraction.cs" />
     <Compile Include="Assets\Script\Lobby\PlayerRole.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorButton.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SkewTextExample.cs" />
@@ -109,6 +111,7 @@
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskManager.cs" />
     <Compile Include="Assets\Script\Player\FlashlightController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedController.cs" />
     <Compile Include="Assets\Script\PlayerController.Movement.cs" />
@@ -221,6 +224,7 @@
     <Compile Include="Assets\Script\Game\InfectedAbilityController.VisualsAndZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubePatrol.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainTrashItem.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_B.cs" />
     <Compile Include="Assets\Script\Firebase\GameSession.cs" />
     <Compile Include="Assets\Script\NPC\NPCWatchingPath.cs" />

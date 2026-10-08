@@ -172,16 +172,16 @@ namespace Outbreak.Game
         // Hỗ trợ backward compatibility cho các hệ thống cũ nếu có
         public void CompleteTask(int taskValue = 1)
         {
-            if (!HasStateAuthority) return;
+            if (Object != null && Object.IsValid && !HasStateAuthority) return;
             CompletedTasks += taskValue;
             CheckWinCondition();
         }
 
         public void CompleteTask(GameTaskObject task)
         {
-            Debug.Log($"[TaskManager] Nhận yêu cầu CompleteTask: {task.displayName}. HasStateAuthority: {HasStateAuthority}");
+            Debug.Log($"[TaskManager] Nhận yêu cầu CompleteTask: {task?.displayName}. HasStateAuthority: {HasStateAuthority}");
             
-            if (!HasStateAuthority)
+            if (Object != null && Object.IsValid && !HasStateAuthority)
             {
                 int idx = _allTasks.IndexOf(task);
                 if (idx != -1)
@@ -194,11 +194,20 @@ namespace Outbreak.Game
             CompletedTasks += 1;
             Debug.Log($"[TaskManager] Đã tăng CompletedTasks = {CompletedTasks}/{RequiredTotalTasks}");
             
-            // RPC báo UI (không cần gửi toàn bộ network state cho cái này vì ta có thể dùng RPC nhẹ)
-            int taskIndex = _allTasks.IndexOf(task);
-            if (taskIndex != -1)
+            // Thông báo UI local ngay lập tức để counterText và TaskEntryUI cập nhật
+            if (task != null)
             {
-                RPC_NotifyTaskCompleted(taskIndex);
+                OnTaskCompleted?.Invoke(task);
+            }
+
+            // RPC báo UI cho các client khác nếu đang kết nối mạng
+            if (Object != null && Object.IsValid && HasStateAuthority && task != null)
+            {
+                int taskIndex = _allTasks.IndexOf(task);
+                if (taskIndex != -1)
+                {
+                    RPC_NotifyTaskCompleted(taskIndex);
+                }
             }
 
             CheckWinCondition();
@@ -216,6 +225,8 @@ namespace Outbreak.Game
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_NotifyTaskCompleted(int taskIndex)
         {
+            if (HasStateAuthority) return; // Host đã kích hoạt local rồi, tránh double invoke
+
             if (taskIndex >= 0 && taskIndex < _allTasks.Count)
             {
                 var task = _allTasks[taskIndex];

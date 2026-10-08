@@ -27,6 +27,16 @@ namespace Outbreak.Game
         [Tooltip("Fade mượt khi bật/tắt đèn (giây). 0 = tắt ngay lập tức.")]
         [SerializeField] private float fadeDuration = 1.5f;
 
+        [Header("Flicker Settings (Khi hết điện)")]
+        [Tooltip("Nếu bật, đèn sẽ chớp tắt (flicker) thay vì tắt hoàn toàn khi hết điện.")]
+        [SerializeField] private bool flickerWhenUnpowered = true;
+        [Tooltip("Cường độ nhỏ nhất khi chớp")]
+        [SerializeField] private float flickerMinIntensity = 0.1f;
+        [Tooltip("Cường độ lớn nhất khi chớp")]
+        [SerializeField] private float flickerMaxIntensity = 0.5f;
+        [Tooltip("Tốc độ chớp")]
+        [SerializeField] private float flickerSpeed = 10f;
+
         private float[] _originalIntensities;
         private bool _isPowered = false;
         private float _fadeProgress = 0f;
@@ -74,29 +84,47 @@ namespace Outbreak.Game
 
         private void Update()
         {
-            if (!_isFading) return;
-
-            _fadeProgress += Time.deltaTime / Mathf.Max(fadeDuration, 0.01f);
-            float t = Mathf.Clamp01(_fadeProgress);
-
-            for (int i = 0; i < zoneLights.Count; i++)
+            if (_isFading)
             {
-                if (zoneLights[i] == null) continue;
-                float targetIntensity = _fadeTarget ? GetTargetIntensity(i) : 0f;
-                float sourceIntensity = _fadeTarget ? 0f : GetTargetIntensity(i);
-                zoneLights[i].intensity = Mathf.Lerp(sourceIntensity, targetIntensity, t);
-            }
+                _fadeProgress += Time.deltaTime / Mathf.Max(fadeDuration, 0.01f);
+                float t = Mathf.Clamp01(_fadeProgress);
 
-            if (t >= 1f)
-            {
-                _isFading = false;
-                _isPowered = _fadeTarget;
-                
-                if (!_fadeTarget) // Nếu tắt điện thì khi mờ dần xong sẽ tắt hẳn component
+                for (int i = 0; i < zoneLights.Count; i++)
                 {
-                    for (int i = 0; i < zoneLights.Count; i++)
+                    if (zoneLights[i] == null) continue;
+                    float unpoweredTarget = flickerWhenUnpowered ? flickerMaxIntensity : 0f;
+                    float targetIntensity = _fadeTarget ? GetTargetIntensity(i) : unpoweredTarget;
+                    float sourceIntensity = _fadeTarget ? unpoweredTarget : GetTargetIntensity(i);
+                    zoneLights[i].intensity = Mathf.Lerp(sourceIntensity, targetIntensity, t);
+                }
+
+                if (t >= 1f)
+                {
+                    _isFading = false;
+                    _isPowered = _fadeTarget;
+                    
+                    if (!_fadeTarget && !flickerWhenUnpowered) // Nếu tắt điện và không chớp thì tắt hẳn component
                     {
-                        if (zoneLights[i] != null) zoneLights[i].enabled = false;
+                        for (int i = 0; i < zoneLights.Count; i++)
+                        {
+                            if (zoneLights[i] != null) zoneLights[i].enabled = false;
+                        }
+                    }
+                }
+            }
+            else if (!_isPowered && flickerWhenUnpowered)
+            {
+                // Xử lý hiệu ứng chớp chớp khi không có điện
+                float noise = Mathf.PerlinNoise(Time.time * flickerSpeed, 0f);
+                // Tạo hiệu ứng giật: đôi lúc tối hẳn, đôi lúc sáng mờ
+                float currentIntensity = noise < 0.4f ? 0f : Mathf.Lerp(flickerMinIntensity, flickerMaxIntensity, noise);
+                
+                for (int i = 0; i < zoneLights.Count; i++)
+                {
+                    if (zoneLights[i] != null)
+                    {
+                        if (!zoneLights[i].enabled) zoneLights[i].enabled = true;
+                        zoneLights[i].intensity = currentIntensity;
                     }
                 }
             }
@@ -139,8 +167,25 @@ namespace Outbreak.Game
             for (int i = 0; i < zoneLights.Count; i++)
             {
                 if (zoneLights[i] == null) continue;
-                zoneLights[i].intensity = on ? GetTargetIntensity(i) : 0f;
-                zoneLights[i].enabled = on; // Tắt hẳn để tiết kiệm GPU
+                
+                if (on)
+                {
+                    zoneLights[i].enabled = true;
+                    zoneLights[i].intensity = GetTargetIntensity(i);
+                }
+                else
+                {
+                    if (flickerWhenUnpowered)
+                    {
+                        zoneLights[i].enabled = true;
+                        // Cường độ chớp chớp sẽ được tính tiếp trong Update()
+                    }
+                    else
+                    {
+                        zoneLights[i].intensity = 0f;
+                        zoneLights[i].enabled = false;
+                    }
+                }
             }
 
             Debug.Log($"[PowerZone] Điện {(on ? "BẬT ✅" : "TẮT ❌")} — {zoneLights.Count} đèn.");
