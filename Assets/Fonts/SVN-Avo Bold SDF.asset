@@ -123,9 +123,9 @@ MonoBehaviour:
     fontStyleModifier: 0
     renderMode: 0
     includeFontFeatures: 0
-  m_SourceFontFile: {fileID: 0}
+  m_SourceFontFile: {fileID: 12800000, guid: 74a80a0663841bc4089042f21826c4e7, type: 3}
   m_SourceFontFilePath: 
-  m_AtlasPopulationMode: 0
+  m_AtlasPopulationMode: 1
   InternalDynamicOS: 0
   m_GlyphTable:
   - m_Index: 111
@@ -6579,7 +6579,8 @@ MonoBehaviour:
   m_glyphInfoList: []
   m_KerningTable:
     kerningPairs: []
-  fallbackFontAssets: []
+  fallbackFontAssets:
+  - {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   atlas: {fileID: 0}
 --- !u!28 &3910034405611497236
 Texture2D:

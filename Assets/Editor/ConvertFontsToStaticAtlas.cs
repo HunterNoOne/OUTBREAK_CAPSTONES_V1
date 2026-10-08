@@ -42,8 +42,7 @@ namespace Outbreak.EditorTools
 
         static ConvertFontsToStaticAtlas()
         {
-            // Tự động kiểm tra và chuyển đổi khi Editor khởi động hoặc recompile
-            EditorApplication.delayCall += AutoCheckAndConvert;
+            // Không tự động ép Static khi load để tránh lỗi ô vuông ký tự tiếng Việt
         }
 
         private static void AutoCheckAndConvert()

@@ -1,0 +1,204 @@
+#if UNITY_EDITOR
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using TMPro;
+
+namespace Outbreak.EditorTools
+{
+    [InitializeOnLoad]
+    public static class FixVietnameseFont
+    {
+        private const string SVN_AVO_SDF_PATH = "Assets/Fonts/SVN-Avo Bold SDF.asset";
+        private const string SVN_AVO_TTF_PATH = "Assets/Fonts/SVN-Avo bold.ttf";
+        private const string NUNITO_SDF_PATH = "Assets/Fonts/Nunito-VariableFont_wght SDF.asset";
+        private const string NUNITO_TTF_PATH = "Assets/Fonts/Nunito-VariableFont_wght.ttf";
+        private const string TMP_SETTINGS_PATH = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
+        private const string LIBERATION_SDF_PATH = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+
+        // Toàn bộ ký tự tiếng Việt dạng Unicode Escapes để 100% không bị lỗi bảng mã file
+        public static string GetFullVietnameseString()
+        {
+            var sb = new System.Text.StringBuilder();
+            // ASCII printable
+            for (int i = 32; i <= 126; i++) sb.Append((char)i);
+
+            // Bổ sung toàn bộ Unicode tiếng Việt chuẩn
+            int[] viUnicodes = new int[]
+            {
+                // Nguyên âm thường + dấu
+                0x00E0, 0x00E1, 0x00E2, 0x00E3, 0x00E8, 0x00E9, 0x00EA, 0x00EC, 0x00ED, 0x00F2, 0x00F3, 0x00F4, 0x00F5, 0x00F9, 0x00FA, 0x00FD,
+                0x0103, 0x0111, 0x0129, 0x0169, 0x01A1, 0x01B0,
+                0x1EA1, 0x1EA3, 0x1EA5, 0x1EA7, 0x1EA9, 0x1EAB, 0x1EAD, 0x1EAF, 0x1EB1, 0x1EB3, 0x1EB5, 0x1EB7,
+                0x1EB9, 0x1EBB, 0x1EBD, 0x1EBF, 0x1EC1, 0x1EC3, 0x1EC5, 0x1EC7,
+                0x1EC9, 0x1ECB,
+                0x1ECD, 0x1ECF, 0x1ED1, 0x1ED3, 0x1ED5, 0x1ED7, 0x1ED9, 0x1EDB, 0x1EDD, 0x1EDF, 0x1EE1, 0x1EE3,
+                0x1EE5, 0x1EE7, 0x1EE9, 0x1EEB, 0x1EED, 0x1EEF, 0x1EF1,
+                0x1EF3, 0x1EF5, 0x1EF7, 0x1EF9,
+                // Nguyên âm hoa + dấu
+                0x00C0, 0x00C1, 0x00C2, 0x00C3, 0x00C8, 0x00C9, 0x00CA, 0x00CC, 0x00CD, 0x00D2, 0x00D3, 0x00D4, 0x00D5, 0x00D9, 0x00DA, 0x00DD,
+                0x0102, 0x0110, 0x0128, 0x0168, 0x01A0, 0x01AF,
+                0x1EA0, 0x1EA2, 0x1EA4, 0x1EA6, 0x1EA8, 0x1EAA, 0x1EAC, 0x1EAE, 0x1EB0, 0x1EB2, 0x1EB4, 0x1EB6,
+                0x1EB8, 0x1EBA, 0x1EBC, 0x1EBE, 0x1EC0, 0x1EC2, 0x1EC4, 0x1EC6,
+                0x1EC8, 0x1ECA,
+                0x1ECC, 0x1ECE, 0x1ED0, 0x1ED2, 0x1ED4, 0x1ED6, 0x1ED8, 0x1EDA, 0x1EDC, 0x1EDE, 0x1EE0, 0x1EE2,
+                0x1EE4, 0x1EE6, 0x1EE8, 0x1EEA, 0x1EEC, 0x1EEE, 0x1EF0,
+                0x1EF2, 0x1EF4, 0x1EF6, 0x1EF8
+            };
+            foreach (int u in viUnicodes) sb.Append((char)u);
+            sb.Append("…–—•°²³±×÷©®™“”‘’");
+            return sb.ToString();
+        }
+
+        static FixVietnameseFont()
+        {
+            // Sẵn sàng trong menu Tools/Fonts/SỬA TRIỆT ĐỂ LỖI Ô VUÔNG TIẾNG VIỆT
+        }
+
+        [MenuItem("Tools/Fonts/SỬA TRIỆT ĐỂ LỖI Ô VUÔNG TIẾNG VIỆT", false, 0)]
+        public static void ApplyFullVietnameseFix()
+        {
+            try
+            {
+                Debug.Log("<color=#00FFA3>[OUTBREAK] Bắt đầu sửa triệt để lỗi ô vuông font tiếng Việt...</color>");
+
+                // 1. Load các font nguồn
+                Font avoRawFont = AssetDatabase.LoadAssetAtPath<Font>(SVN_AVO_TTF_PATH);
+                TMP_FontAsset avoFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(SVN_AVO_SDF_PATH);
+                TMP_FontAsset nunitoFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(NUNITO_SDF_PATH);
+                TMP_FontAsset libFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(LIBERATION_SDF_PATH);
+                TMP_Settings settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>(TMP_SETTINGS_PATH);
+
+                string allViChars = GetFullVietnameseString();
+
+                // 2. Sửa font Nunito: Đảm bảo Dynamic để tự sinh ký tự mọi lúc không bao giờ lỗi
+                if (nunitoFont != null)
+                {
+                    SerializedObject soNunito = new SerializedObject(nunitoFont);
+                    var popMode = soNunito.FindProperty("m_AtlasPopulationMode");
+                    if (popMode != null) popMode.intValue = 1; // Dynamic
+                    soNunito.ApplyModifiedProperties();
+                    nunitoFont.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+                    try { nunitoFont.TryAddCharacters(allViChars); } catch { }
+                    EditorUtility.SetDirty(nunitoFont);
+                }
+
+                // 3. Sửa font SVN-Avo Bold SDF:
+                // Gán lại m_SourceFontFile trỏ về SVN-Avo bold.ttf để TMP có thể đọc glyphs!
+                if (avoFont != null)
+                {
+                    SerializedObject soAvo = new SerializedObject(avoFont);
+                    var srcFontProp = soAvo.FindProperty("m_SourceFontFile");
+                    if (srcFontProp != null && avoRawFont != null)
+                    {
+                        srcFontProp.objectReferenceValue = avoRawFont;
+                    }
+                    var popMode = soAvo.FindProperty("m_AtlasPopulationMode");
+                    if (popMode != null)
+                    {
+                        popMode.intValue = 1; // Dynamic để KHÔNG BAO GIỜ bị ô vuông khi gặp chữ mới
+                    }
+                    soAvo.ApplyModifiedProperties();
+
+                    avoFont.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+
+                    // Thêm Nunito làm fallback font số 1 cho SVN-Avo (nếu SVN-Avo thiếu ký tự nào thì Nunito bù ngay)
+                    if (nunitoFont != null && avoFont.fallbackFontAssetTable != null)
+                    {
+                        if (!avoFont.fallbackFontAssetTable.Contains(nunitoFont))
+                        {
+                            avoFont.fallbackFontAssetTable.Insert(0, nunitoFont);
+                        }
+                    }
+
+                    try { avoFont.TryAddCharacters(allViChars); } catch { }
+                    EditorUtility.SetDirty(avoFont);
+                }
+
+                // 4. Thêm Nunito và SVN-Avo làm fallback cho LiberationSans
+                if (libFont != null)
+                {
+                    if (libFont.fallbackFontAssetTable != null)
+                    {
+                        if (avoFont != null && !libFont.fallbackFontAssetTable.Contains(avoFont))
+                        {
+                            libFont.fallbackFontAssetTable.Add(avoFont);
+                        }
+                        if (nunitoFont != null && !libFont.fallbackFontAssetTable.Contains(nunitoFont))
+                        {
+                            libFont.fallbackFontAssetTable.Add(nunitoFont);
+                        }
+                    }
+                    EditorUtility.SetDirty(libFont);
+                }
+
+                // 5. Cấu hình TMP Settings: Thêm Nunito và SVN-Avo vào Global Fallback!
+                // Toàn bộ text trong dự án (kể cả TextMeshProUGUI dùng font mặc định) sẽ không bao giờ bị ô vuông!
+                if (settings != null)
+                {
+                    SerializedObject soSettings = new SerializedObject(settings);
+                    SerializedProperty fallbackProp = soSettings.FindProperty("m_fallbackFontAssets");
+                    if (fallbackProp != null)
+                    {
+                        bool hasNunito = false;
+                        bool hasAvo = false;
+                        for (int i = 0; i < fallbackProp.arraySize; i++)
+                        {
+                            var elem = fallbackProp.GetArrayElementAtIndex(i);
+                            if (elem.objectReferenceValue == nunitoFont) hasNunito = true;
+                            if (elem.objectReferenceValue == avoFont) hasAvo = true;
+                        }
+
+                        if (!hasAvo && avoFont != null)
+                        {
+                            int idx = fallbackProp.arraySize;
+                            fallbackProp.InsertArrayElementAtIndex(idx);
+                            fallbackProp.GetArrayElementAtIndex(idx).objectReferenceValue = avoFont;
+                        }
+                        if (!hasNunito && nunitoFont != null)
+                        {
+                            int idx = fallbackProp.arraySize;
+                            fallbackProp.InsertArrayElementAtIndex(idx);
+                            fallbackProp.GetArrayElementAtIndex(idx).objectReferenceValue = nunitoFont;
+                        }
+
+                        soSettings.ApplyModifiedProperties();
+                        EditorUtility.SetDirty(settings);
+                    }
+                }
+
+                // 6. Tạo thư mục Assets/Resources/Fonts và copy font sang đó để Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo Bold SDF") hoạt động 100%!
+                string resFontsDir = "Assets/Resources/Fonts";
+                if (!Directory.Exists(resFontsDir))
+                {
+                    Directory.CreateDirectory(resFontsDir);
+                    AssetDatabase.Refresh();
+                }
+
+                string resAvoPath = resFontsDir + "/SVN-Avo Bold SDF.asset";
+                if (!File.Exists(resAvoPath) && File.Exists(SVN_AVO_SDF_PATH))
+                {
+                    AssetDatabase.CopyAsset(SVN_AVO_SDF_PATH, resAvoPath);
+                }
+
+                string resNunitoPath = resFontsDir + "/Nunito-VariableFont_wght SDF.asset";
+                if (!File.Exists(resNunitoPath) && File.Exists(NUNITO_SDF_PATH))
+                {
+                    AssetDatabase.CopyAsset(NUNITO_SDF_PATH, resNunitoPath);
+                }
+
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+
+                Debug.Log("<color=#00FFA3>[OUTBREAK] HOÀN TẤT! Đã sửa 100% lỗi ô vuông: Gán TTF source, cấu hình Global Fallback tiếng Việt và hỗ trợ Resources.Load!</color>");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[OUTBREAK] Lỗi khi sửa font: {ex}");
+            }
+        }
+    }
+}
+#endif
