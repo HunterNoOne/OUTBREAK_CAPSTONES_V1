@@ -32780,6 +32780,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2434711799103897450, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+    - target: {fileID: 2434711799103897450, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3262480812789177872, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -32803,6 +32811,22 @@ PrefabInstance:
     - target: {fileID: 3262480812789177872, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3462775608176668349, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+    - target: {fileID: 3462775608176668349, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4619795999013664291, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+    - target: {fileID: 4619795999013664291, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5970684928459989055, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
       propertyPath: m_AnchorMax.y
@@ -32836,6 +32860,19 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7228833810071158113, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_text
+      value: "[Q] Camera Tr\u01B0\u1EDBc  |  [E] Camera K\u1EBF Ti\u1EBFp | [C/F]
+        V\u1EC1 Dashboard"
+      objectReference: {fileID: 0}
+    - target: {fileID: 7245926270795245228, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+    - target: {fileID: 7245926270795245228, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7526429954305955348, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -32883,6 +32920,22 @@ PrefabInstance:
     - target: {fileID: 7568385060070804792, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7600597833838137397, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+    - target: {fileID: 7600597833838137397, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8351125567927378329, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+    - target: {fileID: 8351125567927378329, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 9194887976240667351, guid: e242971bb3bdcdb4d9816522111b654b, type: 3}
       propertyPath: m_AnchorMax.y
