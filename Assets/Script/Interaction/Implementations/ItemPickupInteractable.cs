@@ -32,6 +32,8 @@ namespace Outbreak.Interaction
         private string _currentItemName;
         private int _currentAmount;
 
+        public string ItemId => CurrentItemId;
+        public string ItemName => CurrentItemName;
         private string CurrentItemId => !string.IsNullOrEmpty(_currentItemId) ? _currentItemId : itemId;
         private string CurrentItemName => !string.IsNullOrEmpty(_currentItemName) ? _currentItemName : itemName;
         private int CurrentAmount => _currentAmount > 0 ? _currentAmount : amount;
@@ -42,6 +44,10 @@ namespace Outbreak.Interaction
             _currentItemId = itemId;
             _currentItemName = itemName;
             _currentAmount = amount;
+            if (GetComponent<InteractableOutline>() == null)
+            {
+                gameObject.AddComponent<InteractableOutline>();
+            }
         }
 
         public override void Spawned()

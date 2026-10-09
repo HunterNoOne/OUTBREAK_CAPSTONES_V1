@@ -152,7 +152,7 @@ MonoBehaviour:
   itemId: item_vaccine_ultra
   itemName: "V\u1EAFc-xin \u0110\u1EB7c Hi\u1EC7u"
   amount: 1
-  simulatePhysicsOnSpawn: 0
+  simulatePhysicsOnSpawn: 1
   _NetworkItemId:
     _length: 0
     _data:

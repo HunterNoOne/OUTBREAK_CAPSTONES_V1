@@ -28,4 +28,5 @@ MonoBehaviour:
   throwAngle: 15
   heldPositionOffset: {x: 0, y: 0, z: 0}
   heldRotationOffset: {x: 0, y: 0, z: 0}
-  heldScale: 0.7
+  heldScale: 1
+  animPose: 1

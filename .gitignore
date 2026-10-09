@@ -20,6 +20,7 @@
 **/obj/
 firebase-service-account.json
 firebase.env
+.dotnet_tmp/
 
 # Rider
 *.DotSettings.user

@@ -66,7 +66,7 @@ public sealed partial class StaminaHUD
     {
         color = default;
 
-        if (playerState == null)
+        if (playerState == null || playerState.Object == null || !playerState.Object.IsValid || !playerState.IsNetworkReady)
             return false;
 
         float damage = playerState.DamagePercentage;

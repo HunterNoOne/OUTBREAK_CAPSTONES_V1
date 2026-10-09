@@ -843,7 +843,7 @@ Transform:
   m_GameObject: {fileID: 5442525411564404857}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.069, y: -0.133, z: -0.208}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children:
@@ -994,6 +994,7 @@ MonoBehaviour:
   itemId: item_medkit
   itemName: "H\u1ED9p C\u1EE9u Th\u01B0\u01A1ng"
   amount: 1
+  simulatePhysicsOnSpawn: 0
   _NetworkItemId:
     _length: 0
     _data:
@@ -1003,6 +1004,7 @@ MonoBehaviour:
     _data:
       Data: 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
   _NetworkAmount: 0
+  _NetworkDurability: 0
 --- !u!114 &3196220250594781572
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1240,8 +1242,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8082012849086221462}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.7446896, y: 0.13068202, z: -0.6074752, w: 0.24358462}
+  m_LocalPosition: {x: -0.126, y: 0.08, z: 0.049}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1258,7 +1260,7 @@ Transform:
   - {fileID: 4996419954605394960}
   - {fileID: 208910904878556434}
   m_Father: {fileID: 6989640312645030905}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -11.772, y: 98.416, z: -149.926}
 --- !u!1 &9114894118306770385
 GameObject:
   m_ObjectHideFlags: 0

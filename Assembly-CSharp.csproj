@@ -52,6 +52,7 @@
     <Analyzer Include="E:\GNS301\github\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Script\Game\InfectedVfxInstance.cs" />
     <Compile Include="Assets\Script\DCA\DCADashboardController.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraPoint.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventHandler.cs" />
@@ -77,13 +78,10 @@
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Abilities.cs" />
     <Compile Include="Assets\Script\DCA\DCAGeneratorStatusUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.cs" />
-    <Compile Include="Assets\Script\Game\InfectedAbilityController.Vfx.cs" />
-    <Compile Include="Assets\Script\Game\InfectedVfxLibrary.cs" />
-    <Compile Include="Assets\Script\Game\InfectedVfxInstance.cs" />
-    <Compile Include="Assets\Script\Game\InfectedOutbreakShell.cs" />
     <Compile Include="Assets\Script\Game\PlayerStats.cs" />
     <Compile Include="Assets\Script\UI\FlashlightHeldUI.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Kit.cs" />
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
@@ -93,8 +91,11 @@
     <Compile Include="Assets\Script\Inventory\HeldItemController.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyCoordinator.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexZoom.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainInteraction.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\MedkitBehavior.cs" />
+    <Compile Include="Assets\Script\Game\InfectedVfxLibrary.cs" />
     <Compile Include="Assets\Script\Lobby\PlayerRole.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\RadarBehavior.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorButton.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SkewTextExample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\WarpTextExample.cs" />
@@ -116,10 +117,12 @@
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskManager.cs" />
     <Compile Include="Assets\Script\Player\FlashlightController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedController.cs" />
     <Compile Include="Assets\Script\PlayerController.Movement.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\WalkingStickBehavior.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\VitaminCBehavior.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01_UGUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SimpleScript.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark04.cs" />
@@ -152,6 +155,7 @@
     <Compile Include="Assets\Script\Inventory\PlayerHeldItemVisual.cs" />
     <Compile Include="Assets\Script\WireTask\WireSocket.cs" />
     <Compile Include="Assets\Script\PlayerController.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.Vfx.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomUIController.cs" />
     <Compile Include="Assets\Script\Inventory\ItemDatabase.cs" />
     <Compile Include="Assets\Script\Game\Items\PropSpawnPoint.cs" />
@@ -159,6 +163,7 @@
     <Compile Include="Assets\Script\Game\PowerZoneController.cs" />
     <Compile Include="Assets\Script\VivoxVoiceManager.cs" />
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />
+    <Compile Include="Assets\Script\Game\InfectedOutbreakShell.cs" />
     <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
@@ -231,6 +236,7 @@
     <Compile Include="Assets\Script\Game\InfectedAbilityController.VisualsAndZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubePatrol.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainTrashItem.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_B.cs" />
     <Compile Include="Assets\Script\Firebase\GameSession.cs" />
     <Compile Include="Assets\Script\NPC\NPCWatchingPath.cs" />
@@ -260,6 +266,7 @@
     <Compile Include="Assets\Script\Infected\Evolution\InfectedEvolutionTable.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.WireUp.cs" />
     <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\StrongHealBehavior.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingStationInteractable.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Equipment.cs" />

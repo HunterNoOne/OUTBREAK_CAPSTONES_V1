@@ -24,6 +24,8 @@ namespace Outbreak.UI
         [SerializeField] private Sprite glovesIcon;
         [SerializeField] private Sprite maskIcon;
         [SerializeField] private Sprite immunityIcon;
+        [SerializeField] private Sprite regenIcon;
+        [SerializeField] private Sprite feverReliefIcon;
 
         private PlayerState _localPlayerState;
         private PlayerStatusManager _localStatusManager;
@@ -34,6 +36,9 @@ namespace Outbreak.UI
         private static bool s_localGlovesEquipped = false;
         private static float s_localSedativeTimer = 0f;
         private static bool s_localMaskEquipped = false;
+        private static float s_localRegenTimer = 0f;
+        private static float s_localImmunityTimer = 0f;
+        private static float s_localFeverReliefTimer = 0f;
 
         public static void TriggerAdrenalineBuff(float duration = 10f)
         {
@@ -59,6 +64,24 @@ namespace Outbreak.UI
             EnsureInstance();
         }
 
+        public static void TriggerRegenBuff(float duration = 15f)
+        {
+            s_localRegenTimer = duration;
+            EnsureInstance();
+        }
+
+        public static void TriggerImmunityBuff(float duration = 180f)
+        {
+            s_localImmunityTimer = duration;
+            EnsureInstance();
+        }
+
+        public static void TriggerFeverReliefBuff(float duration = 60f)
+        {
+            s_localFeverReliefTimer = duration;
+            EnsureInstance();
+        }
+
         private void Awake()
         {
             if (Instance == null) Instance = this;
@@ -77,9 +100,12 @@ namespace Outbreak.UI
             if (glovesIcon == null)     glovesIcon     = Resources.Load<Sprite>("UI/Gloves_Icon");
             if (sedativeIcon == null)   sedativeIcon   = Resources.Load<Sprite>("UI/Sedative_Icon");
             if (maskIcon == null)       maskIcon       = Resources.Load<Sprite>("UI/Mask_Icon");
+            if (feverReliefIcon == null) feverReliefIcon = Resources.Load<Sprite>("UI/VaccineFever_Icon");
+            if (immunityIcon == null)   immunityIcon   = Resources.Load<Sprite>("UI/Immunity_Icon");
+            if (regenIcon == null)      regenIcon      = Resources.Load<Sprite>("UI/Regen_Icon");
 
-            // Fallback tìm từ ItemData nếu Resources chưa kịp nạp
-            if (adrenalineIcon == null || glovesIcon == null || sedativeIcon == null)
+            // Nạp từ ItemData cho bất kỳ icon nào còn thiếu
+            if (adrenalineIcon == null || glovesIcon == null || sedativeIcon == null || maskIcon == null || feverReliefIcon == null || immunityIcon == null || regenIcon == null)
             {
                 var allItemDatas = Resources.FindObjectsOfTypeAll<ItemData>();
                 foreach (var item in allItemDatas)
@@ -90,6 +116,9 @@ namespace Outbreak.UI
                     if (glovesIcon == null && id.Contains("glove")) glovesIcon = item.icon;
                     if (sedativeIcon == null && (id.Contains("sedative") || id.Contains("calm"))) sedativeIcon = item.icon;
                     if (maskIcon == null && id.Contains("mask")) maskIcon = item.icon;
+                    if (regenIcon == null && (id.Contains("strong_heal") || id.Contains("regen"))) regenIcon = item.icon;
+                    if (immunityIcon == null && (id.Contains("vitamin") || id.Contains("immunity"))) immunityIcon = item.icon;
+                    if (feverReliefIcon == null && (id.Contains("vaccine_fever") || id.Contains("fever"))) feverReliefIcon = item.icon;
                 }
             }
         }
@@ -150,7 +179,7 @@ namespace Outbreak.UI
             rt.anchorMax = anchorMax;
             rt.pivot = pivot;
             rt.anchoredPosition = targetPos;
-            rt.sizeDelta = new Vector2(240f, 36f); // Chiều cao gọn 36px để không chạm bảng nhiệm vụ
+            rt.sizeDelta = new Vector2(330f, 36f); // Chiều cao gọn 36px để không chạm bảng nhiệm vụ
 
             HorizontalLayoutGroup hlg = hudGO.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 8f;
@@ -161,8 +190,8 @@ namespace Outbreak.UI
             hlg.childAlignment = TextAnchor.MiddleLeft;
 
             StatusBuffHUD controller = hudGO.GetComponent<StatusBuffHUD>();
-            controller.buffSlots = new StatusBuffSlotUI[5];
-            for (int i = 0; i < 5; i++)
+            controller.buffSlots = new StatusBuffSlotUI[7];
+            for (int i = 0; i < 7; i++)
             {
                 controller.buffSlots[i] = CreateBuffSlotSafe(hudGO.transform, $"Slot_Buff_{i}");
             }
@@ -226,11 +255,12 @@ namespace Outbreak.UI
             TextMeshProUGUI timerTmp = txtTimerGO.GetComponent<TextMeshProUGUI>();
             TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo Bold SDF");
             if (font != null) timerTmp.font = font;
-            timerTmp.fontSize = 10;
+            timerTmp.fontSize = 11;
             timerTmp.fontStyle = FontStyles.Bold;
             timerTmp.alignment = TextAlignmentOptions.Center;
             timerTmp.color = new Color(250f / 255f, 204f / 255f, 21f / 255f, 1f); // #FACC15
             timerTmp.enableWordWrapping = false;
+            timerTmp.overflowMode = TextOverflowModes.Overflow;
 
             StatusBuffSlotUI slotUI = slotGO.GetComponent<StatusBuffSlotUI>();
             slotUI.InitReferences(icImg, cdImg, outline, timerTmp, null);
@@ -252,6 +282,9 @@ namespace Outbreak.UI
             // Cập nhật bộ đếm local
             if (s_localAdrenalineTimer > 0f) s_localAdrenalineTimer -= Time.deltaTime;
             if (s_localSedativeTimer > 0f) s_localSedativeTimer -= Time.deltaTime;
+            if (s_localRegenTimer > 0f) s_localRegenTimer -= Time.deltaTime;
+            if (s_localImmunityTimer > 0f) s_localImmunityTimer -= Time.deltaTime;
+            if (s_localFeverReliefTimer > 0f) s_localFeverReliefTimer -= Time.deltaTime;
 
             EnsureLocalPlayerReference();
 
@@ -276,16 +309,15 @@ namespace Outbreak.UI
                 currentSlotIndex++;
             }
 
-            // 2. Buff Adrenaline Rush
-            bool hasNetAdrenaline = _localStatusManager != null && _localStatusManager.HasStatusId("adrenaline");
-            float adrRemaining = s_localAdrenalineTimer > 0f ? s_localAdrenalineTimer : (hasNetAdrenaline ? 10f : 0f);
+            // 2. Buff Adrenaline Rush (Đếm ngược chính xác, không kẹt ở 10s)
+            float adrRemaining = s_localAdrenalineTimer > 0f ? s_localAdrenalineTimer : 0f;
             if (adrRemaining > 0f && currentSlotIndex < buffSlots.Length)
             {
                 buffSlots[currentSlotIndex].SetBuff(
                     adrenalineIcon,
                     adrRemaining,
                     10f,
-                    "10s"
+                    $"{Mathf.CeilToInt(adrRemaining)}s"
                 );
                 currentSlotIndex++;
             }
@@ -316,14 +348,40 @@ namespace Outbreak.UI
                 currentSlotIndex++;
             }
 
-            // 5. Buff Đề Kháng
-            if (_localStatusManager != null && _localStatusManager.HasStatusId("immunity") && currentSlotIndex < buffSlots.Length)
+            // 5. Buff Đề Kháng (Vitamin C - Tăng 50% đề kháng, đếm ngược 180s)
+            bool hasImmunity = s_localImmunityTimer > 0f || (_localStatusManager != null && _localStatusManager.HasStatusId("immunity"));
+            if (hasImmunity && currentSlotIndex < buffSlots.Length)
             {
+                float remImmunity = s_localImmunityTimer > 0f ? s_localImmunityTimer : 180f;
                 buffSlots[currentSlotIndex].SetBuff(
                     immunityIcon,
-                    0f,
-                    0f,
-                    "KHÁNG"
+                    s_localImmunityTimer > 0f ? s_localImmunityTimer : 0f,
+                    180f,
+                    s_localImmunityTimer > 0f ? $"{Mathf.CeilToInt(s_localImmunityTimer)}s" : "+50%"
+                );
+                currentSlotIndex++;
+            }
+
+            // 6. Buff Tái Tạo Sinh Học (Regeneration Buff - 15s đếm ngược)
+            if (s_localRegenTimer > 0f && currentSlotIndex < buffSlots.Length)
+            {
+                buffSlots[currentSlotIndex].SetBuff(
+                    regenIcon != null ? regenIcon : adrenalineIcon,
+                    s_localRegenTimer,
+                    15f,
+                    $"{Mathf.CeilToInt(s_localRegenTimer)}s"
+                );
+                currentSlotIndex++;
+            }
+
+            // 7. Buff Ổn Định Thân Nhiệt & Hạ Sốt (Fever Relief - 60s đếm ngược)
+            if (s_localFeverReliefTimer > 0f && currentSlotIndex < buffSlots.Length)
+            {
+                buffSlots[currentSlotIndex].SetBuff(
+                    feverReliefIcon != null ? feverReliefIcon : sedativeIcon,
+                    s_localFeverReliefTimer,
+                    60f,
+                    $"{Mathf.CeilToInt(s_localFeverReliefTimer)}s"
                 );
                 currentSlotIndex++;
             }

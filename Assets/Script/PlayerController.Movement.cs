@@ -218,7 +218,11 @@ public partial class PlayerController
                 }
             }
         }
-        AnimHandup = holdingItem;
+
+        // handup trong Animator (UpperBody) chỉ dùng cho các pose có animation đè:
+        // 0 = Hold_Pistol (Đèn pin, súng, radar), 2 = Hold_Rifle (Gậy, vũ khí 2 tay).
+        // Pose 1 = Thuốc / Hộp sơ cứu / Vật phẩm tự do (dùng Empty_NoItem + Procedural Hand Visual).
+        AnimHandup = holdingItem && (currentPose == 0 || currentPose == 2);
         AnimItemPose = holdingItem ? currentPose : 0;
 
         // Process inventory inputs on server tick

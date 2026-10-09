@@ -11,10 +11,13 @@ namespace Outbreak.Inventory.Effects
 
         public override bool ApplyEffect(GameObject user)
         {
-            // Tạm thời trả về true để cho phép sử dụng.
-            // Sau khi có PlayerStatusManager, chúng ta sẽ gọi logic:
-            // var manager = user.GetComponent<PlayerStatusManager>();
-            // if (manager != null) return manager.RemoveStatus(statusToCure);
+            if (user == null) return false;
+
+            var manager = user.GetComponent<OUTBREAK.Game.PlayerStatusManager>() ?? user.GetComponentInChildren<OUTBREAK.Game.PlayerStatusManager>();
+            if (manager != null && statusToCure != null)
+            {
+                manager.RemoveStatus(statusToCure);
+            }
             
             Debug.Log($"[CureStatusEffect] Áp dụng giải trừ trạng thái: {statusToCure?.statusName} lên {user.name}");
             return true;

@@ -20,27 +20,36 @@ namespace Outbreak.Inventory.ItemBehaviors
             var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
             if (playerState == null) return false;
 
-            // Kiểm tra điều kiện: chỉ dùng khi người chơi đang bị Cơn Sốt (Fever)
+            // Kiểm tra trạng thái sốt
             bool isFeverish = playerState.HasTemporaryStatus(TemporaryStatusEffect.Fever) 
                               || playerState.GetTemporaryLevel(TemporaryStatusEffect.Fever) > 0;
 
-            if (!isFeverish)
+            // Xóa sạch toàn bộ cấp độ Cơn Sốt nếu đang bị sốt
+            if (isFeverish)
             {
-                ItemToastNotificationUI.ShowNotification("Thân nhiệt bình thường, không cần tiêm hạ sốt!");
-                return false;
+                playerState.ClearTemporaryStatus(TemporaryStatusEffect.Fever);
             }
 
-            // Xóa sạch toàn bộ cấp độ Cơn Sốt
-            playerState.ClearTemporaryStatus(TemporaryStatusEffect.Fever);
+            var statusMgr = user.GetComponent<PlayerStatusManager>() ?? user.GetComponentInChildren<PlayerStatusManager>();
+            if (statusMgr != null)
+            {
+                statusMgr.ClearNegativeStatuses();
+            }
 
-            // Hồi phục 20 điểm Thể lực (Stamina)
+            // Hồi phục 25 điểm Thể lực (Stamina)
             var stamina = user.GetComponent<PlayerStamina>() ?? user.GetComponentInChildren<PlayerStamina>();
-            if (stamina != null) stamina.RestoreStamina(20f);
+            if (stamina != null) stamina.RestoreStamina(25f);
+
+            // Kích hoạt dải Status Buff HUD đếm ngược 60s
+            StatusBuffHUD.TriggerFeverReliefBuff(60f);
 
             PlayInjectionSFX(user);
 
-            string toastMsg = "Đã tiêm Ống Tiêm Hạ Sốt! (Xóa sạch Cơn Sốt, +20 Thể Lực)";
-            ItemToastNotificationUI.ShowNotification(toastMsg);
+            string toastMsg = isFeverish 
+                ? "+ Đã tiêm Ống Tiêm Hạ Sốt! (Xóa sạch Cơn Sốt, Ổn định thân nhiệt 60s, +25 Thể Lực)"
+                : "+ Đã tiêm Ống Tiêm Hạ Sốt! (Ổn định thân nhiệt & phòng ngừa sốt 60s, +25 Thể Lực)";
+
+            ItemToastNotificationUI.ShowNotification(toastMsg, Color.green);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 
             return true;

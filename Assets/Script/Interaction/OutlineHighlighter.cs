@@ -54,6 +54,12 @@ namespace Outbreak.Interaction
             if (outline == null)
                 outline = target.GetComponentInChildren<InteractableOutline>(true);
 
+            // Nếu đối tượng tương tác chưa có InteractableOutline, tự động thêm vào
+            if (outline == null)
+            {
+                outline = target.gameObject.AddComponent<InteractableOutline>();
+            }
+
             // Không làm gì nếu đây là object đang được highlight rồi
             if (outline == _currentOutlined) return;
 

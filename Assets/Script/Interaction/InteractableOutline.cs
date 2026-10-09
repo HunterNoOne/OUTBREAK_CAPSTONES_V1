@@ -66,10 +66,7 @@ namespace Outbreak.Interaction
             if (_active) return;
             _active = true;
 
-            if (_pipeline == Pipeline.HDRP)
-                EnableHDRP();
-            else
-                EnableStandard();
+            EnableStandard();
         }
 
         /// <summary>Tắt hiệu ứng outline. Không làm gì nếu đang tắt rồi.</summary>
@@ -78,15 +75,16 @@ namespace Outbreak.Interaction
             if (!_active) return;
             _active = false;
 
-            if (_pipeline == Pipeline.HDRP)
-                DisableHDRP();
-            else
-                DisableStandard();
+            DisableStandard();
         }
 
-        // ── Standard (Built-in / URP) ─────────────────────────────────
+        // ── Standard Outline Pass ─────────────────────────────────────
         private void EnableStandard()
         {
+            if (_renderers == null || _renderers.Length == 0)
+            {
+                _renderers = GetComponentsInChildren<Renderer>(true);
+            }
             EnsureMaterial();
             if (_outlineMat == null) return;
 

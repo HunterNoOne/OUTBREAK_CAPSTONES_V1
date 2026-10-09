@@ -14,13 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_radar
   itemName: Radar
-  description: "T\xECm c\xE1c item xung quanh"
+  description: "Thi\u1EBFt b\u1ECB qu\xE9t Radar \u0111\u1ECBnh v\u1ECB v\u1EADt ph\u1EA9m xung quanh. Gi\u1EEF ph\xEDm F \u0111\u1EC3 B\u1EADt/T\u1EAFt m\xE1y qu\xE9t."
   icon: {fileID: 21300000, guid: f13831c53dee834498a1bd07cb3666ed, type: 3}
   maxStack: 1
-  itemType: 1
+  itemType: 0
+  actionType: 1
+  equipSlot: 0
+  equipPrefab: {fileID: 0}
+  effects: []
   dropPrefab: {fileID: 445027587591278840, guid: ef92f5b58e283064f8067631e60de600, type: 3}
   throwForce: 10
   throwAngle: 15
   heldPositionOffset: {x: 0.008, y: 0.064, z: -0.046}
   heldRotationOffset: {x: 72, y: 72, z: 17}
   heldScale: 0.3
+  animPose: 0

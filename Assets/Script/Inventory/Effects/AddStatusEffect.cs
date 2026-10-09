@@ -1,5 +1,6 @@
 using UnityEngine;
 using Outbreak.Game.Status;
+using OUTBREAK.Game;
 
 namespace Outbreak.Inventory.Effects
 {
@@ -11,10 +12,12 @@ namespace Outbreak.Inventory.Effects
 
         public override bool ApplyEffect(GameObject user)
         {
-            // Tạm thời trả về true để cho phép sử dụng.
-            // Sau khi có PlayerStatusManager, chúng ta sẽ gọi logic:
-            // var manager = user.GetComponent<PlayerStatusManager>();
-            // if (manager != null) { manager.AddStatus(statusToAdd); return true; }
+            if (user == null) return false;
+            var manager = user.GetComponent<PlayerStatusManager>() ?? user.GetComponentInChildren<PlayerStatusManager>();
+            if (manager != null && statusToAdd != null)
+            {
+                manager.AddStatus(statusToAdd);
+            }
 
             Debug.Log($"[AddStatusEffect] Áp dụng trạng thái: {statusToAdd?.statusName} lên {user.name}");
             return true;
@@ -22,9 +25,12 @@ namespace Outbreak.Inventory.Effects
         
         public override void RemoveEffect(GameObject user)
         {
-            // Xóa buff nếu tháo trang bị (dành cho Equippable)
-            // var manager = user.GetComponent<PlayerStatusManager>();
-            // if (manager != null) manager.RemoveStatus(statusToAdd);
+            if (user == null) return;
+            var manager = user.GetComponent<PlayerStatusManager>() ?? user.GetComponentInChildren<PlayerStatusManager>();
+            if (manager != null && statusToAdd != null)
+            {
+                manager.RemoveStatus(statusToAdd);
+            }
             
             Debug.Log($"[AddStatusEffect] Hủy trạng thái: {statusToAdd?.statusName} khỏi {user.name}");
         }
