@@ -130,6 +130,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         string[] candidatePaths = new string[]
         {
+            "Assets/Scenes/Dat 1/V3/" + lobbySceneName + ".unity",
             "Assets/Scenes/Dat/" + lobbySceneName + ".unity",
             "Assets/Scenes/" + lobbySceneName + ".unity",
             "Assets/Scenes/Lobby/" + lobbySceneName + ".unity",

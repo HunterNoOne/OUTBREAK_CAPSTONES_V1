@@ -21,7 +21,10 @@ namespace Outbreak.Inventory.ItemBehaviors
             Register(new SterileGlovesBehavior());
             Register(new MedkitBehavior());
             Register(new VaccineBehavior("item_vaccine"));
-            Register(new VaccineBehavior("item_vaccine_fever"));
+            Register(new VaccineFeverBehavior());
+            Register(new VaccineUltraBehavior());
+            Register(new WalkingStickBehavior());
+            Register(new ParacetamolBehavior());
             Register(new SedativeBehavior());
         }
 
@@ -46,6 +49,12 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (_registry.TryGetValue(itemId, out var behavior))
             {
+                // Gậy gỗ phòng vệ là vũ khí cận chiến dùng nhiều lần, không tiêu hao khi vung
+                if (behavior is WalkingStickBehavior)
+                {
+                    shouldConsume = false;
+                }
+
                 bool success = behavior.Execute(user, itemData);
                 if (success)
                 {

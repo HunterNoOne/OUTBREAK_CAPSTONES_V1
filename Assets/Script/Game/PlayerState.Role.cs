@@ -51,8 +51,29 @@ namespace OUTBREAK.Game
         private void RPC_OnConverted(PlayerRef convertedPlayer)
         {
             Debug.Log($"[PlayerState.Role] {convertedPlayer} đã biến thành Infected!");
+        }
 
+        public void CureInfected()
+        {
+            if (!IsInfected) return;
+            Debug.Log($"[PlayerState.Role] {Object.InputAuthority} ({CurrentRole}) được thanh lọc trở lại thành Survivor!");
+            PlayerRoleRegistry.SetRole(Object.InputAuthority, PlayerRole.Survivor);
+            CurrentRole = PlayerRole.Survivor;
+            IsIncapacitated = false;
+            IncapacitationTimer = 0f;
+            CurrentDisease = DiseaseType.None;
+            DamagePercentage = 0f;
+            FrenzyMeter = 0f;
+            ClearAllTemporaryStatuses();
+            ClearDiseaseExposure();
+            _stats?.ClearAllModifiers();
+            RPC_OnCured(Object.InputAuthority);
+        }
 
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_OnCured(PlayerRef curedPlayer)
+        {
+            Debug.Log($"[PlayerState.Role] {curedPlayer} đã được cứu chữa thành Survivor!");
         }
     }
 }

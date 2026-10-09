@@ -47,7 +47,7 @@ public partial class PlayerController
             _inventoryManager.DropSelectedItem(origin, aimForward, isThrow: true);
         }
 
-        // ── Inventory: Xử lý Tấn công / Bắn / Sử dụng (Click / Giữ) ────────
+        // ── Inventory: Xử lý Tấn công (Chuột trái) & Sử dụng (Phím F) ────────
         if (_inventoryManager != null)
         {
             bool holdingUse = false;
@@ -62,32 +62,40 @@ public partial class PlayerController
                     var itemDef = _inventoryManager.itemDatabase.GetById(held.ItemId.ToString());
                     if (itemDef != null)
                     {
-                        // Nếu là vật phẩm tiêu hao (Consumable) -> Bấm nhanh để vung đập, đè để xài
-                        if (itemDef.itemType == ItemType.Consumable)
-                        {
-                            if (inputData.Attack) holdingUse = true;
-
-                            if (justClickedAttack && _weaponAttackCooldown.ExpiredOrNotRunning(Runner))
-                            {
-                                RPC_PlayWeaponAttack();
-                                _weaponAttackCooldown = TickTimer.CreateFromSeconds(Runner, 0.7f);
-                            }
-                        }
-                        // Nếu là Vũ khí (Weapon) -> Bấm đè hay bấm nhanh đều bắn/chém (theo cooldown)
-                        else if (itemDef.itemType == ItemType.Weapon)
+                        // 1. TẤN CÔNG (Click / Giữ Chuột Trái - inputData.Attack):
+                        // CHỈ CÓ VŨ KHÍ (ItemType.Weapon) mới có logic tấn công!
+                        // Các vật phẩm khác (Consumable, Resource, Key, Misc...) KHÔNG có logic tấn công.
+                        if (itemDef.itemType == ItemType.Weapon)
                         {
                             if (inputData.Attack && _weaponAttackCooldown.ExpiredOrNotRunning(Runner))
                             {
                                 RPC_PlayWeaponAttack();
-                                // TODO: Đọc attack speed từ vũ khí, tạm thời để 0.5s
                                 _weaponAttackCooldown = TickTimer.CreateFromSeconds(Runner, 0.5f);
+
+                                // Nếu vũ khí có hành vi riêng (ví dụ: Gậy Gỗ Phòng Vệ) -> Gọi qua Dispatcher
+                                if (Outbreak.Inventory.ItemBehaviors.ItemBehaviorDispatcher.HasBehavior(itemDef.itemId))
+                                {
+                                    _inventoryManager.UseSelectedItem();
+                                }
                             }
+                        }
+
+                        // 2. SỬ DỤNG VẬT PHẨM (Giữ Phím F - inputData.UseItem):
+                        // Chỉ những vật phẩm Tiêu hao (Consumable) mới có thể bấm/giữ F để dùng.
+                        // Những vật phẩm nguyên liệu (Resource), vũ khí (Weapon), đồ bán được, chìa khóa (Key)
+                        // hoặc actionType == None thì TUYỆT ĐỐI KHÔNG THỂ bấm F để dùng.
+                        bool canUseWithF = itemDef.actionType == ItemActionType.Consumable
+                                          && itemDef.itemType == ItemType.Consumable;
+
+                        if (canUseWithF && inputData.UseItem)
+                        {
+                            holdingUse = true;
                         }
                     }
                 }
             }
 
-            // Xử lý giữ phím để dùng đồ tiêu hao
+            // Xử lý giữ phím F để dùng đồ tiêu hao (Paracetamol, Medkit, Vaccine, Sedative...)
             if (holdingUse)
             {
                 _useItemHoldTimer += Runner.DeltaTime;

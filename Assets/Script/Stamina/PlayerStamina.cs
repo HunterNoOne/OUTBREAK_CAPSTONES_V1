@@ -161,4 +161,18 @@ public sealed class PlayerStamina : MonoBehaviour
             Changed?.Invoke(this);
         }
     }
+
+    /// <summary>
+    /// Tiêu hao tức thì một lượng thể lực (ví dụ khi vung vũ khí cận chiến).
+    /// </summary>
+    public bool ConsumeStamina(float amount)
+    {
+        if (amount <= 0f) return true;
+        if (CurrentStamina < amount) return false;
+        CurrentStamina = Mathf.Max(0f, CurrentStamina - amount);
+        if (CurrentStamina <= 0f)
+            IsExhausted = true;
+        Changed?.Invoke(this);
+        return true;
+    }
 }
