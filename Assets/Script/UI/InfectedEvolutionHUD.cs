@@ -31,8 +31,7 @@ public sealed class InfectedEvolutionHUD : MonoBehaviour
     {
         bool show = _source != null && _source.Object != null && _source.Object.IsValid
             && _source.IsNetworkReady && _source.IsInfected && _source.HasInputAuthority
-            && !InLobby()
-            && !InfectedSkillPickHUD.IsChoosingSkill;
+            && !InLobby();
         if (canvasGroup != null)
         {
             canvasGroup.alpha = show ? 1f : 0f;
@@ -49,18 +48,20 @@ public sealed class InfectedEvolutionHUD : MonoBehaviour
             fantasyText.text = current.Fantasy;
 
         bool hasNext = InfectedEvolutionTable.TryGetNext(_source.EvolutionStage, out InfectedEvolutionStep next);
-        float span = hasNext ? Mathf.Max(1f, next.PointsToEnter - current.PointsToEnter) : 1f;
-        float into = hasNext ? Mathf.Clamp(_source.EvolutionPoints - current.PointsToEnter, 0f, span) : span;
         if (evolutionFill != null)
-            evolutionFill.fillAmount = hasNext ? into / span : 1f;
+            evolutionFill.fillAmount = hasNext
+                ? Mathf.Clamp01(_source.EvolutionPoints / Mathf.Max(1f, next.PointsToEnter))
+                : 1f;
+        bool ready = hasNext && _source.CanAdvanceEvolution(out _);
         if (pointsText != null)
             pointsText.text = hasNext
-                ? $"{Mathf.FloorToInt(_source.EvolutionPoints)} / {Mathf.FloorToInt(next.PointsToEnter)} EP"
+                ? ready
+                    ? $"{Mathf.FloorToInt(_source.EvolutionPoints)} EP · SẴN SÀNG"
+                    : $"{Mathf.FloorToInt(_source.EvolutionPoints)} / {Mathf.FloorToInt(next.PointsToEnter)} EP"
                 : $"{Mathf.FloorToInt(_source.EvolutionPoints)} EP";
         if (nextText != null)
             nextText.text = hasNext ? $"Tiếp theo  ·  {next.Title}" : "Đã đạt Chủng Trội";
 
-        bool ready = hasNext && _source.CanAdvanceEvolution(out _);
         if (holdGroup != null)
             holdGroup.SetActive(ready);
         if (holdFill != null)

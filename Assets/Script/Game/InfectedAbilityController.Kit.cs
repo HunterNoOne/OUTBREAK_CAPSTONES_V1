@@ -47,7 +47,14 @@ namespace OUTBREAK.Game
             SelectedAbility = InfectedAbilitySelection.FeverShot;
         }
         private void ArmContaminate() => StartInfectiousTrail();
-        private void ArmParalysis() => ArmWindow(ParalysisCooldownTimer, ParalysisReadyTimer, value => ParalysisReadyTimer = value, 4f);
+        private void ArmParalysis()
+        {
+            if (!ParalysisCooldownTimer.ExpiredOrNotRunning(Runner) || ParalysisArmed)
+                return;
+            ParalysisReadyTimer = TickTimer.CreateFromSeconds(Runner, 4f);
+            SelectedAbility = InfectedAbilitySelection.ParalysisStrike;
+            RPC_PlayAbilityAnimation(3);
+        }
 
         private void ArmWindow(TickTimer cooldown, TickTimer ready, System.Action<TickTimer> assignReady, float window)
         {
@@ -66,15 +73,20 @@ namespace OUTBREAK.Game
                     SelectedAbility = InfectedAbilitySelection.None;
             }
             if (ParalysisReadyTimer.IsRunning && ParalysisReadyTimer.Expired(Runner))
-            {
-                ParalysisReadyTimer = default;
-                ParalysisCooldownTimer = TickTimer.CreateFromSeconds(Runner, paralysisCooldown);
-            }
+                ConsumeParalysisCharge();
+        }
+
+        private void ConsumeParalysisCharge()
+        {
+            ParalysisReadyTimer = default;
+            ParalysisCooldownTimer = TickTimer.CreateFromSeconds(Runner, paralysisCooldown);
+            if (SelectedAbility == InfectedAbilitySelection.ParalysisStrike)
+                SelectedAbility = InfectedAbilitySelection.None;
         }
 
         public float PrepareStrikeDamage(float clawDamage)
         {
-            return ParalysisArmed ? 6f : clawDamage;
+            return ParalysisArmed ? clawDamage + paralysisBonusDamage : clawDamage;
         }
 
         public void ResolveStrike(PlayerState target)
@@ -84,8 +96,8 @@ namespace OUTBREAK.Game
             if (ParalysisArmed)
             {
                 target.ApplyParalysisStrike();
-                ParalysisReadyTimer = default;
-                ParalysisCooldownTimer = TickTimer.CreateFromSeconds(Runner, paralysisCooldown);
+                RPC_PlayParalysisImpact(target.transform.position + Vector3.up);
+                ConsumeParalysisCharge();
                 AddGauge(target, 5);
             }
         }
@@ -122,10 +134,22 @@ namespace OUTBREAK.Game
             OutbreakGauge = Mathf.Min(100f, OutbreakGauge + 15f);
         }
 
+        private float _outbreakCooldownBonus;
+
         private void TickOutbreakRecovery()
         {
-            if (!IsOutbreakActive) return;
-            float extra = Runner.DeltaTime * 0.25f;
+            if (!IsOutbreakActive)
+            {
+                _outbreakCooldownBonus = 0f;
+                return;
+            }
+
+            _outbreakCooldownBonus += Runner.DeltaTime * 0.2f;
+            if (_outbreakCooldownBonus < 0.1f)
+                return;
+
+            float extra = _outbreakCooldownBonus;
+            _outbreakCooldownBonus = 0f;
             FeverCooldownTimer = Shorten(FeverCooldownTimer, extra);
             ContaminateCooldownTimer = Shorten(ContaminateCooldownTimer, extra);
             ParalysisCooldownTimer = Shorten(ParalysisCooldownTimer, extra);

@@ -15,7 +15,7 @@ MonoBehaviour:
   attackRange: 2
   attackAngle: 90
   attackCooldown: 1
-  damagePerHit: 25
+  damagePerHit: 12
   isLethal: 1
   diseaseToApply: 1
   knockbackBaseForce: 8

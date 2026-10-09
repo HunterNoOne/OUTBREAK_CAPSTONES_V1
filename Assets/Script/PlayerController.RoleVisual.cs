@@ -114,9 +114,19 @@ public partial class PlayerController
         foreach (Collider modelCollider in _infectedVisualInstance.GetComponentsInChildren<Collider>(true))
             modelCollider.enabled = false;
 
-        _infectedAnimator = _infectedVisualInstance.GetComponentInChildren<Animator>(true);
+        _infectedAnimator = Outbreak.Infected.InfectedAnimatorResolver.Find(_infectedVisualInstance, true);
+        if (_infectedAnimator == null)
+            _infectedAnimator = _infectedVisualInstance.GetComponentInChildren<Animator>(true);
         if (_infectedAnimator != null)
         {
+            Transform visualRoot = _infectedAnimator.transform;
+            foreach (Renderer renderer in _infectedVisualInstance.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer == null)
+                    continue;
+                renderer.enabled = renderer.transform == visualRoot || renderer.transform.IsChildOf(visualRoot);
+            }
+
             _infectedAnimator.applyRootMotion = false;
             if (infectedAnimatorController != null)
                 _infectedAnimator.runtimeAnimatorController = infectedAnimatorController;
@@ -146,6 +156,18 @@ public partial class PlayerController
     public void PlayRoleOutbreakAnimation()
     {
         SetAnimatorTrigger("Howl");
+    }
+
+    public Animator InfectedVisualAnimator => _infectedAnimator;
+
+    public void PlayRoleParalysisAnimation()
+    {
+        SetAnimatorTrigger("Paralysis");
+    }
+
+    public void PlayRoleTrailAnimation()
+    {
+        SetAnimatorTrigger("Trail");
     }
 
     private void SetAnimatorTrigger(string parameterName)

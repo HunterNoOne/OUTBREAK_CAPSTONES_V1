@@ -16,6 +16,7 @@ namespace OUTBREAK.Game
 
         public float HealingReceivedMultiplier => InfectionLevel switch
         {
+            1 => 0.95f,
             2 => 0.90f,
             3 => 0.80f,
             >= 4 => 0.70f,
@@ -31,14 +32,16 @@ namespace OUTBREAK.Game
                 {
                     speed *= GetTemporaryLevel(TemporaryStatusEffect.Paralysis) switch
                     {
+                        1 => 0.95f,
                         2 => 0.90f,
-                        3 => 0.75f,
-                        >= 4 => 0.60f,
+                        3 => 0.80f,
+                        >= 4 => 0.70f,
                         _ => 1f
                     };
                 }
                 if (InfectionLevel >= 4)
                     speed *= 0.85f;
+                speed = Mathf.Max(0.60f, speed);
                 return speed <= 0.05f ? 1f : 1f / speed;
             }
         }

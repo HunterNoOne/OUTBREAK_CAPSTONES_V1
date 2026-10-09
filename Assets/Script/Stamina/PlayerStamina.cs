@@ -75,7 +75,8 @@ public sealed class PlayerStamina : MonoBehaviour
         bool isMoving,
         float deltaTime,
         float drainMultiplier = 1f,
-        float regenMultiplier = 1f)
+        float regenMultiplier = 1f,
+        bool ignoreExhaustion = false)
     {
         deltaTime = Mathf.Max(0f, deltaTime);
         drainMultiplier = Mathf.Max(0f, drainMultiplier);
@@ -85,7 +86,7 @@ public sealed class PlayerStamina : MonoBehaviour
         MovementState previousState = State;
         bool wasExhausted = IsExhausted;
 
-        if (IsExhausted && CurrentStamina >= runResumeThreshold)
+        if (IsExhausted && (CurrentStamina >= runResumeThreshold || (ignoreExhaustion && CurrentStamina > 0.01f)))
             IsExhausted = false;
 
         bool wantsRun = runRequested && isMoving && !silentRequested;

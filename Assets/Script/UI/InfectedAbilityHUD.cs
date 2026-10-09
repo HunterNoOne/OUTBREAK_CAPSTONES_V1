@@ -162,6 +162,8 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
             if (source.IsOutbreakActive)
                 outbreakSlot.Refresh(source.OutbreakActiveRemaining, source.OutbreakDuration, true,
                     source.OutbreakActiveRemaining / Mathf.Max(0.1f, source.OutbreakDuration));
+            else if (source.OutbreakCooldownRemaining > 0f)
+                outbreakSlot.Refresh(source.OutbreakCooldownRemaining, source.OutbreakCooldown, false);
             else
                 outbreakSlot.Refresh(0f, 0f, source.OutbreakGauge >= 100f, source.OutbreakGauge / 100f,
                     $"{Mathf.RoundToInt(source.OutbreakGauge)}");
@@ -171,7 +173,7 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
             bool tracking = source.TrackRemaining > 0f || source.ScentRevealRemaining > 0f;
             scentSlot.Refresh(source.ScentCooldownRemaining, source.ScentScanInterval, tracking);
         }
-        float alpha = source.IsOutbreakActive ? 0.12f + Mathf.Sin(Time.unscaledTime * 5f) * 0.04f : 0f;
+        float alpha = source.IsOutbreakActive ? 0.16f : 0f;
         foreach (Image edge in outbreakEdges)
         {
             if (edge == null) continue;

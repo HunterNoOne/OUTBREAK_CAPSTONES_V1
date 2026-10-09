@@ -13,7 +13,7 @@ namespace OUTBREAK.Game
     public sealed partial class InfectedAbilityController
     {
         private const float TrailCooldownSeconds = 22f;
-        private const float TrailWindupSeconds = 0.7f;
+        private const float TrailWindupSeconds = 2.6f;
         private const float TrailActiveSeconds = 6f;
         private const float TrailLifeSeconds = 10f;
         private const float TrailWidth = 1.5f;
@@ -30,12 +30,19 @@ namespace OUTBREAK.Game
 
         public bool TrailCasting => Ready(TrailWindupTimer) || Ready(TrailActiveTimer);
 
+        public float TrailAnimationSpeed(float normalSpeed)
+        {
+            bool layingTrail = TrailActiveTimer.IsRunning && !TrailActiveTimer.Expired(Runner);
+            return layingTrail && normalSpeed > 0.05f ? 1f : normalSpeed;
+        }
+
         private void StartInfectiousTrail()
         {
             if (!HasStateAuthority || _state == null || !_state.OwnsSkill(InfectedSkillId.Incubation)) return;
             if (!ContaminateCooldownTimer.ExpiredOrNotRunning(Runner) || TrailCasting) return;
             TrailWindupTimer = TickTimer.CreateFromSeconds(Runner, TrailWindupSeconds);
             ContaminateCooldownTimer = TickTimer.CreateFromSeconds(Runner, TrailCooldownSeconds);
+            RPC_PlayAbilityAnimation(4);
             _nextTrailDropTime = 0f;
         }
 
@@ -142,8 +149,13 @@ namespace OUTBREAK.Game
                 float age = (Runner.Tick - mark.SpawnTick) * Runner.DeltaTime;
                 float fade = age < 6f ? 1f : age < 8f ? 0.65f : Mathf.Clamp01(1f - (age - 8f) / 2f);
                 if (_trailVisuals[i] == null)
-                    _trailVisuals[i] = CreateTrailSegment();
+                {
+                    _trailVisuals[i] = CreateTrailSegment(mark.Position + Vector3.up * 0.04f);
+                    InfectedVfxInstance particles = _trailVisuals[i].GetComponent<InfectedVfxInstance>();
+                    if (particles != null) particles.SimulateAge(age);
+                }
                 _trailVisuals[i].transform.position = mark.Position + Vector3.up * 0.04f;
+                if (VfxLibrary != null) continue;
                 foreach (Renderer renderer in _trailVisuals[i].GetComponentsInChildren<Renderer>())
                 {
                     Color color = new Color(0.45f, 0.03f, 0.05f, 0.55f * fade);
@@ -152,8 +164,14 @@ namespace OUTBREAK.Game
             }
         }
 
-        private static GameObject CreateTrailSegment()
+        private GameObject CreateTrailSegment(Vector3 position)
         {
+            if (VfxLibrary != null)
+            {
+                InfectedVfxInstance effect = InfectedVfxInstance.Spawn(VfxLibrary.trailSegment,
+                    position, Quaternion.identity);
+                if (effect != null) return effect.gameObject;
+            }
             GameObject root = new GameObject("Infectious Trail");
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Quad);
             ground.name = "Decal";

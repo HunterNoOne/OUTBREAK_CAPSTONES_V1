@@ -1,9 +1,12 @@
 using Fusion;
+using OUTBREAK.Game;
 using UnityEngine;
 
 public partial class PlayerController
 {
     [Networked] private float CurrentAirSpeed { get; set; }
+    private bool _jumpInputHeld;
+    private float _infectedJumpLockUntil = -1f;
 
     public override void FixedUpdateNetwork()
     {
@@ -35,7 +38,18 @@ public partial class PlayerController
         }
 
         bool crawlBlocked = isIncapacitated && crawlBlockedByTier;
-        Vector2 moveInput = isStunned || crawlBlocked ? Vector2.zero : inputData.Move;
+        bool infectedJumpLocked = _playerState != null
+            && _playerState.IsNetworkReady
+            && _playerState.IsInfected
+            && Runner.SimulationTime < _infectedJumpLockUntil;
+        InfectedAbilityController outbreak = _playerState != null
+            ? _playerState.GetComponent<InfectedAbilityController>()
+            : null;
+        bool outbreakWindup = outbreak != null && outbreak.IsOutbreakWindingUp;
+        bool outbreakActive = outbreak != null && outbreak.IsOutbreakActive;
+        Vector2 moveInput = isStunned || crawlBlocked || outbreakWindup || infectedJumpLocked
+            ? Vector2.zero
+            : inputData.Move;
         bool isMoving = moveInput.sqrMagnitude > 0.001f;
         bool slowRequested = (bool)inputData.SlowWalk;
         bool sprintAllowed = !sprintBlockedByTier;
@@ -48,12 +62,12 @@ public partial class PlayerController
             if (Runner.IsForward)
             {
                 canRun = playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime,
-                    staminaDrainMult, staminaRegenMult);
+                    staminaDrainMult, staminaRegenMult, outbreakActive);
             }
             else
             {
                 bool wantsRun = runRequested && isMoving && !slowRequested;
-                canRun = wantsRun && !playerStamina.IsExhausted && playerStamina.CurrentStamina > 0f;
+                canRun = wantsRun && (!playerStamina.IsExhausted || outbreakActive) && playerStamina.CurrentStamina > 0f;
             }
         }
         else
@@ -82,10 +96,25 @@ public partial class PlayerController
 
         bool isStunned_physics = _stunTimeRemaining > 0f;
 
-        if (inputData.Jump && isGrounded && !IsSeated && !isStunned && !isIncapacitated
-            && !jumpBlockedByTier)
+        bool jumpPressedThisTick = (bool)inputData.Jump && !_jumpInputHeld;
+        _jumpInputHeld = inputData.Jump;
+
+        if (jumpPressedThisTick && isGrounded && !IsSeated && !isStunned && !isIncapacitated
+            && !jumpBlockedByTier && !outbreakWindup)
         {
-            verticalVelocity = jumpForce;
+            bool isInfectedRole = _playerState != null
+                && _playerState.IsNetworkReady
+                && _playerState.IsInfected;
+            if (isInfectedRole)
+            {
+                _infectedJumpLockUntil = Runner.SimulationTime + 1.45f;
+                moveInput = Vector2.zero;
+                isMoving = false;
+                canRun = false;
+                RPC_PlayInfectedJumpAnimation();
+            }
+            else
+                verticalVelocity = jumpForce;
         }
 
         verticalVelocity += gravity * Runner.DeltaTime;
@@ -97,7 +126,13 @@ public partial class PlayerController
 
         float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;
         if (_playerState != null && _playerState.IsInfected && _playerStats != null)
+        {
             baseMoveSpeed = _playerStats.GetInfectedMovementSpeed(canRun, slowRequested);
+            float slow = outbreak != null
+                ? outbreak.ResistSlow(_playerState.TemporaryMoveSpeedMultiplier)
+                : _playerState.TemporaryMoveSpeedMultiplier;
+            baseMoveSpeed *= slow;
+        }
 
         if (isIncapacitated)
         {
@@ -158,7 +193,10 @@ public partial class PlayerController
         else
             targetAnimSpeed = 0.5f;
 
-        AnimSpeed = targetAnimSpeed;
+        InfectedAbilityController trail = _playerState != null
+            ? _playerState.GetComponent<InfectedAbilityController>()
+            : null;
+        AnimSpeed = trail != null ? trail.TrailAnimationSpeed(targetAnimSpeed) : targetAnimSpeed;
 
         // ── Handup: giơ tay khi đang cầm item ────────────────────────────
         bool holdingItem = false;
@@ -185,6 +223,12 @@ public partial class PlayerController
 
         // Process inventory inputs on server tick
         UpdateInventoryInputs(inputData);
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RPC_PlayInfectedJumpAnimation()
+    {
+        SetAnimatorTrigger("Jump");
     }
 
     public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)

@@ -77,6 +77,10 @@
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Abilities.cs" />
     <Compile Include="Assets\Script\DCA\DCAGeneratorStatusUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.Vfx.cs" />
+    <Compile Include="Assets\Script\Game\InfectedVfxLibrary.cs" />
+    <Compile Include="Assets\Script\Game\InfectedVfxInstance.cs" />
+    <Compile Include="Assets\Script\Game\InfectedOutbreakShell.cs" />
     <Compile Include="Assets\Script\Game\PlayerStats.cs" />
     <Compile Include="Assets\Script\UI\FlashlightHeldUI.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />

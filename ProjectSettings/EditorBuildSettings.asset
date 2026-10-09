@@ -6,6 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Phuc/Phuc_Login.unity
+    guid: 2a7f4bf956778704c9d211a6a166d788
+  - enabled: 1
+    path: Assets/Scenes/Phuc/Phuc_Lobby_V2.unity
+    guid: a43cececf072d9043b2ef0546350bd1e
+  - enabled: 1
+    path: Assets/Scenes/Phuc/Map_bio_1.unity
+    guid: e21a40db478f64c4aaa7c68351ae3019
+  - enabled: 1
+    path: Assets/Scenes/Phuc/Map_bio_1_V2.unity
+    guid: c790539436e334741ba905eb6f1cfb37
+  - enabled: 1
     path: Assets/Scenes/Dat 1/V3/Trieu_Login.unity
     guid: 2ae84feb8ae141b596b4b3d4cfa511ed
   - enabled: 1

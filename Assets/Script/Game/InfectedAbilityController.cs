@@ -20,6 +20,7 @@ namespace OUTBREAK.Game
         private const string OutbreakAttackSpeedId = "Infected_Outbreak_AttackSpeed";
         private const string OutbreakDamageId = "Infected_Outbreak_Damage";
         private const string OutbreakKnockbackId = "Infected_Outbreak_Knockback";
+        private const string OutbreakSlowResistId = "Infected_Outbreak_SlowResist";
 
         [Header("Predator Scent")]
         [SerializeField, Min(1f)] private float scentScanInterval = 12f;
@@ -58,6 +59,7 @@ namespace OUTBREAK.Game
         [SerializeField, Min(0.1f)] private float paralysisCooldown = 12f;
 
         [Header("Outbreak - Key 4")]
+        [SerializeField, Min(0.1f)] private float outbreakWindupSeconds = 2.1f;
         [SerializeField, Min(0.1f)] private float outbreakDuration = 8f;
         [SerializeField, Min(0.1f)] private float outbreakCooldown = 45f;
         [SerializeField, Range(0f, 1f)] private float outbreakMoveBonus = 0.25f;
@@ -75,6 +77,7 @@ namespace OUTBREAK.Game
         private float _baseParalysisDuration;
         private float _baseOutbreakDuration;
         private float _baseOutbreakDamage;
+        private float _slowResistApplied = -1f;
 
         public void ApplyLoadout(PlayerState state)
         {
@@ -84,9 +87,9 @@ namespace OUTBREAK.Game
             feverDamage = 0f;
             feverCooldown = 12f;
             paralysisCooldown = 16f;
-            paralysisBonusDamage = 0f;
+            paralysisBonusDamage = 6f;
             outbreakDuration = 10f;
-            outbreakCooldown = 0f;
+            outbreakCooldown = 45f;
             outbreakMoveBonus = 0.15f;
             outbreakAttackCooldownReduction = 0.13f;
             outbreakDamageBonus = 0f;
@@ -136,6 +139,7 @@ namespace OUTBREAK.Game
         [Networked] private TickTimer IncubationTimer { get; set; }
         [Networked] private TickTimer ParalysisCooldownTimer { get; set; }
         [Networked] private TickTimer OutbreakCooldownTimer { get; set; }
+        [Networked] private TickTimer OutbreakWindupTimer { get; set; }
         [Networked] private TickTimer OutbreakDurationTimer { get; set; }
         [Networked] private NetworkBool FeverFlying { get; set; }
         [Networked] private Vector3 FeverPosition { get; set; }
@@ -180,6 +184,14 @@ namespace OUTBREAK.Game
         public float OutbreakCooldownRemaining => Remaining(OutbreakCooldownTimer);
         public float OutbreakActiveRemaining => Remaining(OutbreakDurationTimer);
         public bool IsOutbreakActive => OutbreakDurationTimer.IsRunning && !OutbreakDurationTimer.Expired(Runner);
+        public bool IsOutbreakWindingUp => OutbreakWindupTimer.IsRunning && !OutbreakWindupTimer.Expired(Runner);
+
+        public float ResistSlow(float multiplier)
+        {
+            if (!IsOutbreakActive || multiplier >= 1f)
+                return multiplier;
+            return Mathf.Lerp(multiplier, 1f, 0.5f);
+        }
         public bool HasArmedAbility => SelectedAbility != InfectedAbilitySelection.None;
         public bool ShowFever => _state != null && _state.OwnsSkill(InfectedSkillId.Fever);
         public bool ShowIncubation => _state != null && _state.OwnsSkill(InfectedSkillId.Incubation);
@@ -238,11 +250,13 @@ namespace OUTBREAK.Game
             if (_state.IsIncapacitated)
             {
                 CancelFeverCast();
+                CancelOutbreakWindup();
                 return;
             }
 
             if (stunned) CancelFeverCast();
             else TickFeverCast();
+            TickOutbreakWindup(stunned);
 
             UpdateAutomaticAbilities();
             TickArmedStrikes();
@@ -257,6 +271,8 @@ namespace OUTBREAK.Game
             {
                 if (SelectedAbility == InfectedAbilitySelection.FeverShot)
                     FeverReadyTimer = default;
+                if (SelectedAbility == InfectedAbilitySelection.ParalysisStrike)
+                    ConsumeParalysisCharge();
                 SelectedAbility = InfectedAbilitySelection.None;
             }
 
@@ -266,13 +282,23 @@ namespace OUTBREAK.Game
                 ArmContaminate();
             if (_state.OwnsSkill(InfectedSkillId.Paralysis) && input.Ability3)
                 ArmParalysis();
-            if (_state.OutbreakForm != 0 && input.Ability4 && OutbreakGauge >= 100f && !IsOutbreakActive)
-                ActivateOutbreak();
+            if (OutbreakCooldownTimer.IsRunning && OutbreakCooldownTimer.Expired(Runner))
+            {
+                OutbreakCooldownTimer = default;
+                OutbreakGauge = 100f;
+            }
+
+            if (_state.OutbreakForm != 0 && input.Ability4 && OutbreakGauge >= 100f
+                && OutbreakCooldownTimer.ExpiredOrNotRunning(Runner)
+                && !IsOutbreakActive && !IsOutbreakWindingUp)
+                BeginOutbreakWindup();
         }
 
         public override void Render()
         {
             UpdateReplicatedVisuals();
+            UpdateSkillVfx();
+            UpdateParalysisHandGlow();
             if (!HasInputAuthority || _state == null || !_state.IsNetworkReady) return;
 
             EnsureHud();
@@ -315,17 +341,15 @@ namespace OUTBREAK.Game
 
             target.ApplyDamageAndDisease(paralysisBonusDamage, DiseaseType.None);
             target.ApplyTemporaryStatus(TemporaryStatusEffect.Paralysis, paralysisDuration);
-
-            SelectedAbility = InfectedAbilitySelection.None;
-            ParalysisCooldownTimer = TickTimer.CreateFromSeconds(Runner, paralysisCooldown);
+            RPC_PlayAbilityAnimation(3);
+            ConsumeParalysisCharge();
             return true;
         }
 
         public void NotifyMeleeAttackResolved(bool hitValidTarget)
         {
-            if (!HasStateAuthority) return;
-            if (SelectedAbility == InfectedAbilitySelection.ParalysisStrike && !hitValidTarget)
-                SelectedAbility = InfectedAbilitySelection.None;
+            if (hitValidTarget)
+                return;
         }
 
         public string GetTrackedTargetLabel()
@@ -351,6 +375,8 @@ namespace OUTBREAK.Game
             TrackedTarget = PlayerRef.None;
             ScentCooldownTimer = TickTimer.CreateFromSeconds(Runner, scentScanInterval);
             IncubationTimer = default;
+            _state?.RefreshPendingPick();
+            OutbreakGauge = 0f;
         }
 
         private void ResetInfectedState()
@@ -367,6 +393,7 @@ namespace OUTBREAK.Game
             IncubationTimer = default;
             ParalysisCooldownTimer = default;
             OutbreakCooldownTimer = default;
+            OutbreakWindupTimer = default;
             OutbreakDurationTimer = default;
             RemoveOutbreakModifiers();
 
@@ -389,6 +416,8 @@ namespace OUTBREAK.Game
 
             if (_outbreakModifiersApplied && OutbreakDurationTimer.ExpiredOrNotRunning(Runner))
                 RemoveOutbreakModifiers();
+            else if (_outbreakModifiersApplied)
+                RefreshOutbreakSlowResist();
         }
 
         private void ScanForScentTarget()

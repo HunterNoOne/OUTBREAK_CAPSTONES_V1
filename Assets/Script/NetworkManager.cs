@@ -63,6 +63,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         if (keyboard != null)
         {
             if (keyboard.digit1Key.wasPressedThisFrame) _pendingInfectedButtons |= 1;
+            if (keyboard.digit2Key.wasPressedThisFrame) _pendingInfectedButtons |= 16;
             if (keyboard.digit3Key.wasPressedThisFrame) _pendingInfectedButtons |= 2;
             if (keyboard.digit4Key.wasPressedThisFrame) _pendingInfectedButtons |= 4;
             if (keyboard.escapeKey.wasPressedThisFrame) _pendingInfectedButtons |= 8;
@@ -131,6 +132,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         string[] candidatePaths = new string[]
         {
             "Assets/Scenes/Dat 1/V3/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Phuc/" + lobbySceneName + ".unity",
             "Assets/Scenes/Dat/" + lobbySceneName + ".unity",
             "Assets/Scenes/" + lobbySceneName + ".unity",
             "Assets/Scenes/Lobby/" + lobbySceneName + ".unity",
@@ -624,6 +626,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (Keyboard.current.fKey.isPressed)
                 data.UseItem = true;
 
+            // HUD tiến hóa ghi "GIỮ T ĐỂ TIẾN HÓA" — giữ 4 giây khi đủ EP.
+            if (Keyboard.current.tKey.isPressed)
+                data.EvolveHold = true;
+
             // Phím 1-4: chọn ô toolbar
             data.SelectedToolbarSlot = -1; // không đổi nếu không nhấn
             if (Keyboard.current.digit1Key.wasPressedThisFrame)
@@ -681,6 +687,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             data.Pitch = PlayerCamera.CurrentPitch;
 
         data.Ability1 = (_pendingInfectedButtons & 1) != 0;
+        data.Ability2 = (_pendingInfectedButtons & 16) != 0;
         data.Ability3 = (_pendingInfectedButtons & 2) != 0;
         data.Ability4 = (_pendingInfectedButtons & 4) != 0;
         data.CancelAbility = data.CancelAbility || (_pendingInfectedButtons & 8) != 0;

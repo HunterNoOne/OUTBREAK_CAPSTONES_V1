@@ -585,7 +585,10 @@ namespace Outbreak.Inventory
                 }
 
                 RPC_NotifyItemUsed();
-                RPC_NotifyItemUsedToOwner(data.itemId.ToString());
+                if (Object != null && Object.HasInputAuthority)
+                    ShowItemUsedToast(data, data.itemId);
+                else
+                    RPC_NotifyItemUsedToOwner(data.itemId.ToString());
                 RPC_NotifyInventoryChanged();
                 Debug.Log($"[InventoryManager] Đã sử dụng/trang bị vật phẩm '{data.itemName}' ở ô {slotIndex}.");
             }
@@ -796,33 +799,44 @@ namespace Outbreak.Inventory
         {
             if (string.IsNullOrEmpty(itemId)) return;
 
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+            ShowItemUsedToast(data, itemId);
+        }
+
+        private static void ShowItemUsedToast(ItemData data, string itemIdFallback = null)
+        {
+            string itemId = data != null ? data.itemId : itemIdFallback;
+            if (string.IsNullOrEmpty(itemId)) return;
+
+            string useMsg = data != null && !string.IsNullOrEmpty(data.itemName)
+                ? $"Đã sử dụng {data.itemName}!"
+                : $"Đã sử dụng {itemId}!";
             string idLower = itemId.ToLower();
             if (idLower.Contains("adrenaline"))
             {
+                useMsg = "Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)";
                 Outbreak.UI.StatusBuffHUD.TriggerAdrenalineBuff(10f);
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)");
             }
             else if (idLower.Contains("gloves"))
             {
+                useMsg = "Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)";
                 Outbreak.UI.StatusBuffHUD.TriggerGlovesBuff();
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)");
             }
             else if (idLower.Contains("sedative") || idLower.Contains("pill"))
             {
+                useMsg = "Đã uống Thuốc An Thần! (Giảm căng thẳng)";
                 Outbreak.UI.StatusBuffHUD.TriggerSedativeBuff(30f);
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã uống Thuốc An Thần! (Giảm căng thẳng)");
             }
             else if (idLower.Contains("mask"))
             {
+                useMsg = "Đã đeo Khẩu Trang Y Tế! (Bảo hộ)";
                 Outbreak.UI.StatusBuffHUD.TriggerMaskBuff();
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Khẩu Trang Y Tế! (Bảo hộ)");
             }
-            else
-            {
-                ItemData d = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
-                string name = d != null ? d.itemName : itemId;
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"Đã sử dụng {name}!");
-            }
+
+            Sprite icon = data != null ? data.icon : null;
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification(useMsg);
+            Outbreak.UI.ItemToastNotificationUI.ShowToast(useMsg, icon);
+            Outbreak.UI.ItemUseToastUI.ShowToast(useMsg, icon);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]

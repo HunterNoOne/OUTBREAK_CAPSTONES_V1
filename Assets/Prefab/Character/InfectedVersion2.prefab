@@ -1105,6 +1105,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7d1e8f23b9c4d74a61e8b7c2f5d9031, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.InfectedAbilityController
+  vfxLibrary: {fileID: 11400000, guid: 89aa20d4070800b43ab2de0b527ccfe4, type: 2}
   _OutbreakGauge: 0
   scentScanInterval: 12
   scentRadius: 35

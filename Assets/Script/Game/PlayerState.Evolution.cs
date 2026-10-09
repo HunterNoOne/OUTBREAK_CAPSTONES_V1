@@ -46,8 +46,8 @@ namespace OUTBREAK.Game
             if (!HasStateAuthority)
                 return;
             NoteMatchStart();
-            float points = averageInfectedPoints * 0.6f + 15f * Mathf.Max(0, completedObjectives);
-            EvolutionPoints = Mathf.Clamp(points, InfectedEvolutionTable.ConvertedMinPoints, InfectedEvolutionTable.ConvertedMaxPoints);
+            float points = averageInfectedPoints + 15f * Mathf.Max(0, completedObjectives);
+            EvolutionPoints = Mathf.Clamp(points, 0f, InfectedEvolutionTable.ConvertedMaxPoints);
             EvolutionHold = 0f;
             EvolutionStage = StageForPoints(EvolutionPoints, allowApex: false);
             EvolutionReady = true;

@@ -56,7 +56,7 @@ public static class InfectedVitalsV2Preview
             rect.sizeDelta = new Vector2(470f, 408f);
             InfectedStaminaSkin skin = vitals.GetComponent<InfectedStaminaSkin>();
             skin.Refresh(0.62f, "62 / 100", "ĐANG CHẠY", false, true);
-            skin.RefreshHealth(0.48f, 48f, 100f, false);
+            skin.RefreshHealth(0.48f, 48f, 100f, false, false);
 
             Capture(camera, canvas, 1920, 1080, "vitals-v2-1080.png");
             Debug.Log("[Infected V2 HUD] Preview saved to Artifacts/InfectedHUD/vitals-v2-1080.png");

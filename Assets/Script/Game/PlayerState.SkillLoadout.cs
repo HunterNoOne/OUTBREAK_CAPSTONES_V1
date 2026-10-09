@@ -15,7 +15,9 @@ namespace OUTBREAK.Game
 
         public bool OwnsSkill(InfectedSkillId skill)
         {
-            return skill != InfectedSkillId.None && (PrimarySkill == skill || SecondarySkill == skill);
+            if (!IsInfected || !HasMutationSkills || skill == InfectedSkillId.None)
+                return false;
+            return PrimarySkill == skill || SecondarySkill == skill;
         }
 
         public bool NeedsSkillPick => PendingPickStage != 0;
