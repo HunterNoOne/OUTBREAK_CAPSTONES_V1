@@ -138,9 +138,24 @@ namespace Outbreak.UI
 
         private void HandleTaskCompleted(GameTaskObject completedTask)
         {
-            if (_entries.TryGetValue(completedTask, out var entryUI))
+            if (completedTask != null)
             {
-                entryUI.MarkAsCompleted();
+                if (_entries.TryGetValue(completedTask, out var entryUI))
+                {
+                    entryUI.MarkAsCompleted();
+                }
+                else
+                {
+                    foreach (var kvp in _entries)
+                    {
+                        if (kvp.Key != null && !string.IsNullOrEmpty(kvp.Key.displayName) &&
+                            string.Equals(kvp.Key.displayName, completedTask.displayName, System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            kvp.Value?.MarkAsCompleted();
+                            break;
+                        }
+                    }
+                }
             }
             UpdateCounter();
         }

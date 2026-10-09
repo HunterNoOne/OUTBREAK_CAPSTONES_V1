@@ -32,6 +32,14 @@ namespace Outbreak.Game
             }
         }
 
+        private void Start()
+        {
+            if (TaskManager.Instance != null)
+            {
+                TaskManager.Instance.RegisterTask(this);
+            }
+        }
+
         // Được chọn trong trận: bật tương tác, model vẫn hiện
         public void Activate()
         {
@@ -46,8 +54,9 @@ namespace Outbreak.Game
 
         public void ReportComplete()
         {
-            if (!IsTaskActive || IsCompleted) return;
-            IsCompleted = true;
+            if (IsCompleted) return;
+            IsTaskActive = true;
+            IsCompleted  = true;
             if (TaskManager.Instance != null)
             {
                 TaskManager.Instance.CompleteTask(this);
