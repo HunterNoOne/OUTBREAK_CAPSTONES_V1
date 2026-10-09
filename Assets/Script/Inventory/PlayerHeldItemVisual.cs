@@ -329,6 +329,20 @@ namespace Outbreak.Visual
                 instance.transform.localRotation = Quaternion.Euler(45f, -20f, 30f);
                 instance.transform.localScale = Vector3.one * 0.85f;
             }
+            else if (id.Contains("tool"))
+            {
+                // Hộp đồ nghề sửa chữa: cầm bên hông tay phải
+                instance.transform.localPosition = new Vector3(0.04f, -0.06f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                instance.transform.localScale = Vector3.one * 0.35f;
+            }
+            else if (id.Contains("glass"))
+            {
+                // Lớp kính camera an ninh: cầm trước bàn tay
+                instance.transform.localPosition = new Vector3(0.02f, 0.03f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(30f, 0f, 0f);
+                instance.transform.localScale = Vector3.one * 0.45f;
+            }
             else
             {
                 instance.transform.localPosition = new Vector3(0.02f, 0.02f, 0.05f);
