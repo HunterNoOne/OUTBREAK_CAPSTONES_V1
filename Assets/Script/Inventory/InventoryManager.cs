@@ -118,6 +118,27 @@ namespace Outbreak.Inventory
                 && TryAddToSnapshot(CreateSnapshot(), itemId, amount);
         }
 
+        /// <summary>
+        /// Yêu cầu thêm vật phẩm - an toàn trên cả Host và Client thông qua RPC.
+        /// </summary>
+        public void RequestAddItem(string itemId, int amount, float durability = 100f)
+        {
+            if (HasStateAuthority || (Object == null || !Object.IsValid))
+            {
+                AddItem(itemId, amount, durability);
+            }
+            else
+            {
+                RPC_RequestAddItem(itemId, amount, durability);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestAddItem(string itemId, int amount, float durability)
+        {
+            AddItem(itemId, amount, durability);
+        }
+
         public bool IsFull()
         {
             for (int i = 0; i < INVENTORY_SIZE; i++)
@@ -270,6 +291,27 @@ namespace Outbreak.Inventory
             if (!TryRemoveFromSnapshot(snapshot, itemId, count)) return false;
             CommitSnapshot(snapshot);
             return true;
+        }
+
+        /// <summary>
+        /// Yêu cầu xóa vật phẩm theo ID - an toàn trên cả Host và Client thông qua RPC.
+        /// </summary>
+        public void RequestRemoveItemById(string itemId, int count = 1)
+        {
+            if (HasStateAuthority || (Object == null || !Object.IsValid))
+            {
+                RemoveItemById(itemId, count);
+            }
+            else
+            {
+                RPC_RequestRemoveItemById(itemId, count);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestRemoveItemById(string itemId, int count)
+        {
+            RemoveItemById(itemId, count);
         }
 
         public int CountItem(string itemId)
@@ -585,10 +627,7 @@ namespace Outbreak.Inventory
                 }
 
                 RPC_NotifyItemUsed();
-                if (Object != null && Object.HasInputAuthority)
-                    ShowItemUsedToast(data, data.itemId);
-                else
-                    RPC_NotifyItemUsedToOwner(data.itemId.ToString());
+                RPC_NotifyItemUsedToOwner(data.itemId.ToString());
                 RPC_NotifyInventoryChanged();
                 Debug.Log($"[InventoryManager] Đã sử dụng/trang bị vật phẩm '{data.itemName}' ở ô {slotIndex}.");
             }
@@ -799,44 +838,33 @@ namespace Outbreak.Inventory
         {
             if (string.IsNullOrEmpty(itemId)) return;
 
-            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
-            ShowItemUsedToast(data, itemId);
-        }
-
-        private static void ShowItemUsedToast(ItemData data, string itemIdFallback = null)
-        {
-            string itemId = data != null ? data.itemId : itemIdFallback;
-            if (string.IsNullOrEmpty(itemId)) return;
-
-            string useMsg = data != null && !string.IsNullOrEmpty(data.itemName)
-                ? $"Đã sử dụng {data.itemName}!"
-                : $"Đã sử dụng {itemId}!";
             string idLower = itemId.ToLower();
             if (idLower.Contains("adrenaline"))
             {
-                useMsg = "Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)";
                 Outbreak.UI.StatusBuffHUD.TriggerAdrenalineBuff(10f);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)");
             }
             else if (idLower.Contains("gloves"))
             {
-                useMsg = "Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)";
                 Outbreak.UI.StatusBuffHUD.TriggerGlovesBuff();
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)");
             }
             else if (idLower.Contains("sedative") || idLower.Contains("pill"))
             {
-                useMsg = "Đã uống Thuốc An Thần! (Giảm căng thẳng)";
                 Outbreak.UI.StatusBuffHUD.TriggerSedativeBuff(30f);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã uống Thuốc An Thần! (Giảm căng thẳng)");
             }
             else if (idLower.Contains("mask"))
             {
-                useMsg = "Đã đeo Khẩu Trang Y Tế! (Bảo hộ)";
                 Outbreak.UI.StatusBuffHUD.TriggerMaskBuff();
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Khẩu Trang Y Tế! (Bảo hộ)");
             }
-
-            Sprite icon = data != null ? data.icon : null;
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification(useMsg);
-            Outbreak.UI.ItemToastNotificationUI.ShowToast(useMsg, icon);
-            Outbreak.UI.ItemUseToastUI.ShowToast(useMsg, icon);
+            else
+            {
+                ItemData d = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+                string name = d != null ? d.itemName : itemId;
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"Đã sử dụng {name}!");
+            }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
