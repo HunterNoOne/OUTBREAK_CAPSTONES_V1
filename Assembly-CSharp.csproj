@@ -156,8 +156,8 @@
     <Compile Include="Assets\Script\Game\PowerZoneController.cs" />
     <Compile Include="Assets\Script\VivoxVoiceManager.cs" />
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />
-    <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\CameraRepairTask\CameraRepairInteraction.cs" />
+    <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
