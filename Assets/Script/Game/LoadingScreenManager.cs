@@ -50,7 +50,10 @@ namespace OUTBREAK.Game
             }
 
             Instance = this;
-            DontDestroyOnLoad(gameObject);
+            if (transform.parent != null)
+                DontDestroyOnLoad(transform.root.gameObject);
+            else
+                DontDestroyOnLoad(gameObject);
 
             if (canvasGroup == null)
                 canvasGroup = GetComponentInChildren<CanvasGroup>(true);

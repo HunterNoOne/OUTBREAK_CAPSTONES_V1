@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
@@ -30,5 +30,5 @@ MonoBehaviour:
   throwAngle: 15
   heldPositionOffset: {x: 0, y: 0, z: 0}
   heldRotationOffset: {x: 0, y: 0, z: 0}
-  heldScale: 0.22
+  heldScale: 0.8
   animPose: 1

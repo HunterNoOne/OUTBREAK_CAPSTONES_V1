@@ -65,9 +65,16 @@ namespace Outbreak.Game.UI
             }
             else
             {
+                if (uiPanel != null && uiPanel.activeSelf)
+                    uiPanel.SetActive(false);
+
                 if (!_warnedNull)
                 {
-                    Debug.LogWarning("[ClassroomUI] ClassroomEventManager.Instance is null! Chưa có Manager trong scene hoặc chưa được spawn.");
+                    string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.ToLower();
+                    if (sceneName.Contains("school") || sceneName.Contains("truong"))
+                    {
+                        Debug.LogWarning("[ClassroomUI] ClassroomEventManager.Instance is null! Chưa có Manager trong scene hoặc chưa được spawn.");
+                    }
                     _warnedNull = true;
                 }
             }

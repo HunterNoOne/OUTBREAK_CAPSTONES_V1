@@ -117,7 +117,7 @@ public class PlayerCamera : NetworkBehaviour
     public Camera Camera => playerCamera;
 
     // ─────────────────────────────────────────────────────────────────────
-    private void Start()
+    public override void Spawned()
     {
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         if (sceneName.Contains("Lobby"))

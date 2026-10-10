@@ -23,7 +23,7 @@ namespace Outbreak.Inventory.ItemBehaviors
         {
             if (user == null) return false;
 
-            var playerState = user.GetComponent<PlayerState>();
+            var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
             if (playerState == null)
             {
                 Debug.LogWarning("[SterileGlovesBehavior] Không tìm thấy PlayerState trên Player!");
@@ -33,7 +33,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             // Nếu người chơi đã đeo găng tay rồi thì không cho dùng đè để tránh lãng phí
             if (playerState.HasGlovesEquipped)
             {
-                Debug.LogWarning($"[SterileGlovesBehavior] {user.name} đã đeo găng tay tiệt trùng rồi!");
+                ItemToastNotificationUI.ShowNotification("Bạn đã đang đeo Găng Tay Tiệt Trùng rồi!");
                 return false;
             }
 

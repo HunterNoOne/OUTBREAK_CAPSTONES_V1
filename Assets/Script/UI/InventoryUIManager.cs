@@ -426,6 +426,16 @@ namespace Outbreak.UI
                             useMsg = "Đã đeo Khẩu Trang Y Tế! (Bảo hộ)";
                             StatusBuffHUD.TriggerMaskBuff();
                         }
+                        else if (itemIdLower.Contains("vitamin") || itemIdLower.Contains("immunity"))
+                        {
+                            useMsg = "+ Đã dùng Vitamin C! (Tăng 50% đề kháng, chống lây nhiễm 3 phút)";
+                            StatusBuffHUD.TriggerImmunityBuff(180f);
+                        }
+                        else if (itemIdLower.Contains("vaccine_fever"))
+                        {
+                            useMsg = "+ Đã tiêm Ống Tiêm Hạ Sốt! (Ổn định thân nhiệt, phòng ngừa sốt 60s, +25 Thể Lực)";
+                            StatusBuffHUD.TriggerFeverReliefBuff(60f);
+                        }
 
                         ItemToastNotificationUI.ShowNotification(useMsg);
                         ItemToastNotificationUI.ShowToast(useMsg, data.icon);

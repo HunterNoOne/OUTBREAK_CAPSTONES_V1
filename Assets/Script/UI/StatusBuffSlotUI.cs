@@ -105,7 +105,8 @@ namespace Outbreak.UI
             {
                 if (remaining > 0f)
                 {
-                    timerText.text = remaining >= 10f ? $"{remaining:F0}s" : $"{remaining:F1}s";
+                    timerText.overflowMode = TMPro.TextOverflowModes.Overflow;
+                    timerText.text = $"{Mathf.CeilToInt(remaining)}s";
                     timerText.color = new Color(250f / 255f, 204f / 255f, 21f / 255f, 1f); // Vàng chanh #FACC15
                     timerText.enabled = true;
                 }

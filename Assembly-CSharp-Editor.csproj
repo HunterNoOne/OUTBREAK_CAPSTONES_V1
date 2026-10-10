@@ -67,8 +67,10 @@
     <Compile Include="Assets\Editor\InfectedHudPrefabBuilder.cs" />
     <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
     <Compile Include="Assets\Editor\InfectedVfxPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\StrongHealSetup.cs" />
     <Compile Include="Assets\Editor\CleanBurstCacheUtility.cs" />
     <Compile Include="Assets\Editor\HDRPAutoMaterialSetup.cs" />
+    <Compile Include="Assets\Editor\WalkingStickFixer.cs" />
     <Compile Include="Assets\Editor\FourNewItemsBuilder.cs" />
     <Compile Include="Assets\Editor\LoadingScreenSetupEditor.cs" />
     <Compile Include="Assets\Editor\ProceduralMapGenerator.cs" />

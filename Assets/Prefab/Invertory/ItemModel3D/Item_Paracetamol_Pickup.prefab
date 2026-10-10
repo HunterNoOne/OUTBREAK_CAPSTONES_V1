@@ -424,7 +424,7 @@ MonoBehaviour:
   itemId: item_paracetamol
   itemName: "V\u1EC9 Thu\u1ED1c Paracetamol"
   amount: 1
-  simulatePhysicsOnSpawn: 0
+  simulatePhysicsOnSpawn: 1
   _NetworkItemId:
     _length: 0
     _data:

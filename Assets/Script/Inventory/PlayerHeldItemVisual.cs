@@ -163,7 +163,14 @@ namespace Outbreak.Visual
 
             ItemData data = inventoryManager.itemDatabase.GetById(itemId);
             string id = itemId.ToLower();
-            GameObject visualSource = data != null && data.dropPrefab != null ? data.dropPrefab.gameObject : null;
+            GameObject visualSource = null;
+            if (data != null)
+            {
+                if (data.equipPrefab != null)
+                    visualSource = data.equipPrefab;
+                else if (data.dropPrefab != null)
+                    visualSource = data.dropPrefab.gameObject;
+            }
             if (visualSource == null && id.Contains("plant_"))
                 visualSource = Resources.Load<GameObject>(HeldPlantResource(id));
             if (visualSource == null && id.Contains("seed"))
@@ -177,7 +184,7 @@ namespace Outbreak.Visual
             _currentHeldInstance.name = $"HeldItem_{itemId}";
             CleanVisualObject(_currentHeldInstance);
             MakeHeldVisible(_currentHeldInstance);
-            ApplyItemTransformConfig(itemId, _currentHeldInstance);
+            ApplyItemTransformConfig(itemId, _currentHeldInstance, data);
         }
 
         private void EnsureHandHold()
@@ -271,11 +278,40 @@ namespace Outbreak.Visual
             }
         }
 
-        private void ApplyItemTransformConfig(string itemId, GameObject instance)
+        private void ApplyItemTransformConfig(string itemId, GameObject instance, ItemData data)
         {
+            // 1. Ưu tiên đọc cấu hình tùy biến từ ScriptableObject ItemData nếu được thiết lập
+            if (data != null && (data.heldPositionOffset != Vector3.zero || data.heldRotationOffset != Vector3.zero))
+            {
+                instance.transform.localPosition = data.heldPositionOffset;
+                instance.transform.localRotation = Quaternion.Euler(data.heldRotationOffset);
+                if (data.heldScale > 0.05f && Mathf.Abs(data.heldScale - 1f) > 0.01f)
+                    instance.transform.localScale = Vector3.one * data.heldScale;
+                return;
+            }
+
             string id = itemId.ToLower();
 
-            if (id.Contains("plant_"))
+            // Cho phép Hộp cứu thương, Hộp y tế rỗng và Vỉ thuốc Paracetamol giữ nguyên 100% vị trí & góc xoay gốc của Model 3D / Prefab
+            if (id.Contains("medkit") || id.Contains("medical_case") || id.Contains("paracetamol"))
+            {
+                if (data != null && data.heldScale > 0.05f && Mathf.Abs(data.heldScale - 1f) > 0.01f)
+                {
+                    instance.transform.localScale = Vector3.one * data.heldScale;
+                }
+                return;
+            }
+
+            if (id.Contains("stick") || id.Contains("cane"))
+            {
+                // Cây Gậy: Cầm ở đuôi gậy (chuôi cầm), thân gậy vươn tự nhiên về phía trước
+                // Model gậy dài ~1.35m theo trục Y, tâm pivot ở chính giữa (Y=0).
+                // Offset Y dương (+0.48m) đưa điểm cầm về sát đuôi gậy.
+                instance.transform.localPosition = new Vector3(0.04f, 0.48f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(75f, 0f, -15f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.75f);
+            }
+            else if (id.Contains("plant_"))
             {
                 instance.transform.localPosition = new Vector3(0f, 0.02f, 0.04f);
                 instance.transform.localRotation = Quaternion.Euler(0f, 20f, 0f);
@@ -292,42 +328,35 @@ namespace Outbreak.Visual
                 // Ống tiêm Vaccine: cầm gọn dọc lòng bàn tay, mũi kim hướng về trước
                 instance.transform.localPosition = new Vector3(0.02f, 0.05f, 0.08f);
                 instance.transform.localRotation = Quaternion.Euler(15f, -10f, -25f);
-                instance.transform.localScale = Vector3.one * 0.75f;
-            }
-            else if (id.Contains("medkit"))
-            {
-                // Hộp cứu thương: cầm quai xách bên hông tay
-                instance.transform.localPosition = new Vector3(0.04f, -0.08f, 0.05f);
-                instance.transform.localRotation = Quaternion.Euler(0f, 90f, -10f);
-                instance.transform.localScale = Vector3.one * 0.55f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.75f);
             }
             else if (id.Contains("adrenaline"))
             {
                 // Ống tiêm Adrenaline: cầm dựng đứng trong tay
                 instance.transform.localPosition = new Vector3(0.02f, 0.06f, 0.06f);
                 instance.transform.localRotation = Quaternion.Euler(20f, 0f, -15f);
-                instance.transform.localScale = Vector3.one * 0.75f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.75f);
             }
             else if (id.Contains("gloves"))
             {
                 // Hộp găng tay tiệt trùng: cầm gọn trong lòng bàn tay
                 instance.transform.localPosition = new Vector3(0.03f, 0.02f, 0.06f);
                 instance.transform.localRotation = Quaternion.Euler(10f, 45f, 0f);
-                instance.transform.localScale = Vector3.one * 0.6f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.6f);
             }
             else if (id.Contains("core"))
             {
                 // Lõi năng lượng: cầm trước lòng bàn tay
                 instance.transform.localPosition = new Vector3(0.03f, 0.02f, 0.08f);
                 instance.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-                instance.transform.localScale = Vector3.one * 0.6f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.6f);
             }
             else if (id.Contains("key"))
             {
                 // Chìa khóa: cầm giữa ngón tay
                 instance.transform.localPosition = new Vector3(0.02f, 0.03f, 0.07f);
                 instance.transform.localRotation = Quaternion.Euler(45f, -20f, 30f);
-                instance.transform.localScale = Vector3.one * 0.85f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.85f);
             }
             else if (id.Contains("tool"))
             {
@@ -347,7 +376,7 @@ namespace Outbreak.Visual
             {
                 instance.transform.localPosition = new Vector3(0.02f, 0.02f, 0.05f);
                 instance.transform.localRotation = Quaternion.identity;
-                instance.transform.localScale = Vector3.one * 0.7f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.7f);
             }
         }
 

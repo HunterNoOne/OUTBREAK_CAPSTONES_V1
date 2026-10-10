@@ -26,6 +26,10 @@ namespace Outbreak.Inventory.ItemBehaviors
             Register(new WalkingStickBehavior());
             Register(new ParacetamolBehavior());
             Register(new SedativeBehavior());
+            Register(new StrongHealBehavior());
+            Register(new VitaminCBehavior("Status_ImmunityBoost"));
+            Register(new VitaminCBehavior("item_vitamin_c"));
+            Register(new RadarBehavior());
         }
 
         public static void Register(IItemBehavior behavior)
@@ -49,8 +53,8 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (_registry.TryGetValue(itemId, out var behavior))
             {
-                // Gậy gỗ phòng vệ là vũ khí cận chiến dùng nhiều lần, không tiêu hao khi vung
-                if (behavior is WalkingStickBehavior)
+                // Gậy gỗ phòng vệ và Radar là công cụ dùng nhiều lần, không tiêu hao khi kích hoạt
+                if (behavior is WalkingStickBehavior || behavior is RadarBehavior)
                 {
                     shouldConsume = false;
                 }

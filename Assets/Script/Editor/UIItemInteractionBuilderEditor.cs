@@ -264,7 +264,7 @@ namespace Outbreak.EditorTools
             timerTmp.fontSize = 11;
             timerTmp.alignment = TextAlignmentOptions.Center;
             timerTmp.color = Color.white;
-            timerTmp.enableWordWrapping = false;
+            timerTmp.textWrappingMode = TextWrappingModes.NoWrap;
 
             // 6. Text Label (Nhãn chữ phụ)
             GameObject txtLabelObj = new GameObject("Txt_Label", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -360,7 +360,7 @@ namespace Outbreak.EditorTools
 
             // Description Text
             TextMeshProUGUI descTmp = CreateTMPText(root.transform, "Txt_Desc", font, 12, new Color(203f / 255f, 213f / 255f, 225f / 255f), FontStyles.Normal);
-            descTmp.enableWordWrapping = true;
+            descTmp.textWrappingMode = TextWrappingModes.Normal;
 
             // Action Hint Text
             TextMeshProUGUI hintTmp = CreateTMPText(root.transform, "Txt_Hint", font, 10, new Color(100f / 255f, 116f / 255f, 139f / 255f), FontStyles.Italic);

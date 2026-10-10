@@ -95,6 +95,7 @@
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\MedkitBehavior.cs" />
     <Compile Include="Assets\Script\Game\InfectedVfxLibrary.cs" />
     <Compile Include="Assets\Script\Lobby\PlayerRole.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\RadarBehavior.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorButton.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SkewTextExample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\WarpTextExample.cs" />
@@ -122,6 +123,7 @@
     <Compile Include="Assets\Script\CameraRepairTask\CameraRepairTaskManager.cs" />
     <Compile Include="Assets\Script\PlayerController.Movement.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\WalkingStickBehavior.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\VitaminCBehavior.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01_UGUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SimpleScript.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark04.cs" />
@@ -163,8 +165,8 @@
     <Compile Include="Assets\Script\VivoxVoiceManager.cs" />
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />
     <Compile Include="Assets\Script\Game\InfectedOutbreakShell.cs" />
-    <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\CameraRepairTask\CameraRepairInteraction.cs" />
+    <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
@@ -266,6 +268,7 @@
     <Compile Include="Assets\Script\Infected\Evolution\InfectedEvolutionTable.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.WireUp.cs" />
     <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\StrongHealBehavior.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingStationInteractable.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Equipment.cs" />

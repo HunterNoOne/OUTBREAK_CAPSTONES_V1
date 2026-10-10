@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 6377834708467423854}
   - component: {fileID: 7269173990735025265}
   - component: {fileID: 6088017906554278924}
-  - component: {fileID: 121561304551863417}
+  - component: {fileID: 6150198577812506457}
   m_Layer: 0
   m_Name: Item_VaccineFever_Pickup
   m_TagString: Untagged
@@ -120,7 +120,7 @@ MonoBehaviour:
   itemId: item_vaccine_fever
   itemName: "\u1ED0ng Ti\xEAm H\u1EA1 S\u1ED1t"
   amount: 1
-  simulatePhysicsOnSpawn: 0
+  simulatePhysicsOnSpawn: 1
   _NetworkItemId:
     _length: 0
     _data:
@@ -131,8 +131,8 @@ MonoBehaviour:
       Data: 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
   _NetworkAmount: 0
   _NetworkDurability: 0
---- !u!64 &121561304551863417
-MeshCollider:
+--- !u!65 &6150198577812506457
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -149,10 +149,9 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 0}
+  serializedVersion: 3
+  m_Size: {x: 0.04215077, y: 0.026927155, z: 0.3108309}
+  m_Center: {x: 0.01275529, y: 0.012131913, z: 0.09265632}
 --- !u!1 &3444554272968646877
 GameObject:
   m_ObjectHideFlags: 0
@@ -179,13 +178,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3444554272968646877}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.38268346, w: 0.9238795}
-  m_LocalPosition: {x: -0, y: -0.0000000019900417, z: -0}
+  m_LocalRotation: {x: 0.41818368, y: 0.61181307, z: 0.54809695, w: 0.38781053}
+  m_LocalPosition: {x: 0.015, y: 0.015, z: 0.091}
   m_LocalScale: {x: 1.2043805, y: 7.61, z: 1.2043805}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8245167269335340122}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -20.262, y: 96.02, z: 86.98}
 --- !u!33 &4136297118959437033
 MeshFilter:
   m_ObjectHideFlags: 0

@@ -275,6 +275,7 @@ namespace OUTBREAK.Editor
                 so.FindProperty("amount")?.SetIntValue(1);
                 so.FindProperty("holdDuration")?.SetFloatValue(0.5f);
                 so.FindProperty("maxInteractionDistance")?.SetFloatValue(3.0f);
+                so.FindProperty("simulatePhysicsOnSpawn")?.SetBoolValue(true);
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 // Dựng Visual Child
@@ -443,6 +444,11 @@ namespace OUTBREAK.Editor
         private static void SetStringValue(this SerializedProperty prop, string value)
         {
             if (prop != null) prop.stringValue = value;
+        }
+
+        private static void SetBoolValue(this SerializedProperty prop, bool value)
+        {
+            if (prop != null) prop.boolValue = value;
         }
 
         private static void SetIntValue(this SerializedProperty prop, int value)

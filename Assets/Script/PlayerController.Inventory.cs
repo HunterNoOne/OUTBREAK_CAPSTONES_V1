@@ -84,8 +84,12 @@ public partial class PlayerController
                         // Chỉ những vật phẩm Tiêu hao (Consumable) mới có thể bấm/giữ F để dùng.
                         // Những vật phẩm nguyên liệu (Resource), vũ khí (Weapon), đồ bán được, chìa khóa (Key)
                         // hoặc actionType == None thì TUYỆT ĐỐI KHÔNG THỂ bấm F để dùng.
-                        bool canUseWithF = itemDef.actionType == ItemActionType.Consumable
-                                          && itemDef.itemType == ItemType.Consumable;
+                        bool canUseWithF = (itemDef.actionType == ItemActionType.Consumable 
+                                           || itemDef.actionType == ItemActionType.Equippable 
+                                           || Outbreak.Inventory.ItemBehaviors.ItemBehaviorDispatcher.HasBehavior(itemDef.itemId))
+                                          && itemDef.itemType != ItemType.Weapon
+                                          && itemDef.itemType != ItemType.Resource
+                                          && itemDef.itemType != ItemType.Key;
 
                         if (canUseWithF && inputData.UseItem)
                         {
