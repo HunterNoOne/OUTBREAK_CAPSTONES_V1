@@ -9,6 +9,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         [Header("UI Reference")]
         public GameObject generatorPuzzleUIPanel; // Kéo thả Canvas Minigame vào đây
 
+        // Dummies for UI
+        public bool IsRepaired => GeneratorPuzzleManager.Instance != null && GeneratorPuzzleManager.Instance.currentStage == PuzzleStage.Completed;
+        public float RepairProgress => GeneratorPuzzleManager.Instance != null ? (float)GeneratorPuzzleManager.Instance.currentStage : 0f;
+        public float TotalRepairTime => (float)PuzzleStage.Completed;
+
         public override string GetInteractionPrompt(PlayerController player)
         {
             if (GeneratorPuzzleManager.Instance != null && 

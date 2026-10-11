@@ -249,11 +249,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     {
                         bool canAct = currentInteractable.CanInteract(playerController);
                         float currentProgress = 0f;
-                        if (currentInteractable is GeneratorInteractable gen)
-                        {
-                            currentProgress = Mathf.Clamp01(gen.RepairProgress / gen.HoldDuration);
-                        }
-                        else if (isHolding)
+                        if (isHolding)
                         {
                             currentProgress = Mathf.Clamp01(currentHoldTimer / currentInteractable.HoldDuration);
                         }
@@ -366,14 +362,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 if (!isHolding)
                 {
                     isHolding = true;
-                    if (currentInteractable is GeneratorInteractable gen)
-                    {
-                        if (Runner != null)
-                        {
-                            gen.RPC_StartRepairing(Runner.LocalPlayer);
-                        }
-                    }
-                    else if (currentInteractable is RescueInteractable rescue)
+                    if (currentInteractable is RescueInteractable rescue)
                     {
                         if (Runner != null)
                         {
@@ -386,25 +375,14 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
                 if (InteractionUI.Instance != null)
                 {
-                    float displayProgress = 0f;
-                    if (currentInteractable is GeneratorInteractable gen)
-                    {
-                        displayProgress = Mathf.Clamp01(gen.RepairProgress / gen.HoldDuration);
-                    }
-                    else
-                    {
-                        displayProgress = Mathf.Clamp01(currentHoldTimer / currentInteractable.HoldDuration);
-                    }
+                    float displayProgress = Mathf.Clamp01(currentHoldTimer / currentInteractable.HoldDuration);
                     InteractionUI.Instance.UpdateProgress(displayProgress);
                 }
 
-                if (!(currentInteractable is GeneratorInteractable))
+                if (currentHoldTimer >= currentInteractable.HoldDuration)
                 {
-                    if (currentHoldTimer >= currentInteractable.HoldDuration)
-                    {
-                        TriggerInteract(currentInteractable);
-                        CancelHold();
-                    }
+                    TriggerInteract(currentInteractable);
+                    CancelHold();
                 }
             }
             else if (isHolding)
@@ -418,14 +396,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
     {
         if (currentInteractable != null)
         {
-            if (currentInteractable is GeneratorInteractable gen && isHolding)
-            {
-                if (Runner != null)
-                {
-                    gen.RPC_StopRepairing(Runner.LocalPlayer);
-                }
-            }
-            else if (currentInteractable is RescueInteractable rescue && isHolding)
+            if (currentInteractable is RescueInteractable rescue && isHolding)
             {
                 if (Runner != null)
                 {
