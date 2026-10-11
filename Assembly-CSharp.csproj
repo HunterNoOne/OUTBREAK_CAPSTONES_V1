@@ -43,13 +43,13 @@
     <UnityVersion>6000.3.22f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Analyzer Include="C:\Users\TRIEU\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.2\Analyzers\Microsoft.Unity.Analyzers.dll" />
+    <Analyzer Include="C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Extensions\Microsoft\Visual Studio Tools for Unity\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
-    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
-    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
-    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
+    <Analyzer Include="C:\Users\DELL PRECISION 5570\Documents\GitHub\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
+    <Analyzer Include="C:\Users\DELL PRECISION 5570\Documents\GitHub\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
+    <Analyzer Include="C:\Users\DELL PRECISION 5570\Documents\GitHub\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Script\Game\InfectedVfxInstance.cs" />
@@ -83,8 +83,10 @@
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
     <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Kit.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\Stage1_Routing.cs" />
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleInteractable.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\ItemEffect.cs" />
@@ -122,6 +124,7 @@
     <Compile Include="Assets\Script\Infected\InfectedController.cs" />
     <Compile Include="Assets\Script\CameraRepairTask\CameraRepairTaskManager.cs" />
     <Compile Include="Assets\Script\PlayerController.Movement.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\PipeTile.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\WalkingStickBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VitaminCBehavior.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01_UGUI.cs" />
@@ -129,6 +132,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark04.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ChatController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedCombat.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMatchStartModule.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Evolution.cs" />
@@ -206,6 +210,7 @@
     <Compile Include="Assets\Script\UI\StatusBuffSlotUI.cs" />
     <Compile Include="Assets\Script\Game\Items\ItemSpawnerSystem.cs" />
     <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleUI.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\AdrenalineBehavior.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />

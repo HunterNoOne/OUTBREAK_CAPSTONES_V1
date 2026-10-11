@@ -53,6 +53,7 @@ namespace OUTBREAK.DCA
         private void Start()
         {
             // Ban đầu ẩn Dashboard Panel
+            EnsureDashboardPanelReference();
             if (singleDashboardPanel != null)
             {
                 singleDashboardPanel.SetActive(false);
@@ -76,6 +77,20 @@ namespace OUTBREAK.DCA
 
             // Mặc định hiển thị tab MiniMap khi mở dashboard
             ShowView(true);
+        }
+
+        private void EnsureDashboardPanelReference()
+        {
+            if (singleDashboardPanel == null)
+            {
+                var p = transform.Find("DCA_Dashboard_Canvas/Main_Dashboard_Panel");
+                if (p != null) singleDashboardPanel = p.gameObject;
+                if (singleDashboardPanel == null)
+                {
+                    var found = GameObject.Find("Main_Dashboard_Panel");
+                    if (found != null) singleDashboardPanel = found;
+                }
+            }
         }
 
         private void Update()
@@ -107,10 +122,9 @@ namespace OUTBREAK.DCA
             // 3. Phím C: Bật / Tắt Dashboard
             if (keyboard.cKey.wasPressedThisFrame)
             {
-                // Nếu đang soi camera an ninh thì không bật đè dashboard mà để camera tự thoát
+                // Nếu đang soi camera an ninh thì nhường quyền xử lý cho SecurityCameraManager
                 if (SecurityCameraManager.Instance != null && SecurityCameraManager.Instance.isViewingCamera)
                 {
-                    SecurityCameraManager.Instance.CloseSecurityCamera();
                     return;
                 }
 
@@ -132,12 +146,25 @@ namespace OUTBREAK.DCA
 
         public void OpenDashboard()
         {
+            EnsureDashboardPanelReference();
             if (singleDashboardPanel == null) return;
 
             FindLocalPlayerComponents();
 
             // Mở Panel
             singleDashboardPanel.SetActive(true);
+
+            // Đảm bảo Camera thế giới vẫn đang render nền cho Dashboard
+            if (localPlayerActualCamera != null)
+            {
+                localPlayerActualCamera.gameObject.SetActive(true);
+                localPlayerActualCamera.enabled = true;
+            }
+            else if (Camera.main != null)
+            {
+                Camera.main.gameObject.SetActive(true);
+                Camera.main.enabled = true;
+            }
 
             // Mở khóa chuột để DCA thao tác UI
             Cursor.lockState = CursorLockMode.None;
@@ -151,13 +178,29 @@ namespace OUTBREAK.DCA
 
         public void CloseDashboard()
         {
-            if (singleDashboardPanel == null) return;
-
-            singleDashboardPanel.SetActive(false);
+            EnsureDashboardPanelReference();
+            if (singleDashboardPanel != null)
+            {
+                singleDashboardPanel.SetActive(false);
+            }
 
             // Khóa lại con trỏ chuột và bật lại camera nhân vật
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+
+            FindLocalPlayerComponents();
+
+            // Đảm bảo bật lại cả Camera component và PlayerCamera script
+            if (localPlayerActualCamera != null)
+            {
+                localPlayerActualCamera.gameObject.SetActive(true);
+                localPlayerActualCamera.enabled = true;
+            }
+            else if (Camera.main != null)
+            {
+                Camera.main.gameObject.SetActive(true);
+                Camera.main.enabled = true;
+            }
 
             if (localPlayerCamera != null) localPlayerCamera.enabled = true;
 
@@ -270,6 +313,20 @@ namespace OUTBREAK.DCA
                 }
                 if (localPlayerCamera == null && cams.Length > 0)
                     localPlayerCamera = cams[0];
+            }
+
+            if (localPlayerCamera != null && (localPlayerActualCamera == null || !localPlayerActualCamera))
+            {
+                localPlayerActualCamera = localPlayerCamera.Camera;
+                if (localPlayerActualCamera == null)
+                {
+                    localPlayerActualCamera = localPlayerCamera.GetComponentInChildren<Camera>(true);
+                }
+            }
+
+            if ((localPlayerActualCamera == null || !localPlayerActualCamera) && Camera.main != null)
+            {
+                localPlayerActualCamera = Camera.main;
             }
         }
 
