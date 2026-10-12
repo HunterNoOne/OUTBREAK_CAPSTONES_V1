@@ -64,6 +64,8 @@ namespace OUTBREAK.DCA
         [Header("Sub-Views (Nằm bên trong Single Panel, không tạo thêm Panel ngoài)")]
         [SerializeField] private GameObject viewMiniMap;
         [SerializeField] private GameObject viewGeneratorStatus;
+        [Tooltip("Màn hình Radar (View_Radar) trong DCA Dashboard")]
+        [SerializeField] private GameObject viewRadar;
 
         [Header("General UI Status")]
         [SerializeField] private TextMeshProUGUI textRoleBadge;
@@ -283,18 +285,36 @@ namespace OUTBREAK.DCA
 
         private void OnBtnMiniMapClicked()
         {
-            ShowView(isMiniMap: true);
+            ShowSubView(SubViewType.MiniMap);
         }
 
         private void OnBtnGeneratorStatusClicked()
         {
-            ShowView(isMiniMap: false);
+            ShowSubView(SubViewType.GeneratorStatus);
+        }
+
+        public void ShowRadarView()
+        {
+            ShowSubView(SubViewType.Radar);
+        }
+
+        public enum SubViewType
+        {
+            MiniMap,
+            GeneratorStatus,
+            Radar
+        }
+
+        public void ShowSubView(SubViewType viewType)
+        {
+            if (viewMiniMap != null) viewMiniMap.SetActive(viewType == SubViewType.MiniMap);
+            if (viewGeneratorStatus != null) viewGeneratorStatus.SetActive(viewType == SubViewType.GeneratorStatus);
+            if (viewRadar != null) viewRadar.SetActive(viewType == SubViewType.Radar);
         }
 
         private void ShowView(bool isMiniMap)
         {
-            if (viewMiniMap != null) viewMiniMap.SetActive(isMiniMap);
-            if (viewGeneratorStatus != null) viewGeneratorStatus.SetActive(!isMiniMap);
+            ShowSubView(isMiniMap ? SubViewType.MiniMap : SubViewType.GeneratorStatus);
         }
 
         #endregion
@@ -485,6 +505,11 @@ namespace OUTBREAK.DCA
 
             currentBioRadarCooldown = bioRadarCooldown;
 
+            if (viewRadar != null)
+            {
+                ShowRadarView();
+            }
+
             Vector3 centerPos = GetCurrentScanCenterPosition();
             string centerName = currentRadarCenter == BioRadarCenterMode.Generator ? "Máy Phát Điện" : "Phòng DCA";
             Debug.Log($"[Bio-Radar] Bắt đầu quét 40m quanh {centerName} tại {centerPos}");
@@ -561,7 +586,7 @@ namespace OUTBREAK.DCA
             {
                 dcaMiniMapController = GetComponentInChildren<DCAMiniMapController>(true);
             }
-            if (dcaMiniMapController != null)
+            if (dcaMiniMapController != null && dcaMiniMapController.gameObject.activeInHierarchy)
             {
                 dcaMiniMapController.ShowInfectedDots(detectedInfectedPositions, bioRadarPingDuration);
             }
@@ -578,6 +603,11 @@ namespace OUTBREAK.DCA
                 return;
             }
 
+            if (viewRadar != null)
+            {
+                ShowRadarView();
+            }
+
             var scanner = OUTBREAK.UI.ItemRadarScanner.Instance;
             if (scanner == null)
             {
@@ -586,7 +616,7 @@ namespace OUTBREAK.DCA
 
             if (scanner != null)
             {
-                scanner.SetupForDCA(pingFuelOnly: true);
+                scanner.SetupForDCA(pingFuelOnly: false);
                 scanner.SetRadarActive(true);
 
                 int count = scanner.PingFuelPositions(out _);

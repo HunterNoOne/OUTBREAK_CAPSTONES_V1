@@ -264,6 +264,8 @@ namespace OUTBREAK.DCA
         /// </summary>
         public void ShowInfectedDots(List<Vector3> worldPositions, float duration = 3f)
         {
+            if (!gameObject.activeInHierarchy) return;
+
             if (activeDotCoroutine != null)
             {
                 StopCoroutine(activeDotCoroutine);

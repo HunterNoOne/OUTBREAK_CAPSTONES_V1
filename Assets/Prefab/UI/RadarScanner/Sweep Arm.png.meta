@@ -97,13 +97,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Sweep Arm_0
+      name: Sweep Arm_11
       rect:
         serializedVersion: 2
-        x: 249
-        y: 259
-        width: 15
-        height: 234
+        x: 32
+        y: 47
+        width: 450
+        height: 448
       alignment: 9
       pivot: {x: 0.4589386, y: 0.0025299594}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -136,7 +136,7 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      Sweep Arm_0: -1835806245
+      Sweep Arm_11: -1835806245
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
