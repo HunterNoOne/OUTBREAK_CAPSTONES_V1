@@ -3,18 +3,17 @@ using UnityEngine.UI;
 using System.Collections.Generic;
 using OUTBREAK.Game;
 using Outbreak.Interaction;
+using Outbreak.Interaction.Implementations;
 using Outbreak.Infected;
 using OUTBREAK.Core;
-using OUTBREAK.DCA;
 
 namespace OUTBREAK.UI
 {
     /// <summary>
-    /// Hệ thống Radar quét vật phẩm và mục tiêu đa năng phong cách Dragon/DCA Tactical Radar.
-    /// Tính toán vị trí World và vẽ dấu chấm tương ứng lên lưới 2D Canvas:
-    /// - Dot Prefab (Màu Vàng): Chỉ Item thông thường rơi trên map.
-    /// - Dot Prefab 1 (Màu Đỏ): Chỉ người chơi Infected (Host / Client).
-    /// - Dot Prefab 2 (Màu Xanh): Chỉ nhiên liệu Than (nếu có trong hộp ItemDispenserInteractable hoặc rơi trên sàn).
+    /// Hệ thống Radar quét vật phẩm và sinh học (Bio-Radar) phong cách Dragon Radar.
+    /// Hỗ trợ cả Radar cầm tay và Radar trên DCA Dashboard Canvas.
+    /// Tính toán vị trí của mục tiêu trên World và vẽ dấu chấm tương ứng lên lưới 2D Canvas.
+    /// Chỉ sử dụng duy nhất 1 dotPrefab theo quy định.
     /// </summary>
     public class ItemRadarScanner : MonoBehaviour
     {
@@ -24,7 +23,7 @@ namespace OUTBREAK.UI
         [Tooltip("Transform của Local Player (Để trống tự tìm)")]
         public Transform player;
 
-        [Tooltip("Tâm quét tùy chọn (nếu có, radar sẽ quét quanh tâm này thay vì player, vd: Phòng DCA hoặc Máy Phát)")]
+        [Tooltip("Tâm quét tùy chọn (nếu để trống sẽ lấy theo player)")]
         public Transform customCenter;
 
         [Tooltip("UI Image của vòng tròn Radar (dùng để đo kích thước vẽ dấu chấm)")]
@@ -33,27 +32,27 @@ namespace OUTBREAK.UI
         [Tooltip("Nơi chứa các dấu chấm sinh ra (thường là con của RadarBackground)")]
         public RectTransform dotContainer;
 
-        [Header("3 Dot Prefabs (Đã có sẵn trong Assets/Prefab/UI/RadarScanner)")]
-        [Tooltip("Dot Prefab (Màu Vàng) - Chỉ item thông thường rơi trên bản đồ")]
+        [Header("3 Dot Prefabs")]
+        [Tooltip("Prefab của dấu chấm (Dot Prefab - Màu Vàng) chỉ item")]
         public GameObject dotPrefab;
 
-        [Tooltip("Dot Prefab 1 (Màu Đỏ) - Chỉ người chơi Infected (Host / Client)")]
+        [Tooltip("Prefab của dấu chấm (Dot Prefab 1 - Màu Đỏ) chỉ vào người chơi Infected (Host/client)")]
         public GameObject dotPrefabInfected;
 
-        [Tooltip("Dot Prefab 2 (Màu Xanh) - Chỉ nhiên liệu Than (trong hộp hoặc rơi trên sàn)")]
+        [Tooltip("Prefab của dấu chấm (Dot Prefab 2 - Màu Xanh) chỉ vào nhiên liệu / Than (rơi dưới đất hoặc trong hộp)")]
         public GameObject dotPrefabFuel;
 
         [Tooltip("UI Image của tia quét (vạch sáng xoay vòng quanh Radar)")]
         public RectTransform sweepArm;
 
         [Header("Radar Settings")]
-        [Tooltip("Bán kính quét ngoài đời thực (mét). Mục tiêu nằm ngoài bán kính này sẽ bị loại.")]
-        public float radarWorldRadius = 50f;
+        [Tooltip("Bán kính quét ngoài đời thực (mét). Đồ nằm ngoài bán kính này sẽ bị loại.")]
+        public float radarWorldRadius = 40f;
 
-        [Tooltip("Bản đồ Radar có xoay theo hướng người chơi nhìn không? (Trên Dashboard DCA nên để false để cố định hướng Bắc)")]
+        [Tooltip("Bản đồ Radar có xoay theo hướng người chơi nhìn không?")]
         public bool rotateWithPlayer = false;
 
-        [Tooltip("Có giữ dấu chấm ở rìa radar nếu mục tiêu nằm xa hơn bán kính không?")]
+        [Tooltip("Có giữ dấu chấm ở rìa radar nếu vật phẩm nằm xa hơn bán kính không?")]
         public bool clampToEdge = true;
 
         [Tooltip("Tốc độ cập nhật (giây). Càng thấp radar càng mượt nhưng tốn CPU.")]
@@ -62,21 +61,21 @@ namespace OUTBREAK.UI
         [Tooltip("Tốc độ xoay của tia quét (độ/giây)")]
         public float sweepSpeed = -180f;
 
-        [Tooltip("Tự động bật radar khi khởi tạo Start (thích hợp cho UI Canvas/Dashboard)")]
+        [Tooltip("Tự động kích hoạt khi Start")]
         public bool autoActivateOnStart = true;
 
-        [Header("Scan Target Filters")]
-        [Tooltip("Có quét item nhặt được trên bản đồ không? (Dot Vàng)")]
+        [Header("Scan Targets")]
+        [Tooltip("Có quét vật phẩm trên bản đồ không")]
         public bool scanItems = true;
 
-        [Tooltip("Có quét người chơi Infected không? (Dot Đỏ)")]
+        [Tooltip("Có quét Infected (Bio-Radar) không")]
         public bool scanInfected = true;
 
-        [Tooltip("Có quét Than/Nhiên liệu không? (Dot Xanh)")]
+        [Tooltip("Có quét thùng than / năng lượng không")]
         public bool scanFuel = true;
 
         [Header("Target Items (Bộ Lọc Chỉ Định)")]
-        [Tooltip("Để trống (size = 0) thì quét tất cả đồ. Thêm ID hoặc từ khóa vào danh sách để CHỈ quét những món đó")]
+        [Tooltip("Để trống (size = 0) thì quét tất cả đồ. Thêm ID hoặc từ khóa vào danh sách để CHỈ quét những món đó (VD: item_medkit, item_flashlight, walking_stick, key...)")]
         public List<string> targetItemIdFilters = new List<string>();
 
         // Bộ nhớ đệm tĩnh lưu giữ bộ lọc qua các lần nhặt/cầm lên tay
@@ -86,25 +85,28 @@ namespace OUTBREAK.UI
         private float _timer;
         private bool _isRadarActive = false;
 
-        // Quản lý riêng 3 danh sách chấm tương ứng với 3 loại mục tiêu
+        // 3 từ điển lưu trữ tương ứng 3 loại Dot Prefab
         private readonly Dictionary<ItemPickupInteractable, GameObject> _activeItemDots = new Dictionary<ItemPickupInteractable, GameObject>();
-        private readonly Dictionary<Component, GameObject> _activeInfectedDots = new Dictionary<Component, GameObject>();
         private readonly Dictionary<Component, GameObject> _activeFuelDots = new Dictionary<Component, GameObject>();
+        private readonly Dictionary<Component, GameObject> _activeInfectedDots = new Dictionary<Component, GameObject>();
 
         public bool IsActive => _isRadarActive;
 
-        // Reflection an toàn để đọc dữ liệu ItemDispenserInteractable mà TUYỆT ĐỐI KHÔNG sửa script ItemDispenserInteractable.cs
-        private static readonly System.Reflection.FieldInfo DispenserItemNameField =
+        private static readonly System.Reflection.FieldInfo _dispenserItemNameField =
             typeof(ItemDispenserInteractable).GetField("itemName", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        private static readonly System.Reflection.FieldInfo DispenserItemIdField =
+        private static readonly System.Reflection.FieldInfo _dispenserItemIdField =
             typeof(ItemDispenserInteractable).GetField("itemId", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        private static readonly System.Reflection.FieldInfo DispenserMaxDispensesField =
+        private static readonly System.Reflection.FieldInfo _dispenserMaxTotalField =
             typeof(ItemDispenserInteractable).GetField("maxTotalDispenses", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 
         private void Awake()
         {
-            Instance = this;
+            if (Instance == null)
+            {
+                Instance = this;
+            }
 
+            // Đồng bộ bộ lọc tĩnh:
             if (targetItemIdFilters != null && targetItemIdFilters.Count > 0)
             {
                 _persistedFilters = new List<string>(targetItemIdFilters);
@@ -112,15 +114,6 @@ namespace OUTBREAK.UI
             else if (_persistedFilters != null && _persistedFilters.Count > 0)
             {
                 targetItemIdFilters = new List<string>(_persistedFilters);
-            }
-        }
-
-        private void OnEnable()
-        {
-            if (radarBackground != null)
-            {
-                _isRadarActive = true;
-                radarBackground.gameObject.SetActive(true);
             }
         }
 
@@ -133,19 +126,70 @@ namespace OUTBREAK.UI
             ClearAllDots();
         }
 
-        private void Start()
+        private void OnEnable()
         {
+            AutoAssignReferences();
             if (radarBackground != null)
             {
-                _radarUiRadius = radarBackground.rect.width > 0 ? radarBackground.rect.width / 2f : 150f;
+                radarBackground.gameObject.SetActive(true);
+            }
+            _isRadarActive = true;
+            UpdateRadar();
+        }
+
+        private void OnDisable()
+        {
+            HideAllDots();
+        }
+
+        private void Start()
+        {
+            AutoAssignReferences();
+
+            if (radarBackground != null)
+            {
+                _radarUiRadius = radarBackground.rect.width / 2f;
+                if (_radarUiRadius <= 0f) _radarUiRadius = 50f;
+
+                bool isHeld = GetComponentInParent<Outbreak.Visual.PlayerHeldItemVisual>() != null
+                           || GetComponentInParent<PlayerController>() != null;
+                bool isDCA = GetComponentInParent<OUTBREAK.DCA.DCADashboardController>() != null
+                          || (transform.parent != null && transform.parent.name.Contains("Radar"));
+
+                SetRadarActive(isHeld || isDCA || autoActivateOnStart);
+            }
+        }
+
+        public void AutoAssignReferences()
+        {
+            if (dotContainer == null)
+            {
+                dotContainer = GetComponent<RectTransform>();
             }
 
-            bool isHeld = GetComponentInParent<Outbreak.Visual.PlayerHeldItemVisual>() != null
-                       || GetComponentInParent<PlayerController>() != null;
-            bool isDashboard = GetComponentInParent<DCADashboardController>() != null
-                            || GetComponentInParent<Canvas>() != null;
+            if (radarBackground == null && transform.parent != null)
+            {
+                radarBackground = transform.parent.GetComponent<RectTransform>();
+            }
 
-            SetRadarActive(autoActivateOnStart || isHeld || isDashboard);
+            if (sweepArm == null && radarBackground != null)
+            {
+                var arm = radarBackground.Find("Sweep_Arm");
+                if (arm != null)
+                {
+                    sweepArm = arm.GetComponent<RectTransform>();
+                }
+            }
+
+            if (player == null)
+            {
+                FindLocalPlayer();
+            }
+
+            if (radarBackground != null && _radarUiRadius <= 0f)
+            {
+                _radarUiRadius = radarBackground.rect.width > 0 ? radarBackground.rect.width / 2f : 50f;
+            }
         }
 
         public void SetRadarActive(bool active)
@@ -159,6 +203,10 @@ namespace OUTBREAK.UI
             {
                 HideAllDots();
             }
+            else
+            {
+                UpdateRadar();
+            }
         }
 
         public void ToggleRadar()
@@ -167,18 +215,19 @@ namespace OUTBREAK.UI
         }
 
         /// <summary>
-        /// Bản dành cho DCA: Cấu hình Radar quét và hiển thị đầy đủ Than và Infected.
+        /// Bản dành cho DCA: Cấu hình Radar quét và ping vị trí Nhiên Liệu (Than).
         /// </summary>
-        public void SetupForDCA(bool pingFuelOnly = false)
+        public void SetupForDCA(bool pingFuelOnly = true)
         {
-            scanFuel = true;
-            scanInfected = true;
-            scanItems = !pingFuelOnly;
+            if (pingFuelOnly)
+            {
+                targetItemIdFilters = new List<string> { "item_energy", "than" };
+            }
             SetRadarActive(true);
         }
 
         /// <summary>
-        /// Tìm và trả về danh sách vị trí tất cả các nguồn Than (rơi ngoài sàn hoặc trong hộp cấp phát).
+        /// Tìm và trả về danh sách vị trí tất cả các thùng Than/Nhiên liệu (item_energy) và hộp cấp phát Than trên toàn bản đồ.
         /// </summary>
         public int PingFuelPositions(out List<Vector3> fuelPositions)
         {
@@ -195,12 +244,12 @@ namespace OUTBREAK.UI
             }
 
             var allDispensers = FindObjectsByType<ItemDispenserInteractable>(FindObjectsSortMode.None);
-            foreach (var disp in allDispensers)
+            foreach (var dispenser in allDispensers)
             {
-                if (disp == null || !disp.gameObject.activeInHierarchy) continue;
-                if (IsDispenserFuel(disp))
+                if (dispenser == null || !dispenser.gameObject.activeInHierarchy) continue;
+                if (IsFuelDispenser(dispenser))
                 {
-                    fuelPositions.Add(disp.transform.position);
+                    fuelPositions.Add(dispenser.transform.position);
                 }
             }
 
@@ -241,53 +290,119 @@ namespace OUTBREAK.UI
 
             if (_radarUiRadius <= 0f && radarBackground != null)
             {
-                _radarUiRadius = radarBackground.rect.width > 0 ? radarBackground.rect.width / 2f : 150f;
+                _radarUiRadius = radarBackground.rect.width > 0 ? radarBackground.rect.width / 2f : 50f;
             }
 
             Vector3 centerPos = customCenter != null ? customCenter.position : (player != null ? player.position : Vector3.zero);
-            float centerYaw = (rotateWithPlayer && player != null) ? player.eulerAngles.y : 0f;
 
-            // 1. Quét Item thông thường (Dot Vàng)
-            if (scanItems) UpdateItemDots(centerPos, centerYaw);
-            else ClearDictionaryDots(_activeItemDots);
+            // 1. Quét Nhiên liệu / Than (Dot Prefab 2 - Màu Xanh)
+            if (scanFuel)
+            {
+                UpdateFuelDots(centerPos);
+            }
+            else
+            {
+                ClearDotsDictionary(_activeFuelDots);
+            }
 
-            // 2. Quét Người chơi Infected Host/Client (Dot Đỏ)
-            if (scanInfected) UpdateInfectedDots(centerPos, centerYaw);
-            else ClearDictionaryDots(_activeInfectedDots);
+            // 2. Quét Vật phẩm thường (Dot Prefab - Màu Vàng)
+            if (scanItems)
+            {
+                UpdateItemDots(centerPos);
+            }
+            else
+            {
+                ClearDotsDictionary(_activeItemDots);
+            }
 
-            // 3. Quét Than trong hộp & Than rơi (Dot Xanh)
-            if (scanFuel) UpdateFuelDots(centerPos, centerYaw);
-            else ClearDictionaryDots(_activeFuelDots);
+            // 3. Quét Người chơi Infected (Dot Prefab 1 - Màu Đỏ)
+            if (scanInfected)
+            {
+                UpdateInfectedDots(centerPos);
+            }
+            else
+            {
+                ClearDotsDictionary(_activeInfectedDots);
+            }
         }
 
-        #region Scan 1: Item Dots (Dot Vàng)
-
-        private void UpdateItemDots(Vector3 centerPos, float centerYaw)
+        /// <summary>
+        /// Dot Prefab 2 (Màu Xanh): Chỉ vào nhiên liệu Than (nằm ngoài sàn hoặc trong hộp cấp phát).
+        /// </summary>
+        private void UpdateFuelDots(Vector3 centerPos)
         {
-            if (dotPrefab == null) return;
+            GameObject prefabToUse = dotPrefabFuel != null ? dotPrefabFuel : dotPrefab;
+            if (prefabToUse == null) return;
 
+            var currentActiveFuel = new HashSet<Component>();
+
+            // Quét Than rớt dưới đất (ItemPickupInteractable)
             var allItems = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
-
-            var keysToRemove = new List<ItemPickupInteractable>();
-            foreach (var kvp in _activeItemDots)
+            foreach (var item in allItems)
             {
-                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy || IsFuelItem(kvp.Key))
+                if (item == null || !item.gameObject.activeInHierarchy || item.gameObject == gameObject) continue;
+                if (player != null && (item.transform.IsChildOf(player) || item.transform == player)) continue;
+
+                if (!IsFuelItem(item)) continue;
+
+                currentActiveFuel.Add(item);
+                UpdateSingleDot(_activeFuelDots, item, item.transform.position, centerPos, prefabToUse);
+            }
+
+            // Quét Than trong hộp cấp phát (ItemDispenserInteractable)
+            var allDispensers = FindObjectsByType<ItemDispenserInteractable>(FindObjectsSortMode.None);
+            foreach (var dispenser in allDispensers)
+            {
+                if (dispenser == null || !dispenser.gameObject.activeInHierarchy) continue;
+
+                if (!IsFuelDispenser(dispenser)) continue;
+
+                currentActiveFuel.Add(dispenser);
+                UpdateSingleDot(_activeFuelDots, dispenser, dispenser.transform.position, centerPos, prefabToUse);
+            }
+
+            // Xóa các dot nhiên liệu không còn tồn tại
+            var toRemove = new List<Component>();
+            foreach (var kvp in _activeFuelDots)
+            {
+                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy || !currentActiveFuel.Contains(kvp.Key))
                 {
                     if (kvp.Value != null) Destroy(kvp.Value);
-                    keysToRemove.Add(kvp.Key);
+                    toRemove.Add(kvp.Key);
                 }
             }
-            foreach (var k in keysToRemove) _activeItemDots.Remove(k);
+            foreach (var k in toRemove) _activeFuelDots.Remove(k);
+        }
+
+        /// <summary>
+        /// Dot Prefab (Màu Vàng): Chỉ vào Item thông thường.
+        /// </summary>
+        private void UpdateItemDots(Vector3 centerPos)
+        {
+            GameObject prefabToUse = dotPrefab;
+            if (prefabToUse == null) return;
+
+            var allItems = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
+            var toRemove = new List<ItemPickupInteractable>();
+
+            foreach (var kvp in _activeItemDots)
+            {
+                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy)
+                {
+                    if (kvp.Value != null) Destroy(kvp.Value);
+                    toRemove.Add(kvp.Key);
+                }
+            }
+            foreach (var k in toRemove) _activeItemDots.Remove(k);
 
             foreach (var item in allItems)
             {
-                if (item == null || item.gameObject == gameObject) continue;
+                if (item == null || !item.gameObject.activeInHierarchy || item.gameObject == gameObject) continue;
                 if (player != null && (item.transform.IsChildOf(player) || item.transform == player)) continue;
 
-                // Nếu là Than -> nhường cho FuelDots (Dot Xanh) xử lý
+                // Than đã được hiển thị bằng Dot Prefab 2 màu xanh -> bỏ qua ở đây
                 if (IsFuelItem(item)) continue;
 
-                // Bộ lọc chỉ định nếu có cấu hình
                 if (targetItemIdFilters != null && targetItemIdFilters.Count > 0)
                 {
                     bool isMatch = false;
@@ -303,21 +418,35 @@ namespace OUTBREAK.UI
                     if (!isMatch)
                     {
                         if (_activeItemDots.ContainsKey(item) && _activeItemDots[item] != null)
+                        {
                             _activeItemDots[item].SetActive(false);
+                        }
                         continue;
                     }
                 }
 
-                if (!TryCalculateDotPosition(item.transform.position, centerPos, centerYaw, out Vector2 finalAnchoredPos))
+                Vector3 offset = item.transform.position - centerPos;
+                offset.y = 0;
+                float distance = offset.magnitude;
+
+                if (distance > radarWorldRadius)
                 {
-                    if (_activeItemDots.ContainsKey(item) && _activeItemDots[item] != null)
-                        _activeItemDots[item].SetActive(false);
-                    continue;
+                    if (!clampToEdge)
+                    {
+                        if (_activeItemDots.ContainsKey(item) && _activeItemDots[item] != null)
+                        {
+                            _activeItemDots[item].SetActive(false);
+                        }
+                        continue;
+                    }
+                    offset = offset.normalized * radarWorldRadius;
                 }
+
+                Vector2 uiPos = CalculateUiPosition(offset);
 
                 if (!_activeItemDots.ContainsKey(item))
                 {
-                    GameObject newDot = Instantiate(dotPrefab, dotContainer);
+                    GameObject newDot = Instantiate(prefabToUse, dotContainer);
                     _activeItemDots.Add(item, newDot);
                 }
 
@@ -326,220 +455,174 @@ namespace OUTBREAK.UI
                 {
                     dot.SetActive(true);
                     RectTransform dotRect = dot.GetComponent<RectTransform>();
-                    if (dotRect != null) dotRect.anchoredPosition = finalAnchoredPos;
+                    if (dotRect != null)
+                    {
+                        dotRect.anchoredPosition = uiPos;
+                    }
                 }
             }
         }
 
-        #endregion
-
-        #region Scan 2: Infected Players (Dot 1 - Màu Đỏ)
-
-        private void UpdateInfectedDots(Vector3 centerPos, float centerYaw)
+        /// <summary>
+        /// Dot Prefab 1 (Màu Đỏ): Chỉ vào người chơi có Role Infected (Host và Client).
+        /// </summary>
+        private void UpdateInfectedDots(Vector3 centerPos)
         {
-            GameObject prefab = dotPrefabInfected != null ? dotPrefabInfected : dotPrefab;
-            if (prefab == null) return;
+            GameObject prefabToUse = dotPrefabInfected != null ? dotPrefabInfected : dotPrefab;
+            if (prefabToUse == null) return;
 
-            var infectedTargets = new List<Component>();
+            var detectedInfected = new HashSet<Component>();
 
-            // Quét PlayerState có role Infected
+            // Quét Infected qua InfectedController (Cả Host lẫn Client)
+            var infectedList = FindObjectsByType<InfectedController>(FindObjectsSortMode.None);
+            foreach (var inf in infectedList)
+            {
+                if (inf == null || !inf.gameObject.activeInHierarchy) continue;
+
+                // Phản đòn: Đi chậm (slow walk) thì không bị phát hiện
+                bool isSlowWalking = inf.IsSlowWalking;
+                if (!isSlowWalking)
+                {
+                    var stamina = inf.GetComponent<PlayerStamina>();
+                    if (stamina != null && stamina.State == MovementState.SlowWalking)
+                        isSlowWalking = true;
+                }
+                if (isSlowWalking) continue;
+
+                detectedInfected.Add(inf);
+            }
+
+            // Quét Infected qua PlayerState Role == Infected (dành cho client / puppet)
             var playerStates = FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
             foreach (var ps in playerStates)
             {
                 if (ps == null || !ps.gameObject.activeInHierarchy) continue;
-                if (ps.CurrentRole == PlayerRole.Infected || ps.IsInfected)
-                {
-                    infectedTargets.Add(ps);
-                }
+                if (ps.CurrentRole != PlayerRole.Infected) continue;
+                if (ps.GetComponent<InfectedController>() != null) continue;
+
+                if (ps.IsSlowWalking) continue;
+
+                detectedInfected.Add(ps);
             }
 
-            // Quét các controller Infected
-            var controllers = FindObjectsByType<InfectedController>(FindObjectsSortMode.None);
-            foreach (var ic in controllers)
-            {
-                if (ic == null || !ic.gameObject.activeInHierarchy) continue;
-                if (ic.GetComponent<PlayerState>() != null) continue; // Tránh trùng nếu đã có PlayerState
-                infectedTargets.Add(ic);
-            }
-
-            var keysToRemove = new List<Component>();
+            // Xóa dot không còn tồn tại
+            var toRemove = new List<Component>();
             foreach (var kvp in _activeInfectedDots)
             {
-                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy || !infectedTargets.Contains(kvp.Key))
+                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy || !detectedInfected.Contains(kvp.Key))
                 {
                     if (kvp.Value != null) Destroy(kvp.Value);
-                    keysToRemove.Add(kvp.Key);
+                    toRemove.Add(kvp.Key);
                 }
             }
-            foreach (var k in keysToRemove) _activeInfectedDots.Remove(k);
+            foreach (var k in toRemove) _activeInfectedDots.Remove(k);
 
-            foreach (var target in infectedTargets)
+            // Cập nhật vị trí dot đỏ
+            foreach (var infComp in detectedInfected)
             {
-                if (target == null) continue;
-
-                if (!TryCalculateDotPosition(target.transform.position, centerPos, centerYaw, out Vector2 finalAnchoredPos))
-                {
-                    if (_activeInfectedDots.ContainsKey(target) && _activeInfectedDots[target] != null)
-                        _activeInfectedDots[target].SetActive(false);
-                    continue;
-                }
-
-                if (!_activeInfectedDots.ContainsKey(target))
-                {
-                    GameObject newDot = Instantiate(prefab, dotContainer);
-                    _activeInfectedDots.Add(target, newDot);
-                }
-
-                GameObject dot = _activeInfectedDots[target];
-                if (dot != null)
-                {
-                    dot.SetActive(true);
-                    RectTransform dotRect = dot.GetComponent<RectTransform>();
-                    if (dotRect != null) dotRect.anchoredPosition = finalAnchoredPos;
-                }
+                UpdateSingleDot(_activeInfectedDots, infComp, infComp.transform.position, centerPos, prefabToUse);
             }
         }
 
-        #endregion
-
-        #region Scan 3: Fuel / Than (Dot 2 - Màu Xanh)
-
-        private void UpdateFuelDots(Vector3 centerPos, float centerYaw)
+        private void UpdateSingleDot<T>(Dictionary<T, GameObject> dict, T target, Vector3 targetWorldPos, Vector3 centerPos, GameObject prefabToUse) where T : Component
         {
-            GameObject prefab = dotPrefabFuel != null ? dotPrefabFuel : dotPrefab;
-            if (prefab == null) return;
-
-            var fuelTargets = new List<Component>();
-
-            // Nguồn 1: Hộp Than (ItemDispenserInteractable nếu itemName = "Than" và còn lượt lấy)
-            var dispensers = FindObjectsByType<ItemDispenserInteractable>(FindObjectsSortMode.None);
-            foreach (var disp in dispensers)
-            {
-                if (disp == null || !disp.gameObject.activeInHierarchy) continue;
-                if (IsDispenserFuel(disp))
-                {
-                    fuelTargets.Add(disp);
-                }
-            }
-
-            // Nguồn 2: Than rơi rớt dưới sàn (ItemPickupInteractable)
-            var allItems = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
-            foreach (var item in allItems)
-            {
-                if (item == null || !item.gameObject.activeInHierarchy) continue;
-                if (player != null && (item.transform.IsChildOf(player) || item.transform == player)) continue;
-                if (IsFuelItem(item))
-                {
-                    fuelTargets.Add(item);
-                }
-            }
-
-            var keysToRemove = new List<Component>();
-            foreach (var kvp in _activeFuelDots)
-            {
-                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy || !fuelTargets.Contains(kvp.Key))
-                {
-                    if (kvp.Value != null) Destroy(kvp.Value);
-                    keysToRemove.Add(kvp.Key);
-                }
-            }
-            foreach (var k in keysToRemove) _activeFuelDots.Remove(k);
-
-            foreach (var target in fuelTargets)
-            {
-                if (target == null) continue;
-
-                if (!TryCalculateDotPosition(target.transform.position, centerPos, centerYaw, out Vector2 finalAnchoredPos))
-                {
-                    if (_activeFuelDots.ContainsKey(target) && _activeFuelDots[target] != null)
-                        _activeFuelDots[target].SetActive(false);
-                    continue;
-                }
-
-                if (!_activeFuelDots.ContainsKey(target))
-                {
-                    GameObject newDot = Instantiate(prefab, dotContainer);
-                    _activeFuelDots.Add(target, newDot);
-                }
-
-                GameObject dot = _activeFuelDots[target];
-                if (dot != null)
-                {
-                    dot.SetActive(true);
-                    RectTransform dotRect = dot.GetComponent<RectTransform>();
-                    if (dotRect != null) dotRect.anchoredPosition = finalAnchoredPos;
-                }
-            }
-        }
-
-        #endregion
-
-        #region Helpers & Calculations
-
-        private bool TryCalculateDotPosition(Vector3 worldTargetPos, Vector3 centerPos, float centerYaw, out Vector2 anchoredPos)
-        {
-            anchoredPos = Vector2.zero;
-            Vector3 offset = worldTargetPos - centerPos;
-            offset.y = 0f;
-
+            Vector3 offset = targetWorldPos - centerPos;
+            offset.y = 0;
             float distance = offset.magnitude;
+
             if (distance > radarWorldRadius)
             {
-                if (!clampToEdge) return false;
+                if (!clampToEdge)
+                {
+                    if (dict.ContainsKey(target) && dict[target] != null)
+                    {
+                        dict[target].SetActive(false);
+                    }
+                    return;
+                }
                 offset = offset.normalized * radarWorldRadius;
             }
 
+            Vector2 uiPos = CalculateUiPosition(offset);
+
+            if (!dict.ContainsKey(target))
+            {
+                GameObject newDot = Instantiate(prefabToUse, dotContainer);
+                dict.Add(target, newDot);
+            }
+
+            GameObject dot = dict[target];
+            if (dot != null)
+            {
+                dot.SetActive(true);
+                RectTransform dotRect = dot.GetComponent<RectTransform>();
+                if (dotRect != null)
+                {
+                    dotRect.anchoredPosition = uiPos;
+                }
+            }
+        }
+
+        private Vector2 CalculateUiPosition(Vector3 offset)
+        {
             Vector2 uiPos = new Vector2(offset.x, offset.z);
 
-            if (rotateWithPlayer && centerYaw != 0f)
+            if (rotateWithPlayer && player != null)
             {
-                float angle = -centerYaw * Mathf.Deg2Rad;
+                float angle = -player.eulerAngles.y * Mathf.Deg2Rad;
                 float s = Mathf.Sin(angle);
                 float c = Mathf.Cos(angle);
+
                 float rotX = uiPos.x * c - uiPos.y * s;
                 float rotY = uiPos.x * s + uiPos.y * c;
                 uiPos = new Vector2(rotX, rotY);
             }
 
             float scale = _radarUiRadius / radarWorldRadius;
-            anchoredPos = uiPos * scale;
-            return true;
+            return uiPos * scale;
         }
 
-        public static bool IsDispenserFuel(ItemDispenserInteractable dispenser)
+        private static bool IsFuelItem(ItemPickupInteractable item)
         {
-            if (dispenser == null) return false;
+            if (item == null || !item.gameObject.activeInHierarchy) return false;
+            string id = (item.ItemId ?? "").Trim().ToLowerInvariant();
+            string name = (item.ItemName ?? "").Trim().ToLowerInvariant();
+            string goName = (item.gameObject.name ?? "").ToLowerInvariant();
 
-            string itemName = DispenserItemNameField?.GetValue(dispenser) as string;
-            string itemId = DispenserItemIdField?.GetValue(dispenser) as string;
+            return name == "than" || name.Contains("than")
+                || id == "than" || id == "item_energy" || id == "item_coal"
+                || goName.Contains("than") || goName.Contains("item_energy");
+        }
 
-            bool isFuel = (!string.IsNullOrEmpty(itemName) && (itemName.IndexOf("Than", System.StringComparison.OrdinalIgnoreCase) >= 0 || itemName.IndexOf("Fuel", System.StringComparison.OrdinalIgnoreCase) >= 0))
-                       || (!string.IsNullOrEmpty(itemId) && (itemId.IndexOf("coal", System.StringComparison.OrdinalIgnoreCase) >= 0 || itemId.IndexOf("energy", System.StringComparison.OrdinalIgnoreCase) >= 0));
+        private static bool IsFuelDispenser(ItemDispenserInteractable dispenser)
+        {
+            if (dispenser == null || !dispenser.gameObject.activeInHierarchy) return false;
+
+            string dItemName = _dispenserItemNameField?.GetValue(dispenser) as string ?? "";
+            string dItemId = _dispenserItemIdField?.GetValue(dispenser) as string ?? "";
+            string goName = dispenser.gameObject.name;
+
+            bool isFuel = dItemName.Equals("Than", System.StringComparison.OrdinalIgnoreCase)
+                       || dItemId.Equals("item_energy", System.StringComparison.OrdinalIgnoreCase)
+                       || dItemId.Equals("than", System.StringComparison.OrdinalIgnoreCase)
+                       || dItemId.Equals("item_coal", System.StringComparison.OrdinalIgnoreCase)
+                       || goName.IndexOf("than", System.StringComparison.OrdinalIgnoreCase) >= 0;
 
             if (!isFuel) return false;
 
-            // Kiểm tra số lượng than còn lại trong hộp (if Item Name = "Than" và còn Than)
+            // Kiểm tra xem hộp còn Than không
+            int remaining = 1;
             if (dispenser.Object != null && dispenser.Object.IsValid)
             {
-                return dispenser.NetworkRemainingDispenses > 0;
+                try { remaining = dispenser.NetworkRemainingDispenses; } catch { remaining = 1; }
+            }
+            else if (_dispenserMaxTotalField != null)
+            {
+                object val = _dispenserMaxTotalField.GetValue(dispenser);
+                if (val is int m) remaining = m;
             }
 
-            // Nếu chưa Spawned hoặc chạy offline trong Editor, an toàn dùng maxTotalDispenses qua reflection
-            int maxTotal = DispenserMaxDispensesField != null ? (int)DispenserMaxDispensesField.GetValue(dispenser) : 1;
-            return maxTotal > 0;
-        }
-
-        public static bool IsFuelItem(ItemPickupInteractable item)
-        {
-            if (item == null) return false;
-            string id = item.ItemId ?? "";
-            string name = item.ItemName ?? "";
-            string goName = item.gameObject != null ? item.gameObject.name : "";
-
-            return id.IndexOf("energy", System.StringComparison.OrdinalIgnoreCase) >= 0
-                || id.IndexOf("coal", System.StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Than", System.StringComparison.OrdinalIgnoreCase) >= 0
-                || goName.IndexOf("Than", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            return remaining > 0;
         }
 
         private static bool MatchItemWithFilter(ItemPickupInteractable item, string filter)
@@ -548,31 +631,39 @@ namespace OUTBREAK.UI
             filter = filter.Trim().ToLowerInvariant();
 
             string id = (item.ItemId ?? "").ToLowerInvariant();
-            string netId = (item.NetworkItemId.ToString() ?? "").ToLowerInvariant();
             string name = (item.ItemName ?? "").ToLowerInvariant();
             string goName = (item.gameObject != null ? item.gameObject.name : "").ToLowerInvariant();
 
+            string netId = "";
+            if (item.Object != null && item.Object.IsValid)
+            {
+                try
+                {
+                    netId = item.NetworkItemId.ToString().ToLowerInvariant();
+                }
+                catch
+                {
+                    // Network property not ready yet
+                }
+            }
+
             return id == filter || id.Contains(filter)
-                || netId == filter || netId.Contains(filter)
+                || (!string.IsNullOrEmpty(netId) && (netId == filter || netId.Contains(filter)))
                 || name == filter || name.Contains(filter)
                 || goName == filter || goName.Contains(filter);
         }
 
-        private void HideAllDots()
+        private void ClearDotsDictionary<T>(Dictionary<T, GameObject> dict)
         {
-            HideDictionaryDots(_activeItemDots);
-            HideDictionaryDots(_activeInfectedDots);
-            HideDictionaryDots(_activeFuelDots);
+            if (dict == null) return;
+            foreach (var dot in dict.Values)
+            {
+                if (dot != null) Destroy(dot);
+            }
+            dict.Clear();
         }
 
-        private void ClearAllDots()
-        {
-            ClearDictionaryDots(_activeItemDots);
-            ClearDictionaryDots(_activeInfectedDots);
-            ClearDictionaryDots(_activeFuelDots);
-        }
-
-        private static void HideDictionaryDots<T>(Dictionary<T, GameObject> dict)
+        private void HideDotsInDict<T>(Dictionary<T, GameObject> dict)
         {
             if (dict == null) return;
             foreach (var dot in dict.Values)
@@ -581,14 +672,18 @@ namespace OUTBREAK.UI
             }
         }
 
-        private static void ClearDictionaryDots<T>(Dictionary<T, GameObject> dict)
+        private void HideAllDots()
         {
-            if (dict == null) return;
-            foreach (var dot in dict.Values)
-            {
-                if (dot != null) Destroy(dot);
-            }
-            dict.Clear();
+            HideDotsInDict(_activeItemDots);
+            HideDotsInDict(_activeFuelDots);
+            HideDotsInDict(_activeInfectedDots);
+        }
+
+        private void ClearAllDots()
+        {
+            ClearDotsDictionary(_activeItemDots);
+            ClearDotsDictionary(_activeFuelDots);
+            ClearDotsDictionary(_activeInfectedDots);
         }
 
         private void FindLocalPlayer()
@@ -617,7 +712,5 @@ namespace OUTBREAK.UI
                 }
             }
         }
-
-        #endregion
     }
 }

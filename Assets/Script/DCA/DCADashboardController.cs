@@ -6,18 +6,25 @@ using UnityEngine.InputSystem;
 using OUTBREAK.Core;
 using OUTBREAK.Game;
 using Outbreak.Infected;
+using OUTBREAK.UI;
 
 namespace OUTBREAK.DCA
 {
     /// <summary>
     /// Quản lý DCA Tactical Dashboard Canvas (Duy nhất 1 Panel chính).
-    /// Bấm phím 'F' để Bật / Tắt Dashboard.
-    /// Tích hợp Camera An Ninh, Mini Map điều khiển Cửa/Điện, và Xem Trạng Thái Máy Móc.
-    /// Bổ sung GDD 6.0: Bio-Radar 40m & Radar Vật Phẩm (Nhiên liệu/Than).
+    /// Bấm phím 'C' để Bật / Tắt Dashboard.
+    /// Tích hợp Camera An Ninh, Mini Map điều khiển Cửa/Điện, Xem Trạng Thái Máy Móc, và Bio-Radar 40m.
     /// </summary>
     public class DCADashboardController : MonoBehaviour
     {
         public static DCADashboardController Instance { get; private set; }
+
+        public enum DashboardView
+        {
+            MiniMap,
+            GeneratorStatus,
+            Radar
+        }
 
         [Header("Canvas & Single Panel Setup (BẮT BUỘC CHỈ 1 PANEL)")]
         [Tooltip("Panel DUY NHẤT chứa toàn bộ giao diện DCA Dashboard")]
@@ -29,17 +36,11 @@ namespace OUTBREAK.DCA
         [SerializeField] private Button btnGeneratorStatus;
         [SerializeField] private Button btnCloseDashboard;
 
-        [Header("GDD 6.0: Bio-Radar 40m & Fuel Radar")]
-        [Tooltip("Nút bấm kích hoạt Bio-Radar trên Dashboard")]
+        [Header("Bio-Radar 40m Navigation & Cooldown")]
+        [Tooltip("Nút chuyển sang View_Radar và kích hoạt Bio-Radar trên Dashboard")]
         [SerializeField] private Button btnBioRadar;
-        [Tooltip("Nút chuyển đổi tâm quét giữa Máy Phát và Phòng DCA")]
-        [SerializeField] private Button btnToggleRadarCenter;
-        [Tooltip("Text hiển thị tâm quét hiện tại (MÁY PHÁT / PHÒNG DCA)")]
-        [SerializeField] private TextMeshProUGUI textRadarCenterMode;
         [Tooltip("Text hiển thị thời gian hồi chiêu Bio-Radar")]
         [SerializeField] private TextMeshProUGUI textBioRadarCooldown;
-        [Tooltip("Nút quét và ping vị trí Than (Nhiên liệu) cho đội")]
-        [SerializeField] private Button btnItemRadar;
 
         [Header("Bio-Radar Settings")]
         [SerializeField] private float bioRadarRadius = 40f;
@@ -52,20 +53,14 @@ namespace OUTBREAK.DCA
         [SerializeField] private Transform generatorTransform;
         [SerializeField] private DCAMiniMapController dcaMiniMapController;
 
-        public enum BioRadarCenterMode
-        {
-            DCARoom,
-            Generator
-        }
-
-        private BioRadarCenterMode currentRadarCenter = BioRadarCenterMode.DCARoom;
         private float currentBioRadarCooldown = 0f;
 
         [Header("Sub-Views (Nằm bên trong Single Panel, không tạo thêm Panel ngoài)")]
         [SerializeField] private GameObject viewMiniMap;
         [SerializeField] private GameObject viewGeneratorStatus;
-        [Tooltip("Màn hình Radar (View_Radar) trong DCA Dashboard")]
         [SerializeField] private GameObject viewRadar;
+
+        private DashboardView currentView = DashboardView.MiniMap;
 
         [Header("General UI Status")]
         [SerializeField] private TextMeshProUGUI textRoleBadge;
@@ -73,7 +68,7 @@ namespace OUTBREAK.DCA
         [SerializeField] private TextMeshProUGUI textAlertMessage;
 
         [Header("Anti-Spam & Balance Settings (STT 15)")]
-        [SerializeField] private float globalActionCooldown = 3.0f; // Thời gian chống spam click liên tục giữa các lệnh
+        [SerializeField] private float globalActionCooldown = 3.0f;
         private float currentGlobalCooldown = 0f;
 
         [Header("State")]
@@ -89,6 +84,8 @@ namespace OUTBREAK.DCA
 
         private void Start()
         {
+            AutoAssignReferences();
+
             // Ban đầu ẩn Dashboard Panel
             if (singleDashboardPanel != null)
             {
@@ -97,34 +94,106 @@ namespace OUTBREAK.DCA
 
             // Thiết lập sự kiện cho các nút bấm
             if (btnSecurityCamera != null)
+            {
+                btnSecurityCamera.onClick.RemoveListener(OnBtnSecurityCameraClicked);
                 btnSecurityCamera.onClick.AddListener(OnBtnSecurityCameraClicked);
+            }
 
             if (btnMiniMap != null)
+            {
+                btnMiniMap.onClick.RemoveListener(OnBtnMiniMapClicked);
                 btnMiniMap.onClick.AddListener(OnBtnMiniMapClicked);
+            }
 
             if (btnGeneratorStatus != null)
+            {
+                btnGeneratorStatus.onClick.RemoveListener(OnBtnGeneratorStatusClicked);
                 btnGeneratorStatus.onClick.AddListener(OnBtnGeneratorStatusClicked);
+            }
 
             if (btnCloseDashboard != null)
+            {
+                btnCloseDashboard.onClick.RemoveListener(CloseDashboard);
                 btnCloseDashboard.onClick.AddListener(CloseDashboard);
+            }
 
-            // Gán sự kiện Bio-Radar và Fuel Radar (GDD 6.0)
             if (btnBioRadar != null)
+            {
+                btnBioRadar.onClick.RemoveListener(OnBtnBioRadarClicked);
                 btnBioRadar.onClick.AddListener(OnBtnBioRadarClicked);
-
-            if (btnToggleRadarCenter != null)
-                btnToggleRadarCenter.onClick.AddListener(ToggleBioRadarCenter);
-
-            if (btnItemRadar != null)
-                btnItemRadar.onClick.AddListener(OnBtnItemRadarClicked);
-
-            UpdateRadarCenterUI();
+            }
 
             if (textRoleBadge != null)
                 textRoleBadge.text = "ROLE: DCA OPERATOR";
 
             // Mặc định hiển thị tab MiniMap khi mở dashboard
-            ShowView(true);
+            ShowView(DashboardView.MiniMap);
+        }
+
+        private void AutoAssignReferences()
+        {
+            if (singleDashboardPanel == null)
+            {
+                var panel = transform.Find("DCA_Dashboard_Canvas/Main_Dashboard_Panel")
+                         ?? transform.Find("Main_Dashboard_Panel");
+                if (panel != null) singleDashboardPanel = panel.gameObject;
+            }
+
+            Transform root = singleDashboardPanel != null ? singleDashboardPanel.transform : transform;
+
+            if (btnSecurityCamera == null)
+                btnSecurityCamera = FindChildComponent<Button>(root, "Btn_SecurityCamera");
+
+            if (btnMiniMap == null)
+                btnMiniMap = FindChildComponent<Button>(root, "Btn_MiniMap");
+
+            if (btnGeneratorStatus == null)
+                btnGeneratorStatus = FindChildComponent<Button>(root, "Btn_GeneratorStatus");
+
+            if (btnCloseDashboard == null)
+                btnCloseDashboard = FindChildComponent<Button>(root, "Btn_CloseDashboard");
+
+            if (btnBioRadar == null)
+                btnBioRadar = FindChildComponent<Button>(root, "Btn_BioRadar");
+
+            if (textBioRadarCooldown == null)
+                textBioRadarCooldown = FindChildComponent<TextMeshProUGUI>(root, "Txt_BioRadarCooldown");
+
+            if (viewMiniMap == null)
+                viewMiniMap = FindChildGameObject(root, "View_Minimap") ?? FindChildGameObject(root, "View_MiniMap");
+
+            if (viewGeneratorStatus == null)
+                viewGeneratorStatus = FindChildGameObject(root, "View_GeneratorStatus");
+
+            if (viewRadar == null)
+                viewRadar = FindChildGameObject(root, "View_Radar");
+
+            if (dcaMiniMapController == null)
+                dcaMiniMapController = GetComponentInChildren<DCAMiniMapController>(true);
+        }
+
+        private static T FindChildComponent<T>(Transform parent, string childName) where T : Component
+        {
+            if (parent == null) return null;
+            var all = parent.GetComponentsInChildren<T>(true);
+            foreach (var item in all)
+            {
+                if (item.gameObject.name.Equals(childName, System.StringComparison.OrdinalIgnoreCase))
+                    return item;
+            }
+            return null;
+        }
+
+        private static GameObject FindChildGameObject(Transform parent, string childName)
+        {
+            if (parent == null) return null;
+            var all = parent.GetComponentsInChildren<Transform>(true);
+            foreach (var t in all)
+            {
+                if (t.gameObject.name.Equals(childName, System.StringComparison.OrdinalIgnoreCase))
+                    return t.gameObject;
+            }
+            return null;
         }
 
         private void Update()
@@ -150,7 +219,7 @@ namespace OUTBREAK.DCA
                 }
             }
 
-            // Cập nhật hồi chiêu Bio-Radar (25s)
+            // 3. Cập nhật hồi chiêu Bio-Radar (25s)
             if (currentBioRadarCooldown > 0f)
             {
                 currentBioRadarCooldown -= Time.deltaTime;
@@ -158,17 +227,9 @@ namespace OUTBREAK.DCA
                 {
                     textBioRadarCooldown.text = $"BIO-RADAR: {currentBioRadarCooldown:F0}s";
                 }
-                if (btnBioRadar != null)
-                {
-                    btnBioRadar.interactable = false;
-                }
             }
             else
             {
-                if (btnBioRadar != null)
-                {
-                    btnBioRadar.interactable = true;
-                }
                 if (textBioRadarCooldown != null)
                 {
                     textBioRadarCooldown.text = "BIO-RADAR: SẴN SÀNG";
@@ -178,10 +239,9 @@ namespace OUTBREAK.DCA
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
 
-            // 3. Phím C: Bật / Tắt Dashboard
+            // 4. Phím C: Bật / Tắt Dashboard
             if (keyboard.cKey.wasPressedThisFrame)
             {
-                // Nếu đang soi camera an ninh hoặc vừa đóng camera trong frame này thì không toggle dashboard
                 if (SecurityCameraManager.Instance != null)
                 {
                     if (SecurityCameraManager.Instance.isViewingCamera)
@@ -267,13 +327,12 @@ namespace OUTBREAK.DCA
             }
         }
 
-        #region Navigation Buttons
+        #region Navigation Buttons & Sub-Views
 
         private void OnBtnSecurityCameraClicked()
         {
             if (SecurityCameraManager.Instance != null)
             {
-                // Tạm ẩn Dashboard Panel khi chuyển sang màn hình Camera an ninh
                 if (singleDashboardPanel != null) singleDashboardPanel.SetActive(false);
                 SecurityCameraManager.Instance.OpenSecurityCamera();
             }
@@ -285,36 +344,39 @@ namespace OUTBREAK.DCA
 
         private void OnBtnMiniMapClicked()
         {
-            ShowSubView(SubViewType.MiniMap);
+            ShowView(DashboardView.MiniMap);
         }
 
         private void OnBtnGeneratorStatusClicked()
         {
-            ShowSubView(SubViewType.GeneratorStatus);
+            ShowView(DashboardView.GeneratorStatus);
         }
 
-        public void ShowRadarView()
+        /// <summary>
+        /// Chuyển đổi giữa các view: View_Minimap, View_GeneratorStatus, và View_Radar.
+        /// </summary>
+        public void ShowView(DashboardView view)
         {
-            ShowSubView(SubViewType.Radar);
+            currentView = view;
+            if (viewMiniMap != null) viewMiniMap.SetActive(view == DashboardView.MiniMap);
+            if (viewGeneratorStatus != null) viewGeneratorStatus.SetActive(view == DashboardView.GeneratorStatus);
+            if (viewRadar != null)
+            {
+                viewRadar.SetActive(view == DashboardView.Radar);
+                if (view == DashboardView.Radar)
+                {
+                    var scanner = viewRadar.GetComponentInChildren<ItemRadarScanner>(true);
+                    if (scanner != null)
+                    {
+                        scanner.SetRadarActive(true);
+                    }
+                }
+            }
         }
 
-        public enum SubViewType
+        public void ShowView(bool isMiniMap)
         {
-            MiniMap,
-            GeneratorStatus,
-            Radar
-        }
-
-        public void ShowSubView(SubViewType viewType)
-        {
-            if (viewMiniMap != null) viewMiniMap.SetActive(viewType == SubViewType.MiniMap);
-            if (viewGeneratorStatus != null) viewGeneratorStatus.SetActive(viewType == SubViewType.GeneratorStatus);
-            if (viewRadar != null) viewRadar.SetActive(viewType == SubViewType.Radar);
-        }
-
-        private void ShowView(bool isMiniMap)
-        {
-            ShowSubView(isMiniMap ? SubViewType.MiniMap : SubViewType.GeneratorStatus);
+            ShowView(isMiniMap ? DashboardView.MiniMap : DashboardView.GeneratorStatus);
         }
 
         #endregion
@@ -364,7 +426,6 @@ namespace OUTBREAK.DCA
                 PlayerRole role = PlayerRoleRegistry.GetRole(net.runner.LocalPlayer);
                 return role == PlayerRole.DCA;
             }
-            // Cho phép test trong Unity Editor khi chạy Play trực tiếp không qua Lobby
             return true;
         }
 
@@ -399,27 +460,7 @@ namespace OUTBREAK.DCA
 
         #endregion
 
-        #region Bio-Radar 40m & Fuel Radar Logic (GDD 6.0)
-
-        /// <summary>
-        /// Chuyển đổi tâm quét giữa Phòng DCA và Máy Phát Điện.
-        /// </summary>
-        public void ToggleBioRadarCenter()
-        {
-            currentRadarCenter = currentRadarCenter == BioRadarCenterMode.DCARoom
-                ? BioRadarCenterMode.Generator
-                : BioRadarCenterMode.DCARoom;
-            UpdateRadarCenterUI();
-        }
-
-        private void UpdateRadarCenterUI()
-        {
-            string centerText = currentRadarCenter == BioRadarCenterMode.Generator ? "TÂM: MÁY PHÁT" : "TÂM: PHÒNG DCA";
-            if (textRadarCenterMode != null)
-            {
-                textRadarCenterMode.text = centerText;
-            }
-        }
+        #region Bio-Radar 40m Logic (GDD 6.0)
 
         /// <summary>
         /// Kiểm tra xem DCA có đang đứng bên trong phòng DCA hay không.
@@ -470,17 +511,10 @@ namespace OUTBREAK.DCA
             return Vector3.zero;
         }
 
-        public Vector3 GetCurrentScanCenterPosition()
-        {
-            return currentRadarCenter == BioRadarCenterMode.Generator
-                ? GetGeneratorPosition()
-                : GetDCARoomPosition();
-        }
-
         /// <summary>
-        /// Kích hoạt Bio-Radar 40m quanh tâm đã chọn (Máy phát hoặc Phòng DCA).
-        /// Hồi chiêu 25s, hiện chấm đỏ 3s trên minimap DCA.
-        /// Phản đòn Infected: Đi chậm (slow walk) thì không bị phát hiện.
+        /// Bấm nút Btn_BioRadar:
+        /// 1. Hiện hình ảnh radar (View_Radar).
+        /// 2. Kích hoạt quét Bio-Radar 40m và tính hồi chiêu 25s.
         /// </summary>
         public void OnBtnBioRadarClicked()
         {
@@ -490,9 +524,12 @@ namespace OUTBREAK.DCA
                 return;
             }
 
+            // Hiện hình ảnh radar (View_Radar)
+            ShowView(DashboardView.Radar);
+
             if (currentBioRadarCooldown > 0f)
             {
-                ShowAlert($"BIO-RADAR ĐANG HỒI CHIÊU! Chờ {currentBioRadarCooldown:F1}s.");
+                ShowAlert($"BIO-RADAR ĐANG HỒI CHIÊU! Chờ {currentBioRadarCooldown:F0}s.");
                 return;
             }
 
@@ -505,14 +542,8 @@ namespace OUTBREAK.DCA
 
             currentBioRadarCooldown = bioRadarCooldown;
 
-            if (viewRadar != null)
-            {
-                ShowRadarView();
-            }
-
-            Vector3 centerPos = GetCurrentScanCenterPosition();
-            string centerName = currentRadarCenter == BioRadarCenterMode.Generator ? "Máy Phát Điện" : "Phòng DCA";
-            Debug.Log($"[Bio-Radar] Bắt đầu quét 40m quanh {centerName} tại {centerPos}");
+            Vector3 centerPos = GetDCARoomPosition();
+            Debug.Log($"[Bio-Radar] Bắt đầu quét 40m quanh Phòng DCA tại {centerPos}");
 
             List<Vector3> detectedInfectedPositions = new List<Vector3>();
 
@@ -553,7 +584,7 @@ namespace OUTBREAK.DCA
             {
                 if (ps == null || !ps.gameObject.activeInHierarchy) continue;
                 if (ps.CurrentRole != PlayerRole.Infected) continue;
-                if (ps.GetComponent<InfectedController>() != null) continue; // Tránh trùng
+                if (ps.GetComponent<InfectedController>() != null) continue;
 
                 Vector3 infPos = ps.transform.position;
                 Vector2 center2D = new Vector2(centerPos.x, centerPos.z);
@@ -574,14 +605,14 @@ namespace OUTBREAK.DCA
             // Phản hồi kết quả
             if (detectedInfectedPositions.Count > 0)
             {
-                ShowAlert($"BIO-RADAR CẢNH BÁO: Phát hiện {detectedInfectedPositions.Count} Infected quanh {centerName}!");
+                ShowAlert($"BIO-RADAR CẢNH BÁO: Phát hiện {detectedInfectedPositions.Count} Infected trong vùng 40m!");
             }
             else
             {
-                ShowAlert($"BIO-RADAR HOÀN TẤT: Vùng 40m quanh {centerName} an toàn (không có Infected chạy nhanh).");
+                ShowAlert("BIO-RADAR HOÀN TẤT: Vùng 40m an toàn (không có Infected chạy nhanh).");
             }
 
-            // Gửi vị trí hiển thị chấm đỏ lên Minimap DCA trong 3 giây
+            // Hiển thị chấm đỏ lên Minimap DCA trong 3 giây nếu có
             if (dcaMiniMapController == null)
             {
                 dcaMiniMapController = GetComponentInChildren<DCAMiniMapController>(true);
@@ -590,43 +621,12 @@ namespace OUTBREAK.DCA
             {
                 dcaMiniMapController.ShowInfectedDots(detectedInfectedPositions, bioRadarPingDuration);
             }
-        }
 
-        /// <summary>
-        /// Kích hoạt Radar Vật Phẩm dành cho DCA: Ping vị trí Than (Nhiên Liệu) cho đội.
-        /// </summary>
-        public void OnBtnItemRadarClicked()
-        {
-            if (!IsLocalPlayerDCA())
-            {
-                ShowAlert("BẠN KHÔNG PHẢI LÀ DCA! HÀNH ĐỘNG BỊ TỪ CHỐI.");
-                return;
-            }
-
-            if (viewRadar != null)
-            {
-                ShowRadarView();
-            }
-
-            var scanner = OUTBREAK.UI.ItemRadarScanner.Instance;
-            if (scanner == null)
-            {
-                scanner = FindFirstObjectByType<OUTBREAK.UI.ItemRadarScanner>();
-            }
-
+            // Kích hoạt radar quét View_Radar
+            var scanner = viewRadar != null ? viewRadar.GetComponentInChildren<ItemRadarScanner>(true) : ItemRadarScanner.Instance;
             if (scanner != null)
             {
-                scanner.SetupForDCA(pingFuelOnly: false);
                 scanner.SetRadarActive(true);
-
-                int count = scanner.PingFuelPositions(out _);
-                string msg = $"[DCA RADAR] Đã ping {count} vị trí Nhiên Liệu (Than) cho đội!";
-                ShowAlert(msg);
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification(msg);
-            }
-            else
-            {
-                ShowAlert("Không tìm thấy hệ thống ItemRadarScanner trong Scene!");
             }
         }
 

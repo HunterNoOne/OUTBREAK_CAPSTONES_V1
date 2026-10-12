@@ -2307,17 +2307,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 134725686}
   m_CullTransparentMesh: 1
---- !u!114 &136476247 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8919029199638692719, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
-  m_PrefabInstance: {fileID: 590826133969002081}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
 --- !u!95 &139223954
 Animator:
   serializedVersion: 7
@@ -5561,6 +5550,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ef92f5b58e283064f8067631e60de600, type: 3}
+--- !u!1 &334872217 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5423131077563954706, guid: ef92f5b58e283064f8067631e60de600, type: 3}
+  m_PrefabInstance: {fileID: 334872216}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &348319641
 GameObject:
   m_ObjectHideFlags: 0
@@ -7850,17 +7844,6 @@ RectTransform:
   m_AnchoredPosition: {x: 4.9999695, y: 0}
   m_SizeDelta: {x: -20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &463802552 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6749197584687846311, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
-  m_PrefabInstance: {fileID: 590826133969002081}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!1001 &469062924
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -23747,17 +23730,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1536145871}
   m_CullTransparentMesh: 1
---- !u!114 &1546532403 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 117168767720480329, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
-  m_PrefabInstance: {fileID: 590826133969002081}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!1 &1552532582
 GameObject:
   m_ObjectHideFlags: 0
@@ -51585,10 +51557,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1038717023737928189}
     m_Modifications:
-    - target: {fileID: 84732246114147613, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 725162679966012044, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: 'bioAutoDoors.Array.data[0]'
       value: 
@@ -51693,6 +51661,30 @@ PrefabInstance:
       propertyPath: 'bioAutoDoors.Array.data[0]'
       value: 
       objectReference: {fileID: 9198716082783140939}
+    - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
+      propertyPath: dotPrefab
+      value: 
+      objectReference: {fileID: 334872217}
+    - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
+      propertyPath: scanInfected
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
+      propertyPath: targetItemIdFilters.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
+      propertyPath: 'targetItemIdFilters.Array.data[0]'
+      value: item_flashlight
+      objectReference: {fileID: 0}
+    - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
+      propertyPath: 'targetItemIdFilters.Array.data[1]'
+      value: item_gold_coin
+      objectReference: {fileID: 0}
+    - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
+      propertyPath: 'targetItemIdFilters.Array.data[2]'
+      value: item_radar
+      objectReference: {fileID: 0}
     - target: {fileID: 3590629006762671564, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: 'bioAutoDoors.Array.data[0]'
       value: 
@@ -51701,10 +51693,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: DCA_Dashboard_Canvas
       objectReference: {fileID: 0}
-    - target: {fileID: 4963314705854897817, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 1727337726, guid: 8fdbaf7376d77b44591524406710c333, type: 3}
     - target: {fileID: 5377327130251405402, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: 'bioAutoDoors.Array.data[0]'
       value: 
@@ -207698,11 +207686,8 @@ MonoBehaviour:
   btnGeneratorStatus: {fileID: 590826133969002087}
   btnCloseDashboard: {fileID: 590826133969002086}
   btnBioRadar: {fileID: 2091283973}
-  btnToggleRadarCenter: {fileID: 1546532403}
-  textRadarCenterMode: {fileID: 136476247}
   textBioRadarCooldown: {fileID: 1792524779}
-  btnItemRadar: {fileID: 463802552}
-  bioRadarRadius: 40
+  bioRadarRadius: 10
   bioRadarCooldown: 25
   bioRadarPingDuration: 3
   dcaRoomRadius: 15
