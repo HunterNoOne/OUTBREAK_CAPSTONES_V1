@@ -16,11 +16,11 @@ namespace Outbreak.Inventory.ItemBehaviors
         public const string ItemIdValue = "item_walking_stick";
         public string ItemId => ItemIdValue;
 
-        public const float AttackRange = 2.0f;
-        public const float AttackRadius = 0.45f;
+        public const float AttackRange = 2.5f;
+        public const float AttackRadius = 0.5f;
         public const float StaminaCost = 35f;
         public const float AttackCooldownSeconds = 1.0f;
-        public const float StunDuration = 0.5f;
+        public const float StunDuration = 1.0f;
 
         private static readonly Dictionary<int, float> _nextAttackTimes = new Dictionary<int, float>();
 
@@ -30,6 +30,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             int userId = user.GetInstanceID();
             float now = Time.time;
+            var playerCtrl = user.GetComponent<PlayerController>() ?? user.GetComponentInChildren<PlayerController>();
 
             // 1. Kiểm tra Cooldown 1.0s giữa các đòn đánh
             if (_nextAttackTimes.TryGetValue(userId, out float nextTime) && now < nextTime)
@@ -55,7 +56,6 @@ namespace Outbreak.Inventory.ItemBehaviors
             _nextAttackTimes[userId] = now + AttackCooldownSeconds;
 
             // 3. Chơi animation vung vũ khí
-            var playerCtrl = user.GetComponent<PlayerController>() ?? user.GetComponentInChildren<PlayerController>();
             if (playerCtrl != null)
             {
                 playerCtrl.RPC_PlayWeaponAttack();
@@ -63,34 +63,66 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             PlaySwingSFX(user);
 
-            // 4. Quét SphereCast cự ly 2.0m phía trước mặt
-            Transform camT = Camera.main != null ? Camera.main.transform : user.transform;
-            Vector3 origin = camT.position;
-            Vector3 forward = camT.forward;
+            // 4. Quét đòn đánh cự ly 2.5m phía trước mặt của CHÍNH người chơi vung gậy (không dùng Camera.main của Host)
+            Vector3 origin = user.transform.position + Vector3.up * 1.5f;
+            Vector3 forward = user.transform.forward;
 
-            RaycastHit[] hits = Physics.SphereCastAll(origin, AttackRadius, forward, AttackRange, ~0, QueryTriggerInteraction.Ignore);
+            var pCam = user.GetComponent<PlayerCamera>() ?? user.GetComponentInChildren<PlayerCamera>();
+            if (pCam != null)
+            {
+                if (playerCtrl != null && playerCtrl.HasInputAuthority && pCam.Camera != null)
+                {
+                    origin = pCam.Camera.transform.position;
+                    forward = pCam.Camera.transform.forward;
+                }
+                else if (playerCtrl != null && playerCtrl.GetInput(out NetworkInputData netInput))
+                {
+                    Ray aimRay = pCam.GetAimRay(netInput.Yaw, netInput.Pitch);
+                    origin = aimRay.origin;
+                    forward = aimRay.direction;
+                }
+                else if (pCam.Camera != null && pCam.Camera.gameObject.activeInHierarchy)
+                {
+                    origin = pCam.Camera.transform.position;
+                    forward = pCam.Camera.transform.forward;
+                }
+            }
+
+            List<Collider> detectedColliders = new List<Collider>();
+            foreach (var h in Physics.SphereCastAll(origin, AttackRadius, forward, AttackRange, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.collider != null && !detectedColliders.Contains(h.collider))
+                    detectedColliders.Add(h.collider);
+            }
+            foreach (var col in Physics.OverlapSphere(origin + forward * 0.8f, AttackRadius + 0.35f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (col != null && !detectedColliders.Contains(col))
+                    detectedColliders.Add(col);
+            }
+
             bool hitInfected = false;
 
-            foreach (var h in hits)
+            foreach (var col in detectedColliders)
             {
-                if (h.collider == null || h.collider.gameObject == user) continue;
+                if (col == null || col.gameObject == user) continue;
 
-                var targetPlayer = h.collider.GetComponentInParent<PlayerController>();
-                var targetInfectedCtrl = h.collider.GetComponentInParent<Outbreak.Infected.InfectedController>();
-                var targetState = h.collider.GetComponentInParent<OUTBREAK.Game.PlayerState>();
+                var targetPlayer = col.GetComponentInParent<PlayerController>();
+                var targetInfectedCtrl = col.GetComponentInParent<Outbreak.Infected.InfectedController>();
+                var targetState = col.GetComponentInParent<OUTBREAK.Game.PlayerState>();
 
-                Vector3 knockDir = (h.point - user.transform.position).normalized;
+                Vector3 hitPoint = col.ClosestPoint(origin);
+                Vector3 knockDir = (hitPoint - user.transform.position).normalized;
                 if (knockDir.sqrMagnitude < 0.01f) knockDir = forward;
-                knockDir.y = 0.2f;
+                knockDir.y = 0.25f;
 
-                if (targetInfectedCtrl != null)
+                if (targetInfectedCtrl != null && targetInfectedCtrl.gameObject != user)
                 {
-                    targetInfectedCtrl.ApplyKnockback(knockDir * 4f, StunDuration);
+                    targetInfectedCtrl.ApplyKnockback(knockDir * 4.5f, StunDuration);
                     hitInfected = true;
                 }
-                else if (targetPlayer != null && targetState != null && targetState.IsInfected)
+                else if (targetPlayer != null && targetPlayer.gameObject != user && targetState != null && targetState.IsInfected)
                 {
-                    targetPlayer.ApplyKnockback(knockDir * 4f, StunDuration);
+                    targetPlayer.ApplyKnockback(knockDir * 4.5f, StunDuration);
                     hitInfected = true;
                 }
 
@@ -101,13 +133,17 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
             }
 
-            if (hitInfected)
+            // Gửi thông báo đến chính client của người vung gậy (hỗ trợ cả Host lẫn Client)
+            if (playerCtrl != null)
             {
-                ItemToastNotificationUI.ShowNotification("💥 Đã vung Gậy Gỗ trúng đích! Gây CHOÁNG 0.5s!");
+                playerCtrl.RPC_NotifyAttackerHit(hitInfected);
             }
             else
             {
-                ItemToastNotificationUI.ShowNotification("Vung gậy phòng vệ (-35 Stamina)");
+                if (hitInfected)
+                    ItemToastNotificationUI.ShowNotification("💥 Đã vung Gậy Gỗ trúng đích! Gây CHOÁNG 1.0s!");
+                else
+                    ItemToastNotificationUI.ShowNotification("Vung gậy phòng vệ (-35 Stamina)");
             }
 
             return true;
