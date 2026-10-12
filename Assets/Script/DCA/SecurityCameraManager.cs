@@ -52,6 +52,9 @@ public class SecurityCameraManager : MonoBehaviour
     public CamViewState currentViewState = CamViewState.Closed;
     public bool isViewingCamera => currentViewState != CamViewState.Closed;
 
+    private int lastCloseFrame = -1;
+    public bool JustClosedCameraThisFrame => Time.frameCount == lastCloseFrame;
+
     private RenderTexture[] camRenderTextures;
     private Camera displayKeeperCamera; // Camera ngầm chống 100% lỗi 'Display 1 No cameras rendering'
     private PlayerCamera localPlayerCamera;
@@ -91,28 +94,77 @@ public class SecurityCameraManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Giải phóng tất cả RenderTextures để tránh memory leak
+    /// Gỡ bỏ triệt để tất cả targetTexture đang tham chiếu đến camRenderTextures
+    /// từ TẤT CẢ các Camera trong scene trước khi bất kỳ RenderTexture nào bị Release/Destroy.
+    /// Điều này triệt tiêu 100% cảnh báo: "Releasing render texture that is set as Camera.targetTexture!"
     /// </summary>
-    private void CleanupRenderTextures()
+    private void DetachAllCamerasFromRenderTextures()
     {
-        // QUAN TRỌNG: Phải gỡ RenderTexture khỏi camera TRƯỚC KHI giải phóng
-        // để tránh warning "Releasing render texture that is set as Camera.targetTexture!"
-        if (cameras != null && camRenderTextures != null)
+        if (camRenderTextures == null) return;
+
+        // 1. Quét danh sách cameras của hệ thống camera an ninh
+        if (cameras != null)
         {
             for (int i = 0; i < cameras.Length; i++)
             {
-                if (cameras[i] != null && cameras[i].CamComponent != null && !cameras[i].IsWorldTV)
+                if (cameras[i] != null && cameras[i].CamComponent != null)
                 {
-                    // Gỡ RenderTexture khỏi camera trước
-                    if (cameras[i].CamComponent.targetTexture != null)
+                    Camera cam = cameras[i].CamComponent;
+                    if (cam.targetTexture != null)
                     {
-                        cameras[i].CamComponent.targetTexture = null;
+                        for (int r = 0; r < camRenderTextures.Length; r++)
+                        {
+                            if (camRenderTextures[r] != null && cam.targetTexture == camRenderTextures[r])
+                            {
+                                // Nếu là WorldTV thì phục hồi lại texture riêng của WorldTV
+                                if (cameras[i].IsWorldTV && cameras[i].worldTVTarget != null && cameras[i].worldTVTarget.texture is RenderTexture worldRT)
+                                {
+                                    cam.targetTexture = worldRT;
+                                }
+                                else
+                                {
+                                    cam.targetTexture = null;
+                                }
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!cameras[i].IsWorldTV)
+                    {
+                        cam.enabled = false;
+                        cam.gameObject.SetActive(false);
                     }
                 }
             }
         }
+
+        // 2. Quét mở rộng tất cả Camera trong scene (kể cả inactive) phòng trường hợp camera bị trỏ nhầm
+        var allSceneCameras = FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var c in allSceneCameras)
+        {
+            if (c != null && c.targetTexture != null)
+            {
+                for (int r = 0; r < camRenderTextures.Length; r++)
+                {
+                    if (camRenderTextures[r] != null && c.targetTexture == camRenderTextures[r])
+                    {
+                        c.targetTexture = null;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Giải phóng tất cả RenderTextures để tránh memory leak và triệt tiêu warning Camera.targetTexture
+    /// </summary>
+    private void CleanupRenderTextures()
+    {
+        DetachAllCamerasFromRenderTextures();
         
-        // Giờ mới giải phóng RenderTextures an toàn
+        // Giờ mới giải phóng RenderTextures an toàn tuyệt đối
         if (camRenderTextures != null)
         {
             for (int i = 0; i < camRenderTextures.Length; i++)
@@ -361,30 +413,8 @@ public class SecurityCameraManager : MonoBehaviour
         {
             Debug.Log($"[SecurityCameraManager] LoadTVPage: Đang tạo {maxScreens} RenderTextures mới...");
             
-            // Gỡ RenderTextures cũ khỏi cameras TRƯỚC KHI giải phóng
-            if (camRenderTextures != null && cameras != null)
-            {
-                for (int i = 0; i < cameras.Length; i++)
-                {
-                    if (cameras[i] != null && cameras[i].CamComponent != null && !cameras[i].IsWorldTV)
-                    {
-                        if (cameras[i].CamComponent.targetTexture != null)
-                        {
-                            cameras[i].CamComponent.targetTexture = null;
-                        }
-                    }
-                }
-                
-                // Giờ mới giải phóng RenderTextures cũ
-                for (int i = 0; i < camRenderTextures.Length; i++)
-                {
-                    if (camRenderTextures[i] != null)
-                    {
-                        camRenderTextures[i].Release();
-                        Destroy(camRenderTextures[i]);
-                    }
-                }
-            }
+            // Dọn dẹp sạch sẽ RenderTextures cũ và gỡ targetTexture trước khi tạo mới
+            CleanupRenderTextures();
             
             // Tạo mới RenderTextures
             camRenderTextures = new RenderTexture[maxScreens];
@@ -732,6 +762,10 @@ public class SecurityCameraManager : MonoBehaviour
 
     public void ReturnToTVGrid()
     {
+        if (cameras != null && currentCamIndex >= 0 && currentCamIndex < cameras.Length && cameras[currentCamIndex] != null && cameras[currentCamIndex].CamComponent != null)
+        {
+            cameras[currentCamIndex].CamComponent.depth = 0;
+        }
         OpenTVGrid();
     }
 
@@ -740,68 +774,26 @@ public class SecurityCameraManager : MonoBehaviour
     /// </summary>
     public void CloseAllCameraViewsToDashboard()
     {
+        lastCloseFrame = Time.frameCount;
         currentViewState = CamViewState.Closed;
 
+        if (cameras != null && currentCamIndex >= 0 && currentCamIndex < cameras.Length && cameras[currentCamIndex] != null && cameras[currentCamIndex].CamComponent != null)
+        {
+            cameras[currentCamIndex].CamComponent.depth = 0;
+        }
+
         // 1. Gỡ RenderTexture và tắt toàn bộ camera DCA (không tắt WorldTV)
-        if (cameras != null)
-        {
-            for (int i = 0; i < cameras.Length; i++)
-            {
-                if (cameras[i] != null && cameras[i].CamComponent != null && !cameras[i].IsWorldTV)
-                {
-                    // QUAN TRỌNG: Gỡ targetTexture TRƯỚC KHI cleanup để tránh warning
-                    cameras[i].CamComponent.targetTexture = null;
-                    cameras[i].CamComponent.enabled = false;
-                    cameras[i].CamComponent.gameObject.SetActive(false);
-                }
-            }
-        }
+        CleanupRenderTextures();
 
-        // 2. Giải phóng RenderTextures để tiết kiệm bộ nhớ
-        if (camRenderTextures != null)
-        {
-            for (int i = 0; i < camRenderTextures.Length; i++)
-            {
-                if (camRenderTextures[i] != null)
-                {
-                    camRenderTextures[i].Release();
-                    Destroy(camRenderTextures[i]);
-                }
-            }
-            camRenderTextures = null;
-        }
-
-        // 3. Tắt toàn bộ UI Camera
+        // 2. Tắt toàn bộ UI Camera
         if (tvGridPanel != null) tvGridPanel.SetActive(false);
         if (singleViewPanel != null) singleViewPanel.SetActive(false);
         if (cctvCanvas != null) cctvCanvas.SetActive(false);
 
-        // [FIX CHÁY SÁNG] Tắt DisplayKeeper trước khi bật lại PlayerCamera
-        // tránh tình trạng 2 Base Camera cùng active trên Display 1 dù chỉ 1 frame
-        if (displayKeeperCamera != null) displayKeeperCamera.enabled = false;
+        // 3. Khôi phục lại Camera người chơi
+        RestorePlayerCamera();
 
-        // 4. Bật lại Camera người chơi
-        FindLocalPlayerComponents();
-        bool restored = false;
-        if (localPlayerActualCamera != null)
-        {
-            localPlayerActualCamera.gameObject.SetActive(true);
-            localPlayerActualCamera.enabled = true;
-            restored = true;
-        }
-        if (localPlayerCamera != null)
-        {
-            localPlayerCamera.enabled = true;
-            restored = true;
-        }
-
-        if (!restored && sceneFallbackCamera != null)
-        {
-            sceneFallbackCamera.gameObject.SetActive(true);
-            sceneFallbackCamera.enabled = true;
-        }
-
-        // 5. Mở lại DCA Dashboard
+        // 4. Mở lại DCA Dashboard
         if (OUTBREAK.DCA.DCADashboardController.Instance != null)
         {
             OUTBREAK.DCA.DCADashboardController.Instance.OpenDashboard();
@@ -813,6 +805,43 @@ public class SecurityCameraManager : MonoBehaviour
         }
 
         Debug.Log("[SecurityCameraManager] Đã thoát toàn bộ Camera ➔ Quay trở lại DCA Dashboard.");
+    }
+
+    /// <summary>
+    /// Khôi phục camera của người chơi và đảm bảo Display 1 luôn có camera rendering
+    /// </summary>
+    private void RestorePlayerCamera()
+    {
+        FindLocalPlayerComponents();
+        CacheSceneFallbackCamera();
+
+        bool hasActiveCamera = false;
+
+        if (localPlayerActualCamera != null)
+        {
+            localPlayerActualCamera.gameObject.SetActive(true);
+            localPlayerActualCamera.enabled = true;
+            hasActiveCamera = true;
+        }
+
+        if (sceneFallbackCamera != null && sceneFallbackCamera != localPlayerActualCamera)
+        {
+            sceneFallbackCamera.gameObject.SetActive(true);
+            sceneFallbackCamera.enabled = true;
+            hasActiveCamera = true;
+        }
+
+        if (localPlayerCamera != null)
+        {
+            bool isDashboardOpen = OUTBREAK.DCA.DCADashboardController.Instance != null && OUTBREAK.DCA.DCADashboardController.Instance.IsDashboardOpen;
+            localPlayerCamera.enabled = !isDashboardOpen;
+        }
+
+        // BẢO VỆ TUYỆT ĐỐI: Nếu chưa có camera nào active thì bật DisplayKeeperCamera để chống "No cameras rendering"
+        if (displayKeeperCamera != null)
+        {
+            displayKeeperCamera.enabled = !hasActiveCamera;
+        }
     }
 
     // Tương thích ngược với nút cũ
@@ -923,9 +952,18 @@ public class SecurityCameraManager : MonoBehaviour
                 localPlayerCamera = cams[0];
         }
 
-        if (localPlayerCamera != null && localPlayerActualCamera == null)
+        if (localPlayerCamera != null)
         {
-            localPlayerActualCamera = localPlayerCamera.GetComponentInChildren<Camera>(true);
+            localPlayerActualCamera = localPlayerCamera.Camera;
+            if (localPlayerActualCamera == null)
+            {
+                localPlayerActualCamera = localPlayerCamera.GetComponentInChildren<Camera>(true);
+            }
+        }
+
+        if (localPlayerActualCamera == null && Camera.main != null && Camera.main != displayKeeperCamera)
+        {
+            localPlayerActualCamera = Camera.main;
         }
 
         if (localPlayerController == null)

@@ -238,6 +238,104 @@ namespace OUTBREAK.DCA
             // Kích hoạt báo động âm thanh / ánh sáng các máy phát điện
             var generators = FindObjectsByType<Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable>(FindObjectsSortMode.None);
             Debug.Log($"[DCA Environment] Đã kích hoạt lệnh Quá Tải Môi Trường lên {generators.Length} máy phát điện trong 45s.");
+
+
         }
+
+
+        #region Bio-Radar 40m Display (GDD 6.0)
+
+        [Header("Bio-Radar 40m Display (GDD 6.0)")]
+        [Tooltip("Container chứa các chấm đỏ phát hiện Infected trên Minimap DCA")]
+        [SerializeField] private RectTransform minimapDotContainer;
+        [Tooltip("Prefab chấm đỏ (Image màu đỏ) hiển thị khi phát hiện Infected")]
+        [SerializeField] private GameObject infectedDotPrefab;
+        [Tooltip("Danh sách chấm đỏ tạo sẵn trên Inspector để tái sử dụng không cần instantiate")]
+        [SerializeField] private List<GameObject> preallocatedDots = new List<GameObject>();
+        [Tooltip("Tọa độ góc Tây-Nam bản đồ")]
+        [SerializeField] private Vector2 mapWorldMin = new Vector2(-30f, -35f);
+        [Tooltip("Tọa độ góc Đông-Bắc bản đồ")]
+        [SerializeField] private Vector2 mapWorldMax = new Vector2(30f, 35f);
+
+        private Coroutine activeDotCoroutine;
+
+        /// <summary>
+        /// Hiển thị chấm đỏ của các Infected bị phát hiện trong 3 giây trên Minimap DCA.
+        /// </summary>
+        public void ShowInfectedDots(List<Vector3> worldPositions, float duration = 3f)
+        {
+            if (activeDotCoroutine != null)
+            {
+                StopCoroutine(activeDotCoroutine);
+            }
+            activeDotCoroutine = StartCoroutine(ShowInfectedDotsRoutine(worldPositions, duration));
+        }
+
+        private System.Collections.IEnumerator ShowInfectedDotsRoutine(List<Vector3> positions, float duration)
+        {
+            List<GameObject> activeDots = new List<GameObject>();
+
+            RectTransform container = minimapDotContainer;
+            if (container == null && generatorIconsContainer != null)
+                container = generatorIconsContainer.GetComponent<RectTransform>();
+            if (container == null)
+                container = GetComponent<RectTransform>();
+
+            if (container != null && positions != null)
+            {
+                float containerW = container.rect.width > 0 ? container.rect.width : 1200f;
+                float containerH = container.rect.height > 0 ? container.rect.height : 800f;
+
+                for (int i = 0; i < positions.Count; i++)
+                {
+                    Vector3 worldPos = positions[i];
+                    float normX = Mathf.InverseLerp(mapWorldMin.x, mapWorldMax.x, worldPos.x);
+                    float normY = Mathf.InverseLerp(mapWorldMin.y, mapWorldMax.y, worldPos.z);
+                    Vector2 anchoredPos = new Vector2((normX - 0.5f) * containerW, (normY - 0.5f) * containerH);
+
+                    GameObject dotObj = null;
+                    if (i < preallocatedDots.Count && preallocatedDots[i] != null)
+                    {
+                        dotObj = preallocatedDots[i];
+                        dotObj.SetActive(true);
+                    }
+                    else if (infectedDotPrefab != null)
+                    {
+                        dotObj = Instantiate(infectedDotPrefab, container);
+                        dotObj.SetActive(true);
+                    }
+
+                    if (dotObj != null)
+                    {
+                        RectTransform dotRect = dotObj.GetComponent<RectTransform>();
+                        if (dotRect != null)
+                        {
+                            dotRect.anchoredPosition = anchoredPos;
+                        }
+                        activeDots.Add(dotObj);
+                    }
+                }
+            }
+
+            yield return new WaitForSeconds(duration);
+
+            foreach (var dot in activeDots)
+            {
+                if (dot != null)
+                {
+                    if (preallocatedDots.Contains(dot))
+                    {
+                        dot.SetActive(false);
+                    }
+                    else
+                    {
+                        Destroy(dot);
+                    }
+                }
+            }
+            activeDotCoroutine = null;
+        }
+
+        #endregion
     }
 }

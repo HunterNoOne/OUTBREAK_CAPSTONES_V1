@@ -118,6 +118,38 @@ namespace OUTBREAK.UI
             SetRadarActive(!_isRadarActive);
         }
 
+
+        /// <summary>
+        /// Bản dành cho DCA (GDD 6.0 - GĐ 1 Mất điện): Cấu hình Radar quét và ping vị trí Nhiên Liệu (Than).
+        /// </summary>
+        public void SetupForDCA(bool pingFuelOnly = true)
+        {
+            if (pingFuelOnly)
+            {
+                targetItemIdFilters = new List<string> { "item_energy", "than" };
+            }
+            SetRadarActive(true);
+        }
+
+        /// <summary>
+        /// Tìm và trả về danh sách vị trí tất cả các thùng Than/Nhiên liệu (item_energy) trên toàn bản đồ.
+        /// </summary>
+        public int PingFuelPositions(out List<Vector3> fuelPositions)
+        {
+            fuelPositions = new List<Vector3>();
+            var allItems = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
+            foreach (var item in allItems)
+            {
+                if (item == null || !item.gameObject.activeInHierarchy) continue;
+                if (MatchItemWithFilter(item, "item_energy") || MatchItemWithFilter(item, "than"))
+                {
+                    fuelPositions.Add(item.transform.position);
+                }
+            }
+            return fuelPositions.Count;
+        }
+
+
         private void Update()
         {
             // Cập nhật bộ nhớ đệm nếu danh sách thay đổi trong Inspector lúc runtime
