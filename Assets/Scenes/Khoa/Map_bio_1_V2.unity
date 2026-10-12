@@ -52977,7 +52977,8 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 5712704306146393392, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
     m_RemovedGameObjects:
     - {fileID: 8213105856467145791, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
     - {fileID: 6518161583881276659, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
