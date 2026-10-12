@@ -146,7 +146,7 @@ namespace Outbreak.UI
 
             // Txt_ItemName (TMP: Font size 15, Bold, Color: #FFFFFF, Auto Wrapping = False)
             TextMeshProUGUI tName = CreateTMP(contentGO.transform, "Txt_ItemName", font, 15, Color.white, FontStyles.Bold, TextAlignmentOptions.Left);
-            tName.enableWordWrapping = false;
+            tName.textWrappingMode = TextWrappingModes.NoWrap;
 
             // Txt_ItemType (TMP: Font size 11, Italic, Color: #00FFA3)
             TextMeshProUGUI tType = CreateTMP(contentGO.transform, "Txt_ItemType", font, 11, ColorTypeNeon, FontStyles.Italic, TextAlignmentOptions.Left);
@@ -164,7 +164,7 @@ namespace Outbreak.UI
 
             // Txt_ItemDesc (TMP: Font size 12, Color: #CBD5E1, Auto Wrapping = True)
             TextMeshProUGUI tDesc = CreateTMP(contentGO.transform, "Txt_ItemDesc", font, 12, ColorDescLight, FontStyles.Normal, TextAlignmentOptions.Left);
-            tDesc.enableWordWrapping = true;
+            tDesc.textWrappingMode = TextWrappingModes.Normal;
 
             // BottomRow (Horizontal Layout Group, Child Force Expand: False)
             GameObject botRowGO = new GameObject("BottomRow", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));

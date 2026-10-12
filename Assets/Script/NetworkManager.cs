@@ -199,6 +199,11 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         Instance = this;
+
+        if (transform.parent != null)
+        {
+            transform.SetParent(null);
+        }
         DontDestroyOnLoad(gameObject);
 
         if (runner != null)
@@ -230,8 +235,15 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             DestroyImmediate(existingChild.gameObject);
         }
 
+        GameObject existingRoot = GameObject.Find("RunnerSession");
+        if (existingRoot != null)
+        {
+            DestroyImmediate(existingRoot);
+        }
+
+        // TẠO ROOT GAMEOBJECT để Fusion gọi DontDestroyOnLoad mà không bị lỗi/cảnh báo Unity
         GameObject runnerObj = new GameObject("RunnerSession");
-        runnerObj.transform.SetParent(transform);
+        runnerObj.transform.SetParent(null);
         runner = runnerObj.AddComponent<NetworkRunner>();
         runner.ProvideInput = true;
         runner.AddCallbacks(this);

@@ -72,12 +72,15 @@ namespace Outbreak.Editor
             // ─────────────────────────────────────────────────────────────────
             // 3. THANH HOTBAR 4 Ô (Panel_Toolbar):
             // - Mỗi ô: 60x60 px, spacing: 6 px.
-            // - Tổng chiều rộng Hotbar = 4 * 60 + 3 * 6 = 258 px.
-            // - Vị trí: Neo Bottom-Right, PosX = -30, PosY = 30.
             // ─────────────────────────────────────────────────────────────────
-            float hotbarSlotSize = 60f;
-            float hotbarSpacing  = 6f;
-            float totalHotbarWidth = 4 * hotbarSlotSize + 3 * hotbarSpacing; // 258 px
+            // 3. THANH HOTBAR 4 Ô (Panel_Toolbar):
+            // - Mỗi ô: 82x82 px, spacing: 8 px.
+            // - Tổng chiều rộng Hotbar = 4 * 82 + 3 * 8 = 352 px.
+            // - Vị trí: Neo Bottom-Right, PosX = -25, PosY = 25.
+            // ─────────────────────────────────────────────────────────────────
+            float hotbarSlotSize = 82f;
+            float hotbarSpacing  = 8f;
+            float totalHotbarWidth = 4 * hotbarSlotSize + 3 * hotbarSpacing; // 352 px
 
             GameObject toolbarGO = new GameObject("Panel_Toolbar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             toolbarGO.transform.SetParent(managerGO.transform, false);
@@ -86,7 +89,7 @@ namespace Outbreak.Editor
             tbRect.anchorMax = new Vector2(1f, 0f);
             tbRect.pivot     = new Vector2(1f, 0f);
             tbRect.sizeDelta = new Vector2(totalHotbarWidth, hotbarSlotSize);
-            tbRect.anchoredPosition = new Vector2(-30f, 30f);
+            tbRect.anchoredPosition = new Vector2(-25f, 25f);
 
             HorizontalLayoutGroup hg = toolbarGO.GetComponent<HorizontalLayoutGroup>();
             hg.childControlWidth = false;
@@ -107,13 +110,11 @@ namespace Outbreak.Editor
 
             // ─────────────────────────────────────────────────────────────────
             // 4. BẢNG KHO ĐỒ 12 Ô (Panel_InventoryTab):
-            // - Chiều rộng: ĐÚNG BẰNG 258 px (KHỚP CHÍNH XÁC với Hotbar, thẳng trục lề trái & lề phải).
-            // - Khoảng cách với hàng Hotbar: ĐÚNG 12 px (PosY = 30 + 60 + 12 = 102).
-            // - Nền: Màu tối sâu #050F17 (Alpha = 0.88), viền Cyan #00F5FF (Alpha = 0.35).
-            // - Header cao 28px: Chữ "KHO TRANG BỊ [TAB]", font SVN-Avo bold size 12, màu Cyan nhạt.
+            // - Kích thước: 82px x 82px mỗi ô (chuẩn cố định).
+            // - Vị trí: Đặt ngay phía trên Hotbar (PosY = 120px), cùng lề phải (-25px).
             // ─────────────────────────────────────────────────────────────────
-            float bagWidth  = totalHotbarWidth; // 258 px (Khớp 100% với Hotbar)
-            float bagHeight = 226f;
+            float bagWidth  = totalHotbarWidth + 24f; // 376 px
+            float bagHeight = 322f;
 
             GameObject bagGO = new GameObject("Panel_InventoryTab", typeof(RectTransform), typeof(Image));
             bagGO.transform.SetParent(managerGO.transform, false);
@@ -122,7 +123,7 @@ namespace Outbreak.Editor
             bagRect.anchorMax = new Vector2(1f, 0f);
             bagRect.pivot     = new Vector2(1f, 0f);
             bagRect.sizeDelta = new Vector2(bagWidth, bagHeight);
-            bagRect.anchoredPosition = new Vector2(-30f, 102f); // Cách Hotbar đúng 12px (30 + 60 + 12 = 102)
+            bagRect.anchoredPosition = new Vector2(-25f, 120f);
 
             Image bagBg = bagGO.GetComponent<Image>();
             bagBg.sprite = sprGlassPanel;
@@ -170,10 +171,8 @@ namespace Outbreak.Editor
             Image lImg = lineGO.GetComponent<Image>();
             lImg.color = new Color(0f, 0.96f, 1f, 0.35f);
 
-            // Container_Grid 4 cột x 3 hàng:
-            // 4 cột * 54px + 3 khoảng cách * 8px = 216 + 24 = 240px.
-            // Padding trái = 9px, phải = 9px -> Tổng = 240 + 18 = 258px (khớp 100% với chiều rộng khung).
-            float bagSlotSize = 54f;
+            // Container_Grid 4 cột x 3 hàng (chuẩn cố định 82x82 px, khoảng cách 8px):
+            float bagSlotSize = 82f;
             float bagSlotSpacing = 8f;
 
             GameObject gridGO = new GameObject("Container_Grid", typeof(RectTransform), typeof(GridLayoutGroup));
@@ -181,8 +180,8 @@ namespace Outbreak.Editor
             RectTransform gr = gridGO.GetComponent<RectTransform>();
             gr.anchorMin = Vector2.zero;
             gr.anchorMax = Vector2.one;
-            gr.offsetMin = new Vector2(9f, 10f);
-            gr.offsetMax = new Vector2(-9f, -38f);
+            gr.offsetMin = new Vector2(12f, 12f);
+            gr.offsetMax = new Vector2(-12f, -44f);
 
             GridLayoutGroup glg = gridGO.GetComponent<GridLayoutGroup>();
             glg.cellSize = new Vector2(bagSlotSize, bagSlotSize);
@@ -348,15 +347,24 @@ namespace Outbreak.Editor
             slotUI.selectionHighlight = hlImg;
             hlGO.SetActive(false);
 
-            // Icon căn giữa vuông vức
-            GameObject iconGO = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-            iconGO.transform.SetParent(slotGO.transform, false);
+            // 2. IconContainer & Img_ItemIcon: 52x52 px lọt lòng (Padding 15px), Center, preserveAspect = true
+            GameObject iconContainer = new GameObject("IconContainer", typeof(RectTransform));
+            iconContainer.transform.SetParent(slotGO.transform, false);
+            RectTransform cr = iconContainer.GetComponent<RectTransform>();
+            cr.anchorMin = new Vector2(0.5f, 0.5f);
+            cr.anchorMax = new Vector2(0.5f, 0.5f);
+            cr.pivot     = new Vector2(0.5f, 0.5f);
+            cr.anchoredPosition = Vector2.zero;
+            cr.sizeDelta = new Vector2(52f, 52f);
+
+            GameObject iconGO = new GameObject("Img_ItemIcon", typeof(RectTransform), typeof(Image));
+            iconGO.transform.SetParent(iconContainer.transform, false);
             RectTransform ir = iconGO.GetComponent<RectTransform>();
             ir.anchorMin = new Vector2(0.5f, 0.5f);
             ir.anchorMax = new Vector2(0.5f, 0.5f);
             ir.pivot     = new Vector2(0.5f, 0.5f);
             ir.anchoredPosition = Vector2.zero;
-            ir.sizeDelta = new Vector2(size - 14f, size - 14f);
+            ir.sizeDelta = new Vector2(52f, 52f);
 
             Image iconImg = iconGO.GetComponent<Image>();
             iconImg.preserveAspect = true;
@@ -364,50 +372,53 @@ namespace Outbreak.Editor
             iconImg.raycastTarget = false;
             slotUI.slotIcon = iconImg;
 
-            // AmountText (Góc dưới phải)
-            GameObject amtGO = new GameObject("AmountText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            amtGO.transform.SetParent(slotGO.transform, false);
-            RectTransform ar = amtGO.GetComponent<RectTransform>();
-            ar.anchorMin = new Vector2(0f, 0f);
-            ar.anchorMax = new Vector2(1f, 0.4f);
-            ar.offsetMin = new Vector2(2f, 2f);
-            ar.offsetMax = new Vector2(-4f, 0f);
-
-            TextMeshProUGUI amtTxt = amtGO.GetComponent<TextMeshProUGUI>();
-            if (font != null) amtTxt.font = font;
-            amtTxt.alignment = TextAlignmentOptions.BottomRight;
-            amtTxt.fontSize = 10.5f;
-            amtTxt.fontStyle = FontStyles.Bold;
-            amtTxt.color = Color.white;
-            amtTxt.text = "";
-            amtTxt.raycastTarget = false;
-            slotUI.slotAmountText = amtTxt;
-
-            // Phím tắt (1, 2, 3, 4 ở Hotbar) - Góc trên trái gọn gàng, màu Cyan/Trắng, không che icon
+            // 3. Phím tắt Txt_KeyNumber (1, 2, 3, 4 ở Hotbar) - Góc trên trái: Pos (6, -6), Font size 14 Bold Cyan #00F5FF
             if (isToolbar)
             {
-                GameObject hkGO = new GameObject("HotkeyText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                GameObject hkGO = new GameObject("Txt_KeyNumber", typeof(RectTransform), typeof(TextMeshProUGUI));
                 hkGO.transform.SetParent(slotGO.transform, false);
                 RectTransform hkr = hkGO.GetComponent<RectTransform>();
                 hkr.anchorMin = new Vector2(0f, 1f);
                 hkr.anchorMax = new Vector2(0f, 1f);
                 hkr.pivot     = new Vector2(0f, 1f);
-                hkr.anchoredPosition = new Vector2(4f, -3f);
-                hkr.sizeDelta = new Vector2(18f, 18f);
+                hkr.anchoredPosition = new Vector2(6f, -6f);
+                hkr.sizeDelta = new Vector2(24f, 24f);
 
                 TextMeshProUGUI hkTxt = hkGO.GetComponent<TextMeshProUGUI>();
                 if (font != null) hkTxt.font = font;
                 hkTxt.alignment = TextAlignmentOptions.TopLeft;
-                hkTxt.fontSize = 11f;
+                hkTxt.fontSize = 14f;
                 hkTxt.fontStyle = FontStyles.Bold;
-                hkTxt.color = new Color(0.50f, 0.98f, 1f, 0.95f); // Cyan nhạt rõ nét
+                hkTxt.color = new Color(0f, 0.96f, 1f, 1f); // #00F5FF Cyan Neon
                 hkTxt.text = (slotIndex + 1).ToString();
                 hkTxt.raycastTarget = false;
                 slotUI.slotHotkeyText = hkTxt;
             }
 
+            // 4. Số lượng Txt_StackCount - Góc dưới phải: Anchor Bottom-Right, Pivot (1, 0), Pos (-6, 6), Font size 13.5-14 Bold White có Outline
+            GameObject amtGO = new GameObject("Txt_StackCount", typeof(RectTransform), typeof(TextMeshProUGUI));
+            amtGO.transform.SetParent(slotGO.transform, false);
+            RectTransform ar = amtGO.GetComponent<RectTransform>();
+            ar.anchorMin = new Vector2(1f, 0f);
+            ar.anchorMax = new Vector2(1f, 0f);
+            ar.pivot     = new Vector2(1f, 0f);
+            ar.anchoredPosition = new Vector2(-6f, 6f);
+            ar.sizeDelta = new Vector2(44f, 22f);
+
+            TextMeshProUGUI amtTxt = amtGO.GetComponent<TextMeshProUGUI>();
+            if (font != null) amtTxt.font = font;
+            amtTxt.alignment = TextAlignmentOptions.BottomRight;
+            amtTxt.fontSize = 13.5f;
+            amtTxt.fontStyle = FontStyles.Bold;
+            amtTxt.color = Color.white;
+            amtTxt.text = "";
+            amtTxt.raycastTarget = false;
+            amtTxt.outlineWidth = 0.25f;
+            amtTxt.outlineColor = new Color32(0, 0, 0, 230);
+            slotUI.slotAmountText = amtTxt;
+
             hlGO.transform.SetAsFirstSibling();
-            iconGO.transform.SetSiblingIndex(1);
+            iconContainer.transform.SetSiblingIndex(1);
             amtGO.transform.SetAsLastSibling();
 
             return slotUI;

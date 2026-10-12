@@ -225,6 +225,7 @@
     <Compile Include="Assets\Script\Firebase\FirebaseAuthManager.cs" />
     <Compile Include="Assets\Script\PlayerCamera.cs" />
     <Compile Include="Assets\Script\Lobby\CopyRoomCodeButton.cs" />
+    <Compile Include="Assets\Script\UI\HeldItemCardUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_ExampleScript_01.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMPro_InstructionOverlay.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.SkillLoadout.cs" />

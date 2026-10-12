@@ -259,7 +259,7 @@ namespace Outbreak.UI
             timerTmp.fontStyle = FontStyles.Bold;
             timerTmp.alignment = TextAlignmentOptions.Center;
             timerTmp.color = new Color(250f / 255f, 204f / 255f, 21f / 255f, 1f); // #FACC15
-            timerTmp.enableWordWrapping = false;
+            timerTmp.textWrappingMode = TextWrappingModes.NoWrap;
             timerTmp.overflowMode = TextOverflowModes.Overflow;
 
             StatusBuffSlotUI slotUI = slotGO.GetComponent<StatusBuffSlotUI>();
