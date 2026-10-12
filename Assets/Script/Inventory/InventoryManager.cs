@@ -118,6 +118,27 @@ namespace Outbreak.Inventory
                 && TryAddToSnapshot(CreateSnapshot(), itemId, amount);
         }
 
+        /// <summary>
+        /// Yêu cầu thêm vật phẩm - an toàn trên cả Host và Client thông qua RPC.
+        /// </summary>
+        public void RequestAddItem(string itemId, int amount, float durability = 100f)
+        {
+            if (HasStateAuthority || (Object == null || !Object.IsValid))
+            {
+                AddItem(itemId, amount, durability);
+            }
+            else
+            {
+                RPC_RequestAddItem(itemId, amount, durability);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestAddItem(string itemId, int amount, float durability)
+        {
+            AddItem(itemId, amount, durability);
+        }
+
         public bool IsFull()
         {
             for (int i = 0; i < INVENTORY_SIZE; i++)
@@ -270,6 +291,27 @@ namespace Outbreak.Inventory
             if (!TryRemoveFromSnapshot(snapshot, itemId, count)) return false;
             CommitSnapshot(snapshot);
             return true;
+        }
+
+        /// <summary>
+        /// Yêu cầu xóa vật phẩm theo ID - an toàn trên cả Host và Client thông qua RPC.
+        /// </summary>
+        public void RequestRemoveItemById(string itemId, int count = 1)
+        {
+            if (HasStateAuthority || (Object == null || !Object.IsValid))
+            {
+                RemoveItemById(itemId, count);
+            }
+            else
+            {
+                RPC_RequestRemoveItemById(itemId, count);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestRemoveItemById(string itemId, int count)
+        {
+            RemoveItemById(itemId, count);
         }
 
         public int CountItem(string itemId)
@@ -585,7 +627,7 @@ namespace Outbreak.Inventory
                 }
 
                 RPC_NotifyItemUsed();
-                if (Object != null && Object.HasInputAuthority)
+                if (Object == null || !Object.IsValid)
                     ShowItemUsedToast(data, data.itemId);
                 else
                     RPC_NotifyItemUsedToOwner(data.itemId.ToString());

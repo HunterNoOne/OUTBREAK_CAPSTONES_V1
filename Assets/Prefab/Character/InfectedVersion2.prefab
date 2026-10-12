@@ -715,15 +715,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3910990755373119420, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.5
+      value: 2.2
       objectReference: {fileID: 0}
     - target: {fileID: -3910990755373119420, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.5
+      value: 2.2
       objectReference: {fileID: 0}
     - target: {fileID: -3910990755373119420, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.5
+      value: 2.2
       objectReference: {fileID: 0}
     - target: {fileID: -3910990755373119420, guid: 804b67f02176bab41845d46e782f84dd, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1105,8 +1105,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7d1e8f23b9c4d74a61e8b7c2f5d9031, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.InfectedAbilityController
-  vfxLibrary: {fileID: 11400000, guid: 89aa20d4070800b43ab2de0b527ccfe4, type: 2}
   _OutbreakGauge: 0
+  vfxLibrary: {fileID: 11400000, guid: 89aa20d4070800b43ab2de0b527ccfe4, type: 2}
   scentScanInterval: 12
   scentRadius: 35
   scentRevealDuration: 3
@@ -1133,6 +1133,7 @@ MonoBehaviour:
   paralysisBonusDamage: 5
   paralysisDuration: 3
   paralysisCooldown: 12
+  outbreakWindupSeconds: 2.1
   outbreakDuration: 8
   outbreakCooldown: 45
   outbreakMoveBonus: 0.25
@@ -1159,10 +1160,6 @@ MonoBehaviour:
   mouseSensitivity: 0.2
   minPitch: -35
   maxPitch: 60
-  minDistance: 0.5
-  collisionRadius: 0.2
-  zoomInSpeed: 20
-  zoomOutSpeed: 4
   collisionMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -1171,6 +1168,11 @@ MonoBehaviour:
   infectedAttackEulerOffset: {x: 5, y: 0, z: 0}
   infectedAttackCameraDuration: 0.9480001
   infectedAttackFovKick: 0
+  collisionRadius: 0.2
+  minDistance: 0.5
+  zoomInSpeed: 20
+  zoomOutSpeed: 4
+  AdditionalFOV: 0
 --- !u!143 &22860155314143728
 CharacterController:
   m_ObjectHideFlags: 0

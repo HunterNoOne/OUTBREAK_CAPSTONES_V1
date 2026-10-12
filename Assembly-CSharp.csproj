@@ -76,15 +76,16 @@
     <Compile Include="Assets\Script\Game\PlayerRoleRegistry.cs" />
     <Compile Include="Assets\Script\CleanWallTask\DirtSpot.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Abilities.cs" />
-    <Compile Include="Assets\Script\DCA\DCAGeneratorStatusUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.cs" />
     <Compile Include="Assets\Script\Game\PlayerStats.cs" />
     <Compile Include="Assets\Script\UI\FlashlightHeldUI.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
     <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Kit.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\Stage1_Routing.cs" />
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleInteractable.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\ItemEffect.cs" />
@@ -120,7 +121,9 @@
     <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskManager.cs" />
     <Compile Include="Assets\Script\Player\FlashlightController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedController.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\PipeTile.cs" />
     <Compile Include="Assets\Script\PlayerController.Movement.cs" />
+    <Compile Include="Assets\Script\CameraRepairTask\CameraRepairTaskManager.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\WalkingStickBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VitaminCBehavior.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01_UGUI.cs" />
@@ -128,6 +131,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark04.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ChatController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedCombat.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMatchStartModule.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Evolution.cs" />
@@ -165,6 +169,7 @@
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />
     <Compile Include="Assets\Script\Game\InfectedOutbreakShell.cs" />
     <Compile Include="Assets\Script\Game\NoiseManager.cs" />
+    <Compile Include="Assets\Script\CameraRepairTask\CameraRepairInteraction.cs" />
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
@@ -204,12 +209,12 @@
     <Compile Include="Assets\Script\UI\StatusBuffSlotUI.cs" />
     <Compile Include="Assets\Script\Game\Items\ItemSpawnerSystem.cs" />
     <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleUI.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\AdrenalineBehavior.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />
     <Compile Include="Assets\Script\Firebase\LoginTabSwitcher.cs" />
     <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
-    <Compile Include="Assets\Script\Interaction\Implementations\GeneratorInteractable.cs" />
     <Compile Include="Assets\Script\UI\TaskListUI.cs" />
     <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />

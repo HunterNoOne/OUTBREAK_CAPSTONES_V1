@@ -236,7 +236,7 @@ namespace OUTBREAK.DCA
             currentPowerCooldown = powerControlCooldown;
 
             // Kích hoạt báo động âm thanh / ánh sáng các máy phát điện
-            var generators = FindObjectsByType<Outbreak.Interaction.GeneratorInteractable>(FindObjectsSortMode.None);
+            var generators = FindObjectsByType<Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable>(FindObjectsSortMode.None);
             Debug.Log($"[DCA Environment] Đã kích hoạt lệnh Quá Tải Môi Trường lên {generators.Length} máy phát điện trong 45s.");
         }
     }
