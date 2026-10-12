@@ -50,10 +50,26 @@ namespace OUTBREAK.Game
             }
 
             Instance = this;
+
+            // FIX: Không được DontDestroyOnLoad(transform.root.gameObject) vì transform.root có thể là [NEW]_Canvas_Lobby!
+            // Việc mang toàn bộ [NEW]_Canvas_Lobby sang Scene Game sẽ khiến UI Lobby đè lên game.
+            // Giải pháp: Tách LoadingScreen ra một Canvas độc lập ở Root, rồi mới DontDestroyOnLoad.
             if (transform.parent != null)
-                DontDestroyOnLoad(transform.root.gameObject);
+            {
+                var standaloneCanvas = new GameObject("[LoadingScreen_Canvas]");
+                var c = standaloneCanvas.AddComponent<Canvas>();
+                c.renderMode = RenderMode.ScreenSpaceOverlay;
+                c.sortingOrder = 9999;
+                standaloneCanvas.AddComponent<CanvasScaler>();
+                standaloneCanvas.AddComponent<GraphicRaycaster>();
+
+                transform.SetParent(standaloneCanvas.transform, false);
+                DontDestroyOnLoad(standaloneCanvas);
+            }
             else
+            {
                 DontDestroyOnLoad(gameObject);
+            }
 
             if (canvasGroup == null)
                 canvasGroup = GetComponentInChildren<CanvasGroup>(true);

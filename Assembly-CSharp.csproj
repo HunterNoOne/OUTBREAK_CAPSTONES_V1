@@ -299,6 +299,7 @@
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
     <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />
     <Compile Include="Assets\Script\Inventory\ItemThrowTrail.cs" />
+    <Compile Include="Assets\Script\Dev\GameCheatTool.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshProFloatingText.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\SedativeBehavior.cs" />
