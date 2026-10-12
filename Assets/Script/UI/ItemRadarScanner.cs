@@ -524,8 +524,9 @@ namespace OUTBREAK.UI
                 return dispenser.NetworkRemainingDispenses > 0;
             }
 
+            // Nếu chưa Spawned hoặc chạy offline trong Editor, an toàn dùng maxTotalDispenses qua reflection
             int maxTotal = DispenserMaxDispensesField != null ? (int)DispenserMaxDispensesField.GetValue(dispenser) : 1;
-            return dispenser.NetworkRemainingDispenses > 0 || maxTotal > 0;
+            return maxTotal > 0;
         }
 
         public static bool IsFuelItem(ItemPickupInteractable item)

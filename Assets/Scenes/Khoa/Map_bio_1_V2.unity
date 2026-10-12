@@ -51585,6 +51585,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1038717023737928189}
     m_Modifications:
+    - target: {fileID: 84732246114147613, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 725162679966012044, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: 'bioAutoDoors.Array.data[0]'
       value: 
@@ -51697,6 +51701,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: DCA_Dashboard_Canvas
       objectReference: {fileID: 0}
+    - target: {fileID: 4963314705854897817, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 1727337726, guid: 8fdbaf7376d77b44591524406710c333, type: 3}
     - target: {fileID: 5377327130251405402, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: 'bioAutoDoors.Array.data[0]'
       value: 
