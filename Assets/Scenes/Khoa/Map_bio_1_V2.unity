@@ -27618,17 +27618,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1787981554}
   m_CullTransparentMesh: 1
---- !u!114 &1792524779 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7524320074759698041, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
-  m_PrefabInstance: {fileID: 590826133969002081}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
 --- !u!1 &1797281131
 GameObject:
   m_ObjectHideFlags: 0
@@ -51666,12 +51655,8 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 334872217}
     - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
-      propertyPath: scanInfected
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: targetItemIdFilters.Array.size
-      value: 3
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: 'targetItemIdFilters.Array.data[0]'
@@ -51680,10 +51665,6 @@ PrefabInstance:
     - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: 'targetItemIdFilters.Array.data[1]'
       value: item_gold_coin
-      objectReference: {fileID: 0}
-    - target: {fileID: 3328289423369430776, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
-      propertyPath: 'targetItemIdFilters.Array.data[2]'
-      value: item_radar
       objectReference: {fileID: 0}
     - target: {fileID: 3590629006762671564, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: 'bioAutoDoors.Array.data[0]'
@@ -207686,7 +207667,7 @@ MonoBehaviour:
   btnGeneratorStatus: {fileID: 590826133969002087}
   btnCloseDashboard: {fileID: 590826133969002086}
   btnBioRadar: {fileID: 2091283973}
-  textBioRadarCooldown: {fileID: 1792524779}
+  textBioRadarCooldown: {fileID: 0}
   bioRadarRadius: 10
   bioRadarCooldown: 25
   bioRadarPingDuration: 3

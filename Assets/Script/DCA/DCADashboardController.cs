@@ -543,7 +543,7 @@ namespace OUTBREAK.DCA
             currentBioRadarCooldown = bioRadarCooldown;
 
             Vector3 centerPos = GetDCARoomPosition();
-            Debug.Log($"[Bio-Radar] Bắt đầu quét 40m quanh Phòng DCA tại {centerPos}");
+            Debug.Log($"[Bio-Radar] Bắt đầu quét 10m quanh Phòng DCA tại {centerPos}");
 
             List<Vector3> detectedInfectedPositions = new List<Vector3>();
 
