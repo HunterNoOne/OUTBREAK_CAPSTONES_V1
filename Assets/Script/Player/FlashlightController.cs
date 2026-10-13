@@ -32,7 +32,20 @@ namespace Outbreak.Player
         [SerializeField] private AudioClip _lowBatteryClip;
         [SerializeField] private float _warningInterval = 5f;
 
+        [Header("Light Stabilization (Chống rung lắc khi chạy)")]
+        [Tooltip("Ổn định hướng chiếu sáng để không bị rung lắc theo animation vung tay")]
+        [SerializeField] private bool _stabilizeLight = true;
+        [Tooltip("Khóa góc xoay của ánh sáng theo hướng nhìn Camera (Local Player)")]
+        [SerializeField] private bool _lockRotationToCamera = true;
+        [Tooltip("Đưa vị trí nguồn sáng lên gần tầm nhìn camera (Local Player) để không bị thụt lùi ra sau thân khi chạy")]
+        [SerializeField] private bool _stabilizePositionForLocal = true;
+        [Tooltip("Offset vị trí nguồn sáng so với camera của Local Player (X: phải, Y: lên, Z: tới)")]
+        [SerializeField] private Vector3 _localCameraOffset = new Vector3(0.18f, -0.12f, 0.2f);
+        [Tooltip("Tốc độ xoay mượt theo camera. Đặt 0 để khóa cứng 100% không trễ (tâm sáng cố định giữa màn hình)")]
+        [SerializeField] private float _smoothRotationSpeed = 0f;
+
         private PlayerController _player;
+        private PlayerCamera _playerCamera;
         private InventoryManager _inventory;
         private HeldItemController _heldItem;
 
@@ -69,6 +82,14 @@ namespace Outbreak.Player
             _player = GetComponentInParent<PlayerController>();
             _inventory = GetComponentInParent<InventoryManager>();
             _heldItem = GetComponentInParent<HeldItemController>();
+            _playerCamera = GetComponentInParent<PlayerCamera>();
+            if (_playerCamera == null)
+                _playerCamera = GetComponent<PlayerCamera>();
+        }
+
+        private void LateUpdate()
+        {
+            StabilizeFlashlightBeam();
         }
 
         private void Update()
@@ -216,6 +237,62 @@ namespace Outbreak.Player
                         
                     _currentLight.enabled = _isOn;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Ổn định hướng chiếu sáng của đèn pin để giữ ánh sáng đứng yên trước mặt,
+        /// triệt tiêu hoàn toàn rung lắc từ animation vung tay của nhân vật khi di chuyển hoặc chạy.
+        /// Chạy trong LateUpdate() để ghi đè transform sau khi Animator đã xử lý xong các bone.
+        /// </summary>
+        private void StabilizeFlashlightBeam()
+        {
+            if (!_stabilizeLight || _currentLight == null || !_isOn) return;
+
+            // ── Local Player (Người chơi đang trực tiếp điều khiển) ──
+            if (_player != null && _player.HasInputAuthority)
+            {
+                if (_playerCamera == null)
+                {
+                    _playerCamera = _player.GetComponent<PlayerCamera>();
+                    if (_playerCamera == null)
+                        _playerCamera = _player.GetComponentInChildren<PlayerCamera>(true);
+                }
+
+                Camera cam = (_playerCamera != null && _playerCamera.Camera != null) ? _playerCamera.Camera : Camera.main;
+                if (cam != null)
+                {
+                    // 1. Khóa hoặc làm mượt góc xoay theo Camera (rọi thẳng vào tâm màn hình)
+                    if (_lockRotationToCamera)
+                    {
+                        Quaternion targetRot = cam.transform.rotation;
+                        if (_smoothRotationSpeed > 0f)
+                        {
+                            _currentLight.transform.rotation = Quaternion.Slerp(_currentLight.transform.rotation, targetRot, Time.deltaTime * _smoothRotationSpeed);
+                        }
+                        else
+                        {
+                            _currentLight.transform.rotation = targetRot;
+                        }
+                    }
+
+                    // 2. Ổn định vị trí phát sáng (ngang ngực/vai người chơi)
+                    if (_stabilizePositionForLocal)
+                    {
+                        Vector3 targetPos = cam.transform.position +
+                                            cam.transform.right * _localCameraOffset.x +
+                                            cam.transform.up * _localCameraOffset.y +
+                                            cam.transform.forward * _localCameraOffset.z;
+                        _currentLight.transform.position = targetPos;
+                    }
+                }
+            }
+            // ── Remote Player (Đồng đội nhìn thấy nhân vật này) ──
+            else
+            {
+                // Giữ nguồn sáng trên tay model, nhưng hướng rọi thẳng về trước mặt thân nhân vật
+                Transform rootT = _player != null ? _player.transform : transform;
+                _currentLight.transform.rotation = rootT.rotation;
             }
         }
 
