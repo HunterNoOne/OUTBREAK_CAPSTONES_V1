@@ -20,6 +20,8 @@ namespace Outbreak.Game
         [SerializeField] private List<Light> zoneLights = new List<Light>();
 
         [Header("Settings")]
+        [Tooltip("Nếu bật, sẽ BỎ HOÀN TOÀN cơ chế tắt đèn/cúp điện. Đèn trong map luôn sáng bình thường.")]
+        [SerializeField] private bool disablePowerOutage = true;
         [Tooltip("Tag để tự động tìm Light nếu danh sách trên trống.")]
         [SerializeField] private string autoFindTag = "ZoneLight";
         [Tooltip("Cường độ đèn khi điện sáng. 0 = giữ nguyên giá trị gốc.")]
@@ -78,12 +80,21 @@ namespace Outbreak.Game
                     _originalIntensities[i] = zoneLights[i].intensity;
             }
 
+            // Nếu bật disablePowerOutage, giữ đèn luôn sáng bình thường
+            if (disablePowerOutage)
+            {
+                ApplyPower(true, instant: true);
+                Debug.Log("[PowerZone] Đã bật disablePowerOutage: Đèn luôn sáng bình thường, bỏ cơ chế cúp điện.");
+                return;
+            }
+
             // Tắt đèn khi bắt đầu (chưa có điện)
             ApplyPower(false, instant: true);
         }
 
         private void Update()
         {
+            if (disablePowerOutage) return;
             if (_isFading)
             {
                 _fadeProgress += Time.deltaTime / Mathf.Max(fadeDuration, 0.01f);
@@ -135,6 +146,7 @@ namespace Outbreak.Game
         /// </summary>
         public void SetPower(bool on)
         {
+            if (disablePowerOutage) return;
             if (on == _isPowered && !_isFading) return;
 
             if (fadeDuration > 0f)

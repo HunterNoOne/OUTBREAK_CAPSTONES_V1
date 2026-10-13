@@ -219,6 +219,7 @@
     <Compile Include="Assets\Script\Firebase\LoginTabSwitcher.cs" />
     <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
     <Compile Include="Assets\Script\UI\TaskListUI.cs" />
+    <Compile Include="Assets\Script\Game\TaskNavigationGuide.cs" />
     <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />

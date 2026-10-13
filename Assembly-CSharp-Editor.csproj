@@ -87,6 +87,7 @@
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
     <Compile Include="Assets\Editor\CreateCleanLoginUI.cs" />
     <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
+    <Compile Include="Assets\Editor\PlayerTalkingIndicatorEditor.cs" />
     <Compile Include="Assets\Editor\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Editor\CraftingContentPreview.cs" />
     <Compile Include="Assets\Editor\InfectedHudPreview.cs" />
@@ -94,6 +95,7 @@
     <Compile Include="Assets\Editor\PlantExampleBuilder.cs" />
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
     <Compile Include="Assets\Editor\GameSceneSetup.cs" />
+    <Compile Include="Assets\Editor\VoiceHUDSetupEditor.cs" />
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />
     <Compile Include="Assets\Editor\StandaloneIconConverter.cs" />
     <Compile Include="Assets\Editor\RoomActionsSceneBuilder.cs" />

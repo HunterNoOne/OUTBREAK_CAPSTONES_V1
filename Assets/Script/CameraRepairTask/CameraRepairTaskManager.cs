@@ -52,6 +52,55 @@ namespace Outbreak.CameraRepairTask
         public bool IsTaskCompleted => isTaskCompleted;
         public GameTaskObject TaskObject => taskObject;
 
+        /// <summary>
+        /// Lấy Transform của Camera đang bị hỏng trong ván đấu này
+        /// </summary>
+        public Transform GetBrokenCameraTransform()
+        {
+            if (cameraList != null && brokenCameraIndex >= 0 && brokenCameraIndex < cameraList.Count)
+            {
+                var entry = cameraList[brokenCameraIndex];
+                if (entry != null && entry.cameraObject != null)
+                {
+                    return entry.cameraObject.transform;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Lấy vị trí thế giới 3D chính xác của Camera đang bị hỏng
+        /// </summary>
+        public Vector3 GetBrokenCameraPosition()
+        {
+            Transform t = GetBrokenCameraTransform();
+            return t != null ? t.position : transform.position;
+        }
+
+        /// <summary>
+        /// Lấy tên camera đang bị hỏng
+        /// </summary>
+        public string GetBrokenCameraName()
+        {
+            if (cameraList != null && brokenCameraIndex >= 0 && brokenCameraIndex < cameraList.Count)
+            {
+                return cameraList[brokenCameraIndex].cameraName;
+            }
+            return "";
+        }
+
+        public static string GetFriendlyCameraLocation(string camName)
+        {
+            if (string.IsNullOrEmpty(camName)) return "Khu Vực";
+            if (camName.Contains("STORAGE")) return "Kho";
+            if (camName.Contains("GEN_AUX")) return "Máy Phát";
+            if (camName.Contains("MEDICAL")) return "Y Tế";
+            if (camName.Contains("SECRET_LAB")) return "Lab Kín";
+            if (camName.Contains("BIOLOGY")) return "Sinh Học";
+            if (camName.Contains("POI_ALPHA")) return "Khu Alpha";
+            return camName;
+        }
+
         private const string PREF_KEY_LAST_BROKEN_CAM = "CameraRepairTask_LastBrokenCamIndex";
 
         private void Awake()
@@ -259,9 +308,14 @@ namespace Outbreak.CameraRepairTask
                 }
             }
 
-            // Kích hoạt GameTaskObject để hiển thị trên TaskListUI
+            // Kích hoạt GameTaskObject để hiển thị trên TaskListUI và cập nhật tên phòng
             if (taskObject != null)
             {
+                if (brokenCameraIndex >= 0 && brokenCameraIndex < cameraList.Count)
+                {
+                    string loc = GetFriendlyCameraLocation(cameraList[brokenCameraIndex].cameraName);
+                    taskObject.displayName = $"Sửa Camera ({loc})";
+                }
                 taskObject.Activate();
             }
         }

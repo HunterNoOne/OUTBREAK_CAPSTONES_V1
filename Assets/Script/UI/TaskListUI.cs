@@ -59,6 +59,9 @@ namespace Outbreak.UI
 
         private IEnumerator Start()
         {
+            // Tự động kích hoạt hệ thống dẫn đường đến nhiệm vụ
+            TaskNavigationGuide.EnsureInstance();
+
             Debug.Log("[TaskListUI] Đợi TaskManager.Instance...");
             // Đợi TaskManager khởi tạo xong
             while (TaskManager.Instance == null)
