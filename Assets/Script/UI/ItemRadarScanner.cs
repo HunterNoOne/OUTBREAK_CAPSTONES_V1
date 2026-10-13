@@ -106,9 +106,19 @@ namespace OUTBREAK.UI
                 Instance = this;
             }
 
-            // Đồng bộ bộ lọc tĩnh:
+            // Tự động tìm Dot Prefab nếu bị thiếu
+            if (dotPrefab == null && dotPrefabFuel != null)
+            {
+                dotPrefab = dotPrefabFuel;
+            }
+
+            // Đồng bộ bộ lọc tĩnh và đảm bảo có item_radar nếu đang quét bộ lọc mục tiêu
             if (targetItemIdFilters != null && targetItemIdFilters.Count > 0)
             {
+                if (!targetItemIdFilters.Contains("item_radar"))
+                {
+                    targetItemIdFilters.Add("item_radar");
+                }
                 _persistedFilters = new List<string>(targetItemIdFilters);
             }
             else if (_persistedFilters != null && _persistedFilters.Count > 0)

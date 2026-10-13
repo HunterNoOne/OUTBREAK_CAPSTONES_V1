@@ -417,6 +417,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
     {
         if (interactable == null) return;
 
+
         // RPC bên dưới chạy trên StateAuthority (Host). UI phải mở ngay trên máy đang bấm E.
         if (interactable is Outbreak.Crafting.CraftingStationInteractable station
             && interactable.CanInteract(playerController))

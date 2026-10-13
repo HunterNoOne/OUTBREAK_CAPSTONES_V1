@@ -6332,8 +6332,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.078431375, g: 0.101960786, b: 0.13333334, a: 0.9411765}
-  m_RaycastTarget: 1
+  m_Color: {r: 0.078431375, g: 0.101960786, b: 0.13333334, a: 0}
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -7206,7 +7206,7 @@ MonoBehaviour:
   customCenter: {fileID: 0}
   radarBackground: {fileID: 2718683472379590433}
   dotContainer: {fileID: 5976214350863600475}
-  dotPrefab: {fileID: 0}
+  dotPrefab: {fileID: 2213489856199078068, guid: 483fcbe1177fc5b4baca0a042ab288e4, type: 3}
   dotPrefabInfected: {fileID: 2213489856199078068, guid: f881ebed6de95944a8f8370e55bd99d1, type: 3}
   dotPrefabFuel: {fileID: 2213489856199078068, guid: 4dabfb0b5f5cea044ae9fedfb8b369ba, type: 3}
   sweepArm: {fileID: 84732246114147613}
@@ -7219,7 +7219,10 @@ MonoBehaviour:
   scanItems: 1
   scanInfected: 1
   scanFuel: 1
-  targetItemIdFilters: []
+  targetItemIdFilters:
+  - item_flashlight
+  - item_gold_coin
+  - item_radar
 --- !u!1 &8922787287990347058
 GameObject:
   m_ObjectHideFlags: 0

@@ -239,24 +239,49 @@ namespace OUTBREAK.DCA
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
 
-            // 4. Phím C: Bật / Tắt Dashboard
+            // 4. Phím C: Đã bỏ tính năng mở menu DCA_Dashboard_Canvas toàn màn hình vì vướng.
+            // Mọi thao tác chiến thuật được thực hiện trực tiếp trên màn hình máy tính bảng (DCA Tablet).
+            // Nếu đang xem Camera An Ninh, bấm C hoặc ESC vẫn hỗ trợ thoát nhanh camera.
             if (keyboard.cKey.wasPressedThisFrame)
             {
-                if (SecurityCameraManager.Instance != null)
+                if (SecurityCameraManager.Instance != null && SecurityCameraManager.Instance.isViewingCamera)
                 {
-                    if (SecurityCameraManager.Instance.isViewingCamera)
+                    SecurityCameraManager.Instance.CloseSecurityCamera();
+                    return;
+                }
+            }
+        }
+
+        private Outbreak.Inventory.InventoryManager localInventoryManager;
+
+        /// <summary>
+        /// Kiểm tra xem DCA đã nhặt Máy Tính Bảng (item_dca_tablet) hay chưa.
+        /// </summary>
+        public bool HasDCATablet()
+        {
+            if (localInventoryManager == null)
+            {
+                var allInvs = FindObjectsByType<Outbreak.Inventory.InventoryManager>(FindObjectsSortMode.None);
+                foreach (var inv in allInvs)
+                {
+                    if (inv.HasInputAuthority)
                     {
-                        SecurityCameraManager.Instance.CloseSecurityCamera();
-                        return;
-                    }
-                    if (SecurityCameraManager.Instance.JustClosedCameraThisFrame)
-                    {
-                        return;
+                        localInventoryManager = inv;
+                        break;
                     }
                 }
-
-                ToggleDashboard();
+                if (localInventoryManager == null && allInvs.Length > 0)
+                {
+                    localInventoryManager = allInvs[0];
+                }
             }
+
+            if (localInventoryManager != null)
+            {
+                return localInventoryManager.HasItem("item_dca_tablet");
+            }
+
+            return false;
         }
 
         public void ToggleDashboard()
@@ -280,12 +305,10 @@ namespace OUTBREAK.DCA
             // Mở Panel
             singleDashboardPanel.SetActive(true);
 
-            // Mở khóa chuột để DCA thao tác UI
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-
-            // Vô hiệu hóa xoay camera người chơi khi đang mở bảng điều khiển
-            if (localPlayerCamera != null) localPlayerCamera.enabled = false;
+            // Không ép mở khóa chuột ở đây để người chơi tự do xoay camera quan sát và di chuyển bằng WASD.
+            // Khi cần click nút trên Dashboard, người chơi chỉ cần giữ phím Left Alt (hoặc click chuột giữa).
+            // Giữ PlayerCamera luôn hoạt động để FollowPlayer() bám theo mắt nhân vật.
+            if (localPlayerCamera != null) localPlayerCamera.enabled = true;
 
             // Đảm bảo camera thực tế của người chơi vẫn hoạt động để render background
             if (localPlayerActualCamera != null)
@@ -294,6 +317,7 @@ namespace OUTBREAK.DCA
                 localPlayerActualCamera.enabled = true;
             }
 
+            ShowAlert("DCA DASHBOARD: Giữ phím [LEFT ALT] để hiện chuột click nút!");
             Debug.Log("[DCADashboard] Đã mở DCA Tactical Dashboard (Phím C).");
         }
 
@@ -420,6 +444,12 @@ namespace OUTBREAK.DCA
 
         public bool IsLocalPlayerDCA()
         {
+            // Nếu người chơi đang cầm Máy tính bảng DCA trên tay, luôn có quyền điều khiển
+            if (DCATabletScreenController.Instance != null && DCATabletScreenController.Instance.IsHeldByLocalPlayer)
+            {
+                return true;
+            }
+
             var net = NetWorkManager.Instance;
             if (net != null && net.runner != null && net.runner.IsRunning)
             {

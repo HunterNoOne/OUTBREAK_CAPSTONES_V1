@@ -201,6 +201,7 @@
     <Compile Include="Assets\Script\NetworkInputData.cs" />
     <Compile Include="Assets\Script\UI\ItemToastNotificationUI.cs" />
     <Compile Include="Assets\Script\Game\Items\SpawnConfigFetcher.cs" />
+    <Compile Include="Assets\Script\DCA\DCATabletScreenController.cs" />
     <Compile Include="Assets\Script\UI\ConditionIconView.cs" />
     <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />

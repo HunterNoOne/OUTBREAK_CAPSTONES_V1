@@ -54,6 +54,7 @@
   <ItemGroup>
     <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedNetworkTests.cs" />
+    <Compile Include="Assets\Editor\DCATabletItemBuilder.cs" />
     <Compile Include="Assets\Editor\SettingsPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\InfectedVitalsV2Preview.cs" />
     <Compile Include="Assets\Editor\ScrapItemsBuilder.cs" />
