@@ -147,8 +147,8 @@ namespace Outbreak.Editor
             bagRT.anchorMin = new Vector2(1f, 0f);
             bagRT.anchorMax = new Vector2(1f, 0f);
             bagRT.pivot = new Vector2(1f, 0f);
-            bagRT.anchoredPosition = new Vector2(-20f, 110f);
-            bagRT.sizeDelta = new Vector2(370f, 320f); // 36px header + 280px grid + padding
+            bagRT.anchoredPosition = new Vector2(-25f, 120f);
+            bagRT.sizeDelta = new Vector2(376f, 322f); // 44px header + 266px grid + padding
 
             // Thay nền trắng thô cũ bằng Kính Mờ Sci-Fi Glassmorphism
             Image bagImg = bagGO.GetComponent<Image>();
@@ -164,16 +164,16 @@ namespace Outbreak.Editor
             var bOutline = bagGO.GetComponent<Outline>();
             if (bOutline != null) bOutline.enabled = false;
 
-            // Chỉnh GridLayoutGroup để chừa khoảng trống 36px cho Header
+            // Chỉnh GridLayoutGroup để chừa khoảng trống 44px cho Header
             GridLayoutGroup glg = bagGO.GetComponent<GridLayoutGroup>();
             if (glg != null)
             {
-                glg.padding.top = 36;
-                glg.padding.bottom = 10;
-                glg.padding.left = 10;
-                glg.padding.right = 10;
-                glg.cellSize = new Vector2(80f, 80f);
-                glg.spacing = new Vector2(10f, 10f);
+                glg.padding.top = 44;
+                glg.padding.bottom = 12;
+                glg.padding.left = 12;
+                glg.padding.right = 12;
+                glg.cellSize = new Vector2(82f, 82f);
+                glg.spacing = new Vector2(8f, 8f);
                 glg.constraintCount = 4;
             }
 
@@ -213,18 +213,20 @@ namespace Outbreak.Editor
             TextMeshProUGUI titleTxt = titleT.GetComponent<TextMeshProUGUI>();
             if (font != null) titleTxt.font = font;
             titleTxt.text = "KHO TRANG BỊ  <color=#00F5FF>[TAB]</color>";
-            titleTxt.fontSize = 12f;
+            titleTxt.fontSize = 13f;
             titleTxt.fontStyle = FontStyles.Bold;
             titleTxt.characterSpacing = 1.2f;
             titleTxt.color = new Color(0.85f, 0.95f, 1f, 0.95f);
             titleTxt.alignment = TextAlignmentOptions.MidlineLeft;
 
-            // Nâng cấp toàn bộ 12 ô đồ trong Balo với skin Slate bo viền kim loại
+            // Nâng cấp toàn bộ 12 ô đồ trong Balo với skin Slate bo viền kim loại và chuẩn 82x82 px
             var bagSlots = bagGO.GetComponentsInChildren<InventorySlotUI>(true);
             for (int i = 0; i < bagSlots.Length; i++)
             {
                 var s = bagSlots[i];
                 Undo.RecordObject(s.gameObject, "Upgrade Bag Slot");
+                s.EnsureSlotVisualElements();
+
                 Image img = s.GetComponent<Image>();
                 if (img != null)
                 {
@@ -249,17 +251,183 @@ namespace Outbreak.Editor
         }
 
         /// <summary>
+        /// Nâng cấp Prefab của từng dòng Task (TaskEntryUI) - Thêm LayoutElement và thẻ Card Sci-Fi
+        /// </summary>
+        public static void UpgradeTaskEntryPrefab()
+        {
+            string[] paths = new string[]
+            {
+                "Assets/Prefab/Task/TaskEntryUI .prefab",
+                "Assets/Prefabs/UI/TaskEntryUI_Auto.prefab"
+            };
+
+            Sprite sprSlotSlate = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_SLOT_SLATE);
+            TMP_FontAsset font  = GetSDFont();
+
+            foreach (var path in paths)
+            {
+                if (!System.IO.File.Exists(path)) continue;
+
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                if (root == null) continue;
+
+                try
+                {
+                    // 1. Root RectTransform & LayoutElement (Chiều cao chuẩn 36px cố định, chống đè bẹp)
+                    RectTransform rootRT = root.GetComponent<RectTransform>();
+                    if (rootRT != null)
+                    {
+                        rootRT.sizeDelta = new Vector2(280f, 36f);
+                    }
+
+                    LayoutElement rootLE = root.GetComponent<LayoutElement>() ?? root.AddComponent<LayoutElement>();
+                    rootLE.preferredHeight = 36f;
+                    rootLE.minHeight = 36f;
+                    rootLE.flexibleWidth = 1f;
+
+                    // 2. Nền kính mờ Sci-Fi cho từng dòng nhiệm vụ
+                    Image rootImg = root.GetComponent<Image>();
+                    if (rootImg == null) rootImg = root.AddComponent<Image>();
+                    if (rootImg != null)
+                    {
+                        rootImg.enabled = true;
+                        if (sprSlotSlate != null) rootImg.sprite = sprSlotSlate;
+                        rootImg.type = Image.Type.Sliced;
+                        rootImg.color = new Color(13f / 255f, 24f / 255f, 38f / 255f, 0.75f);
+                    }
+
+                    // 3. HorizontalLayoutGroup (Căn ngang icon, text, checkmark đều đặn)
+                    HorizontalLayoutGroup hlg = root.GetComponent<HorizontalLayoutGroup>() ?? root.AddComponent<HorizontalLayoutGroup>();
+                    hlg.padding = new RectOffset(8, 8, 4, 4);
+                    hlg.spacing = 8f;
+                    hlg.childAlignment = TextAnchor.MiddleLeft;
+                    hlg.childControlWidth = true;
+                    hlg.childControlHeight = true;
+                    hlg.childForceExpandWidth = false;
+                    hlg.childForceExpandHeight = false;
+
+                    // 4. Icon nhiệm vụ bên trái
+                    Transform iconT = root.transform.Find("icon") ?? root.transform.Find("Icon");
+                    if (iconT != null)
+                    {
+                        iconT.SetSiblingIndex(0);
+                        RectTransform ir = iconT.GetComponent<RectTransform>();
+                        ir.sizeDelta = new Vector2(22f, 22f);
+
+                        LayoutElement ile = iconT.GetComponent<LayoutElement>() ?? iconT.gameObject.AddComponent<LayoutElement>();
+                        ile.preferredWidth = 22f;
+                        ile.minWidth = 22f;
+                        ile.preferredHeight = 22f;
+                        ile.minHeight = 22f;
+                        ile.flexibleWidth = 0f;
+
+                        Image iImg = iconT.GetComponent<Image>();
+                        if (iImg != null)
+                        {
+                            iImg.preserveAspect = true;
+                            iImg.raycastTarget = false;
+                        }
+                    }
+
+                    // 5. Tên nhiệm vụ (Task Name Text)
+                    Transform nameT = root.transform.Find("Name") ?? root.transform.Find("TaskName");
+                    if (nameT != null)
+                    {
+                        nameT.SetSiblingIndex(1);
+                        RectTransform nr = nameT.GetComponent<RectTransform>();
+                        nr.sizeDelta = new Vector2(190f, 30f);
+
+                        LayoutElement nle = nameT.GetComponent<LayoutElement>() ?? nameT.gameObject.AddComponent<LayoutElement>();
+                        nle.minWidth = 50f;
+                        nle.preferredWidth = 190f;
+                        nle.flexibleWidth = 1f;
+                        nle.preferredHeight = 30f;
+                        nle.minHeight = 28f;
+
+                        TextMeshProUGUI nTxt = nameT.GetComponent<TextMeshProUGUI>();
+                        if (nTxt != null)
+                        {
+                            if (font != null) nTxt.font = font;
+                            nTxt.enableAutoSizing = false;
+                            nTxt.fontSize = 13.5f;
+                            nTxt.fontSizeMin = 10f;
+                            nTxt.fontSizeMax = 20f;
+                            nTxt.fontStyle = FontStyles.Bold;
+                            nTxt.color = Color.white;
+                            nTxt.alignment = TextAlignmentOptions.MidlineLeft;
+                            nTxt.enableWordWrapping = false;
+                            nTxt.overflowMode = TextOverflowModes.Overflow;
+                            nTxt.margin = Vector4.zero;
+                            nTxt.raycastTarget = false;
+                            nTxt.maskable = true;
+                        }
+                    }
+
+                    // 6. Checkmark bên phải
+                    Transform checkT = root.transform.Find("Checkmark ") ?? root.transform.Find("Checkmark");
+                    if (checkT != null)
+                    {
+                        checkT.SetSiblingIndex(2);
+                        RectTransform cr = checkT.GetComponent<RectTransform>();
+                        cr.sizeDelta = new Vector2(18f, 18f);
+
+                        LayoutElement cle = checkT.GetComponent<LayoutElement>() ?? checkT.gameObject.AddComponent<LayoutElement>();
+                        cle.preferredWidth = 18f;
+                        cle.minWidth = 18f;
+                        cle.preferredHeight = 18f;
+                        cle.minHeight = 18f;
+                        cle.flexibleWidth = 0f;
+
+                        Image cImg = checkT.GetComponent<Image>();
+                        if (cImg != null)
+                        {
+                            cImg.color = new Color(0f, 1f, 0.53f, 1f); // Xanh neon
+                            cImg.raycastTarget = false;
+                        }
+                    }
+
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    Debug.Log($"<color=#00FFA3>[InGameUIEditor] Đã nâng cấp chuẩn Layout cho Prefab: {path}</color>");
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+        }
+
+        /// <summary>
         /// 2. NÂNG CẤP BẢNG NHIỆM VỤ (TaskListUI) - KÍNH MỜ SCI-FI BO GÓC NEON
         /// </summary>
         public static void UpgradeTaskListUI()
         {
+            // 1. Nâng cấp Prefab dòng task trước
+            UpgradeTaskEntryPrefab();
+
             Sprite sprGlassPanel = AssetDatabase.LoadAssetAtPath<Sprite>(SPR_GLASS_PANEL);
             TMP_FontAsset font   = GetSDFont();
 
             GameObject taskGO = FindInActiveScene("TaskListUI_ScrollView") ?? FindInActiveScene("TaskListPanel") ?? FindInActiveScene("Panel_TaskList");
             if (taskGO == null)
             {
-                Debug.LogWarning("[InGameUIEditor] Không tìm thấy TaskListUI_ScrollView trong Scene.");
+                string mapScenePath = "Assets/Scenes/Dat 1/V3/Map_bio_1_V2.unity";
+                if (EditorSceneManager.GetActiveScene().path != mapScenePath && System.IO.File.Exists(mapScenePath))
+                {
+                    bool open = EditorUtility.DisplayDialog("Mở Scene Gameplay?",
+                        "Scene hiện tại không chứa Bảng Nhiệm Vụ (TaskListUI_ScrollView).\nBạn có muốn mở Scene 'Map_bio_1_V2' để nâng cấp không?",
+                        "Mở Scene & Nâng Cấp", "Hủy");
+                    if (open)
+                    {
+                        EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo();
+                        EditorSceneManager.OpenScene(mapScenePath);
+                        taskGO = FindInActiveScene("TaskListUI_ScrollView") ?? FindInActiveScene("TaskListPanel");
+                    }
+                }
+            }
+
+            if (taskGO == null)
+            {
+                Debug.LogWarning("[InGameUIEditor] Đã nâng cấp Prefab TaskEntryUI thành công! (Không tìm thấy TaskListUI_ScrollView trên Scene hiện tại để căn chỉnh vị trí).");
                 return;
             }
 
@@ -269,8 +437,8 @@ namespace Outbreak.Editor
             tr.anchorMin = new Vector2(0f, 1f);
             tr.anchorMax = new Vector2(0f, 1f);
             tr.pivot = new Vector2(0f, 1f);
-            tr.anchoredPosition = new Vector2(20f, -180f);
-            tr.sizeDelta = new Vector2(320f, 360f);
+            tr.anchoredPosition = new Vector2(20f, -170f);
+            tr.sizeDelta = new Vector2(310f, 260f);
 
             // Nền Kính mờ Sci-Fi Glassmorphism
             Image taskImg = taskGO.GetComponent<Image>();
@@ -281,8 +449,10 @@ namespace Outbreak.Editor
                 taskImg.color = new Color(8f / 255f, 16f / 255f, 26f / 255f, 0.92f);
             }
 
-            // Header NHIỆM VỤ
+            // Header NHIỆM VỤ (Tách riêng Tiêu đề và Counter [0/5])
             Transform hdrT = taskGO.transform.Find("Header");
+            TextMeshProUGUI counterTMP = null;
+
             if (hdrT != null)
             {
                 Undo.RecordObject(hdrT.gameObject, "Upgrade Task Header");
@@ -291,18 +461,60 @@ namespace Outbreak.Editor
                 hdrRT.anchorMax = new Vector2(1f, 1f);
                 hdrRT.pivot = new Vector2(0.5f, 1f);
                 hdrRT.anchoredPosition = Vector2.zero;
-                hdrRT.sizeDelta = new Vector2(0f, 44f);
+                hdrRT.sizeDelta = new Vector2(0f, 42f);
 
-                TextMeshProUGUI hdrTxt = hdrT.GetComponent<TextMeshProUGUI>();
-                if (hdrTxt != null)
+                // Tách Txt_Title (bên trái)
+                Transform titleT = hdrT.Find("Txt_Title");
+                if (titleT == null)
                 {
-                    if (font != null) hdrTxt.font = font;
-                    hdrTxt.text = "NHIỆM VỤ";
-                    hdrTxt.fontSize = 15f;
-                    hdrTxt.fontStyle = FontStyles.Bold;
-                    hdrTxt.characterSpacing = 2f;
-                    hdrTxt.color = new Color(1f, 0.84f, 0.15f, 0.96f); // Vàng neon ánh kim
-                    hdrTxt.alignment = TextAlignmentOptions.Center;
+                    GameObject titleObj = new GameObject("Txt_Title", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    titleObj.transform.SetParent(hdrT, false);
+                    titleT = titleObj.transform;
+                }
+                RectTransform titleRT = titleT.GetComponent<RectTransform>();
+                titleRT.anchorMin = new Vector2(0f, 0.5f);
+                titleRT.anchorMax = new Vector2(0f, 0.5f);
+                titleRT.pivot = new Vector2(0f, 0.5f);
+                titleRT.anchoredPosition = new Vector2(14f, 2f);
+                titleRT.sizeDelta = new Vector2(160f, 30f);
+
+                TextMeshProUGUI titleTxt = titleT.GetComponent<TextMeshProUGUI>();
+                if (font != null) titleTxt.font = font;
+                titleTxt.text = "NHIỆM VỤ";
+                titleTxt.fontSize = 14f;
+                titleTxt.fontStyle = FontStyles.Bold;
+                titleTxt.characterSpacing = 1.2f;
+                titleTxt.color = new Color(1f, 0.84f, 0.15f, 0.96f); // Vàng neon ánh kim
+                titleTxt.alignment = TextAlignmentOptions.MidlineLeft;
+
+                // Tách Txt_Counter (bên phải - gán vào counterText của TaskListUI)
+                Transform counterT = hdrT.Find("Txt_Counter");
+                if (counterT == null)
+                {
+                    GameObject counterObj = new GameObject("Txt_Counter", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    counterObj.transform.SetParent(hdrT, false);
+                    counterT = counterObj.transform;
+                }
+                RectTransform counterRT = counterT.GetComponent<RectTransform>();
+                counterRT.anchorMin = new Vector2(1f, 0.5f);
+                counterRT.anchorMax = new Vector2(1f, 0.5f);
+                counterRT.pivot = new Vector2(1f, 0.5f);
+                counterRT.anchoredPosition = new Vector2(-14f, 2f);
+                counterRT.sizeDelta = new Vector2(80f, 30f);
+
+                counterTMP = counterT.GetComponent<TextMeshProUGUI>();
+                if (font != null) counterTMP.font = font;
+                counterTMP.text = "[ 0/5 ]";
+                counterTMP.fontSize = 13.5f;
+                counterTMP.fontStyle = FontStyles.Bold;
+                counterTMP.color = new Color(0f, 0.96f, 1f, 1f); // Cyan neon
+                counterTMP.alignment = TextAlignmentOptions.MidlineRight;
+
+                // Tắt text cũ trên Header gốc nếu có để không bị đè chữ
+                TextMeshProUGUI oldHdrTxt = hdrT.GetComponent<TextMeshProUGUI>();
+                if (oldHdrTxt != null)
+                {
+                    oldHdrTxt.enabled = false;
                 }
 
                 // Đường kẻ Divider Cyan mỏng dưới Header
@@ -317,13 +529,73 @@ namespace Outbreak.Editor
                 divRT.anchorMin = new Vector2(0.5f, 0f);
                 divRT.anchorMax = new Vector2(0.5f, 0f);
                 divRT.pivot = new Vector2(0.5f, 0.5f);
-                divRT.anchoredPosition = new Vector2(0f, -2f);
-                divRT.sizeDelta = new Vector2(270f, 1.5f);
+                divRT.anchoredPosition = new Vector2(0f, -1f);
+                divRT.sizeDelta = new Vector2(280f, 1.2f);
                 Image divImg = divT.GetComponent<Image>();
-                divImg.color = new Color(0f, 0.95f, 1f, 0.4f);
+                divImg.color = new Color(0f, 0.95f, 1f, 0.35f);
             }
 
-            Debug.Log("<color=#00FFA3>[InGameUIEditor] Đã nâng cấp Bảng Nhiệm Vụ chuẩn Sci-Fi Glassmorphism.</color>");
+            // Scroll View & Viewport
+            Transform scrollT = taskGO.transform.Find("Scroll View");
+            if (scrollT != null)
+            {
+                RectTransform scrollRT = scrollT.GetComponent<RectTransform>();
+                scrollRT.anchorMin = Vector2.zero;
+                scrollRT.anchorMax = Vector2.one;
+                scrollRT.offsetMin = new Vector2(6f, 8f);
+                scrollRT.offsetMax = new Vector2(-6f, -44f); // Chừa 44px cho Header
+
+                // Viewport & Content
+                Transform viewportT = scrollT.Find("Viewport");
+                if (viewportT != null)
+                {
+                    Mask oldMask = viewportT.GetComponent<Mask>();
+                    if (oldMask != null) Object.DestroyImmediate(oldMask);
+
+                    Image oldMaskImg = viewportT.GetComponent<Image>();
+                    if (oldMaskImg != null) oldMaskImg.enabled = false;
+
+                    RectMask2D rectMask = viewportT.GetComponent<RectMask2D>() ?? viewportT.gameObject.AddComponent<RectMask2D>();
+                    rectMask.enabled = true;
+                }
+
+                Transform contentT = scrollT.Find("Viewport/Content") ?? taskGO.transform.Find("Content");
+                if (contentT != null)
+                {
+                    VerticalLayoutGroup vlg = contentT.GetComponent<VerticalLayoutGroup>() ?? contentT.gameObject.AddComponent<VerticalLayoutGroup>();
+                    vlg.padding = new RectOffset(6, 6, 6, 6);
+                    vlg.spacing = 6f;
+                    vlg.childAlignment = TextAnchor.UpperCenter;
+                    vlg.childControlWidth = true;
+                    vlg.childControlHeight = true;
+                    vlg.childForceExpandWidth = true;
+                    vlg.childForceExpandHeight = false;
+
+                    ContentSizeFitter csf = contentT.GetComponent<ContentSizeFitter>() ?? contentT.gameObject.AddComponent<ContentSizeFitter>();
+                    csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+                }
+            }
+
+            // Gán counterText và đảm bảo Prefab vào TaskListUI script
+            TaskListUI script = taskGO.GetComponent<TaskListUI>();
+            if (script != null)
+            {
+                SerializedObject so = new SerializedObject(script);
+                if (counterTMP != null)
+                {
+                    so.FindProperty("counterText").objectReferenceValue = counterTMP;
+                }
+                var prefabProp = so.FindProperty("taskEntryPrefab");
+                if (prefabProp != null && prefabProp.objectReferenceValue == null)
+                {
+                    GameObject p = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Task/TaskEntryUI .prefab")
+                                ?? AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/TaskEntryUI_Auto.prefab");
+                    if (p != null) prefabProp.objectReferenceValue = p;
+                }
+                so.ApplyModifiedProperties();
+            }
+
+            Debug.Log("<color=#00FFA3>[InGameUIEditor] Đã nâng cấp Bảng Nhiệm Vụ chuẩn Sci-Fi Card (Tách tiêu đề + [0/5], fix đè chữ 100%).</color>");
         }
 
         /// <summary>
@@ -404,8 +676,8 @@ namespace Outbreak.Editor
             tbRT.anchorMin = new Vector2(1f, 0f);
             tbRT.anchorMax = new Vector2(1f, 0f);
             tbRT.pivot = new Vector2(1f, 0f);
-            tbRT.anchoredPosition = new Vector2(-20f, 20f);
-            tbRT.sizeDelta = new Vector2(350f, 80f);
+            tbRT.anchoredPosition = new Vector2(-25f, 25f);
+            tbRT.sizeDelta = new Vector2(352f, 82f);
 
             HorizontalLayoutGroup hg = toolbarGO.GetComponent<HorizontalLayoutGroup>();
             if (hg != null)
@@ -415,7 +687,7 @@ namespace Outbreak.Editor
                 hg.childForceExpandWidth = false;
                 hg.childForceExpandHeight = false;
                 hg.childAlignment = TextAnchor.MiddleRight;
-                hg.spacing = 10f;
+                hg.spacing = 8f;
             }
 
             var slotUIs = toolbarGO.GetComponentsInChildren<InventorySlotUI>(true);
@@ -423,8 +695,7 @@ namespace Outbreak.Editor
             {
                 var s = slotUIs[i];
                 Undo.RecordObject(s.gameObject, "Upgrade Hotbar Slot");
-                RectTransform sRT = s.GetComponent<RectTransform>();
-                sRT.sizeDelta = new Vector2(80f, 80f);
+                s.EnsureSlotVisualElements();
 
                 Image img = s.GetComponent<Image>();
                 if (img != null)
@@ -443,32 +714,8 @@ namespace Outbreak.Editor
                 if (outline != null) outline.enabled = false;
 
                 if (s.slotNameText != null) s.slotNameText.enabled = false;
-
-                // HotkeyText: 1, 2, 3, 4
-                Transform hkT = s.transform.Find("HotkeyText");
-                if (hkT == null)
-                {
-                    GameObject hkGO = new GameObject("HotkeyText", typeof(RectTransform), typeof(TextMeshProUGUI));
-                    hkGO.transform.SetParent(s.transform, false);
-                    hkT = hkGO.transform;
-                }
-                RectTransform hkr = hkT.GetComponent<RectTransform>();
-                hkr.anchorMin = new Vector2(0f, 1f);
-                hkr.anchorMax = new Vector2(0f, 1f);
-                hkr.pivot = new Vector2(0f, 1f);
-                hkr.anchoredPosition = new Vector2(6f, -4f);
-                hkr.sizeDelta = new Vector2(24f, 24f);
-
-                TextMeshProUGUI hkTxt = hkT.GetComponent<TextMeshProUGUI>();
-                if (font != null) hkTxt.font = font;
-                hkTxt.fontSize = 14f;
-                hkTxt.fontStyle = FontStyles.Bold;
-                hkTxt.color = new Color(0.2f, 0.95f, 1f, 0.95f);
-                hkTxt.text = (i + 1).ToString();
-                hkTxt.alignment = TextAlignmentOptions.TopLeft;
-                s.slotHotkeyText = hkTxt;
             }
-            Debug.Log("<color=#00FFA3>[InGameUIEditor] Đã nâng cấp ToolbarPanel 4 ô chuẩn Sci-Fi.</color>");
+            Debug.Log("<color=#00FFA3>[InGameUIEditor] Đã nâng cấp ToolbarPanel 4 ô chuẩn Sci-Fi (82x82px, Icon 52x52px).</color>");
         }
 
         /// <summary>

@@ -25,23 +25,111 @@ namespace Outbreak.Inventory
         [Tooltip("InventoryManager của nhân vật này (tự tìm nếu để trống)")]
         [SerializeField] private InventoryManager inventoryManager;
 
+        [Header("Local Player Visibility")]
+        [Tooltip("Nếu bật, ẩn mesh model 3D trên tay đối với góc nhìn Main Camera của Local Player (Survivor / DCA) để tránh che tầm nhìn.")]
+        [SerializeField] private bool hideVisualForLocalPlayer = true;
+
         // ── Trạng thái nội bộ ─────────────────────────────────────────────
         private GameObject _currentVisual;   // Instance visual đang hiển thị
         private int        _lastSlotIndex = -99;
         private string     _lastItemId    = null;
+
+        public bool IsLocalPlayer()
+        {
+            if (inventoryManager != null && inventoryManager.Object != null && inventoryManager.Object.IsValid)
+            {
+                return inventoryManager.HasInputAuthority;
+            }
+
+            var pc = GetComponent<PlayerController>();
+            if (pc == null) pc = GetComponentInParent<PlayerController>();
+            if (pc != null && pc.Object != null && pc.Object.IsValid)
+            {
+                return pc.HasInputAuthority;
+            }
+
+            var netObj = GetComponent<NetworkObject>();
+            if (netObj == null) netObj = GetComponentInParent<NetworkObject>();
+            if (netObj != null && netObj.IsValid)
+            {
+                return netObj.HasInputAuthority;
+            }
+
+            return false;
+        }
+
+        public bool ShouldHideForLocalPlayer()
+        {
+            if (!hideVisualForLocalPlayer) return false;
+            if (!IsLocalPlayer()) return false;
+
+            var state = GetComponent<OUTBREAK.Game.PlayerState>();
+            if (state == null) state = GetComponentInParent<OUTBREAK.Game.PlayerState>();
+            if (state != null && state.IsNetworkReady)
+            {
+                return state.IsSurvivor || state.IsDCA;
+            }
+
+            return true;
+        }
 
         // ─────────────────────────────────────────────────────────────────
 
         private void Awake()
         {
             if (inventoryManager == null)
+                inventoryManager = GetComponent<InventoryManager>();
+
+            if (inventoryManager == null)
                 inventoryManager = GetComponentInParent<InventoryManager>();
 
             if (inventoryManager == null)
                 Debug.LogWarning("[HeldItemController] Không tìm thấy InventoryManager trong parent!", this);
 
-            if (itemHoldPoint == null)
+            EnsureHoldPoint();
+        }
+
+        private void EnsureHoldPoint()
+        {
+            if (itemHoldPoint != null) return;
+
+            Transform found = transform.Find("ItemHoldPoint");
+            if (found == null)
+            {
+                foreach (Transform child in GetComponentsInChildren<Transform>(true))
+                {
+                    if (child.name.Equals("ItemHoldPoint", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        found = child;
+                        break;
+                    }
+                }
+            }
+
+            if (found == null)
+            {
+                Animator anim = GetComponentInChildren<Animator>();
+                if (anim != null && anim.isHuman)
+                {
+                    Transform rightHand = anim.GetBoneTransform(HumanBodyBones.RightHand);
+                    if (rightHand != null)
+                    {
+                        GameObject hp = new GameObject("ItemHoldPoint");
+                        hp.transform.SetParent(rightHand, false);
+                        hp.transform.localPosition = new Vector3(0.025f, 0.03f, 0f);
+                        found = hp.transform;
+                    }
+                }
+            }
+
+            if (found != null)
+            {
+                itemHoldPoint = found;
+            }
+            else
+            {
                 Debug.LogWarning("[HeldItemController] itemHoldPoint chưa được assign trong Inspector!", this);
+            }
         }
 
         /// <summary>
@@ -51,6 +139,75 @@ namespace Outbreak.Inventory
         private void LateUpdate()
         {
             UpdateHeldVisual();
+            ApplyLocalHiding();
+        }
+
+        private void ApplyLocalHiding()
+        {
+            if (_currentVisual == null) return;
+
+            bool isLocalToHide = ShouldHideForLocalPlayer();
+
+            if (isLocalToHide)
+            {
+                // Local player (Survivor / DCA): Đặt sang layer "LocalPlayer" (Layer 8)
+                // Main Camera của Local Player (First-Person) đã culling layer này nên KHÔNG bị che tầm nhìn.
+                // Đồng thời Scene View trong Editor và các camera quan sát khác vẫn nhìn thấy bình thường.
+                int localPlayerLayer = LayerMask.NameToLayer("LocalPlayer");
+                if (localPlayerLayer >= 0)
+                {
+                    SetLayerRecursive(_currentVisual, localPlayerLayer);
+                }
+
+                var pCam = GetComponent<PlayerCamera>();
+                if (pCam == null) pCam = GetComponentInParent<PlayerCamera>();
+                if (pCam != null && pCam.Camera != null && localPlayerLayer >= 0)
+                {
+                    pCam.Camera.cullingMask &= ~(1 << localPlayerLayer);
+                }
+
+                // Renderers luôn BẬT để hiển thị trong Scene View và cho các camera khác
+                foreach (Renderer renderer in _currentVisual.GetComponentsInChildren<Renderer>(true))
+                {
+                    renderer.enabled = true;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                }
+
+                foreach (Canvas canvas in _currentVisual.GetComponentsInChildren<Canvas>(true))
+                {
+                    canvas.enabled = true;
+                }
+
+                foreach (UnityEngine.UI.Graphic graphic in _currentVisual.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                {
+                    graphic.enabled = true;
+                }
+            }
+            else
+            {
+                // Remote players (người khác nhìn vào): Đặt layer Default để mọi camera nhìn thấy
+                int defaultLayer = LayerMask.NameToLayer("Default");
+                if (defaultLayer >= 0)
+                {
+                    SetLayerRecursive(_currentVisual, defaultLayer);
+                }
+
+                foreach (Renderer renderer in _currentVisual.GetComponentsInChildren<Renderer>(true))
+                {
+                    renderer.enabled = true;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                }
+
+                foreach (Canvas canvas in _currentVisual.GetComponentsInChildren<Canvas>(true))
+                {
+                    canvas.enabled = true;
+                }
+
+                foreach (UnityEngine.UI.Graphic graphic in _currentVisual.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                {
+                    graphic.enabled = true;
+                }
+            }
         }
 
         // ─────────────────────────────── Core Logic ───────────────────────
@@ -114,11 +271,6 @@ namespace Outbreak.Inventory
             _currentVisual = Instantiate(source, itemHoldPoint);
             _currentVisual.name = $"HeldVisual_{data.itemId}";
             StripPhysicsAndNetwork(_currentVisual);
-            foreach (Renderer renderer in _currentVisual.GetComponentsInChildren<Renderer>(true))
-                renderer.enabled = true;
-            int handLayer = itemHoldPoint.gameObject.layer;
-            if (handLayer >= 0)
-                SetLayerRecursive(_currentVisual, handLayer);
 
             string id = data.itemId.ToLower();
             if (id.Contains("plant"))
@@ -136,15 +288,14 @@ namespace Outbreak.Inventory
                 _currentVisual.transform.localRotation = Quaternion.Euler(data.heldRotationOffset);
                 _currentVisual.transform.localScale = Vector3.one * data.heldScale;
             }
+
+            ApplyLocalHiding();
         }
 
         private void PosePlantInHand(GameObject visual)
         {
             if (itemHoldPoint == null) return;
             visual.transform.SetParent(itemHoldPoint, false);
-            int handLayer = itemHoldPoint.gameObject.layer;
-            if (handLayer >= 0)
-                SetLayerRecursive(visual, handLayer);
 
             visual.transform.localRotation = Quaternion.identity;
             visual.transform.localScale = Vector3.one;
@@ -193,6 +344,9 @@ namespace Outbreak.Inventory
 
         private static GameObject ResolveHeldModel(ItemData data)
         {
+            if (data == null) return null;
+            if (data.equipPrefab != null)
+                return data.equipPrefab;
             if (data.dropPrefab != null)
                 return data.dropPrefab.gameObject;
 

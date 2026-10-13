@@ -226,7 +226,8 @@ public partial class PlayerController
             return;
 
         _lastInventoryRole = currentRole;
-        _boundInventoryUI.SetRoleVisibility(currentRole == OUTBREAK.Core.PlayerRole.Survivor
-            || currentRole == OUTBREAK.Core.PlayerRole.DCA);
+        // Chỉ ẩn túi đồ nếu là Infected. Survivor, DCA và Unassigned (khi test hoặc lúc đầu trận) đều được dùng túi đồ.
+        bool allowsInventory = (currentRole != OUTBREAK.Core.PlayerRole.Infected);
+        _boundInventoryUI.SetRoleVisibility(allowsInventory);
     }
 }

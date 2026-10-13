@@ -210,7 +210,7 @@ namespace Outbreak.UI
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.MidlineLeft;
             tmp.color = DefaultNeonCyan;
-            tmp.enableWordWrapping = false;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
 
             ItemToastNotificationUI controller = toastGO.GetComponent<ItemToastNotificationUI>();
             controller.canvasGroup = cg;

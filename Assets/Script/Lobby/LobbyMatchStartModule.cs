@@ -355,10 +355,11 @@ namespace OUTBREAK.Lobby
                 targetSceneIndex = (selectedMap == 1) ? sceneIndexMap2 : sceneIndexMap1;
             }
 
-            // Fallback an toàn cho Dat 1/V2 (Index 2 là Map_bio_1)
+            // Fallback an toàn cho Dat 1/V3 (Index 1 là Map_bio_1_V2)
             if (targetSceneIndex < 0)
             {
-                targetSceneIndex = 2;
+                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1_V2.unity");
+                if (targetSceneIndex < 0) targetSceneIndex = 1;
             }
 
             Debug.Log($"<color=#00FF88>[MatchStart] Bắt đầu tải Scene Gameplay Index: {targetSceneIndex} (Path: {mapInfo?.ScenePath})</color>");

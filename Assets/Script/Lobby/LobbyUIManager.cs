@@ -219,9 +219,7 @@ namespace OUTBREAK.Lobby
                 return;
             }
 
-            int sceneIndex = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
-                ? UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(mapSelectionUI.CurrentMap.ScenePath)
-                : 2;
+            int sceneIndex = ResolveGameplaySceneIndex();
 
             if (sceneIndex != -1)
             {

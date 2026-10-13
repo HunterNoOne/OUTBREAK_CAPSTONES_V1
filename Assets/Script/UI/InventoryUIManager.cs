@@ -87,7 +87,19 @@ namespace Outbreak.UI
         private void Start()
         {
             SetSelectedSlot(_currentSelectedSlot);
+            OptimizeInventoryLayoutSize();
         }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            if (!Application.isPlaying)
+            {
+                EnsureUIStructure();
+                OptimizeInventoryLayoutSize();
+            }
+        }
+#endif
 
         /// <summary>
         /// Tự động liên kết các Component đã có sẵn trong Hierarchy của Canvas nếu chưa kéo Inspector.
@@ -108,16 +120,30 @@ namespace Outbreak.UI
             // Tự động tìm Panel túi đồ nếu chưa gán
             if (inventoryBagPanel == null)
             {
-                Transform t = transform.Find("Panel_InventoryGrid");
-                if (t == null) t = transform.Find("BagPanel");
+                Transform t = transform.Find("Panel_InventoryGrid")
+                           ?? transform.Find("BagPanel")
+                           ?? transform.Find("Panel_InventoryTab")
+                           ?? transform.Find("Panel_Bag");
+                if (t == null && rootCanvas != null)
+                {
+                    t = rootCanvas.transform.Find("Panel_InventoryGrid")
+                     ?? rootCanvas.transform.Find("BagPanel")
+                     ?? rootCanvas.transform.Find("Panel_InventoryTab")
+                     ?? rootCanvas.transform.Find("Panel_Bag");
+                }
                 if (t != null) inventoryBagPanel = t.gameObject;
             }
 
             // Tự động tìm Panel Toolbar nếu chưa gán
             if (toolbarPanel == null)
             {
-                Transform t = transform.Find("Panel_Toolbar");
-                if (t == null) t = transform.Find("ToolbarPanel");
+                Transform t = transform.Find("Panel_Toolbar")
+                           ?? transform.Find("ToolbarPanel");
+                if (t == null && rootCanvas != null)
+                {
+                    t = rootCanvas.transform.Find("Panel_Toolbar")
+                     ?? rootCanvas.transform.Find("ToolbarPanel");
+                }
                 if (t != null) toolbarPanel = t.gameObject;
             }
 
@@ -159,11 +185,163 @@ namespace Outbreak.UI
                 }
             }
 
-            // Tìm ghost kéo thả nếu có sẵn
+            // Đảm bảo có dragGhostImage hoạt động
             if (dragGhostImage == null)
             {
                 Transform gt = transform.Find("Inventory_DragGhost");
-                if (gt != null) dragGhostImage = gt.GetComponent<Image>();
+                if (gt == null && rootCanvas != null) gt = rootCanvas.transform.Find("Inventory_DragGhost");
+                if (gt != null)
+                {
+                    dragGhostImage = gt.GetComponent<Image>();
+                }
+                else
+                {
+                    Transform parent = rootCanvas != null ? rootCanvas.transform : transform;
+                    GameObject ghostGO = new GameObject("Inventory_DragGhost", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+                    ghostGO.transform.SetParent(parent, false);
+                    var cg = ghostGO.GetComponent<CanvasGroup>();
+                    cg.blocksRaycasts = false;
+                    cg.interactable = false;
+                    dragGhostImage = ghostGO.GetComponent<Image>();
+                    dragGhostImage.preserveAspect = true;
+                    ghostGO.SetActive(false);
+                }
+            }
+
+            if (dragGhostImage != null)
+            {
+                dragGhostImage.raycastTarget = false;
+            }
+
+            // Tự động tối ưu kích thước Hotbar & Túi đồ lên chuẩn 96px dễ nhìn
+            OptimizeInventoryLayoutSize();
+        }
+
+        /// <summary>
+        /// Chuẩn hóa kích thước UI Túi đồ và Hotbar (Slot 82x82 px, Icon 52x52 px lọt lòng, Padding 15px).
+        /// </summary>
+        public void OptimizeInventoryLayoutSize()
+        {
+            const float SLOT_SIZE = 82f;
+            const float ICON_SIZE = 52f;
+            const float SPACING = 8f;
+
+            // 1. Căn chỉnh ToolbarPanel (Thanh 4 ô góc dưới bên phải)
+            if (toolbarPanel != null)
+            {
+                RectTransform tbRT = toolbarPanel.GetComponent<RectTransform>();
+                if (tbRT != null)
+                {
+                    tbRT.anchorMin = new Vector2(1f, 0f);
+                    tbRT.anchorMax = new Vector2(1f, 0f);
+                    tbRT.pivot     = new Vector2(1f, 0f);
+                    tbRT.anchoredPosition = new Vector2(-25f, 25f);
+                    tbRT.sizeDelta = new Vector2(4 * SLOT_SIZE + 3 * SPACING, SLOT_SIZE);
+                }
+
+                HorizontalLayoutGroup hg = toolbarPanel.GetComponent<HorizontalLayoutGroup>();
+                if (hg != null)
+                {
+                    hg.childControlWidth = false;
+                    hg.childControlHeight = false;
+                    hg.childForceExpandWidth = false;
+                    hg.childForceExpandHeight = false;
+                    hg.childAlignment = TextAnchor.MiddleRight;
+                    hg.spacing = SPACING;
+                }
+
+                var tbSlots = toolbarPanel.GetComponentsInChildren<InventorySlotUI>(true);
+                for (int i = 0; i < tbSlots.Length; i++)
+                {
+                    var s = tbSlots[i];
+                    if (s == null) continue;
+                    s.EnsureSlotVisualElements();
+                }
+            }
+
+            // 2. Căn chỉnh BagPanel (Bảng 12 ô trong túi)
+            if (inventoryBagPanel != null)
+            {
+                RectTransform bagRT = inventoryBagPanel.GetComponent<RectTransform>();
+                if (bagRT != null)
+                {
+                    bagRT.anchorMin = new Vector2(1f, 0f);
+                    bagRT.anchorMax = new Vector2(1f, 0f);
+                    bagRT.pivot     = new Vector2(1f, 0f);
+                    // Đặt ngay trên Toolbar: 25px lề đáy + 82px Hotbar + 13px khoảng cách = 120px
+                    bagRT.anchoredPosition = new Vector2(-25f, 120f);
+                    bagRT.sizeDelta = new Vector2(4 * SLOT_SIZE + 3 * SPACING + 24f, 3 * SLOT_SIZE + 2 * SPACING + 60f);
+                }
+
+                GridLayoutGroup glg = inventoryBagPanel.GetComponent<GridLayoutGroup>();
+                if (glg == null) glg = inventoryBagPanel.GetComponentInChildren<GridLayoutGroup>(true);
+                if (glg != null)
+                {
+                    glg.padding.top = 44;
+                    glg.padding.bottom = 12;
+                    glg.padding.left = 12;
+                    glg.padding.right = 12;
+                    glg.cellSize = new Vector2(SLOT_SIZE, SLOT_SIZE);
+                    glg.spacing = new Vector2(SPACING, SPACING);
+                    glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                    glg.constraintCount = 4;
+                    glg.childAlignment = TextAnchor.MiddleCenter;
+                }
+
+                // Tiêu đề Header
+                var headerTxt = inventoryBagPanel.transform.Find("Header_Panel/Txt_Title") ?? inventoryBagPanel.transform.Find("Header_Panel");
+                if (headerTxt != null)
+                {
+                    var tmp = headerTxt.GetComponent<TextMeshProUGUI>() ?? headerTxt.GetComponentInChildren<TextMeshProUGUI>();
+                    if (tmp != null)
+                    {
+                        tmp.fontSize = 15f;
+                        tmp.fontStyle = FontStyles.Bold;
+                    }
+                }
+
+                var bagSlots = inventoryBagPanel.GetComponentsInChildren<InventorySlotUI>(true);
+                for (int i = 0; i < bagSlots.Length; i++)
+                {
+                    var s = bagSlots[i];
+                    if (s == null) continue;
+                    s.EnsureSlotVisualElements();
+                }
+            }
+
+            // 3. Ghost Image khi kéo thả
+            if (dragGhostImage != null)
+            {
+                RectTransform ghostRT = dragGhostImage.GetComponent<RectTransform>();
+                if (ghostRT != null)
+                {
+                    ghostRT.sizeDelta = new Vector2(ICON_SIZE, ICON_SIZE);
+                }
+            }
+        }
+
+        public void EnsureInventorySource()
+        {
+            if (_inventorySource != null && _inventorySource.Object != null && _inventorySource.Object.IsValid) return;
+
+            var pc = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
+            if (pc != null && pc.HasInputAuthority)
+            {
+                var inv = pc.GetComponent<InventoryManager>();
+                if (inv != null)
+                {
+                    BindInventory(inv);
+                    return;
+                }
+            }
+
+            foreach (var inv in UnityEngine.Object.FindObjectsByType<InventoryManager>(FindObjectsSortMode.None))
+            {
+                if (inv.HasInputAuthority)
+                {
+                    BindInventory(inv);
+                    return;
+                }
             }
         }
 
@@ -196,20 +374,65 @@ namespace Outbreak.UI
 
         private void Update()
         {
-            var kb = Keyboard.current;
-            if (kb == null) return;
+            // Tự động tìm nguồn Inventory nếu chưa bind
+            if (_inventorySource == null || _inventorySource.Object == null || !_inventorySource.Object.IsValid)
+            {
+                EnsureInventorySource();
+            }
 
-            // ── Bật/tắt Bag bằng phím Tab ────────────────────────────────────
-            if (kb.tabKey.wasPressedThisFrame)
+            // Nhận diện phím bấm an toàn qua cả New Input System và Legacy Input Manager
+            bool tabPressed = false;
+            bool bPressed = false;
+            bool iPressed = false;
+            bool escPressed = false;
+            bool d1Pressed = false;
+            bool d2Pressed = false;
+            bool d3Pressed = false;
+            bool d4Pressed = false;
+
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                tabPressed = kb.tabKey.wasPressedThisFrame;
+                bPressed = kb.bKey.wasPressedThisFrame;
+                iPressed = kb.iKey.wasPressedThisFrame;
+                escPressed = kb.escapeKey.wasPressedThisFrame;
+                d1Pressed = kb.digit1Key.wasPressedThisFrame;
+                d2Pressed = kb.digit2Key.wasPressedThisFrame;
+                d3Pressed = kb.digit3Key.wasPressedThisFrame;
+                d4Pressed = kb.digit4Key.wasPressedThisFrame;
+            }
+
+            try
+            {
+                if (Input.GetKeyDown(KeyCode.Tab)) tabPressed = true;
+                if (Input.GetKeyDown(KeyCode.B)) bPressed = true;
+                if (Input.GetKeyDown(KeyCode.I)) iPressed = true;
+                if (Input.GetKeyDown(KeyCode.Escape)) escPressed = true;
+                if (Input.GetKeyDown(KeyCode.Alpha1)) d1Pressed = true;
+                if (Input.GetKeyDown(KeyCode.Alpha2)) d2Pressed = true;
+                if (Input.GetKeyDown(KeyCode.Alpha3)) d3Pressed = true;
+                if (Input.GetKeyDown(KeyCode.Alpha4)) d4Pressed = true;
+            }
+            catch { }
+
+            // ── Bật/tắt Bag bằng phím Tab, B hoặc I ──────────────────────────
+            if (tabPressed || bPressed || iPressed)
             {
                 ToggleBag();
             }
 
+            // Đóng túi bằng phím Escape
+            if (escPressed && IsBagOpen)
+            {
+                CloseBag();
+            }
+
             // ── Chọn ô toolbar bằng phím 1-4 (Local UI) ─────────────────────
-            if (kb.digit1Key.wasPressedThisFrame) SelectSlot(0);
-            if (kb.digit2Key.wasPressedThisFrame) SelectSlot(1);
-            if (kb.digit3Key.wasPressedThisFrame) SelectSlot(2);
-            if (kb.digit4Key.wasPressedThisFrame) SelectSlot(3);
+            if (d1Pressed) SelectSlot(0);
+            if (d2Pressed) SelectSlot(1);
+            if (d3Pressed) SelectSlot(2);
+            if (d4Pressed) SelectSlot(3);
 
             // ── Đồng bộ highlight theo SelectedSlotIndex từ network ─────────
             if (_inventorySource != null && _inventorySource.Object != null && _inventorySource.Object.IsValid && _inventorySource.SelectedSlotIndex != _currentSelectedSlot)
@@ -241,7 +464,17 @@ namespace Outbreak.UI
         public void ToggleBag()
         {
             if (!_roleAllowsInventory) return;
-            if (inventoryBagPanel == null) return;
+
+            if (inventoryBagPanel == null)
+            {
+                EnsureUIStructure();
+            }
+
+            if (inventoryBagPanel == null)
+            {
+                Debug.LogWarning("[InventoryUIManager] Không thể mở túi: Không tìm thấy inventoryBagPanel!");
+                return;
+            }
 
             bool nextActive = !inventoryBagPanel.activeSelf;
             inventoryBagPanel.SetActive(nextActive);
@@ -249,6 +482,8 @@ namespace Outbreak.UI
 
             if (nextActive)
             {
+                EnsureInventorySource();
+                HandleInventoryChanged();
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
@@ -265,9 +500,10 @@ namespace Outbreak.UI
         {
             SetSelectedSlot(index);
 
+            EnsureInventorySource();
             if (_inventorySource != null)
             {
-                _inventorySource.SelectedSlotIndex = index;
+                _inventorySource.RequestSelectSlot(index);
             }
         }
 
@@ -283,8 +519,6 @@ namespace Outbreak.UI
                 slots[i].SetSelected(isSelected);
             }
         }
-
-        // ─────────────────────────────── Tooltip ───────────────────────────────────────
 
         // ─────────────────────────────── Tooltip ───────────────────────────────────────
 
@@ -329,14 +563,23 @@ namespace Outbreak.UI
 
         // ─────────────────────────────── Kéo Thả (Drag & Drop) ─────────────────────────
 
+        private bool _droppedOnSlot = false;
+
         public void OnSlotBeginDrag(InventorySlotUI slot, Sprite sprite)
         {
             if (slot == null || slot.CurrentItem.IsEmpty) return;
 
+            _droppedOnSlot = false;
             _draggingSlot = slot;
 
             if (dragGhostImage != null)
             {
+                dragGhostImage.raycastTarget = false;
+                var cg = dragGhostImage.GetComponent<CanvasGroup>();
+                if (cg == null) cg = dragGhostImage.gameObject.AddComponent<CanvasGroup>();
+                cg.blocksRaycasts = false;
+                cg.interactable = false;
+
                 dragGhostImage.sprite = sprite;
                 dragGhostImage.gameObject.SetActive(true);
                 dragGhostImage.transform.SetAsLastSibling();
@@ -353,12 +596,35 @@ namespace Outbreak.UI
 
         public void OnSlotEndDrag()
         {
+            // Nếu không thả trúng ô nào => kéo ra ngoài giao diện để ném/vứt đồ ra sàn thế giới!
+            if (!_droppedOnSlot && _draggingSlot != null)
+            {
+                EnsureInventorySource();
+                if (_inventorySource != null)
+                {
+                    int dropIndex = _draggingSlot.slotIndex;
+                    if (dropIndex >= 0 && dropIndex < _inventorySource.Items.Length)
+                    {
+                        var it = _inventorySource.Items[dropIndex];
+                        if (!it.IsEmpty)
+                        {
+                            ItemData d = _inventorySource.itemDatabase != null ? _inventorySource.itemDatabase.GetById(it.ItemId.ToString()) : null;
+                            string name = d != null ? d.itemName : it.ItemId.ToString();
+
+                            _inventorySource.RequestDropItemAtSlot(dropIndex, isThrow: false);
+                            ItemToastNotificationUI.ShowNotification($"Đã thả {name} xuống đất!");
+                        }
+                    }
+                }
+            }
+
             EndDrag();
         }
 
         public void EndDrag()
         {
             _draggingSlot = null;
+            _droppedOnSlot = false;
             if (dragGhostImage != null)
             {
                 dragGhostImage.gameObject.SetActive(false);
@@ -374,6 +640,9 @@ namespace Outbreak.UI
                 return;
             }
 
+            _droppedOnSlot = true;
+
+            EnsureInventorySource();
             if (_inventorySource != null)
             {
                 int indexA = _draggingSlot.slotIndex;
@@ -383,6 +652,70 @@ namespace Outbreak.UI
             }
 
             EndDrag();
+        }
+
+        /// <summary>
+        /// Di chuyển nhanh (Shift + Click hoặc Double Click):
+        /// - Từ Túi (4-15) sang Toolbar (0-3) để cầm ra tay.
+        /// - Từ Toolbar (0-3) sang Túi (4-15) để cất vào túi.
+        /// </summary>
+        public void QuickMoveItem(int fromIndex)
+        {
+            EnsureInventorySource();
+            if (_inventorySource == null || fromIndex < 0 || fromIndex >= _inventorySource.Items.Length) return;
+
+            var item = _inventorySource.Items[fromIndex];
+            if (item.IsEmpty) return;
+
+            ItemData data = _inventorySource.itemDatabase != null ? _inventorySource.itemDatabase.GetById(item.ItemId.ToString()) : null;
+            string itemName = data != null ? data.itemName : item.ItemId.ToString();
+
+            if (fromIndex >= TOOLBAR_SLOT_COUNT)
+            {
+                // Đang ở trong Túi => chuyển sang Toolbar để cầm ra tay
+                int targetToolbarSlot = -1;
+                for (int i = 0; i < TOOLBAR_SLOT_COUNT; i++)
+                {
+                    if (_inventorySource.Items[i].IsEmpty)
+                    {
+                        targetToolbarSlot = i;
+                        break;
+                    }
+                }
+
+                // Nếu Toolbar đầy, hoán đổi với ô Toolbar đang chọn
+                if (targetToolbarSlot == -1)
+                {
+                    targetToolbarSlot = Mathf.Clamp(_currentSelectedSlot, 0, TOOLBAR_SLOT_COUNT - 1);
+                }
+
+                _inventorySource.RequestSwapItems(fromIndex, targetToolbarSlot);
+                SelectSlot(targetToolbarSlot);
+                ItemToastNotificationUI.ShowNotification($"Đã đưa {itemName} lên thanh phím tắt (Ô {targetToolbarSlot + 1})!");
+            }
+            else
+            {
+                // Đang ở Toolbar => cất vào Túi (ô trống đầu tiên từ 4 đến 15)
+                int targetBagSlot = -1;
+                for (int i = TOOLBAR_SLOT_COUNT; i < TOTAL_SLOTS && i < _inventorySource.Items.Length; i++)
+                {
+                    if (_inventorySource.Items[i].IsEmpty)
+                    {
+                        targetBagSlot = i;
+                        break;
+                    }
+                }
+
+                if (targetBagSlot != -1)
+                {
+                    _inventorySource.RequestSwapItems(fromIndex, targetBagSlot);
+                    ItemToastNotificationUI.ShowNotification($"Đã cất {itemName} vào túi đồ!");
+                }
+                else
+                {
+                    ItemToastNotificationUI.ShowNotification("Túi đồ đã đầy!");
+                }
+            }
         }
 
         // ─────────────────────────────── Sử dụng vật phẩm ──────────────────────────────
