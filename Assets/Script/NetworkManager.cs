@@ -592,7 +592,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         bool isLobbyBlocked = isLobbyScene && isTypingInInput;
 
-        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
+        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen || Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleManager.IsPuzzleActive)
         {
             _pendingInfectedButtons = 0;
             input.Set(data);

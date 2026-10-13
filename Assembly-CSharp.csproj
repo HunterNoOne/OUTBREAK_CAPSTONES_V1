@@ -106,6 +106,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
     <Compile Include="Assets\Script\Crafting\PlantPotInteractable.cs" />
     <Compile Include="Assets\Script\PlayerController.HUD.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\UIWaveformRenderer.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMapModule.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />
     <Compile Include="Assets\Script\Game\CombatProfile.cs" />
@@ -151,6 +152,7 @@
     <Compile Include="Assets\Script\Game\PlayerCombat.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemPickupInteractable.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyPlayer3D.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\VoltageSwitch.cs" />
     <Compile Include="Assets\Script\Lobby\UIReadyPulseEffect.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Script\Game\PlayerEquipmentManager.cs" />
@@ -179,6 +181,7 @@
     <Compile Include="Assets\Script\Stamina\InfectedStaminaSkin.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TeleType.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\Stage3_Frequency.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.cs" />
     <Compile Include="Assets\Script\PasswordDoor\DoorPasswordBoard.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIInteractivePresenter.cs" />
@@ -254,6 +257,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
     <Compile Include="Assets\Script\PlayerController.RoleVisual.cs" />
     <Compile Include="Assets\Script\Game\FootprintPlacement.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\Stage2_Voltage.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileHUD.cs" />
     <Compile Include="Assets\Script\Lobby\MapData.cs" />
     <Compile Include="Assets\Script\Game\TaskManager.cs" />

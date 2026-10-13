@@ -26,6 +26,17 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
     public override void Render()
     {
+        if (!enabled || Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleManager.IsPuzzleActive)
+        {
+            if (currentInteractable != null)
+            {
+                currentInteractable = null;
+                OutlineHighlighter.Instance?.ClearOutline();
+                InteractionUI.Instance?.Hide();
+            }
+            return;
+        }
+
         // Khi chạy trong Fusion Networked: Chỉ Client sở hữu Player (Input Authority) mới chạy
         if (Object != null && Object.IsValid)
         {
@@ -39,6 +50,17 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
     private void Update()
     {
+        if (!enabled || Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleManager.IsPuzzleActive)
+        {
+            if (currentInteractable != null)
+            {
+                currentInteractable = null;
+                OutlineHighlighter.Instance?.ClearOutline();
+                InteractionUI.Instance?.Hide();
+            }
+            return;
+        }
+
         // Fallback khi test local Scene không chạy qua Fusion Runner (Object == null hoặc chưa Spawn)
         if (Object == null || !Object.IsValid)
         {
@@ -424,6 +446,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
             Outbreak.Crafting.CraftingUI.Open(station, playerController);
         }
 
+        if (interactable is Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable genPuzzle
+            && interactable.CanInteract(playerController))
+        {
+            genPuzzle.OpenPuzzleLocal(playerController);
+        }
+
         // Nếu đối tượng là NetworkBehaviour và có NetworkObject đã spawn -> gửi RPC qua NetworkId
         if (interactable is NetworkBehaviour netBehaviour && netBehaviour.Object != null && netBehaviour.Object.IsValid)
         {
@@ -442,6 +470,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private void OnDisable()
     {
         OutlineHighlighter.Instance?.ClearOutline();
+        InteractionUI.Instance?.Hide();
+        currentInteractable = null;
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
@@ -450,6 +480,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
         if (Runner != null && Runner.TryFindObject(targetNetworkId, out NetworkObject netObj))
         {
             var interactable = netObj.GetComponent<IInteractable>();
+            // Minigame UI mở cục bộ trên máy người chơi đang tương tác, không mở trên Host
+            if (interactable is Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable)
+            {
+                return;
+            }
+
             if (interactable != null && interactable.CanInteract(playerController))
             {
                 interactable.OnInteract(playerController);

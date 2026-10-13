@@ -341,7 +341,8 @@ public class PlayerCamera : NetworkBehaviour
                                UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null;
 
         if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || isSettingsModalOpen || isTypingInInput
-            || InfectedSkillPickHUD.IsChoosingSkill)
+            || InfectedSkillPickHUD.IsChoosingSkill
+            || Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleManager.IsPuzzleActive)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

@@ -1,5 +1,9 @@
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
+using OUTBREAK.Game;
+using Outbreak.Game;
+using Outbreak.UI;
 
 namespace Outbreak.Interaction.GeneratorPuzzle
 {
@@ -16,27 +20,269 @@ namespace Outbreak.Interaction.GeneratorPuzzle
     {
         public static GeneratorPuzzleManager Instance { get; private set; }
 
+        public static bool IsPuzzleActive => Instance != null && Instance.IsActive;
+        public bool IsActive => currentStage != PuzzleStage.None && currentStage != PuzzleStage.Completed && _isUIOpen;
+
         [Header("Puzzle Settings")]
         public PuzzleStage currentStage = PuzzleStage.None;
+
+        [Header("Danger & Security Settings")]
+        [Tooltip("Bán kính phát hiện Infected áp sát để tự động văng ra ngoài (mét)")]
+        public float infectedDangerRadius = 7.0f;
+
+        [Tooltip("Tự động thoát khẩn cấp khi Infected tới gần")]
+        public bool autoExitWhenInfectedNear = true;
+
+        [Tooltip("Tự động khóa xoay camera 3D và di chuyển trong khi giải minigame")]
+        public bool lockCameraAndMovement = true;
+
+        [Header("Audio")]
+        public AudioSource audioSource;
+        public AudioClip dangerAbortSound;
 
         [Header("Events")]
         public UnityEvent OnPuzzleStarted;
         public UnityEvent<PuzzleStage> OnStageChanged;
         public UnityEvent OnPuzzleCompleted;
         public UnityEvent OnPuzzleFailed;
+        public UnityEvent OnPuzzleClosed;
+        public UnityEvent<string> OnEmergencyAborted;
+
+        public PlayerController ActivePlayer { get; private set; }
+
+        private bool _isUIOpen = false;
+        private float _openGraceTimer = 0f;
+        private float _infectedScanTimer = 0f;
+        private const float INFECTED_SCAN_INTERVAL = 0.15f; // Quét mỗi 0.15s để tối ưu CPU
 
         private void Awake()
         {
             if (Instance == null) Instance = this;
             else Destroy(gameObject);
+
+            if (audioSource == null) audioSource = GetComponent<AudioSource>();
         }
 
-        public void StartPuzzle()
+        private void Update()
         {
-            currentStage = PuzzleStage.Routing;
+            if (!IsActive) return;
+
+            // 1. Nhận phím ESC để người chơi chủ động đóng bảng điều khiển
+            CheckEscapeInput();
+
+            // 2. Tự động kiểm tra an toàn (Infected áp sát hoặc Survivor bị tấn công)
+            if (autoExitWhenInfectedNear)
+            {
+                CheckDangerAndThreats();
+            }
+        }
+
+        private void CheckEscapeInput()
+        {
+            bool escPressed = false;
+            try
+            {
+                if (Keyboard.current != null)
+                    escPressed = Keyboard.current.escapeKey.wasPressedThisFrame;
+            }
+            catch { }
+
+            if (!escPressed)
+            {
+                try { escPressed = Input.GetKeyDown(KeyCode.Escape); } catch { }
+            }
+
+            if (escPressed)
+            {
+                Debug.Log("[GeneratorPuzzle] Người chơi nhấn ESC để đóng bảng điều khiển.");
+                ClosePuzzle(false, "Người chơi chủ động đóng bằng phím ESC");
+            }
+        }
+
+        private void CheckDangerAndThreats()
+        {
+            if (ActivePlayer == null) return;
+
+            // Trong 1.0s đầu vừa mở bảng điều khiển, bỏ qua kiểm tra áp sát để tránh văng đột ngột
+            if (_openGraceTimer > 0f)
+            {
+                _openGraceTimer -= Time.deltaTime;
+                return;
+            }
+
+            // Kiểm tra xem Survivor có bị hạ gục / nhận sát thương nghiêm trọng không
+            var playerState = ActivePlayer.GetComponent<PlayerState>();
+            if (playerState != null && playerState.IsIncapacitated)
+            {
+                Debug.LogWarning("[GeneratorPuzzle] Người chơi bị hạ gục! Tự động thoát bảng điều khiển.");
+                ClosePuzzle(true, "Người chơi bị tấn công / gục ngã");
+                return;
+            }
+
+            // Nếu người chơi đang là Infected (chế độ test hoặc Infected tương tác), không kích hoạt cảnh báo nguy hiểm
+            if (playerState != null && playerState.IsInfected)
+            {
+                return;
+            }
+
+            // Quét định kỳ tìm Infected áp sát
+            _infectedScanTimer += Time.deltaTime;
+            if (_infectedScanTimer < INFECTED_SCAN_INTERVAL) return;
+            _infectedScanTimer = 0f;
+
+            Vector3 playerPos = ActivePlayer.transform.position;
+
+#if UNITY_2023_1_OR_NEWER
+            var allPlayers = Object.FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
+#else
+            var allPlayers = Object.FindObjectsOfType<PlayerState>();
+#endif
+            foreach (var ps in allPlayers)
+            {
+                if (ps == null || !ps.IsInfected || ps.IsIncapacitated) continue;
+                if (ps.gameObject == ActivePlayer.gameObject) continue;
+
+                float dist = Vector3.Distance(ps.transform.position, playerPos);
+                if (dist <= infectedDangerRadius)
+                {
+                    Debug.LogWarning($"<color=red><b>[GeneratorPuzzle] NGUY HIỂM!</b></color> Phát hiện Infected ({ps.name}) ở cự ly {dist:F1}m! Tự động thoát khẩn cấp!");
+                    ClosePuzzle(true, $"Phát hiện Infected áp sát ({dist:F1}m)");
+                    break;
+                }
+            }
+        }
+
+        public void StartPuzzle(PlayerController player = null)
+        {
+            ActivePlayer = player;
+            if (ActivePlayer == null)
+            {
+#if UNITY_2023_1_OR_NEWER
+                var allPCs = Object.FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+#else
+                var allPCs = Object.FindObjectsOfType<PlayerController>();
+#endif
+                foreach (var pc in allPCs)
+                {
+                    if (pc != null && (pc.HasInputAuthority || allPCs.Length == 1))
+                    {
+                        ActivePlayer = pc;
+                        break;
+                    }
+                }
+            }
+
+            _isUIOpen = true;
+            _openGraceTimer = 1.0f; // Bỏ qua quét nguy hiểm trong 1.0 giây đầu
+
+            // Ẩn ngay lập tức HUD nhắc tương tác [E] và viền highlight
+            Outbreak.Interaction.InteractionUI.Instance?.Hide();
+            OutlineHighlighter.Instance?.ClearOutline();
+
+            // Khóa camera và interaction detector của người chơi
+            SetPlayerControlsLocked(true);
+
+            // Bắt đầu từ vòng 1 nếu chưa bắt đầu
+            if (currentStage == PuzzleStage.None || currentStage == PuzzleStage.Completed)
+            {
+                currentStage = PuzzleStage.Routing;
+            }
+
+            // Gọi TRỰC TIẾP OpenUI trên GeneratorPuzzleUI (tìm cả object đang inactive)
+            var ui = GeneratorPuzzleUI.Instance;
+            if (ui == null)
+            {
+#if UNITY_2023_1_OR_NEWER
+                ui = UnityEngine.Object.FindFirstObjectByType<GeneratorPuzzleUI>(FindObjectsInactive.Include);
+#else
+                ui = UnityEngine.Object.FindObjectOfType<GeneratorPuzzleUI>(true);
+#endif
+            }
+            if (ui != null)
+            {
+                ui.OpenUI(currentStage);
+            }
+
+            // Nếu đang ở Vòng 1, luôn tạo mới mạng lưới ngẫu nhiên
+            if (currentStage == PuzzleStage.Routing)
+            {
+                var stage1 = Stage1_Routing.Instance;
+                if (stage1 == null)
+                {
+#if UNITY_2023_1_OR_NEWER
+                    stage1 = UnityEngine.Object.FindFirstObjectByType<Stage1_Routing>(FindObjectsInactive.Include);
+#else
+                    stage1 = UnityEngine.Object.FindObjectOfType<Stage1_Routing>(true);
+#endif
+                }
+                if (stage1 != null)
+                {
+                    stage1.ResetPuzzle();
+                }
+            }
+
             OnPuzzleStarted?.Invoke();
             OnStageChanged?.Invoke(currentStage);
-            Debug.Log("[GeneratorPuzzle] Bắt đầu Vòng 1: Truyền động!");
+            Debug.Log($"[GeneratorPuzzle] Mở bảng điều khiển Máy Phát Điện (Vòng {currentStage}).");
+        }
+
+        public void ClosePuzzle(bool forceAbort = false, string reason = "")
+        {
+            if (!_isUIOpen) return;
+            _isUIOpen = false;
+
+            // Mở lại camera và interaction detector
+            SetPlayerControlsLocked(false);
+
+            // Đóng tất cả Panel UI
+            var ui = GeneratorPuzzleUI.Instance;
+            if (ui == null)
+            {
+#if UNITY_2023_1_OR_NEWER
+                ui = Object.FindFirstObjectByType<GeneratorPuzzleUI>(FindObjectsInactive.Include);
+#else
+                ui = Object.FindObjectOfType<GeneratorPuzzleUI>(true);
+#endif
+            }
+            if (ui != null)
+            {
+                ui.HideUI();
+            }
+
+            OnPuzzleClosed?.Invoke();
+
+            if (forceAbort)
+            {
+                OnEmergencyAborted?.Invoke(reason);
+
+                // Phát âm thanh báo động
+                if (audioSource != null && dangerAbortSound != null)
+                {
+                    audioSource.PlayOneShot(dangerAbortSound);
+                }
+
+                // Hiện thông báo cảnh báo đỏ trên màn hình
+                ItemToastNotificationUI.ShowNotification("⚠️ CẢNH BÁO: PHÁT HIỆN INFECTED ĐANG ÁP SÁT! TỰ ĐỘNG THOÁT!", Color.red);
+            }
+
+            ActivePlayer = null;
+        }
+
+        private void SetPlayerControlsLocked(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = locked;
+
+            if (lockCameraAndMovement && ActivePlayer != null)
+            {
+                // Khóa / mở xoay Camera 3D
+                var cam = ActivePlayer.GetComponent<PlayerCamera>();
+                if (cam != null) cam.enabled = !locked;
+
+                // Khóa / mở detector tương tác khác
+                var detector = ActivePlayer.GetComponent<PlayerInteractionDetector>();
+                if (detector != null) detector.enabled = !locked;
+            }
         }
 
         public void CompleteCurrentStage()
@@ -54,12 +300,41 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             else if (currentStage == PuzzleStage.Frequency)
             {
                 currentStage = PuzzleStage.Completed;
-                Debug.Log("[GeneratorPuzzle] HOÀN THÀNH TOÀN BỘ MINIGAME MÁY PHÁT ĐIỆN!");
+                Debug.Log("<color=green><b>[GeneratorPuzzle]</b> HOÀN THÀNH TOÀN BỘ MINIGAME MÁY PHÁT ĐIỆN!</color>");
                 OnPuzzleCompleted?.Invoke();
+
+                // Báo cáo hoàn thành nhiệm vụ GameTaskObject
+#if UNITY_2023_1_OR_NEWER
+                var allGenerators = Object.FindObjectsByType<GeneratorPuzzleInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+#else
+                var allGenerators = Object.FindObjectsOfType<GeneratorPuzzleInteractable>(true);
+#endif
+                foreach (var gen in allGenerators)
+                {
+                    if (gen != null)
+                    {
+                        var task = gen.GetComponent<Outbreak.Game.GameTaskObject>();
+                        if (task != null) task.ReportComplete();
+                    }
+                }
+
+                // Đóng bảng và mở lại điều khiển sau 2 giây
+                Invoke(nameof(AutoCloseOnComplete), 2.0f);
                 return;
             }
 
+            var ui = GeneratorPuzzleUI.Instance;
+            if (ui != null)
+            {
+                ui.UpdateUI(currentStage);
+            }
+
             OnStageChanged?.Invoke(currentStage);
+        }
+
+        private void AutoCloseOnComplete()
+        {
+            ClosePuzzle(false, "Hoàn thành toàn bộ minigame");
         }
 
         public void FailPuzzle()
@@ -67,6 +342,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             Debug.LogWarning("[GeneratorPuzzle] Giải sai! Máy phát chập điện.");
             currentStage = PuzzleStage.None;
             OnPuzzleFailed?.Invoke();
+            ClosePuzzle(false, "Thất bại");
         }
     }
 }

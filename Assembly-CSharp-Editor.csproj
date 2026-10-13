@@ -52,8 +52,11 @@
     <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Script\Editor\Stage3_FrequencyEditor.cs" />
     <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedNetworkTests.cs" />
+    <Compile Include="Assets\Script\Editor\Stage2_VoltageEditor.cs" />
+    <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
     <Compile Include="Assets\Editor\SettingsPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\InfectedVitalsV2Preview.cs" />
     <Compile Include="Assets\Editor\ScrapItemsBuilder.cs" />
