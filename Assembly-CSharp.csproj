@@ -43,13 +43,13 @@
     <UnityVersion>6000.3.22f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Analyzer Include="C:\Users\TRIEU\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.2\Analyzers\Microsoft.Unity.Analyzers.dll" />
+    <Analyzer Include="C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\Extensions\Microsoft\Visual Studio Tools for Unity\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
-    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
-    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
-    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
+    <Analyzer Include="C:\Users\DELL PRECISION 5570\Documents\GitHub\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
+    <Analyzer Include="C:\Users\DELL PRECISION 5570\Documents\GitHub\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
+    <Analyzer Include="C:\Users\DELL PRECISION 5570\Documents\GitHub\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Script\Game\InfectedVfxInstance.cs" />
@@ -201,6 +201,7 @@
     <Compile Include="Assets\Script\NetworkInputData.cs" />
     <Compile Include="Assets\Script\UI\ItemToastNotificationUI.cs" />
     <Compile Include="Assets\Script\Game\Items\SpawnConfigFetcher.cs" />
+    <Compile Include="Assets\Script\DCA\DCATabletScreenController.cs" />
     <Compile Include="Assets\Script\UI\ConditionIconView.cs" />
     <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />

@@ -104,7 +104,7 @@ public partial class SecurityCameraManager
     /// quy đổi từ mét thật về local, nếu không collider phình ra hàng trăm mét và bao luôn người chơi
     /// (tia bắt đầu bên trong collider thì không bao giờ trúng).
     /// </summary>
-    private static void AddAimTarget(Transform physicalCamera)
+    public static void AddAimTarget(Transform physicalCamera)
     {
         Bounds bounds = new Bounds(physicalCamera.position, Vector3.zero);
         bool hasBounds = false;

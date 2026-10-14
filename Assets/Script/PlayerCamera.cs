@@ -462,7 +462,7 @@ public class PlayerCamera : NetworkBehaviour
 
     private void UpdateCursorState()
     {
-        // Khi Menu Tạm Dừng hoặc Túi đồ Inventory hoặc Menu Lobby đang mở, giữ chuột tự do và ngừng xoay camera
+        // Khi Menu Tạm Dừng, Túi đồ Inventory, hoặc Menu Lobby đang mở: giữ chuột tự do và ngừng xoay camera
         bool isLobbyMenuOpen = OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsAnyLobbyMenuOpen();
         if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || isLobbyMenuOpen
             || InfectedSkillPickHUD.IsChoosingSkill)

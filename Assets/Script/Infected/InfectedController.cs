@@ -28,7 +28,7 @@ namespace Outbreak.Infected
         public bool IsStunned => _stunTimeRemaining > 0f || _npcDetentionTimeRemaining > 0f;
         public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
         public float NPCDetentionPanelTimeRemaining => _npcDetentionTimeRemaining;
-
+        public bool IsSlowWalking => playerStamina != null && playerStamina.State == MovementState.SlowWalking;
         // Components
         private CharacterController characterController;
         private PlayerStamina playerStamina;

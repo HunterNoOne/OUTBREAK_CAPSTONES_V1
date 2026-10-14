@@ -358,6 +358,13 @@ namespace Outbreak.Visual
                 instance.transform.localRotation = Quaternion.Euler(45f, -20f, 30f);
                 instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.85f);
             }
+            else if (id.Contains("tablet"))
+            {
+                // Máy tính bảng DCA: Cầm trên tay phải, ngửa màn hình 45 độ hướng thẳng vào tầm mắt người chơi
+                instance.transform.localPosition = new Vector3(0.04f, 0.02f, 0.14f);
+                instance.transform.localRotation = Quaternion.Euler(45f, -10f, 0f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 1.0f);
+            }
             else if (id.Contains("tool"))
             {
                 // Hộp đồ nghề sửa chữa: cầm bên hông tay phải
