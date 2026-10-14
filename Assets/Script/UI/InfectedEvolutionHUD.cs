@@ -34,7 +34,7 @@ public sealed class InfectedEvolutionHUD : MonoBehaviour
             && !InLobby();
         if (canvasGroup != null)
         {
-            canvasGroup.alpha = show ? 1f : 0f;
+            canvasGroup.alpha = !show ? 0f : InfectedSkillPickHUD.IsChoosingSkill ? 0.16f : 1f;
             canvasGroup.blocksRaycasts = false;
             canvasGroup.interactable = false;
         }

@@ -52,6 +52,17 @@ namespace Outbreak.Game
             IsTaskActive = false;
         }
 
+        public void AcknowledgeCompleted()
+        {
+            IsCompleted = true;
+        }
+
+        public void Reopen()
+        {
+            IsCompleted = false;
+            IsTaskActive = true;
+        }
+
         public void ReportComplete()
         {
             if (IsCompleted) return;

@@ -20,6 +20,7 @@ namespace Outbreak.Infected
         private Animator _animator;
         private InfectedController _controller;
         private InfectedAbilityController _abilities;
+        private InfectedSabotage _sabotage;
         private PlayerState _state;
         private PlayerStats _stats;
 
@@ -35,6 +36,7 @@ namespace Outbreak.Infected
             _animator = InfectedAnimatorResolver.Find(gameObject);
             _controller = GetComponent<InfectedController>();
             _abilities = GetComponent<InfectedAbilityController>();
+            _sabotage = GetComponent<InfectedSabotage>();
             _state = GetComponent<PlayerState>();
             _stats = GetComponent<PlayerStats>();
         }
@@ -53,6 +55,9 @@ namespace Outbreak.Infected
                 ResolveQueuedAttack();
 
             if (!GetInput(out NetworkInputData inputData)) return;
+
+            // Đang đập E-Box → không vung đòn thường
+            if (_sabotage != null && _sabotage.IsSwinging) return;
 
             if (_abilities != null && _abilities.ShouldConsumePrimaryAttack(inputData))
                 return;

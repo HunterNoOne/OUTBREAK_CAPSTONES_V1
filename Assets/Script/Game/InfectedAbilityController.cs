@@ -32,6 +32,8 @@ namespace OUTBREAK.Game
 
         [Header("Temporary HUD Icons")]
         [SerializeField] private Sprite feverIcon;
+        [SerializeField] private Sprite respiratoryBurstIcon;
+        [SerializeField] private Sprite exhaustionLungeIcon;
         [SerializeField] private Sprite incubationIcon;
         [SerializeField] private Sprite paralysisIcon;
         [SerializeField] private Sprite outbreakIcon;
@@ -72,6 +74,7 @@ namespace OUTBREAK.Game
         private InfectedSkillPickHUD _skillPickHud;
         private float _baseFeverDamage = -1f;
         private float _baseFeverCooldown;
+        private byte _appliedFeverForm = 255;
         private float _baseIncubationInterval;
         private float _baseIncubationRadius;
         private float _baseParalysisDuration;
@@ -97,6 +100,29 @@ namespace OUTBREAK.Game
             trailMarkerLifetime = 8f;
             trailSampleInterval = 0.6f;
         }
+        private void ApplyFeverBranchNumbers(byte form)
+        {
+            _appliedFeverForm = form;
+            if (form == 1)
+            {
+                feverDamage = 5f;
+                feverCooldown = 15f;
+                feverReleaseDelay = 0.8f;
+            }
+            else if (form == 2)
+            {
+                feverDamage = 12f;
+                feverCooldown = 16f;
+                feverReleaseDelay = 0.35f;
+            }
+            else
+            {
+                feverDamage = 0f;
+                feverCooldown = 12f;
+                feverReleaseDelay = 0.75f;
+            }
+        }
+
 
         private static byte BranchOf(PlayerState state, InfectedSkillId skill)
         {
@@ -170,7 +196,20 @@ namespace OUTBREAK.Game
         public float ParalysisCooldown => paralysisCooldown;
         public float OutbreakCooldown => outbreakCooldown;
         public float OutbreakDuration => outbreakDuration;
-        public Sprite FeverIcon => feverIcon;
+        public Sprite FeverIcon => FeverForm switch
+        {
+            1 when respiratoryBurstIcon != null => respiratoryBurstIcon,
+            2 when exhaustionLungeIcon != null => exhaustionLungeIcon,
+            _ => feverIcon
+        };
+        public string FeverDisplayName => FeverForm switch
+        {
+            1 => "Xung Hô Hấp",
+            2 => "Lao Suy Nhược",
+            _ => "Cơn Sốt"
+        };
+        public byte FeverForm => _state == null ? (byte)0 : BranchOf(_state, InfectedSkillId.Fever);
+        public bool IsFeverCasting => FeverCasting;
         public Sprite IncubationIcon => incubationIcon;
         public Sprite ParalysisIcon => paralysisIcon;
         public Sprite OutbreakIcon => outbreakIcon;
@@ -249,11 +288,16 @@ namespace OUTBREAK.Game
                     && infectedController.IsStunned;
             if (_state.IsIncapacitated)
             {
+                StopFeverLunge();
                 CancelFeverCast();
                 CancelOutbreakWindup();
                 return;
             }
-
+            if (stunned)
+            {
+                CancelFeverCast();
+                StopFeverLunge();
+            }
             if (stunned) CancelFeverCast();
             else TickFeverCast();
             TickOutbreakWindup(stunned);
@@ -264,6 +308,9 @@ namespace OUTBREAK.Game
             TickOutbreakRecovery();
 
             if (stunned) return;
+            // Đang đập E-Box → khoá kỹ năng
+            if (GetComponent<Outbreak.Infected.InfectedSabotage>() is Outbreak.Infected.InfectedSabotage sabotage
+                && sabotage.IsSwinging) return;
 
             if (!GetInput(out NetworkInputData input)) return;
 
@@ -276,8 +323,16 @@ namespace OUTBREAK.Game
                 SelectedAbility = InfectedAbilitySelection.None;
             }
 
-            if (_state.OwnsSkill(InfectedSkillId.Fever) && input.Ability1)
-                ArmFever();
+            bool inLobby = SceneManager.GetActiveScene().name.Contains("Lobby");
+            if (!inLobby && input.UpgradeFever && FeverForm == 0)
+                _state.TryOpenFeverBranchPick();
+            else if (_state.OwnsSkill(InfectedSkillId.Fever) && input.Ability1)
+            {
+                if (FeverForm != 0)
+                    TryBeginMutationCast(input.Yaw);
+                else
+                    ArmFever();
+            }
             if (_state.OwnsSkill(InfectedSkillId.Incubation) && input.Ability2)
                 ArmContaminate();
             if (_state.OwnsSkill(InfectedSkillId.Paralysis) && input.Ability3)
@@ -296,6 +351,8 @@ namespace OUTBREAK.Game
 
         public override void Render()
         {
+            if (_state != null && _appliedFeverForm != FeverForm)
+                ApplyFeverBranchNumbers(FeverForm);
             UpdateReplicatedVisuals();
             UpdateSkillVfx();
             UpdateParalysisHandGlow();
@@ -314,6 +371,13 @@ namespace OUTBREAK.Game
 
             _hud.Refresh(this);
             UpdateTrailVisuals();
+        }
+
+        public void RequestFeverUpgrade()
+        {
+            if (_state == null || FeverForm != 0)
+                return;
+            _state.RequestFeverUpgrade();
         }
 
         public bool ShouldConsumePrimaryAttack(NetworkInputData input)
@@ -382,6 +446,7 @@ namespace OUTBREAK.Game
         private void ResetInfectedState()
         {
             FeverFlying = false;
+            StopFeverLunge();
             CancelFeverCast();
             FeverAttackHeld = false;
             SelectedAbility = InfectedAbilitySelection.None;

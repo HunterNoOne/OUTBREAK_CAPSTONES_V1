@@ -38,6 +38,9 @@ public static class InfectedV2AnimationSetup
                 AddSkillState(controller, trail, "Trail", "Trail", new Vector3(520f, 380f));
             }
 
+            if (!HasStateWithClip(controller, ThrowSlimeStateName, CompatibleThrowSlimePath))
+                SetupThrowSlime(controller, model);
+
             AssetDatabase.SaveAssets();
         }
         catch (Exception exception)
@@ -86,6 +89,115 @@ public static class InfectedV2AnimationSetup
         EditorUtility.SetDirty(state);
         EditorUtility.SetDirty(machine);
         EditorUtility.SetDirty(controller);
+    }
+
+    private static bool HasStateWithClip(AnimatorController controller, string stateName, string clipPath)
+    {
+        return controller.layers.Any(layer =>
+            layer.stateMachine != null
+            && layer.stateMachine.states.Any(child =>
+                child.state != null && child.state.name == stateName && child.state.motion != null
+                && AssetDatabase.GetAssetPath(child.state.motion) == clipPath));
+    }
+
+    // ── Chọi chất nhờn vào camera ────────────────────────────────────────
+
+    private const string ThrowSlimeSourcePath = RootFolder + "/Throw Object.fbx";
+    private const string CompatibleThrowSlimePath = RootFolder + "/InfectedV2_ThrowSlime.anim";
+    private const string ThrowSlimeStateName = "Throw Slime";
+    private const string ThrowSlimeTrigger = "ThrowSlime";
+    // Khớp InfectedSabotage.AnimateCameraSlimeProjectile: cục nhờn rời tay sau 0.55s,
+    // bay 0.25s, trúng đúng lúc Host bật trạng thái (CameraSlimeImpactSeconds = 0.8s).
+    private const float ThrowSlimeReleaseSeconds = 0.55f;
+    // Sau khi ném xong giữ tư thế thêm chút rồi trả tay về
+    private const float ThrowSlimeFollowThroughSeconds = 0.45f;
+
+    [MenuItem("Tools/Outbreak/Add Infected V2 Throw Slime")]
+    public static void BuildThrowSlimeOnly()
+    {
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+        if (model == null || controller == null)
+            throw new InvalidOperationException("Build Infected V2 Locomotion before adding Throw Slime.");
+        SetupThrowSlime(controller, model);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+    }
+
+    /// <summary>
+    /// Clip Mixamo "Throw Object" có đường dẫn xương thiếu "Armature/" nên không điều khiển được rig Infected.
+    /// Rebase giống các clip khác rồi gắn vào state Throw Slime trên layer Upper Body Attack.
+    /// </summary>
+    private static void SetupThrowSlime(AnimatorController controller, GameObject model)
+    {
+        ConfigureAnimationImporter(ThrowSlimeSourcePath, false);
+        AnimationClip source = LoadMainClip(ThrowSlimeSourcePath);
+        AnimationClip throwSlime = CreateCompatibleClip(model, source, CompatibleThrowSlimePath, "InfectedV2_ThrowSlime");
+        ValidateClipCompatibility(model, throwSlime);
+
+        float releaseTime = FindRightHandReleaseTime(model, throwSlime);
+        // Tua nhanh để tay vung đúng mốc nhả cục nhờn; không chậm hơn clip gốc, không quá giật.
+        float speed = Mathf.Clamp(releaseTime / ThrowSlimeReleaseSeconds, 1f, 3f);
+        float exitTime = Mathf.Clamp(
+            (releaseTime + ThrowSlimeFollowThroughSeconds * speed) / Mathf.Max(0.01f, throwSlime.length), 0.3f, 0.92f);
+
+        AddSkillState(controller, throwSlime, ThrowSlimeStateName, ThrowSlimeTrigger, new Vector3(520f, 480f));
+        AnimatorControllerLayer attackLayer = controller.layers.First(layer => layer.name == "Upper Body Attack");
+        AnimatorState state = attackLayer.stateMachine.states
+            .Select(child => child.state)
+            .First(child => child.name == ThrowSlimeStateName);
+        state.speed = speed;
+        foreach (AnimatorStateTransition transition in state.transitions)
+        {
+            if (transition.conditions.Length > 0) continue; // Chỉ chỉnh transition tự trả về
+            transition.hasExitTime = true;
+            transition.exitTime = exitTime;
+            transition.duration = 0.15f;
+            EditorUtility.SetDirty(transition);
+        }
+        EditorUtility.SetDirty(state);
+        EditorUtility.SetDirty(controller);
+
+        Debug.Log(
+            $"[Infected V2] Throw Slime = Throw Object (rebased). Clip {throwSlime.length:F2}s, " +
+            $"tay vung mạnh nhất ở {releaseTime:F2}s → speed {speed:F2}, trả về ở {exitTime:P0}.");
+    }
+
+    /// <summary>Thời điểm bàn tay phải di chuyển nhanh nhất trong clip = lúc vung tay ném.</summary>
+    private static float FindRightHandReleaseTime(GameObject model, AnimationClip clip)
+    {
+        GameObject instance = UnityEngine.Object.Instantiate(model);
+        instance.hideFlags = HideFlags.HideAndDontSave;
+        try
+        {
+            Transform hand = instance.GetComponentsInChildren<Transform>(true)
+                .FirstOrDefault(transform => transform.name.EndsWith(":RightHand", StringComparison.Ordinal));
+            if (hand == null || clip.length <= 0f)
+                return ThrowSlimeReleaseSeconds;
+
+            const float step = 1f / 60f;
+            float bestTime = ThrowSlimeReleaseSeconds;
+            float bestSpeed = 0f;
+            clip.SampleAnimation(instance, 0f);
+            Vector3 previous = instance.transform.InverseTransformPoint(hand.position);
+            for (float time = step; time <= clip.length; time += step)
+            {
+                clip.SampleAnimation(instance, time);
+                Vector3 current = instance.transform.InverseTransformPoint(hand.position);
+                float handSpeed = (current - previous).magnitude / step;
+                if (handSpeed > bestSpeed)
+                {
+                    bestSpeed = handSpeed;
+                    bestTime = time;
+                }
+                previous = current;
+            }
+            return bestTime;
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(instance);
+        }
     }
 
     private static void EnsurePowerUpClip()

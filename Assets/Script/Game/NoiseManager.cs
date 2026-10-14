@@ -11,7 +11,8 @@ namespace Outbreak.Game
         GeneratorRepairing,
         GeneratorComplete,
         GeneratorFail,
-        DoorInteract
+        DoorInteract,
+        PowerRestored
     }
 
     public struct NoiseEvent : INetworkStruct

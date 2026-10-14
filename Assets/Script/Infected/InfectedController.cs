@@ -35,6 +35,7 @@ namespace Outbreak.Infected
         private PlayerState playerState;
         private PlayerStats playerStats;
         private InfectedAbilityController _abilities;
+        private InfectedSabotage _sabotage;
         private Animator _animator;
 
         private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
@@ -52,6 +53,7 @@ namespace Outbreak.Infected
             playerState = GetComponent<PlayerState>();
             playerStats = GetComponent<PlayerStats>();
             _abilities = GetComponent<InfectedAbilityController>();
+            _sabotage = GetComponent<InfectedSabotage>();
             _animator = InfectedAnimatorResolver.Find(gameObject);
         }
 
@@ -89,8 +91,11 @@ namespace Outbreak.Infected
             InfectedAbilityController outbreak = GetComponent<InfectedAbilityController>();
             bool outbreakWindup = outbreak != null && outbreak.IsOutbreakWindingUp;
             bool outbreakActive = outbreak != null && outbreak.IsOutbreakActive;
+            bool feverLocked = outbreak != null && outbreak.FeverLocksMovement;
             bool jumpAnimationLocked = !_jumpAnimationLockTimer.ExpiredOrNotRunning(Runner);
-            Vector2 moveInput = isStunned || jumpAnimationLocked || outbreakWindup ? Vector2.zero : inputData.Move;
+            // Đang đập E-Box: đứng yên, camera vẫn xoay tự do
+            bool sabotaging = _sabotage != null && _sabotage.IsSwinging;
+            Vector2 moveInput = isStunned || jumpAnimationLocked || outbreakWindup || feverLocked || sabotaging ? Vector2.zero : inputData.Move;
             bool isMoving = moveInput.sqrMagnitude > 0.001f;
             bool slowRequested = (bool)inputData.SlowWalk;
             bool runRequested = (bool)inputData.Sprint && !slowRequested && !isIncapacitated
@@ -123,7 +128,7 @@ namespace Outbreak.Infected
             bool jumpPressedThisTick = (bool)inputData.Jump && !(bool)_jumpInputHeld;
             _jumpInputHeld = inputData.Jump;
 
-            if (jumpPressedThisTick && isGrounded && !isStunned && !isIncapacitated && !outbreakWindup)
+            if (jumpPressedThisTick && isGrounded && !isStunned && !isIncapacitated && !outbreakWindup && !feverLocked && !sabotaging)
             {
                 _jumpAnimationLockTimer = TickTimer.CreateFromSeconds(Runner, 1.45f);
                 moveInput = Vector2.zero;
@@ -148,6 +153,8 @@ namespace Outbreak.Infected
                 baseMoveSpeed *= slow;
             }
             if (isIncapacitated) baseMoveSpeed = slowSpeed * 0.5f;
+            if (outbreak != null && outbreak.FeverRecoverSlow)
+                baseMoveSpeed *= 0.45f;
 
             // Áp dụng SpeedMultiplier từ kỹ năng Howl
             baseMoveSpeed *= SpeedMultiplier;
@@ -158,11 +165,20 @@ namespace Outbreak.Infected
 
             Vector3 horizontalMove = Vector3.zero;
             Quaternion cameraFacing = Quaternion.Euler(0f, inputData.Yaw, 0f);
+            Quaternion bodyFacing = cameraFacing;
+            if (sabotaging && _sabotage.Target != null)
+            {
+                // Thân quay vào hộp, không theo camera
+                Vector3 toBox = _sabotage.Target.position - transform.position;
+                toBox.y = 0f;
+                if (toBox.sqrMagnitude > 0.0001f)
+                    bodyFacing = Quaternion.LookRotation(toBox);
+            }
             if (!isStunned && !isIncapacitated)
             {
                 transform.rotation = Quaternion.Slerp(
                     transform.rotation,
-                    cameraFacing,
+                    bodyFacing,
                     rotationSpeed * Runner.DeltaTime);
             }
 
@@ -173,11 +189,12 @@ namespace Outbreak.Infected
             }
 
             Vector3 finalVelocity = horizontalMove + Vector3.up * verticalVelocity + _knockbackVelocity;
+            Vector3 lunge = outbreak != null ? outbreak.ConsumeFeverLunge(Runner.DeltaTime) : Vector3.zero;
 
             if (characterController != null && characterController.enabled)
-                characterController.Move(finalVelocity * Runner.DeltaTime);
+                characterController.Move(finalVelocity * Runner.DeltaTime + lunge);
             else
-                transform.position += finalVelocity * Runner.DeltaTime;
+                transform.position += finalVelocity * Runner.DeltaTime + lunge;
 
             playerState?.ReportGroundContact(characterController != null && characterController.isGrounded && verticalVelocity <= 0f);
             // Xử lý Animation

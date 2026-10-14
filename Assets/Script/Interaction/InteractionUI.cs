@@ -617,10 +617,10 @@ namespace Outbreak.Interaction
             return text;
         }
 
-        public void ShowPrompt(string text, bool showProgress = false, float initialProgress = 0f, bool canPress = true)
+        public void ShowPrompt(string text, bool showProgress = false, float initialProgress = 0f, bool canPress = true, string key = "E")
         {
             SetCrosshairState(true);
-            SetKeyState(canPress);
+            SetKeyState(canPress, key);
 
             if (rootContainer != null)
             {
@@ -724,12 +724,12 @@ namespace Outbreak.Interaction
             }
         }
 
-        private void SetKeyState(bool canPress)
+        private void SetKeyState(bool canPress, string key = "E")
         {
             if (keyLabel == null && keycapRect != null)
                 keyLabel = keycapRect.GetComponentInChildren<TextMeshProUGUI>(true);
             if (keyLabel == null) return;
-            keyLabel.text = canPress ? "E" : "X";
+            keyLabel.text = canPress ? key : "X";
             keyLabel.color = canPress ? Color.white : new Color(1f, 0.42f, 0.38f, 1f);
         }
 

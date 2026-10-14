@@ -92,8 +92,91 @@ public sealed class InfectedAbilitySlotUI : MonoBehaviour
     }
 
     private string _readout;
+    private bool _upgradeHint;
+    private GameObject _upgradeRoot;
+    private Button _upgradeButton;
+    private UnityEngine.Events.UnityAction _upgradeAction;
+    private static readonly Color UpgradeGlow = new Color(1f, 0.42f, 0.08f, 1f);
 
     public void SetCaption(string value) => SetOutsideCaption(value);
+
+    public void SetUpgradeHint(bool visible, UnityEngine.Events.UnityAction onClick = null)
+    {
+        _upgradeHint = visible;
+        if (visible)
+            EnsureUpgradeHint();
+        if (_upgradeRoot != null)
+            _upgradeRoot.SetActive(visible);
+        if (_upgradeButton == null)
+            return;
+        if (_upgradeAction == onClick)
+            return;
+        if (_upgradeAction != null)
+            _upgradeButton.onClick.RemoveListener(_upgradeAction);
+        _upgradeAction = onClick;
+        if (_upgradeAction != null)
+            _upgradeButton.onClick.AddListener(_upgradeAction);
+    }
+
+    private void EnsureUpgradeHint()
+    {
+        if (_upgradeRoot != null)
+            return;
+        _upgradeRoot = new GameObject("UpgradeHint", typeof(RectTransform));
+        _upgradeRoot.transform.SetParent(transform, false);
+        RectTransform root = _upgradeRoot.GetComponent<RectTransform>();
+        root.anchorMin = root.anchorMax = new Vector2(0.5f, 1f);
+        root.pivot = new Vector2(0.5f, 0f);
+        root.anchoredPosition = new Vector2(0f, 10f);
+        root.sizeDelta = new Vector2(220f, 58f);
+        root.localScale = new Vector3(2f, 2f, 1f);
+
+        Font font = cooldownText != null ? cooldownText.font : null;
+        if (font == null)
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Image hit = new GameObject("Hit", typeof(RectTransform)).AddComponent<Image>();
+        hit.transform.SetParent(root, false);
+        hit.color = new Color(1f, 0.42f, 0.08f, 0.01f);
+        hit.raycastTarget = true;
+        RectTransform hitRect = hit.rectTransform;
+        hitRect.anchorMin = hitRect.anchorMax = new Vector2(0.5f, 0f);
+        hitRect.pivot = new Vector2(0.5f, 0f);
+        hitRect.anchoredPosition = new Vector2(0f, -4f);
+        hitRect.sizeDelta = new Vector2(48f, 40f);
+        _upgradeButton = hit.gameObject.AddComponent<Button>();
+        _upgradeButton.navigation = new Navigation { mode = Navigation.Mode.None };
+
+        Text plus = CreateHintText(root, "Plus", "+", 32, FontStyle.Bold, new Vector2(0f, 0f), new Vector2(48f, 32f));
+        plus.font = font;
+        _upgradeButton.targetGraphic = plus;
+        Outline plusOutline = plus.gameObject.AddComponent<Outline>();
+        plusOutline.effectColor = new Color(0.35f, 0.08f, 0f, 0.9f);
+        plusOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+        Text note = CreateHintText(root, "Note", "Giữ Alt, bấm + / Ctrl+1", 13, FontStyle.Bold, new Vector2(0f, 36f), new Vector2(220f, 22f));
+        note.font = font;
+    }
+
+    private static Text CreateHintText(RectTransform parent, string name, string value, int size, FontStyle style, Vector2 position, Vector2 box)
+    {
+        GameObject item = new GameObject(name, typeof(RectTransform));
+        item.transform.SetParent(parent, false);
+        RectTransform rect = item.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = box;
+        Text text = item.AddComponent<Text>();
+        text.text = value;
+        text.fontSize = size;
+        text.fontStyle = style;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = UpgradeGlow;
+        text.raycastTarget = false;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        return text;
+    }
 
     public void Refresh(float remaining, float duration, bool highlighted, float activeFraction = 0f, string readout = null)
     {
@@ -145,10 +228,15 @@ public sealed class InfectedAbilitySlotUI : MonoBehaviour
     private void ApplyPulse()
     {
         if (background == null) return;
-        float pulse = _highlighted ? 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 5f) : 0f;
+        bool glow = _highlighted || _upgradeHint;
+        float pulse = glow ? 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 5f) : 0f;
         float burst = Mathf.Clamp01((_flashUntil - Time.unscaledTime) / 0.4f);
-        border.effectColor = Color.Lerp(new Color(0.52f, 0.56f, 0.6f), accent, Mathf.Max(pulse, burst));
-        border.effectDistance = Vector2.one * (_highlighted ? 3f : 1.5f);
+        Color glowColor = _upgradeHint ? UpgradeGlow : accent;
+        if (border != null)
+        {
+            border.effectColor = Color.Lerp(new Color(0.52f, 0.56f, 0.6f), glowColor, Mathf.Max(pulse, burst));
+            border.effectDistance = Vector2.one * (glow ? 3.5f : 1.5f);
+        }
         background.color = Color.Lerp(Ready, accent, _highlighted ? 0.2f : 0f);
         bool cooling = _innate && _remaining > 0.05f;
         icon.color = cooling ? new Color(1f, 1f, 1f, 0.32f) : Color.white;

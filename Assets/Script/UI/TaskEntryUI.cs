@@ -61,5 +61,17 @@ namespace Outbreak.UI
                 taskNameText.color = completedColor;
             }
         }
+
+        public void MarkAsOpen()
+        {
+            if (checkmarkObject != null)
+                checkmarkObject.SetActive(false);
+
+            if (taskNameText != null)
+            {
+                taskNameText.fontStyle = FontStyles.Normal;
+                taskNameText.color = originalTextColor;
+            }
+        }
     }
 }

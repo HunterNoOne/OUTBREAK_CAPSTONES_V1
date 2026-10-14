@@ -372,7 +372,7 @@ public sealed partial class StaminaHUD : MonoBehaviour
         if (canvasGroup == null)
             return;
 
-        canvasGroup.alpha = visible ? 1f : 0f;
+        canvasGroup.alpha = !visible ? 0f : InfectedSkillPickHUD.IsChoosingSkill ? 0.16f : 1f;
         canvasGroup.interactable = false;
         canvasGroup.blocksRaycasts = false;
     }

@@ -47,6 +47,9 @@ namespace OUTBREAK.DCA
         [Tooltip("Cooldown chống spam sau khi mở lại")]
         [SerializeField] private float actionCooldown = 15f;
 
+        [Tooltip("Cửa khóa sẵn từ đầu trận, chỉ mở khi nhập đúng mật khẩu (VD: Cửa Kho Mật).")]
+        [SerializeField] private bool startLockedForPassword = false;
+
         [Header("Audio (Tùy chọn)")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip sfxClose;
@@ -181,6 +184,13 @@ namespace OUTBREAK.DCA
             if (HasStateAuthority)
             {
                 GenerateNewPasswordCode();
+
+                if (startLockedForPassword)
+                {
+                    NetworkedIsClosed       = true;
+                    NetworkedRemainingTimer = float.MaxValue;
+                    ApplyAnimatorState(true);
+                }
             }
         }
 

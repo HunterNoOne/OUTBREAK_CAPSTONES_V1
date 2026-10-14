@@ -11,6 +11,7 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
     [SerializeField] private GameObject adaptPanel;
     [SerializeField] private GameObject mutatePanel;
     [SerializeField] private GameObject apexPanel;
+    [SerializeField] private GameObject feverMutationPanel;
 
     public static bool IsChoosingSkill { get; private set; }
 
@@ -45,6 +46,8 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
         Wire("BtnParalysis", 1, 3);
         Wire("BtnBranchA", 3, 1);
         Wire("BtnBranchB", 3, 2);
+        Wire("BtnRespiratoryBurst", 3, 1);
+        Wire("BtnExhaustionLunge", 3, 2);
         Wire("BtnSecondLeft", 2, 0);
         Wire("BtnSecondRight", 2, 0);
         Wire("BtnSecondBranchA", 4, 1);
@@ -93,6 +96,15 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
             && _source.HasInputAuthority && _source.IsInfected && _source.NeedsSkillPick
             && !UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby");
         IsChoosingSkill = show;
+        bool feverMutation = show && feverMutationPanel != null
+            && (InfectedEvolutionStage)_source.PendingPickStage == InfectedEvolutionStage.Mutated
+            && _source.PrimarySkill == InfectedSkillId.Fever
+            && _source.PrimaryBranch == 0;
+        if (feverMutationPanel != null)
+            feverMutationPanel.SetActive(feverMutation);
+        Transform card = transform.Find("Card");
+        if (card != null)
+            card.gameObject.SetActive(!feverMutation);
         if (canvasGroup != null)
         {
             canvasGroup.alpha = show ? 1f : 0f;
@@ -199,6 +211,8 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
 
     private static string BranchTitle(InfectedSkillId skill, bool strong)
     {
+        if (skill == InfectedSkillId.Fever)
+            return strong ? "Respiratory Burst" : "Exhaustion Lunge";
         string name = skill switch
         {
             InfectedSkillId.Fever => "Cơn Sốt",
@@ -213,7 +227,9 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
     {
         return skill switch
         {
-            InfectedSkillId.Fever => "Đạn dịch gây Cơn Sốt. Hồi 12s",
+            InfectedSkillId.Fever => strong
+                ? "Xung 6m, nón 55°. 5 máu. Hồi 15s"
+                : "Lao 3.5m. 12 máu. Hồi 16s",
             InfectedSkillId.Incubation => "Vệt 6 giây, tồn tại 10 giây. Hồi 22s",
             InfectedSkillId.Paralysis => "Vẫn làm chậm. Hồi 16s",
             _ => strong ? "Nhánh A" : "Nhánh B"

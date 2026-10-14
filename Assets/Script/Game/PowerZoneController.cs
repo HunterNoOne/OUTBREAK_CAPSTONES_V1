@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Outbreak.Interaction;
 
 namespace Outbreak.Game
 {
@@ -128,6 +130,39 @@ namespace Outbreak.Game
                     }
                 }
             }
+        }
+
+        private int _pulseVersion;
+
+        /// <summary>
+        /// Nháy tối vài giây khi Infected giật dây. Hết nháy thì trả đèn theo máy phát còn chạy hay không.
+        /// </summary>
+        public void PulseOutage(float seconds)
+        {
+            if (!isActiveAndEnabled) return;
+            int version = ++_pulseVersion;
+            StartCoroutine(PulseOutageRoutine(Mathf.Max(0.5f, seconds), version));
+        }
+
+        private IEnumerator PulseOutageRoutine(float seconds, int version)
+        {
+            SetPower(false);
+            yield return new WaitForSeconds(seconds);
+            if (version != _pulseVersion) yield break;
+
+            bool restore = false;
+            FuelGeneratorInteractable[] generators = FindObjectsByType<FuelGeneratorInteractable>(FindObjectsSortMode.None);
+            for (int i = 0; i < generators.Length; i++)
+            {
+                FuelGeneratorInteractable generator = generators[i];
+                if (generator != null && generator.Object != null && generator.Object.IsValid && generator.IsRunning)
+                {
+                    restore = true;
+                    break;
+                }
+            }
+
+            SetPower(restore);
         }
 
         /// <summary>

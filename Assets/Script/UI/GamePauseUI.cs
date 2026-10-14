@@ -176,12 +176,12 @@ namespace OUTBREAK.UI
 
             if (NetWorkManager.Instance != null)
             {
-                NetWorkManager.Instance.LobbySceneName = "Dat_Lobby";
+                NetWorkManager.Instance.LobbySceneName = "Trieu_Lobby_V2";
                 NetWorkManager.Instance.Disconnect();
             }
             else
             {
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Dat_Lobby");
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Trieu_Lobby_V2");
             }
         }
 

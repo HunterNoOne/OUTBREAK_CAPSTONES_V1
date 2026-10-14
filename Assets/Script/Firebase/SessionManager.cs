@@ -20,7 +20,7 @@ public class SessionManager : MonoBehaviour
     [SerializeField] private float checkInterval = 5f;
 
     [Tooltip("Scene name to load when session is invalidated.")]
-    [SerializeField] private string loginSceneName = "Dat_Login";
+    [SerializeField] private string loginSceneName = "Phuc_Login";
 
     /// <summary>
     /// Event triggered when session is invalidated from another device.
@@ -190,7 +190,7 @@ public class SessionManager : MonoBehaviour
 
         // Explicitly reload Login Scene to ensure kicked player is returned immediately
         string targetScene = string.IsNullOrEmpty(loginSceneName) || loginSceneName.Equals("Login", StringComparison.OrdinalIgnoreCase)
-            ? "Dat_Login"
+            ? "Phuc_Login"
             : loginSceneName;
 
         Debug.Log($"[SessionManager] Loading {targetScene} scene...");

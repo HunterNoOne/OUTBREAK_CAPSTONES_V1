@@ -37,7 +37,7 @@ namespace Outbreak.WireTask
     [RequireComponent(typeof(Image))]
     public class WireConnector : MonoBehaviour,
         IBeginDragHandler, IDragHandler, IEndDragHandler,
-        IPointerEnterHandler, IPointerExitHandler
+        IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         // ── Inspector ─────────────────────────────────────────────────────
         [Header("Wire Settings")]
@@ -62,6 +62,10 @@ namespace Outbreak.WireTask
         [SerializeField] private Color draggingColor  = new Color(0.7f, 0.7f, 0.7f, 1f);
         [SerializeField] private Color connectedColor = new Color(0.3f, 1f, 0.3f, 1f);
 
+        [Header("Dây rối (E-Box bị phá)")]
+        [SerializeField] private Color tangledLineColor = new Color(0.85f, 0.1f, 0.05f, 1f);
+        [SerializeField] private Color tangledEndpointColor = new Color(1f, 0.35f, 0.2f, 1f);
+
         // ── Private ───────────────────────────────────────────────────────
         private Image          _image;
         private Image          _dragLineImage;
@@ -70,6 +74,14 @@ namespace Outbreak.WireTask
         private Transform      _dragLinePanelParent;      // parent khi đang kéo (WirePanel)
         private bool           _isDragging  = false;
         private bool           _isConnected = false;
+        private bool           _isTangled   = false;
+        private bool           _dragLocked  = false;
+
+        /// <summary>Đang cắm sai do E-Box bị phá — phải bấm vào để rút ra.</summary>
+        public bool IsTangled => _isTangled;
+
+        /// <summary>Gọi khi người chơi rút xong sợi dây rối này.</summary>
+        public event System.Action<WireConnector> Untangled;
 
         // ─────────────────────────────────────────────────────────────────
 
@@ -90,9 +102,12 @@ namespace Outbreak.WireTask
                 _dragLineImage          = dragLine.GetComponent<Image>();
                 _dragLineOriginalParent = dragLine.parent as RectTransform;
 
-                // Đặt màu đường dây
+                // Đặt màu đường dây. Dây không nhận chuột để không che đầu dây / socket bên dưới
                 if (_dragLineImage != null)
+                {
                     _dragLineImage.color = dragLineColor;
+                    _dragLineImage.raycastTarget = false;
+                }
 
                 dragLine.gameObject.SetActive(false);
             }
@@ -135,7 +150,7 @@ namespace Outbreak.WireTask
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (_isConnected) return;
+            if (_isConnected || _isTangled || _dragLocked) return;
 
             // Làm mới root canvas mỗi lần bắt đầu kéo để đảm bảo luôn có giá trị hợp lệ
             RefreshRootCanvas();
@@ -195,14 +210,32 @@ namespace Outbreak.WireTask
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            if (!_isDragging && !_isConnected)
+            if (!_isDragging && !_isConnected && !_isTangled)
                 SetVisualState(VisualState.Hover);
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
-            if (!_isDragging && !_isConnected)
+            if (!_isDragging && !_isConnected && !_isTangled)
                 SetVisualState(VisualState.Normal);
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            // Bấm vào đầu dây đang rối → rút dây ra
+            if (_isTangled) Untangle();
+        }
+
+        private void Update()
+        {
+            if (!_isTangled || _dragLineImage == null) return;
+
+            // Dây chập: chớp đỏ, thỉnh thoảng tối hẳn
+            float t = Time.unscaledTime * 9f + (int)wireColor * 1.7f;
+            float flicker = Mathf.PerlinNoise(t, 0.5f) > 0.3f ? 1f : 0.25f;
+            Color c = tangledLineColor * (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(t)));
+            c.a = tangledLineColor.a * flicker;
+            _dragLineImage.color = c;
         }
 
         // ── Public API ────────────────────────────────────────────────────
@@ -217,7 +250,36 @@ namespace Outbreak.WireTask
             _isConnected = true;
             _isDragging  = false;
             SetVisualState(VisualState.Connected);
+            SnapLineTo(socketWorldPos);
+        }
 
+        /// <summary>E-Box bị phá: vẽ sẵn dây này cắm vào socket SAI, chờ người chơi bấm để rút.</summary>
+        public void ShowTangledTo(Vector3 wrongSocketWorldPos)
+        {
+            _isTangled   = true;
+            _isConnected = false;
+            _isDragging  = false;
+            if (_image != null) _image.color = tangledEndpointColor;
+            SnapLineTo(wrongSocketWorldPos);
+        }
+
+        public void Untangle()
+        {
+            if (!_isTangled) return;
+            _isTangled = false;
+            RestoreDragLine();
+            SetVisualState(VisualState.Normal);
+            Untangled?.Invoke(this);
+        }
+
+        public void SetDragLocked(bool locked)
+        {
+            _dragLocked = locked;
+        }
+
+        /// <summary>Kéo DragLine cố định từ endpoint đến một điểm world (socket).</summary>
+        private void SnapLineTo(Vector3 socketWorldPos)
+        {
             if (dragLine == null) return;
 
             // Đảm bảo DragLine đang ở panel parent (có thể chưa được re-parent nếu chưa kéo)
@@ -286,6 +348,7 @@ namespace Outbreak.WireTask
         {
             _isConnected = false;
             _isDragging  = false;
+            _isTangled   = false;
             SetVisualState(VisualState.Normal);
             RestoreDragLine();
         }
@@ -307,6 +370,8 @@ namespace Outbreak.WireTask
             if (dragLine == null) return;
 
             dragLine.gameObject.SetActive(false);
+            if (_dragLineImage != null)
+                _dragLineImage.color = dragLineColor;
 
             // Trả về parent gốc nếu đã bị re-parent
             if (_dragLineOriginalParent != null && dragLine.parent != _dragLineOriginalParent)

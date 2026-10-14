@@ -3,6 +3,7 @@ using UnityEngine;
 using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Inventory;
+using Outbreak.Game;
 using OUTBREAK.Game;
 
 namespace Outbreak.CameraRepairTask
@@ -25,17 +26,75 @@ namespace Outbreak.CameraRepairTask
 
         public const string ITEM_TOOL_ID = "item_repair_tool";
         public const string ITEM_GLASS_ID = "item_camera_glass";
+        private const float SlimeCleanHoldSeconds = 3f;
+        // Camera gắn trên trần ~5.6m, tính từ chân người chơi nên cần dư ra
+        public const float SlimeInteractionDistance = 10f;
 
         private CameraRepairTaskManager _manager;
 
         public bool IsBroken => isBroken;
         public bool IsRepaired => isRepaired;
 
+        public override float HoldDuration => IsSlimed() ? SlimeCleanHoldSeconds : base.HoldDuration;
+
+        /// <summary>Infected chọi nhờn bằng một lần bấm [Q] nên không có vòng giữ phím.</summary>
+        public override InteractType InteractionType => IsSlimeThrowFor(null) ? InteractType.Instant : base.InteractionType;
+
+        /// <summary>Người đang nhắm camera này là Infected → dùng phím [Q] chọi nhờn thay cho [E].</summary>
+        public bool IsSlimeThrowFor(PlayerController player)
+        {
+            return PlayerInteractionDetector.TryResolveActor(player, out PlayerState actorState, out _, out _, out _)
+                && actorState != null && actorState.IsInfected;
+        }
+
+        private int SlimeCameraIndex => SecurityCameraManager.CameraIndexForRepairObject(gameObject.name);
+
+        private bool IsSlimed() => TaskManager.Instance != null
+            && TaskManager.Instance.IsCameraSlimed(SlimeCameraIndex);
+
+        public static bool IsWithinSlimeRange(Vector3 actorPosition, Transform cameraTransform)
+        {
+            if (cameraTransform == null) return false;
+            Collider target = cameraTransform.GetComponent<Collider>();
+            Vector3 targetPosition = cameraTransform.position;
+            if (target != null && target.enabled)
+                targetPosition = target is MeshCollider mesh && !mesh.convex
+                    ? target.bounds.ClosestPoint(actorPosition)
+                    : target.ClosestPoint(actorPosition);
+            return Vector3.Distance(actorPosition, targetPosition) <= SlimeInteractionDistance;
+        }
+
+        private static readonly System.Collections.Generic.List<CameraRepairInteraction> _instances =
+            new System.Collections.Generic.List<CameraRepairInteraction>();
+
+        /// <summary>Mọi camera trong scene, để Infected dò ngắm mà không phụ thuộc va chạm vật lý.</summary>
+        public static System.Collections.Generic.IReadOnlyList<CameraRepairInteraction> Instances => _instances;
+
+        // Tắt Domain Reload khi vào Play thì biến static còn giữ camera của lần Play trước
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetInstances() => _instances.Clear();
+
+        /// <summary>Tâm model camera (theo collider ngắm nếu có).</summary>
+        public Vector3 AimPoint
+        {
+            get
+            {
+                Collider target = GetComponent<Collider>();
+                return target != null && target.enabled ? target.bounds.center : transform.position;
+            }
+        }
+
         private void Awake()
         {
             interactionType = InteractType.Hold;
             maxInteractionDistance = 10.0f;
             holdDuration = 8.0f;
+            _instances.Add(this);
+        }
+
+        private void OnDestroy()
+        {
+            _instances.Remove(this);
         }
 
         public void Configure(int index, string name, CameraRepairTaskManager manager)
@@ -59,6 +118,19 @@ namespace Outbreak.CameraRepairTask
 
         public override bool CanInteract(PlayerController player)
         {
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState actorState,
+                    out _, out bool stunned, out Vector3 actorPosition) && actorState != null)
+            {
+                bool nearby = IsWithinSlimeRange(actorPosition, transform);
+                if (actorState.IsInfected)
+                    return SecurityCameraManager.CanBeSlimed(SlimeCameraIndex) && nearby && !IsSlimed() && !stunned && !actorState.IsIncapacitated
+                        && TaskManager.Instance != null && TaskManager.Instance.Object != null
+                        && TaskManager.Instance.Object.IsValid && TaskManager.Instance.CameraSlimeCooldownRemaining <= 0f;
+                if (IsSlimed())
+                    return nearby && actorState.IsSurvivor
+                        && !stunned && !actorState.IsIncapacitated;
+            }
+
             if (!base.CanInteract(player)) return false;
             if (!isBroken || isRepaired) return false;
 
@@ -76,6 +148,30 @@ namespace Outbreak.CameraRepairTask
 
         public override string GetInteractionPrompt(PlayerController player)
         {
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState actorState,
+                    out _, out _, out _) && actorState != null)
+            {
+                if (actorState.IsInfected)
+                {
+                    // Phím [Q] hiện trên keycap nên câu nhắc không ghi phím.
+                    if (!SecurityCameraManager.CanBeSlimed(SlimeCameraIndex)) return string.Empty;
+                    if (IsSlimed()) return "Ống kính đã bị che";
+                    if (TaskManager.Instance == null || TaskManager.Instance.Object == null
+                        || !TaskManager.Instance.Object.IsValid)
+                        return "Hệ thống camera chưa sẵn sàng";
+                    if (actorState.IsIncapacitated) return "Không thể chọi chất nhờn lúc này";
+                    if (PlayerInteractionDetector.TryResolveActor(player, out _, out _, out bool stunned, out _)
+                        && stunned) return "Đang choáng, chưa thể chọi chất nhờn";
+                    float cooldown = TaskManager.Instance.CameraSlimeCooldownRemaining;
+                    if (cooldown > 0f) return $"Chất nhờn đang hồi ({Mathf.CeilToInt(cooldown)}s)";
+                    SecurityCameraPoint point = SecurityCameraManager.Instance.GetCameraPoint(SlimeCameraIndex);
+                    return point != null ? $"Chọi chất nhờn · {point.cameraCode} ({point.roomName.Trim()})"
+                        : "Chọi chất nhờn vào camera";
+                }
+                if (IsSlimed() && actorState.IsSurvivor)
+                    return "Giữ [E] Lau chất nhờn trên camera";
+            }
+
             if (!isBroken) return string.Empty;
             if (isRepaired) return "[E] Camera đã được sửa chữa ✓";
 
@@ -98,6 +194,21 @@ namespace Outbreak.CameraRepairTask
 
         public override void OnInteract(PlayerController player)
         {
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState actorState,
+                    out NetworkObject actor, out _, out _) && actorState != null && actor != null)
+            {
+                if (actorState.IsInfected)
+                {
+                    if (CanInteract(player)) TaskManager.Instance?.RequestCameraSlime(SlimeCameraIndex, actor);
+                    return;
+                }
+                if (IsSlimed() && actorState.IsSurvivor)
+                {
+                    if (CanInteract(player)) TaskManager.Instance?.RequestCameraClean(SlimeCameraIndex, actor);
+                    return;
+                }
+            }
+
             if (!CanInteract(player)) return;
 
             Debug.Log($"[CameraRepairInteraction] Người chơi {player.name} đã hoàn tất sửa camera {cameraName}!");

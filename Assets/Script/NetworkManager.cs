@@ -62,7 +62,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            if (keyboard.digit1Key.wasPressedThisFrame) _pendingInfectedButtons |= 1;
+            bool levelSkill = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            if (keyboard.digit1Key.wasPressedThisFrame)
+                _pendingInfectedButtons |= levelSkill ? 32 : 1;
             if (keyboard.digit2Key.wasPressedThisFrame) _pendingInfectedButtons |= 16;
             if (keyboard.digit3Key.wasPressedThisFrame) _pendingInfectedButtons |= 2;
             if (keyboard.digit4Key.wasPressedThisFrame) _pendingInfectedButtons |= 4;
@@ -132,7 +134,6 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         string[] candidatePaths = new string[]
         {
             "Assets/Scenes/Dat 1/V3/" + lobbySceneName + ".unity",
-            "Assets/Scenes/Phuc/" + lobbySceneName + ".unity",
             "Assets/Scenes/Dat/" + lobbySceneName + ".unity",
             "Assets/Scenes/" + lobbySceneName + ".unity",
             "Assets/Scenes/Lobby/" + lobbySceneName + ".unity",
@@ -164,7 +165,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 if (path.Contains(lobbySceneName))
                 {
                     lobbyIndex = i;
-                    Debug.Log($"[NetWorkManager] Fallback t\u00ecm th\u1ea5y scene '{lobbySceneName}' t\u1ea1i index {i}: {path}");
+                    Debug.Log($"[NetWorkManager] Fallback tìm thấy scene '{lobbySceneName}' tại index {i}: {path}");
                     break;
                 }
             }
@@ -650,7 +651,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 data.CancelAbility = true;
         }
 
-        bool isPointerOverUI = UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+        // Khi chuột đã khóa để chơi, HUD nằm dưới tâm màn hình không được chặn đòn đánh.
+        bool isPointerOverUI = Cursor.lockState != CursorLockMode.Locked
+            && UnityEngine.EventSystems.EventSystem.current != null
+            && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
 
         if (Mouse.current != null && !isLobbyScene)
         {
@@ -687,6 +691,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             data.Pitch = PlayerCamera.CurrentPitch;
 
         data.Ability1 = (_pendingInfectedButtons & 1) != 0;
+        data.UpgradeFever = (_pendingInfectedButtons & 32) != 0;
         data.Ability2 = (_pendingInfectedButtons & 16) != 0;
         data.Ability3 = (_pendingInfectedButtons & 2) != 0;
         data.Ability4 = (_pendingInfectedButtons & 4) != 0;

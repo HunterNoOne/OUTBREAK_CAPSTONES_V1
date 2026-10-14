@@ -79,8 +79,14 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
 
     public void ShowNotice(string message)
     {
+        ShowNotice(message, new Color(1f, 0.78f, 0.7f, 1f));
+    }
+
+    public void ShowNotice(string message, Color color)
+    {
         EnsureNotice();
         _notice.text = message;
+        _notice.color = color;
         _notice.alpha = 1f;
         _notice.gameObject.SetActive(true);
         _noticeUntil = Time.unscaledTime + 2.6f;
@@ -116,7 +122,8 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
     {
         if (canvasGroup == null) return;
         if (!visible && canvasGroup.alpha > 0f) ClearPulses();
-        canvasGroup.alpha = visible ? 1f : 0f;
+        bool choosing = InfectedSkillPickHUD.IsChoosingSkill;
+        canvasGroup.alpha = !visible ? 0f : choosing ? 0.16f : 1f;
         canvasGroup.interactable = false;
         canvasGroup.blocksRaycasts = false;
     }
@@ -136,11 +143,20 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
         float cursor = width - 12f - (skills * skillSpan + innateSpan - SlotGap);
         if (PlaceSlot(feverSlot, fever, ref cursor, SlotScale))
         {
-            feverSlot.SetCaption("Cơn Sốt");
-            if (source.FeverArmed)
+            feverSlot.SetIcon(source.FeverIcon);
+            feverSlot.SetCaption(source.FeverDisplayName);
+            // Manual branch upgrades are paused while the branch kit is unfinished.
+            bool offerUpgrade = false;
+            feverSlot.SetUpgradeHint(offerUpgrade, source.RequestFeverUpgrade);
+            if (canvasGroup != null)
+            {
+                canvasGroup.interactable = offerUpgrade;
+                canvasGroup.blocksRaycasts = offerUpgrade;
+            }
+            if (source.FeverForm == 0 && source.FeverArmed)
                 feverSlot.Refresh(source.FeverReadyRemaining, 5f, true);
             else
-                feverSlot.Refresh(source.FeverCooldownRemaining, source.FeverCooldown, false);
+                feverSlot.Refresh(source.FeverCooldownRemaining, source.FeverCooldown, source.IsFeverCasting);
         }
         if (PlaceSlot(incubationSlot, incubation, ref cursor, SlotScale))
         {
@@ -268,8 +284,11 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
         if (_source == null || _source.Object == null || !_source.Object.IsValid
             || !_source.HasInputAuthority || canvasGroup.alpha < 0.5f) return;
         _noisePulses.RemoveAll(pulse => pulse == null);
-        Color color = noise.Type == NoiseType.GeneratorRepairing ? new Color(1f, 0.8f, 0.2f)
+        bool powerBack = noise.Type == NoiseType.PowerRestored;
+        Color color = powerBack || noise.Type == NoiseType.GeneratorRepairing ? new Color(1f, 0.86f, 0.25f)
             : noise.Type == NoiseType.DoorInteract ? new Color(1f, 0.45f, 0.1f) : new Color(1f, 0.18f, 0.1f);
+        if (powerBack)
+            ShowNotice("Điện đã bật lại", color);
         _noisePulses.Add(InfectedAbilityVisuals.CreatePulse(noise.Position, color, 2f,
             Mathf.Lerp(1.5f, 3.5f, noise.Intensity)));
     }

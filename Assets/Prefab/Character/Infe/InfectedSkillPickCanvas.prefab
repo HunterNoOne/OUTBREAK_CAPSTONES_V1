@@ -35,6 +35,7 @@ RectTransform:
   m_Children:
   - {fileID: 8400000000000010011}
   - {fileID: 8400000000000010021}
+  - {fileID: 8400000000000020002}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -63,7 +64,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 90
+  m_SortingOrder: 140
   m_TargetDisplay: 0
 --- !u!114 &8400000000000010004
 MonoBehaviour:
@@ -118,6 +119,7 @@ MonoBehaviour:
   adaptPanel: {fileID: 8400000000000010061}
   mutatePanel: {fileID: 8400000000000010071}
   apexPanel: {fileID: 8400000000000010081}
+  feverMutationPanel: {fileID: 8400000000000020001}
 --- !u!114 &8400000000000010007
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -193,7 +195,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.62}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.82}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5406,3 +5408,1011 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &8400000000000020001
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000020002}
+  m_Layer: 5
+  m_Name: FeverMutation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &8400000000000020002
+RectTransform:
+  m_GameObject: {fileID: 8400000000000020001}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8400000000000020991}
+  - {fileID: 8400000000000021021}
+  - {fileID: 8400000000000021031}
+  - {fileID: 8400000000000021041}
+  m_Father: {fileID: 8400000000000010002}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &8400000000000020990
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000020991}
+  - component: {fileID: 8400000000000020992}
+  - component: {fileID: 8400000000000020993}
+  m_Layer: 5
+  m_Name: Frame
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000020991
+RectTransform:
+  m_GameObject: {fileID: 8400000000000020990}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000020002}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 1600, y: 914}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000020992
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000020990}
+--- !u!114 &8400000000000020993
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000020990}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Sprite: {fileID: 21300000, guid: ae357905a31c6f14b9fddb1664ed1063, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+--- !u!1 &8400000000000021020
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021021}
+  - component: {fileID: 8400000000000021022}
+  - component: {fileID: 8400000000000021023}
+  m_Layer: 5
+  m_Name: Note
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021021
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021020}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000020002}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 348}
+  m_SizeDelta: {x: 560, y: 32}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021022
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021020}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021023
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021020}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.9, b: 0.75, a: 1}
+  m_RaycastTarget: 0
+  m_text: "Ch\u1ECDn m\u1ED9t l\u1EA7n. Kh\u00F4ng \u0111\u1ED5i l\u1EA1i."
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 18
+  m_fontSizeBase: 18
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021030
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021031}
+  - component: {fileID: 8400000000000021032}
+  - component: {fileID: 8400000000000021033}
+  - component: {fileID: 8400000000000021034}
+  m_Layer: 5
+  m_Name: BtnRespiratoryBurst
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021031
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021030}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.7, y: 0.7, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8400000000000021051}
+  - {fileID: 8400000000000021061}
+  - {fileID: 8400000000000021071}
+  - {fileID: 8400000000000021081}
+  - {fileID: 8400000000000021091}
+  - {fileID: 8400000000000021101}
+  - {fileID: 8400000000000021111}
+  m_Father: {fileID: 8400000000000020002}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -185, y: -72}
+  m_SizeDelta: {x: 420, y: 678}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021032
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021030}
+--- !u!114 &8400000000000021033
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021030}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_Sprite: {fileID: 21300000, guid: c4a91e7b2d8f4a6e0b3c5d7f9a1e4b28, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+--- !u!114 &8400000000000021034
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021030}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 0
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 1, g: 0.9, b: 0.78, a: 1}
+    m_PressedColor: {r: 0.86, g: 0.62, b: 0.4, a: 1}
+    m_SelectedColor: {r: 1, g: 0.9, b: 0.78, a: 1}
+    m_DisabledColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.6}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.08
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 8400000000000021033}
+--- !u!1 &8400000000000021040
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021041}
+  - component: {fileID: 8400000000000021042}
+  - component: {fileID: 8400000000000021043}
+  - component: {fileID: 8400000000000021044}
+  m_Layer: 5
+  m_Name: BtnExhaustionLunge
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021041
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021040}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.7, y: 0.7, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8400000000000021121}
+  - {fileID: 8400000000000021131}
+  - {fileID: 8400000000000021141}
+  - {fileID: 8400000000000021151}
+  - {fileID: 8400000000000021161}
+  - {fileID: 8400000000000021171}
+  - {fileID: 8400000000000021181}
+  m_Father: {fileID: 8400000000000020002}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 181, y: -72}
+  m_SizeDelta: {x: 420, y: 678}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021042
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021040}
+--- !u!114 &8400000000000021043
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021040}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_Sprite: {fileID: 21300000, guid: c4a91e7b2d8f4a6e0b3c5d7f9a1e4b28, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+--- !u!114 &8400000000000021044
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021040}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 0
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 1, g: 0.9, b: 0.78, a: 1}
+    m_PressedColor: {r: 0.86, g: 0.62, b: 0.4, a: 1}
+    m_SelectedColor: {r: 1, g: 0.9, b: 0.78, a: 1}
+    m_DisabledColor: {r: 0.5, g: 0.5, b: 0.5, a: 0.6}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.08
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 8400000000000021043}
+--- !u!1 &8400000000000021050
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021051}
+  - component: {fileID: 8400000000000021052}
+  - component: {fileID: 8400000000000021053}
+  m_Layer: 5
+  m_Name: IconArt
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021051
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021050}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021031}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 2, y: 213}
+  m_SizeDelta: {x: 88, y: 88}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021052
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021050}
+--- !u!114 &8400000000000021053
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021050}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Sprite: {fileID: 21300000, guid: 07fec3523f64cab489232d34f995998b, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+--- !u!1 &8400000000000021060
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021061}
+  - component: {fileID: 8400000000000021062}
+  - component: {fileID: 8400000000000021063}
+  m_Layer: 5
+  m_Name: Name
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021061
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021060}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 101}
+  m_SizeDelta: {x: 200, y: 30}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021062
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021060}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021063
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021060}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.9, b: 0.75, a: 1}
+  m_RaycastTarget: 0
+  m_text: "Respiratory Burst"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021070
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021071}
+  - component: {fileID: 8400000000000021072}
+  - component: {fileID: 8400000000000021073}
+  m_Layer: 5
+  m_Name: Body
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021071
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021070}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -12}
+  m_SizeDelta: {x: 200, y: 110}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021072
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021070}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021073
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021070}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 0.96, g: 0.84, b: 0.72, a: 1}
+  m_RaycastTarget: 0
+  m_text: "G\u1EA7m 0,8 gi\u00E2y r\u1ED3i ph\u00F3ng xung h\u00ECnh n\u00F3n.\nC\u00F3 th\u1EC3 n\u00E9 sang ngang."
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 14
+  m_fontSizeBase: 14
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021080
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021081}
+  - component: {fileID: 8400000000000021082}
+  - component: {fileID: 8400000000000021083}
+  m_Layer: 5
+  m_Name: StatRange
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021081
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021080}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -143}
+  m_SizeDelta: {x: 200, y: 22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021082
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021080}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021083
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021080}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.78, b: 0.48, a: 1}
+  m_RaycastTarget: 0
+  m_text: "6m \u00B7 N\u00F3n 55\u00B0"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 14
+  m_fontSizeBase: 14
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021090
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021091}
+  - component: {fileID: 8400000000000021092}
+  - component: {fileID: 8400000000000021093}
+  m_Layer: 5
+  m_Name: StatHit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021091
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021090}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -169.5}
+  m_SizeDelta: {x: 200, y: 22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021092
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021090}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021093
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021090}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.78, b: 0.48, a: 1}
+  m_RaycastTarget: 0
+  m_text: "5 m\u00E1u \u00B7 S\u1ED1t +1"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 14
+  m_fontSizeBase: 14
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021100
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021101}
+  - component: {fileID: 8400000000000021102}
+  - component: {fileID: 8400000000000021103}
+  m_Layer: 5
+  m_Name: StatCooldown
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021101
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021100}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -196}
+  m_SizeDelta: {x: 200, y: 22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021102
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021100}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021103
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021100}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.78, b: 0.48, a: 1}
+  m_RaycastTarget: 0
+  m_text: "H\u1ED3i 15 gi\u00E2y"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 14
+  m_fontSizeBase: 14
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021110
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021111}
+  - component: {fileID: 8400000000000021112}
+  - component: {fileID: 8400000000000021113}
+  m_Layer: 5
+  m_Name: Choose
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021111
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021110}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -244}
+  m_SizeDelta: {x: 180, y: 28}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021112
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021110}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021113
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021110}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.62, b: 0.28, a: 1}
+  m_RaycastTarget: 0
+  m_text: "CH\u1ECCN"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021120
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021121}
+  - component: {fileID: 8400000000000021122}
+  - component: {fileID: 8400000000000021123}
+  m_Layer: 5
+  m_Name: IconArt
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021121
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021120}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021041}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 2, y: 213}
+  m_SizeDelta: {x: 88, y: 88}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021122
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021120}
+--- !u!114 &8400000000000021123
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021120}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_Sprite: {fileID: 21300000, guid: 84d153cda485a164fb7edc5736369dca, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+--- !u!1 &8400000000000021130
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021131}
+  - component: {fileID: 8400000000000021132}
+  - component: {fileID: 8400000000000021133}
+  m_Layer: 5
+  m_Name: Name
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021131
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021130}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021041}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 101}
+  m_SizeDelta: {x: 210, y: 30}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021132
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021130}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021133
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021130}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.9, b: 0.75, a: 1}
+  m_RaycastTarget: 0
+  m_text: "Exhaustion Lunge"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021140
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021141}
+  - component: {fileID: 8400000000000021142}
+  - component: {fileID: 8400000000000021143}
+  m_Layer: 5
+  m_Name: Body
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021141
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021140}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021041}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -12}
+  m_SizeDelta: {x: 200, y: 110}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021142
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021140}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021143
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021140}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 0.96, g: 0.84, b: 0.72, a: 1}
+  m_RaycastTarget: 0
+  m_text: "G\u1ED3ng r\u1ED3i lao t\u1EDBi v\u00E0 vung m\u00F3ng.\n\u0110\u00E1nh h\u1EE5t s\u1EBD b\u1ECB ch\u1EADm."
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 14
+  m_fontSizeBase: 14
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 1
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021150
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021151}
+  - component: {fileID: 8400000000000021152}
+  - component: {fileID: 8400000000000021153}
+  m_Layer: 5
+  m_Name: StatRange
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021151
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021150}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021041}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -143}
+  m_SizeDelta: {x: 200, y: 22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021152
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021150}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021153
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021150}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.78, b: 0.48, a: 1}
+  m_RaycastTarget: 0
+  m_text: "Lao 3.5m"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 14
+  m_fontSizeBase: 14
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021160
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021161}
+  - component: {fileID: 8400000000000021162}
+  - component: {fileID: 8400000000000021163}
+  m_Layer: 5
+  m_Name: StatHit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021161
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021160}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021041}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -169.5}
+  m_SizeDelta: {x: 200, y: 22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021162
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021160}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021163
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021160}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.78, b: 0.48, a: 1}
+  m_RaycastTarget: 0
+  m_text: "12 m\u00E1u \u00B7 S\u1ED1t +1"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 14
+  m_fontSizeBase: 14
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021170
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021171}
+  - component: {fileID: 8400000000000021172}
+  - component: {fileID: 8400000000000021173}
+  m_Layer: 5
+  m_Name: StatCooldown
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021171
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021170}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021041}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -196}
+  m_SizeDelta: {x: 200, y: 22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021172
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021170}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021173
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021170}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.78, b: 0.48, a: 1}
+  m_RaycastTarget: 0
+  m_text: "H\u1ED3i 16 gi\u00E2y"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 14
+  m_fontSizeBase: 14
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
+--- !u!1 &8400000000000021180
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8400000000000021181}
+  - component: {fileID: 8400000000000021182}
+  - component: {fileID: 8400000000000021183}
+  m_Layer: 5
+  m_Name: Choose
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8400000000000021181
+RectTransform:
+  m_GameObject: {fileID: 8400000000000021180}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8400000000000021041}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -244}
+  m_SizeDelta: {x: 180, y: 28}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8400000000000021182
+CanvasRenderer:
+  m_GameObject: {fileID: 8400000000000021180}
+  m_CullTransparentMesh: 1
+--- !u!114 &8400000000000021183
+MonoBehaviour:
+  m_GameObject: {fileID: 8400000000000021180}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Color: {r: 1, g: 0.62, b: 0.28, a: 1}
+  m_RaycastTarget: 0
+  m_text: "CH\u1ECCN"
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_TextWrappingMode: 0
+  m_overflowMode: 0
+  m_isRichText: 1
+  m_isOrthographic: 1
