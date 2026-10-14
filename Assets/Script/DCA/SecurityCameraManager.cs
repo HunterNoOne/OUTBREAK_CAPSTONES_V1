@@ -72,8 +72,12 @@ public class SecurityCameraManager : MonoBehaviour
     {
         if (TaskMgr.Instance != null)
         {
+            TaskMgr.Instance.OnTaskCompleted -= OnCameraTaskCompletedRefresh;
             TaskMgr.Instance.OnTaskCompleted += OnCameraTaskCompletedRefresh;
         }
+
+        Outbreak.CameraRepairTask.CameraRepairTaskManager.OnCameraRepairedEvent -= HandleCameraRepairedDirect;
+        Outbreak.CameraRepairTask.CameraRepairTaskManager.OnCameraRepairedEvent += HandleCameraRepairedDirect;
     }
 
     private void OnDisable()
@@ -82,6 +86,8 @@ public class SecurityCameraManager : MonoBehaviour
         {
             TaskMgr.Instance.OnTaskCompleted -= OnCameraTaskCompletedRefresh;
         }
+
+        Outbreak.CameraRepairTask.CameraRepairTaskManager.OnCameraRepairedEvent -= HandleCameraRepairedDirect;
         
         // Giải phóng RenderTextures khi component bị disable
         CleanupRenderTextures();
@@ -182,6 +188,15 @@ public class SecurityCameraManager : MonoBehaviour
 
     private void Start()
     {
+        if (TaskMgr.Instance != null)
+        {
+            TaskMgr.Instance.OnTaskCompleted -= OnCameraTaskCompletedRefresh;
+            TaskMgr.Instance.OnTaskCompleted += OnCameraTaskCompletedRefresh;
+        }
+
+        Outbreak.CameraRepairTask.CameraRepairTaskManager.OnCameraRepairedEvent -= HandleCameraRepairedDirect;
+        Outbreak.CameraRepairTask.CameraRepairTaskManager.OnCameraRepairedEvent += HandleCameraRepairedDirect;
+
         // Tự động gán reference nếu quên kéo trong Inspector
         if (cctvCanvas == null || cameras == null || cameras.Length == 0)
         {
@@ -250,6 +265,19 @@ public class SecurityCameraManager : MonoBehaviour
                 LoadTVPage(currentTVPage);
                 Debug.Log("[SecurityCameraManager] Camera đã được sửa xong! Đã refresh màn hình TV.");
             }
+        }
+    }
+
+    /// <summary>
+    /// Callback trực tiếp từ CameraRepairTaskManager khi sửa xong camera hỏng
+    /// </summary>
+    private void HandleCameraRepairedDirect()
+    {
+        Debug.Log("[SecurityCameraManager] Nhận sự kiện OnCameraRepairedEvent từ CameraRepairTaskManager!");
+        if (currentViewState == CamViewState.MultiViewTV)
+        {
+            LoadTVPage(currentTVPage);
+            Debug.Log("[SecurityCameraManager] Đã làm mới CCTV TV Grid sau khi camera hỏng được sửa thành công.");
         }
     }
 
@@ -486,14 +514,41 @@ public class SecurityCameraManager : MonoBehaviour
                 string camName = cameras[camIdx].gameObject.name;
                 
                 // Kiểm tra trạng thái sửa camera
-                bool isCameraRepaired = IsCameraRepaired(camName);
+                bool isCameraRepaired = IsCameraRepaired(cameras[camIdx]);
                 
                 Debug.Log($"[SecurityCameraManager] Screen {i}: Camera {cameras[camIdx].cameraCode} ({camName}) - Repaired: {isCameraRepaired}");
                 
                 if (!isCameraRepaired)
                 {
-                    // Camera chưa được sửa -> Hiển thị NO SIGNAL, không render
-                    Debug.Log($"[SecurityCameraManager] Camera {camName} chưa được sửa, hiển thị NO SIGNAL");
+                    // Camera chưa được sửa -> Hiển thị MẤT TÍN HIỆU / NO SIGNAL rõ ràng trên UI
+                    Debug.Log($"[SecurityCameraManager] Camera {camName} chưa được sửa -> Hiển thị [MẤT TÍN HIỆU]");
+
+                    if (tvCameraScreens != null && i < tvCameraScreens.Length && tvCameraScreens[i] != null)
+                    {
+                        tvCameraScreens[i].texture = null;
+                        tvCameraScreens[i].color = Color.black;
+
+                        TextMeshProUGUI label = tvCameraScreens[i].GetComponentInChildren<TextMeshProUGUI>();
+                        if (label != null)
+                        {
+                            label.text = $"{cameras[camIdx].cameraCode}: [MẤT TÍN HIỆU]";
+                            label.color = new Color(1f, 0.25f, 0.25f, 1f); // Màu đỏ cảnh báo
+                        }
+
+                        if (tvCameraButtons != null && i < tvCameraButtons.Length && tvCameraButtons[i] != null)
+                        {
+                            tvCameraButtons[i].interactable = false;
+                            tvCameraButtons[i].onClick.RemoveAllListeners();
+                        }
+                    }
+
+                    // Tắt Camera component để không render ngầm
+                    if (cam != null)
+                    {
+                        cam.targetTexture = null;
+                        cam.enabled = false;
+                    }
+
                     continue;
                 }
                 
@@ -557,81 +612,50 @@ public class SecurityCameraManager : MonoBehaviour
     /// <summary>
     /// Kiểm tra xem camera này đã được sửa chưa theo CameraRepairTaskManager
     /// </summary>
-    private bool IsCameraRepaired(string cameraObjectName)
+    private bool IsCameraRepaired(SecurityCameraPoint camPoint)
+    {
+        if (camPoint == null) return true;
+        return IsCameraRepaired(camPoint.gameObject.name, camPoint);
+    }
+
+    private bool IsCameraRepaired(string cameraObjectName, SecurityCameraPoint camPoint = null)
     {
         // Tìm CameraRepairTaskManager
         var repairManager = Outbreak.CameraRepairTask.CameraRepairTaskManager.Instance;
         
-        // QUAN TRỌNG: Nếu không có repair manager hoặc chưa khởi tạo, 
-        // mặc định TẤT CẢ camera đều hoạt động để tránh tình trạng tất cả màn hình đen
+        // Nếu không có repair manager hoặc chưa khởi tạo, mặc định camera hoạt động
         if (repairManager == null) 
         {
-            Debug.Log($"[SecurityCameraManager] IsCameraRepaired: repairManager = null, mặc định camera {cameraObjectName} hoạt động");
             return true;
         }
 
         // Nếu task đã hoàn thành, tất cả camera đều hoạt động
         if (repairManager.IsTaskCompleted)
         {
-            Debug.Log($"[SecurityCameraManager] IsCameraRepaired: Task đã hoàn thành, camera {cameraObjectName} hoạt động");
             return true;
         }
 
-        // Kiểm tra xem camera này có phải là camera bị hỏng không
-        int brokenIndex = repairManager.BrokenCameraIndex;
-        
-        // Nếu chưa có camera nào bị hỏng (brokenIndex = -1), tất cả camera đều hoạt động
-        if (brokenIndex < 0)
+        // Kiểm tra xem camera này có phải là camera bị hỏng không qua helper thông minh
+        bool isBroken = false;
+        if (camPoint != null)
         {
-            Debug.Log($"[SecurityCameraManager] IsCameraRepaired: Chưa có camera bị hỏng, camera {cameraObjectName} hoạt động");
-            return true;
-        }
-
-        // Mapping CameraRepairTaskManager index -> tên camera
-        // Thứ tự CHÍNH XÁC trong CameraRepairTaskManager.EnsureDefaultCameraList():
-        // repairIndex[0] = LAB3_CCTV_STORAGE.001 (CAM03)
-        // repairIndex[1] = LAB3_CCTV_GEN_AUX.001 (CAM01)
-        // repairIndex[2] = LAB3_CCTV_MEDICAL.001 (CAM02)
-        // repairIndex[3] = LAB3_CCTV_SECRET_LAB.001 (CAM06)
-        // repairIndex[4] = LAB3_CCTV_BIOLOGY.001 (CAM05)
-        // repairIndex[5] = LAB3_CCTV_POI_ALPHA.001 (CAM04)
-        var repairIndexToName = new System.Collections.Generic.Dictionary<int, string>
-        {
-            { 0, "LAB3_CCTV_STORAGE.001" },      // CameraRepairTaskManager index 0
-            { 1, "LAB3_CCTV_GEN_AUX.001" },      // CameraRepairTaskManager index 1
-            { 2, "LAB3_CCTV_MEDICAL.001" },      // CameraRepairTaskManager index 2
-            { 3, "LAB3_CCTV_SECRET_LAB.001" },   // CameraRepairTaskManager index 3
-            { 4, "LAB3_CCTV_BIOLOGY.001" },      // CameraRepairTaskManager index 4
-            { 5, "LAB3_CCTV_POI_ALPHA.001" }     // CameraRepairTaskManager index 5
-        };
-
-        // Lấy tên camera bị hỏng
-        string brokenCameraName = "";
-        if (repairIndexToName.ContainsKey(brokenIndex))
-        {
-            brokenCameraName = repairIndexToName[brokenIndex];
+            isBroken = repairManager.IsCameraBroken(camPoint);
         }
         else
         {
-            // Index không hợp lệ, mặc định camera hoạt động
-            Debug.LogWarning($"[SecurityCameraManager] IsCameraRepaired: brokenIndex {brokenIndex} không hợp lệ, camera {cameraObjectName} hoạt động");
-            return true;
+            isBroken = repairManager.IsCameraBroken(cameraObjectName);
         }
 
-        // So sánh với camera hiện tại - camera bị hỏng thì KHÔNG hoạt động
-        bool isBroken = cameraObjectName.Equals(brokenCameraName, System.StringComparison.OrdinalIgnoreCase);
-        bool isRepaired = !isBroken;
-        
         if (isBroken)
         {
-            Debug.Log($"[SecurityCameraManager] ❌ Camera {cameraObjectName} đang BỊ HỎNG (index {brokenIndex}) - KHÔNG hiển thị");
+            Debug.Log($"[SecurityCameraManager] ❌ Camera {cameraObjectName} đang BỊ HỎNG (Chưa hoàn thành nhiệm vụ sửa camera) -> Hiển thị MẤT TÍN HIỆU");
         }
         else
         {
-            Debug.Log($"[SecurityCameraManager] ✓ Camera {cameraObjectName} đang HOẠT ĐỘNG - Hiển thị bình thường");
+            Debug.Log($"[SecurityCameraManager] ✓ Camera {cameraObjectName} đang HOẠT ĐỘNG");
         }
         
-        return isRepaired;
+        return !isBroken;
     }
 
     #endregion
