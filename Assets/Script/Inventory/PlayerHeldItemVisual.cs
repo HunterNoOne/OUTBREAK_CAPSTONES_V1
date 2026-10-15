@@ -449,6 +449,13 @@ namespace Outbreak.Visual
                 instance.transform.localRotation = Quaternion.Euler(10f, 45f, 0f);
                 instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.6f);
             }
+            else if (id.Contains("electric_pistol") || id.Contains("taser"))
+            {
+                // Súng điện: Cầm giống Đèn Pin (Hold_Pistol), nòng súng hướng thẳng về trước
+                instance.transform.localPosition = new Vector3(0.0298f, 0.008f, 0.0023f);
+                instance.transform.localRotation = Quaternion.Euler(-114.625f, 90.179f, -85.339f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.45f);
+            }
             else if (id.Contains("core"))
             {
                 // Lõi năng lượng: cầm trước lòng bàn tay

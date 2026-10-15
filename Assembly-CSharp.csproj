@@ -106,6 +106,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
     <Compile Include="Assets\Script\Crafting\PlantPotInteractable.cs" />
     <Compile Include="Assets\Script\PlayerController.HUD.cs" />
+    <Compile Include="Assets\Script\UI\ElectricPistolAmmoHUD.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMapModule.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />
     <Compile Include="Assets\Script\Game\CombatProfile.cs" />
@@ -121,9 +122,9 @@
     <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskManager.cs" />
     <Compile Include="Assets\Script\Player\FlashlightController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedController.cs" />
-    <Compile Include="Assets\Script\GeneratorPuzzle\PipeTile.cs" />
-    <Compile Include="Assets\Script\PlayerController.Movement.cs" />
     <Compile Include="Assets\Script\CameraRepairTask\CameraRepairTaskManager.cs" />
+    <Compile Include="Assets\Script\PlayerController.Movement.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\PipeTile.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\WalkingStickBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VitaminCBehavior.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01_UGUI.cs" />
@@ -168,8 +169,8 @@
     <Compile Include="Assets\Script\VivoxVoiceManager.cs" />
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />
     <Compile Include="Assets\Script\Game\InfectedOutbreakShell.cs" />
-    <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\CameraRepairTask\CameraRepairInteraction.cs" />
+    <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
@@ -214,8 +215,10 @@
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\AdrenalineBehavior.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />
     <Compile Include="Assets\Script\Firebase\LoginTabSwitcher.cs" />
+    <Compile Include="Assets\Script\Inventory\PlayerDropUtility.cs" />
     <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
     <Compile Include="Assets\Script\UI\TaskListUI.cs" />
+    <Compile Include="Assets\Script\UI\StunOverlayUI.cs" />
     <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
@@ -297,6 +300,7 @@
     <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
     <Compile Include="Assets\Script\Game\RoleSpawnPoint.cs" />
     <Compile Include="Assets\Script\WireTask\EBoxInteraction.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\ElectricPistolBehavior.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
     <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />
     <Compile Include="Assets\Script\Inventory\ItemThrowTrail.cs" />

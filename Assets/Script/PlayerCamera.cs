@@ -33,10 +33,12 @@ public class PlayerCamera : NetworkBehaviour
     [SerializeField, Range(0f, 20f)] private float infectedAttackFovKick = 0f;
 
     [Header("Third-Person Collision (Infected)")]
+#pragma warning disable CS0414
     [SerializeField] private float collisionRadius = 0.2f;
     [SerializeField] private float minDistance = 0.5f;
     [SerializeField] private float zoomInSpeed = 20f;
     [SerializeField] private float zoomOutSpeed = 10f;
+#pragma warning restore CS0414
     
     private bool _hasPivot;
     private Vector3 _currentPivot;

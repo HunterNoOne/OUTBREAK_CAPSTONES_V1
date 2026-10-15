@@ -21,16 +21,20 @@ namespace Outbreak.Player
 
         [Header("Battery & Light Settings")]
         [SerializeField] private float _maxBattery = 100f;
-        [SerializeField] private float _drainRate = 2f; // Pin giảm mỗi giây
+#pragma warning disable CS0414
+        [SerializeField] private float _drainRate = 0f; // Pin vô hạn
         [SerializeField] private float _lowBatteryThreshold = 20f;
+#pragma warning restore CS0414
         [SerializeField] private float _spotAngle = 55f; // Góc chiếu hình phễu
         [SerializeField] private float _range = 25f; // Tầm chiếu xa
         [SerializeField] private float _defaultIntensity = 2f; // Độ sáng tối đa
 
         [Header("Audio Settings")]
+#pragma warning disable CS0414
         [SerializeField] private AudioSource _audioSource;
         [SerializeField] private AudioClip _lowBatteryClip;
         [SerializeField] private float _warningInterval = 5f;
+#pragma warning restore CS0414
 
         [Header("Light Stabilization (Chống rung lắc khi chạy)")]
         [Tooltip("Ổn định hướng chiếu sáng để không bị rung lắc theo animation vung tay")]
@@ -54,10 +58,8 @@ namespace Outbreak.Player
         private Light _currentLight = null;
 
         private float _currentBattery;
-        private float _lastWarningTime;
         
         private int _activeSlot = -1;
-        private float _lastSyncTime = 0f;
         // ── FPS Opt: cache holdPoint để không GetComponentInChildren mỗi frame ──
         private Transform _cachedHoldPoint = null;
 
@@ -139,14 +141,14 @@ namespace Outbreak.Player
             if (UnityEngine.InputSystem.Keyboard.current != null &&
                 UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame)
             {
-                // Chỉ bật được nếu có đèn pin và còn pin
-                if (_hasFlashlight && _currentBattery > 0)
+                // Bật/tắt nếu nhân vật có đèn pin trong túi hoặc đang cầm trên tay
+                if (_hasFlashlight)
                 {
                     SetFlashlight(!_isOn);
                 }
             }
 
-            // Xử lý giảm pin, cảnh báo và nhấp nháy
+            // Đèn pin pin vô hạn
             HandleBattery();
         }
 
@@ -154,51 +156,12 @@ namespace Outbreak.Player
         {
             if (!_isOn || !_hasFlashlight) return;
 
-            // Trừ pin dần theo thời gian
-            _currentBattery -= _drainRate * Time.deltaTime;
-            _currentBattery = Mathf.Clamp(_currentBattery, 0, _maxBattery);
+            // Cơ chế pin vô hạn: luôn giữ mức pin tối đa và độ sáng ổn định không nhấp nháy
+            _currentBattery = _maxBattery;
 
-            // Đồng bộ pin lên Server/Túi đồ mỗi 1 giây (để đỡ lag mạng)
-            if (Time.time - _lastSyncTime > 1f && _inventory != null && _activeSlot != -1)
+            if (_currentLight != null && Mathf.Abs(_currentLight.intensity - _defaultIntensity) > 0.01f)
             {
-                _inventory.UpdateItemDurability(_activeSlot, _currentBattery);
-                _lastSyncTime = Time.time;
-            }
-
-            // Tắt đèn nếu hết pin
-            if (_currentBattery <= 0)
-            {
-                SetFlashlight(false);
-                return;
-            }
-
-            // Xử lý hiệu ứng pin yếu
-            if (_currentLight != null)
-            {
-                if (_currentBattery <= _lowBatteryThreshold)
-                {
-                    // Tỉ lệ pin còn lại (0 đến 1 trong vùng pin yếu)
-                    float lowRatio = _currentBattery / _lowBatteryThreshold;
-                    float baseIntensity = _defaultIntensity * lowRatio;
-                    
-                    // Nhấp nháy ngẫu nhiên
-                    float flicker = Random.Range(0.6f, 1f); 
-                    _currentLight.intensity = baseIntensity * flicker;
-
-                    // Âm thanh cảnh báo
-                    if (_audioSource != null && _lowBatteryClip != null)
-                    {
-                        if (Time.time - _lastWarningTime >= _warningInterval)
-                        {
-                            _audioSource.PlayOneShot(_lowBatteryClip);
-                            _lastWarningTime = Time.time;
-                        }
-                    }
-                }
-                else
-                {
-                    _currentLight.intensity = _defaultIntensity;
-                }
+                _currentLight.intensity = _defaultIntensity;
             }
         }
 
@@ -231,10 +194,7 @@ namespace Outbreak.Player
                     _currentLight.type = LightType.Spot;
                     _currentLight.spotAngle = _spotAngle;
                     _currentLight.range = _range;
-                    
-                    if (_player == null || !_player.HasInputAuthority || _currentBattery > _lowBatteryThreshold)
-                        _currentLight.intensity = _defaultIntensity;
-                        
+                    _currentLight.intensity = _defaultIntensity;
                     _currentLight.enabled = _isOn;
                 }
             }

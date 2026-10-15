@@ -25,7 +25,9 @@ namespace Outbreak.PasswordDoor
 
         [Header("Interaction Settings")]
         [SerializeField] private string interactionPrompt = "Nhập Mật Khẩu Cửa";
+#pragma warning disable CS0414
         [SerializeField] private float maxInteractDistance = 3.0f;
+#pragma warning restore CS0414
 
         [Header("Audio (Tùy chọn)")]
         [SerializeField] private AudioSource audioSource;

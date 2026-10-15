@@ -17,14 +17,17 @@ namespace Outbreak.UI
         {
             // Tìm FlashlightController nằm trên Player đang cầm cái đèn pin này
             _flashlightController = GetComponentInParent<FlashlightController>();
+            
+            // Ẩn thanh slider pin vì đèn pin không còn cơ chế hao pin
+            if (batterySlider != null)
+            {
+                batterySlider.gameObject.SetActive(false);
+            }
         }
 
         private void Update()
         {
-            if (_flashlightController != null && batterySlider != null)
-            {
-                batterySlider.value = _flashlightController.CurrentBattery;
-            }
+            // Đèn pin pin vô hạn, không cần cập nhật slider
         }
     }
 }

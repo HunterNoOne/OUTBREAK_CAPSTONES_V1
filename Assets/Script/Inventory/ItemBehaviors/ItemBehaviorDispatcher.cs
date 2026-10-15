@@ -30,6 +30,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             Register(new VitaminCBehavior("Status_ImmunityBoost"));
             Register(new VitaminCBehavior("item_vitamin_c"));
             Register(new RadarBehavior());
+            Register(new ElectricPistolBehavior());
         }
 
         public static void Register(IItemBehavior behavior)
@@ -53,8 +54,8 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (_registry.TryGetValue(itemId, out var behavior))
             {
-                // Gậy gỗ phòng vệ và Radar là công cụ dùng nhiều lần, không tiêu hao khi kích hoạt
-                if (behavior is WalkingStickBehavior || behavior is RadarBehavior)
+                // Gậy gỗ, Radar và Súng điện là công cụ dùng nhiều lần, không tiêu hao vật phẩm khi kích hoạt
+                if (behavior is WalkingStickBehavior || behavior is RadarBehavior || behavior is ElectricPistolBehavior)
                 {
                     shouldConsume = false;
                 }

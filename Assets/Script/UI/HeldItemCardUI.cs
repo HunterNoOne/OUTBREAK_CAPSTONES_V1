@@ -98,6 +98,19 @@ namespace Outbreak.UI
             }
         }
 
+        /// <summary>
+        /// Gán trực tiếp InventoryManager của Local Player (được gọi từ PlayerController.HUD.cs khi có InputAuthority)
+        /// </summary>
+        public void BindLocalInventory(InventoryManager inv)
+        {
+            if (inv != null && inv.Object != null && inv.Object.IsValid && inv.HasInputAuthority)
+            {
+                _localInventory = inv;
+                _lastSlotIndex = -999;
+                _lastItemId = "___RESET___";
+            }
+        }
+
         private void LateUpdate()
         {
             UpdateHeldItemCard();
@@ -108,8 +121,8 @@ namespace Outbreak.UI
         /// </summary>
         private void UpdateHeldItemCard()
         {
-            // 1. Tìm InventoryManager của Local Player nếu chưa có
-            if (_localInventory == null || !_localInventory.IsNetworkReady)
+            // 1. Tìm hoặc kiểm tra quyền InputAuthority của InventoryManager
+            if (_localInventory == null || !_localInventory.IsNetworkReady || (_localInventory.Object != null && _localInventory.Object.IsValid && !_localInventory.HasInputAuthority))
             {
                 _localInventory = FindLocalInventory();
                 if (_localInventory == null)
@@ -246,9 +259,15 @@ namespace Outbreak.UI
                 : (fallbackItemId ?? string.Empty);
             string idLower = id.ToLower();
 
-            // 1. Nhóm Vũ khí (Gậy gỗ, Súng điện sau này)
+            // 1. Nhóm Súng điện tê liệt
+            if (idLower.Contains("electric_pistol") || idLower.Contains("taser"))
+            {
+                return "<color=#00F5FF>[Chuột Trái] Bắn Tê Liệt (4s)</color>  •  <color=#FFA526>[R] Nạp Pin</color>";
+            }
+
+            // 2. Nhóm Vũ khí cận chiến (Gậy gỗ)
             if ((itemData != null && itemData.itemType == ItemType.Weapon) || 
-                idLower.Contains("walking_stick") || idLower.Contains("stick") || idLower.Contains("taser") || idLower.Contains("weapon"))
+                idLower.Contains("walking_stick") || idLower.Contains("stick") || idLower.Contains("weapon"))
             {
                 return "<color=#FF9F43>[Chuột Trái] Tấn công / Vung đập</color>";
             }
@@ -340,16 +359,16 @@ namespace Outbreak.UI
                         if (inv != null) return inv;
                     }
                 }
-                else
+                else if (runner == null || !runner.IsRunning)
                 {
-                    // Chế độ Offline / Test
+                    // Chế độ Offline / Test khi chạy scene không qua NetworkRunner
                     var inv = pc.GetComponent<InventoryManager>();
                     if (inv != null) return inv;
                 }
             }
 
-            // 3. Fallback: Tìm InventoryManager đầu tiên
-            return Object.FindFirstObjectByType<InventoryManager>();
+            // 3. Tuyệt đối KHÔNG fallback về FirstObjectByType để tránh nhận nhầm Inventory của người chơi khác!
+            return null;
         }
     }
 }

@@ -126,4 +126,59 @@ public partial class PlayerController
 
         // Gọi feedback hoặc hiệu ứng riêng nếu có
     }
+
+    /// <summary>
+    /// Xử lý phím R để nạp pin cho Súng Điện (item_electric_pistol).
+    /// Tiêu hao 1 cục Pin (item_battery) trong kho đồ để nạp 1 phát bắn cho súng.
+    /// </summary>
+    public void CheckElectricPistolReloadInput()
+    {
+        bool rPressed = false;
+        if (UnityEngine.InputSystem.Keyboard.current != null)
+        {
+            rPressed = UnityEngine.InputSystem.Keyboard.current.rKey.wasPressedThisFrame;
+        }
+        else
+        {
+            rPressed = Input.GetKeyDown(KeyCode.R);
+        }
+
+        if (!rPressed || _inventoryManager == null) return;
+
+        int selectedSlot = _inventoryManager.SelectedSlotIndex;
+        if (selectedSlot < 0 || selectedSlot >= Outbreak.Inventory.InventoryManager.INVENTORY_SIZE) return;
+
+        var item = _inventoryManager.Items[selectedSlot];
+        if (item.IsEmpty || !string.Equals(item.ItemId.ToString(), "item_electric_pistol", System.StringComparison.OrdinalIgnoreCase))
+            return;
+
+        // Nếu súng đã có pin (Durability >= 0.9f)
+        if (item.Durability >= 0.9f)
+        {
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚡ Súng điện đã nạp sẵn Pin [1/1]!");
+            return;
+        }
+
+        // Kiểm tra số lượng pin trong túi đồ
+        int reserveCount = _inventoryManager.CountItem("item_battery");
+        if (reserveCount > 0)
+        {
+            _inventoryManager.RequestRemoveItemById("item_battery", 1);
+            _inventoryManager.UpdateItemDurability(selectedSlot, 1f);
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ Đã nạp 1 Pin vào Súng Điện! [1/{reserveCount - 1}]");
+            PlayReloadSFX();
+        }
+        else
+        {
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚠️ Không có Pin trong túi đồ để nạp! (Cần Pin)");
+        }
+    }
+
+    private void PlayReloadSFX()
+    {
+        var audioSource = GetComponent<AudioSource>() ?? gameObject.AddComponent<AudioSource>();
+        var clip = Resources.Load<AudioClip>("Audio/Đèn pin bật tắt") ?? Resources.Load<AudioClip>("Đèn pin bật tắt");
+        if (clip != null) audioSource.PlayOneShot(clip, 0.9f);
+    }
 }
+

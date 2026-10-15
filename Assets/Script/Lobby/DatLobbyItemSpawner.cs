@@ -17,7 +17,9 @@ namespace OUTBREAK.Lobby
 
         [Header("Spawn Layout")]
         [SerializeField] private Vector3 startPosition = new Vector3(-2.5f, 0.4f, 3.5f);
+#pragma warning disable CS0414
         [SerializeField] private float itemSpacing = 1.0f;
+#pragma warning restore CS0414
 
         private bool _hasSpawned = false;
         private NetworkRunner _runner;

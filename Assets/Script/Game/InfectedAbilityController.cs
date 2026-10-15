@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace OUTBREAK.Game
 {
+#pragma warning disable CS0414
     public enum InfectedAbilitySelection : byte
     {
         None = 0,

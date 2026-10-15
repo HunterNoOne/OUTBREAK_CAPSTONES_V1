@@ -285,33 +285,6 @@ namespace Outbreak.Inventory
                     }
                 }
 
-                bool isABattery = idA.Contains("battery");
-                bool isBFlashlight = idB.Contains("flashlight");
-                
-                bool isAFlashlight = idA.Contains("flashlight");
-                bool isBBattery = idB.Contains("battery");
-
-                // Nếu kéo Pin vào Đèn pin (hoặc ngược lại)
-                if ((isABattery && isBFlashlight) || (isAFlashlight && isBBattery))
-                {
-                    int batteryIndex = isABattery ? indexA : indexB;
-                    int flashlightIndex = isAFlashlight ? indexA : indexB;
-
-                    var batteryItem = Items[batteryIndex];
-                    var flashlightItem = Items[flashlightIndex];
-
-                    // Đổi lượng pin (Durability) giữa Đèn pin và Cục pin
-                    float tempDura = flashlightItem.Durability;
-                    flashlightItem.Durability = batteryItem.Durability;
-                    batteryItem.Durability = tempDura;
-
-                    Items.Set(batteryIndex, batteryItem);
-                    Items.Set(flashlightIndex, flashlightItem);
-                    
-                    RPC_NotifyInventoryChanged();
-                    return; // Hoàn tất việc đổi pin, không đổi vị trí đồ
-                }
-
                 var temp = itemA;
                 Items.Set(indexA, itemB);
                 Items.Set(indexB, temp);

@@ -176,6 +176,11 @@ public partial class PlayerController : NetworkBehaviour
             RefreshLocalInventoryVisibility();
         }
 
+        if (HasInputAuthority)
+        {
+            CheckElectricPistolReloadInput();
+        }
+
         RefreshRoleVisuals();
 
         // Animator: áp giá trị Speed đã đồng bộ mạng lên Blend Tree

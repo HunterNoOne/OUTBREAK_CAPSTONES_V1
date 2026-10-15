@@ -5,6 +5,7 @@ using Fusion;
 using UnityEngine;
 using System;
 using OUTBREAK.Core;
+using Outbreak.Inventory;
 
 namespace OUTBREAK.Game
 {
@@ -150,11 +151,33 @@ namespace OUTBREAK.Game
                     InfectedHealth = infectedMaxHealth;
                     BeginOriginalInfected();
                 }
+                else
+                {
+                    GrantStarterFlashlight();
+                }
                 PublishStamina();
                 Debug.Log($"[PlayerState] {Object.InputAuthority} spawned as {CurrentRole}");
             }
 
             OnNetworkReady?.Invoke();
+        }
+
+        /// <summary>
+        /// Tự động cấp 1 Đèn Pin khởi đầu cho Role DCA và Survivor (Server-side).
+        /// </summary>
+        private void GrantStarterFlashlight()
+        {
+            if (IsInfected) return;
+
+            if (CurrentRole == PlayerRole.DCA || CurrentRole == PlayerRole.Survivor || CurrentRole == PlayerRole.Unassigned)
+            {
+                var inv = GetComponent<InventoryManager>();
+                if (inv != null && !inv.HasItem("item_flashlight"))
+                {
+                    inv.AddItem("item_flashlight", 1, 100f);
+                    Debug.Log($"[PlayerState] Đã cấp 1 Đèn Pin khởi đầu cho {Object.InputAuthority} ({CurrentRole})");
+                }
+            }
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)

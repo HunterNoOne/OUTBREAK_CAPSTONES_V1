@@ -12,7 +12,9 @@ namespace Outbreak.Infected
         [SerializeField, Min(0f)] private float moveSpeed = 9f;
         [SerializeField, Min(0f)] private float runSpeed = 14f;
         [SerializeField] private float rotationSpeed = 15f;
+#pragma warning disable CS0414
         [SerializeField] private float jumpForce = 6f;
+#pragma warning restore CS0414
         [SerializeField] private float gravity = -18f;
 
         [Networked] private float verticalVelocity { get; set; }
@@ -229,48 +231,7 @@ namespace Outbreak.Infected
             if (Object == null || !Object.IsValid || !HasInputAuthority) return;
             if (playerState != null && playerState.IsNetworkReady && !playerState.IsInfected) return;
 
-            DrawNPCStunPanel();
             DrawNPCDetentionPanel();
-        }
-
-        private void DrawNPCStunPanel()
-        {
-            if (NPCStunPanelTimeRemaining <= 0f || NPCDetentionPanelTimeRemaining > 0f) return;
-
-            const float width = 300f;
-            const float height = 98f;
-            Rect panel = new Rect((Screen.width - width) * 0.5f, 76f, width, height);
-            GUIStyle boxStyle = new GUIStyle(GUI.skin.box)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 26,
-                fontStyle = FontStyle.Bold
-            };
-            boxStyle.normal.textColor = new Color(1f, 0.88f, 0.12f);
-            boxStyle.normal.background = Texture2D.whiteTexture;
-
-            Color previousColor = GUI.color;
-            GUI.color = new Color(0.12f, 0.08f, 0.01f, 0.92f);
-            GUI.Box(panel, GUIContent.none, boxStyle);
-            GUI.color = previousColor;
-
-            GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 25,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(1f, 0.86f, 0.1f) }
-            };
-            GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "BỊ CHOÁNG", titleStyle);
-
-            GUIStyle timerStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 18,
-                normal = { textColor = Color.white }
-            };
-            GUI.Label(new Rect(panel.x, panel.y + 49f, panel.width, 30f),
-                $"Tỉnh lại sau: {Mathf.CeilToInt(NPCStunPanelTimeRemaining)} giây", timerStyle);
         }
 
         private void DrawNPCDetentionPanel()
@@ -307,7 +268,12 @@ namespace Outbreak.Infected
 
         public void ApplyKnockback(Vector3 force, float stunDuration = 1.0f)
         {
-            if (!HasStateAuthority) return;
+            if (Object == null || !Object.IsValid) return;
+            if (!HasStateAuthority)
+            {
+                RPC_ApplyKnockback(force, stunDuration);
+                return;
+            }
             if (force.sqrMagnitude < 0.0001f) return;
             if (!_knockbackImmunityTimer.ExpiredOrNotRunning(Runner)) return;
 
@@ -392,6 +358,12 @@ namespace Outbreak.Infected
             transform.position = position;
             verticalVelocity = 0f;
             if (characterController != null) characterController.enabled = true;
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ApplyKnockback(Vector3 force, float stunDuration)
+        {
+            ApplyKnockback(force, stunDuration);
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]

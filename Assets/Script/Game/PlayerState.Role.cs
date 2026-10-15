@@ -14,6 +14,13 @@ namespace OUTBREAK.Game
 
             Debug.Log($"[PlayerState.Role] {Object.InputAuthority} ({CurrentRole}) biến đổi thành Infected!");
 
+            // Khi người chơi vai Survivor hoặc DCA (kể cả Unassigned khi test trực tiếp scene) bị quái hạ gục và biến đổi thành Infected:
+            // Rớt toàn bộ vật phẩm trong túi và tháo trang bị xuống đất để đồng đội có thể nhặt lại.
+            if (CurrentRole != PlayerRole.Infected)
+            {
+                Outbreak.Inventory.PlayerDropUtility.DropAllCarriedItems(this);
+            }
+
             // Cập nhật Registry trên Host (không networked)
             PlayerRoleRegistry.SetRole(Object.InputAuthority, PlayerRole.Infected);
 

@@ -237,7 +237,12 @@ public partial class PlayerController
 
     public void ApplyKnockback(Vector3 force, float stunDuration = 1.0f)
     {
-        if (!HasStateAuthority) return;
+        if (Object == null || !Object.IsValid) return;
+        if (!HasStateAuthority)
+        {
+            RPC_ApplyKnockback(force, stunDuration);
+            return;
+        }
 
         if (force.sqrMagnitude < 0.0001f) return;
 
@@ -255,6 +260,12 @@ public partial class PlayerController
         RPC_NotifyStunned(stunDuration);
 
         Debug.Log($"[PlayerController] Knockback applied: force={force.magnitude:F1} stun={_stunTimeRemaining:F2}s");
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_ApplyKnockback(Vector3 force, float stunDuration)
+    {
+        ApplyKnockback(force, stunDuration);
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -290,10 +301,21 @@ public partial class PlayerController
     /// </summary>
     public void ApplyNPCStun(float duration = 10f)
     {
-        if (!HasStateAuthority) return;
+        if (Object == null || !Object.IsValid) return;
+        if (!HasStateAuthority)
+        {
+            RPC_ApplyNPCStun(duration);
+            return;
+        }
         float clampedDuration = Mathf.Clamp(duration, 0.1f, 60f);
         ApplyStun(clampedDuration);
         _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, clampedDuration);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_ApplyNPCStun(float duration)
+    {
+        ApplyNPCStun(duration);
     }
 
     /// <summary>Hành động 2 của NPC Attack Cube: khóa người chơi và hiển thị panel bị trói/nhốt.</summary>
