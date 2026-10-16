@@ -152,7 +152,8 @@ namespace OUTBREAK.DCA
             if (kb == null) return;
 
             // 1. Phím Z: Chuyển xuống khung tiếp theo trong Menu
-            if (kb.zKey.wasPressedThisFrame)
+            // (trừ khi đang nhắm camera bị che: lúc đó Z dùng để lau chất nhờn)
+            if (kb.zKey.wasPressedThisFrame && !PlayerInteractionDetector.SlimeCleanKeyActive)
             {
                 SelectNext();
             }

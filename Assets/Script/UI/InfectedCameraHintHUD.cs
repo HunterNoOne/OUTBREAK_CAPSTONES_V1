@@ -5,13 +5,18 @@ using OUTBREAK.Game;
 using Outbreak.CameraRepairTask;
 
 /// <summary>
-/// Gợi ý cho Infected: đánh dấu các camera đang chiếu lên TV sảnh (chọi nhờn được).
-/// Camera trong khung hình → điểm đánh dấu ngay trên camera; ngoài khung hình → ghim ở mép màn hình
-/// kèm mũi tên chỉ hướng. Chỉ máy của Infected mới thấy.
+/// Gợi ý vị trí camera an ninh liên quan tới chất nhờn:
+/// - Infected: các camera đang chiếu lên TV sảnh (chọi nhờn được).
+/// - Survivor / DCA: các camera đang bị che (cần lau).
+/// Chỉ hiện khi người chơi đã đến gần (RevealDistance) và camera nằm trong khung hình,
+/// mờ dần khi ra xa — không dẫn đường từ xa để màn hình không bị rối.
 /// </summary>
 public class InfectedCameraHintHUD : MonoBehaviour
 {
-    private const float EdgeMargin = 70f;
+    private const float EdgeMargin = 40f;
+    // Tầm chọi/lau là 10m (CameraRepairInteraction.SlimeInteractionDistance); hiện sớm hơn chút để kịp ngắm
+    private const float RevealDistance = 14f;
+    private const float FadeDistance = 3f;
     private const float StatusRefreshSeconds = 0.2f;
     private const float LocalPlayerLookupSeconds = 1f;
 
@@ -25,8 +30,7 @@ public class InfectedCameraHintHUD : MonoBehaviour
         public RectTransform Root;
         public RectTransform Icon;
         public Image IconImage;
-        public RectTransform Pointer;
-        public Image PointerImage;
+        public CanvasGroup Fade;
         public TextMeshProUGUI Label;
         public string Title;
         public CameraState State;
@@ -34,6 +38,7 @@ public class InfectedCameraHintHUD : MonoBehaviour
     }
 
     private enum CameraState { Hidden, Ready, Far, Cooldown, Slimed }
+    private enum HintMode { None, Throw, Clean }
 
     private Canvas _canvas;
     private RectTransform _canvasRect;
@@ -42,6 +47,7 @@ public class InfectedCameraHintHUD : MonoBehaviour
     private float _nextLocalLookup;
     private float _nextStatusRefresh;
     private TMP_FontAsset _font;
+    private HintMode _mode;
 
     private void Awake()
     {
@@ -64,7 +70,8 @@ public class InfectedCameraHintHUD : MonoBehaviour
     {
         SecurityCameraManager manager = SecurityCameraManager.Instance;
         Camera view = Camera.main;
-        bool show = manager != null && view != null && IsLocalInfectedActive()
+        _mode = ResolveMode();
+        bool show = manager != null && view != null && _mode != HintMode.None
             && Cursor.lockState == CursorLockMode.Locked; // Đang mở menu/bảng thì ẩn
         if (_canvas.enabled != show) _canvas.enabled = show;
         if (!show) return;
@@ -80,16 +87,18 @@ public class InfectedCameraHintHUD : MonoBehaviour
             PlaceMarker(_markers[i], i, view);
     }
 
-    private bool IsLocalInfectedActive()
+    private HintMode ResolveMode()
     {
         if (_localPlayer == null || _localPlayer.Object == null || !_localPlayer.Object.IsValid)
         {
-            if (Time.time < _nextLocalLookup) return false;
+            if (Time.time < _nextLocalLookup) return HintMode.None;
             _nextLocalLookup = Time.time + LocalPlayerLookupSeconds;
             _localPlayer = PlayerState.FindLocalPlayer();
-            if (_localPlayer == null) return false;
+            if (_localPlayer == null) return HintMode.None;
         }
-        return _localPlayer.IsInfected && !_localPlayer.IsIncapacitated;
+        if (_localPlayer.IsIncapacitated) return HintMode.None;
+        if (_localPlayer.IsInfected) return HintMode.Throw;
+        return CameraRepairInteraction.CanCleanSlime(_localPlayer) ? HintMode.Clean : HintMode.None;
     }
 
     // ── Trạng thái từng camera ───────────────────────────────────────────
@@ -104,13 +113,34 @@ public class InfectedCameraHintHUD : MonoBehaviour
         for (int i = 0; i < _markers.Length; i++)
         {
             Marker marker = _markers[i];
-            if (!SecurityCameraManager.CanBeSlimed(i) || !TryGetTarget(i, out CameraRepairInteraction target))
+            bool slimed = tasksReady && tasks.IsCameraSlimed(i);
+            if (!TryGetTarget(i, out CameraRepairInteraction target)
+                || (_mode == HintMode.Throw ? !SecurityCameraManager.CanBeSlimed(i) : !slimed))
             {
                 marker.State = CameraState.Hidden;
                 continue;
             }
 
             marker.Distance = Vector3.Distance(feet, target.AimPoint);
+            if (marker.Distance > RevealDistance)
+            {
+                marker.State = CameraState.Hidden;
+                continue;
+            }
+            if (_mode == HintMode.Clean)
+            {
+                // Người lau chỉ thấy camera bị che: trong tầm thì xanh, xa thì vàng kèm khoảng cách
+                marker.State = CameraRepairInteraction.IsWithinSlimeRange(feet, target.transform)
+                    ? CameraState.Ready : CameraState.Far;
+                marker.Label.text = marker.State == CameraState.Ready
+                    ? $"{marker.Title}\n<size=75%>Ngắm vào + giữ [{(_localPlayer.IsDCA ? "Z" : "E")}] để lau</size>"
+                    : $"{marker.Title}\n<size=75%>Bị che · {Mathf.RoundToInt(marker.Distance)}m</size>";
+                Color cleanColor = marker.State == CameraState.Ready ? ReadyColor : FarColor;
+                marker.IconImage.color = cleanColor;
+                marker.Label.color = cleanColor;
+                continue;
+            }
+
             if (tasksReady && tasks.IsCameraSlimed(i)) marker.State = CameraState.Slimed;
             else if (!CameraRepairInteraction.IsWithinSlimeRange(feet, target.transform)) marker.State = CameraState.Far;
             else if (cooldown > 0f) marker.State = CameraState.Cooldown;
@@ -131,7 +161,6 @@ public class InfectedCameraHintHUD : MonoBehaviour
                 _ => WaitingColor
             };
             marker.IconImage.color = color;
-            marker.PointerImage.color = color;
             marker.Label.color = color;
         }
     }
@@ -152,45 +181,24 @@ public class InfectedCameraHintHUD : MonoBehaviour
             if (marker.Root.gameObject.activeSelf) marker.Root.gameObject.SetActive(false);
             return;
         }
-        if (!marker.Root.gameObject.activeSelf) marker.Root.gameObject.SetActive(true);
-
+        // Chỉ hiện khi camera nằm trong khung hình; không ghim ra mép màn hình
         Vector3 screen = view.WorldToScreenPoint(target.AimPoint);
-        bool behind = screen.z < 0f;
-        Vector2 point = new Vector2(screen.x, screen.y);
-        Vector2 center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-        if (behind) point = center - (point - center); // Sau lưng: lật để mũi tên chỉ đúng phía
+        bool onScreen = screen.z > 0f && screen.x > EdgeMargin && screen.x < Screen.width - EdgeMargin
+            && screen.y > EdgeMargin && screen.y < Screen.height - EdgeMargin;
+        // Mờ dần khi ra xa, đo theo vị trí hiện tại mỗi frame để không bị giật
+        float distance = Vector3.Distance(_localPlayer.transform.position, target.AimPoint);
+        float alpha = Mathf.InverseLerp(RevealDistance, RevealDistance - FadeDistance, distance);
+        bool show = onScreen && alpha > 0.01f;
+        if (marker.Root.gameObject.activeSelf != show) marker.Root.gameObject.SetActive(show);
+        if (!show) return;
 
-        bool onScreen = !behind && point.x > EdgeMargin && point.x < Screen.width - EdgeMargin
-            && point.y > EdgeMargin && point.y < Screen.height - EdgeMargin;
-
-        Vector2 direction = point - center;
-        if (!onScreen)
-        {
-            if (direction.sqrMagnitude < 0.01f) direction = Vector2.down;
-            float halfWidth = center.x - EdgeMargin;
-            float halfHeight = center.y - EdgeMargin;
-            float scale = Mathf.Min(halfWidth / Mathf.Max(0.001f, Mathf.Abs(direction.x)),
-                halfHeight / Mathf.Max(0.001f, Mathf.Abs(direction.y)));
-            point = center + direction * scale;
-        }
-
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, point, null, out Vector2 local);
+        marker.Fade.alpha = alpha;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, screen, null, out Vector2 local);
         marker.Root.anchoredPosition = local;
 
-        // Trong khung hình: kim cương nhỏ, nhấp nháy nhẹ khi sẵn sàng chọi. Ngoài khung: hiện mũi tên.
+        // Nhấp nháy nhẹ khi đã đủ gần để chọi / lau
         float pulse = marker.State == CameraState.Ready ? 1f + 0.15f * Mathf.Sin(Time.time * 6f) : 1f;
-        float iconSize = (onScreen ? 18f : 22f) * pulse;
-        marker.Icon.sizeDelta = new Vector2(iconSize, iconSize);
-        marker.Pointer.gameObject.SetActive(!onScreen);
-        if (!onScreen)
-        {
-            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            marker.Pointer.localRotation = Quaternion.Euler(0f, 0f, angle);
-        }
-        // Nhãn luôn nằm phía trong màn hình so với điểm ghim
-        marker.Label.rectTransform.anchoredPosition = onScreen
-            ? new Vector2(0f, 34f)
-            : new Vector2(direction.x > 0f ? -95f : 95f, direction.y > 0f ? -30f : 30f);
+        marker.Icon.sizeDelta = new Vector2(18f * pulse, 18f * pulse);
     }
 
     private void EnsureMarkers(SecurityCameraManager manager)
@@ -215,16 +223,9 @@ public class InfectedCameraHintHUD : MonoBehaviour
 
         marker.Root = NewRect("CameraHint", _canvasRect);
         marker.Root.sizeDelta = Vector2.zero;
-
-        // Mũi tên ngoài màn hình: thanh mảnh xoay theo hướng camera, đặt lệch ra phía ngoài icon
-        RectTransform pointerPivot = NewRect("PointerPivot", marker.Root);
-        marker.Pointer = pointerPivot;
-        RectTransform pointerBar = NewRect("Pointer", pointerPivot);
-        pointerBar.sizeDelta = new Vector2(16f, 16f);
-        pointerBar.anchoredPosition = new Vector2(22f, 0f);
-        pointerBar.localRotation = Quaternion.Euler(0f, 0f, 45f);
-        marker.PointerImage = pointerBar.gameObject.AddComponent<Image>();
-        marker.PointerImage.raycastTarget = false;
+        marker.Fade = marker.Root.gameObject.AddComponent<CanvasGroup>();
+        marker.Fade.blocksRaycasts = false;
+        marker.Fade.interactable = false;
 
         marker.Icon = NewRect("Icon", marker.Root);
         marker.Icon.localRotation = Quaternion.Euler(0f, 0f, 45f);
@@ -236,6 +237,7 @@ public class InfectedCameraHintHUD : MonoBehaviour
 
         RectTransform labelRect = NewRect("Label", marker.Root);
         labelRect.sizeDelta = new Vector2(240f, 50f);
+        labelRect.anchoredPosition = new Vector2(0f, 34f);
         marker.Label = labelRect.gameObject.AddComponent<TextMeshProUGUI>();
         if (_font != null) marker.Label.font = _font;
         marker.Label.fontSize = 20f;

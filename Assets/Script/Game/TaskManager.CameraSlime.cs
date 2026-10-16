@@ -63,8 +63,9 @@ namespace Outbreak.Game
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_RequestCameraClean(int index, NetworkId actorId, RpcInfo info = default)
         {
-            if (!TryGetCameraActor(index, actorId, info, out _, out PlayerState state, out _)) return;
-            if (!state.IsSurvivor || state.IsIncapacitated || !IsCameraSlimed(index)) return;
+            if (!TryGetCameraActor(index, actorId, info, out NetworkObject actor, out PlayerState state, out _)) return;
+            if (!Outbreak.CameraRepairTask.CameraRepairInteraction.CanCleanSlime(state)
+                || state.IsIncapacitated || IsActorStunned(actor) || !IsCameraSlimed(index)) return;
             SlimedCameraMask &= ~(1 << index);
         }
 

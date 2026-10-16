@@ -27,6 +27,8 @@ namespace Outbreak.CameraRepairTask
         public const string ITEM_TOOL_ID = "item_repair_tool";
         public const string ITEM_GLASS_ID = "item_camera_glass";
         private const float SlimeCleanHoldSeconds = 3f;
+        // DCA lau bằng [Z] (không giành [E] với các tương tác khác của DCA), lâu hơn Survivor
+        private const float DcaSlimeCleanHoldSeconds = 5f;
         // Camera gắn trên trần ~5.6m, tính từ chân người chơi nên cần dư ra
         public const float SlimeInteractionDistance = 10f;
 
@@ -35,7 +37,8 @@ namespace Outbreak.CameraRepairTask
         public bool IsBroken => isBroken;
         public bool IsRepaired => isRepaired;
 
-        public override float HoldDuration => IsSlimed() ? SlimeCleanHoldSeconds : base.HoldDuration;
+        public override float HoldDuration => !IsSlimed() ? base.HoldDuration
+            : IsSlimeCleanWithZFor(null) ? DcaSlimeCleanHoldSeconds : SlimeCleanHoldSeconds;
 
         /// <summary>Infected chọi nhờn bằng một lần bấm [Q] nên không có vòng giữ phím.</summary>
         public override InteractType InteractionType => IsSlimeThrowFor(null) ? InteractType.Instant : base.InteractionType;
@@ -46,6 +49,30 @@ namespace Outbreak.CameraRepairTask
             return PlayerInteractionDetector.TryResolveActor(player, out PlayerState actorState, out _, out _, out _)
                 && actorState != null && actorState.IsInfected;
         }
+
+        /// <summary>Survivor hoặc DCA đang nhắm camera bị che → được lau (Survivor giữ [E], DCA giữ [Z]).</summary>
+        public bool IsSlimeCleanFor(PlayerController player)
+        {
+            return IsSlimed()
+                && PlayerInteractionDetector.TryResolveActor(player, out PlayerState actorState, out _, out _, out _)
+                && actorState != null && CanCleanSlime(actorState);
+        }
+
+        /// <summary>DCA lau bằng giữ [Z] (tránh tranh [E]/ tablet DCA vẫn dùng Z khi không nhắm camera nhờn).</summary>
+        public bool IsSlimeCleanWithZFor(PlayerController player)
+        {
+            return IsSlimed()
+                && PlayerInteractionDetector.TryResolveActor(player, out PlayerState actorState, out _, out _, out _)
+                && actorState != null && actorState.IsDCA && !actorState.IsIncapacitated;
+        }
+
+        /// <summary>Ai được lau chất nhờn: Survivor và DCA. Dùng chung cho client và Host.</summary>
+        public static bool CanCleanSlime(PlayerState state)
+        {
+            return state != null && (state.IsSurvivor || state.IsDCA);
+        }
+
+        public bool IsSlimedNow => IsSlimed();
 
         private int SlimeCameraIndex => SecurityCameraManager.CameraIndexForRepairObject(gameObject.name);
 
@@ -127,7 +154,7 @@ namespace Outbreak.CameraRepairTask
                         && TaskManager.Instance != null && TaskManager.Instance.Object != null
                         && TaskManager.Instance.Object.IsValid && TaskManager.Instance.CameraSlimeCooldownRemaining <= 0f;
                 if (IsSlimed())
-                    return nearby && actorState.IsSurvivor
+                    return nearby && CanCleanSlime(actorState)
                         && !stunned && !actorState.IsIncapacitated;
             }
 
@@ -168,8 +195,14 @@ namespace Outbreak.CameraRepairTask
                     return point != null ? $"Chọi chất nhờn · {point.cameraCode} ({point.roomName.Trim()})"
                         : "Chọi chất nhờn vào camera";
                 }
-                if (IsSlimed() && actorState.IsSurvivor)
-                    return "Giữ [E] Lau chất nhờn trên camera";
+                if (IsSlimed() && CanCleanSlime(actorState))
+                {
+                    SecurityCameraPoint point = SecurityCameraManager.Instance != null
+                        ? SecurityCameraManager.Instance.GetCameraPoint(SlimeCameraIndex) : null;
+                    string key = actorState.IsDCA ? "Z" : "E";
+                    return point != null ? $"Giữ [{key}] Lau chất nhờn · {point.cameraCode}"
+                        : $"Giữ [{key}] Lau chất nhờn trên camera";
+                }
             }
 
             if (!isBroken) return string.Empty;
@@ -202,7 +235,7 @@ namespace Outbreak.CameraRepairTask
                     if (CanInteract(player)) TaskManager.Instance?.RequestCameraSlime(SlimeCameraIndex, actor);
                     return;
                 }
-                if (IsSlimed() && actorState.IsSurvivor)
+                if (IsSlimed() && CanCleanSlime(actorState))
                 {
                     if (CanInteract(player)) TaskManager.Instance?.RequestCameraClean(SlimeCameraIndex, actor);
                     return;
