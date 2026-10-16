@@ -180,32 +180,26 @@ namespace OUTBREAK.Editor
             regRect.offsetMin = new Vector2(50f, 35f);
             regRect.offsetMax = new Vector2(-50f, -78f);
 
-            // 7.1 Input Email (Icon thư)
-            TMP_InputField inRegEmail = CreateInputField(formRegister.transform, "Input_RegEmail", "Email đăng ký",
-                sprIconMail, null, sprInput,
-                new Vector2(0f, -22f), new Vector2(itemW, itemH), false, fontForm);
-
-            // 7.2 Input Username (Icon người dùng)
+            // 7.1 Input Username (Icon người dùng)
             TMP_InputField inRegUser = CreateInputField(formRegister.transform, "Input_RegUsername", "Tên người dùng",
                 sprIconUser, null, sprInput,
-                new Vector2(0f, -22f - itemH - spacing), new Vector2(itemW, itemH), false, fontForm);
+                new Vector2(0f, -22f), new Vector2(itemW, itemH), false, fontForm);
 
-            // 7.3 Input Mật Khẩu (Icon khóa + nút con mắt ẩn/hiện mật khẩu)
+            // 7.2 Input Mật Khẩu (Icon khóa + nút con mắt ẩn/hiện mật khẩu)
             TMP_InputField inRegPass = CreateInputField(formRegister.transform, "Input_RegPassword", "Mật khẩu",
                 sprIconLock, sprIconEye, sprInput,
-                new Vector2(0f, -22f - (itemH + spacing) * 2), new Vector2(itemW, itemH), true, fontForm);
+                new Vector2(0f, -22f - itemH - spacing), new Vector2(itemW, itemH), true, fontForm);
 
-            // 7.4 Nút "TẠO TÀI KHOẢN" Xanh Lá (bottom cách mép dưới panel ĐÚNG 35px)
+            // 7.3 Nút "TẠO TÀI KHOẢN" Xanh Lá
             Button btnRegSubmit = CreateActionBtn(formRegister.transform, "Btn_SubmitRegister", "TẠO TÀI KHOẢN",
                 sprBtnGreen,
-                new Vector2(0f, -257f), new Vector2(itemW, submitH), fontForm, addGlow: true);
+                new Vector2(0f, -22f - (itemH + spacing) * 2), new Vector2(itemW, submitH), fontForm, addGlow: true);
 
-            // 7.5 Dòng chữ thông báo trạng thái của tab đăng ký
+            // 7.4 Dòng chữ thông báo trạng thái của tab đăng ký
             TextMeshProUGUI regStatusTmp = CreateStatusText(formRegister.transform, "Txt_StatusMessage",
                 new Vector2(0f, -321f), new Vector2(itemW, 24f), fontForm);
 
-            // Hỗ trợ phím Enter chuẩn PC: Email -> Username -> Password -> Tạo tài khoản
-            inRegEmail.onSubmit.AddListener((val) => inRegUser.Select());
+            // Hỗ trợ phím Enter chuẩn PC: Username -> Password -> Tạo tài khoản
             inRegUser.onSubmit.AddListener((val) => inRegPass.Select());
             inRegPass.onSubmit.AddListener((val) => btnRegSubmit.onClick.Invoke());
 

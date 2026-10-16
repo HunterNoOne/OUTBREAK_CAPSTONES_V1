@@ -4,6 +4,7 @@ using Firebase;
 using Firebase.Auth;
 using Firebase.Extensions;
 using UnityEngine;
+using OUTBREAK;
 
 /// <summary>
 /// Manages Firebase Authentication, OTP registration, and Google Sign-In for OUTBREAK.
@@ -52,23 +53,28 @@ public class FirebaseAuthManager : MonoBehaviour
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // 1. EMAIL / PASSWORD LOGIN
+    // 1. EMAIL / USERNAME & PASSWORD LOGIN
     // ══════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Sign in with standard email and password.
+    /// Sign in with username or email and password.
     /// </summary>
-    public async void LoginWithEmail(string email, string password)
+    public async void LoginWithEmail(string emailOrUsername, string password)
     {
-        Debug.Log($"[FirebaseAuthManager] Đang xử lý đăng nhập email: {email}...");
+        emailOrUsername = emailOrUsername?.Trim() ?? "";
+        string email = emailOrUsername.Contains("@") ? emailOrUsername : $"{emailOrUsername.ToLower()}@outbreak.local";
+        string fallbackUsername = emailOrUsername.Contains("@") ? emailOrUsername.Split('@')[0] : emailOrUsername;
 
-        // 1. Ưu tiên gọi trực tiếp REST API qua Server Backend (Kestrel Render)
+        Debug.Log($"[FirebaseAuthManager] Đang xử lý đăng nhập: {emailOrUsername} -> {email}...");
+
+        // 1. Ưu tiên gọi trực tiếp REST API qua Server Backend (Kestrel Render) nếu có kết nối
         if (ApiManager.Instance != null)
         {
             var (success, message, profile) = await ApiManager.Instance.PostLoginAsync(email, password);
             if (success && profile != null)
             {
                 Debug.Log($"[FirebaseAuthManager] Đăng nhập backend thành công: {profile.username} ({profile.email})");
+                PlayerProfileManager.SetNickname(profile.username);
                 
                 // Đồng bộ Firebase Auth C++ nền nếu sẵn sàng
                 if (_firebaseReady && _auth != null)
@@ -82,13 +88,11 @@ public class FirebaseAuthManager : MonoBehaviour
             }
             else if (!string.IsNullOrEmpty(message) && !message.Contains("Cannot connect", StringComparison.OrdinalIgnoreCase))
             {
-                Debug.LogWarning($"[FirebaseAuthManager] Đăng nhập thất bại: {message}");
-                OnLoginFailed?.Invoke(message);
-                return;
+                Debug.LogWarning($"[FirebaseAuthManager] Đăng nhập backend báo: {message}");
             }
         }
 
-        // 2. Dự phòng: Sử dụng Firebase C++ SDK nếu Server Backend không thể kết nối
+        // 2. Dự phòng / Trực tiếp: Sử dụng Firebase C++ SDK
         if (_firebaseReady && _auth != null)
         {
             try
@@ -99,7 +103,7 @@ public class FirebaseAuthManager : MonoBehaviour
 
                 string displayName = !string.IsNullOrWhiteSpace(result.User.DisplayName) 
                     ? result.User.DisplayName 
-                    : (!string.IsNullOrWhiteSpace(result.User.Email) ? result.User.Email.Split('@')[0] : "Player");
+                    : fallbackUsername;
 
                 var fallbackProfile = new UserProfileData
                 {
@@ -111,6 +115,8 @@ public class FirebaseAuthManager : MonoBehaviour
                     isNewUser = false,
                     sessionId = "fallback_" + Guid.NewGuid().ToString("N").Substring(0, 8)
                 };
+
+                PlayerProfileManager.SetNickname(displayName);
 
                 GameSession.CurrentUser = fallbackProfile;
                 GameSession.FirebaseIdToken = idToken;
@@ -183,7 +189,92 @@ public class FirebaseAuthManager : MonoBehaviour
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // 3. EMAIL OTP REGISTRATION
+    // 3. USERNAME / PASSWORD REGISTRATION (DIRECT CLIENT AUTH)
+    // ══════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Đăng ký trực tiếp bằng Tên tài khoản (Username) và Mật khẩu (Password).
+    /// Hoạt động trực tiếp qua Firebase Auth Client SDK, tốc độ phản hồi tức thì (<1s), không nghẽn OTP mail BE.
+    /// </summary>
+    public async void RegisterWithUsernamePassword(string username, string password)
+    {
+        username = username?.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(username) || username.Length < 3)
+        {
+            OnRegisterFailed?.Invoke("Tên tài khoản phải có ít nhất 3 ký tự.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
+        {
+            OnRegisterFailed?.Invoke("Mật khẩu phải có ít nhất 6 ký tự.");
+            return;
+        }
+
+        string email = username.Contains("@") ? username : $"{username.ToLower()}@outbreak.local";
+        Debug.Log($"[FirebaseAuthManager] Đang tạo tài khoản trực tiếp: {username} ({email})...");
+
+        if (_firebaseReady && _auth != null)
+        {
+            try
+            {
+                AuthResult result = await _auth.CreateUserWithEmailAndPasswordAsync(email, password);
+                Debug.Log($"[FirebaseAuthManager] Tạo tài khoản Firebase thành công: {result.User.UserId}");
+
+                // Cập nhật DisplayName trên Firebase Auth
+                try
+                {
+                    UserProfile profileUpdate = new UserProfile { DisplayName = username };
+                    await result.User.UpdateUserProfileAsync(profileUpdate);
+                }
+                catch (Exception exProfile)
+                {
+                    Debug.LogWarning($"[FirebaseAuthManager] UpdateUserProfile non-blocking warning: {exProfile.Message}");
+                }
+
+                string idToken = "";
+                try { idToken = await result.User.TokenAsync(forceRefresh: false); }
+                catch { }
+
+                var profile = new UserProfileData
+                {
+                    uid = result.User.UserId,
+                    username = username,
+                    email = email,
+                    avatarUrl = "",
+                    eloRating = 1000,
+                    isNewUser = true,
+                    sessionId = "direct_" + Guid.NewGuid().ToString("N").Substring(0, 8)
+                };
+
+                // Lưu biệt danh ngay lập tức
+                PlayerProfileManager.SetNickname(username);
+
+                GameSession.CurrentUser = profile;
+                GameSession.FirebaseIdToken = idToken;
+
+                OnRegisterSuccess?.Invoke(profile);
+            }
+            catch (FirebaseException ex)
+            {
+                string msg = FriendlyError(ex);
+                Debug.LogWarning($"[FirebaseAuthManager] Đăng ký trực tiếp thất bại: {msg}");
+                OnRegisterFailed?.Invoke(msg);
+            }
+            catch (Exception exGeneral)
+            {
+                Debug.LogError($"[FirebaseAuthManager] Lỗi đăng ký ngoại lệ: {exGeneral.Message}");
+                OnRegisterFailed?.Invoke($"Đăng ký thất bại: {exGeneral.Message}");
+            }
+        }
+        else
+        {
+            OnRegisterFailed?.Invoke("Hệ thống xác thực chưa sẵn sàng. Vui lòng thử lại sau giây lát.");
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // 4. EMAIL OTP REGISTRATION (LEGACY BE)
     // ══════════════════════════════════════════════════════════════════════
 
     /// <summary>
@@ -266,7 +357,7 @@ public class FirebaseAuthManager : MonoBehaviour
             (int)AuthError.WrongPassword         => "Mật khẩu không đúng. Vui lòng thử lại.",
             (int)AuthError.UserNotFound          => "Tài khoản không tồn tại.",
             (int)AuthError.InvalidEmail          => "Địa chỉ email không hợp lệ.",
-            (int)AuthError.EmailAlreadyInUse     => "Email này đã được đăng ký.",
+            (int)AuthError.EmailAlreadyInUse     => "Tài khoản hoặc Email này đã tồn tại. Vui lòng chọn tên khác.",
             (int)AuthError.WeakPassword          => "Mật khẩu quá yếu (tối thiểu 6 ký tự).",
             (int)AuthError.TooManyRequests       => "Quá nhiều yêu cầu. Vui lòng thử lại sau.",
             (int)AuthError.NetworkRequestFailed  => "Lỗi kết nối mạng. Kiểm tra internet.",

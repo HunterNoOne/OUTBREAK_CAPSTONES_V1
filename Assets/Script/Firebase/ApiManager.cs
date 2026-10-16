@@ -49,7 +49,7 @@ public partial class ApiManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    private string GetBaseUrl()
+    public string GetBaseUrl()
         => (string.IsNullOrWhiteSpace(apiBaseUrl) ? "http://localhost:5126" : apiBaseUrl).Trim().TrimEnd('/');
 
     /// <summary>

@@ -82,6 +82,7 @@
     <Compile Include="Assets\Editor\SecurityCameraSetupEditor.cs" />
     <Compile Include="Assets\Editor\ItemDatabaseEditorWindow.cs" />
     <Compile Include="Assets\Editor\WireOldLogicToNewUI.cs" />
+    <Compile Include="Assets\Editor\LoginUIAlignmentFixer.cs" />
     <Compile Include="Assets\Editor\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
     <Compile Include="Assets\Editor\CreateCleanLoginUI.cs" />
