@@ -23,7 +23,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         private void Awake()
         {
             if (Instance == null) Instance = this;
-            else Destroy(gameObject);
+            else if (Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
         }
 
         private void OnEnable()
@@ -31,11 +35,17 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             ResetPuzzle();
         }
 
+        private void OnDisable()
+        {
+            CancelInvoke(nameof(WinStage));
+        }
+
         /// <summary>
         /// Khởi tạo và sinh lại mạng lưới ngẫu nhiên mới có lời giải 100%.
         /// </summary>
         public void ResetPuzzle()
         {
+            CancelInvoke(nameof(WinStage));
             CollectTilesFromHierarchy();
             GenerateSolvablePuzzle();
         }

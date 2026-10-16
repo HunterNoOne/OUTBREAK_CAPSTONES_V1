@@ -34,6 +34,10 @@ namespace Outbreak.WireTask
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration           => 0f;
 
+        // ── Public State & Events ─────────────────────────────────────────
+        public bool IsFixed => _taskDone;
+        public event System.Action<EBoxInteraction, bool> OnEBoxFixedStateChanged;
+
         // ── Private ───────────────────────────────────────────────────────
         private GameTaskObject _taskObj;
         private bool           _taskDone = false;
@@ -43,18 +47,45 @@ namespace Outbreak.WireTask
         private void Awake()
         {
             _taskObj = GetComponent<GameTaskObject>();
+            if (GetComponent<WireTaskManager>() == null)
+            {
+                gameObject.AddComponent<WireTaskManager>();
+            }
+        }
+
+        public void SetFixedState(bool isFixed)
+        {
+            if (_taskDone == isFixed) return;
+            _taskDone = isFixed;
+            OnEBoxFixedStateChanged?.Invoke(this, _taskDone);
+        }
+
+        public void SabotageEBox()
+        {
+            SetFixedState(false);
+            var myManager = GetComponent<WireTaskManager>();
+            if (myManager != null)
+            {
+                myManager.ResetTask();
+            }
+            Debug.Log($"<color=#FF5555>[EBoxInteraction] {gameObject.name} đã bị phá hoại!</color>");
         }
 
         // ── IInteractable ─────────────────────────────────────────────────
 
         public string GetInteractionPrompt(PlayerController player)
         {
-            if (_taskDone)
-                return "E-Box đã hoàn thành ✓";
+            var state = player != null ? player.GetComponent<PlayerState>() : null;
+            bool isInfected = (state != null && state.IsNetworkReady && state.IsInfected);
 
-            // Bỏ qua task active check khi TaskManager chưa spawn (offline / test scene)
-            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
-                return string.Empty;
+            if (isInfected)
+            {
+                if (_taskDone) return "[E] Phá Hoại Hộp Điện";
+                return "Hộp điện đã hỏng";
+            }
+
+            if (_taskDone)
+                return "E-Box đã hoạt động tốt ✓";
 
             return $"[E] {customPrompt}";
         }
@@ -62,21 +93,26 @@ namespace Outbreak.WireTask
         public bool CanInteract(PlayerController player)
         {
             if (player == null) return false;
-            if (_taskDone)      return false;
 
-            // Chỉ Survivor và DCA mới được tương tác.
-            // Nếu PlayerState chưa sẵn sàng (offline / test trực tiếp scene không qua Lobby)
-            // → vẫn cho phép để không bị block khi test.
             var state = player.GetComponent<PlayerState>();
-            if (state != null && state.IsNetworkReady)
-            {
-                if (!state.IsSurvivor && !state.IsDCA)
-                    return false;
-            }
+            bool isInfected = (state != null && state.IsNetworkReady && state.IsInfected);
 
-            // Task active check — bỏ qua khi TaskManager chưa spawn (offline / test scene)
-            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
-                return false;
+            if (isInfected)
+            {
+                // Infected chỉ có thể phá hoại khi E-Box đang chạy tốt
+                if (!_taskDone) return false;
+            }
+            else
+            {
+                // Survivor / DCA chỉ sửa khi E-Box đang hỏng
+                if (_taskDone) return false;
+
+                if (state != null && state.IsNetworkReady)
+                {
+                    if (!state.IsSurvivor && !state.IsDCA)
+                        return false;
+                }
+            }
 
             // Kiểm tra khoảng cách (dùng collider gần nhất nếu có)
             float dist = GetDistanceToPlayer(player);
@@ -87,6 +123,16 @@ namespace Outbreak.WireTask
         {
             if (!CanInteract(player)) return;
 
+            var state = player != null ? player.GetComponent<PlayerState>() : null;
+            bool isInfected = (state != null && state.IsNetworkReady && state.IsInfected);
+
+            if (isInfected)
+            {
+                SabotageEBox();
+                return;
+            }
+
+            // Survivor / DCA tương tác sửa nối dây:
             // Tìm WireTaskUI nếu chưa gán qua Inspector
             if (wireTaskUI == null)
             {
@@ -100,10 +146,10 @@ namespace Outbreak.WireTask
                 return;
             }
 
-            // Mở WireCanvas cục bộ (giống CraftingUI.Open / QuizUIController.OpenQuiz)
-            wireTaskUI.OpenWireTask(player, OnWireTaskCompleted);
+            // Mở WireCanvas cục bộ cho E-Box này
+            wireTaskUI.OpenWireTask(player, this, OnWireTaskCompleted);
 
-            Debug.Log("[EBoxInteraction] Đã mở WireCanvas cho người chơi.");
+            Debug.Log($"[EBoxInteraction] Đã mở WireCanvas độc lập cho {gameObject.name}.");
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { /* Instant — không dùng */ }
@@ -116,9 +162,9 @@ namespace Outbreak.WireTask
         {
             if (_taskDone) return;
             _taskDone = true;
+            OnEBoxFixedStateChanged?.Invoke(this, true);
 
             // Báo cáo hoàn thành nhiệm vụ — GameTaskObject.ReportComplete() xử lý
-            // gọi TaskManager.CompleteTask() trên Host thông qua logic đã có sẵn.
             _taskObj?.ReportComplete();
 
             Debug.Log("[EBoxInteraction] Nhiệm vụ nối dây hoàn thành! Đã gọi ReportComplete.");

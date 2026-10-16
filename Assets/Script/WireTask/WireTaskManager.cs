@@ -10,7 +10,27 @@ namespace Outbreak.WireTask
     /// </summary>
     public class WireTaskManager : MonoBehaviour
     {
-        public static WireTaskManager Instance { get; private set; }
+        private static WireTaskManager _fallbackInstance;
+
+        /// <summary>
+        /// Trả về WireTaskManager của E-Box đang mở trên UI hiện tại.
+        /// Đảm bảo tính tương thích ngược cho các component UI / Connector
+        /// mà vẫn giữ mỗi E-Box hoàn toàn độc lập với nhau.
+        /// </summary>
+        public static WireTaskManager Instance
+        {
+            get
+            {
+                if (WireTaskUI.CurrentManager != null)
+                    return WireTaskUI.CurrentManager;
+
+                if (_fallbackInstance == null)
+                    _fallbackInstance = FindFirstObjectByType<WireTaskManager>();
+
+                return _fallbackInstance;
+            }
+            set => _fallbackInstance = value;
+        }
 
         // ── Màu sắc 4 dây ────────────────────────────────────────────────
         public enum WireColor
@@ -48,17 +68,12 @@ namespace Outbreak.WireTask
 
         private void Awake()
         {
-            if (Instance == null)
-                Instance = this;
-            else
-                Destroy(gameObject);
-
             ResetTask();
         }
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (_fallbackInstance == this) _fallbackInstance = null;
         }
 
         /// <summary>

@@ -2,6 +2,18 @@ using UnityEngine;
 
 namespace Outbreak.Game
 {
+    public enum TaskCategory
+    {
+        [InspectorName("Mục Tiêu Chính (Theo Hồi)")]
+        MainObjective = 0,
+
+        [InspectorName("Hạ Tầng Phòng (E-Box, Cầu Dao - Luôn Active)")]
+        RoomInfrastructure = 1,
+
+        [InspectorName("Nhiệm Vụ Phụ (Side Quest)")]
+        SideObjective = 2
+    }
+
     public class GameTaskObject : MonoBehaviour
     {
         [Header("Task Info")]
@@ -15,6 +27,13 @@ namespace Outbreak.Game
 
         [Tooltip("Nếu tick chọn, nhiệm vụ này sẽ BẮT BUỘC có mặt trong mỗi ván. Các nhiệm vụ còn lại sẽ random cho đủ số lượng.")]
         [SerializeField] public bool isMandatory = false;
+
+        [Header("Phân Loại & Hồi Xuất Hiện (Mở Rộng Dễ Dàng)")]
+        [Tooltip("Phân loại: Mục tiêu chính theo Hồi, hay hạ tầng môi trường (E-Box) luôn luôn hoạt động.")]
+        [SerializeField] public TaskCategory category = TaskCategory.MainObjective;
+
+        [Tooltip("Nhiệm vụ này sẽ kích hoạt và hiển thị trên TaskListUI ở Hồi nào? (Chọn Lobby = Tự Động Nhận Diện)")]
+        [SerializeField] public MatchAct assignedAct = MatchAct.Lobby;
 
         // taskId chỉ dùng để debug, đọc qua property này
         public string TaskId => string.IsNullOrEmpty(taskId)

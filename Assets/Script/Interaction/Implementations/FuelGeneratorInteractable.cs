@@ -29,9 +29,9 @@ namespace Outbreak.Interaction
 
         // ── Convenience Properties ──────────────────────────────────────
         /// <summary>true khi generator đang chạy (có điện)</summary>
-        public bool IsRunning => NetworkedFuelTimer.IsRunning && !NetworkedFuelTimer.Expired(Runner);
+        public bool IsRunning => (Object != null && Object.IsValid && Runner != null) && NetworkedFuelTimer.IsRunning && !NetworkedFuelTimer.Expired(Runner);
 
-        public bool QuestCompleted => NetworkedQuestCompleted;
+        public bool QuestCompleted => (Object != null && Object.IsValid) && (bool)NetworkedQuestCompleted;
 
         private bool _lastRunningState = false;
 
@@ -44,12 +44,12 @@ namespace Outbreak.Interaction
         public override string GetInteractionPrompt(PlayerController player)
         {
             bool running = IsRunning;
-            float remaining = running ? (NetworkedFuelTimer.RemainingTime(Runner) ?? 0f) : 0f;
+            float remaining = (running && Runner != null) ? (NetworkedFuelTimer.RemainingTime(Runner) ?? 0f) : 0f;
 
-            if (!NetworkedQuestCompleted)
+            if (!QuestCompleted)
             {
                 // Giai đoạn nạp quest
-                int filled = Mathf.Min((int)NetworkedTotalFuelAdded, maxFuelNeeded);
+                int filled = (Object != null && Object.IsValid) ? Mathf.Min((int)NetworkedTotalFuelAdded, maxFuelNeeded) : 0;
                 if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
                     return $"[E] Nạp Nhiên Liệu ({filled}/{maxFuelNeeded})";
                 else
@@ -82,7 +82,12 @@ namespace Outbreak.Interaction
 
             // Luôn cho phép nạp nếu có item, kể cả sau quest (để duy trì điện)
             var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
-            if (taskObj != null && !taskObj.IsTaskActive && !NetworkedQuestCompleted) return false;
+            if (taskObj != null && !taskObj.IsTaskActive && !NetworkedQuestCompleted)
+            {
+                // Nếu đang ở Hồi 1 thì máy cấp điện luôn hợp lệ
+                if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct != MatchAct.Act1_Power)
+                    return false;
+            }
 
             if (!player.Inventory.HasItem(requiredItemId, out int _)) return false;
             // Không nạp khi đang còn nhiều thời gian (chỉ áp dụng sau khi quest hoàn thành)
@@ -133,8 +138,10 @@ namespace Outbreak.Interaction
                 var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
                 taskObj?.ReportComplete();
 
+                Outbreak.Game.PowerGridManager.Instance?.EvaluateGrid();
+
                 Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.GeneratorComplete);
-                Debug.Log("[FuelGenerator] ✅ Nhiệm vụ phụ hoàn thành! Điện được bật lần đầu.");
+                Debug.Log("[FuelGenerator] ✅ Nhiệm vụ cấp điện hoàn thành! Điện được bật lần đầu.");
             }
         }
 

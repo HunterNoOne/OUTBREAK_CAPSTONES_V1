@@ -88,8 +88,9 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 GeneratorPuzzleManager.Instance.OnStageChanged.RemoveListener(UpdateUI);
                 GeneratorPuzzleManager.Instance.OnStageChanged.AddListener(UpdateUI);
 
+                // KHÔNG gắn HideUI vào OnPuzzleCompleted: để UI hoàn thành hiển thị trong 2 giây
+                // trước khi GeneratorPuzzleManager.AutoCloseOnComplete gọi ClosePuzzle() đóng sạch sẽ.
                 GeneratorPuzzleManager.Instance.OnPuzzleCompleted.RemoveListener(HideUI);
-                GeneratorPuzzleManager.Instance.OnPuzzleCompleted.AddListener(HideUI);
 
                 GeneratorPuzzleManager.Instance.OnPuzzleFailed.RemoveListener(HideUI);
                 GeneratorPuzzleManager.Instance.OnPuzzleFailed.AddListener(HideUI);

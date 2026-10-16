@@ -50,23 +50,40 @@ namespace Outbreak.PasswordDoor
         private string _targetPassword = "";
         private string[] _morseCodes = new string[4];
         private bool _isUnlocked = false;
+        private bool _isPowered = true;
 
         public string TargetPassword => _targetPassword;
         public string[] MorseCodes => _morseCodes;
         public bool IsUnlocked => _isUnlocked;
+        public BioAutoDoorController TargetDoorController => targetDoorController;
+
+        public bool IsPowered
+        {
+            get
+            {
+                if (_isPowered) return true;
+                if (targetDoorController != null && targetDoorController.IsPowered) return true;
+                return false;
+            }
+        }
+
+        public void SetPowered(bool powered)
+        {
+            _isPowered = powered;
+        }
 
         /// <summary>
         /// Cửa có đang đóng hay không.
-        /// Khi mới vào game, cửa luôn MỞ YÊN.
-        /// Chỉ khi DCA nhấn nút đóng cửa (targetDoorController.IsClosed = true) thì mới tính là đóng.
+        /// Khi chưa giải mã (_isUnlocked = false), bảng mật mã luôn cho phép tương tác.
         /// </summary>
         public bool IsDoorCurrentlyClosed
         {
             get
             {
+                if (_isUnlocked) return false;
                 if (targetDoorController != null)
                     return targetDoorController.IsClosed;
-                return !_isUnlocked;
+                return true;
             }
         }
 
@@ -76,19 +93,21 @@ namespace Outbreak.PasswordDoor
 
         public string GetInteractionPrompt(PlayerController player)
         {
-            if (!IsDoorCurrentlyClosed) return "Cửa đang mở ✓";
+            if (!IsPowered) return "Bảng mật khẩu chưa có điện (Cần sửa máy điều áp / biến áp)";
+            if (_isUnlocked) return "Cửa đã mở khóa ✓";
             return $"[E] {interactionPrompt}";
         }
 
         public bool CanInteract(PlayerController player)
         {
-            // Chỉ tương tác mở bảng mã khi cửa đang bị đóng (DCA đã đóng)
-            return IsDoorCurrentlyClosed;
+            if (!IsPowered) return false;
+            // Cho phép tương tác mở bảng mã khi chưa được mở khóa
+            return !_isUnlocked;
         }
 
         public void OnInteract(PlayerController player)
         {
-            if (!IsDoorCurrentlyClosed) return;
+            if (!IsPowered || _isUnlocked) return;
             OpenPasswordCanvas(player);
         }
 
@@ -130,6 +149,15 @@ namespace Outbreak.PasswordDoor
             UpdatePasswordFromDoor();
         }
 
+        private void Start()
+        {
+            // Nếu cửa được bảo vệ bằng mật khẩu và chưa được mở khóa, đảm bảo cửa ở trạng thái đóng khóa lúc bắt đầu
+            if (targetDoorController != null && !_isUnlocked)
+            {
+                targetDoorController.LockDoorClosed();
+            }
+        }
+
         /// <summary>
         /// Đồng bộ mật mã mới nhất từ BioAutoDoorController (đồng bộ qua mạng Fusion)
         /// hoặc tự tạo mật mã ngẫu nhiên mới nếu không gắn trên controller.
@@ -168,7 +196,7 @@ namespace Outbreak.PasswordDoor
 
         private void OnTriggerStay(Collider other)
         {
-            if (!IsDoorCurrentlyClosed) return;
+            if (!IsPowered || _isUnlocked) return;
 
             // Kiểm tra xem đối tượng có phải là người chơi không
             var player = other.GetComponentInParent<PlayerController>();
@@ -201,7 +229,7 @@ namespace Outbreak.PasswordDoor
 
         public void OpenPasswordCanvas(PlayerController player)
         {
-            if (!IsDoorCurrentlyClosed) return;
+            if (!IsPowered || _isUnlocked) return;
 
             // Luôn cập nhật mã mới nhất từ cửa trước khi mở canvas
             UpdatePasswordFromDoor();

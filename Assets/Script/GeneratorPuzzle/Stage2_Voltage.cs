@@ -65,18 +65,32 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         private void Awake()
         {
             if (Instance == null) Instance = this;
-            else Destroy(gameObject);
+            else if (Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
 
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
         }
 
         private void OnEnable()
         {
+            CancelInvoke(nameof(ProceedToNextStage));
             isSolved = false;
             currentStabilizeTimer = 0f;
             displayedVoltage = 0f;
 
             CollectSwitches();
+
+            // Mở lại khả năng tương tác cho toàn bộ công tắc (vòng trước bị khóa khi thắng)
+            if (switches != null)
+            {
+                foreach (var sw in switches)
+                {
+                    if (sw != null) sw.SetInteractable(true);
+                }
+            }
 
             if (autoRandomizeOnEnable)
             {
@@ -88,6 +102,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             }
 
             UpdateStaticLabels();
+        }
+
+        private void OnDisable()
+        {
+            CancelInvoke(nameof(ProceedToNextStage));
         }
 
         private void Update()
@@ -338,7 +357,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             for (int i = 0; i < switches.Length; i++)
             {
                 if (switches[i] == null) continue;
-
+                switches[i].SetInteractable(true);
                 int val = (i < chosenPreset.Length) ? chosenPreset[i] : (Random.Range(1, 5) * 20);
                 string label = $"MẠCH #{i + 1}";
                 switches[i].SetVoltageValue(val, label);

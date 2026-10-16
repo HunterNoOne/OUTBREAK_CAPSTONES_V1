@@ -506,6 +506,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
             && interactable.CanInteract(playerController))
         {
             genPuzzle.OpenPuzzleLocal(playerController);
+            return;
         }
 
         // Nếu đối tượng là NetworkBehaviour và có NetworkObject đã spawn -> gửi RPC qua NetworkId

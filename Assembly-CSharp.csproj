@@ -190,6 +190,7 @@
     <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
     <Compile Include="Assets\Script\UI\InfectedSkillPickHUD.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.Layout.cs" />
+    <Compile Include="Assets\Script\Game\RoomPowerZone.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilitySlotUI.cs" />
     <Compile Include="Assets\Script\Interaction\QTE\QTEManager.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\RescueInteractable.cs" />
@@ -244,6 +245,7 @@
     <Compile Include="Assets\Script\Game\DiseaseType.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineFeverBehavior.cs" />
     <Compile Include="Assets\Script\Player\IKAimController.cs" />
+    <Compile Include="Assets\Script\Game\PowerGridManager.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.VisualsAndZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubePatrol.cs" />

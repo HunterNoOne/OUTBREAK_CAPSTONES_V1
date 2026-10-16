@@ -65,21 +65,42 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         private void Awake()
         {
             if (Instance == null) Instance = this;
-            else Destroy(gameObject);
+            else if (Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
 
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
 
+            AutoWireComponents();
             RegisterButtonListeners();
         }
 
         private void OnEnable()
         {
+            CancelInvoke(nameof(ProceedComplete));
             isSolved = false;
             currentStabilizeTimer = 0f;
 
             AutoWireComponents();
+            RegisterButtonListeners();
+
+            // Mở lại khả năng tương tác cho tất cả controls (vòng trước bị khóa khi thắng)
+            if (frequencySlider != null) frequencySlider.interactable = true;
+            if (amplitudeSlider != null) amplitudeSlider.interactable = true;
+            if (freqMinusBtn != null) freqMinusBtn.interactable = true;
+            if (freqPlusBtn != null) freqPlusBtn.interactable = true;
+            if (ampMinusBtn != null) ampMinusBtn.interactable = true;
+            if (ampPlusBtn != null) ampPlusBtn.interactable = true;
+
             GenerateSolvablePuzzle();
             UpdateVisuals();
+        }
+
+        private void OnDisable()
+        {
+            CancelInvoke(nameof(ProceedComplete));
         }
 
         private void RegisterButtonListeners()

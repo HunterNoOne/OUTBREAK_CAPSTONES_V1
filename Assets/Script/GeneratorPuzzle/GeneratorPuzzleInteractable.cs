@@ -1,3 +1,4 @@
+using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Game;
 using UnityEngine;
@@ -10,30 +11,45 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         [Tooltip("Kéo thả GeneratorPuzzleUI_Canvas hoặc Panel_GeneratorPuzzle vào đây")]
         public GameObject generatorPuzzleUIPanel;
 
-        // Dummies for UI / HUD
-        public bool IsRepaired => GeneratorPuzzleManager.Instance != null && GeneratorPuzzleManager.Instance.currentStage == PuzzleStage.Completed;
-        public float RepairProgress => GeneratorPuzzleManager.Instance != null ? (float)GeneratorPuzzleManager.Instance.currentStage : 0f;
+        [Networked] public NetworkBool NetworkedIsRepaired { get; set; }
+        private bool _localIsRepaired = false;
+
+        // Trạng thái sửa riêng của máy phát này
+        public bool IsRepaired => (Object != null && Object.IsValid) ? (bool)NetworkedIsRepaired : _localIsRepaired;
+        public float RepairProgress => IsRepaired ? (float)PuzzleStage.Completed : (GeneratorPuzzleManager.Instance != null && GeneratorPuzzleManager.Instance.CurrentTargetGenerator == this ? (float)GeneratorPuzzleManager.Instance.currentStage : 0f);
         public float TotalRepairTime => (float)PuzzleStage.Completed;
+
+        public void SetRepaired(bool repaired)
+        {
+            _localIsRepaired = repaired;
+            if (Object != null && Object.IsValid && HasStateAuthority)
+            {
+                NetworkedIsRepaired = repaired;
+            }
+
+            if (repaired)
+            {
+                var taskObj = GetComponent<GameTaskObject>();
+                if (taskObj != null)
+                {
+                    taskObj.ReportComplete();
+                }
+            }
+        }
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            if (GeneratorPuzzleManager.Instance != null && 
-                GeneratorPuzzleManager.Instance.currentStage == PuzzleStage.Completed)
+            if (IsRepaired)
             {
-                return "Máy Phát Điện Đã Hoạt Động (100%)";
+                return $"{gameObject.name} Đã Hoạt Động (100%)";
             }
-            return "Nhấn [E] Bật Bảng Điều Khiển";
+            return $"Nhấn [E] Sửa {gameObject.name}";
         }
 
         public override bool CanInteract(PlayerController player)
         {
             if (player == null) return false;
-
-            if (GeneratorPuzzleManager.Instance != null && 
-                GeneratorPuzzleManager.Instance.currentStage == PuzzleStage.Completed)
-            {
-                return false;
-            }
+            if (IsRepaired) return false;
 
             // Nếu có GameTaskObject nhưng TaskManager chưa kích hoạt trong ván này thì bỏ qua
             // (Tuy nhiên nếu không có TaskManager trong scene - chế độ test độc lập - thì vẫn cho tương tác)
@@ -108,14 +124,26 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 manager = generatorPuzzleUIPanel.AddComponent<GeneratorPuzzleManager>();
             }
 
+            // Nếu đang giải đúng máy này rồi thì không reset lại từ đầu
+            if (manager != null && manager.IsActive && manager.CurrentTargetGenerator == this)
+            {
+                return;
+            }
+
+            // Đảm bảo GameObject của GeneratorPuzzleUI được kích hoạt
+            if (puzzleUI != null && !puzzleUI.gameObject.activeSelf)
+            {
+                puzzleUI.gameObject.SetActive(true);
+            }
+
             // 4. Mở khóa chuột để người chơi thao tác UI
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            // 5. Bắt đầu minigame
+            // 5. Bắt đầu minigame cho đúng máy phát này
             if (manager != null)
             {
-                manager.StartPuzzle(player);
+                manager.StartPuzzle(player, this);
             }
             else if (puzzleUI != null)
             {

@@ -90,6 +90,9 @@ namespace Outbreak.WireTask
         [SerializeField] private float completedDisplayDuration = 2.0f;
 
         // ── Private ───────────────────────────────────────────────────────
+        public static WireTaskManager CurrentManager { get; private set; }
+        private WireTaskManager  _activeManager;
+        private EBoxInteraction  _currentEBox;
         private PlayerController _player;
         private Action           _onCompletedCallback;
         private Coroutine        _feedbackCoroutine;
@@ -106,46 +109,68 @@ namespace Outbreak.WireTask
             // WireCanvas ban đầu ẩn
             gameObject.SetActive(false);
 
-            // Build lookup dictionaries (dùng null check để tránh lỗi khi Inspector chưa gán đủ)
-            _connectors = new Dictionary<WireTaskManager.WireColor, WireConnector>
-            {
-                { WireTaskManager.WireColor.Red,    connectorRed    },
-                { WireTaskManager.WireColor.Yellow, connectorYellow },
-                { WireTaskManager.WireColor.Blue,   connectorBlue   },
-                { WireTaskManager.WireColor.Orange, connectorOrange },
-            };
-
-            _sockets = new Dictionary<WireTaskManager.WireColor, WireSocket>
-            {
-                { WireTaskManager.WireColor.Red,    socketRed    },
-                { WireTaskManager.WireColor.Yellow, socketYellow },
-                { WireTaskManager.WireColor.Blue,   socketBlue   },
-                { WireTaskManager.WireColor.Orange, socketOrange },
-            };
+            EnsureLookupDictionaries();
 
             // Gắn nút đóng
             if (closeButton != null)
                 closeButton.onClick.AddListener(CloseWireTask);
         }
 
-        private void OnEnable()
+        private void EnsureLookupDictionaries()
         {
-            // Subscribe events khi panel được bật
-            if (WireTaskManager.Instance != null)
+            if (_connectors == null || _connectors.Count == 0)
             {
-                WireTaskManager.Instance.OnWireConnected     += HandleWireConnected;
-                WireTaskManager.Instance.OnWireTaskCompleted += HandleWireTaskCompleted;
-                WireTaskManager.Instance.OnWireTaskReset     += HandleWireTaskReset;
+                _connectors = new Dictionary<WireTaskManager.WireColor, WireConnector>
+                {
+                    { WireTaskManager.WireColor.Red,    connectorRed    },
+                    { WireTaskManager.WireColor.Yellow, connectorYellow },
+                    { WireTaskManager.WireColor.Blue,   connectorBlue   },
+                    { WireTaskManager.WireColor.Orange, connectorOrange },
+                };
+            }
+
+            if (_sockets == null || _sockets.Count == 0)
+            {
+                _sockets = new Dictionary<WireTaskManager.WireColor, WireSocket>
+                {
+                    { WireTaskManager.WireColor.Red,    socketRed    },
+                    { WireTaskManager.WireColor.Yellow, socketYellow },
+                    { WireTaskManager.WireColor.Blue,   socketBlue   },
+                    { WireTaskManager.WireColor.Orange, socketOrange },
+                };
             }
         }
 
         private void OnDisable()
         {
-            if (WireTaskManager.Instance != null)
+            if (_isOpen)
             {
-                WireTaskManager.Instance.OnWireConnected     -= HandleWireConnected;
-                WireTaskManager.Instance.OnWireTaskCompleted -= HandleWireTaskCompleted;
-                WireTaskManager.Instance.OnWireTaskReset     -= HandleWireTaskReset;
+                CloseWireTask();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            SetActiveManager(null);
+        }
+
+        private void SetActiveManager(WireTaskManager manager)
+        {
+            if (_activeManager != null)
+            {
+                _activeManager.OnWireConnected     -= HandleWireConnected;
+                _activeManager.OnWireTaskCompleted -= HandleWireTaskCompleted;
+                _activeManager.OnWireTaskReset     -= HandleWireTaskReset;
+            }
+
+            _activeManager = manager;
+            CurrentManager = manager;
+
+            if (_activeManager != null)
+            {
+                _activeManager.OnWireConnected     += HandleWireConnected;
+                _activeManager.OnWireTaskCompleted += HandleWireTaskCompleted;
+                _activeManager.OnWireTaskReset     += HandleWireTaskReset;
             }
         }
 
@@ -172,45 +197,65 @@ namespace Outbreak.WireTask
 
         // ── Public API ────────────────────────────────────────────────────
 
-        /// <summary>
-        /// Mở WireCanvas. Gọi bởi EBoxInteraction.OnInteract().
-        /// </summary>
-        /// <param name="player">PlayerController của người chơi bấm E</param>
-        /// <param name="onCompleted">Callback gọi khi tất cả 4 dây nối đúng</param>
         public void OpenWireTask(PlayerController player, Action onCompleted)
         {
+            OpenWireTask(player, null, onCompleted);
+        }
+
+        /// <summary>
+        /// Mở WireCanvas độc lập cho một E-Box cụ thể.
+        /// </summary>
+        public void OpenWireTask(PlayerController player, EBoxInteraction eBox, Action onCompleted)
+        {
             _player              = player;
+            _currentEBox         = eBox;
             _onCompletedCallback = onCompleted;
             _isOpen              = true;
 
-            // Đảm bảo WireTaskManager tồn tại trong scene
-            if (WireTaskManager.Instance == null)
+            // 1. Xác định WireTaskManager độc lập của riêng E-Box này
+            WireTaskManager manager = null;
+            if (eBox != null)
             {
-                Debug.LogError("[WireTaskUI] WireTaskManager.Instance == null! " +
-                               "Hãy đặt WireTaskManager vào scene (cùng GameObject với EBoxInteraction hoặc Manager riêng).");
-                return;
+                manager = eBox.GetComponent<WireTaskManager>();
+                if (manager == null)
+                    manager = eBox.gameObject.AddComponent<WireTaskManager>();
+            }
+            if (manager == null)
+            {
+                manager = FindFirstObjectByType<WireTaskManager>();
             }
 
-            // Reset task về trạng thái ban đầu mỗi khi mở
-            WireTaskManager.Instance.ResetTask();
+            SetActiveManager(manager);
 
-            // Shuffle vị trí các socket bên phải để thứ tự ngẫu nhiên mỗi lần mở
-            ShuffleSocketOrder();
-
-            // Bật WireCanvas
+            // 2. Kích hoạt Canvas trước
             gameObject.SetActive(true);
 
-            // Ẩn CompletedPanel khi mở mới
+            // 3. Đảm bảo dictionaries đã sẵn sàng
+            EnsureLookupDictionaries();
+
+            // 4. Xóa toàn bộ đường dây cũ và reset socket về bình thường
+            ResetAllVisuals();
+
+            // 5. Khởi tạo lại lượt nối dây mới cho riêng E-Box này
+            if (_activeManager != null)
+            {
+                _activeManager.ResetTask();
+            }
+
+            // 6. Shuffle vị trí socket ngẫu nhiên
+            ShuffleSocketOrder();
+
+            // 7. Ẩn panel hoàn thành khi mở mới
             if (completedPanel != null)
                 completedPanel.SetActive(false);
 
-            // Khởi tạo text
+            // 8. Cập nhật text hiển thị
             SetupUI();
 
-            // Khoá input di chuyển (giống pattern QuizUIController)
+            // 9. Khoá input di chuyển
             SetPlayerInputLocked(true);
 
-            Debug.Log("[WireTaskUI] WireCanvas đã mở.");
+            Debug.Log($"[WireTaskUI] Đã mở WireCanvas độc lập cho {(eBox != null ? eBox.gameObject.name : "E-Box")}.");
         }
 
         /// <summary>Đóng WireCanvas và trả lại input cho người chơi.</summary>
@@ -229,10 +274,46 @@ namespace Outbreak.WireTask
             // Mở lại input di chuyển
             SetPlayerInputLocked(false);
 
+            // Reset visual để không còn đường dây thừa
+            ResetAllVisuals();
+
+            // Gỡ bỏ active manager
+            SetActiveManager(null);
+
             // Ẩn WireCanvas
             gameObject.SetActive(false);
 
             Debug.Log("[WireTaskUI] WireCanvas đã đóng.");
+        }
+
+        /// <summary>
+        /// Reset toàn bộ connectors và sockets về trạng thái ban đầu sạch sẽ.
+        /// </summary>
+        public void ResetAllVisuals()
+        {
+            EnsureLookupDictionaries();
+
+            if (_connectors != null)
+            {
+                foreach (var kvp in _connectors)
+                {
+                    if (kvp.Value != null)
+                    {
+                        kvp.Value.ResetConnector();
+                    }
+                }
+            }
+
+            if (_sockets != null)
+            {
+                foreach (var kvp in _sockets)
+                {
+                    if (kvp.Value != null)
+                    {
+                        kvp.Value.SetNormal();
+                    }
+                }
+            }
         }
 
         // ── Event Handlers ────────────────────────────────────────────────
@@ -240,6 +321,8 @@ namespace Outbreak.WireTask
         private void HandleWireConnected(WireTaskManager.WireColor color,
                                          WireTaskManager.ConnectionResult result)
         {
+            EnsureLookupDictionaries();
+
             if (result == WireTaskManager.ConnectionResult.Correct)
             {
                 // Đánh dấu socket trước để lấy vị trí world
@@ -261,7 +344,7 @@ namespace Outbreak.WireTask
             }
             else
             {
-                // Nối sai — feedback đỏ, rồi reset visual (event OnWireTaskReset sẽ reset connectors)
+                // Nối sai — feedback đỏ, rồi reset visual
                 ShowFeedback("✗ Nối sai! Hãy thử lại từ đầu.", colorWrong);
             }
 
@@ -276,8 +359,7 @@ namespace Outbreak.WireTask
 
         private void HandleWireTaskReset()
         {
-            // Reset tất cả visual connectors / sockets (các component tự lắng nghe event này)
-            // WireConnector và WireSocket cũng subscribe OnWireTaskReset nên tự reset.
+            ResetAllVisuals();
             UpdateProgressText();
         }
 

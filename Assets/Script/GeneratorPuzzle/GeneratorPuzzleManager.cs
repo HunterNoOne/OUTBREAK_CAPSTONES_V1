@@ -49,6 +49,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         public UnityEvent<string> OnEmergencyAborted;
 
         public PlayerController ActivePlayer { get; private set; }
+        public GeneratorPuzzleInteractable CurrentTargetGenerator { get; private set; }
 
         private bool _isUIOpen = false;
         private float _openGraceTimer = 0f;
@@ -58,7 +59,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         private void Awake()
         {
             if (Instance == null) Instance = this;
-            else Destroy(gameObject);
+            else if (Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
 
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
         }
@@ -152,9 +157,12 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             }
         }
 
-        public void StartPuzzle(PlayerController player = null)
+        public void StartPuzzle(PlayerController player = null, GeneratorPuzzleInteractable targetGenerator = null)
         {
+            CancelInvoke(nameof(AutoCloseOnComplete));
+
             ActivePlayer = player;
+            CurrentTargetGenerator = targetGenerator;
             if (ActivePlayer == null)
             {
 #if UNITY_2023_1_OR_NEWER
@@ -172,6 +180,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 }
             }
 
+            if (CurrentTargetGenerator == null && ActivePlayer != null)
+            {
+                CurrentTargetGenerator = FindNearestGenerator(ActivePlayer.transform.position);
+            }
+
             _isUIOpen = true;
             _openGraceTimer = 1.0f; // Bỏ qua quét nguy hiểm trong 1.0 giây đầu
 
@@ -182,11 +195,8 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             // Khóa camera và interaction detector của người chơi
             SetPlayerControlsLocked(true);
 
-            // Bắt đầu từ vòng 1 nếu chưa bắt đầu
-            if (currentStage == PuzzleStage.None || currentStage == PuzzleStage.Completed)
-            {
-                currentStage = PuzzleStage.Routing;
-            }
+            // Luôn bắt đầu từ Vòng 1 cho máy phát này
+            currentStage = PuzzleStage.Routing;
 
             // Gọi TRỰC TIẾP OpenUI trên GeneratorPuzzleUI (tìm cả object đang inactive)
             var ui = GeneratorPuzzleUI.Instance;
@@ -203,24 +213,6 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 ui.OpenUI(currentStage);
             }
 
-            // Nếu đang ở Vòng 1, luôn tạo mới mạng lưới ngẫu nhiên
-            if (currentStage == PuzzleStage.Routing)
-            {
-                var stage1 = Stage1_Routing.Instance;
-                if (stage1 == null)
-                {
-#if UNITY_2023_1_OR_NEWER
-                    stage1 = UnityEngine.Object.FindFirstObjectByType<Stage1_Routing>(FindObjectsInactive.Include);
-#else
-                    stage1 = UnityEngine.Object.FindObjectOfType<Stage1_Routing>(true);
-#endif
-                }
-                if (stage1 != null)
-                {
-                    stage1.ResetPuzzle();
-                }
-            }
-
             OnPuzzleStarted?.Invoke();
             OnStageChanged?.Invoke(currentStage);
             Debug.Log($"[GeneratorPuzzle] Mở bảng điều khiển Máy Phát Điện (Vòng {currentStage}).");
@@ -228,7 +220,9 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
         public void ClosePuzzle(bool forceAbort = false, string reason = "")
         {
-            if (!_isUIOpen) return;
+            CancelInvoke(nameof(AutoCloseOnComplete));
+
+            if (!_isUIOpen && currentStage == PuzzleStage.None) return;
             _isUIOpen = false;
 
             // Mở lại camera và interaction detector
@@ -266,6 +260,8 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             }
 
             ActivePlayer = null;
+            CurrentTargetGenerator = null;
+            currentStage = PuzzleStage.None;
         }
 
         private void SetPlayerControlsLocked(bool locked)
@@ -303,22 +299,24 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 Debug.Log("<color=green><b>[GeneratorPuzzle]</b> HOÀN THÀNH TOÀN BỘ MINIGAME MÁY PHÁT ĐIỆN!</color>");
                 OnPuzzleCompleted?.Invoke();
 
-                // Báo cáo hoàn thành nhiệm vụ GameTaskObject
-#if UNITY_2023_1_OR_NEWER
-                var allGenerators = Object.FindObjectsByType<GeneratorPuzzleInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-#else
-                var allGenerators = Object.FindObjectsOfType<GeneratorPuzzleInteractable>(true);
-#endif
-                foreach (var gen in allGenerators)
+                // Báo cáo hoàn thành DUY NHẤT cho máy phát đang được tương tác
+                if (CurrentTargetGenerator != null)
                 {
-                    if (gen != null)
+                    CurrentTargetGenerator.SetRepaired(true);
+                    Debug.Log($"<color=#00FFA3>[GeneratorPuzzle] Đã hoàn thành máy phát: {CurrentTargetGenerator.gameObject.name}!</color>");
+                }
+                else
+                {
+                    var nearest = FindNearestGenerator(ActivePlayer != null ? ActivePlayer.transform.position : transform.position);
+                    if (nearest != null)
                     {
-                        var task = gen.GetComponent<Outbreak.Game.GameTaskObject>();
-                        if (task != null) task.ReportComplete();
+                        nearest.SetRepaired(true);
+                        Debug.Log($"<color=#00FFA3>[GeneratorPuzzle] Đã hoàn thành máy phát gần nhất: {nearest.gameObject.name}!</color>");
                     }
                 }
 
                 // Đóng bảng và mở lại điều khiển sau 2 giây
+                CancelInvoke(nameof(AutoCloseOnComplete));
                 Invoke(nameof(AutoCloseOnComplete), 2.0f);
                 return;
             }
@@ -343,6 +341,30 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             currentStage = PuzzleStage.None;
             OnPuzzleFailed?.Invoke();
             ClosePuzzle(false, "Thất bại");
+        }
+
+        private GeneratorPuzzleInteractable FindNearestGenerator(Vector3 pos)
+        {
+#if UNITY_2023_1_OR_NEWER
+            var allGenerators = Object.FindObjectsByType<GeneratorPuzzleInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+#else
+            var allGenerators = Object.FindObjectsOfType<GeneratorPuzzleInteractable>(true);
+#endif
+            GeneratorPuzzleInteractable nearest = null;
+            float minDist = float.MaxValue;
+            foreach (var gen in allGenerators)
+            {
+                if (gen != null && !gen.IsRepaired)
+                {
+                    float dist = Vector3.Distance(pos, gen.transform.position);
+                    if (dist < minDist)
+                    {
+                        minDist = dist;
+                        nearest = gen;
+                    }
+                }
+            }
+            return nearest;
         }
     }
 }

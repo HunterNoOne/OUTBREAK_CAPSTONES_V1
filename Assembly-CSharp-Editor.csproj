@@ -74,6 +74,7 @@
     <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
     <Compile Include="Assets\Editor\InfectedVfxPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\StrongHealSetup.cs" />
+    <Compile Include="Assets\Editor\PowerAndActsSetupWizard.cs" />
     <Compile Include="Assets\Editor\CleanBurstCacheUtility.cs" />
     <Compile Include="Assets\Editor\HDRPAutoMaterialSetup.cs" />
     <Compile Include="Assets\Editor\WalkingStickFixer.cs" />
@@ -93,6 +94,7 @@
     <Compile Include="Assets\Editor\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Editor\CraftingContentPreview.cs" />
     <Compile Include="Assets\Editor\InfectedHudPreview.cs" />
+    <Compile Include="Assets\Editor\RoomPowerZoneEditor.cs" />
     <Compile Include="Assets\Script\Editor\ItemIconGenerator.cs" />
     <Compile Include="Assets\Editor\PlantExampleBuilder.cs" />
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
@@ -100,6 +102,7 @@
     <Compile Include="Assets\Editor\VoiceHUDSetupEditor.cs" />
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />
     <Compile Include="Assets\Editor\StandaloneIconConverter.cs" />
+    <Compile Include="Assets\Editor\GameTaskObjectEditor.cs" />
     <Compile Include="Assets\Editor\RoomActionsSceneBuilder.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackPreview.cs" />
     <Compile Include="Assets\Editor\FootprintPlacementTests.cs" />

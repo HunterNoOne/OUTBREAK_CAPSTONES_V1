@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.InputSystem;
 using OUTBREAK.Game;
 
 namespace Outbreak.PasswordDoor
@@ -116,8 +117,8 @@ namespace Outbreak.PasswordDoor
             bool escPressed = false;
             try
             {
-                if (UnityEngine.InputSystem.Keyboard.current != null)
-                    escPressed = UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame;
+                if (Keyboard.current != null)
+                    escPressed = Keyboard.current.escapeKey.wasPressedThisFrame;
             }
             catch { }
 
@@ -140,26 +141,61 @@ namespace Outbreak.PasswordDoor
 
         private void HandleKeyboardInput()
         {
-            for (int i = 0; i <= 9; i++)
+            var kb = Keyboard.current;
+            if (kb != null)
             {
-                KeyCode alphaKey = KeyCode.Alpha0 + i;
-                KeyCode keypadKey = KeyCode.Keypad0 + i;
+                // Phím số hàng trên (0-9) & Numpad (0-9)
+                if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) { OnDigitClicked("0"); return; }
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) { OnDigitClicked("1"); return; }
+                if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) { OnDigitClicked("2"); return; }
+                if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) { OnDigitClicked("3"); return; }
+                if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) { OnDigitClicked("4"); return; }
+                if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) { OnDigitClicked("5"); return; }
+                if (kb.digit6Key.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) { OnDigitClicked("6"); return; }
+                if (kb.digit7Key.wasPressedThisFrame || kb.numpad7Key.wasPressedThisFrame) { OnDigitClicked("7"); return; }
+                if (kb.digit8Key.wasPressedThisFrame || kb.numpad8Key.wasPressedThisFrame) { OnDigitClicked("8"); return; }
+                if (kb.digit9Key.wasPressedThisFrame || kb.numpad9Key.wasPressedThisFrame) { OnDigitClicked("9"); return; }
 
-                if (Input.GetKeyDown(alphaKey) || Input.GetKeyDown(keypadKey))
+                // Xóa 1 ký tự
+                if (kb.backspaceKey.wasPressedThisFrame)
                 {
-                    OnDigitClicked(i.ToString());
+                    OnBackspaceClicked();
+                    return;
+                }
+
+                // Xóa toàn bộ
+                if (kb.deleteKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame)
+                {
+                    OnClearClicked();
                     return;
                 }
             }
 
-            if (Input.GetKeyDown(KeyCode.Backspace))
+            // Fallback an toàn cho Legacy Input (nếu có hỗ trợ)
+            try
             {
-                OnBackspaceClicked();
+                for (int i = 0; i <= 9; i++)
+                {
+                    KeyCode alphaKey = KeyCode.Alpha0 + i;
+                    KeyCode keypadKey = KeyCode.Keypad0 + i;
+
+                    if (Input.GetKeyDown(alphaKey) || Input.GetKeyDown(keypadKey))
+                    {
+                        OnDigitClicked(i.ToString());
+                        return;
+                    }
+                }
+
+                if (Input.GetKeyDown(KeyCode.Backspace))
+                {
+                    OnBackspaceClicked();
+                }
+                else if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.C))
+                {
+                    OnClearClicked();
+                }
             }
-            else if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.C))
-            {
-                OnClearClicked();
-            }
+            catch { }
         }
 
         // ── Public API ────────────────────────────────────────────────────────────
@@ -169,7 +205,7 @@ namespace Outbreak.PasswordDoor
         /// </summary>
         public void Open(PlayerController player, DoorPasswordBoard board)
         {
-            if (board == null || !board.IsDoorCurrentlyClosed) return;
+            if (board == null || board.IsUnlocked) return;
 
             _activePlayer = player;
             _activeBoard = board;
