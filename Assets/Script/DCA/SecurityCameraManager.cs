@@ -15,7 +15,7 @@ using GameTask = Outbreak.Game.GameTaskObject; // Alias để tránh conflict na
 /// 1. Màn hình TV đa kênh (Multi-View TV Grid 6 Camera - 2x3 như màn hình an ninh)
 /// 2. Xem toàn màn hình 1 Camera (Single CCTV View với HUD chi tiết)
 /// </summary>
-public class SecurityCameraManager : MonoBehaviour
+public partial class SecurityCameraManager : MonoBehaviour
 {
     public static SecurityCameraManager Instance { get; private set; }
 
@@ -101,6 +101,27 @@ public class SecurityCameraManager : MonoBehaviour
     {
         // Giải phóng RenderTextures khi component bị destroy
         CleanupRenderTextures();
+    }
+
+    /// <summary>
+    /// Trả camera TV sảnh về chiếu lên RenderTexture riêng của nó.
+    /// Lưới DCA / xem đơn không được chiếm camera này, nếu không TV sảnh sẽ đứng hình.
+    /// </summary>
+    private void RestoreWorldTVCamera(int index)
+    {
+        SecurityCameraPoint point = GetCameraPoint(index);
+        if (point == null || !point.IsWorldTV || point.CamComponent == null) return;
+        RenderTexture worldTexture = point.worldTVTarget.texture as RenderTexture;
+        if (worldTexture == null) return;
+        // Camera hỏng (chưa xong nhiệm vụ sửa) được LoadTVPage tắt hẳn, đừng bật lại.
+        var repairManager = Outbreak.CameraRepairTask.CameraRepairTaskManager.Instance;
+        if (repairManager != null && repairManager.IsCameraBroken(point)) return;
+
+        Camera cam = point.CamComponent;
+        cam.targetTexture = worldTexture;
+        cam.depth = 0f;
+        cam.gameObject.SetActive(true);
+        cam.enabled = true;
     }
 
     /// <summary>
@@ -219,11 +240,14 @@ public class SecurityCameraManager : MonoBehaviour
             }
         }
 
+        EnsureCameraSlimeTargets();
+
         // 2. Tạo RenderTextures động cho 6 camera để hiển thị lên màn hình TV
         InitializeCameraRenderTextures();
 
         // 3. Tự động tìm và liên kết 6 màn hình con trong TV Grid nếu chưa gán
         InitializeTVScreens();
+        InitializeCameraSlimeVisuals();
 
         // 4. Gắn sự kiện cho các nút bấm quay về
         if (btnReturnFromSingle != null)
@@ -287,6 +311,7 @@ public class SecurityCameraManager : MonoBehaviour
 
     private void Update()
     {
+        RefreshCameraSlimeVisuals();
         if (!IsLocalPlayerDCA()) return;
 
         var keyboard = Keyboard.current;
@@ -488,6 +513,11 @@ public class SecurityCameraManager : MonoBehaviour
                 cameras[i].CamComponent.enabled = false;
                 cameras[i].CamComponent.gameObject.SetActive(false);
             }
+            else
+            {
+                // Quay về từ xem đơn: camera TV sảnh phải chiếu lại lên TV
+                RestoreWorldTVCamera(i);
+            }
         }
 
         // 2. Xóa UI cũ trên tất cả màn hình trước
@@ -574,23 +604,33 @@ public class SecurityCameraManager : MonoBehaviour
                     p = p.parent;
                 }
                 
+                // Camera TV sảnh: dùng chung RenderTexture đang chiếu lên TV, không cướp camera
+                RenderTexture screenTexture = cameras[camIdx].IsWorldTV
+                    ? cameras[camIdx].worldTVTarget.texture as RenderTexture
+                    : null;
+
                 // Gán RenderTexture và bật camera
-                if (camRenderTextures != null && i < camRenderTextures.Length && camRenderTextures[i] != null)
+                if (screenTexture == null && camRenderTextures != null && i < camRenderTextures.Length)
+                    screenTexture = camRenderTextures[i];
+                if (screenTexture != null)
                 {
-                    cam.targetTexture = camRenderTextures[i];
-                    cam.targetDisplay = 0;
-                    cam.gameObject.SetActive(true);
-                    cam.enabled = true;
-                    
-                    // Force render ngay lập tức
-                    cam.Render();
-                    
+                    if (screenTexture != cam.targetTexture)
+                    {
+                        cam.targetTexture = screenTexture;
+                        cam.targetDisplay = 0;
+                        cam.gameObject.SetActive(true);
+                        cam.enabled = true;
+
+                        // Force render ngay lập tức
+                        cam.Render();
+                    }
+
                     Debug.Log($"[SecurityCameraManager] Camera {cameras[camIdx].cameraCode} đã render lên Screen {i}");
-                    
+
                     // Gán texture lên RawImage
                     if (tvCameraScreens != null && i < tvCameraScreens.Length)
                     {
-                        tvCameraScreens[i].texture = camRenderTextures[i];
+                        tvCameraScreens[i].texture = screenTexture;
                         tvCameraScreens[i].color = Color.white;
                         
                         TextMeshProUGUI label = tvCameraScreens[i].GetComponentInChildren<TextMeshProUGUI>();
@@ -735,6 +775,10 @@ public class SecurityCameraManager : MonoBehaviour
                     cameras[i].CamComponent.gameObject.SetActive(true);
                     cameras[i].CamComponent.enabled = true;
                 }
+                else if (cameras[i].IsWorldTV)
+                {
+                    RestoreWorldTVCamera(i);
+                }
                 else
                 {
                     cameras[i].CamComponent.enabled = false;
@@ -778,8 +822,15 @@ public class SecurityCameraManager : MonoBehaviour
 
         if (oldIndex != currentCamIndex && cameras[oldIndex] != null && cameras[oldIndex].CamComponent != null)
         {
-            cameras[oldIndex].CamComponent.enabled = false;
-            cameras[oldIndex].CamComponent.gameObject.SetActive(false);
+            if (cameras[oldIndex].IsWorldTV)
+            {
+                RestoreWorldTVCamera(oldIndex);
+            }
+            else
+            {
+                cameras[oldIndex].CamComponent.enabled = false;
+                cameras[oldIndex].CamComponent.gameObject.SetActive(false);
+            }
         }
 
         if (cameras[currentCamIndex] != null && cameras[currentCamIndex].CamComponent != null)
@@ -818,6 +869,10 @@ public class SecurityCameraManager : MonoBehaviour
 
         // 1. Gỡ RenderTexture và tắt toàn bộ camera DCA (không tắt WorldTV)
         CleanupRenderTextures();
+        // Camera TV sảnh vừa xem đơn (targetTexture = null) phải chiếu lại lên TV
+        if (cameras != null)
+            for (int i = 0; i < cameras.Length; i++)
+                RestoreWorldTVCamera(i);
 
         // 2. Tắt toàn bộ UI Camera
         if (tvGridPanel != null) tvGridPanel.SetActive(false);

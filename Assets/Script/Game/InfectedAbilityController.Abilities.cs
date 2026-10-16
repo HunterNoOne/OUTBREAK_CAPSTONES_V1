@@ -22,18 +22,162 @@ namespace OUTBREAK.Game
             RPC_PlayAbilityAnimation(2);
         }
 
+        private float _lungeRemaining;
+        private Vector3 _lungeDirection;
+        private bool _lungeConnected;
+        private float _feverRecoverUntil;
+        private readonly PlayerState[] _feverHits = new PlayerState[8];
+
+        public bool FeverLocksMovement => (FeverForm != 0 && FeverCasting) || _lungeRemaining > 0f;
+        public bool FeverRecoverSlow => Runner != null && Runner.SimulationTime < _feverRecoverUntil;
+
+        public Vector3 ConsumeFeverLunge(float deltaTime)
+        {
+            if (_lungeRemaining <= 0f || deltaTime <= 0f) return Vector3.zero;
+            const float speed = 14f;
+            float step = Mathf.Min(speed * deltaTime, _lungeRemaining);
+            _lungeRemaining -= step;
+            if (!_lungeConnected)
+                _lungeConnected = TryHitLunge(1.15f);
+            if (_lungeRemaining <= 0.001f)
+            {
+                _lungeRemaining = 0f;
+                if (!_lungeConnected && !TryHitLunge(1.7f))
+                {
+                    _feverRecoverUntil = Runner.SimulationTime + 0.5f;
+                    RPC_PlayFeverImpact(transform.position + Vector3.up + _lungeDirection * 1.2f);
+                }
+            }
+            return _lungeDirection * step;
+        }
+
+        public void BeginReplacedFeverCooldown()
+        {
+            if (!HasStateAuthority || Runner == null) return;
+            CancelFeverCast();
+            StopFeverLunge();
+            FeverAttackHeld = false;
+            FeverReadyTimer = default;
+            FeverFlying = false;
+            if (SelectedAbility == InfectedAbilitySelection.FeverShot)
+                SelectedAbility = InfectedAbilitySelection.None;
+            FeverCooldownTimer = TickTimer.CreateFromSeconds(Runner, feverCooldown);
+        }
+
+        private void TryBeginMutationCast(float yaw)
+        {
+            if (FeverCasting || _lungeRemaining > 0f || !FeverCooldownTimer.ExpiredOrNotRunning(Runner))
+                return;
+            BeginFeverCast(yaw, 0f);
+        }
+
         private void TickFeverCast()
         {
             if (!FeverCasting || !FeverCastTimer.ExpiredOrNotRunning(Runner)) return;
             FeverCasting = false;
             FeverCastTimer = default;
-            FireFeverProjectile(FeverCastYaw, FeverCastPitch);
+            if (FeverForm == 1) ReleaseRespiratoryBurst();
+            else if (FeverForm == 2) BeginExhaustionLunge();
+            else FireFeverProjectile(FeverCastYaw, FeverCastPitch);
         }
 
         private void CancelFeverCast()
         {
             FeverCasting = false;
             FeverCastTimer = default;
+        }
+
+        private void StopFeverLunge()
+        {
+            _lungeRemaining = 0f;
+            _lungeConnected = false;
+        }
+
+        private void ReleaseRespiratoryBurst()
+        {
+            Vector3 origin = transform.position + Vector3.up * 1.15f;
+            Vector3 forward = Quaternion.Euler(0f, FeverCastYaw, 0f) * Vector3.forward;
+            const float range = 6f;
+            const float halfAngle = 27.5f;
+            PhysicsScene scene = gameObject.scene.GetPhysicsScene();
+            int count = scene.OverlapSphere(origin, range, _projectileOverlaps,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int hitCount = 0;
+            for (int i = 0; i < count && hitCount < _feverHits.Length; i++)
+            {
+                PlayerState target = _projectileOverlaps[i].GetComponentInParent<PlayerState>();
+                if (!IsValidTarget(target) || AlreadyFeverHit(hitCount, target)) continue;
+                Vector3 to = target.transform.position + Vector3.up * 0.9f - origin;
+                Vector3 flat = new Vector3(to.x, 0f, to.z);
+                if (flat.sqrMagnitude > range * range) continue;
+                if (flat.sqrMagnitude > 0.36f && Vector3.Angle(forward, flat) > halfAngle) continue;
+                if (flat.sqrMagnitude > 0.36f && ConeBlocked(scene, origin, to)) continue;
+                _feverHits[hitCount++] = target;
+                ApplyBranchHit(target, target.transform.position + Vector3.up * 1.1f);
+            }
+            if (hitCount == 0)
+                RPC_PlayFeverImpact(origin + forward * 2.2f);
+        }
+
+        private void BeginExhaustionLunge()
+        {
+            _lungeDirection = Quaternion.Euler(0f, FeverCastYaw, 0f) * Vector3.forward;
+            if (_lungeDirection.sqrMagnitude < 0.001f)
+                _lungeDirection = transform.forward;
+            _lungeDirection.y = 0f;
+            _lungeDirection.Normalize();
+            _lungeRemaining = 3.5f;
+            _lungeConnected = false;
+        }
+
+        private bool TryHitLunge(float radius)
+        {
+            Vector3 origin = transform.position + Vector3.up * 0.9f + _lungeDirection * 0.8f;
+            PhysicsScene scene = gameObject.scene.GetPhysicsScene();
+            int count = scene.OverlapSphere(origin, radius, _projectileOverlaps,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                PlayerState target = _projectileOverlaps[i].GetComponentInParent<PlayerState>();
+                if (!IsValidTarget(target)) continue;
+                ApplyBranchHit(target, target.transform.position + Vector3.up * 1.1f);
+                return true;
+            }
+            return false;
+        }
+
+        private void ApplyBranchHit(PlayerState target, Vector3 point)
+        {
+            if (feverDamage > 0f)
+                target.ApplyDamageAndDisease(feverDamage, DiseaseType.None);
+            target.ApplyFeverStrike();
+            RPC_PlayFeverImpact(point);
+        }
+
+        private bool AlreadyFeverHit(int count, PlayerState target)
+        {
+            for (int i = 0; i < count; i++)
+                if (_feverHits[i] == target) return true;
+            return false;
+        }
+
+        private bool ConeBlocked(PhysicsScene scene, Vector3 origin, Vector3 to)
+        {
+            float distance = to.magnitude;
+            if (distance <= 0.05f) return false;
+            int count = scene.Raycast(origin, to / distance, _projectileHits, distance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float nearest = float.MaxValue;
+            bool blocked = false;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = _projectileHits[i];
+                if (hit.distance >= nearest) continue;
+                if (hit.collider.GetComponentInParent<PlayerState>() == _state) continue;
+                nearest = hit.distance;
+                blocked = hit.collider.GetComponentInParent<PlayerState>() == null;
+            }
+            return blocked;
         }
 
         private void FireFeverProjectile(float yaw, float pitch)

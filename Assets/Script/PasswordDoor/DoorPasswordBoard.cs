@@ -111,6 +111,7 @@ namespace Outbreak.PasswordDoor
         public bool CanInteract(PlayerController player)
         {
             if (player == null) return false;
+            if (IsWaitingForPhase) return false;
             if (!IsPowered) return false;
             if (IsUnlocked) return false;
 
@@ -119,6 +120,9 @@ namespace Outbreak.PasswordDoor
             {
                 targetDoorController.LockDoorClosed();
             }
+
+            // Chỉ tương tác mở bảng mã khi cửa đang bị đóng
+            if (!IsDoorCurrentlyClosed) return false;
 
             // Chỉ chặn Infected hoặc role không hợp lệ khi đã vào mạng
             var state = player.GetComponent<PlayerState>();
@@ -134,6 +138,18 @@ namespace Outbreak.PasswordDoor
             if (diff.magnitude > maxInteractDistance) return false;
 
             return true;
+        }
+
+        /// <summary>
+        /// Cửa là nhiệm vụ của 1 giai đoạn (VD: Kho Mật) nhưng chưa tới giai đoạn đó.
+        /// Mở sớm thì task không bao giờ được tính → trận bị kẹt, nên chặn nhập mã.
+        /// </summary>
+        private bool IsWaitingForPhase
+        {
+            get
+            {
+                return TryGetComponent(out Outbreak.Game.GameTaskObject task) && !task.IsTaskActive;
+            }
         }
 
         public void OnInteract(PlayerController player)
@@ -378,6 +394,10 @@ namespace Outbreak.PasswordDoor
             {
                 audioSource.PlayOneShot(sfxSuccess);
             }
+
+            // Nếu cửa này là 1 nhiệm vụ (VD: "Mở Kho Mật" ở Giai đoạn 2) → báo hoàn thành.
+            if (TryGetComponent(out Outbreak.Game.GameTaskObject task))
+                task.ReportComplete();
 
             Debug.Log($"[DoorPasswordBoard] Mật khẩu chính xác! ĐÃ MỞ CỬA: {(targetDoorController != null ? targetDoorController.name : gameObject.name)}");
         }

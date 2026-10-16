@@ -30,7 +30,7 @@ public class UserProfileHUD : MonoBehaviour
     [SerializeField] private Button logoutBtn;
 
     [Header("Scene Transition")]
-    [SerializeField] private string loginSceneName = "Dat_Login";
+    [SerializeField] private string loginSceneName = "Phuc_Login";
 
     private void Start()
     {
@@ -59,7 +59,7 @@ public class UserProfileHUD : MonoBehaviour
     private void OnLoggedOut()
     {
         string target = string.IsNullOrEmpty(loginSceneName) || loginSceneName.Equals("Login", StringComparison.OrdinalIgnoreCase)
-            ? "Dat_Login"
+            ? "Phuc_Login"
             : loginSceneName;
         SceneManager.LoadScene(target);
     }
@@ -117,7 +117,7 @@ public class UserProfileHUD : MonoBehaviour
         {
             GameSession.Clear();
             string target = string.IsNullOrEmpty(loginSceneName) || loginSceneName.Equals("Login", StringComparison.OrdinalIgnoreCase)
-                ? "Dat_Login"
+                ? "Phuc_Login"
                 : loginSceneName;
             SceneManager.LoadScene(target);
         }

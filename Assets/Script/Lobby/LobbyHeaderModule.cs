@@ -162,7 +162,7 @@ namespace OUTBREAK.Lobby
             {
                 net.runner.Shutdown();
             }
-            UnityEngine.SceneManagement.SceneManager.LoadScene("Dat_Login");
+            UnityEngine.SceneManagement.SceneManager.LoadScene("Phuc_Login");
         }
     }
 }

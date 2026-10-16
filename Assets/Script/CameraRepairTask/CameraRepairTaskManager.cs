@@ -238,6 +238,11 @@ namespace Outbreak.CameraRepairTask
                 // Gắn và cấu hình CameraRepairInteraction lên Camera
                 if (entry.cameraObject != null)
                 {
+                    // Model camera trong map có mesh nhưng nhiều cái không có Collider.
+                    // Trigger giúp người chơi ngắm trúng và tương tác để lau chất nhờn.
+                    // Dùng chung helper: model scale ~200 nên bán kính phải quy đổi ra mét thật.
+                    if (entry.cameraObject.GetComponent<Collider>() == null)
+                        global::SecurityCameraManager.AddAimTarget(entry.cameraObject.transform);
                     entry.repairInteraction = entry.cameraObject.GetComponent<CameraRepairInteraction>();
                     if (entry.repairInteraction == null)
                     {

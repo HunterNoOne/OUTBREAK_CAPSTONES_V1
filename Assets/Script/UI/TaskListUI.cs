@@ -80,6 +80,7 @@ namespace Outbreak.UI
             _taskManager = TaskManager.Instance;
             _taskManager.OnTasksActivated += HandleTasksActivated;
             _taskManager.OnTaskCompleted += HandleTaskCompleted;
+            _taskManager.OnTaskReopened += HandleTaskReopened;
             _taskManager.OnAllTasksCompleted += HandleAllTasksCompleted;
             _taskManager.OnActChanged += HandleActChanged;
             
@@ -104,6 +105,7 @@ namespace Outbreak.UI
             {
                 _taskManager.OnTasksActivated -= HandleTasksActivated;
                 _taskManager.OnTaskCompleted -= HandleTaskCompleted;
+                _taskManager.OnTaskReopened -= HandleTaskReopened;
                 _taskManager.OnAllTasksCompleted -= HandleAllTasksCompleted;
                 _taskManager.OnActChanged -= HandleActChanged;
             }
@@ -175,6 +177,13 @@ namespace Outbreak.UI
                     }
                 }
             }
+            UpdateCounter();
+        }
+
+        private void HandleTaskReopened(GameTaskObject reopenedTask)
+        {
+            if (reopenedTask != null && _entries.TryGetValue(reopenedTask, out TaskEntryUI entryUI))
+                entryUI.MarkAsOpen();
             UpdateCounter();
         }
 

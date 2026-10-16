@@ -112,6 +112,57 @@ namespace Outbreak.Inventory
             return false;
         }
 
+        public bool AddItemToToolbarAndSelect(string itemId, int amount = 1, float durability = 100f)
+        {
+            if (!HasStateAuthority || string.IsNullOrEmpty(itemId) || amount <= 0) return false;
+
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+            int maxStack = data != null ? data.maxStack : 1;
+            int slot = -1;
+
+            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            {
+                if (!Items[i].IsEmpty
+                    && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase)
+                    && maxStack - Items[i].Amount >= amount)
+                {
+                    slot = i;
+                    break;
+                }
+            }
+
+            if (slot < 0)
+            {
+                for (int i = 0; i < TOOLBAR_SIZE; i++)
+                {
+                    if (Items[i].IsEmpty)
+                    {
+                        slot = i;
+                        break;
+                    }
+                }
+            }
+
+            if (slot < 0) return false;
+
+            InventoryItem item = Items[slot];
+            if (item.IsEmpty)
+            {
+                item.ItemId = itemId;
+                item.Amount = amount;
+                item.Durability = durability;
+            }
+            else
+            {
+                item.Amount += amount;
+            }
+
+            Items.Set(slot, item);
+            SelectedSlotIndex = slot;
+            RPC_NotifyInventoryChanged();
+            return true;
+        }
+
         public bool CanAddItem(string itemId, int amount = 1)
         {
             return !string.IsNullOrEmpty(itemId) && amount > 0

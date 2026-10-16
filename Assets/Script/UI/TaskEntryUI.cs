@@ -99,6 +99,20 @@ namespace Outbreak.UI
             }
         }
 
+        /// <summary>Dòng nhiệm vụ phát sinh giữa trận (không có GameTaskObject), ví dụ lau camera bị che.</summary>
+        public void InitializeCustom(string title, Color color)
+        {
+            if (taskNameText != null)
+            {
+                taskNameText.text = title;
+                taskNameText.color = color;
+                taskNameText.fontStyle = FontStyles.Bold;
+                originalTextColor = color;
+            }
+            if (iconImage != null) iconImage.gameObject.SetActive(false);
+            if (checkmarkObject != null) checkmarkObject.SetActive(false);
+        }
+
         public void MarkAsCompleted()
         {
             if (checkmarkObject != null)
@@ -111,6 +125,18 @@ namespace Outbreak.UI
                 taskNameText.text = _task != null ? _task.displayName : taskNameText.text;
                 taskNameText.fontStyle = FontStyles.Strikethrough;
                 taskNameText.color = completedColor;
+            }
+        }
+
+        public void MarkAsOpen()
+        {
+            if (checkmarkObject != null)
+                checkmarkObject.SetActive(false);
+
+            if (taskNameText != null)
+            {
+                taskNameText.fontStyle = FontStyles.Normal;
+                taskNameText.color = originalTextColor;
             }
         }
     }

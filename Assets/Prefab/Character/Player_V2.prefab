@@ -666,6 +666,8 @@ MonoBehaviour:
   trailSampleInterval: 0.65
   trailMarkerLifetime: 8
   feverIcon: {fileID: 21300000, guid: aa955bb62fc916447a38c343b22daa8f, type: 3}
+  respiratoryBurstIcon: {fileID: 21300000, guid: 07fec3523f64cab489232d34f995998b, type: 3}
+  exhaustionLungeIcon: {fileID: 21300000, guid: 84d153cda485a164fb7edc5736369dca, type: 3}
   incubationIcon: {fileID: 21300000, guid: c6bd10739e75a5d43a93e5e78b411608, type: 3}
   paralysisIcon: {fileID: 21300000, guid: ec45815912f9fb34f83f6573c57228f0, type: 3}
   outbreakIcon: {fileID: 21300000, guid: 15129f24f60079741a39d613fff5f41b, type: 3}
