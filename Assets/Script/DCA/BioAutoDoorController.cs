@@ -563,7 +563,7 @@ namespace OUTBREAK.DCA
 
         private void RewardInfectedActCompleted()
         {
-            foreach (var ps in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+            foreach (var ps in FindObjectsByType<OUTBREAK.Game.PlayerState>(FindObjectsSortMode.None))
             {
                 if (ps != null && ps.IsInfected)
                 {
