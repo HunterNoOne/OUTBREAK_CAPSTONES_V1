@@ -89,7 +89,24 @@ namespace OUTBREAK.Editor
                 return;
             }
 
-            Sprite tabletIcon = AssetDatabase.LoadAssetAtPath<Sprite>(IconsFolder + "/Radar_Icon.png");
+            Sprite tabletIcon = null;
+            Object[] dcaAssets = AssetDatabase.LoadAllAssetsAtPath($"{DCAPrefabFolder}/DCATablet.png");
+            foreach (var asset in dcaAssets)
+            {
+                if (asset is Sprite s && s.name == "DCATablet_0")
+                {
+                    tabletIcon = s;
+                    break;
+                }
+            }
+            if (tabletIcon == null)
+            {
+                tabletIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{DCAPrefabFolder}/DCATablet.png");
+            }
+            if (tabletIcon == null)
+            {
+                tabletIcon = AssetDatabase.LoadAssetAtPath<Sprite>(IconsFolder + "/Radar_Icon.png");
+            }
 
             // 2. Tạo Prefab nhặt DCA_Tablet_Pickup có gắn sẵn World Space Canvas trên mặt kính
             NetworkObject tabletPrefab = BuildPickup(

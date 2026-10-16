@@ -17,7 +17,7 @@ MonoBehaviour:
   description: "Thi\u1EBFt b\u1ECB \u0111i\u1EC1u khi\u1EC3n chi\u1EBFn thu\u1EADt
     c\u1EE7a DCA Operator. Thao t\xE1c tr\u1EF1c ti\u1EBFp tr\xEAn m\xE0n h\xECnh:
     [Z]: Chuy\u1EC3n m\u1EE5c | [X]: K\xEDch ho\u1EA1t | [Q]/[E]: Ch\u1ECDn C\u1EEDa | [Space]: \u0110\xF3ng/Kh\xF3a C\u1EEDa."
-  icon: {fileID: 21300000, guid: f13831c53dee834498a1bd07cb3666ed, type: 3}
+  icon: {fileID: -1390290529, guid: 634aa2d531d275044913ea6c2ba4a95b, type: 3}
   maxStack: 1
   itemType: 0
   actionType: 1
