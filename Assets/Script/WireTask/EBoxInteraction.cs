@@ -266,10 +266,16 @@ namespace Outbreak.WireTask
 
         public void ApplyCutLocal()
         {
-            _taskDone = false;
+            SetFixedState(false);
             SetSabotaged(true);
             _cutReadyAt = Time.time + TaskManager.EBoxCutCooldown;
             _beingWorked = false;
+
+            var myManager = GetComponent<WireTaskManager>();
+            if (myManager != null)
+            {
+                myManager.ResetTask();
+            }
 
             if (wireTaskUI == null)
                 wireTaskUI = FindFirstObjectByType<WireTaskUI>(FindObjectsInactive.Include);

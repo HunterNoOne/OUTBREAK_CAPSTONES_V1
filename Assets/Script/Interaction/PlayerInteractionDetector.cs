@@ -701,15 +701,15 @@ public class PlayerInteractionDetector : NetworkBehaviour
             return;
         }
 
-        // Formula sheets / missing page / picpod are local MonoBehaviours (UI must open on the clicking client).
+        // Formula sheets / missing page are local MonoBehaviours (UI must open on the clicking client).
         if (interactable is Outbreak.Game.ChemicalFormulaSheet
-            or Outbreak.Game.ChemicalFormulaPage
-            or Outbreak.Game.VaccineSynthesisPod)
+            or Outbreak.Game.ChemicalFormulaPage)
         {
             if (interactable.CanInteract(playerController))
                 interactable.OnInteract(playerController);
             return;
         }
+
         // Nếu đối tượng là NetworkBehaviour và có NetworkObject đã spawn -> gửi RPC qua NetworkId
         if (interactable is NetworkBehaviour netBehaviour && netBehaviour.Object != null && netBehaviour.Object.IsValid)
         {
