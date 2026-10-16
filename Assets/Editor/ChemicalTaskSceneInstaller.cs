@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class ChemicalTaskSceneInstaller
 {
-    private const string ScenePath = "Assets/Scenes/Phuc/Map_bio_1_V2.unity";
+    private const string ScenePath = "Assets/Scenes/Trieu/V3/Map_bio_1_V2.unity";
     private const string RootName = "NV8_ChemicalMixing";
     private const string MissingPageName = "NV8_MissingFormulaPage_SECRET_LAB";
     private const string PodChildName = "Vaccine thermal pod (picpod2)";
@@ -75,6 +75,31 @@ public static class ChemicalTaskSceneInstaller
     public static void Install()
     {
         InstallInternal();
+    }
+
+    /// <summary>Rebuild the gameplay map without replacing the scene currently open in the Editor.</summary>
+    public static void InstallGameplayMapInBackground()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new InvalidOperationException("Thoát Play Mode trước khi cập nhật map vaccine.");
+
+        Scene previous = SceneManager.GetActiveScene();
+        Scene target = SceneManager.GetSceneByPath(ScenePath);
+        bool openedHere = !target.isLoaded;
+        if (openedHere)
+            target = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+
+        try
+        {
+            InstallInternal();
+        }
+        finally
+        {
+            if (previous.IsValid() && previous.isLoaded)
+                EditorSceneManager.SetActiveScene(previous);
+            if (openedHere && target.IsValid() && target.isLoaded)
+                EditorSceneManager.CloseScene(target, true);
+        }
     }
 
     /// <summary>Destroys any previous NV8 roots and places a fresh Laboratory layout. Returns the station root.</summary>

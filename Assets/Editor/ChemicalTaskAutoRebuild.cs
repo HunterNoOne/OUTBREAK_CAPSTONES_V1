@@ -52,7 +52,7 @@ public static class ChemicalTaskAutoRebuild
         Debug.Log("[NV8] Auto-rebuild marker detected — remaking vaccine lab task...");
         try
         {
-            ChemicalTaskSceneInstaller.ForceRebuild();
+            ChemicalTaskSceneInstaller.InstallGameplayMapInBackground();
             Debug.Log("[NV8] Auto-rebuild finished.");
         }
         catch (System.Exception ex)
