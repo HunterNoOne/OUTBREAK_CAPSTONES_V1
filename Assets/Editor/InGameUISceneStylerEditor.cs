@@ -355,7 +355,7 @@ namespace Outbreak.Editor
                             nTxt.fontStyle = FontStyles.Bold;
                             nTxt.color = Color.white;
                             nTxt.alignment = TextAlignmentOptions.MidlineLeft;
-                            nTxt.enableWordWrapping = false;
+                            nTxt.textWrappingMode = TextWrappingModes.NoWrap;
                             nTxt.overflowMode = TextOverflowModes.Overflow;
                             nTxt.margin = Vector4.zero;
                             nTxt.raycastTarget = false;

@@ -3,9 +3,11 @@ using UnityEngine;
 
 public partial class PlayerController
 {
+#pragma warning disable 0414
     [Header("Debug")]
     [Tooltip("Hiện chữ ROLE ở góc trái trên màn hình local (chỉ hiện với người chơi của chính client này). Tắt khi build thật.")]
     [SerializeField] private bool showDebugRoleLabel = false;
+#pragma warning restore 0414
 
     private StaminaHUD boundStaminaHUD;
     private PlayerStatusHUD[] boundStatusHUDs;

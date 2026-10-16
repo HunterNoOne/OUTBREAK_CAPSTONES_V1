@@ -118,29 +118,13 @@ public class PlayerCamera : NetworkBehaviour
     /// <summary>Camera thành phần của player, dùng bởi HeldItemController để gắn Viewmodel.</summary>
     public Camera Camera => playerCamera;
 
+    private bool _didDetachChildCamera = false;
+
     // ─────────────────────────────────────────────────────────────────────
     public override void Spawned()
     {
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (sceneName.Contains("Lobby"))
-        {
-            bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
-            if (!inRoom)
-            {
-                if (playerCamera == null)
-                    playerCamera = GetComponentInChildren<Camera>(true);
-
-                if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
-                {
-                    playerCamera.gameObject.SetActive(false);
-                }
-
-                enabled = false;
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-                return;
-            }
-        }
+        bool isLobby = sceneName.Contains("Lobby");
 
         // Khởi tạo FPS camera
         if (playerCamera != null)
@@ -161,18 +145,41 @@ public class PlayerCamera : NetworkBehaviour
             anim.applyRootMotion = false;
         }
 
-        if (playerCamera == null)
-            playerCamera = GetComponentInChildren<Camera>(true);
-
-        if (playerCamera == null)
-            playerCamera = Camera.main;
-
         if (!HasInputAuthority)
         {
             if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
                 playerCamera.gameObject.SetActive(false);
             return;
         }
+
+        // 4. Luôn loại trừ Layer của Player khỏi collisionMask để tránh tự va chạm với nhân vật
+        collisionMask &= ~(1 << gameObject.layer);
+
+        bool inRoom = !isLobby || (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
+        if (inRoom)
+        {
+            EnsureCameraInitialized();
+            _yaw = transform.eulerAngles.y;
+            CurrentYaw = _yaw;
+            if (Runner != null) CurrentYaws[Runner] = _yaw;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+        else
+        {
+            // Trong Lobby nhưng chưa vào phòng: để chuột tự do
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
+
+    private void EnsureCameraInitialized()
+    {
+        if (playerCamera == null)
+            playerCamera = GetComponentInChildren<Camera>(true);
+
+        if (playerCamera == null)
+            playerCamera = Camera.main;
 
         if (playerCamera != null)
         {
@@ -193,9 +200,9 @@ public class PlayerCamera : NetworkBehaviour
             conditions.Bind(GetComponent<OUTBREAK.Game.PlayerState>(), playerCamera);
 
             // 2. Tách Camera ra khỏi cây phân cấp nhân vật (nếu đang là con của Player)
-            // để camera hoàn toàn độc lập trong World space, không bị ảnh hưởng bởi scale (2.8x), xoay hoặc lắc của model
             if (playerCamera.transform.IsChildOf(transform))
             {
+                _didDetachChildCamera = true;
                 playerCamera.transform.SetParent(null);
             }
 
@@ -207,39 +214,37 @@ public class PlayerCamera : NetworkBehaviour
             }
 
             // Ẩn model của bản thân khỏi camera local
-            // Dùng layer "LocalPlayer" riêng để tránh ẩn nhầm model của player khác
             _localPlayerLayer = LayerMask.NameToLayer("LocalPlayer");
             if (_localPlayerLayer >= 0)
             {
-                // Đổi tất cả renderer của nhân vật mình sang layer "LocalPlayer"
                 foreach (var r in GetComponentsInChildren<Renderer>(true))
                     r.gameObject.layer = _localPlayerLayer;
 
-                // Camera của mình KHÔNG nhìn thấy layer "LocalPlayer" (tức là không nhìn thấy model của mình)
                 playerCamera.cullingMask &= ~(1 << _localPlayerLayer);
             }
-            else
-            {
-                // Fallback nếu chưa tạo layer "LocalPlayer": không ẩn gì cả (player vẫn thấy nhau)
-                Debug.LogWarning("[PlayerCamera] Không tìm thấy Layer 'LocalPlayer'. Hãy tạo layer này trong Project Settings > Tags and Layers để ẩn model của mình khỏi camera.");
-            }
         }
-
-        // 4. Luôn loại trừ Layer của Player khỏi collisionMask để tránh tự va chạm với nhân vật
-        collisionMask &= ~(1 << gameObject.layer);
-
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible   = false;
     }
 
     private void OnDestroy()
     {
-        // Khi player bị hủy (đổi scene / disconnect), dọn dẹp camera đã tách ra ngoài root
-        if (playerCamera != null && playerCamera.gameObject != null)
+        // Khi player bị hủy (đổi scene / disconnect):
+        // CHỈ destroy camera nếu chính player này đã tách camera con của mình ra ngoài root.
+        // Tuyệt đối KHÔNG destroy nếu là Camera mượn của Scene hoặc không phải con của player!
+        if (_didDetachChildCamera && playerCamera != null && playerCamera.gameObject != null)
         {
-            Destroy(playerCamera.gameObject);
+            if (playerCamera != _disabledSceneCamera)
+            {
+                Destroy(playerCamera.gameObject);
+            }
         }
+        playerCamera = null;
         RestoreSceneCamera();
+
+        // Nếu đang ở Lobby, bảo LobbyCoordinator trả lại Camera về vị trí sảnh ban đầu
+        if (OUTBREAK.Lobby.LobbyCoordinator.Instance != null)
+        {
+            OUTBREAK.Lobby.LobbyCoordinator.Instance.RestoreLobbySceneCamera();
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -252,10 +257,17 @@ public class PlayerCamera : NetworkBehaviour
             bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
             if (!inRoom)
             {
-                enabled = false;
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
                 return;
+            }
+
+            if (playerCamera == null)
+            {
+                EnsureCameraInitialized();
+                _yaw = transform.eulerAngles.y;
+                CurrentYaw = _yaw;
+                if (Runner != null) CurrentYaws[Runner] = _yaw;
             }
         }
 

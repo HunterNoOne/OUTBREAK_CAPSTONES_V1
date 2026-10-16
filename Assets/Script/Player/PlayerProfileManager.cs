@@ -72,6 +72,11 @@ namespace OUTBREAK
 
             EnsureGameSessionUsername(cleanName);
 
+            if (FirebaseAuthManager.Instance != null)
+            {
+                FirebaseAuthManager.Instance.UpdateProfileDisplayName(cleanName);
+            }
+
             Debug.Log($"<color=#00F5FF>[PlayerProfileManager] Biệt danh đã cập nhật: {cleanName}</color>");
 
             if (notify)

@@ -86,7 +86,7 @@ public class LoginUIController : MonoBehaviour
             if (loginEmailField.placeholder is TextMeshProUGUI emailPlaceholder)
             {
                 emailPlaceholder.text = "Tên tài khoản hoặc Email";
-                emailPlaceholder.enableWordWrapping = false;
+                emailPlaceholder.textWrappingMode = TextWrappingModes.NoWrap;
             }
             else
             {
@@ -94,7 +94,7 @@ public class LoginUIController : MonoBehaviour
                 if (ph != null && (ph.name.Contains("Placeholder") || ph.text.Contains("Email")))
                 {
                     ph.text = "Tên tài khoản hoặc Email";
-                    ph.enableWordWrapping = false;
+                    ph.textWrappingMode = TextWrappingModes.NoWrap;
                 }
             }
         }

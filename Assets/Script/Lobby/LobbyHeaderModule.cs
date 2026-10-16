@@ -213,12 +213,18 @@ namespace OUTBREAK.Lobby
 
         public void HandleExitClicked()
         {
+            if (LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom)
+            {
+                LobbyCoordinator.Instance.LeaveRoom();
+                return;
+            }
+
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net != null && net.runner != null)
             {
                 net.runner.Shutdown();
             }
-            UnityEngine.SceneManagement.SceneManager.LoadScene("Dat_Login");
+            UnityEngine.SceneManagement.SceneManager.LoadScene("Trieu_Login");
         }
     }
 }

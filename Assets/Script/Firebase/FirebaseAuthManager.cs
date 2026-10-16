@@ -24,6 +24,9 @@ public class FirebaseAuthManager : MonoBehaviour
     // ── Singleton ──────────────────────────────────────────────────────────
     public static FirebaseAuthManager Instance { get; private set; }
 
+    public FirebaseUser CurrentUser => _auth?.CurrentUser;
+    public bool         IsReady     => _firebaseReady;
+
     private FirebaseAuth _auth;
     private bool         _firebaseReady;
 
@@ -58,14 +61,26 @@ public class FirebaseAuthManager : MonoBehaviour
 
     /// <summary>
     /// Sign in with username or email and password.
+    /// Hỗ trợ cả đăng nhập bằng Username, Email chính và Google Email đã liên kết.
     /// </summary>
     public async void LoginWithEmail(string emailOrUsername, string password)
     {
         emailOrUsername = emailOrUsername?.Trim() ?? "";
-        string email = emailOrUsername.Contains("@") ? emailOrUsername : $"{emailOrUsername.ToLower()}@outbreak.local";
-        string fallbackUsername = emailOrUsername.Contains("@") ? emailOrUsername.Split('@')[0] : emailOrUsername;
 
-        Debug.Log($"[FirebaseAuthManager] Đang xử lý đăng nhập: {emailOrUsername} -> {email}...");
+        // Kiểm tra xem input có phải là email Google đã được liên kết với tài khoản chính hay không
+        string inputKey = emailOrUsername.ToLower();
+        string mappedPrimary = PlayerPrefs.GetString("OUTBREAK_LINKED_EMAIL_TO_PRIMARY_" + inputKey, "");
+        string targetAccount = !string.IsNullOrEmpty(mappedPrimary) ? mappedPrimary : emailOrUsername;
+
+        string email = targetAccount.Contains("@") ? targetAccount : $"{targetAccount.ToLower()}@outbreak.local";
+        
+        string fallbackUsername = PlayerPrefs.GetString("OUTBREAK_LINKED_EMAIL_TO_USERNAME_" + inputKey, "");
+        if (string.IsNullOrEmpty(fallbackUsername))
+        {
+            fallbackUsername = emailOrUsername.Contains("@") ? emailOrUsername.Split('@')[0] : emailOrUsername;
+        }
+
+        Debug.Log($"[FirebaseAuthManager] Đang xử lý đăng nhập: {emailOrUsername} -> {email} (Ánh xạ: {(string.IsNullOrEmpty(mappedPrimary) ? "Không" : mappedPrimary)})...");
 
         // 1. Ưu tiên gọi trực tiếp REST API qua Server Backend (Kestrel Render) nếu có kết nối
         if (ApiManager.Instance != null)
@@ -79,10 +94,22 @@ public class FirebaseAuthManager : MonoBehaviour
                 // Đồng bộ Firebase Auth C++ nền nếu sẵn sàng
                 if (_firebaseReady && _auth != null)
                 {
-                    try { await _auth.SignInWithEmailAndPasswordAsync(email, password); }
+                    try 
+                    { 
+                        AuthResult res = await _auth.SignInWithEmailAndPasswordAsync(email, password);
+                        if (res.User != null)
+                        {
+                            if (string.IsNullOrEmpty(res.User.DisplayName))
+                            {
+                                await res.User.UpdateUserProfileAsync(new UserProfile { DisplayName = profile.username });
+                            }
+                            CacheLinkedProviders(res.User);
+                        }
+                    }
                     catch { /* non-blocking */ }
                 }
 
+                GameSession.CurrentUser = profile;
                 OnLoginSuccess?.Invoke(profile);
                 return;
             }
@@ -117,6 +144,7 @@ public class FirebaseAuthManager : MonoBehaviour
                 };
 
                 PlayerProfileManager.SetNickname(displayName);
+                CacheLinkedProviders(result.User);
 
                 GameSession.CurrentUser = fallbackProfile;
                 GameSession.FirebaseIdToken = idToken;
@@ -140,7 +168,7 @@ public class FirebaseAuthManager : MonoBehaviour
     // ══════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Starts Google Sign-In flow (opens browser & loopback listener).
+    /// Starts Google Sign-In flow (opens browser & loopback listener) and authenticates directly with Firebase SDK.
     /// </summary>
     public async void LoginWithGoogle()
     {
@@ -160,32 +188,177 @@ public class FirebaseAuthManager : MonoBehaviour
             return;
         }
 
-        Debug.Log("[FirebaseAuthManager] Google Token acquired, sending to backend...");
+        Debug.Log("[FirebaseAuthManager] Google Token acquired. Authenticating with Firebase SDK...");
 
+        FirebaseUser firebaseUser = null;
+        string firebaseIdToken = googleIdToken;
+
+        // 1. Xác thực trực tiếp với Firebase C++ SDK trên máy Client để kích hoạt _auth.CurrentUser
+        if (_firebaseReady && _auth != null)
+        {
+            try
+            {
+                Credential credential = GoogleAuthProvider.GetCredential(googleIdToken, null);
+                firebaseUser = await _auth.SignInWithCredentialAsync(credential);
+                Debug.Log($"[FirebaseAuthManager] Firebase SDK Google Sign-In thành công: UID={firebaseUser.UserId}, Email={firebaseUser.Email}, DisplayName={firebaseUser.DisplayName}");
+
+                try
+                {
+                    firebaseIdToken = await firebaseUser.TokenAsync(forceRefresh: false);
+                }
+                catch { }
+
+                CacheLinkedProviders(firebaseUser);
+            }
+            catch (FirebaseException ex)
+            {
+                Debug.LogWarning($"[FirebaseAuthManager] Firebase SDK SignInWithCredential warning: {FriendlyError(ex)}");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[FirebaseAuthManager] Firebase SDK SignInWithCredential exception: {ex.Message}");
+            }
+        }
+
+        // 2. Đồng bộ với Server Backend (Kestrel Render) nếu máy chủ online
         if (ApiManager.Instance != null)
         {
             UserProfileData profile = await ApiManager.Instance.PostGoogleAuthAsync(googleIdToken);
             if (profile != null)
             {
+                // Đồng bộ tên hiển thị nếu tài khoản đã có DisplayName hoặc Biệt danh trước đó
+                string existingNick = ResolveUsernameForUser(firebaseUser, profile.username);
+                profile.username = existingNick;
+                PlayerProfileManager.SetNickname(existingNick);
+
+                GameSession.CurrentUser = profile;
+                GameSession.FirebaseIdToken = firebaseIdToken;
                 OnLoginSuccess?.Invoke(profile);
                 return;
             }
         }
 
-        Debug.LogWarning("[FirebaseAuthManager] PostGoogleAuth failed or timed out. Creating fallback profile for Google user.");
+        // 3. Dự phòng / Trực tiếp: Tạo UserProfileData chuẩn từ Firebase User
+        string finalUid = firebaseUser != null ? firebaseUser.UserId : "google_user_" + Guid.NewGuid().ToString("N").Substring(0, 10);
+        string finalEmail = firebaseUser != null && !string.IsNullOrEmpty(firebaseUser.Email) ? firebaseUser.Email : "google_player@outbreak.game";
+        string finalAvatar = firebaseUser != null && firebaseUser.PhotoUrl != null ? firebaseUser.PhotoUrl.ToString() : "";
+        string finalUsername = ResolveUsernameForUser(firebaseUser, finalEmail.Contains("@") ? finalEmail.Split('@')[0] : "GooglePlayer");
+
+        PlayerProfileManager.SetNickname(finalUsername);
+
         var fallbackProfile = new UserProfileData
         {
-            uid = "google_user_" + Guid.NewGuid().ToString("N").Substring(0, 10),
-            username = "GooglePlayer",
-            email = "google_player@outbreak.game",
-            avatarUrl = "",
+            uid = finalUid,
+            username = finalUsername,
+            email = finalEmail,
+            avatarUrl = finalAvatar,
             eloRating = 1000,
             isNewUser = false,
             sessionId = "fallback_gg_" + Guid.NewGuid().ToString("N").Substring(0, 8)
         };
+
         GameSession.CurrentUser = fallbackProfile;
-        GameSession.FirebaseIdToken = googleIdToken;
+        GameSession.FirebaseIdToken = firebaseIdToken;
         OnLoginSuccess?.Invoke(fallbackProfile);
+    }
+
+    /// <summary>
+    /// Liên kết tài khoản hiện tại với Google Account qua OAuth 2.0.
+    /// Cho phép đăng nhập cả bằng Username/Password lẫn nút Đăng nhập Google.
+    /// </summary>
+    public async void LinkGoogleAccount(Action<bool, string> onComplete)
+    {
+        if (_auth == null || _auth.CurrentUser == null)
+        {
+            onComplete?.Invoke(false, "Chưa đăng nhập vào tài khoản.");
+            return;
+        }
+
+        if (GoogleAuthHelper.Instance == null)
+        {
+            onComplete?.Invoke(false, "Tính năng liên kết Google chưa sẵn sàng.");
+            return;
+        }
+
+        try
+        {
+            Debug.Log("[FirebaseAuthManager] Đang mở trình duyệt để liên kết Google...");
+            string googleIdToken = await GoogleAuthHelper.Instance.StartGoogleSignInAsync();
+            if (string.IsNullOrEmpty(googleIdToken))
+            {
+                onComplete?.Invoke(false, "Đã hủy liên kết Google hoặc hết thời gian.");
+                return;
+            }
+
+            Credential credential = GoogleAuthProvider.GetCredential(googleIdToken, null);
+            AuthResult linkResult = await _auth.CurrentUser.LinkWithCredentialAsync(credential);
+
+            string linkedEmail = "";
+            if (linkResult.User != null)
+            {
+                foreach (var provider in linkResult.User.ProviderData)
+                {
+                    if (provider.ProviderId == "google.com" && !string.IsNullOrEmpty(provider.Email))
+                    {
+                        linkedEmail = provider.Email;
+                        break;
+                    }
+                }
+                if (string.IsNullOrEmpty(linkedEmail)) linkedEmail = linkResult.User.Email;
+
+                // Đồng bộ DisplayName của tài khoản lên Firebase và lưu Cache ánh xạ
+                string currentNick = PlayerProfileManager.GetNickname();
+                if (!string.IsNullOrEmpty(currentNick))
+                {
+                    try
+                    {
+                        UserProfile profileUpdate = new UserProfile { DisplayName = currentNick };
+                        await linkResult.User.UpdateUserProfileAsync(profileUpdate);
+                    }
+                    catch { }
+                }
+
+                CacheLinkedProviders(linkResult.User);
+            }
+
+            Debug.Log($"[FirebaseAuthManager] Liên kết Google thành công: {linkedEmail}");
+            onComplete?.Invoke(true, linkedEmail);
+        }
+        catch (FirebaseException ex)
+        {
+            string err = FriendlyLinkError(ex);
+            Debug.LogWarning($"[FirebaseAuthManager] Lỗi liên kết Google: {err} (code={ex.ErrorCode})");
+            onComplete?.Invoke(false, err);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[FirebaseAuthManager] Lỗi ngoại lệ liên kết Google: {ex.Message}");
+            onComplete?.Invoke(false, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Kiểm tra xem tài khoản hiện tại đã liên kết với Google hay chưa.
+    /// </summary>
+    public bool IsGoogleLinked(out string linkedEmail)
+    {
+        linkedEmail = "";
+        if (_auth != null && _auth.CurrentUser != null)
+        {
+            foreach (var provider in _auth.CurrentUser.ProviderData)
+            {
+                if (provider.ProviderId == "google.com")
+                {
+                    linkedEmail = provider.Email;
+                    if (string.IsNullOrEmpty(linkedEmail))
+                    {
+                        linkedEmail = _auth.CurrentUser.Email;
+                    }
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -339,7 +512,104 @@ public class FirebaseAuthManager : MonoBehaviour
         OnLogout?.Invoke();
     }
 
+    // ── Public Helpers ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Cập nhật DisplayName trên Firebase Auth và đồng bộ bộ nhớ đệm
+    /// </summary>
+    public async void UpdateProfileDisplayName(string newDisplayName)
+    {
+        if (_auth != null && _auth.CurrentUser != null && !string.IsNullOrWhiteSpace(newDisplayName))
+        {
+            try
+            {
+                UserProfile profile = new UserProfile { DisplayName = newDisplayName.Trim() };
+                await _auth.CurrentUser.UpdateUserProfileAsync(profile);
+                CacheLinkedProviders(_auth.CurrentUser);
+                Debug.Log($"[FirebaseAuthManager] Đã cập nhật DisplayName trên Firebase: {newDisplayName}");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[FirebaseAuthManager] Không thể cập nhật DisplayName lên Firebase: {ex.Message}");
+            }
+        }
+    }
+
     // ── Private Helpers ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Lưu bộ nhớ đệm ánh xạ giữa các tài khoản liên kết (Google Email -> Primary Email / Username)
+    /// </summary>
+    private void CacheLinkedProviders(FirebaseUser user)
+    {
+        if (user == null) return;
+
+        string primaryEmail = user.Email;
+        string username = !string.IsNullOrWhiteSpace(user.DisplayName) 
+            ? user.DisplayName 
+            : PlayerProfileManager.GetNickname();
+
+        foreach (var p in user.ProviderData)
+        {
+            if (p.ProviderId == "google.com" && !string.IsNullOrEmpty(p.Email))
+            {
+                string gKey = p.Email.ToLower().Trim();
+                if (!string.IsNullOrEmpty(primaryEmail))
+                {
+                    PlayerPrefs.SetString("OUTBREAK_LINKED_EMAIL_TO_PRIMARY_" + gKey, primaryEmail);
+                }
+                if (!string.IsNullOrEmpty(username) && !username.StartsWith("Agent_"))
+                {
+                    PlayerPrefs.SetString("OUTBREAK_LINKED_EMAIL_TO_USERNAME_" + gKey, username);
+                }
+            }
+        }
+        PlayerPrefs.Save();
+    }
+
+    private string ResolveUsernameForUser(FirebaseUser user, string fallback)
+    {
+        if (user != null)
+        {
+            // 1. Kiểm tra DisplayName từ Firebase
+            if (!string.IsNullOrWhiteSpace(user.DisplayName) && !user.DisplayName.StartsWith("Agent_"))
+            {
+                return user.DisplayName.Trim();
+            }
+
+            // 2. Kiểm tra bộ nhớ đệm ánh xạ theo Google Email
+            foreach (var p in user.ProviderData)
+            {
+                if (p.ProviderId == "google.com" && !string.IsNullOrEmpty(p.Email))
+                {
+                    string mappedName = PlayerPrefs.GetString("OUTBREAK_LINKED_EMAIL_TO_USERNAME_" + p.Email.ToLower().Trim(), "");
+                    if (!string.IsNullOrEmpty(mappedName)) return mappedName;
+                }
+            }
+        }
+
+        // 3. Biệt danh đã lưu trên thiết bị
+        string savedNick = PlayerProfileManager.GetNickname();
+        if (!string.IsNullOrEmpty(savedNick) && !savedNick.StartsWith("Agent_"))
+        {
+            return savedNick;
+        }
+
+        return fallback;
+    }
+
+    private static string FriendlyLinkError(FirebaseException ex)
+    {
+        return ex.ErrorCode switch
+        {
+            (int)AuthError.CredentialAlreadyInUse => "Tài khoản Google này đã được liên kết với một tài khoản game khác. Vui lòng chọn tài khoản Google khác hoặc đăng nhập trực tiếp bằng Google.",
+            (int)AuthError.EmailAlreadyInUse      => "Email của tài khoản Google này đã tồn tại trên hệ thống. Không thể liên kết vào tài khoản hiện tại.",
+            (int)AuthError.ProviderAlreadyLinked  => "Tài khoản game này đã được liên kết với một tài khoản Google rồi.",
+            (int)AuthError.InvalidCredential      => "Thông tin xác thực Google không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
+            (int)AuthError.NetworkRequestFailed   => "Lỗi kết nối mạng khi liên kết tài khoản. Kiểm tra kết nối internet.",
+            _                                     => $"Lỗi liên kết: {ex.Message}"
+        };
+    }
 
     private bool AssertReady()
     {

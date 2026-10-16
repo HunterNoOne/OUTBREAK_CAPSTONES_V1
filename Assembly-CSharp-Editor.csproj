@@ -68,6 +68,7 @@
     <Compile Include="Assets\Editor\InfectedV2AnimationSetup.cs" />
     <Compile Include="Assets\Editor\InfectedGameplayChecks.cs" />
     <Compile Include="Assets\Editor\QTEUISetup.cs" />
+    <Compile Include="Assets\Editor\SettingsModalBuilderEditor.cs" />
     <Compile Include="Assets\Editor\InfectedHudPrefabBuilder.cs" />
     <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
     <Compile Include="Assets\Editor\InfectedVfxPrefabBuilder.cs" />

@@ -67,31 +67,83 @@ namespace OUTBREAK.Lobby
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net != null)
             {
+                net.OnRoomCreated -= HandleNetworkRoomCreated;
+                net.OnRoomCreated += HandleNetworkRoomCreated;
                 net.OnRoomJoined -= HandleNetworkRoomJoined;
                 net.OnRoomJoined += HandleNetworkRoomJoined;
+                net.OnHostFailed -= HandleNetworkActionFailed;
+                net.OnHostFailed += HandleNetworkActionFailed;
+                net.OnJoinFailed -= HandleNetworkActionFailed;
+                net.OnJoinFailed += HandleNetworkActionFailed;
             }
         }
 
         private void OnDisable()
         {
+            StopSafetyTimeout();
             if (btnCreateRoom != null) btnCreateRoom.onClick.RemoveListener(HandleCreateRoomClicked);
             if (btnJoinRoom != null) btnJoinRoom.onClick.RemoveListener(HandleJoinRoomClicked);
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net != null)
             {
+                net.OnRoomCreated -= HandleNetworkRoomCreated;
                 net.OnRoomJoined -= HandleNetworkRoomJoined;
+                net.OnHostFailed -= HandleNetworkActionFailed;
+                net.OnJoinFailed -= HandleNetworkActionFailed;
             }
+        }
+
+        private Coroutine timeoutRoutine;
+
+        private void StartSafetyTimeout(string actionName)
+        {
+            if (timeoutRoutine != null) StopCoroutine(timeoutRoutine);
+            timeoutRoutine = StartCoroutine(RoutineSafetyTimeout(actionName));
+        }
+
+        private void StopSafetyTimeout()
+        {
+            if (timeoutRoutine != null)
+            {
+                StopCoroutine(timeoutRoutine);
+                timeoutRoutine = null;
+            }
+        }
+
+        private System.Collections.IEnumerator RoutineSafetyTimeout(string actionName)
+        {
+            yield return new WaitForSeconds(15f);
+            Debug.LogWarning($"<color=#FF5555>[RoomActions] Quá thời gian chờ phản hồi ({actionName} > 15s). Tự động mở lại tương tác UI.</color>");
+            OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+            SetButtonsInteractable(true);
+            timeoutRoutine = null;
+        }
+
+        private void HandleNetworkRoomCreated(string roomCode)
+        {
+            StopSafetyTimeout();
+            Debug.Log($"<color=#00FFA3>[RoomActions] Tạo phòng thành công qua mạng: {roomCode}</color>");
+            OnRoomEntered?.Invoke(roomCode, true);
         }
 
         private void HandleNetworkRoomJoined(string roomCode)
         {
-            Debug.Log($"<color=#00F5FF>[RoomActions] OnRoomJoined nhận từ NetWorkManager: {roomCode}</color>");
+            StopSafetyTimeout();
+            Debug.Log($"<color=#00FFA3>[RoomActions] Vào phòng thành công qua mạng: {roomCode}</color>");
             OnRoomEntered?.Invoke(roomCode, false);
+        }
+
+        private void HandleNetworkActionFailed(string reason)
+        {
+            StopSafetyTimeout();
+            Debug.LogWarning($"<color=#FF5555>[RoomActions] Thao tác thất bại: {reason}. Mở lại tương tác UI...</color>");
+            SetButtonsInteractable(true);
         }
 
         public void ResetActionsUI()
         {
+            StopSafetyTimeout();
             SetButtonsInteractable(true);
             if (inputJoinCode != null)
             {
@@ -99,9 +151,10 @@ namespace OUTBREAK.Lobby
             }
         }
 
-        public async void HandleCreateRoomClicked()
+        public void HandleCreateRoomClicked()
         {
             SetButtonsInteractable(false);
+            StartSafetyTimeout("Tạo phòng");
             string roomCode = GenerateRoomCode(6);
             Debug.Log($"<color=#00F5FF>[RoomActions] Bắt đầu Tạo phòng với mã: {roomCode}</color>");
 
@@ -110,33 +163,15 @@ namespace OUTBREAK.Lobby
             {
                 net.StartHostWithCode(roomCode);
             }
-
-            // Chờ Runner khởi động thành công (tối đa 4 giây)
-            float elapsed = 0f;
-            bool created = false;
-            while (elapsed < 4f)
-            {
-                if (net != null && net.runner != null && net.runner.IsRunning)
-                {
-                    created = true;
-                    break;
-                }
-                await System.Threading.Tasks.Task.Delay(100);
-                elapsed += 0.1f;
-            }
-
-            if (created)
-            {
-                OnRoomEntered?.Invoke(roomCode, true);
-            }
             else
             {
-                Debug.LogWarning("[RoomActions] Tạo phòng thất bại hoặc quá thời gian. Đặt lại trạng thái nút bấm.");
+                StopSafetyTimeout();
+                Debug.LogError("[RoomActions] Không tìm thấy NetWorkManager!");
                 SetButtonsInteractable(true);
             }
         }
 
-        public async void HandleJoinRoomClicked()
+        public void HandleJoinRoomClicked()
         {
             string code = inputJoinCode != null ? inputJoinCode.text.Trim().ToUpperInvariant() : string.Empty;
             if (string.IsNullOrEmpty(code))
@@ -147,6 +182,7 @@ namespace OUTBREAK.Lobby
             }
 
             SetButtonsInteractable(false);
+            StartSafetyTimeout("Vào phòng");
             Debug.Log($"<color=#00F5FF>[RoomActions] Tham gia phòng: {code}</color>");
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
@@ -154,22 +190,12 @@ namespace OUTBREAK.Lobby
             {
                 net.JoinRoomWithCode(code);
             }
-
-            // Chờ Client kết nối thành công vào phòng (tối đa 8 giây)
-            float elapsed = 0f;
-            while (elapsed < 8f)
+            else
             {
-                if (net != null && net.runner != null && net.runner.IsRunning)
-                {
-                    OnRoomEntered?.Invoke(code, false);
-                    return;
-                }
-                await System.Threading.Tasks.Task.Delay(100);
-                elapsed += 0.1f;
+                StopSafetyTimeout();
+                Debug.LogError("[RoomActions] Không tìm thấy NetWorkManager!");
+                SetButtonsInteractable(true);
             }
-
-            // Nếu sau 8s chưa vào được thì mở lại tương tác để thử lại
-            SetButtonsInteractable(true);
         }
 
         public void SetButtonsInteractable(bool interactable)

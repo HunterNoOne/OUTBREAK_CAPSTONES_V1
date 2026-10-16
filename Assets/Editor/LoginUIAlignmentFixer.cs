@@ -50,7 +50,7 @@ namespace OUTBREAK.Editor
 
             // 1. Cập nhật Placeholder của ô đăng nhập email thành: Tên tài khoản hoặc Email
             bool updatedPlaceholder = false;
-            var allInputs = Object.FindObjectsOfType<TMP_InputField>(true);
+            var allInputs = Object.FindObjectsByType<TMP_InputField>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var input in allInputs)
             {
                 if (input.name == "Input_Email" || input.name == "Input_LoginEmail")
@@ -62,7 +62,7 @@ namespace OUTBREAK.Editor
                         placeholder.enableAutoSizing = true;
                         placeholder.fontSizeMin = 13f;
                         placeholder.fontSizeMax = 18f;
-                        placeholder.enableWordWrapping = false;
+                        placeholder.textWrappingMode = TextWrappingModes.NoWrap;
                         placeholder.SetAllDirty();
                         placeholder.ForceMeshUpdate();
                         EditorUtility.SetDirty(placeholder);
@@ -73,7 +73,7 @@ namespace OUTBREAK.Editor
                 }
             }
 
-            var allTexts = Object.FindObjectsOfType<TextMeshProUGUI>(true);
+            var allTexts = Object.FindObjectsByType<TextMeshProUGUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var txt in allTexts)
             {
                 if (txt.name == "Placeholder" && txt.transform.parent != null && 
@@ -84,7 +84,7 @@ namespace OUTBREAK.Editor
                     txt.enableAutoSizing = true;
                     txt.fontSizeMin = 13f;
                     txt.fontSizeMax = 18f;
-                    txt.enableWordWrapping = false;
+                    txt.textWrappingMode = TextWrappingModes.NoWrap;
                     txt.SetAllDirty();
                     txt.ForceMeshUpdate();
                     EditorUtility.SetDirty(txt);
