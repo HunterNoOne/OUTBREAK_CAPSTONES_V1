@@ -119,6 +119,27 @@ public class PlayerCamera : NetworkBehaviour
     // ─────────────────────────────────────────────────────────────────────
     public override void Spawned()
     {
+        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (sceneName.Contains("Lobby"))
+        {
+            bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
+            if (!inRoom)
+            {
+                if (playerCamera == null)
+                    playerCamera = GetComponentInChildren<Camera>(true);
+
+                if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
+                {
+                    playerCamera.gameObject.SetActive(false);
+                }
+
+                enabled = false;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                return;
+            }
+        }
+
         // Khởi tạo FPS camera
         if (playerCamera != null)
         {
@@ -205,11 +226,8 @@ public class PlayerCamera : NetworkBehaviour
         // 4. Luôn loại trừ Layer của Player khỏi collisionMask để tránh tự va chạm với nhân vật
         collisionMask &= ~(1 << gameObject.layer);
 
-        // Tự động khóa chuột để điều khiển xoay camera tự do (cả trong game lẫn sảnh Lobby).
-        // Khi cần tương tác UI ở Lobby, người chơi giữ phím Alt hoặc nhấn Chuột giữa để hiện con trỏ chuột.
         Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-        _isCursorFreeToggled = false;
+        Cursor.visible   = false;
     }
 
     private void OnDestroy()
@@ -226,6 +244,18 @@ public class PlayerCamera : NetworkBehaviour
     private void LateUpdate()
     {
         if (!HasInputAuthority) return;
+
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby"))
+        {
+            bool inRoom = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
+            if (!inRoom)
+            {
+                enabled = false;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                return;
+            }
+        }
 
         UpdateCursorState();
         UpdateInfectedAttackFeedback();
@@ -333,16 +363,10 @@ public class PlayerCamera : NetworkBehaviour
 
     private void UpdateCursorState()
     {
-        // Khi Menu Tạm Dừng hoặc Túi đồ Inventory đang mở, giữ chuột tự do và ngừng xoay camera
-        bool isSettingsModalOpen = OUTBREAK.Lobby.LobbyCoordinator.Instance != null && 
-                                   OUTBREAK.Lobby.LobbyCoordinator.Instance.IsSettingsModalOpen;
-        bool isTypingInInput = UnityEngine.EventSystems.EventSystem.current != null && 
-                               UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject != null && 
-                               UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null;
-
-        if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || isSettingsModalOpen || isTypingInInput
-            || InfectedSkillPickHUD.IsChoosingSkill
-            || Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleManager.IsPuzzleActive)
+        // Khi Menu Tạm Dừng, Túi đồ Inventory, hoặc Menu Lobby đang mở: giữ chuột tự do và ngừng xoay camera
+        bool isLobbyMenuOpen = OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsAnyLobbyMenuOpen();
+        if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || isLobbyMenuOpen
+            || InfectedSkillPickHUD.IsChoosingSkill)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -355,17 +379,7 @@ public class PlayerCamera : NetworkBehaviour
             _isCursorFreeToggled = !_isCursorFreeToggled;
         }
 
-        bool isAltPressed = Keyboard.current != null && (Keyboard.current.leftAltKey.isPressed || Keyboard.current.rightAltKey.isPressed);
-
-        // Nếu đang mở chuột tự do bằng nút giữa mà người chơi click vào màn hình (không trúng UI và không giữ Alt), tự động khóa chuột lại để xoay camera
-        bool isPointerOverUI = UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
-        if (_isCursorFreeToggled && Mouse.current != null && 
-            (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame) && 
-            !isPointerOverUI && !isAltPressed)
-        {
-            _isCursorFreeToggled = false;
-        }
-
+        bool isAltPressed = Keyboard.current != null && Keyboard.current.leftAltKey.isPressed;
         bool isCursorFree = isAltPressed || _isCursorFreeToggled;
 
         if (isCursorFree)
