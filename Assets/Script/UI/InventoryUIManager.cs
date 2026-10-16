@@ -41,6 +41,9 @@ namespace Outbreak.UI
 
         private InventoryManager _inventorySource;
         private int _currentSelectedSlot = 0;
+        private GameObject _mg4CombineRoot;
+        private Button _mg4CombineButton;
+        private TextMeshProUGUI _mg4CombineLabel;
 
         /// <summary>Trạng thái mở của túi đồ để PlayerCamera biết và tự động thả tự do chuột.</summary>
         public static bool IsBagOpen { get; private set; } = false;
@@ -251,6 +254,8 @@ namespace Outbreak.UI
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
+                EnsureMg4CombineButton();
+                RefreshMg4CombineButton();
             }
             else
             {
@@ -258,6 +263,7 @@ namespace Outbreak.UI
                 Cursor.visible = false;
                 EndDrag();
                 HideTooltip();
+                if (_mg4CombineRoot != null) _mg4CombineRoot.SetActive(false);
             }
         }
 
@@ -404,8 +410,15 @@ namespace Outbreak.UI
                     ItemData data = _inventorySource.itemDatabase != null ? _inventorySource.itemDatabase.GetById(item.ItemId.ToString()) : null;
                     if (data != null)
                     {
-                        string useMsg = $"Đã sử dụng {data.itemName}!";
                         string itemIdLower = data.itemId.ToLower();
+                        // Phiếu công thức: mở UI đọc, không toast "đã sử dụng"
+                        if (itemIdLower.Contains("mg4_formula"))
+                        {
+                            _inventorySource.RequestUseItem(slotIndex);
+                            return;
+                        }
+
+                        string useMsg = $"Đã sử dụng {data.itemName}!";
                         if (itemIdLower.Contains("adrenaline"))
                         {
                             useMsg = "Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)";
@@ -472,6 +485,63 @@ namespace Outbreak.UI
             }
 
             SetSelectedSlot(_currentSelectedSlot);
+            if (IsBagOpen) RefreshMg4CombineButton();
+        }
+
+        private void EnsureMg4CombineButton()
+        {
+            if (_mg4CombineRoot != null || inventoryBagPanel == null) return;
+
+            _mg4CombineRoot = new GameObject("Mg4_FormulaCombine", typeof(RectTransform));
+            _mg4CombineRoot.transform.SetParent(inventoryBagPanel.transform, false);
+            RectTransform rootRt = _mg4CombineRoot.GetComponent<RectTransform>();
+            rootRt.anchorMin = new Vector2(0.5f, 0f);
+            rootRt.anchorMax = new Vector2(0.5f, 0f);
+            rootRt.pivot = new Vector2(0.5f, 0f);
+            rootRt.anchoredPosition = new Vector2(0f, 18f);
+            rootRt.sizeDelta = new Vector2(320f, 48f);
+
+            Image bg = _mg4CombineRoot.AddComponent<Image>();
+            bg.color = new Color(0.10f, 0.45f, 0.38f, 0.95f);
+
+            _mg4CombineButton = _mg4CombineRoot.AddComponent<Button>();
+            _mg4CombineButton.targetGraphic = bg;
+            _mg4CombineButton.onClick.AddListener(OnMg4CombineClicked);
+
+            GameObject labelGo = new GameObject("Label", typeof(RectTransform));
+            labelGo.transform.SetParent(_mg4CombineRoot.transform, false);
+            RectTransform labelRt = labelGo.GetComponent<RectTransform>();
+            labelRt.anchorMin = Vector2.zero;
+            labelRt.anchorMax = Vector2.one;
+            labelRt.offsetMin = Vector2.zero;
+            labelRt.offsetMax = Vector2.zero;
+            _mg4CombineLabel = labelGo.AddComponent<TextMeshProUGUI>();
+            _mg4CombineLabel.text = "KẾT HỢP 3 MẢNH PHIẾU";
+            _mg4CombineLabel.alignment = TextAlignmentOptions.Center;
+            _mg4CombineLabel.fontSize = 22f;
+            _mg4CombineLabel.fontStyle = FontStyles.Bold;
+            _mg4CombineLabel.color = Color.white;
+
+            _mg4CombineRoot.SetActive(false);
+        }
+
+        private void RefreshMg4CombineButton()
+        {
+            EnsureMg4CombineButton();
+            if (_mg4CombineRoot == null) return;
+
+            bool canCombine = _inventorySource != null && _inventorySource.CanCombineMg4Formula();
+            _mg4CombineRoot.SetActive(canCombine && IsBagOpen);
+            if (_mg4CombineButton != null) _mg4CombineButton.interactable = canCombine;
+            if (_mg4CombineLabel != null && canCombine)
+                _mg4CombineLabel.text = "KẾT HỢP → BẢN CHÍNH THỨC";
+        }
+
+        private void OnMg4CombineClicked()
+        {
+            if (_inventorySource == null || !_inventorySource.CanCombineMg4Formula()) return;
+            _inventorySource.RequestCombineMg4Formula();
+            RefreshMg4CombineButton();
         }
     }
 }

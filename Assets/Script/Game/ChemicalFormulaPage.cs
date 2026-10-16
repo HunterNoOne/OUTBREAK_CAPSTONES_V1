@@ -1,4 +1,5 @@
 using Outbreak.Interaction;
+using Outbreak.Inventory;
 using OUTBREAK.Game;
 using UnityEngine;
 
@@ -9,22 +10,37 @@ namespace Outbreak.Game
         [SerializeField] private ChemicalMixingStation station;
         [SerializeField] private Texture2D pageTexture;
 
+        public Texture2D PageTexture => pageTexture;
+
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration => 0f;
-        public string GetInteractionPrompt(PlayerController player) => "[E] Đọc phiếu công thức 3/3";
+
+        public string GetInteractionPrompt(PlayerController player)
+        {
+            if (PlayerHasFragment3OrComplete(player))
+                return "[E] Đọc lại Phiếu 3/3 (đã có trong túi)";
+            return "[E] Nhặt Mảnh Phiếu Công Thức 3/3";
+        }
 
         public bool CanInteract(PlayerController player)
         {
-            if (station == null || station.HasMissingPage || player == null) return false;
+            if (station == null || player == null) return false;
+            if (station.HasCollectedMissingPage) return false;
+
             PlayerState state = player.GetComponent<PlayerState>();
-            if (state != null && state.IsNetworkReady && (!state.IsSurvivor && !state.IsDCA || state.IsIncapacitated)) return false;
-            return Vector3.Distance(player.transform.position, transform.position) <= 3.5f;
+            if (state != null && state.IsNetworkReady && (!state.IsSurvivor && !state.IsDCA || state.IsIncapacitated))
+                return false;
+
+            Collider hitbox = GetComponent<Collider>();
+            Vector3 nearest = hitbox != null ? hitbox.ClosestPoint(player.transform.position) : transform.position;
+            return Vector3.Distance(player.transform.position, nearest) <= 4f;
         }
 
         public void OnInteract(PlayerController player)
         {
             if (!CanInteract(player) || !player.HasInputAuthority) return;
-            station.OpenFormulaLocal(player, 3, pageTexture, true);
+            // canCollectPage=true → UI hiện nút nhặt → CollectMissingPage → frag 3 vào túi
+            station.OpenFormulaLocal(player, 3, pageTexture, canCollectPage: !PlayerHasFragment3OrComplete(player));
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { }
@@ -32,13 +48,23 @@ namespace Outbreak.Game
 
         private void Update()
         {
-            if (station != null && station.Object != null && station.Object.IsValid)
-            {
-                bool visible = !station.HasMissingPage;
-                foreach (Renderer renderer in GetComponentsInChildren<Renderer>()) renderer.enabled = visible;
-                Collider interactionCollider = GetComponent<Collider>();
-                if (interactionCollider != null) interactionCollider.enabled = visible;
-            }
+            if (station == null) return;
+
+            bool visible = !station.HasCollectedMissingPage;
+            foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = visible;
+
+            Collider interactionCollider = GetComponent<Collider>();
+            if (interactionCollider != null)
+                interactionCollider.enabled = visible;
+        }
+
+        private static bool PlayerHasFragment3OrComplete(PlayerController player)
+        {
+            InventoryManager inventory = player != null ? player.Inventory : null;
+            if (inventory == null) return false;
+            return inventory.HasItem(Mg4FormulaItems.Frag3)
+                   || inventory.HasItem(Mg4FormulaItems.Complete);
         }
     }
 }

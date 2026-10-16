@@ -404,6 +404,65 @@ namespace Outbreak.Inventory
             return true;
         }
 
+        // ── MG4: Kết hợp 3 mảnh phiếu → bản chính thức ─────────────────────
+
+        public bool CanCombineMg4Formula()
+        {
+            return HasItem(Outbreak.Game.Mg4FormulaItems.Frag1)
+                   && HasItem(Outbreak.Game.Mg4FormulaItems.Frag2)
+                   && HasItem(Outbreak.Game.Mg4FormulaItems.Frag3)
+                   && !HasItem(Outbreak.Game.Mg4FormulaItems.Complete);
+        }
+
+        public void RequestCombineMg4Formula()
+        {
+            bool isNetworkActive = Object != null && Runner != null && Runner.IsRunning;
+            if (!isNetworkActive || HasStateAuthority)
+                TryCombineMg4FormulaOnAuthority();
+            else
+                RPC_RequestCombineMg4Formula();
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestCombineMg4Formula()
+        {
+            TryCombineMg4FormulaOnAuthority();
+        }
+
+        private bool TryCombineMg4FormulaOnAuthority()
+        {
+            bool isNetworkActive = Object != null && Object.IsValid && Runner != null && Runner.IsRunning;
+            if (isNetworkActive && !HasStateAuthority) return false;
+            if (!CanCombineMg4Formula()) return false;
+
+            InventoryItem[] snapshot = CreateSnapshot();
+            if (!TryRemoveFromSnapshot(snapshot, Outbreak.Game.Mg4FormulaItems.Frag1, 1)
+                || !TryRemoveFromSnapshot(snapshot, Outbreak.Game.Mg4FormulaItems.Frag2, 1)
+                || !TryRemoveFromSnapshot(snapshot, Outbreak.Game.Mg4FormulaItems.Frag3, 1)
+                || !TryAddToSnapshot(snapshot, Outbreak.Game.Mg4FormulaItems.Complete, 1))
+                return false;
+
+            CommitSnapshot(snapshot);
+
+            Outbreak.Game.ChemicalMixingStation station =
+                UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
+            station?.UnlockFormulaThermalFromAssemble();
+
+            if (isNetworkActive)
+                RPC_NotifyMg4FormulaCombined();
+            else
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                    "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Chuột phải để xem lại.");
+            return true;
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+        private void RPC_NotifyMg4FormulaCombined()
+        {
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Chuột phải để xem lại.");
+        }
+
         private InventoryItem[] CreateSnapshot()
         {
             InventoryItem[] snapshot = new InventoryItem[INVENTORY_SIZE];

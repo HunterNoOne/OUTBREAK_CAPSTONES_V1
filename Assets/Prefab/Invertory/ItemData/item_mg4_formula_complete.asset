@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: item_mg4_formula_complete
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_mg4_formula_complete
+  itemName: "Phi\u1EBFu C\xF4ng Th\u1EE9c (B\u1EA3n Ch\xEDnh Th\u1EE9c)"
+  description: "B\u1EA3n ch\xEDnh th\u1EE9c \u0111\xE3 k\u1EBFt h\u1EE3p 3 m\u1EA3nh.
+    Chu\u1ED9t ph\u1EA3i / [F] \u0111\u1EC3 xem l\u1EA1i b\u1EA5t c\u1EE9 l\xFAc
+    n\xE0o."
+  icon: {fileID: 21300000, guid: d1a7b002a1b2c3d4e5f6000000000002, type: 3}
+  maxStack: 1
+  itemType: 4
+  actionType: 1
+  equipSlot: 0
+  equipPrefab: {fileID: 8618928007940205694, guid: 967a7b7bfd9f64e4b97266d5c89211eb, type: 3}
+  effects: []
+  dropPrefab: {fileID: 8684151714630192523, guid: 967a7b7bfd9f64e4b97266d5c89211eb, type: 3}
+  throwForce: 10
+  throwAngle: 15
+  heldPositionOffset: {x: 0.03, y: 0.04, z: 0.08}
+  heldRotationOffset: {x: 70, y: -15, z: 10}
+  heldScale: 0.9
+  animPose: 1
