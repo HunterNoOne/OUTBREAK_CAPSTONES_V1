@@ -324,10 +324,17 @@ namespace Outbreak.DrainCleanTask
 
         private void HandleTaskCompletedNetwork(GameTaskObject completedTask)
         {
-            if (completedTask != null && _taskObj != null && completedTask == _taskObj)
+            if (completedTask == null) return;
+
+            bool isDrain = (_taskObj != null && completedTask == _taskObj)
+                        || (DrainCleanTaskManager.Instance != null && completedTask == DrainCleanTaskManager.Instance.TaskObject)
+                        || (!string.IsNullOrEmpty(completedTask.displayName) && (completedTask.displayName.IndexOf("Cống", System.StringComparison.OrdinalIgnoreCase) >= 0 || completedTask.displayName.IndexOf("Drain", System.StringComparison.OrdinalIgnoreCase) >= 0));
+
+            if (isDrain)
             {
                 _taskDone = true;
-                Debug.Log($"[DrainInteraction] Task {_taskObj.displayName} đã hoàn thành qua mạng!");
+                if (_taskObj != null) _taskObj.MarkComplete();
+                Debug.Log($"[DrainInteraction] Task {_taskObj?.displayName} đã hoàn thành qua mạng!");
             }
         }
 

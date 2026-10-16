@@ -427,9 +427,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         if (!runner.IsServer) return;
 
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        var (spawnPos, spawnRot) = (currentScene.Contains("GameScene") || currentScene.Contains("Game"))
-            ? GetSpawnTransform(player)
-            : (new Vector3(0f, 1f, 0f), Quaternion.identity);
+        var (spawnPos, spawnRot) = GetSpawnTransform(player);
 
         OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
         NetworkPrefabRef prefabToSpawn = (role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)

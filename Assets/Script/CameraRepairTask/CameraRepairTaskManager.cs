@@ -366,6 +366,11 @@ namespace Outbreak.CameraRepairTask
             if (index < 0 || index >= cameraList.Count) return;
 
             isTaskCompleted = true;
+            if (taskObject != null)
+            {
+                taskObject.MarkComplete();
+            }
+
             var entry = cameraList[index];
 
             // Bật lại TV_RawImage đang tắt

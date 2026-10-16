@@ -217,6 +217,7 @@
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\AdrenalineBehavior.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />
     <Compile Include="Assets\Script\Firebase\LoginTabSwitcher.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\CabinetDrawerInteractable.cs" />
     <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
     <Compile Include="Assets\Script\UI\TaskListUI.cs" />
     <Compile Include="Assets\Script\Game\TaskNavigationGuide.cs" />
@@ -262,6 +263,7 @@
     <Compile Include="Assets\Script\GeneratorPuzzle\Stage2_Voltage.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileHUD.cs" />
     <Compile Include="Assets\Script\Lobby\MapData.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\SingleDrawerInteractable.cs" />
     <Compile Include="Assets\Script\Game\TaskManager.cs" />
     <Compile Include="Assets\Script\Firebase\LoginUIController.cs" />
     <Compile Include="Assets\Script\Lobby\LobbySettingsModal.cs" />

@@ -42,6 +42,10 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
         private void OnValidate()
         {
+#if UNITY_EDITOR
+            if (UnityEditor.BuildPipeline.isBuildingPlayer || Application.isPlaying) return;
+            if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return;
+#endif
             ResetTransformRotation();
             EnsureVisuals();
             UpdateVisual();

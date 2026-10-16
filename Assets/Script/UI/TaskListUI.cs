@@ -143,6 +143,8 @@ namespace Outbreak.UI
         {
             if (completedTask != null)
             {
+                completedTask.MarkComplete();
+
                 if (_entries.TryGetValue(completedTask, out var entryUI))
                 {
                     entryUI.MarkAsCompleted();
@@ -154,6 +156,7 @@ namespace Outbreak.UI
                         if (kvp.Key != null && !string.IsNullOrEmpty(kvp.Key.displayName) &&
                             string.Equals(kvp.Key.displayName, completedTask.displayName, System.StringComparison.OrdinalIgnoreCase))
                         {
+                            kvp.Key.MarkComplete();
                             kvp.Value?.MarkAsCompleted();
                             break;
                         }

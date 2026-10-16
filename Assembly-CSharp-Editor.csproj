@@ -55,6 +55,7 @@
     <Compile Include="Assets\Script\Editor\Stage3_FrequencyEditor.cs" />
     <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedNetworkTests.cs" />
+    <Compile Include="Assets\Editor\SingleDrawerInteractableEditor.cs" />
     <Compile Include="Assets\Script\Editor\Stage2_VoltageEditor.cs" />
     <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
     <Compile Include="Assets\Editor\SettingsPrefabBuilder.cs" />
@@ -82,6 +83,7 @@
     <Compile Include="Assets\Editor\SetupPlayerStatusHUD.cs" />
     <Compile Include="Assets\Editor\SecurityCameraSetupEditor.cs" />
     <Compile Include="Assets\Editor\ItemDatabaseEditorWindow.cs" />
+    <Compile Include="Assets\Editor\CabinetDrawerInteractableEditor.cs" />
     <Compile Include="Assets\Editor\WireOldLogicToNewUI.cs" />
     <Compile Include="Assets\Editor\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
@@ -105,6 +107,7 @@
     <Compile Include="Assets\Editor\ConvertFontsToStaticAtlas.cs" />
     <Compile Include="Assets\Editor\QuizUISetup.cs" />
     <Compile Include="Assets\Script\Editor\UIItemInteractionBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\ArmorySliderAnimatorBuilder.cs" />
     <Compile Include="Assets\Editor\InventoryUIManagerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedVitalsV2Builder.cs" />
     <Compile Include="Assets\Editor\FixVietnameseFont.cs" />

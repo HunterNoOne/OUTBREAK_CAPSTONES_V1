@@ -192,22 +192,24 @@ namespace Outbreak.Interaction
         {
             if (!CanPickUpItems(player)) return;
 
-            // Inventory chỉ ghi trên máy mô phỏng. Quyền nhặt là Survivor hoặc DCA, không phải Host.
-            if (Runner != null && Object != null && Object.IsValid && HasStateAuthority)
+            string currentId = CurrentItemId;
+            int currentAmt = CurrentAmount;
+            string currentName = CurrentItemName;
+
+            var inventory = player != null ? player.GetComponent<InventoryManager>() : null;
+            if (inventory == null) return;
+
+            if (!inventory.CanAddItem(currentId, currentAmt))
             {
-                string currentId = CurrentItemId;
-                int currentAmt = CurrentAmount;
-                string currentName = CurrentItemName;
+                Debug.LogWarning($"[ItemPickup] Túi đồ {player.name} đã đầy, từ chối nhặt {currentName}!");
+                return;
+            }
 
-                var inventory = player.GetComponent<InventoryManager>();
-                if (inventory != null)
+            // 1. Chạy trên mạng Photon Fusion (Host/Server giữ StateAuthority)
+            if (Runner != null && Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority)
                 {
-                    if (!inventory.CanAddItem(currentId, currentAmt))
-                    {
-                        Debug.LogWarning($"[ItemPickup] Túi đồ {player.name} đã đầy, từ chối nhặt {currentName}!");
-                        return;
-                    }
-
                     bool added = inventory.AddItem(currentId, currentAmt, NetworkDurability);
                     if (added)
                     {
@@ -220,12 +222,29 @@ namespace Outbreak.Interaction
                     }
                 }
             }
+            else
+            {
+                // 2. Chạy Offline / Singleplayer / Test scene trong Editor
+                bool added = inventory.AddItem(currentId, currentAmt, 100f);
+                if (added)
+                {
+                    Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt}) [Offline Mode]");
+                    Destroy(gameObject);
+                }
+                else
+                {
+                    Debug.LogWarning("[ItemPickup] Không thể thêm vào kho đồ (Offline)!");
+                }
+            }
         }
 
         private static bool CanPickUpItems(PlayerController player)
         {
-            PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
-            return state != null && (state.IsSurvivor || state.IsDCA);
+            if (player == null) return false;
+            PlayerState state = player.GetComponent<PlayerState>();
+            // Chỉ chặn nhặt nếu người chơi đã bị biến đổi thành quái vật Infected
+            if (state != null && state.IsInfected) return false;
+            return true;
         }
 
         public override void FixedUpdateNetwork()

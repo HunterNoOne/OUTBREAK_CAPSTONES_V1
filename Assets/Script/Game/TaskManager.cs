@@ -179,59 +179,106 @@ namespace Outbreak.Game
 
         public void CompleteTask(GameTaskObject task)
         {
-            Debug.Log($"[TaskManager] Nhận yêu cầu CompleteTask: {task?.displayName}. HasStateAuthority: {HasStateAuthority}");
-            
+            if (task == null) return;
+            Debug.Log($"[TaskManager] Nhận yêu cầu CompleteTask: {task.displayName}. HasStateAuthority: {HasStateAuthority}");
+
+            int taskIndex = _allTasks.IndexOf(task);
+            string taskName = task.gameObject != null ? task.gameObject.name : "";
+            string displayName = task.displayName ?? "";
+
+            // Luôn đánh dấu task này đã xong
+            task.MarkComplete();
+
             if (Object != null && Object.IsValid && !HasStateAuthority)
             {
-                int idx = _allTasks.IndexOf(task);
-                if (idx != -1)
-                {
-                    RPC_RequestCompleteTask(idx);
-                }
+                // Client: gửi yêu cầu lên Host kèm cả index và tên để đảm bảo 100% không bị lệch
+                RPC_RequestCompleteTask(taskIndex, taskName, displayName);
+                // Kích hoạt local event ngay trên client này
+                OnTaskCompleted?.Invoke(task);
                 return;
             }
-            
+
             CompletedTasks += 1;
             Debug.Log($"[TaskManager] Đã tăng CompletedTasks = {CompletedTasks}/{RequiredTotalTasks}");
-            
-            // Thông báo UI local ngay lập tức để counterText và TaskEntryUI cập nhật
-            if (task != null)
-            {
-                OnTaskCompleted?.Invoke(task);
-            }
 
-            // RPC báo UI cho các client khác nếu đang kết nối mạng
-            if (Object != null && Object.IsValid && HasStateAuthority && task != null)
+            // Thông báo UI local của Host
+            OnTaskCompleted?.Invoke(task);
+
+            // Báo cho tất cả client khác qua mạng
+            if (Object != null && Object.IsValid && HasStateAuthority)
             {
-                int taskIndex = _allTasks.IndexOf(task);
-                if (taskIndex != -1)
-                {
-                    RPC_NotifyTaskCompleted(taskIndex);
-                }
+                RPC_NotifyTaskCompleted(taskIndex, taskName, displayName);
             }
 
             CheckWinCondition();
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_RequestCompleteTask(int taskIndex)
+        private void RPC_RequestCompleteTask(int taskIndex, string taskName, string displayName)
         {
-            if (taskIndex >= 0 && taskIndex < _allTasks.Count)
+            GameTaskObject matchedTask = FindTaskByIndexOrName(taskIndex, taskName, displayName);
+            if (matchedTask != null)
             {
-                CompleteTask(_allTasks[taskIndex]);
+                CompleteTask(matchedTask);
+            }
+            else
+            {
+                Debug.LogWarning($"[TaskManager] Host không tìm thấy task với index: {taskIndex}, name: {taskName}, displayName: {displayName}. Tăng count fallback.");
+                CompleteTask(1);
             }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_NotifyTaskCompleted(int taskIndex)
+        private void RPC_NotifyTaskCompleted(int taskIndex, string taskName, string displayName)
         {
-            if (HasStateAuthority) return; // Host đã kích hoạt local rồi, tránh double invoke
+            if (HasStateAuthority) return; // Host đã xử lý rồi
 
+            GameTaskObject matchedTask = FindTaskByIndexOrName(taskIndex, taskName, displayName);
+            if (matchedTask != null)
+            {
+                matchedTask.MarkComplete();
+                OnTaskCompleted?.Invoke(matchedTask);
+                Debug.Log($"<color=#00FFA3>[TaskManager] [Client] Đã đồng bộ hoàn thành task qua mạng: {matchedTask.displayName}</color>");
+            }
+            else
+            {
+                Debug.LogWarning($"[TaskManager] [Client] Nhận hoàn thành task index: {taskIndex}, name: {taskName} nhưng không khớp instance.");
+            }
+        }
+
+        public GameTaskObject FindTaskByIndexOrName(int taskIndex, string taskName, string displayName)
+        {
+            // 1. Thử theo index nếu hợp lệ
             if (taskIndex >= 0 && taskIndex < _allTasks.Count)
             {
-                var task = _allTasks[taskIndex];
-                OnTaskCompleted?.Invoke(task);
+                var candidate = _allTasks[taskIndex];
+                if (candidate != null)
+                {
+                    if (string.IsNullOrEmpty(taskName) || candidate.gameObject.name == taskName || candidate.displayName == displayName)
+                    {
+                        return candidate;
+                    }
+                }
             }
+
+            // 2. Tìm trong _allTasks hoặc ActiveTasks theo tên
+            foreach (var t in _allTasks)
+            {
+                if (t == null) continue;
+                if (!string.IsNullOrEmpty(taskName) && t.gameObject.name == taskName) return t;
+                if (!string.IsNullOrEmpty(displayName) && t.displayName == displayName) return t;
+            }
+
+            // 3. Tìm trong toàn bộ scene (kể cả inactive)
+            var allSceneTasks = FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var t in allSceneTasks)
+            {
+                if (t == null) continue;
+                if (!string.IsNullOrEmpty(taskName) && t.gameObject.name == taskName) return t;
+                if (!string.IsNullOrEmpty(displayName) && t.displayName == displayName) return t;
+            }
+
+            return null;
         }
 
         private void CheckWinCondition()

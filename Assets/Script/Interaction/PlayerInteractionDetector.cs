@@ -120,37 +120,79 @@ public class PlayerInteractionDetector : NetworkBehaviour
             RaycastHit[] hits = Physics.RaycastAll(ray, 40f, interactableLayer, QueryTriggerInteraction.Collide);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
+            // ƯU TIÊN 1: Kiểm tra xem tâm ngắm có đang nhắm thẳng vào một Vật Phẩm (ItemPickupInteractable) hay không.
+            // Điều này cực kỳ quan trọng khi đồ nằm trong ngăn kéo hoặc tủ: Collider của ngăn kéo/tủ có thể bao bọc
+            // hoặc nằm trước vật phẩm. Nếu người chơi chĩa tâm ngắm vào vật phẩm, ta PHẢI ưu tiên nhặt đồ thay vì đóng khay.
+            ItemPickupInteractable aimedItem = null;
             foreach (var hit in hits)
             {
-                // Bỏ qua collider của chính bản thân người chơi
                 if (hit.collider.transform.IsChildOf(transform) || hit.collider.gameObject == gameObject)
                     continue;
 
-                var candidate = hit.collider.GetComponentInParent<IInteractable>();
-                if (candidate != null)
+                // Nếu gặp vật cản kiên cố (tường, sàn, chướng ngại vật môi trường) không thuộc vật tương tác -> dừng tia
+                if (!hit.collider.isTrigger && hit.collider.GetComponentInParent<IInteractable>() == null)
                 {
-                    if (ShouldIgnoreInteractable(candidate))
+                    break;
+                }
+
+                var itemCandidate = hit.collider.GetComponentInParent<ItemPickupInteractable>();
+                if (itemCandidate != null)
+                {
+                    if (ShouldIgnoreInteractable(itemCandidate))
                         continue;
 
-                    // Khoảng cách từ người chơi đến vật thể được nhắm tới
                     float distToPlayer = Vector3.Distance(transform.position, hit.collider.transform.position);
                     if (distToPlayer <= 8f)
                     {
                         isAimingAtInteractable = true;
                     }
 
-                    if (IsInteractableInRange(candidate))
+                    if (IsInteractableInRange(itemCandidate) && itemCandidate.CanInteract(playerController))
                     {
-                        found = candidate;
-                    }
-                    break;
-                }
-                else
-                {
-                    // Nếu gặp vật cản kiên cố che khuất (tường, chướng ngại vật) thì dừng tia ngắm
-                    if (!hit.collider.isTrigger)
-                    {
+                        aimedItem = itemCandidate;
                         break;
+                    }
+                }
+            }
+
+            if (aimedItem != null)
+            {
+                found = aimedItem;
+            }
+            else
+            {
+                // ƯU TIÊN 2: Quét thông thường theo khoảng cách cho các đối tượng khác (ngăn kéo, tủ, cửa, máy móc...)
+                foreach (var hit in hits)
+                {
+                    if (hit.collider.transform.IsChildOf(transform) || hit.collider.gameObject == gameObject)
+                        continue;
+
+                    var candidate = hit.collider.GetComponentInParent<IInteractable>();
+                    if (candidate != null)
+                    {
+                        if (ShouldIgnoreInteractable(candidate))
+                            continue;
+
+                        // Khoảng cách từ người chơi đến vật thể được nhắm tới
+                        float distToPlayer = Vector3.Distance(transform.position, hit.collider.transform.position);
+                        if (distToPlayer <= 8f)
+                        {
+                            isAimingAtInteractable = true;
+                        }
+
+                        if (IsInteractableInRange(candidate))
+                        {
+                            found = candidate;
+                        }
+                        break;
+                    }
+                    else
+                    {
+                        // Nếu gặp vật cản kiên cố che khuất (tường, chướng ngại vật) thì dừng tia ngắm
+                        if (!hit.collider.isTrigger)
+                        {
+                            break;
+                        }
                     }
                 }
             }
@@ -161,6 +203,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             Collider[] colliders = Physics.OverlapSphere(transform.position, detectRadius, interactableLayer, QueryTriggerInteraction.Collide);
             float closestDist = float.MaxValue;
+            IInteractable closestItem = null;
+            float closestItemDist = float.MaxValue;
 
             foreach (var col in colliders)
             {
@@ -182,12 +226,24 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         continue;
 
                     float d = Vector3.Distance(transform.position, col.transform.position);
+                    if (interactable is ItemPickupInteractable && d < closestItemDist)
+                    {
+                        closestItemDist = d;
+                        closestItem = interactable;
+                    }
+
                     if (d < closestDist)
                     {
                         closestDist = d;
                         found = interactable;
                     }
                 }
+            }
+
+            // Ưu tiên nhặt đồ vật ở trước mặt nếu có
+            if (closestItem != null)
+            {
+                found = closestItem;
             }
         }
 

@@ -52,11 +52,20 @@ namespace Outbreak.Game
             IsTaskActive = false;
         }
 
+        /// <summary>
+        /// Đánh dấu nhiệm vụ này đã hoàn thành và không còn active.
+        /// Được gọi trực tiếp hoặc khi nhận sự kiện đồng bộ hoàn thành qua mạng.
+        /// </summary>
+        public void MarkComplete()
+        {
+            IsCompleted = true;
+            IsTaskActive = false;
+        }
+
         public void ReportComplete()
         {
             if (IsCompleted) return;
-            IsTaskActive = true;
-            IsCompleted  = true;
+            MarkComplete();
             if (TaskManager.Instance != null)
             {
                 TaskManager.Instance.CompleteTask(this);

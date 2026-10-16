@@ -93,11 +93,25 @@ namespace Outbreak.UI
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            if (!Application.isPlaying)
-            {
-                EnsureUIStructure();
-                OptimizeInventoryLayoutSize();
-            }
+            // Tuyệt đối không chạy khi đang build Player hoặc trong PlayMode
+            if (UnityEditor.BuildPipeline.isBuildingPlayer || Application.isPlaying) return;
+
+            // Không can thiệp nếu là Prefab Asset trong Project/Resources (tránh làm hỏng quá trình serialize của Build Player)
+            if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return;
+
+            // Trì hoãn xử lý qua delayCall để không gọi trực tiếp trong OnValidate / CheckConsistency
+            UnityEditor.EditorApplication.delayCall -= RunDelayedValidation;
+            UnityEditor.EditorApplication.delayCall += RunDelayedValidation;
+        }
+
+        private void RunDelayedValidation()
+        {
+            if (this == null) return;
+            if (UnityEditor.BuildPipeline.isBuildingPlayer || Application.isPlaying) return;
+            if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return;
+
+            EnsureUIStructure();
+            OptimizeInventoryLayoutSize();
         }
 #endif
 
@@ -107,6 +121,10 @@ namespace Outbreak.UI
         /// </summary>
         public void EnsureUIStructure()
         {
+#if UNITY_EDITOR
+            if (UnityEditor.BuildPipeline.isBuildingPlayer) return;
+            if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return;
+#endif
             string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (sceneName.IndexOf("Lobby", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 sceneName.IndexOf("Login", System.StringComparison.OrdinalIgnoreCase) >= 0)
@@ -222,6 +240,10 @@ namespace Outbreak.UI
         /// </summary>
         public void OptimizeInventoryLayoutSize()
         {
+#if UNITY_EDITOR
+            if (UnityEditor.BuildPipeline.isBuildingPlayer) return;
+            if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return;
+#endif
             const float SLOT_SIZE = 82f;
             const float ICON_SIZE = 52f;
             const float SPACING = 8f;

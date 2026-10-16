@@ -35,9 +35,18 @@ namespace Outbreak.Game
         [Tooltip("Độ cao của icon hiển thị trên đầu vật thể nhiệm vụ (mét)")]
         [SerializeField] private float markerHeightOffset = 1.4f;
 
-        [Tooltip("Làm mờ marker khi người chơi đã đến rất gần vật thể (< 2m) để không che màn hình tương tác")]
+        [Header("Cơ Chế Mờ & Ẩn Khi Tới Gần")]
+        [Tooltip("Bật tính năng tự động mờ dần và ẩn hoàn toàn khi người chơi tiến lại gần mục tiêu")]
         [SerializeField] private bool fadeWhenVeryClose = true;
-        [SerializeField] private float closeDistanceThreshold = 2.0f;
+
+        [Tooltip("Khoảng cách bắt đầu mờ dần (mét). Xa hơn mức này marker sẽ rõ nét 100%.")]
+        [SerializeField] private float fadeStartDistance = 6.0f;
+
+        [Tooltip("Khoảng cách ẩn hoàn toàn (mét). Bằng hoặc gần hơn mức này marker sẽ biến mất 100% để không che tương tác và minigame.")]
+        [SerializeField] private float closeDistanceThreshold = 2.5f;
+
+        [Tooltip("Tốc độ mờ dần và ẩn mượt mà")]
+        [SerializeField] private float fadeTransitionSpeed = 6.0f;
 
         [Header("Giao Diện Sci-Fi")]
         [SerializeField] private Color primaryColor = new Color(0f, 0.92f, 1f, 1f); // Cyber Cyan
@@ -66,6 +75,7 @@ namespace Outbreak.Game
         private GameTaskObject _selectedTask;
         private bool _isUIVisible = true;
         private float _nextPlayerSearchTime = 0f;
+        private bool _isSubscribedToTaskManager = false;
 
         public bool IsUIVisible => _isUIVisible;
         public GameTaskObject SelectedTask => _selectedTask;
@@ -134,6 +144,16 @@ namespace Outbreak.Game
         private void Update()
         {
             HandleInput();
+
+            // Đảm bảo luôn đăng ký nhận event từ TaskManager ngay khi TaskManager xuất hiện qua mạng
+            if (!_isSubscribedToTaskManager && TaskManager.Instance != null)
+            {
+                TaskManager.Instance.OnTaskCompleted -= HandleTaskCompleted;
+                TaskManager.Instance.OnTaskCompleted += HandleTaskCompleted;
+                TaskManager.Instance.OnTasksActivated -= HandleTasksActivated;
+                TaskManager.Instance.OnTasksActivated += HandleTasksActivated;
+                _isSubscribedToTaskManager = true;
+            }
 
             // Tìm và kiểm tra Player
             if (_playerTransform == null || Time.unscaledTime >= _nextPlayerSearchTime)
@@ -251,23 +271,57 @@ namespace Outbreak.Game
 
         private void EnsureValidSelectedTask()
         {
-            // Nếu task hiện tại vẫn active và chưa hoàn thành -> giữ nguyên
-            if (_selectedTask != null && _selectedTask.IsTaskActive && !_selectedTask.IsCompleted)
+            // Kiểm tra xem nhiệm vụ hiện tại có bị hoàn thành bởi người chơi khác hay không
+            if (_selectedTask != null)
             {
-                return;
+                bool isCompleted = _selectedTask.IsCompleted || !_selectedTask.IsTaskActive;
+
+                // Kiểm tra chéo với CameraRepairTaskManager
+                if (!isCompleted && CameraRepairTaskManager.Instance != null &&
+                    (_selectedTask == CameraRepairTaskManager.Instance.TaskObject || _selectedTask.displayName.IndexOf("Camera", StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    if (CameraRepairTaskManager.Instance.IsTaskCompleted) isCompleted = true;
+                }
+
+                // Kiểm tra chéo với DrainCleanTaskManager
+                if (!isCompleted && DrainCleanTaskManager.Instance != null &&
+                    (_selectedTask == DrainCleanTaskManager.Instance.TaskObject || _selectedTask.displayName.IndexOf("Cống", StringComparison.OrdinalIgnoreCase) >= 0 || _selectedTask.displayName.IndexOf("Drain", StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    if (DrainCleanTaskManager.Instance.IsTaskCompleted) isCompleted = true;
+                }
+
+                if (!isCompleted)
+                {
+                    return; // Vẫn hợp lệ và chưa ai làm xong -> tiếp tục theo dõi
+                }
             }
 
             _selectedTask = null;
-            var activeTasks = GetActiveIncompleteTasks();
-            if (activeTasks.Count == 0) return;
+            SelectNextIncompleteTask();
+        }
 
-            // Tự động chọn nhiệm vụ gần người chơi nhất làm mặc định
+        /// <summary>
+        /// Tự động tìm và chọn nhiệm vụ chưa hoàn thành gần nhất
+        /// </summary>
+        public void SelectNextIncompleteTask()
+        {
+            var activeTasks = GetActiveIncompleteTasks();
+            if (activeTasks.Count == 0)
+            {
+                _selectedTask = null;
+                if (_markerCanvasGroup != null) _markerCanvasGroup.alpha = 0f;
+                if (_arrowRect != null && _arrowRect.gameObject.activeSelf) _arrowRect.gameObject.SetActive(false);
+                return;
+            }
+
             Vector3 playerPos = _playerTransform != null ? _playerTransform.position : Vector3.zero;
             float nearestDist = float.MaxValue;
             GameTaskObject bestTask = null;
 
             foreach (var t in activeTasks)
             {
+                if (t == null || t.IsCompleted || !t.IsTaskActive) continue;
+
                 Vector3 taskPos = GetActualTaskWorldPosition(t);
                 float dist = Vector3.Distance(playerPos, taskPos);
                 if (dist < nearestDist)
@@ -281,28 +335,41 @@ namespace Outbreak.Game
             {
                 SetTargetTask(bestTask);
             }
+            else
+            {
+                _selectedTask = null;
+                if (_markerCanvasGroup != null) _markerCanvasGroup.alpha = 0f;
+                if (_arrowRect != null && _arrowRect.gameObject.activeSelf) _arrowRect.gameObject.SetActive(false);
+            }
         }
 
         private List<GameTaskObject> GetActiveIncompleteTasks()
         {
             var result = new List<GameTaskObject>();
 
-            if (TaskManager.Instance != null && TaskManager.Instance.ActiveTasks != null && TaskManager.Instance.ActiveTasks.Count > 0)
+            IEnumerable<GameTaskObject> source = (TaskManager.Instance != null && TaskManager.Instance.ActiveTasks != null && TaskManager.Instance.ActiveTasks.Count > 0)
+                ? TaskManager.Instance.ActiveTasks
+                : FindObjectsByType<GameTaskObject>(FindObjectsSortMode.None);
+
+            foreach (var t in source)
             {
-                foreach (var t in TaskManager.Instance.ActiveTasks)
+                if (t == null || t.IsCompleted || !t.IsTaskActive) continue;
+
+                if (CameraRepairTaskManager.Instance != null &&
+                    (t == CameraRepairTaskManager.Instance.TaskObject || t.displayName.IndexOf("Camera", StringComparison.OrdinalIgnoreCase) >= 0) &&
+                    CameraRepairTaskManager.Instance.IsTaskCompleted)
                 {
-                    if (t != null && t.IsTaskActive && !t.IsCompleted)
-                        result.Add(t);
+                    continue;
                 }
-            }
-            else
-            {
-                var all = UnityEngine.Object.FindObjectsByType<GameTaskObject>(FindObjectsSortMode.None);
-                foreach (var t in all)
+
+                if (DrainCleanTaskManager.Instance != null &&
+                    (t == DrainCleanTaskManager.Instance.TaskObject || t.displayName.IndexOf("Cống", StringComparison.OrdinalIgnoreCase) >= 0 || t.displayName.IndexOf("Drain", StringComparison.OrdinalIgnoreCase) >= 0) &&
+                    DrainCleanTaskManager.Instance.IsTaskCompleted)
                 {
-                    if (t != null && t.IsTaskActive && !t.IsCompleted)
-                        result.Add(t);
+                    continue;
                 }
+
+                result.Add(t);
             }
 
             return result;
@@ -310,9 +377,29 @@ namespace Outbreak.Game
 
         private void HandleTaskCompleted(GameTaskObject task)
         {
-            if (_selectedTask == task)
+            if (task == null) return;
+            task.MarkComplete();
+
+            bool isCurrent = false;
+            if (_selectedTask != null)
             {
+                if (_selectedTask == task) isCurrent = true;
+                else if (_selectedTask.gameObject.name == task.gameObject.name) isCurrent = true;
+                else if (!string.IsNullOrEmpty(_selectedTask.displayName) && _selectedTask.displayName == task.displayName) isCurrent = true;
+                else if (task.displayName.IndexOf("Camera", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    (_selectedTask == CameraRepairTaskManager.Instance?.TaskObject || _selectedTask.displayName.IndexOf("Camera", StringComparison.OrdinalIgnoreCase) >= 0)) isCurrent = true;
+                else if ((task.displayName.IndexOf("Cống", StringComparison.OrdinalIgnoreCase) >= 0 || task.displayName.IndexOf("Drain", StringComparison.OrdinalIgnoreCase) >= 0) &&
+                    (_selectedTask == DrainCleanTaskManager.Instance?.TaskObject || _selectedTask.displayName.IndexOf("Cống", StringComparison.OrdinalIgnoreCase) >= 0 || _selectedTask.displayName.IndexOf("Drain", StringComparison.OrdinalIgnoreCase) >= 0)) isCurrent = true;
+            }
+
+            if (isCurrent)
+            {
+                Debug.Log($"<color=#00FFA3>[TaskNavigationGuide] Nhiệm vụ '{task.displayName}' đã được hoàn thành qua mạng! Tự động chuyển sang nhiệm vụ tiếp theo.</color>");
                 _selectedTask = null;
+                SelectNextIncompleteTask();
+            }
+            else
+            {
                 EnsureValidSelectedTask();
             }
         }
@@ -499,6 +586,7 @@ namespace Outbreak.Game
             if (_selectedTask == null || _mainCamera == null || _playerTransform == null)
             {
                 if (_markerCanvasGroup != null) _markerCanvasGroup.alpha = 0f;
+                if (_arrowRect != null && _arrowRect.gameObject.activeSelf) _arrowRect.gameObject.SetActive(false);
                 return;
             }
 
@@ -506,14 +594,54 @@ namespace Outbreak.Game
             Vector3 taskWorldPos = GetActualTaskWorldPosition(_selectedTask);
             float distance = Vector3.Distance(playerPos, taskWorldPos);
 
-            // Nếu đến quá gần (< 2m), làm mờ dịu mắt để không che tương tác minigame
-            if (fadeWhenVeryClose && distance < closeDistanceThreshold)
+            // Tính toán độ mờ (Alpha) dựa trên khoảng cách:
+            // - Xa hơn fadeStartDistance (>= 6m): Hiển thị rõ 100% (alpha = 1.0)
+            // - Trong khoảng từ 6m xuống 2.5m: Mờ dần mượt mà theo khoảng cách
+            // - Gần hơn hoặc bằng closeDistanceThreshold (<= 2.5m): Ẩn hoàn toàn (alpha = 0.0)
+            float targetAlpha = 1.0f;
+
+            // Nếu đang trong minigame giải đố hoặc đang mở bảng tạm dừng -> ẩn hoàn toàn
+            if (Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleManager.IsPuzzleActive ||
+                OUTBREAK.UI.GamePauseUI.IsGamePaused)
             {
-                _markerCanvasGroup.alpha = Mathf.MoveTowards(_markerCanvasGroup.alpha, 0.12f, Time.deltaTime * 6f);
+                targetAlpha = 0.0f;
             }
-            else
+            else if (fadeWhenVeryClose)
             {
-                _markerCanvasGroup.alpha = Mathf.MoveTowards(_markerCanvasGroup.alpha, 1.0f, Time.deltaTime * 4f);
+                if (distance <= closeDistanceThreshold)
+                {
+                    targetAlpha = 0.0f; // Ẩn hoàn toàn 100% khi tới gần
+                }
+                else if (distance < fadeStartDistance)
+                {
+                    // Mờ dần mượt mà từ fadeStartDistance tới closeDistanceThreshold
+                    float t = Mathf.InverseLerp(closeDistanceThreshold, fadeStartDistance, distance);
+                    targetAlpha = Mathf.SmoothStep(0.0f, 1.0f, t);
+                }
+                else
+                {
+                    targetAlpha = 1.0f;
+                }
+            }
+
+            // Chuyển đổi độ mờ mượt mà (Smooth Fade)
+            if (_markerCanvasGroup != null)
+            {
+                _markerCanvasGroup.alpha = Mathf.MoveTowards(
+                    _markerCanvasGroup.alpha,
+                    targetAlpha,
+                    Time.deltaTime * fadeTransitionSpeed
+                );
+            }
+
+            // Nếu đã ẩn hoàn toàn (alpha <= 0.001f), tắt mũi tên chỉ hướng mép màn hình
+            if (_markerCanvasGroup != null && _markerCanvasGroup.alpha <= 0.001f)
+            {
+                if (_arrowRect != null && _arrowRect.gameObject.activeSelf)
+                {
+                    _arrowRect.gameObject.SetActive(false);
+                }
+                return;
             }
 
             // Cập nhật nội dung hiển thị
