@@ -29,31 +29,34 @@ namespace OUTBREAK.Dev
             }
         }
 
+        public static bool IsOpen { get; private set; }
+
         private bool _isOpen = false;
-        private Rect _windowRect = new Rect(30, 30, 480, 560);
+        private Rect _windowRect = new Rect(30, 30, 480, 580);
         private Vector2 _scrollPos = Vector2.zero;
         private int _selectedTab = 0;
-        private readonly string[] _tabNames = new string[] { "Trận & Lobby", "Người Chơi & Role", "Vật Phẩm (Items)", "Nhiệm Vụ (Tasks)" };
+        private readonly string[] _tabNames = new string[] { "Trận & Lobby", "Người Chơi & Role", "Vật Phẩm (Items)", "Nhiệm Vụ (Tasks)", "Cửa & Điện (Doors)" };
+        private string _customItemIdInput = "item_dca_tablet";
 
         // Speed hack flag
         private bool _speedHackEnabled = false;
 
         private void Update()
         {
-            // Kiểm tra phím F1 hoặc phím Backquote `~`
+            // Kiểm tra phím F1, phím Backquote `~`, hoặc phím Insert
             bool toggleKey = false;
 
             if (UnityEngine.InputSystem.Keyboard.current != null)
             {
                 var kb = UnityEngine.InputSystem.Keyboard.current;
-                if (kb.f1Key.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame)
+                if (kb.f1Key.wasPressedThisFrame || kb.backquoteKey.wasPressedThisFrame || kb.insertKey.wasPressedThisFrame)
                 {
                     toggleKey = true;
                 }
             }
             else
             {
-                if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.BackQuote))
+                if (Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.BackQuote) || Input.GetKeyDown(KeyCode.Insert))
                 {
                     toggleKey = true;
                 }
@@ -62,6 +65,7 @@ namespace OUTBREAK.Dev
             if (toggleKey)
             {
                 _isOpen = !_isOpen;
+                IsOpen = _isOpen;
                 if (_isOpen)
                 {
                     // Mở khóa chuột để dễ bấm nút GUI
@@ -147,6 +151,9 @@ namespace OUTBREAK.Dev
                 case 3:
                     DrawTasksTab();
                     break;
+                case 4:
+                    DrawDoorsAndPowerTab();
+                    break;
             }
 
             GUILayout.EndScrollView();
@@ -161,6 +168,7 @@ namespace OUTBREAK.Dev
             if (GUILayout.Button("Đóng Menu (F1)", GUILayout.Height(24)))
             {
                 _isOpen = false;
+                IsOpen = false;
             }
             GUILayout.EndHorizontal();
         }
@@ -408,9 +416,12 @@ namespace OUTBREAK.Dev
 
             var itemsToSpawn = new (string id, string name)[]
             {
+                ("item_dca_tablet", "📱 Máy Tính Bảng DCA"),
                 ("item_vaccine", "💉 Vaccine Thường"),
                 ("item_vaccine_ultra", "🧪 Ultra Vaccine (Thắng Trận)"),
                 ("item_medkit", "🩹 Hộp Cứu Thương (Medkit)"),
+                ("Key", "🔑 Chìa Khóa Cơ"),
+                ("item_document", "📄 Tài Liệu Nghiên Cứu"),
                 ("Mask", "😷 Khẩu Trang Bảo Hộ"),
                 ("item_gloves", "🧤 Găng Tay Bảo Hộ"),
                 ("item_sedative", "💊 Thuốc An Thần"),
@@ -419,6 +430,9 @@ namespace OUTBREAK.Dev
                 ("item_scrap_battery", "🔋 Pin Phế Liệu"),
                 ("item_scrap_wires", "🔌 Dây Điện Phế Liệu"),
                 ("item_walking_stick", "🦯 Gậy Chống"),
+                ("Item_Bandage", "🩹 Băng Gạc Vô Trùng"),
+                ("Item_PlantSample", "🌿 Mẫu Thực Vật"),
+                ("Item_StrongHeal", "🧪 Thuốc Hồi Phục Mạnh"),
                 ("item_vitamin_c", "🍋 Vitamin C"),
                 ("item_antibiotics", "💊 Kháng Sinh"),
                 ("item_herbal_soup", "🥣 Canh Thảo Dược")
@@ -436,6 +450,27 @@ namespace OUTBREAK.Dev
                 }
             }
             GUI.backgroundColor = Color.white;
+
+            GUILayout.Space(10);
+            GUILayout.Label("<b>Nhập Item ID Bất Kỳ Để Nhận/Drop:</b>");
+            GUILayout.BeginHorizontal();
+            _customItemIdInput = GUILayout.TextField(_customItemIdInput, GUILayout.Width(180), GUILayout.Height(24));
+            if (GUILayout.Button("+ Nhận Vào Túi", GUILayout.Width(120), GUILayout.Height(24)))
+            {
+                if (inv != null && !string.IsNullOrEmpty(_customItemIdInput))
+                {
+                    inv.RequestAddItem(_customItemIdInput.Trim(), 1);
+                    Debug.Log($"[CheatTool] Đã gửi yêu cầu thêm item ID '{_customItemIdInput.Trim()}' vào túi.");
+                }
+            }
+            if (GUILayout.Button("Drop Ra Sàn", GUILayout.Width(120), GUILayout.Height(24)))
+            {
+                if (!string.IsNullOrEmpty(_customItemIdInput))
+                {
+                    SpawnItemOnGround(_customItemIdInput.Trim(), db, runner, pc.transform.position + pc.transform.forward * 1.5f + Vector3.up * 0.5f);
+                }
+            }
+            GUILayout.EndHorizontal();
 
             GUILayout.Space(10);
             GUILayout.Label("<b>Danh Sách Item Chi Tiết:</b>");
@@ -534,6 +569,117 @@ namespace OUTBREAK.Dev
             {
                 taskMgr.AddNewTask(1);
             }
+        }
+
+        // ==========================================
+        // TAB 5: CỬA & LƯỚI ĐIỆN (DOORS & POWER)
+        // ==========================================
+        private void DrawDoorsAndPowerTab()
+        {
+            GUILayout.Label("<b>--- MẬT MÃ CỬA MORSE (KHO MẬT - HỒI 2) ---</b>");
+
+            var doors = FindObjectsByType<OUTBREAK.DCA.BioAutoDoorController>(FindObjectsSortMode.None);
+            OUTBREAK.DCA.BioAutoDoorController passwordDoor = null;
+            foreach (var d in doors)
+            {
+                if (d != null && (d.IsPasswordProtected || d.PasswordCode >= 0 || d.name.Contains("19") || d.name.Contains("SECRET")))
+                {
+                    passwordDoor = d;
+                    break;
+                }
+            }
+
+            if (passwordDoor != null)
+            {
+                string codeStr = passwordDoor.PasswordCode >= 0 ? passwordDoor.PasswordCode.ToString("D4") : "Chưa tạo";
+                bool isUnlocked = passwordDoor.IsPasswordUnlocked || passwordDoor.IsMorseUnlocked;
+
+                GUILayout.Label($"Cánh cửa: <b>{passwordDoor.DoorDisplayName}</b> ({passwordDoor.name})");
+                GUILayout.Label($"Trạng thái: {(isUnlocked ? "<color=green>ĐÃ MỞ KHÓA ✓</color>" : "<color=red>ĐANG KHÓA CHỜ MÃ 🔒</color>")}");
+                GUILayout.Label($"Mật mã 4 số chính xác: <color=yellow><size=18><b>{codeStr}</b></size></color>");
+                GUILayout.Label($"Số lần nhập sai: <b>{passwordDoor.WrongAttempts}/3</b> | Lockout: <b>{passwordDoor.RemainingLockoutTime:F1}s</b>");
+
+                GUILayout.Space(5);
+                GUILayout.BeginHorizontal();
+                GUI.backgroundColor = new Color(0.5f, 1f, 0.5f);
+                if (GUILayout.Button("🔓 MỞ KHÓA CỬA KHO MẬT NGAY", GUILayout.Height(35)))
+                {
+                    passwordDoor.ForceUnlockAndOpen();
+                    Debug.Log("<color=green>[CheatTool] ĐÃ MỞ KHÓA CỬA KHO MẬT THÀNH CÔNG!</color>");
+                }
+                GUI.backgroundColor = Color.white;
+
+                if (GUILayout.Button("🎲 Đổi Mật Mã Mới", GUILayout.Height(35)))
+                {
+                    passwordDoor.GenerateNewPasswordCode();
+                    Debug.Log($"<color=cyan>[CheatTool] Đã đổi mã mới: {passwordDoor.PasswordCode:D4}</color>");
+                }
+                GUILayout.EndHorizontal();
+            }
+            else
+            {
+                GUILayout.Label("<color=yellow>Chưa tìm thấy BioAutoDoorController có mật khẩu trong Scene này.</color>");
+            }
+
+            GUILayout.Space(15);
+            GUILayout.Label("<b>--- ĐIỀU KHIỂN HỆ THỐNG ĐIỆN TOÀN TRẠM ---</b>");
+
+            var powerGrid = Outbreak.Game.PowerGridManager.Instance ?? FindFirstObjectByType<Outbreak.Game.PowerGridManager>();
+            if (powerGrid != null)
+            {
+                GUILayout.Label($"Máy phát chính (Main Gen): <b>{(powerGrid.IsMainGeneratorOnline ? "<color=green>BẬT</color>" : "<color=red>TẮT</color>")}</b>");
+                GUILayout.Label($"Máy biến áp chính (Transformer): <b>{(powerGrid.IsMainTransformerOnline ? "<color=green>BẬT</color>" : "<color=red>TẮT</color>")}</b>");
+                GUILayout.Label($"Máy điều áp thứ cấp (Regulator): <b>{(powerGrid.IsSecondaryRegulatorOnline ? "<color=green>BẬT</color>" : "<color=red>TẮT</color>")}</b>");
+
+                GUILayout.Space(5);
+                GUILayout.BeginHorizontal();
+                GUI.backgroundColor = new Color(0.6f, 1f, 0.6f);
+                if (GUILayout.Button("⚡ CẤP ĐIỆN TOÀN BẢN ĐỒ (Bật Toàn Bộ Nguồn)", GUILayout.Height(35)))
+                {
+                    powerGrid.IsMainGeneratorOnline = true;
+                    powerGrid.IsMainTransformerOnline = true;
+                    powerGrid.IsSecondaryRegulatorOnline = true;
+                    Debug.Log("<color=green>[CheatTool] Đã bật toàn bộ hệ thống điện!</color>");
+                }
+                GUI.backgroundColor = Color.white;
+
+                GUI.backgroundColor = new Color(1f, 0.6f, 0.6f);
+                if (GUILayout.Button("🌑 CÚP ĐIỆN TOÀN BẢN ĐỒ (Tắt Toàn Bộ Nguồn)", GUILayout.Height(35)))
+                {
+                    powerGrid.IsMainGeneratorOnline = false;
+                    powerGrid.IsMainTransformerOnline = false;
+                    powerGrid.IsSecondaryRegulatorOnline = false;
+                    Debug.Log("<color=red>[CheatTool] Đã cúp điện toàn bộ bản đồ!</color>");
+                }
+                GUI.backgroundColor = Color.white;
+                GUILayout.EndHorizontal();
+            }
+            else
+            {
+                GUILayout.Label("<color=yellow>Không tìm thấy PowerGridManager trong Scene này.</color>");
+            }
+
+            GUILayout.Space(15);
+            GUILayout.Label("<b>--- ĐIỀU KHIỂN TẤT CẢ CỬA TỰ ĐỘNG (BIO DOORS) ---</b>");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("🚪 MỞ TẤT CẢ CỬA BIO (Open All)", GUILayout.Height(30)))
+            {
+                foreach (var d in doors)
+                {
+                    if (d != null) d.RequestOpenDoor();
+                }
+                Debug.Log($"[CheatTool] Đã gửi lệnh mở {doors.Length} cánh cửa.");
+            }
+
+            if (GUILayout.Button("🔒 ĐÓNG TẤT CẢ CỬA BIO (Lock All 45s)", GUILayout.Height(30)))
+            {
+                foreach (var d in doors)
+                {
+                    if (d != null) d.RequestLockdownFromDCA();
+                }
+                Debug.Log($"[CheatTool] Đã gửi lệnh đóng {doors.Length} cánh cửa.");
+            }
+            GUILayout.EndHorizontal();
         }
 
         private PlayerController FindLocalPlayer()

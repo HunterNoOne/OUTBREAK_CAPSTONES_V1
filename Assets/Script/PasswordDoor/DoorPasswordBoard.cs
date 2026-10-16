@@ -99,10 +99,6 @@ namespace Outbreak.PasswordDoor
         {
             if (!IsPowered) return "Bảng mật khẩu chưa có điện (Cần sửa máy điều áp / biến áp)";
             if (IsUnlocked) return "Cửa đã mở khóa ✓";
-            if (!IsDoorCurrentlyClosed)
-            {
-                return "[X] Cửa đang mở";
-            }
 
             if (IsLockedOut)
             {
@@ -118,8 +114,11 @@ namespace Outbreak.PasswordDoor
             if (!IsPowered) return false;
             if (IsUnlocked) return false;
 
-            // Bắt đầu cửa đang mở -> không cho tương tác. Chỉ khi cửa đóng (DCA bấm hoặc khóa đầu trận) mới cho bấm E.
-            if (!IsDoorCurrentlyClosed) return false;
+            // Đảm bảo cửa chưa mở khóa thì luôn ở trạng thái đóng khóa
+            if (targetDoorController != null && !targetDoorController.IsClosed && !IsUnlocked)
+            {
+                targetDoorController.LockDoorClosed();
+            }
 
             // Chỉ chặn Infected hoặc role không hợp lệ khi đã vào mạng
             var state = player.GetComponent<PlayerState>();
@@ -168,17 +167,16 @@ namespace Outbreak.PasswordDoor
         public void OnHoldProgress(PlayerController player, float progress) { }
         public void OnCancelInteract(PlayerController player) { }
 
+        public void SetTargetDoor(BioAutoDoorController door)
+        {
+            targetDoorController = door;
+        }
+
         // ── Unity Lifecycle ───────────────────────────────────────────────────────
 
         private void Awake()
         {
-            // Tự động tìm BioAutoDoorController trên cha nếu chưa gán
-            if (targetDoorController == null)
-            {
-                targetDoorController = GetComponentInParent<BioAutoDoorController>();
-                if (targetDoorController == null)
-                    targetDoorController = GetComponentInChildren<BioAutoDoorController>();
-            }
+            FindTargetDoor();
 
             // Tự động tìm Animator nếu chưa gán
             if (targetDoorAnimator == null)
@@ -219,10 +217,47 @@ namespace Outbreak.PasswordDoor
 
         private void Start()
         {
-            // Nếu cửa được bảo vệ bằng mật khẩu và chưa được mở khóa, đảm bảo cửa ở trạng thái đóng khóa lúc bắt đầu
-            if (targetDoorController != null && !_isUnlocked)
+            if (targetDoorController == null)
             {
+                FindTargetDoor();
+            }
+
+            // Nếu cửa được bảo vệ bằng mật khẩu và chưa được mở khóa, đảm bảo cửa ở trạng thái đóng khóa lúc bắt đầu
+            if (targetDoorController != null && !IsUnlocked)
+            {
+                targetDoorController.SetPasswordBoard(this);
                 targetDoorController.LockDoorClosed();
+            }
+        }
+
+        public void FindTargetDoor()
+        {
+            // Tự động tìm BioAutoDoorController trên cha nếu chưa gán
+            if (targetDoorController == null)
+            {
+                targetDoorController = GetComponentInParent<BioAutoDoorController>();
+                if (targetDoorController == null)
+                    targetDoorController = GetComponentInChildren<BioAutoDoorController>();
+            }
+
+            // Nếu không nằm trong cùng hierarchy, quét tìm cửa gần nhất trong bán kính 10m
+            if (targetDoorController == null)
+            {
+                float closestDist = 10f;
+                foreach (var door in FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None))
+                {
+                    float d = Vector3.Distance(transform.position, door.transform.position);
+                    if (d < closestDist)
+                    {
+                        closestDist = d;
+                        targetDoorController = door;
+                    }
+                }
+            }
+
+            if (targetDoorController != null && targetDoorController.PasswordBoard == null)
+            {
+                targetDoorController.SetPasswordBoard(this);
             }
         }
 
@@ -329,7 +364,7 @@ namespace Outbreak.PasswordDoor
             // Mở đúng cửa này thông qua BioAutoDoorController (Đồng bộ qua Fusion RPC)
             if (targetDoorController != null)
             {
-                targetDoorController.RequestOpenDoor();
+                targetDoorController.ForceUnlockAndOpen();
             }
             // Fallback nếu cửa chỉ dùng Animator đơn thuần
             else if (targetDoorAnimator != null)

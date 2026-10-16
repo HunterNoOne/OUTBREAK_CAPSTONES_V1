@@ -751,7 +751,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.HeldItemController
   itemHoldPoint: {fileID: 2845928840596302373}
   inventoryManager: {fileID: 2054045367899075142}
-  hideVisualForLocalPlayer: 1
+  hideVisualForLocalPlayer: 0
 --- !u!114 &3868689144474330988
 MonoBehaviour:
   m_ObjectHideFlags: 0
