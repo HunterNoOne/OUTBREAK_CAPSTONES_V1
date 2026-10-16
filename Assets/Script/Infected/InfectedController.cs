@@ -1,7 +1,6 @@
 using Fusion;
 using UnityEngine;
 using OUTBREAK.Game; // Namespace cho PlayerState, PlayerStats
-using Outbreak.UI;
 
 namespace Outbreak.Infected
 {
@@ -29,7 +28,7 @@ namespace Outbreak.Infected
         public bool IsStunned => _stunTimeRemaining > 0f || _npcDetentionTimeRemaining > 0f;
         public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
         public float NPCDetentionPanelTimeRemaining => _npcDetentionTimeRemaining;
-
+        public bool IsSlowWalking => playerStamina != null && playerStamina.State == MovementState.SlowWalking;
         // Components
         private CharacterController characterController;
         private PlayerStamina playerStamina;
@@ -210,7 +209,6 @@ namespace Outbreak.Infected
                     ? _abilities.TrailAnimationSpeed(AnimSpeed)
                     : AnimSpeed;
                 _animator.SetFloat(AnimSpeedHash, animationSpeed, 0.1f, Time.deltaTime);
-                _animator.SetBool(AnimStunHash, IsStunned);
             }
         }
 
@@ -305,7 +303,7 @@ namespace Outbreak.Infected
                 $"Được thả sau: {Mathf.CeilToInt(NPCDetentionPanelTimeRemaining)} giây", timerStyle);
         }
 
-        public void ApplyKnockback(Vector3 force, float stunDuration = 1.0f)
+        public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
         {
             if (!HasStateAuthority) return;
             if (force.sqrMagnitude < 0.0001f) return;
@@ -314,25 +312,8 @@ namespace Outbreak.Infected
             _knockbackVelocity = new Vector3(force.x, 0f, force.z);
             if (force.y > 0f) verticalVelocity = force.y;
 
-            _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 3.0f);
-            _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, _stunTimeRemaining);
+            _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 1.5f);
             _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
-
-            if (_animator != null)
-            {
-                _animator.SetBool(AnimStunHash, true);
-            }
-
-            RPC_NotifyStunned(_stunTimeRemaining);
-        }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_NotifyStunned(float duration)
-        {
-            if (HasInputAuthority)
-            {
-                ItemToastNotificationUI.ShowNotification($"⚠️ BỊ GẬY GÕ TRÚNG! Choáng {duration:F1}s!");
-            }
         }
         
         /// <summary>

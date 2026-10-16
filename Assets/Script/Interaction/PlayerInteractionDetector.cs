@@ -26,17 +26,6 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
     public override void Render()
     {
-        if (!enabled || Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleManager.IsPuzzleActive)
-        {
-            if (currentInteractable != null)
-            {
-                currentInteractable = null;
-                OutlineHighlighter.Instance?.ClearOutline();
-                InteractionUI.Instance?.Hide();
-            }
-            return;
-        }
-
         // Khi chạy trong Fusion Networked: Chỉ Client sở hữu Player (Input Authority) mới chạy
         if (Object != null && Object.IsValid)
         {
@@ -50,17 +39,6 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
     private void Update()
     {
-        if (!enabled || Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleManager.IsPuzzleActive)
-        {
-            if (currentInteractable != null)
-            {
-                currentInteractable = null;
-                OutlineHighlighter.Instance?.ClearOutline();
-                InteractionUI.Instance?.Hide();
-            }
-            return;
-        }
-
         // Fallback khi test local Scene không chạy qua Fusion Runner (Object == null hoặc chưa Spawn)
         if (Object == null || !Object.IsValid)
         {
@@ -120,79 +98,37 @@ public class PlayerInteractionDetector : NetworkBehaviour
             RaycastHit[] hits = Physics.RaycastAll(ray, 40f, interactableLayer, QueryTriggerInteraction.Collide);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
-            // ƯU TIÊN 1: Kiểm tra xem tâm ngắm có đang nhắm thẳng vào một Vật Phẩm (ItemPickupInteractable) hay không.
-            // Điều này cực kỳ quan trọng khi đồ nằm trong ngăn kéo hoặc tủ: Collider của ngăn kéo/tủ có thể bao bọc
-            // hoặc nằm trước vật phẩm. Nếu người chơi chĩa tâm ngắm vào vật phẩm, ta PHẢI ưu tiên nhặt đồ thay vì đóng khay.
-            ItemPickupInteractable aimedItem = null;
             foreach (var hit in hits)
             {
+                // Bỏ qua collider của chính bản thân người chơi
                 if (hit.collider.transform.IsChildOf(transform) || hit.collider.gameObject == gameObject)
                     continue;
 
-                // Nếu gặp vật cản kiên cố (tường, sàn, chướng ngại vật môi trường) không thuộc vật tương tác -> dừng tia
-                if (!hit.collider.isTrigger && hit.collider.GetComponentInParent<IInteractable>() == null)
+                var candidate = hit.collider.GetComponentInParent<IInteractable>();
+                if (candidate != null)
                 {
-                    break;
-                }
-
-                var itemCandidate = hit.collider.GetComponentInParent<ItemPickupInteractable>();
-                if (itemCandidate != null)
-                {
-                    if (ShouldIgnoreInteractable(itemCandidate))
+                    if (ShouldIgnoreInteractable(candidate))
                         continue;
 
+                    // Khoảng cách từ người chơi đến vật thể được nhắm tới
                     float distToPlayer = Vector3.Distance(transform.position, hit.collider.transform.position);
                     if (distToPlayer <= 8f)
                     {
                         isAimingAtInteractable = true;
                     }
 
-                    if (IsInteractableInRange(itemCandidate) && itemCandidate.CanInteract(playerController))
+                    if (IsInteractableInRange(candidate))
                     {
-                        aimedItem = itemCandidate;
-                        break;
+                        found = candidate;
                     }
+                    break;
                 }
-            }
-
-            if (aimedItem != null)
-            {
-                found = aimedItem;
-            }
-            else
-            {
-                // ƯU TIÊN 2: Quét thông thường theo khoảng cách cho các đối tượng khác (ngăn kéo, tủ, cửa, máy móc...)
-                foreach (var hit in hits)
+                else
                 {
-                    if (hit.collider.transform.IsChildOf(transform) || hit.collider.gameObject == gameObject)
-                        continue;
-
-                    var candidate = hit.collider.GetComponentInParent<IInteractable>();
-                    if (candidate != null)
+                    // Nếu gặp vật cản kiên cố che khuất (tường, chướng ngại vật) thì dừng tia ngắm
+                    if (!hit.collider.isTrigger)
                     {
-                        if (ShouldIgnoreInteractable(candidate))
-                            continue;
-
-                        // Khoảng cách từ người chơi đến vật thể được nhắm tới
-                        float distToPlayer = Vector3.Distance(transform.position, hit.collider.transform.position);
-                        if (distToPlayer <= 8f)
-                        {
-                            isAimingAtInteractable = true;
-                        }
-
-                        if (IsInteractableInRange(candidate))
-                        {
-                            found = candidate;
-                        }
                         break;
-                    }
-                    else
-                    {
-                        // Nếu gặp vật cản kiên cố che khuất (tường, chướng ngại vật) thì dừng tia ngắm
-                        if (!hit.collider.isTrigger)
-                        {
-                            break;
-                        }
                     }
                 }
             }
@@ -203,8 +139,6 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             Collider[] colliders = Physics.OverlapSphere(transform.position, detectRadius, interactableLayer, QueryTriggerInteraction.Collide);
             float closestDist = float.MaxValue;
-            IInteractable closestItem = null;
-            float closestItemDist = float.MaxValue;
 
             foreach (var col in colliders)
             {
@@ -226,24 +160,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         continue;
 
                     float d = Vector3.Distance(transform.position, col.transform.position);
-                    if (interactable is ItemPickupInteractable && d < closestItemDist)
-                    {
-                        closestItemDist = d;
-                        closestItem = interactable;
-                    }
-
                     if (d < closestDist)
                     {
                         closestDist = d;
                         found = interactable;
                     }
                 }
-            }
-
-            // Ưu tiên nhặt đồ vật ở trước mặt nếu có
-            if (closestItem != null)
-            {
-                found = closestItem;
             }
         }
 
@@ -354,8 +276,16 @@ public class PlayerInteractionDetector : NetworkBehaviour
         Component comp = interactable as Component;
         if (comp == null) return false;
 
-        float maxDist = (interactable is NetworkInteractableObject nio) ? Mathf.Max(nio.MaxInteractionDistance, 3.5f) : 3.5f;
         Vector3 playerPos = playerController.transform.position;
+
+        if (interactable is Outbreak.PasswordDoor.DoorPasswordBoard dpb)
+        {
+            Vector3 diff = comp.transform.position - playerPos;
+            diff.y = Mathf.Max(0f, Mathf.Abs(diff.y) - 1.5f);
+            return diff.magnitude <= dpb.MaxInteractDistance;
+        }
+
+        float maxDist = (interactable is NetworkInteractableObject nio) ? Mathf.Max(nio.MaxInteractionDistance, 3.5f) : 3.5f;
 
         Collider[] colliders = comp.GetComponentsInChildren<Collider>();
         if (colliders != null && colliders.Length > 0)
@@ -382,10 +312,19 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private bool ShouldIgnoreInteractable(IInteractable interactable)
     {
         PlayerState playerState = GetComponent<PlayerState>();
+        if (playerState != null && playerState.IsInfected) return true;
+
         if (interactable is ItemPickupInteractable
             or Outbreak.Crafting.CraftingStationInteractable
-            or Outbreak.Crafting.PlantPotInteractable)
-            return playerState == null || (!playerState.IsSurvivor && !playerState.IsDCA);
+            or Outbreak.Crafting.PlantPotInteractable
+            or Outbreak.PasswordDoor.DoorPasswordBoard)
+        {
+            // Chỉ chặn khi đã vào mạng (NetworkReady) mà không phải Survivor/DCA
+            if (playerState != null && playerState.IsNetworkReady)
+            {
+                return !playerState.IsSurvivor && !playerState.IsDCA;
+            }
+        }
 
         return false;
     }
@@ -495,6 +434,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
     {
         if (interactable == null) return;
 
+
         // RPC bên dưới chạy trên StateAuthority (Host). UI phải mở ngay trên máy đang bấm E.
         if (interactable is Outbreak.Crafting.CraftingStationInteractable station
             && interactable.CanInteract(playerController))
@@ -508,7 +448,6 @@ public class PlayerInteractionDetector : NetworkBehaviour
             genPuzzle.OpenPuzzleLocal(playerController);
             return;
         }
-
         // Nếu đối tượng là NetworkBehaviour và có NetworkObject đã spawn -> gửi RPC qua NetworkId
         if (interactable is NetworkBehaviour netBehaviour && netBehaviour.Object != null && netBehaviour.Object.IsValid)
         {
@@ -527,8 +466,6 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private void OnDisable()
     {
         OutlineHighlighter.Instance?.ClearOutline();
-        InteractionUI.Instance?.Hide();
-        currentInteractable = null;
     }
 
     [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
@@ -537,12 +474,6 @@ public class PlayerInteractionDetector : NetworkBehaviour
         if (Runner != null && Runner.TryFindObject(targetNetworkId, out NetworkObject netObj))
         {
             var interactable = netObj.GetComponent<IInteractable>();
-            // Minigame UI mở cục bộ trên máy người chơi đang tương tác, không mở trên Host
-            if (interactable is Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable)
-            {
-                return;
-            }
-
             if (interactable != null && interactable.CanInteract(playerController))
             {
                 interactable.OnInteract(playerController);

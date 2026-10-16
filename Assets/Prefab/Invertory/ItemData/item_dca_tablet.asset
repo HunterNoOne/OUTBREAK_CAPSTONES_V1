@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: item_dca_tablet
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_dca_tablet
+  itemName: "M\xE1y T\xEDnh B\u1EA3ng DCA"
+  description: "Thi\u1EBFt b\u1ECB \u0111i\u1EC1u khi\u1EC3n chi\u1EBFn thu\u1EADt
+    c\u1EE7a DCA Operator. Thao t\xE1c tr\u1EF1c ti\u1EBFp tr\xEAn m\xE0n h\xECnh:
+    [Z]: Chuy\u1EC3n m\u1EE5c | [X]: K\xEDch ho\u1EA1t | [Q]/[E]: Ch\u1ECDn C\u1EEDa | [Space]: \u0110\xF3ng/Kh\xF3a C\u1EEDa."
+  icon: {fileID: -1390290529, guid: 634aa2d531d275044913ea6c2ba4a95b, type: 3}
+  maxStack: 1
+  itemType: 0
+  actionType: 1
+  equipSlot: 0
+  equipPrefab: {fileID: 0}
+  effects: []
+  dropPrefab: {fileID: 6355295997301748481, guid: fc863d87498c1b846aa6fc57b609089b, type: 3}
+  throwForce: 10
+  throwAngle: 15
+  heldPositionOffset: {x: 0.04, y: 0.02, z: 0.14}
+  heldRotationOffset: {x: 45, y: -10, z: 0}
+  heldScale: 1
+  animPose: 0
