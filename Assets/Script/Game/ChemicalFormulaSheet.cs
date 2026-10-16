@@ -45,28 +45,8 @@ namespace Outbreak.Game
         {
             if (!CanInteract(player) || !player.HasInputAuthority) return;
 
-            TryGiveFragment(player);
+            station.RequestCollectFormulaFragment(player, pageNumber);
             station.OpenFormulaLocal(player, pageNumber, pageTexture, canCollectPage: false);
-        }
-
-        private void TryGiveFragment(PlayerController player)
-        {
-            InventoryManager inventory = player.Inventory;
-            if (inventory == null) return;
-
-            string fragId = Mg4FormulaItems.FragmentId(pageNumber);
-            if (string.IsNullOrEmpty(fragId)) return;
-            if (inventory.HasItem(fragId) || inventory.HasItem(Mg4FormulaItems.Complete)) return;
-
-            if (!inventory.CanAddItem(fragId, 1))
-            {
-                ItemToastNotificationUI.ShowNotification("Túi đầy — không thể nhặt mảnh phiếu.");
-                return;
-            }
-
-            inventory.RequestAddItem(fragId, 1);
-            ItemToastNotificationUI.ShowNotification(
-                $"Đã nhặt {Mg4FormulaItems.FragmentDisplayName(pageNumber)} vào túi.");
         }
 
         private bool PlayerAlreadyHasFragment(PlayerController player)

@@ -212,19 +212,6 @@ namespace Outbreak.Game
             _paperScrollContent.anchoredPosition = Vector2.zero;
             _paperScrollContent.sizeDelta = new Vector2(0f, 0f);
 
-            VerticalLayoutGroup vlg = content.AddComponent<VerticalLayoutGroup>();
-            vlg.childAlignment = TextAnchor.UpperLeft;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandWidth = true;
-            vlg.childForceExpandHeight = false;
-            vlg.padding = new RectOffset(4, 4, 2, 12);
-            vlg.spacing = 0f;
-
-            ContentSizeFitter contentFitter = content.AddComponent<ContentSizeFitter>();
-            contentFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-            contentFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
             GameObject bodyGo = new GameObject("PaperBody", typeof(RectTransform));
             bodyGo.transform.SetParent(content.transform, false);
             RectTransform bodyRt = (RectTransform)bodyGo.transform;
@@ -232,6 +219,7 @@ namespace Outbreak.Game
             bodyRt.anchorMax = new Vector2(1f, 1f);
             bodyRt.pivot = new Vector2(0.5f, 1f);
             bodyRt.sizeDelta = Vector2.zero;
+            bodyRt.anchoredPosition = new Vector2(0f, -8f);
 
             TextMeshProUGUI bodyTmp = bodyGo.AddComponent<TextMeshProUGUI>();
             if (_font != null) bodyTmp.font = _font;
@@ -245,14 +233,6 @@ namespace Outbreak.Game
             bodyTmp.lineSpacing = 8f;
             bodyTmp.raycastTarget = false;
             _paperBodyText = bodyTmp;
-
-            ContentSizeFitter bodyFitter = bodyGo.AddComponent<ContentSizeFitter>();
-            bodyFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-            bodyFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            LayoutElement bodyLayout = bodyGo.AddComponent<LayoutElement>();
-            bodyLayout.minWidth = 0f;
-            bodyLayout.flexibleWidth = 1f;
 
             GameObject scrollbarGo = CreateRect("Scrollbar", scrollGo.transform, Vector2.zero, new Vector2(14f, 300f));
             RectTransform scrollbarRt = (RectTransform)scrollbarGo.transform;
@@ -770,12 +750,10 @@ namespace Outbreak.Game
                 return;
 
             Canvas.ForceUpdateCanvases();
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_paperBodyText.rectTransform);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_paperScrollContent);
-
-            float width = Mathf.Max(120f, _paperScrollContent.rect.width);
+            float width = Mathf.Max(120f, _paperScrollRect.viewport.rect.width - 8f);
             float preferred = _paperBodyText.GetPreferredValues(_paperBodyText.text, width, 0f).y;
-            float height = Mathf.Max(_paperScrollRect.viewport != null ? _paperScrollRect.viewport.rect.height : 280f, preferred + 16f);
+            float height = Mathf.Max(_paperScrollRect.viewport.rect.height, preferred + 16f);
+            _paperBodyText.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, preferred);
             _paperScrollContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
 
             Canvas.ForceUpdateCanvases();

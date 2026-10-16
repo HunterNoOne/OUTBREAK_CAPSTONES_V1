@@ -1116,27 +1116,97 @@ namespace Outbreak.Game
         {
             if (!_isOpen || !_isFormulaView || _localPlayer == null) return;
             if (_openFormulaPage != 3 || !_openFormulaCanCollect) return;
-
-            InventoryManager inventory = _localPlayer.Inventory;
-            if (inventory != null
-                && !inventory.HasItem(Mg4FormulaItems.Frag3)
-                && !inventory.HasItem(Mg4FormulaItems.Complete))
-            {
-                if (!inventory.CanAddItem(Mg4FormulaItems.Frag3, 1))
-                {
-                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                        "Túi đầy — không thể nhặt Mảnh Phiếu 3/3.");
-                    return;
-                }
-
-                inventory.RequestAddItem(Mg4FormulaItems.Frag3, 1);
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                    "Đã nhặt Mảnh Phiếu 3/3 vào túi. Đủ 3 mảnh → mở túi (Tab) → KẾT HỢP.");
-            }
-
-            RequestMissingPage(_localPlayer);
+            if (!RequestCollectFormulaFragment(_localPlayer, 3)) return;
             _readThirdPage = true;
             CloseLocal();
+        }
+
+        public bool RequestCollectFormulaFragment(PlayerController player, int pageNumber)
+        {
+            if (player == null || !player.HasInputAuthority || pageNumber < 1 || pageNumber > 3)
+                return false;
+            InventoryManager inventory = player.Inventory;
+            string itemId = Mg4FormulaItems.FragmentId(pageNumber);
+            if (inventory == null || string.IsNullOrEmpty(itemId)) return false;
+            if (inventory.HasItem(itemId) || inventory.HasItem(Mg4FormulaItems.Complete))
+                return true;
+            if (!inventory.CanAddItem(itemId, 1))
+            {
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Túi đầy — không thể nhặt mảnh phiếu.");
+                return false;
+            }
+
+            if (!IsNetworkValid || HasStateAuthority)
+                return TryCollectFormulaFragmentOnAuthority(player, pageNumber);
+            if (player.Object == null) return false;
+            RPC_RequestCollectFormulaFragment(player.Object.Id, pageNumber);
+            return true;
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestCollectFormulaFragment(NetworkId playerId, int pageNumber, RpcInfo info = default)
+        {
+            if (!TryPlayer(playerId, info, out PlayerController player)) return;
+            TryCollectFormulaFragmentOnAuthority(player, pageNumber);
+        }
+
+        private bool TryCollectFormulaFragmentOnAuthority(PlayerController player, int pageNumber)
+        {
+            if (player == null || pageNumber < 1 || pageNumber > 3) return false;
+            PlayerState state = player.GetComponent<PlayerState>();
+            if (state == null || state.IsIncapacitated || (!state.IsSurvivor && !state.IsDCA))
+                return false;
+
+            Transform pageTransform = null;
+            if (pageNumber == 3)
+            {
+                if (HasCollectedMissingPage) return false;
+                pageTransform = missingPage;
+            }
+            else
+            {
+                foreach (ChemicalFormulaSheet sheet in
+                         UnityEngine.Object.FindObjectsByType<ChemicalFormulaSheet>(FindObjectsSortMode.None))
+                {
+                    if (sheet.PageNumber != pageNumber) continue;
+                    pageTransform = sheet.transform;
+                    break;
+                }
+            }
+            if (pageTransform == null) return false;
+            Collider pageCollider = pageTransform.GetComponent<Collider>();
+            Vector3 nearest = pageCollider != null
+                ? pageCollider.ClosestPoint(player.transform.position) : pageTransform.position;
+            if (Vector3.Distance(player.transform.position, nearest) > (pageNumber == 3 ? 4f : 3.5f))
+                return false;
+
+            InventoryManager inventory = player.Inventory;
+            string itemId = Mg4FormulaItems.FragmentId(pageNumber);
+            if (inventory == null || inventory.HasItem(Mg4FormulaItems.Complete)) return false;
+            if (inventory.HasItem(itemId)) return true;
+            if (!inventory.CanAddItem(itemId, 1) || !inventory.AddItem(itemId, 1)) return false;
+            if (pageNumber == 3)
+            {
+                if (!IsNetworkValid) _offlineFormulaPage3Taken = true;
+                else FormulaPage3Taken = true;
+            }
+            if (IsNetworkValid)
+                RPC_NotifyFormulaFragmentCollected(player.Object.Id, pageNumber);
+            else
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                    $"Đã nhặt {Mg4FormulaItems.FragmentDisplayName(pageNumber)} vào túi.");
+            return true;
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyFormulaFragmentCollected(NetworkId playerId, int pageNumber)
+        {
+            if (Runner == null || !Runner.TryFindObject(playerId, out NetworkObject playerObject))
+                return;
+            PlayerController player = playerObject.GetComponent<PlayerController>();
+            if (player == null || !player.HasInputAuthority) return;
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                $"Đã nhặt {Mg4FormulaItems.FragmentDisplayName(pageNumber)} vào túi.");
         }
 
         /// <summary>Called after inventory combine succeeds — unlocks thermal for the match.</summary>

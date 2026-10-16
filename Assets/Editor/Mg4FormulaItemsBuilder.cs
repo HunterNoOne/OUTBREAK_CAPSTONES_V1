@@ -31,7 +31,8 @@ public static class Mg4FormulaItemsBuilder
         Sprite icon1 = LoadFormulaIcon(1);
         Sprite icon2 = LoadFormulaIcon(2);
         Sprite icon3 = LoadFormulaIcon(3);
-        Sprite iconComplete = icon1 ?? icon2 ?? icon3;
+        Sprite iconComplete = AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Prefab/Invertory/Icons/Icon_Mg4FormulaComplete.png");
 
         CreateOrUpdate(Mg4FormulaItems.Frag1, Mg4FormulaItems.FragmentDisplayName(1),
             "Mảnh 1/3 — công thức đong dung dịch. Nhặt đủ 3 mảnh rồi mở túi (Tab) để KẾT HỢP.",
@@ -99,7 +100,7 @@ public static class Mg4FormulaItemsBuilder
             SetBool(so, "simulatePhysicsOnSpawn", true);
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            GameObject visual = CreatePaperVisual(root.transform);
+            GameObject visual = CreatePaperVisual(root.transform, itemId == Mg4FormulaItems.Complete);
             BoxCollider box = root.AddComponent<BoxCollider>();
             Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length > 0)
@@ -124,7 +125,7 @@ public static class Mg4FormulaItemsBuilder
         }
     }
 
-    private static GameObject CreatePaperVisual(Transform parent)
+    private static GameObject CreatePaperVisual(Transform parent, bool complete)
     {
         GameObject papersSrc = AssetDatabase.LoadAssetAtPath<GameObject>(PapersGlb);
         GameObject visual;
@@ -162,9 +163,11 @@ public static class Mg4FormulaItemsBuilder
             Object.DestroyImmediate(visual.GetComponent<Collider>());
         }
 
-        Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(FormulaTex1)
-                        ?? AssetDatabase.LoadAssetAtPath<Texture2D>(PaperTex);
-        Material mat = EnsurePaperMaterial(tex);
+        Texture2D tex = complete
+            ? AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Laboratory/FormulaPages/Formula_Complete.png")
+            : AssetDatabase.LoadAssetAtPath<Texture2D>(FormulaTex1);
+        if (tex == null) tex = AssetDatabase.LoadAssetAtPath<Texture2D>(PaperTex);
+        Material mat = EnsurePaperMaterial(tex, complete);
         foreach (Renderer r in visual.GetComponentsInChildren<Renderer>(true))
         {
             Material[] mats = r.sharedMaterials;
@@ -175,17 +178,17 @@ public static class Mg4FormulaItemsBuilder
         return visual;
     }
 
-    private static Material EnsurePaperMaterial(Texture2D tex)
+    private static Material EnsurePaperMaterial(Texture2D tex, bool complete)
     {
         const string folder = "Assets/Laboratory/Materials";
         if (!AssetDatabase.IsValidFolder(folder))
             AssetDatabase.CreateFolder("Assets/Laboratory", "Materials");
-        string path = folder + "/Mg4 Formula Paper.mat";
+        string path = folder + (complete ? "/Mg4 Formula Complete Paper.mat" : "/Mg4 Formula Paper.mat");
         Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
         Shader lit = Shader.Find("HDRP/Lit") ?? Shader.Find("Standard");
         if (mat == null)
         {
-            mat = new Material(lit) { name = "Mg4 Formula Paper" };
+            mat = new Material(lit) { name = complete ? "Mg4 Formula Complete Paper" : "Mg4 Formula Paper" };
             AssetDatabase.CreateAsset(mat, path);
         }
 
@@ -202,6 +205,7 @@ public static class Mg4FormulaItemsBuilder
     {
         string[] paths =
         {
+            $"Assets/Prefab/Invertory/Icons/Icon_Mg4FormulaFragment{page}.png",
             $"Assets/Laboratory/FormulaPages/Formula_0{page}.png",
             $"Assets/Laboratory/Clipboard/FormulaClipboard_0{page}.png",
             "Assets/Prefab/Invertory/Icons/Vaccine_Icon.png"
@@ -243,7 +247,7 @@ public static class Mg4FormulaItemsBuilder
         so.FindProperty("actionType").enumValueIndex = (int)ItemActionType.Consumable;
         // Pose 1 = vật phẩm tự do (không Hold_Pistol/Rifle — tránh tư thế như cầm súng/kiếm).
         so.FindProperty("animPose").intValue = 1;
-        if (icon != null) so.FindProperty("icon").objectReferenceValue = icon;
+        so.FindProperty("icon").objectReferenceValue = icon;
         if (dropPrefab != null)
         {
             so.FindProperty("dropPrefab").objectReferenceValue = dropPrefab;

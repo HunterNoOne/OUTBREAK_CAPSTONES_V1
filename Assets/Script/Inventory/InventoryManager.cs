@@ -571,6 +571,7 @@ namespace Outbreak.Inventory
 
         public void RequestUseItem(int slotIndex)
         {
+            if (TryOpenMg4FormulaLocally(slotIndex)) return;
             bool isNetworkActive = Object != null && Runner != null && Runner.IsRunning;
             if (!isNetworkActive || HasStateAuthority)
             {
@@ -580,6 +581,37 @@ namespace Outbreak.Inventory
             {
                 RPC_RequestUseItem(slotIndex);
             }
+        }
+
+        // Formula pages are a local reading UI. Opening them on StateAuthority
+        // cannot work for a remote player's camera/input authority.
+        private bool TryOpenMg4FormulaLocally(int slotIndex)
+        {
+            if (Object != null && Object.IsValid && !HasInputAuthority) return false;
+            if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return false;
+            InventoryItem item = Items[slotIndex];
+            if (item.IsEmpty) return false;
+
+            string itemId = item.ItemId.ToString();
+            int page = itemId == Outbreak.Game.Mg4FormulaItems.Frag1 ? 1
+                : itemId == Outbreak.Game.Mg4FormulaItems.Frag2 ? 2
+                : itemId == Outbreak.Game.Mg4FormulaItems.Frag3 ? 3 : 0;
+            bool assembled = itemId == Outbreak.Game.Mg4FormulaItems.Complete;
+            if (page == 0 && !assembled) return false;
+
+            var player = GetComponent<PlayerController>();
+            var station = UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
+            if (player == null || station == null)
+            {
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
+                return true;
+            }
+
+            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
+            if (assembled) station.OpenAssembledFormulaFromInventory(player);
+            else station.OpenFormulaFromInventory(player, page);
+            return true;
         }
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]

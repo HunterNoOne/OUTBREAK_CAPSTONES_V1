@@ -347,6 +347,9 @@ public static class PhialMg4AssetsBuilder
         so.FindProperty("itemType").enumValueIndex = (int)ItemType.Key;
         so.FindProperty("actionType").enumValueIndex = (int)ItemActionType.None;
         so.FindProperty("animPose").intValue = 1;
+        Sprite emptyIcon = AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Prefab/Invertory/Icons/Icon_Mg4EmptyPhial.png");
+        so.FindProperty("icon").objectReferenceValue = emptyIcon;
         if (dropPrefab != null)
         {
             so.FindProperty("dropPrefab").objectReferenceValue = dropPrefab;

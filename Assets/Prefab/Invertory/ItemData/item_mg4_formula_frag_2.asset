@@ -17,7 +17,7 @@ MonoBehaviour:
   description: "M\u1EA3nh 2/3 \u2014 vector \u0111i\u1EC1u nhi\u1EC7t HIGH/MID/LOW.
     Nh\u1EB7t \u0111\u1EE7 3 m\u1EA3nh r\u1ED3i m\u1EDF t\xFAi \u0111\u1EC3 K\u1EBET
     H\u1EE2P."
-  icon: {fileID: 21300000, guid: d1a7b002a1b2c3d4e5f6000000000002, type: 3}
+  icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21303, type: 3}
   maxStack: 1
   itemType: 4
   actionType: 1
