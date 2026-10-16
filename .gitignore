@@ -122,3 +122,5 @@ tailieu/
 .vsconfig
 
 ProfilerCaptures/
+*.ps1
+*.ps1.meta

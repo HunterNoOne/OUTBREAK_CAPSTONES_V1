@@ -65,6 +65,7 @@
     <Compile Include="Assets\Script\WireTask\WireTaskManager.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
+    <Compile Include="Assets\Script\Player\PlayerProfileManager.cs" />
     <Compile Include="Assets\Script\CleanWallTask\DirtAreaInteraction.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Trail.cs" />
@@ -241,6 +242,7 @@
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineBehavior.cs" />
     <Compile Include="Assets\Script\Game\DiseaseType.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineFeverBehavior.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyNicknameModal.cs" />
     <Compile Include="Assets\Script\Player\IKAimController.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.VisualsAndZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />

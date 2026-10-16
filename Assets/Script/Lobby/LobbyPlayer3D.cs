@@ -26,14 +26,38 @@ namespace OUTBREAK.Lobby
         [SerializeField] private TextMeshProUGUI nameText;
         [SerializeField] private TextMeshProUGUI roleText;
 
+        private void OnEnable()
+        {
+            PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
+            PlayerProfileManager.OnNicknameChanged += HandleNicknameChanged;
+        }
+
+        private void OnDisable()
+        {
+            PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
+        }
+
+        private void HandleNicknameChanged(string newName)
+        {
+            if (Object != null && Object.IsValid && (Object.HasInputAuthority || (Object.HasStateAuthority && Runner != null && Runner.IsServer)))
+            {
+                if (Object.HasStateAuthority)
+                {
+                    PlayerName = newName;
+                }
+                else
+                {
+                    RpcSetPlayerInfo(newName);
+                }
+            }
+        }
+
         public override void Spawned()
         {
             if (Object.HasInputAuthority || (Object.HasStateAuthority && Runner != null && Runner.IsServer))
             {
                 // I am the local player
-                string myName = GameSession.IsAuthenticated && GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username)
-                    ? GameSession.CurrentUser.username
-                    : "Guest_" + Random.Range(1000, 9999);
+                string myName = PlayerProfileManager.GetNickname();
 
                 if (Object.HasStateAuthority)
                 {

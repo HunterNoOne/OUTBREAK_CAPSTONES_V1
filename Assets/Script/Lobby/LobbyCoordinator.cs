@@ -24,6 +24,7 @@ namespace OUTBREAK.Lobby
         [SerializeField] private GameObject headerTopRightBar;
         [SerializeField] private UnityEngine.UI.Button btnSettings;
         [SerializeField] private LobbySettingsModal settingsModal;
+        [SerializeField] private LobbyNicknameModal nicknameModal;
 
         [Header("Root Panels to Toggle (Legacy Compatibility)")]
         [SerializeField] private GameObject panelRoomActions;
@@ -37,6 +38,7 @@ namespace OUTBREAK.Lobby
         [SerializeField] private TMPro.TMP_Text txtUsername;
         [SerializeField] private UnityEngine.UI.Image imgAvatar;
         [SerializeField] private TMPro.TextMeshProUGUI txtAccountName;
+        [SerializeField] private UnityEngine.UI.Button btnProfileCard;
 
         public static LobbyCoordinator Instance { get; private set; }
         public bool IsInRoom { get; private set; } = false;
@@ -58,6 +60,11 @@ namespace OUTBREAK.Lobby
             UpdateAccountProfile();
             // Đảm bảo ban đầu ẩn toàn bộ UI trong phòng (Map, Roster, Header Đội hình, Ready, Mã phòng)
             SetLobbyState(false, "OUT-2026", true);
+        }
+
+        private void HandleNicknameChanged(string newName)
+        {
+            UpdateAccountProfile();
         }
 
         [ContextMenu("⚡ Auto Setup All Modules")]
@@ -192,6 +199,8 @@ namespace OUTBREAK.Lobby
             if (headerModule == null) headerModule = GetComponentInChildren<LobbyHeaderModule>(true);
 
             EnsureSettingsModal();
+            EnsureNicknameModal();
+            BindUserProfileClick();
         }
 
         private void Start()
@@ -292,6 +301,11 @@ namespace OUTBREAK.Lobby
 
         private void OnEnable()
         {
+            PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
+            PlayerProfileManager.OnNicknameChanged += HandleNicknameChanged;
+            BindUserProfileClick();
+            UpdateAccountProfile();
+
             if (roomActionsModule != null)
             {
                 roomActionsModule.OnRoomEntered += HandleRoomEntered;
@@ -307,6 +321,12 @@ namespace OUTBREAK.Lobby
 
         private void OnDisable()
         {
+            PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
+            if (btnProfileCard != null)
+            {
+                btnProfileCard.onClick.RemoveListener(HandleNicknameClicked);
+            }
+
             if (roomActionsModule != null)
             {
                 roomActionsModule.OnRoomEntered -= HandleRoomEntered;
@@ -594,19 +614,161 @@ namespace OUTBREAK.Lobby
             }
         }
 
+        public void BindUserProfileClick()
+        {
+            Transform cardTr = transform.Find("Header_TopRight_Bar/UserProfile_Card")
+                ?? transform.Find("Header_TopBar/RightStatusGroup/UserProfile_Panel")
+                ?? (headerTopRightBar != null ? headerTopRightBar.transform.Find("UserProfile_Card") : null);
+
+            if (cardTr == null && txtUsername != null)
+            {
+                cardTr = txtUsername.transform.parent;
+            }
+
+            if (cardTr != null)
+            {
+                EnsureEditPencilIcon(cardTr);
+
+                btnProfileCard = cardTr.GetComponent<UnityEngine.UI.Button>();
+                if (btnProfileCard == null)
+                {
+                    btnProfileCard = cardTr.gameObject.AddComponent<UnityEngine.UI.Button>();
+                }
+
+                UnityEngine.UI.ColorBlock cb = btnProfileCard.colors;
+                cb.normalColor = Color.white;
+                cb.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
+                cb.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+                btnProfileCard.colors = cb;
+
+                var img = cardTr.GetComponent<UnityEngine.UI.Image>();
+                if (img != null) img.raycastTarget = true;
+
+                foreach (var childGraphic in cardTr.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                {
+                    if (childGraphic.gameObject != cardTr.gameObject)
+                    {
+                        childGraphic.raycastTarget = false;
+                    }
+                }
+
+                if (cardTr.GetComponent<UIButtonHoverEffect>() == null)
+                {
+                    cardTr.gameObject.AddComponent<UIButtonHoverEffect>();
+                }
+
+                btnProfileCard.onClick.RemoveListener(HandleNicknameClicked);
+                btnProfileCard.onClick.AddListener(HandleNicknameClicked);
+                Debug.Log($"<color=#00F5FF>[LobbyCoordinator] Đã kích hoạt click Đổi Biệt Danh trên {cardTr.name}!</color>");
+            }
+        }
+
+        private void EnsureEditPencilIcon(Transform cardTr)
+        {
+            if (cardTr == null) return;
+
+            if (txtUsername == null && txtAccountName == null)
+            {
+                var tr = cardTr.Find("Txt_Username") ?? cardTr.Find("Text");
+                if (tr != null) txtUsername = tr.GetComponent<TMPro.TMP_Text>();
+            }
+
+            Transform pencilTr = cardTr.Find("Icon_Edit");
+            if (pencilTr == null)
+            {
+                GameObject pencilObj = new GameObject("Icon_Edit", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                pencilObj.transform.SetParent(cardTr, false);
+                pencilTr = pencilObj.transform;
+            }
+
+            RectTransform prt = pencilTr.GetComponent<RectTransform>();
+            prt.anchorMin = new Vector2(0f, 0.5f);
+            prt.anchorMax = new Vector2(0f, 0.5f);
+            prt.pivot = new Vector2(0f, 0.5f);
+            prt.anchoredPosition = new Vector2(40f, 0f);
+            prt.sizeDelta = new Vector2(16f, 16f);
+
+            var pencilImg = pencilTr.GetComponent<UnityEngine.UI.Image>();
+            pencilImg.raycastTarget = false;
+            pencilImg.color = new Color(0f, 0.95f, 1f, 0.95f); // Cyan Neon nổi bật
+
+            Sprite editSpr = Resources.Load<Sprite>("UI/spr_icon_edit");
+            if (editSpr != null)
+            {
+                pencilImg.sprite = editSpr;
+                pencilImg.preserveAspect = true;
+            }
+
+            var targetText = txtUsername != null ? txtUsername : txtAccountName;
+            if (targetText != null)
+            {
+                RectTransform nameRT = targetText.GetComponent<RectTransform>();
+                if (nameRT != null)
+                {
+                    nameRT.anchoredPosition = new Vector2(62f, 0f);
+                    nameRT.sizeDelta = new Vector2(-68f, 0f);
+                }
+            }
+        }
+
+        [ContextMenu("🏷️ Mở Popup Đổi Biệt Danh (Test)")]
+        public void HandleNicknameClicked()
+        {
+            EnsureNicknameModal();
+            if (nicknameModal != null)
+            {
+                nicknameModal.Open();
+                Debug.Log($"<color=#00FFA3>[LobbyCoordinator] Đã mở Modal Đổi Biệt Danh: {nicknameModal.gameObject.name}</color>");
+            }
+            else if (LobbyNicknameModal.Instance != null)
+            {
+                LobbyNicknameModal.Instance.Open();
+                Debug.Log("<color=#00FFA3>[LobbyCoordinator] Đã mở Modal Đổi Biệt Danh qua Singleton Instance</color>");
+            }
+            else
+            {
+                Debug.LogError("<color=#FF4444>[LobbyCoordinator] Không tìm thấy LobbyNicknameModal!</color>");
+            }
+        }
+
+        public void EnsureNicknameModal()
+        {
+            if (nicknameModal == null)
+            {
+                nicknameModal = GetComponentInChildren<LobbyNicknameModal>(true);
+                if (nicknameModal == null)
+                {
+                    nicknameModal = FindFirstObjectByType<LobbyNicknameModal>(FindObjectsInactive.Include);
+                }
+
+                // Fallback nếu có trên Canvas
+                if (nicknameModal == null)
+                {
+                    Transform t = transform.Find("Modal_Nickname") ?? transform.Find("Panel_Nickname") ?? transform.Find("Popup_Nickname");
+                    if (t != null)
+                    {
+                        nicknameModal = t.GetComponent<LobbyNicknameModal>() ?? t.gameObject.AddComponent<LobbyNicknameModal>();
+                    }
+                }
+
+                // Tự động load từ Resources nếu Scene chưa có
+                if (nicknameModal == null)
+                {
+                    GameObject prefab = Resources.Load<GameObject>("UI/Modal_Nickname");
+                    if (prefab != null)
+                    {
+                        GameObject inst = Instantiate(prefab, transform);
+                        inst.name = "Modal_Nickname";
+                        nicknameModal = inst.GetComponent<LobbyNicknameModal>();
+                        inst.SetActive(false);
+                        Debug.Log("<color=#00FFA3>[LobbyCoordinator] Đã tự động tạo Modal_Nickname từ Resources/UI/Modal_Nickname!</color>");
+                    }
+                }
+            }
+        }
+
         public void UpdateAccountProfile()
         {
-#if UNITY_EDITOR
-            if (GameSession.CurrentUser == null)
-            {
-                GameSession.CurrentUser = new UserProfileData
-                {
-                    username = "Tester_Google",
-                    email = "tester@gmail.com"
-                };
-            }
-#endif
-
             if (txtUsername == null && txtAccountName == null)
             {
                 var tr = transform.Find("Header_TopRight_Bar/UserProfile_Card/Txt_Username")
@@ -616,9 +778,7 @@ namespace OUTBREAK.Lobby
                 if (tr != null) txtUsername = tr.GetComponent<TMPro.TMP_Text>();
             }
 
-            string username = (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username))
-                ? GameSession.CurrentUser.username
-                : (Application.isEditor ? "Tester_Google" : "Khách");
+            string username = PlayerProfileManager.GetNickname();
 
             if (txtUsername != null)
             {

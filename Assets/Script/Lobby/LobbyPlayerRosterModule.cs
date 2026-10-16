@@ -180,9 +180,7 @@ namespace OUTBREAK.Lobby
                     }
                 }
 
-                string myAccountName = GameSession.IsAuthenticated && GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username)
-                    ? GameSession.CurrentUser.username
-                    : "Bạn";
+                string myAccountName = PlayerProfileManager.GetNickname();
 
                 string name = isLocal ? myAccountName : 
                               (p3D != null && !string.IsNullOrEmpty(p3D.PlayerName) ? p3D.PlayerName : 
@@ -276,9 +274,7 @@ namespace OUTBREAK.Lobby
         {
             if (playerSlots.Count == 0) return;
 
-            string myName = GameSession.IsAuthenticated && GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username)
-                ? GameSession.CurrentUser.username
-                : (!string.IsNullOrEmpty(localName) ? localName : "Bạn");
+            string myName = PlayerProfileManager.GetNickname();
 
             var slot0 = playerSlots[0];
             if (slot0.rootSlot != null) slot0.rootSlot.SetActive(true);

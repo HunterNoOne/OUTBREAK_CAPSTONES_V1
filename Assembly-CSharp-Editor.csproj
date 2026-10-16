@@ -85,6 +85,7 @@
     <Compile Include="Assets\Editor\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
     <Compile Include="Assets\Editor\CreateCleanLoginUI.cs" />
+    <Compile Include="Assets\Editor\NicknamePrefabBuilder.cs" />
     <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
     <Compile Include="Assets\Editor\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Editor\CraftingContentPreview.cs" />

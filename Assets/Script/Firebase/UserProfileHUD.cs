@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using OUTBREAK;
 
 /// <summary>
 /// Displays the player's profile in the top-right corner of the screen (Lobby, Menu, etc.).
@@ -42,6 +43,7 @@ public class UserProfileHUD : MonoBehaviour
     {
         FirebaseAuthManager.OnLoginSuccess += OnProfileUpdated;
         FirebaseAuthManager.OnLogout       += OnLoggedOut;
+        PlayerProfileManager.OnNicknameChanged += OnNicknameChanged;
         RefreshProfile();
     }
 
@@ -49,9 +51,15 @@ public class UserProfileHUD : MonoBehaviour
     {
         FirebaseAuthManager.OnLoginSuccess -= OnProfileUpdated;
         FirebaseAuthManager.OnLogout       -= OnLoggedOut;
+        PlayerProfileManager.OnNicknameChanged -= OnNicknameChanged;
     }
 
     private void OnProfileUpdated(UserProfileData profile)
+    {
+        RefreshProfile();
+    }
+
+    private void OnNicknameChanged(string newName)
     {
         RefreshProfile();
     }
@@ -65,26 +73,26 @@ public class UserProfileHUD : MonoBehaviour
     }
 
     /// <summary>
-    /// Updates the UI with data from GameSession.CurrentUser.
+    /// Updates the UI with data from GameSession.CurrentUser and PlayerProfileManager.
     /// </summary>
     public void RefreshProfile()
     {
         var user = GameSession.CurrentUser;
+        string nickname = PlayerProfileManager.GetNickname();
+
+        if (usernameText != null)
+            usernameText.text = string.IsNullOrEmpty(nickname) ? "Chiến Binh" : nickname;
+
+        if (avatarFallbackText != null)
+        {
+            string firstChar = string.IsNullOrEmpty(nickname) ? "U" : nickname.Substring(0, 1).ToUpperInvariant();
+            avatarFallbackText.text = firstChar;
+        }
 
         if (user != null)
         {
-            if (usernameText != null)
-                usernameText.text = string.IsNullOrEmpty(user.username) ? "Chiến Binh" : user.username;
-
             if (eloRatingText != null)
                 eloRatingText.text = $"ELO: {user.eloRating:F0}";
-
-            // Set avatar fallback initial
-            if (avatarFallbackText != null)
-            {
-                string name = string.IsNullOrEmpty(user.username) ? "U" : user.username;
-                avatarFallbackText.text = name.Substring(0, 1).ToUpperInvariant();
-            }
 
             // Load Avatar from URL if available
             if (!string.IsNullOrEmpty(user.avatarUrl) && avatarImage != null)
@@ -94,15 +102,8 @@ public class UserProfileHUD : MonoBehaviour
         }
         else
         {
-            // Placeholder when running scene directly in Editor without logging in
-            if (usernameText != null)
-                usernameText.text = "Khách (Guest)";
-
             if (eloRatingText != null)
                 eloRatingText.text = "ELO: 1000";
-
-            if (avatarFallbackText != null)
-                avatarFallbackText.text = "G";
         }
     }
 

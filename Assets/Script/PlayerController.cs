@@ -1,6 +1,7 @@
 using Fusion;
 using UnityEngine;
 using Outbreak.Inventory;
+using OUTBREAK;
 
 
 public partial class PlayerController : NetworkBehaviour
@@ -120,9 +121,7 @@ public partial class PlayerController : NetworkBehaviour
 
         if (HasInputAuthority || (HasStateAuthority && Runner != null && Runner.IsServer))
         {
-            string myName = GameSession.IsAuthenticated && GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username)
-                ? GameSession.CurrentUser.username
-                : "Player_" + UnityEngine.Random.Range(100, 999);
+            string myName = PlayerProfileManager.GetNickname();
 
             if (HasStateAuthority)
             {

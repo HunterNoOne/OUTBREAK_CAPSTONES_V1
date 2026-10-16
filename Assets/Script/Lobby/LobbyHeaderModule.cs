@@ -25,6 +25,8 @@ namespace OUTBREAK.Lobby
         [SerializeField] private TMP_Text txtUsername;
         [SerializeField] private Image imgAvatar;
         [SerializeField] private TextMeshProUGUI txtAccountName;
+        [SerializeField] private Button btnEditNickname;
+        [SerializeField] private LobbyNicknameModal nicknameModal;
 
         private string currentCode = "OUT-2026";
         private Coroutine feedbackCoroutine;
@@ -59,12 +61,18 @@ namespace OUTBREAK.Lobby
             }
 
             EnsureAccountNameUI();
+            EnsureNicknameModal();
         }
 
         private void OnEnable()
         {
             if (btnCopyRoomCode != null) btnCopyRoomCode.onClick.AddListener(HandleCopyClicked);
             if (btnExitRoom != null) btnExitRoom.onClick.AddListener(HandleExitClicked);
+            if (btnEditNickname != null) btnEditNickname.onClick.AddListener(HandleEditNicknameClicked);
+
+            PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
+            PlayerProfileManager.OnNicknameChanged += HandleNicknameChanged;
+
             UpdateAccountProfile();
         }
 
@@ -72,6 +80,9 @@ namespace OUTBREAK.Lobby
         {
             if (btnCopyRoomCode != null) btnCopyRoomCode.onClick.RemoveListener(HandleCopyClicked);
             if (btnExitRoom != null) btnExitRoom.onClick.RemoveListener(HandleExitClicked);
+            if (btnEditNickname != null) btnEditNickname.onClick.RemoveListener(HandleEditNicknameClicked);
+
+            PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
         }
 
         public void SetRoomCode(string code)
@@ -133,13 +144,58 @@ namespace OUTBREAK.Lobby
             }
         }
 
+        public void EnsureNicknameModal()
+        {
+            if (nicknameModal == null)
+            {
+                nicknameModal = GetComponentInChildren<LobbyNicknameModal>(true);
+                if (nicknameModal == null && transform.parent != null)
+                {
+                    nicknameModal = transform.parent.GetComponentInChildren<LobbyNicknameModal>(true);
+                }
+                if (nicknameModal == null)
+                {
+                    nicknameModal = FindFirstObjectByType<LobbyNicknameModal>(FindObjectsInactive.Include);
+                }
+            }
+
+            if (btnEditNickname == null && transform.parent != null)
+            {
+                var profileCard = transform.parent.Find("Header_TopRight_Bar/UserProfile_Card") ?? transform.Find("Header_TopRight_Bar/UserProfile_Card");
+                if (profileCard != null)
+                {
+                    btnEditNickname = profileCard.GetComponent<Button>() ?? profileCard.gameObject.AddComponent<Button>();
+                }
+            }
+        }
+
+        public void HandleEditNicknameClicked()
+        {
+            EnsureNicknameModal();
+            if (nicknameModal != null)
+            {
+                nicknameModal.Open();
+            }
+            else if (LobbyNicknameModal.Instance != null)
+            {
+                LobbyNicknameModal.Instance.Open();
+            }
+            else
+            {
+                Debug.LogWarning("[LobbyHeaderModule] Không tìm thấy LobbyNicknameModal trong Scene!");
+            }
+        }
+
+        private void HandleNicknameChanged(string newName)
+        {
+            UpdateAccountProfile();
+        }
+
         public void UpdateAccountProfile()
         {
             EnsureAccountNameUI();
 
-            string username = (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.username))
-                ? GameSession.CurrentUser.username
-                : (Application.isEditor ? "Tester_Google" : "Khách");
+            string username = PlayerProfileManager.GetNickname();
 
             if (txtUsername != null)
             {
