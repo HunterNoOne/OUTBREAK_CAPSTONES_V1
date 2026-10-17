@@ -134,7 +134,6 @@ namespace Outbreak.Game
         private const float SURVIVOR_CHECK_INTERVAL = 0.5f; // Tối ưu: Quét mỗi 0.5s thay vì mỗi tick 60Hz
 
         // UI Cache để tránh FindObjects lặp lại
-        private WinScreenUI _cachedWinUI;
         private QuizUIController _cachedQuizUI;
 
         // Events
