@@ -101,6 +101,11 @@ namespace Outbreak.Game
             EnsureMg4Layout();
         }
 
+        private void OnDisable()
+        {
+            if (_paperCardRoot != null) _paperCardRoot.SetActive(false);
+        }
+
         private void EnsureMg4Layout()
         {
             if (_mg4LayoutBuilt || titleText == null) return;
@@ -500,13 +505,22 @@ namespace Outbreak.Game
 
             if (_paperCardRoot != null)
             {
+                string nextHeader = headerTitle ?? string.Empty;
+                string nextBody = mainBody ?? string.Empty;
+                bool newDocument = !_paperCardRoot.activeSelf
+                                   || (_paperSubHeaderText != null
+                                       && _paperSubHeaderText.text != nextHeader);
+                bool bodyChanged = _paperBodyText != null && _paperBodyText.text != nextBody;
+                float scrollPosition = newDocument || _paperScrollRect == null
+                    ? 1f : _paperScrollRect.verticalNormalizedPosition;
                 _paperCardRoot.SetActive(true);
-                if (_paperSubHeaderText != null) _paperSubHeaderText.text = headerTitle ?? string.Empty;
+                if (_paperSubHeaderText != null) _paperSubHeaderText.text = nextHeader;
                 if (_paperSectionTitleText != null) _paperSectionTitleText.text = sectionHeading ?? string.Empty;
                 if (_paperBodyText != null)
                 {
-                    _paperBodyText.text = mainBody ?? string.Empty;
-                    RefreshPaperBodyScroll();
+                    if (bodyChanged) _paperBodyText.text = nextBody;
+                    if (newDocument || bodyChanged)
+                        RefreshPaperBodyScroll(scrollPosition);
                 }
                 if (_paperFooterText != null) _paperFooterText.text = footerNote ?? string.Empty;
             }
@@ -744,7 +758,7 @@ namespace Outbreak.Game
                 _station.RefreshChemicalUI(this);
         }
 
-        private void RefreshPaperBodyScroll()
+        private void RefreshPaperBodyScroll(float normalizedPosition)
         {
             if (_paperBodyText == null || _paperScrollRect == null || _paperScrollContent == null)
                 return;
@@ -757,7 +771,7 @@ namespace Outbreak.Game
             _paperScrollContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
 
             Canvas.ForceUpdateCanvases();
-            _paperScrollRect.verticalNormalizedPosition = 1f;
+            _paperScrollRect.verticalNormalizedPosition = normalizedPosition;
             _paperScrollRect.velocity = Vector2.zero;
         }
 
