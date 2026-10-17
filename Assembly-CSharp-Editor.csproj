@@ -52,6 +52,7 @@
     <Analyzer Include="E:\GNS301\github\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Editor\VictoryPlaylistEditor.cs" />
     <Compile Include="Assets\Script\Editor\Stage3_FrequencyEditor.cs" />
     <Compile Include="Assets\Editor\PhialMg4AssetsBuilder.cs" />
     <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
@@ -69,6 +70,7 @@
     <Compile Include="Assets\Editor\PlayerFeedbackAssetsBuilder.cs" />
     <Compile Include="Assets\Script\Editor\PipeTileEditor.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
+    <Compile Include="Assets\Script\Editor\NV8BlenderStationSetup.cs" />
     <Compile Include="Assets\Editor\ElectricPistolSetupEditor.cs" />
     <Compile Include="Assets\Editor\ChemicalTaskUIPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\CreateCleanLobbyUI.cs" />
@@ -77,6 +79,7 @@
     <Compile Include="Assets\Editor\InfectedV2AnimationSetup.cs" />
     <Compile Include="Assets\Editor\InfectedGameplayChecks.cs" />
     <Compile Include="Assets\Editor\QTEUISetup.cs" />
+    <Compile Include="Assets\Editor\WinScreenPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\SettingsModalBuilderEditor.cs" />
     <Compile Include="Assets\Editor\InfectedHudPrefabBuilder.cs" />
     <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
@@ -125,11 +128,11 @@
     <Compile Include="Assets\Editor\FootprintPlacementTests.cs" />
     <Compile Include="Assets\Editor\SetupDiseaseTierProfile.cs" />
     <Compile Include="Assets\Editor\InfectedDogMigration.cs" />
+    <Compile Include="Assets\Script\Editor\AutoSnapToFloor.cs" />
     <Compile Include="Assets\Editor\ConvertFontsToStaticAtlas.cs" />
     <Compile Include="Assets\Editor\QuizUISetup.cs" />
     <Compile Include="Assets\Script\Editor\UIItemInteractionBuilderEditor.cs" />
     <Compile Include="Assets\Editor\ArmorySliderAnimatorBuilder.cs" />
-    <Compile Include="Assets\Editor\VaccineLabSetupWindow.cs" />
     <Compile Include="Assets\Editor\InventoryUIManagerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedVitalsV2Builder.cs" />
     <Compile Include="Assets\Editor\FixVietnameseFont.cs" />

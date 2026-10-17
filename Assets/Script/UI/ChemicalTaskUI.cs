@@ -172,12 +172,12 @@ namespace Outbreak.Game
 
             _paperSubHeaderText = CreateTmp("PaperSubHeader", _paperCardRoot.transform, new Vector2(0f, 214f), new Vector2(760f, 36f),
                 18f, new Color(0.12f, 0.28f, 0.26f, 1f), TextAlignmentOptions.Left, FontStyles.Bold);
-            _paperSubHeaderText.textWrappingMode = TextWrappingModes.Normal;
+            _paperSubHeaderText.enableWordWrapping = true;
             _paperSubHeaderText.overflowMode = TextOverflowModes.Ellipsis;
 
             _paperSectionTitleText = CreateTmp("PaperSectionTitle", _paperCardRoot.transform, new Vector2(0f, 172f), new Vector2(760f, 40f),
                 22f, new Color(0.05f, 0.18f, 0.16f, 1f), TextAlignmentOptions.Left, FontStyles.Bold);
-            _paperSectionTitleText.textWrappingMode = TextWrappingModes.Normal;
+            _paperSectionTitleText.enableWordWrapping = true;
             _paperSectionTitleText.overflowMode = TextOverflowModes.Ellipsis;
 
             GameObject topLine = CreateRect("TopDivider", _paperCardRoot.transform, new Vector2(0f, 146f), new Vector2(760f, 2f));
@@ -232,7 +232,7 @@ namespace Outbreak.Game
             bodyTmp.color = new Color(0.08f, 0.12f, 0.11f, 1f);
             bodyTmp.alignment = TextAlignmentOptions.TopLeft;
             bodyTmp.fontStyle = FontStyles.Normal;
-            bodyTmp.textWrappingMode = TextWrappingModes.Normal;
+            bodyTmp.enableWordWrapping = true;
             bodyTmp.richText = true;
             bodyTmp.overflowMode = TextOverflowModes.Overflow;
             bodyTmp.lineSpacing = 8f;
@@ -279,7 +279,7 @@ namespace Outbreak.Game
             _paperFooterText = CreateTmp("PaperFooter", _paperCardRoot.transform, new Vector2(0f, -235f), new Vector2(760f, 70f),
                 16f, new Color(0.50f, 0.16f, 0.12f, 1f), TextAlignmentOptions.TopLeft, FontStyles.Italic);
             _paperFooterText.richText = true;
-            _paperFooterText.textWrappingMode = TextWrappingModes.Normal;
+            _paperFooterText.enableWordWrapping = true;
             _paperFooterText.overflowMode = TextOverflowModes.Ellipsis;
 
             _paperCardRoot.SetActive(false);
@@ -505,6 +505,8 @@ namespace Outbreak.Game
 
             if (_paperCardRoot != null)
             {
+                // ShowFormula được gọi lại mỗi lần UI refresh — chỉ về đầu trang khi mở tài liệu mới,
+                // còn lại giữ vị trí cuộn để người chơi kéo xuống được.
                 string nextHeader = headerTitle ?? string.Empty;
                 string nextBody = mainBody ?? string.Empty;
                 bool newDocument = !_paperCardRoot.activeSelf
@@ -701,16 +703,27 @@ namespace Outbreak.Game
 
             Vector3Int[] vecs = { station.HighVec, station.MidVec, station.LowVec };
             string[] btnNames = { "HIGH", "MID", "LOW" };
-            bool canPressThermal = canAct && stage == ChemicalMixingStation.StageThermalControl && hasMissingPage;
+            bool settling = station.IsThermalSettling;
+            bool canPressThermal = canAct && stage == ChemicalMixingStation.StageThermalControl
+                                   && hasMissingPage && !settling && !station.IsComplete;
 
             for (int i = 0; i < 3; i++)
             {
                 _thermalButtons[i].interactable = canPressThermal;
-                _thermalButtonLabels[i].text = $"{btnNames[i]}\n<size=82%>{VaccineSynthesisPuzzle.FormatVector(vecs[i])}</size>";
+                _thermalButtonLabels[i].text = settling
+                    ? $"{btnNames[i]}\n<size=82%>Ổn định…</size>"
+                    : $"{btnNames[i]}\n<size=82%>{VaccineSynthesisPuzzle.FormatVector(vecs[i])}</size>";
             }
 
             if (_resetThermalButton != null)
                 _resetThermalButton.interactable = canPressThermal;
+
+            if (settling && _thermalSubHeaderText != null)
+            {
+                int left = Mathf.CeilToInt(station.ThermalSettleRemainingSeconds);
+                _thermalSubHeaderText.text =
+                    $"Đã đạt 50/50/50 — đang ổn định mẫu vaccine… còn {left}s";
+            }
 
             if (_repairSabotageButton != null)
             {
@@ -804,7 +817,7 @@ namespace Outbreak.Game
             tmp.color = color;
             tmp.alignment = alignment;
             tmp.fontStyle = style;
-            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.enableWordWrapping = true;
             tmp.raycastTarget = false;
             return tmp;
         }

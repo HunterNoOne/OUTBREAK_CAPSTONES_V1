@@ -82,8 +82,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             // Nếu toàn bộ quái vật đã được thanh lọc -> SURVIVOR CHIẾN THẮNG
             if (activeInfectedCount <= 0)
             {
-                var winUI = Object.FindFirstObjectByType<WinScreenUI>(FindObjectsInactive.Include);
-                if (winUI != null) winUI.Show(true);
+                WinScreenUI.GetOrCreate().Show(MatchOutcome.ContainmentWin);
 
                 var taskMgr = Outbreak.Game.TaskManager.Instance;
                 if (taskMgr != null) taskMgr.TriggerGameWin();

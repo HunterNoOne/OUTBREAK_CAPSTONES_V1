@@ -134,7 +134,6 @@ namespace Outbreak.Game
         private const float SURVIVOR_CHECK_INTERVAL = 0.5f; // Tối ưu: Quét mỗi 0.5s thay vì mỗi tick 60Hz
 
         // UI Cache để tránh FindObjects lặp lại
-        private WinScreenUI _cachedWinUI;
         private QuizUIController _cachedQuizUI;
 
         // Events
@@ -305,25 +304,20 @@ namespace Outbreak.Game
 
         private void CheckAllSurvivorsDowned()
         {
-            bool hasSurvivor = false;
-            bool anyStanding = false;
-
+            // Gục chưa phải thua: Survivor gục còn maxIncapacitationTime (~30s) để được cứu, hết giờ mới bị
+            // chuyển hoá (ConvertIntoInfected đổi role sang Infected). Infected chỉ thắng khi trận từng có
+            // Survivor mà giờ không còn ai mang role Survivor (đã bị chuyển hoá hết hoặc rời phòng).
+            int survivors = 0;
             foreach (var ps in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
             {
-                if (ps != null && (ps.IsSurvivor || ps.IsDCA))
-                {
-                    hasSurvivor = true;
-                    if (!ps.IsIncapacitated)
-                    {
-                        anyStanding = true;
-                        break;
-                    }
-                }
+                if (ps != null && (ps.IsSurvivor || ps.IsDCA)) survivors++;
             }
 
-            if (hasSurvivor && !anyStanding)
+            if (survivors > _maxSurvivorsSeen) _maxSurvivorsSeen = survivors;
+
+            if (survivors == 0 && _maxSurvivorsSeen > 0)
             {
-                TriggerInfectedWin("Tất cả Survivor đã bị hạ gục!");
+                TriggerInfectedWin("Tất cả Survivor đã bị chuyển hoá thành Infected!");
             }
         }
 
@@ -403,6 +397,9 @@ namespace Outbreak.Game
         {
             if (!HasStateAuthority || IsGameWon || IsGameLost) return;
 
+            // Ghi trước IsGameLost để client đọc được cùng lúc khi hiện màn thắng.
+            InfectedWinReason = string.IsNullOrEmpty(reason) ? "" : reason;
+            VictoryTrackIndex = WinScreenUI.ChooseVictoryTrackIndex(); // Host chọn 1 bài → mọi máy phát cùng bài
             IsGameLost = true;
             CurrentAct = MatchAct.End;
             Debug.Log($"<color=#FF5555>>>> DỊCH BỆNH CHIẾN THẮNG! Lý do: {reason} <<<</color>");
@@ -430,18 +427,14 @@ namespace Outbreak.Game
                     StartCoroutine(ShowDebriefingQuizAfterDelay(5f));
                     return;
                 }
+
+                WinScreenUI.GetOrCreate().Show(MatchOutcome.ContainmentWin);
+                StartCoroutine(ShowDebriefingQuizAfterDelay(5f));
+                return;
             }
 
-            if (_cachedWinUI == null)
-                _cachedWinUI = FindFirstObjectByType<WinScreenUI>(FindObjectsInactive.Include);
-
-            if (_cachedWinUI != null)
-            {
-                _cachedWinUI.Show(survivorWin);
-            }
-
-            // Tự động mở Quiz tổng kết sau 5 giây nếu có QuizUIController
-            StartCoroutine(ShowDebriefingQuizAfterDelay(5f));
+            // Infected thắng: màn key art + nhạc, Host đưa cả phòng về Lobby sau đếm ngược (TaskManager.Outbreak.cs).
+            ShowOutbreakEndgame();
         }
 
         private IEnumerator ShowDebriefingQuizAfterDelay(float delay)

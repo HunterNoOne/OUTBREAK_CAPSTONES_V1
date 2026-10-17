@@ -244,7 +244,14 @@ namespace Outbreak.Infected
                     ? _abilities.TrailAnimationSpeed(AnimSpeed)
                     : AnimSpeed;
                 _animator.SetFloat(AnimSpeedHash, animationSpeed, 0.1f, Time.deltaTime);
+                _animator.SetBool(AnimStunHash, IsStunned);
             }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_PlayStunVFX(float duration)
+        {
+            StunVFX.Show(this, duration);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -330,6 +337,7 @@ namespace Outbreak.Infected
             float clamped = Mathf.Clamp(duration, 0.1f, 60f);
             _stunTimeRemaining = Mathf.Max(_stunTimeRemaining, clamped);
             _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, clamped);
+            RPC_PlayStunVFX(clamped);
         }
 
         /// <summary>

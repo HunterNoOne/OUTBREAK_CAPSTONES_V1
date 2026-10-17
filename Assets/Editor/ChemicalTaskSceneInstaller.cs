@@ -14,64 +14,30 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class ChemicalTaskSceneInstaller
 {
-    private const string ScenePath = "Assets/Scenes/Trieu/V3/Map_bio_1_V2.unity";
+    // Phuc map hiện có trong worktree (không ghi đè scene Trieu/Dat).
+    private const string ScenePath = "Assets/Scenes/Phuc/Phuc01/Map_bio_1_V2.unity";
     private const string RootName = "NV8_ChemicalMixing";
     private const string MissingPageName = "NV8_MissingFormulaPage_SECRET_LAB";
     private const string PodChildName = "Vaccine thermal pod (picpod2)";
+    private const string SecretRoomName = "LAB3_Room_SECRET_LAB.001";
+    private const string DisplayModelPath =
+        "Assets/Laboratory/Survivor_DieuChe/display-terminal/source/Display Textured Blender.glb";
+    private const string DisplayChildName = "Display Blender Station";
 
     /// <summary>
-    /// Vị trí bàn pha user đã chỉnh tay trong map (giữ nguyên — KHÔNG theo Survivor SPAWN).
+    /// Core: Display terminal = game số 1 (đưa 3 lọ + đong). PCR/lọ trước màn hình + picpod cạnh.
     /// </summary>
-    private static readonly Vector3 LockedStationWorldPos = new Vector3(-42.9f, 0.02f, -40.6f);
-    private static readonly Vector3 LockedPodOffset = new Vector3(2.0f, 0f, 0.75f);
-    private static readonly Vector3 FallbackMissingPageWorldPos = new Vector3(1.5f, 0.12f, -32.6f);
+    private static readonly Vector3 LockedStationWorldPos = new Vector3(-45.5f, 0.02f, -27.0f);
+    private static readonly Vector3 LockedPodLocalOffset = new Vector3(1.85f, 0f, 0f);
+    private static readonly Vector3 FallbackMissingPageWorldPos = new Vector3(-39.4f, 0.12f, -33.4f);
+    /// <summary>Yaw bàn lab (độ) — chỉnh nếu bàn vẫn quay sai tường CHEMICAL.</summary>
+    private const float TableYawDegrees = 180f;
 
-    // Top of Outbreak menu — one click adds / replaces the vaccine bench on Map 1.
-    [MenuItem("Outbreak/Thêm Bàn Pha Vaccine vào Map 1", priority = 0)]
-    public static void MenuAddVaccineLabToMap()
-    {
-        if (!EditorUtility.DisplayDialog(
-                "OUTBREAK — Bàn Pha Vaccine",
-                "Thêm (hoặc làm lại) bàn pha vaccine MG4 vào Map_bio_1_V2?\n\n" +
-                "• Giữ nguyên vị trí bàn bạn đã chỉnh (không theo Survivor SPAWN)\n" +
-                "• picpod2 cạnh bàn + phiếu 3/3 ở SECRET_LAB\n\n" +
-                "Scene sẽ được Save sau khi xong.",
-                "Thêm vào Map",
-                "Hủy"))
-            return;
-
-        try
-        {
-            GameObject root = InstallInternal();
-            if (root == null) return;
-
-            Selection.activeGameObject = root;
-            EditorGUIUtility.PingObject(root);
-            if (SceneView.lastActiveSceneView != null)
-                SceneView.lastActiveSceneView.FrameSelected();
-
-            EditorUtility.DisplayDialog(
-                "OUTBREAK — Xong",
-                "Đã thêm bàn pha vaccine vào Map 1.\n\n" +
-                "Hierarchy: NV8_ChemicalMixing\n" +
-                "Bàn lab (đong) + picpod2 (gắn/nhiệt) trong CHEMICAL\n" +
-                "Phiếu 3: NV8_MissingFormulaPage_SECRET_LAB",
-                "OK");
-        }
-        catch (Exception ex)
-        {
-            Debug.LogException(ex);
-            EditorUtility.DisplayDialog("OUTBREAK — Lỗi", ex.Message, "OK");
-        }
-    }
-
-    [MenuItem("Outbreak/NV8/Rebuild vaccine lab task (force)", priority = 50)]
     public static void ForceRebuild()
     {
         InstallInternal();
     }
 
-    [MenuItem("Outbreak/NV8/Install chemical task in Map 1", priority = 51)]
     public static void Install()
     {
         InstallInternal();
@@ -107,7 +73,7 @@ public static class ChemicalTaskSceneInstaller
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException(
-                "NV8 rebuild chỉ chạy ở Edit Mode. Thoát Play Mode rồi dùng menu Outbreak/NV8/Rebuild.");
+                "NV8 rebuild chỉ chạy ở Edit Mode. Thoát Play Mode rồi thử lại.");
 
         AssetDatabase.Refresh();
         // Ensure phial materials + PreparedSampleVial pickup exist before scene props reference them.
@@ -120,26 +86,41 @@ public static class ChemicalTaskSceneInstaller
         else
             EditorSceneManager.SetActiveScene(scene);
 
-        // Giữ vị trí bàn user đã kéo tay (nếu NV8 đang có trong scene).
+        // Giữ vị trí user đã kéo: NV8 root hoặc DisplayTextured Blender đặt tay trong scene.
         Vector3 preservedStation = LockedStationWorldPos;
+        Quaternion preservedRotation = Quaternion.Euler(0f, TableYawDegrees, 0f);
+        Vector3? preservedPage = null;
         foreach (GameObject go in scene.GetRootGameObjects())
         {
-            if (go != null && go.name == RootName)
+            if (go == null) continue;
+            if (go.name == RootName)
             {
                 preservedStation = go.transform.position;
-                Debug.Log($"[NV8] Preserving user-adjusted station position: {preservedStation}");
-                break;
+                preservedRotation = go.transform.rotation;
+                Debug.Log($"[NV8] Preserving station pos/rot: {preservedStation} / {preservedRotation.eulerAngles}");
+            }
+            else if (IsUserPlacedDisplay(go))
+            {
+                // Đáy máy gần sàn — tránh Y=1 như pivot mesh.
+                Bounds db = RendererBounds(go);
+                preservedStation = new Vector3(go.transform.position.x, db.min.y, go.transform.position.z);
+                preservedRotation = Quaternion.Euler(0f, go.transform.eulerAngles.y, 0f);
+                Debug.Log($"[NV8] Preserving hand-placed Display → {preservedStation} yaw {preservedRotation.eulerAngles.y}");
+            }
+            else if (go.name == MissingPageName)
+            {
+                preservedPage = go.transform.position;
             }
         }
 
         RemoveExistingNv8(scene);
 
-        ResolveLabAnchors(preservedStation, out Vector3 stationWorldPos, out Vector3 podWorldPos, out Vector3 missingPageWorldPos);
-        Debug.Log($"[NV8] Anchors → station {stationWorldPos} | pod {podWorldPos} | page3 {missingPageWorldPos}");
+        ResolveLabAnchors(preservedStation, preservedPage, out Vector3 stationWorldPos, out Vector3 podWorldPos, out Vector3 missingPageWorldPos);
+        Debug.Log($"[NV8] Core anchors → station {stationWorldPos} | pod {podWorldPos} | page3 {missingPageWorldPos}");
 
         GameObject root = new GameObject(RootName);
         SceneManager.MoveGameObjectToScene(root, scene);
-        root.transform.position = stationWorldPos;
+        root.transform.SetPositionAndRotation(stationWorldPos, preservedRotation);
         root.AddComponent<NetworkObject>();
 
         GameTaskObject task = root.AddComponent<GameTaskObject>();
@@ -149,106 +130,53 @@ public static class ChemicalTaskSceneInstaller
         ChemicalMixingStation station = root.AddComponent<ChemicalMixingStation>();
         BindVaccineReward(station);
 
-        // 1) Workbench
-        Bounds tableBounds = PlaceModel(
-            "Assets/Laboratory/LabTable/lab table.fbx",
-            "Lab table",
+        // 1) Display terminal = thân máy game số 1 (thay lab table). Survivor [E] màn hình → đưa 3 lọ → đong.
+        Bounds displayBounds = PlaceModel(
+            DisplayModelPath,
+            DisplayChildName,
             root.transform,
             stationWorldPos,
-            horizontalSize: 2.35f);
+            horizontalSize: 1.25f,
+            worldRotation: preservedRotation);
         ApplyBaseTexture(
-            root.transform.Find("Lab table"),
-            "Lab table material",
-            "Assets/Laboratory/LabTable/Color Pallte (1).png");
+            root.transform.Find(DisplayChildName),
+            "Display Blender material",
+            "Assets/Laboratory/Survivor_DieuChe/display-terminal/textures/Display tesxtured from 3d coat_diffuse_1.png");
 
+        // Solid = thân máy; Trigger = vùng đứng trước màn hình để tương tác.
         BoxCollider solid = root.AddComponent<BoxCollider>();
         solid.isTrigger = false;
-        solid.center = root.transform.InverseTransformPoint(tableBounds.center);
-        solid.size = tableBounds.size;
+        solid.center = root.transform.InverseTransformPoint(displayBounds.center);
+        solid.size = displayBounds.size;
 
         BoxCollider interaction = root.AddComponent<BoxCollider>();
         interaction.isTrigger = true;
-        interaction.center = root.transform.InverseTransformPoint(
-            new Vector3(tableBounds.center.x, tableBounds.max.y + 0.12f, tableBounds.center.z));
+        Vector3 interactCenter = displayBounds.center
+                                 + preservedRotation * new Vector3(0f, 0.15f, -0.35f);
+        interactCenter.y = displayBounds.center.y + 0.2f;
+        interaction.center = root.transform.InverseTransformPoint(interactCenter);
         interaction.size = new Vector3(
-            Mathf.Max(2.2f, tableBounds.size.x * 0.95f),
-            0.4f,
-            Mathf.Max(1.2f, tableBounds.size.z * 0.95f));
+            Mathf.Max(1.4f, displayBounds.size.x * 1.05f),
+            Mathf.Max(1.2f, displayBounds.size.y * 0.85f),
+            Mathf.Max(1.1f, displayBounds.size.z * 0.75f));
 
-        // 2) Chemistry set ON the table (back) — keep as dressing, not the measuring vials
-        PlaceOnTable(
-            "Assets/Laboratory/BasicChemistry/CHEM.fbx",
-            "Chemistry glassware",
-            root.transform,
-            tableBounds,
-            localOffsetFromSurfaceCenter: new Vector3(-0.55f, 0f, 0.22f),
-            horizontalSize: 0.62f);
+        // 2) PCR + 3 lọ rỗng ngay trước màn hình (cùng máy — nhặt rồi [E] đưa vào game đong)
+        PlacePcrPlateAndMeasuringVials(root.transform, displayBounds, station, preservedRotation);
 
-        // 3) Compact lab kit rear-right
-        PlaceOnTable(
-            "Assets/Laboratory/LabKit/Lab kit.glb",
-            "Lab kit",
-            root.transform,
-            tableBounds,
-            localOffsetFromSurfaceCenter: new Vector3(0.62f, 0f, 0.12f),
-            horizontalSize: 0.48f);
+        // 3) Formula papers hai bên máy
+        PlaceFormulaPaperOnTable(root.transform, displayBounds, station, 1, new Vector3(-0.55f, 0.02f, -0.15f), preservedRotation);
+        PlaceFormulaPaperOnTable(root.transform, displayBounds, station, 2, new Vector3(0.55f, 0.02f, -0.15f), preservedRotation);
 
-        // 3b) PCR plate + measuring phials (ẩn đến khi lắp 3 lọ rỗng) + 3 lọ rỗng nhặt được
-        PlacePcrPlateAndMeasuringVials(root.transform, tableBounds, station);
-
-        // 4) Hint clipboards — Stage1 vials (left) / Stage2 thermal (right)
-        PlaceOnTable(
-            "Assets/Laboratory/Clipboard/tabletpen.fbx",
-            "Formula clipboard 1",
-            root.transform,
-            tableBounds,
-            localOffsetFromSurfaceCenter: new Vector3(-0.72f, 0f, -0.42f),
-            horizontalSize: 0.38f);
-        PlaceOnTable(
-            "Assets/Laboratory/Clipboard/tabletpen.fbx",
-            "Formula clipboard 2",
-            root.transform,
-            tableBounds,
-            localOffsetFromSurfaceCenter: new Vector3(0.72f, 0f, -0.42f),
-            horizontalSize: 0.38f);
-        ApplyBaseTexture(
-            root.transform.Find("Formula clipboard 1"),
-            "Formula clipboard 1 material",
-            "Assets/Laboratory/Clipboard/FormulaClipboard_01.png");
-        ApplyBaseTexture(
-            root.transform.Find("Formula clipboard 2"),
-            "Formula clipboard 2 material",
-            "Assets/Laboratory/Clipboard/FormulaClipboard_02.png");
-
-        // 5) Room dressing — shelf left, cart right (not stacked on the bench)
-        PlaceModel(
-            "Assets/Laboratory/LabShelfCart/Lab_shelf/SM_lab_shelf_01.fbx",
-            "Lab shelf",
-            root.transform,
-            new Vector3(stationWorldPos.x - 2.55f, stationWorldPos.y, stationWorldPos.z + 0.35f),
-            horizontalSize: 1.0f);
-        PlaceModel(
-            "Assets/Laboratory/LabShelfCart/Utility_cart/SM_Utility_cart.fbx",
-            "Utility cart",
-            root.transform,
-            new Vector3(stationWorldPos.x + 2.45f, stationWorldPos.y, stationWorldPos.z + 0.2f),
-            horizontalSize: 0.95f);
-        ApplyBaseTexture(
-            root.transform.Find("Lab shelf"),
-            "Lab shelf material",
-            "Assets/Laboratory/LabShelfCart/Lab_shelf/T_Lab_shelf_metal_D.jpg");
-        ApplyBaseTexture(
-            root.transform.Find("Utility cart"),
-            "Utility cart material",
-            "Assets/Laboratory/LabShelfCart/Utility_cart/T_Utility_cart_metal_D.jpg");
-
-        // 6) picpod2 — thermal insert station (Bước 2 + 3)
+        // 4) picpod2 — bên cạnh bàn (local offset), không chồng bàn
+        Vector3 podPos = stationWorldPos + preservedRotation * LockedPodLocalOffset;
+        podPos.y = stationWorldPos.y;
         Bounds podBounds = PlaceModel(
             "Assets/Laboratory/Extras/picpod2.fbx",
             PodChildName,
             root.transform,
-            podWorldPos,
-            horizontalSize: 1.15f);
+            podPos,
+            horizontalSize: 1.05f,
+            worldRotation: preservedRotation);
         Transform podTransform = root.transform.Find(PodChildName);
         if (podTransform != null)
         {
@@ -287,37 +215,14 @@ public static class ChemicalTaskSceneInstaller
             ApplyPicpodColors(podTransform);
         }
 
-        // 7) Missing formula page 3/3 in SECRET_LAB
-        GameObject clue = new GameObject(MissingPageName);
-        SceneManager.MoveGameObjectToScene(clue, scene);
-        clue.transform.position = missingPageWorldPos;
-        Bounds paperBounds = PlaceModel(
-            "Assets/Laboratory/Papers/Papers.glb",
-            "Missing paper model",
-            clue.transform,
-            missingPageWorldPos,
-            horizontalSize: 0.48f);
-        CreatePageSurface(
-            "Formula 3/3",
-            clue.transform,
-            new Vector3(missingPageWorldPos.x, paperBounds.max.y + 0.01f, missingPageWorldPos.z),
-            "03");
-        BoxCollider clueCollider = clue.AddComponent<BoxCollider>();
-        clueCollider.isTrigger = true;
-        // Tall/wide trigger so OverlapSphere + camera ray can hit it on the SECRET_LAB floor.
-        clueCollider.center = new Vector3(0f, 0.45f, 0f);
-        clueCollider.size = new Vector3(1.4f, 1.0f, 1.4f);
-        ChemicalFormulaPage page = clue.AddComponent<ChemicalFormulaPage>();
-        SetObjectReference(page, "station", station);
-        SetObjectReference(
-            page,
-            "pageTexture",
-            AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Laboratory/FormulaPages/Formula_03.png"));
-        SetObjectReference(station, "missingPage", clue.transform);
+        // 5) Formula page 3/3 in SECRET_LAB — paper + physics, collider sát giấy
+        GameObject clue = PlaceSecretLabFormulaPage(scene, station, missingPageWorldPos);
 
-        EnsureClipboardInteractions(root, station);
         RepairMaterials(root);
-        RepairMaterials(clue);
+        if (clue != null) RepairMaterials(clue);
+        // RepairMaterials có thể bỏ texture Unlit — gắn lại giấy cho chắc nhìn thấy.
+        RefreshAllFormulaPaperMaterials(root);
+        if (clue != null) RefreshAllFormulaPaperMaterials(clue);
         BumpTaskActivationCount(scene);
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -325,97 +230,108 @@ public static class ChemicalTaskSceneInstaller
         AssetDatabase.SaveAssets();
 
         Debug.Log(
-            "[NV8] Rebuilt MG4 vaccine lab at CHEMICAL " + stationWorldPos +
-            "; picpod2 at " + podWorldPos +
-            "; missing page at SECRET_LAB " + missingPageWorldPos +
-            ". Flow: nhặt 3 lọ rỗng → lắp bàn → đong → Vaccine gần ổn định → gắn picpod2 → Ống Vaccine Gốc.");
+            "[NV8] Core setup at " + stationWorldPos +
+            "; picpod at " + podWorldPos +
+            "; page3 at " + missingPageWorldPos +
+            ". Flow: nhặt giấy/lọ → lắp bàn → đong → Vaccine gần ổn định → picpod → Vaccine Gốc.");
         return root;
     }
 
     /// <summary>
-    /// Station/pod: giữ vị trí user đã chỉnh (preserved / LockedStationWorldPos).
-    /// Không dùng Survivor SPAWN. Page 3: neo SECRET_LAB.
+    /// Station: preserved / Locked. Page 3: preserved → LAB3_Room_SECRET_LAB → fallback Phuc01.
     /// </summary>
     private static void ResolveLabAnchors(
         Vector3 preservedStation,
+        Vector3? preservedPage,
         out Vector3 stationPos,
         out Vector3 podPos,
         out Vector3 pagePos)
     {
-        // Ưu tiên vị trí NV8 đang có (user kéo tay) → không thì khóa cố định.
         stationPos = preservedStation.sqrMagnitude > 0.01f ? preservedStation : LockedStationWorldPos;
-        // Chuẩn hóa Y sát sàn nếu raycast được, nhưng giữ nguyên XZ user chỉnh.
         Vector3 floorProbe = stationPos + Vector3.up * 3f;
         if (Physics.Raycast(floorProbe, Vector3.down, out RaycastHit hit, 20f))
             stationPos = new Vector3(stationPos.x, hit.point.y + 0.02f, stationPos.z);
 
-        podPos = stationPos + LockedPodOffset;
-        pagePos = FallbackMissingPageWorldPos;
+        podPos = stationPos + Quaternion.Euler(0f, TableYawDegrees, 0f) * LockedPodLocalOffset;
+        podPos.y = stationPos.y;
 
-        if (TryGetRoomFloorAnchor("SECRET_LAB", out Vector3 secretFloor, out Vector3 secretSize))
+        if (preservedPage.HasValue)
         {
-            pagePos = secretFloor + new Vector3(
-                Mathf.Clamp(secretSize.x * 0.15f, 0.5f, 1.8f),
-                0.04f,
-                -Mathf.Min(1.0f, secretSize.z * 0.1f));
-            Debug.Log($"[NV8] SECRET_LAB floor center {secretFloor} size {secretSize}");
+            pagePos = preservedPage.Value;
+            return;
         }
+
+        if (TryGetNamedRoomAnchor(SecretRoomName, out Vector3 secretFloor))
+        {
+            pagePos = secretFloor + new Vector3(0.6f, 0.12f, -0.4f);
+            Debug.Log($"[NV8] SECRET room anchor {SecretRoomName} → {pagePos}");
+            return;
+        }
+
+        pagePos = FallbackMissingPageWorldPos;
+        Debug.LogWarning("[NV8] SECRET room not found — using Phuc01 fallback page pos " + pagePos);
     }
 
-    private static bool TryGetRoomFloorAnchor(string roomKeyword, out Vector3 floorCenter, out Vector3 size)
+    private static bool TryGetNamedRoomAnchor(string exactOrContainsName, out Vector3 floorCenter)
     {
         floorCenter = Vector3.zero;
-        size = Vector3.zero;
-
-        Renderer[] renderers = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
-        bool any = false;
-        Bounds combined = default;
-
-        foreach (Renderer renderer in renderers)
+        GameObject room = GameObject.Find(exactOrContainsName);
+        if (room == null)
         {
-            if (renderer == null) continue;
-            string n = renderer.gameObject.name;
-            if (n.IndexOf(roomKeyword, StringComparison.OrdinalIgnoreCase) < 0) continue;
-            // Skip tiny gizmos / UI; prefer floor-ish / furniture meshes.
-            Bounds b = renderer.bounds;
-            if (b.size.sqrMagnitude < 0.01f) continue;
-            if (!any)
+            foreach (Renderer renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
-                combined = b;
-                any = true;
-            }
-            else
-            {
-                combined.Encapsulate(b);
+                if (renderer == null) continue;
+                if (!string.Equals(renderer.gameObject.name, exactOrContainsName, StringComparison.OrdinalIgnoreCase)
+                    && renderer.gameObject.name.IndexOf("Room_SECRET_LAB", StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+                room = renderer.gameObject;
+                break;
             }
         }
 
-        if (!any) return false;
-
-        // Floor point: XZ center, Y = bottom of combined bounds.
-        floorCenter = new Vector3(combined.center.x, combined.min.y, combined.center.z);
-        size = combined.size;
-        return size.x > 1f && size.z > 1f;
+        if (room == null) return false;
+        Renderer[] renderers = room.GetComponentsInChildren<Renderer>(true);
+        if (renderers == null || renderers.Length == 0) return false;
+        Bounds b = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+        floorCenter = new Vector3(b.center.x, b.min.y + 0.04f, b.center.z);
+        return true;
     }
 
     private static void PlacePcrPlateAndMeasuringVials(
         Transform root,
         Bounds tableBounds,
-        ChemicalMixingStation station)
+        ChemicalMixingStation station,
+        Quaternion tableRotation)
     {
         const string platePath = "Assets/Laboratory/PcrPlate/cgt_pcr_plate_nakedsingularity.obj";
+        // Khay + 3 ống ngay trước mặt màn hình Display.
         Bounds plateBounds = PlaceOnTable(
             platePath,
             "PCR plate",
             root,
             tableBounds,
-            localOffsetFromSurfaceCenter: new Vector3(0.05f, 0f, -0.18f),
-            horizontalSize: 0.55f);
+            localOffsetFromSurfaceCenter: new Vector3(0f, 0.01f, -0.55f),
+            horizontalSize: 0.55f,
+            tableRotation: tableRotation);
 
         Transform plateTf = root.Find("PCR plate");
+        if (plateTf == null)
+            throw new InvalidOperationException("NV8 PCR plate missing after PlaceOnTable.");
+
         Material plateMat = PhialMg4AssetsBuilder.EnsurePlateMaterial();
-        if (plateTf != null)
-            PhialMg4AssetsBuilder.ApplyMaterialToRenderers(plateTf.gameObject, plateMat);
+        PhialMg4AssetsBuilder.ApplyMaterialToRenderers(plateTf.gameObject, plateMat);
+
+        // Collider khay — giữ phial đứng trong plate.
+        BoxCollider plateHit = plateTf.GetComponent<BoxCollider>();
+        if (plateHit == null) plateHit = plateTf.gameObject.AddComponent<BoxCollider>();
+        plateHit.isTrigger = false;
+        Vector3 plateLossy = plateTf.lossyScale;
+        plateHit.center = plateTf.InverseTransformPoint(plateBounds.center);
+        plateHit.size = new Vector3(
+            Mathf.Max(0.2f, plateBounds.size.x) / Mathf.Max(0.01f, plateLossy.x),
+            Mathf.Max(0.02f, plateBounds.size.y) / Mathf.Max(0.01f, plateLossy.y),
+            Mathf.Max(0.2f, plateBounds.size.z) / Mathf.Max(0.01f, plateLossy.z));
 
         Material phialMat = PhialMg4AssetsBuilder.EnsurePhialMaterial();
         GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(PhialMg4AssetsBuilder.PhialsFbx);
@@ -426,101 +342,51 @@ public static class ChemicalTaskSceneInstaller
         collection.name = "Phials_Collection_Temp";
         PhialMg4AssetsBuilder.DisableRackMeshes(collection);
 
-        string[] preferred =
-        {
-            "Phial_Blank_1", "Phial_Blank_2", "Phial_Blank_3",
-            "Phial_Telepathy", "Phial_Marsupial", "Phial_Telekinesis"
-        };
-        var sources = new System.Collections.Generic.List<Transform>();
-        foreach (string name in preferred)
-        {
-            Transform t = FindChildRecursive(collection.transform, name);
-            if (t != null && t.GetComponentInChildren<Renderer>(true) != null)
-                sources.Add(t);
-            if (sources.Count >= 3) break;
-        }
-
-        if (sources.Count < 3)
-        {
-            foreach (Transform t in collection.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name.IndexOf("Rack", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                if (t.GetComponent<Renderer>() == null) continue;
-                if (t.name.IndexOf("Phial", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                if (sources.Contains(t)) continue;
-                sources.Add(t);
-                if (sources.Count >= 3) break;
-            }
-        }
-
+        var sources = CollectPhialSources(collection, 3);
         if (sources.Count < 3)
         {
             UnityEngine.Object.DestroyImmediate(collection);
             throw new InvalidOperationException("NV8 needs at least 3 phial meshes in Phials_Collection.fbx");
         }
 
-        Vector3 plateTop = new Vector3(plateBounds.center.x, plateBounds.max.y, plateBounds.center.z);
-        float[] xOffsets = { -0.09f, 0f, 0.09f };
+        // 3 giếng giữa khay PCR — empty + measuring dùng chung chỗ cắm ống nghiệm.
+        float wellSpacing = Mathf.Clamp(plateBounds.size.x * 0.18f, 0.045f, 0.07f);
+        Vector3[] wellLocals =
+        {
+            new Vector3(-wellSpacing, 0.012f, 0f),
+            new Vector3(0f, 0.012f, 0f),
+            new Vector3(wellSpacing, 0.012f, 0f)
+        };
+
         string[] vialNames = { "Measuring Phial A", "Measuring Phial B", "Measuring Phial C" };
-        Transform[] vialTfs = new Transform[3];
-
-        for (int i = 0; i < 3; i++)
-        {
-            GameObject vial = UnityEngine.Object.Instantiate(sources[i].gameObject, root);
-            vial.name = vialNames[i];
-            // Ẩn đến khi người chơi lắp đủ 3 lọ rỗng.
-            vial.SetActive(false);
-            foreach (Collider c in vial.GetComponentsInChildren<Collider>(true))
-                UnityEngine.Object.DestroyImmediate(c);
-            PhialMg4AssetsBuilder.ApplyMaterialToRenderers(vial, phialMat);
-
-            Bounds vb = RendererBounds(vial);
-            float maxDim = Mathf.Max(vb.size.x, Mathf.Max(vb.size.y, vb.size.z));
-            if (maxDim > 0.001f)
-                vial.transform.localScale *= 0.16f / maxDim;
-
-            vb = RendererBounds(vial);
-            Vector3 targetBottom = plateTop + new Vector3(xOffsets[i], 0.002f, 0f);
-            vial.transform.position = targetBottom;
-            vb = RendererBounds(vial);
-            vial.transform.position += targetBottom - new Vector3(vb.center.x, vb.min.y, vb.center.z);
-            vialTfs[i] = vial.transform;
-        }
-
-        // 3 lọ rỗng đặt phía trước bàn — nhặt vào túi trước khi đong.
         string[] emptyNames = { "Empty Phial Pickup A", "Empty Phial Pickup B", "Empty Phial Pickup C" };
-        float[] emptyX = { -0.22f, 0f, 0.22f };
+        Transform[] vialTfs = new Transform[3];
         Transform[] emptyTfs = new Transform[3];
-        Vector3 frontTop = new Vector3(tableBounds.center.x, tableBounds.max.y, tableBounds.center.z - tableBounds.size.z * 0.38f);
 
         for (int i = 0; i < 3; i++)
         {
-            GameObject empty = UnityEngine.Object.Instantiate(sources[i].gameObject, root);
+            GameObject vial = UnityEngine.Object.Instantiate(sources[i].gameObject);
+            vial.name = vialNames[i];
+            vial.SetActive(false);
+            SeatPhialUprightInPlate(vial, plateTf, wellLocals[i], targetHeight: 0.15f, phialMat);
+            vialTfs[i] = vial.transform;
+
+            GameObject empty = UnityEngine.Object.Instantiate(sources[i].gameObject);
             empty.name = emptyNames[i];
             empty.SetActive(true);
-            foreach (Collider c in empty.GetComponentsInChildren<Collider>(true))
-                UnityEngine.Object.DestroyImmediate(c);
-            PhialMg4AssetsBuilder.ApplyMaterialToRenderers(empty, phialMat);
+            SeatPhialUprightInPlate(empty, plateTf, wellLocals[i], targetHeight: 0.16f, phialMat);
+            FitUprightPhialCollider(empty);
+            // Kinematic — đứng yên trong khay; rớt vật lý chỉ khi drop từ túi (dropPrefab).
+            Rigidbody rb = empty.GetComponent<Rigidbody>();
+            if (rb == null) rb = empty.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.useGravity = false;
+            rb.constraints = RigidbodyConstraints.FreezeAll;
+            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            rb.mass = 0.12f;
 
-            Bounds vb = RendererBounds(empty);
-            float maxDim = Mathf.Max(vb.size.x, Mathf.Max(vb.size.y, vb.size.z));
-            if (maxDim > 0.001f)
-                empty.transform.localScale *= 0.17f / maxDim;
-
-            vb = RendererBounds(empty);
-            Vector3 targetBottom = frontTop + new Vector3(emptyX[i], 0.002f, 0f);
-            empty.transform.position = targetBottom;
-            vb = RendererBounds(empty);
-            empty.transform.position += targetBottom - new Vector3(vb.center.x, vb.min.y, vb.center.z);
-
-            BoxCollider hit = empty.AddComponent<BoxCollider>();
-            hit.isTrigger = true;
-            vb = RendererBounds(empty);
-            hit.center = empty.transform.InverseTransformPoint(vb.center);
-            Vector3 size = empty.transform.InverseTransformVector(vb.size);
-            hit.size = new Vector3(Mathf.Abs(size.x) * 1.2f, Mathf.Abs(size.y) * 1.2f, Mathf.Abs(size.z) * 1.2f);
-
-            Mg4EmptyPhialWorldPickup pickup = empty.AddComponent<Mg4EmptyPhialWorldPickup>();
+            Mg4EmptyPhialWorldPickup pickup = empty.GetComponent<Mg4EmptyPhialWorldPickup>();
+            if (pickup == null) pickup = empty.AddComponent<Mg4EmptyPhialWorldPickup>();
             pickup.Bind(station, i);
             SerializedObject pickupSo = new SerializedObject(pickup);
             SetObjectRef(pickupSo, "station", station);
@@ -544,6 +410,115 @@ public static class ChemicalTaskSceneInstaller
         SetObjectRef(so, "worldEmptyPhialC", emptyTfs[2]);
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(station);
+    }
+
+    private static System.Collections.Generic.List<Transform> CollectPhialSources(GameObject collection, int count)
+    {
+        string[] preferred =
+        {
+            "Phial_Blank_1", "Phial_Blank_2", "Phial_Blank_3",
+            "Phial_Telepathy", "Phial_Marsupial", "Phial_Telekinesis"
+        };
+        var sources = new System.Collections.Generic.List<Transform>();
+        foreach (string name in preferred)
+        {
+            Transform t = FindChildRecursive(collection.transform, name);
+            if (t != null && t.GetComponentInChildren<Renderer>(true) != null)
+                sources.Add(t);
+            if (sources.Count >= count) return sources;
+        }
+
+        foreach (Transform t in collection.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name.IndexOf("Rack", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+            if (t.GetComponent<Renderer>() == null) continue;
+            if (t.name.IndexOf("Phial", StringComparison.OrdinalIgnoreCase) < 0) continue;
+            if (sources.Contains(t)) continue;
+            sources.Add(t);
+            if (sources.Count >= count) break;
+        }
+
+        return sources;
+    }
+
+    /// <summary>Gắn phial vào PCR plate, xoay đứng (trục dài = up), đáy ngồi trong giếng.</summary>
+    private static void SeatPhialUprightInPlate(
+        GameObject phial,
+        Transform plate,
+        Vector3 localWell,
+        float targetHeight,
+        Material phialMat)
+    {
+        foreach (Collider c in phial.GetComponentsInChildren<Collider>(true))
+            UnityEngine.Object.DestroyImmediate(c);
+
+        PhialMg4AssetsBuilder.ApplyMaterialToRenderers(phial, phialMat);
+        phial.transform.SetParent(plate, false);
+        phial.transform.localScale = Vector3.one;
+        phial.transform.localRotation = Quaternion.identity;
+        phial.transform.localPosition = localWell;
+
+        // Mesh nằm ngang → xoay để chiều cao theo trục Y thế giới.
+        Bounds vb = RendererBounds(phial);
+        if (vb.size.y + 0.001f < vb.size.x || vb.size.y + 0.001f < vb.size.z)
+        {
+            phial.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            vb = RendererBounds(phial);
+            if (vb.size.y + 0.001f < vb.size.x || vb.size.y + 0.001f < vb.size.z)
+                phial.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+        }
+
+        vb = RendererBounds(phial);
+        float height = Mathf.Max(0.001f, vb.size.y);
+        phial.transform.localScale *= targetHeight / height;
+
+        Vector3 wellWorld = plate.TransformPoint(localWell);
+        vb = RendererBounds(phial);
+        phial.transform.position += wellWorld - new Vector3(vb.center.x, vb.min.y, vb.center.z);
+    }
+
+    private static void FitUprightPhialCollider(GameObject phial)
+    {
+        foreach (Collider c in phial.GetComponentsInChildren<Collider>(true))
+        {
+            if (c.gameObject == phial)
+                UnityEngine.Object.DestroyImmediate(c);
+        }
+
+        // Đổi world-bounds → local (có scale plate cha) — tránh radius 0.001 như chia lossyScale sai.
+        Bounds world = RendererBounds(phial);
+        Bounds local = default;
+        bool hasLocal = false;
+        for (int ix = 0; ix < 2; ix++)
+        for (int iy = 0; iy < 2; iy++)
+        for (int iz = 0; iz < 2; iz++)
+        {
+            Vector3 corner = new Vector3(
+                ix == 0 ? world.min.x : world.max.x,
+                iy == 0 ? world.min.y : world.max.y,
+                iz == 0 ? world.min.z : world.max.z);
+            Vector3 lp = phial.transform.InverseTransformPoint(corner);
+            if (!hasLocal) { local = new Bounds(lp, Vector3.zero); hasLocal = true; }
+            else local.Encapsulate(lp);
+        }
+
+        float radius = Mathf.Max(0.02f, Mathf.Max(local.size.x, local.size.z) * 0.55f);
+        float height = Mathf.Max(radius * 2.4f, local.size.y * 1.05f);
+
+        CapsuleCollider capsule = phial.GetComponent<CapsuleCollider>();
+        if (capsule == null) capsule = phial.AddComponent<CapsuleCollider>();
+        capsule.isTrigger = false;
+        capsule.direction = 1; // Y
+        capsule.center = local.center;
+        capsule.radius = radius;
+        capsule.height = height;
+
+        // Trigger rộng hơn một chút để raycast nhặt [E] dễ trúng.
+        SphereCollider grab = phial.GetComponent<SphereCollider>();
+        if (grab == null) grab = phial.AddComponent<SphereCollider>();
+        grab.isTrigger = true;
+        grab.center = local.center;
+        grab.radius = Mathf.Max(radius * 1.8f, 0.06f);
     }
 
     private static void PlaceInsertedVialOnPod(Transform podTransform, ChemicalMixingStation station)
@@ -596,6 +571,15 @@ public static class ChemicalTaskSceneInstaller
         if (p != null) p.objectReferenceValue = value;
     }
 
+    private static bool IsUserPlacedDisplay(GameObject go)
+    {
+        if (go == null) return false;
+        string n = go.name;
+        return string.Equals(n, "Display Textured Blender", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(n, DisplayChildName, StringComparison.OrdinalIgnoreCase)
+               || n.IndexOf("Display Textured", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     private static void RemoveExistingNv8(Scene scene)
     {
         // Collect first — DestroyImmediate while iterating root list is unsafe.
@@ -603,7 +587,7 @@ public static class ChemicalTaskSceneInstaller
         foreach (GameObject existing in scene.GetRootGameObjects())
         {
             if (existing == null) continue;
-            if (existing.name == RootName || existing.name == MissingPageName)
+            if (existing.name == RootName || existing.name == MissingPageName || IsUserPlacedDisplay(existing))
                 toDestroy.Add(existing);
         }
 
@@ -614,18 +598,19 @@ public static class ChemicalTaskSceneInstaller
         }
     }
 
-    /// <summary>Places a model so its bottom rests on the table top, offset from table center.</summary>
+    /// <summary>Places a model so its bottom rests on the table top, offset in table-local space.</summary>
     private static Bounds PlaceOnTable(
         string path,
         string name,
         Transform parent,
         Bounds tableBounds,
         Vector3 localOffsetFromSurfaceCenter,
-        float horizontalSize)
+        float horizontalSize,
+        Quaternion tableRotation)
     {
         Vector3 surfaceCenter = new Vector3(tableBounds.center.x, tableBounds.max.y, tableBounds.center.z);
-        Vector3 worldBottomCenter = surfaceCenter + localOffsetFromSurfaceCenter;
-        return PlaceModel(path, name, parent, worldBottomCenter, horizontalSize);
+        Vector3 worldBottomCenter = surfaceCenter + tableRotation * localOffsetFromSurfaceCenter;
+        return PlaceModel(path, name, parent, worldBottomCenter, horizontalSize, tableRotation);
     }
 
     private static Bounds PlaceModel(
@@ -633,7 +618,8 @@ public static class ChemicalTaskSceneInstaller
         string name,
         Transform parent,
         Vector3 centerAtBottom,
-        float horizontalSize)
+        float horizontalSize,
+        Quaternion worldRotation)
     {
         GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
         if (source == null)
@@ -642,7 +628,7 @@ public static class ChemicalTaskSceneInstaller
         GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(source, parent.gameObject.scene);
         model.name = name;
         model.transform.SetParent(parent, true);
-        model.transform.SetPositionAndRotation(centerAtBottom, Quaternion.identity);
+        model.transform.SetPositionAndRotation(centerAtBottom, worldRotation);
 
         Bounds bounds = RendererBounds(model);
         float size = Mathf.Max(bounds.size.x, bounds.size.z);
@@ -655,6 +641,207 @@ public static class ChemicalTaskSceneInstaller
         return RendererBounds(model);
     }
 
+    /// <summary>Tờ giấy công thức trên bàn — visual Formula_0x, Rigidbody rơi, collider sát giấy.</summary>
+    private static void PlaceFormulaPaperOnTable(
+        Transform root,
+        Bounds tableBounds,
+        ChemicalMixingStation station,
+        int pageNumber,
+        Vector3 localOffset,
+        Quaternion tableRotation)
+    {
+        Vector3 surface = new Vector3(tableBounds.center.x, tableBounds.max.y, tableBounds.center.z);
+        Vector3 spawn = surface + tableRotation * localOffset;
+
+        GameObject paper = CreateFormulaPaperObject(
+            root,
+            $"Formula clipboard {pageNumber}",
+            pageNumber,
+            spawn,
+            tableRotation);
+
+        ChemicalFormulaSheet sheet = paper.AddComponent<ChemicalFormulaSheet>();
+        SerializedObject serialized = new SerializedObject(sheet);
+        serialized.FindProperty("pageNumber").intValue = pageNumber;
+        serialized.FindProperty("pageTexture").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Laboratory/FormulaPages/Formula_0{pageNumber}.png");
+        serialized.FindProperty("station").objectReferenceValue = station;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static GameObject PlaceSecretLabFormulaPage(Scene scene, ChemicalMixingStation station, Vector3 worldPos)
+    {
+        GameObject clue = new GameObject(MissingPageName);
+        SceneManager.MoveGameObjectToScene(clue, scene);
+        clue.transform.SetPositionAndRotation(
+            worldPos + Vector3.up * 0.04f,
+            Quaternion.Euler(0f, TableYawDegrees, 0f));
+
+        GameObject paper = CreateFormulaPaperVisual(
+            clue.transform,
+            "Formula 3/3",
+            3,
+            Vector3.zero,
+            Quaternion.Euler(-90f, 0f, 0f));
+
+        BoxCollider box = clue.AddComponent<BoxCollider>();
+        box.isTrigger = false;
+        Bounds pb = RendererBounds(paper);
+        box.center = clue.transform.InverseTransformPoint(pb.center);
+        Vector3 size = clue.transform.InverseTransformVector(pb.size);
+        box.size = new Vector3(
+            Mathf.Clamp(Mathf.Abs(size.x) * 1.08f, 0.2f, 0.45f),
+            Mathf.Clamp(Mathf.Abs(size.y) * 1.08f, 0.01f, 0.04f),
+            Mathf.Clamp(Mathf.Abs(size.z) * 1.08f, 0.26f, 0.55f));
+
+        Rigidbody rb = clue.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+        rb.mass = 0.05f;
+
+        ChemicalFormulaPage page = clue.AddComponent<ChemicalFormulaPage>();
+        SetObjectReference(page, "station", station);
+        SetObjectReference(
+            page,
+            "pageTexture",
+            AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Laboratory/FormulaPages/Formula_03.png"));
+        SetObjectReference(station, "missingPage", clue.transform);
+
+        return clue;
+    }
+
+    private static GameObject CreateFormulaPaperObject(
+        Transform parent,
+        string name,
+        int pageNumber,
+        Vector3 worldSpawn,
+        Quaternion tableRotation)
+    {
+        GameObject paper = new GameObject(name);
+        paper.transform.SetParent(parent, true);
+        // Chỉ yaw bàn — giấy nằm phẳng, mặt chữ hướng lên.
+        float yaw = tableRotation.eulerAngles.y;
+        paper.transform.SetPositionAndRotation(worldSpawn, Quaternion.Euler(0f, yaw, 0f));
+
+        // Quad mặc định nhìn +Z; -90°X → mặt chữ hướng lên (+Y).
+        CreateFormulaPaperVisual(paper.transform, "PaperVisual", pageNumber, Vector3.zero, Quaternion.Euler(-90f, 0f, 0f));
+
+        BoxCollider box = paper.AddComponent<BoxCollider>();
+        box.isTrigger = false;
+        Bounds pb = RendererBounds(paper);
+        box.center = paper.transform.InverseTransformPoint(pb.center);
+        Vector3 size = paper.transform.InverseTransformVector(pb.size);
+        box.size = new Vector3(
+            Mathf.Clamp(Mathf.Abs(size.x) * 1.08f, 0.2f, 0.45f),
+            Mathf.Clamp(Mathf.Abs(size.y) * 1.08f, 0.01f, 0.04f),
+            Mathf.Clamp(Mathf.Abs(size.z) * 1.08f, 0.26f, 0.55f));
+
+        // Kinematic trên bàn — tránh rơi xuyên / lật úp làm mất mặt chữ.
+        Rigidbody rb = paper.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+        rb.mass = 0.05f;
+
+        return paper;
+    }
+
+    private static GameObject CreateFormulaPaperVisual(
+        Transform parent,
+        string name,
+        int pageNumber,
+        Vector3 localPos,
+        Quaternion localRot)
+    {
+        Material material = EnsureOpaqueFormulaMaterial(pageNumber);
+
+        GameObject paper = new GameObject(name);
+        paper.transform.SetParent(parent, false);
+        paper.transform.localPosition = localPos;
+        paper.transform.localRotation = localRot;
+        paper.transform.localScale = new Vector3(0.30f, 0.40f, 1f);
+
+        MeshFilter mf = paper.AddComponent<MeshFilter>();
+        MeshRenderer mr = paper.AddComponent<MeshRenderer>();
+        GameObject tempQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        mf.sharedMesh = tempQuad.GetComponent<MeshFilter>().sharedMesh;
+        UnityEngine.Object.DestroyImmediate(tempQuad);
+        mr.sharedMaterial = material;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return paper;
+    }
+
+    private static Material EnsureOpaqueFormulaMaterial(int pageNumber)
+    {
+        string texturePath = pageNumber >= 1 && pageNumber <= 3
+            ? $"Assets/Laboratory/FormulaPages/Formula_0{pageNumber}.png"
+            : "Assets/Laboratory/FormulaPages/Formula_Complete.png";
+        Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+        if (texture == null)
+            throw new InvalidOperationException("Missing formula texture: " + texturePath);
+
+        string materialPath = $"Assets/Laboratory/FormulaPages/Formula_0{pageNumber}.mat";
+        if (pageNumber < 1 || pageNumber > 3)
+            materialPath = "Assets/Laboratory/FormulaPages/Formula_Complete.mat";
+
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        Shader lit = Shader.Find("HDRP/Lit") ?? Shader.Find("HDRP/Unlit") ?? Shader.Find("Unlit/Texture");
+        if (material == null)
+        {
+            material = new Material(lit) { name = "Formula " + pageNumber };
+            AssetDatabase.CreateAsset(material, materialPath);
+        }
+
+        material.shader = lit;
+        // Opaque + double-sided — trước đây Unlit/cull khiến giấy trong suốt đến khi mở UI.
+        if (material.HasProperty("_SurfaceType")) material.SetFloat("_SurfaceType", 0f);
+        if (material.HasProperty("_AlphaCutoffEnable")) material.SetFloat("_AlphaCutoffEnable", 0f);
+        if (material.HasProperty("_TransparentZWrite")) material.SetFloat("_TransparentZWrite", 1f);
+        if (material.HasProperty("_DoubleSidedEnable")) material.SetFloat("_DoubleSidedEnable", 1f);
+        if (material.HasProperty("_CullMode")) material.SetFloat("_CullMode", 0f);
+        if (material.HasProperty("_CullModeForward")) material.SetFloat("_CullModeForward", 0f);
+        if (material.HasProperty("_BaseColorMap")) material.SetTexture("_BaseColorMap", texture);
+        if (material.HasProperty("_UnlitColorMap")) material.SetTexture("_UnlitColorMap", texture);
+        material.mainTexture = texture;
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+        if (material.HasProperty("_UnlitColor")) material.SetColor("_UnlitColor", Color.white);
+        if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
+        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.12f);
+        material.renderQueue = 2000;
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    private static void RefreshAllFormulaPaperMaterials(GameObject root)
+    {
+        if (root == null) return;
+        foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer == null) continue;
+            string n = renderer.gameObject.name;
+            int page = 0;
+            if (n.IndexOf("PaperVisual", StringComparison.OrdinalIgnoreCase) >= 0
+                || n.IndexOf("Formula", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Transform p = renderer.transform;
+                while (p != null)
+                {
+                    ChemicalFormulaSheet sheet = p.GetComponent<ChemicalFormulaSheet>();
+                    if (sheet != null) { page = sheet.PageNumber; break; }
+                    ChemicalFormulaPage formulaPage = p.GetComponent<ChemicalFormulaPage>();
+                    if (formulaPage != null) { page = 3; break; }
+                    if (p.name.IndexOf("clipboard 1", StringComparison.OrdinalIgnoreCase) >= 0) { page = 1; break; }
+                    if (p.name.IndexOf("clipboard 2", StringComparison.OrdinalIgnoreCase) >= 0) { page = 2; break; }
+                    if (p.name.IndexOf("3/3", StringComparison.OrdinalIgnoreCase) >= 0) { page = 3; break; }
+                    p = p.parent;
+                }
+            }
+
+            if (page < 1 || page > 3) continue;
+            Material mat = EnsureOpaqueFormulaMaterial(page);
+            renderer.sharedMaterial = mat;
+        }
+    }
+
     private static Bounds RendererBounds(GameObject model)
     {
         Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
@@ -665,35 +852,6 @@ public static class ChemicalTaskSceneInstaller
         for (int i = 1; i < renderers.Length; i++)
             bounds.Encapsulate(renderers[i].bounds);
         return bounds;
-    }
-
-    private static void CreatePageSurface(string name, Transform parent, Vector3 position, string number)
-    {
-        string texturePath = $"Assets/Laboratory/FormulaPages/Formula_{number}.png";
-        Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
-        if (texture == null)
-            throw new InvalidOperationException("NV8 formula texture missing: " + texturePath);
-
-        string materialPath = $"Assets/Laboratory/FormulaPages/Formula_{number}.mat";
-        Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
-        if (material == null)
-        {
-            Shader shader = Shader.Find("HDRP/Unlit") ?? Shader.Find("Unlit/Texture");
-            material = new Material(shader) { name = "Formula " + number };
-            if (material.HasProperty("_UnlitColorMap"))
-                material.SetTexture("_UnlitColorMap", texture);
-            else
-                material.mainTexture = texture;
-            AssetDatabase.CreateAsset(material, materialPath);
-        }
-
-        GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        quad.name = name;
-        quad.transform.SetParent(parent, true);
-        quad.transform.SetPositionAndRotation(position, Quaternion.Euler(-90f, 0f, 0f));
-        quad.transform.localScale = new Vector3(0.36f, 0.46f, 1f);
-        UnityEngine.Object.DestroyImmediate(quad.GetComponent<Collider>());
-        quad.GetComponent<MeshRenderer>().sharedMaterial = material;
     }
 
     /// <summary>
@@ -790,48 +948,6 @@ public static class ChemicalTaskSceneInstaller
         }
     }
 
-    private static void EnsureClipboardInteractions(GameObject root, ChemicalMixingStation station)
-    {
-        for (int number = 1; number <= 2; number++)
-        {
-            Transform clipboard = root.transform.Find("Formula clipboard " + number);
-            if (clipboard == null) continue;
-
-            // Remove leftover formula quads from older installs if any under this root.
-            Transform surface = FindChildRecursive(root.transform, "Formula " + number + "/3");
-            if (surface != null)
-                UnityEngine.Object.DestroyImmediate(surface.gameObject);
-
-            ApplyBaseTexture(
-                clipboard,
-                "Formula clipboard " + number + " material",
-                $"Assets/Laboratory/Clipboard/FormulaClipboard_0{number}.png");
-
-            Bounds bounds = RendererBounds(clipboard.gameObject);
-            BoxCollider hitbox = clipboard.GetComponent<BoxCollider>();
-            if (hitbox == null)
-                hitbox = clipboard.gameObject.AddComponent<BoxCollider>();
-            hitbox.isTrigger = true;
-            hitbox.center = clipboard.InverseTransformPoint(bounds.center);
-            Vector3 lossy = clipboard.lossyScale;
-            hitbox.size = new Vector3(
-                Mathf.Max(0.4f, bounds.size.x) / Mathf.Max(0.01f, lossy.x),
-                Mathf.Max(0.12f, bounds.size.y) / Mathf.Max(0.01f, lossy.y),
-                Mathf.Max(0.4f, bounds.size.z) / Mathf.Max(0.01f, lossy.z));
-
-            ChemicalFormulaSheet sheet = clipboard.GetComponent<ChemicalFormulaSheet>();
-            if (sheet == null)
-                sheet = clipboard.gameObject.AddComponent<ChemicalFormulaSheet>();
-
-            SerializedObject serialized = new SerializedObject(sheet);
-            serialized.FindProperty("pageNumber").intValue = number;
-            serialized.FindProperty("pageTexture").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Laboratory/FormulaPages/Formula_0{number}.png");
-            serialized.FindProperty("station").objectReferenceValue = station;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-    }
-
     private static void BumpTaskActivationCount(Scene scene)
     {
         TaskManager manager = null;
@@ -852,7 +968,9 @@ public static class ChemicalTaskSceneInstaller
 
     private static void BindVaccineReward(ChemicalMixingStation station)
     {
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Invertory/Vaccine.prefab");
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PhialMg4AssetsBuilder.FinalPrefabPath);
+        if (prefab == null)
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Invertory/Vaccine.prefab");
         NetworkObject reward = prefab != null ? prefab.GetComponent<NetworkObject>() : null;
         if (reward != null)
             SetObjectReference(station, "vaccinePickupPrefab", reward);

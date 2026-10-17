@@ -14,7 +14,6 @@ namespace Outbreak.Game.Editor
         private static readonly Color InkColor = new Color(0.08f, 0.16f, 0.15f, 1f);
         private static readonly Color AccentColor = new Color(0.04f, 0.28f, 0.26f, 1f);
 
-        [MenuItem("Outbreak/NV8/Rebuild Chemical Task UI Prefab")]
         public static void EnsurePrefabExists()
         {
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
