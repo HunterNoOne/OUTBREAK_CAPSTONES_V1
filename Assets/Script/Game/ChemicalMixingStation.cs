@@ -1005,34 +1005,22 @@ namespace Outbreak.Game
             InventoryManager inventory = player.Inventory;
             if (inventory == null) return false;
 
-            // Đã xuất rồi và vẫn còn ống trên người → không nhân bản.
-            if (PreparedVialExported && inventory.HasItem(preparedVialItemId))
+            if (!IsNetworkValid || HasStateAuthority)
             {
-                _feedback = $"Bạn đã có {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang máy picpod2 để gắn.";
-                RefreshChemicalUI(_chemicalTaskUI);
-                return true;
+                if (!TryExportPreparedVialOnAuthority(player))
+                {
+                    _feedback = $"Toolbar đầy — không thể lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Hãy dọn chỗ rồi thử lại.";
+                    RefreshChemicalUI(_chemicalTaskUI);
+                    return false;
+                }
+                _feedback = $"Đã lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang máy picpod2 để gắn vào khoang.";
             }
-
-            if (!inventory.AddItemToToolbarAndSelect(preparedVialItemId, 1))
+            else
             {
-                _feedback = $"Túi/toolbar đầy — không thể lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Hãy dọn chỗ rồi thử lại.";
-                RefreshChemicalUI(_chemicalTaskUI);
-                return false;
-            }
-
-            if (!IsNetworkValid)
-            {
-                ApplyExportPreparedVialOnAuthority();
-                RefreshWorldVialVisuals();
-                RefreshChemicalUI(_chemicalTaskUI);
-            }
-            else if (player.Object != null)
-            {
+                if (player.Object == null) return false;
                 RPC_RequestExportPreparedVial(player.Object.Id);
+                _feedback = $"Đang lấy {Mg4EmptyPhialItems.NearStableDisplayName}...";
             }
-
-            _feedback = $"Đã lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang máy picpod2 để gắn vào khoang.";
-            RefreshWorldVialVisuals();
             RefreshChemicalUI(_chemicalTaskUI);
             return true;
         }
@@ -1051,18 +1039,10 @@ namespace Outbreak.Game
             if (inventory == null || !inventory.HasItem(preparedVialItemId))
                 return false;
 
-            inventory.RequestRemoveItemById(preparedVialItemId, 1);
-
-            if (!IsNetworkValid)
-            {
-                ApplyInsertVialOnAuthority();
-                RefreshWorldVialVisuals();
-                return true;
-            }
-
-            if (player.Object != null)
-                RPC_RequestInsertVial(player.Object.Id);
-            RefreshWorldVialVisuals();
+            if (!IsNetworkValid || HasStateAuthority)
+                return TryInsertPreparedVialOnAuthority(player);
+            if (player.Object == null) return false;
+            RPC_RequestInsertVial(player.Object.Id);
             return true;
         }
 
@@ -1318,9 +1298,54 @@ namespace Outbreak.Game
         private void RPC_RequestExportPreparedVial(NetworkId playerId, RpcInfo info = default)
         {
             if (IsComplete || IsCoolingDown) return;
-            if (!TrySurvivorNearLabOrPod(playerId, info, out _)) return;
-            if (CurC != TargetC) return;
+            if (!TrySurvivorNearLabOrPod(playerId, info, out PlayerController player)) return;
+            if (!TryExportPreparedVialOnAuthority(player))
+                RPC_NotifyPreparedVialExportResult(playerId, false);
+        }
+
+        private bool TryExportPreparedVialOnAuthority(PlayerController player)
+        {
+            if (player == null || IsComplete || IsCoolingDown || !EmptyPhialsLoaded
+                || CurC != TargetC
+                || (SynthesisStage != StageVialMeasuring && SynthesisStage != StageVialReadyToInsert))
+                return false;
+            PlayerState state = player.GetComponent<PlayerState>();
+            if (state == null || !state.IsSurvivor || state.IsIncapacitated
+                || !InStationRange(player)) return false;
+            InventoryManager inventory = player.Inventory;
+            if (inventory == null) return false;
+            if (inventory.HasItem(preparedVialItemId))
+            {
+                for (int i = 0; i < InventoryManager.TOOLBAR_SIZE; i++)
+                {
+                    if (inventory.Items[i].IsEmpty
+                        || !string.Equals(inventory.Items[i].ItemId.ToString(),
+                            preparedVialItemId, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    inventory.SelectedSlotIndex = i;
+                    break;
+                }
+            }
+            else if (!inventory.AddItemToHandWithBagFallback(preparedVialItemId, 1))
+                return false;
+
             ApplyExportPreparedVialOnAuthority();
+            if (IsNetworkValid)
+                RPC_NotifyPreparedVialExportResult(player.Object.Id, true);
+            return true;
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyPreparedVialExportResult(NetworkId playerId, bool exported)
+        {
+            if (Runner == null || !Runner.TryFindObject(playerId, out NetworkObject playerObject))
+                return;
+            PlayerController player = playerObject.GetComponent<PlayerController>();
+            if (player == null || !player.HasInputAuthority) return;
+            _feedback = exported
+                ? $"Đã lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang picpod2."
+                : "Toolbar đầy hoặc chưa đong đúng — chưa lấy được lọ vaccine. Hãy thử lại.";
+            RefreshChemicalUI(_chemicalTaskUI);
         }
 
         private void ApplyExportPreparedVialOnAuthority()
@@ -1566,8 +1591,25 @@ namespace Outbreak.Game
         private void RPC_RequestInsertVial(NetworkId playerId, RpcInfo info = default)
         {
             if (IsComplete || IsCoolingDown) return;
-            if (!TrySurvivorNearLabOrPod(playerId, info, out _)) return;
+            if (!TrySurvivorNearLabOrPod(playerId, info, out PlayerController player)) return;
+            TryInsertPreparedVialOnAuthority(player);
+        }
+
+        private bool TryInsertPreparedVialOnAuthority(PlayerController player)
+        {
+            if (player == null || IsComplete || IsCoolingDown
+                || (SynthesisStage != StageVialReadyToInsert
+                    && !(SynthesisStage == StageVialMeasuring && CurC == TargetC)))
+                return false;
+            PlayerState state = player.GetComponent<PlayerState>();
+            if (state == null || !state.IsSurvivor || state.IsIncapacitated
+                || !InStationRange(player)) return false;
+            InventoryManager inventory = player.Inventory;
+            if (inventory == null || !inventory.HasItem(preparedVialItemId)
+                || !inventory.RemoveItemById(preparedVialItemId, 1))
+                return false;
             ApplyInsertVialOnAuthority();
+            return true;
         }
 
         private void ApplyInsertVialOnAuthority()
@@ -1676,11 +1718,14 @@ namespace Outbreak.Game
             IsSabotaged = false;
 
             InventoryManager inventory = player != null ? player.Inventory : null;
-            bool addedToToolbar = inventory != null && inventory.AddItemToToolbarAndSelect(vaccineItemId);
+            bool addedToToolbar = inventory != null && inventory.AddItemToHandWithBagFallback(vaccineItemId);
             VaccineAddedToToolbar = addedToToolbar;
 
-            if (!addedToToolbar && vaccinePickupPrefab != null && IsNetworkValid && Runner != null)
-                Runner.Spawn(vaccinePickupPrefab, GetStationTop() + Vector3.up * 0.2f, Quaternion.identity);
+            NetworkObject rewardPrefab = inventory != null && inventory.itemDatabase != null
+                ? inventory.itemDatabase.GetById(vaccineItemId)?.dropPrefab : null;
+            if (rewardPrefab == null) rewardPrefab = vaccinePickupPrefab;
+            if (!addedToToolbar && rewardPrefab != null && IsNetworkValid && Runner != null)
+                Runner.Spawn(rewardPrefab, GetStationTop() + Vector3.up * 0.2f, Quaternion.identity);
 
             _task?.ReportComplete();
         }

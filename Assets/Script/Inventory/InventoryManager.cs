@@ -189,6 +189,38 @@ namespace Outbreak.Inventory
             return true;
         }
 
+        /// <summary>Place a newly made vial in hand, moving the held item to the bag if the toolbar is full.</summary>
+        public bool AddItemToHandWithBagFallback(string itemId, int amount = 1)
+        {
+            if (AddItemToToolbarAndSelect(itemId, amount)) return true;
+            if (!HasStateAuthority || !CanAddItem(itemId, amount)) return false;
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+            if (data == null || amount > Mathf.Max(1, data.maxStack)) return false;
+
+            int bagSlot = -1;
+            for (int i = TOOLBAR_SIZE; i < INVENTORY_SIZE; i++)
+            {
+                if (!Items[i].IsEmpty) continue;
+                bagSlot = i;
+                break;
+            }
+            if (bagSlot < 0) return false;
+
+            int handSlot = SelectedSlotIndex >= 0 && SelectedSlotIndex < TOOLBAR_SIZE
+                ? SelectedSlotIndex : 0;
+            InventoryItem[] snapshot = CreateSnapshot();
+            snapshot[bagSlot] = snapshot[handSlot];
+            snapshot[handSlot] = new InventoryItem
+            {
+                ItemId = itemId,
+                Amount = amount,
+                Durability = 100f
+            };
+            SelectedSlotIndex = handSlot;
+            CommitSnapshot(snapshot);
+            return true;
+        }
+
         public bool CanAddItem(string itemId, int amount = 1)
         {
             return !string.IsNullOrEmpty(itemId) && amount > 0

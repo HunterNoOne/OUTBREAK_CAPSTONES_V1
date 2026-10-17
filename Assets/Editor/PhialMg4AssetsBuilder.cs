@@ -7,7 +7,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Builds HDRP phial materials, empty phial + near-stable vaccine ItemData/prefabs.
+/// Builds HDRP phial materials and empty, near-stable, and final vaccine prefabs.
 /// Menu: Outbreak/NV8/Build Phial sample vial assets
 /// </summary>
 public static class PhialMg4AssetsBuilder
@@ -16,8 +16,10 @@ public static class PhialMg4AssetsBuilder
     public const string PhialTexFolder = "Assets/Laboratory/Phials/Textures";
     public const string MatFolder = "Assets/Laboratory/Materials";
     public const string PrefabPath = "Assets/Prefab/Invertory/Items/PreparedSampleVial.prefab";
+    public const string FinalPrefabPath = "Assets/Prefab/Invertory/Items/Mg4StableVaccineVial.prefab";
     public const string EmptyPrefabPath = "Assets/Prefab/Invertory/Items/EmptyPhialPickup.prefab";
     public const string ItemDataPath = "Assets/Prefab/Invertory/ItemData/item_mg4_prepared_vial.asset";
+    public const string FinalItemDataPath = "Assets/Prefab/Invertory/ItemData/item_vaccine_fever.asset";
     public const string EmptyItemDataPath = "Assets/Prefab/Invertory/ItemData/item_mg4_empty_phial.asset";
     public const string PreparedItemId = "item_mg4_prepared_vial";
 
@@ -27,12 +29,25 @@ public static class PhialMg4AssetsBuilder
         AssetDatabase.Refresh();
         EnsureFolders();
         Material phialMat = EnsurePhialMaterial();
-        NetworkObject nearStable = BuildPreparedSampleVialPrefab(phialMat);
+        Material nearStableMat = EnsureTintedPhialMaterial(phialMat,
+            "Phial Near Stable Teal.mat",
+            new Color(0.3f, 0.95f, 0.87f, 1f),
+            new Color(0.1f, 0.8f, 0.75f, 1f));
+        Material finalMat = EnsureTintedPhialMaterial(phialMat,
+            "Phial Final Amber.mat",
+            new Color(1f, 0.68f, 0.18f, 1f),
+            new Color(1f, 0.48f, 0.05f, 1f));
+        NetworkObject nearStable = BuildPhialVialPrefab(nearStableMat,
+            PrefabPath, "PreparedSampleVial", PreparedItemId,
+            Mg4EmptyPhialItems.NearStableDisplayName);
         UpdatePreparedItemData(nearStable);
+        NetworkObject finalVial = BuildPhialVialPrefab(finalMat,
+            FinalPrefabPath, "Mg4StableVaccineVial", "item_vaccine_fever", "Ống Vaccine Gốc");
+        UpdateFinalVaccineItemData(finalVial);
         NetworkObject emptyPickup = BuildEmptyPhialPickupPrefab(phialMat);
         UpdateEmptyPhialItemData(emptyPickup);
         AssetDatabase.SaveAssets();
-        Debug.Log("[NV8] Phial assets ready: empty + Vaccine gần ổn định.");
+        Debug.Log("[NV8] Phial assets ready: empty + teal near-stable + amber final vaccine.");
     }
 
     public static Material EnsurePhialMaterial()
@@ -67,6 +82,27 @@ public static class PhialMg4AssetsBuilder
             mat.EnableKeyword("_EMISSIVE_COLOR_MAP");
         }
 
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    private static Material EnsureTintedPhialMaterial(
+        Material glass, string fileName, Color tint, Color emission)
+    {
+        string path = MatFolder + "/" + fileName;
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(glass) { name = Path.GetFileNameWithoutExtension(fileName) };
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        else
+        {
+            mat.CopyPropertiesFromMaterial(glass);
+        }
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+        if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint);
+        if (mat.HasProperty("_EmissiveColor")) mat.SetColor("_EmissiveColor", emission);
         EditorUtility.SetDirty(mat);
         return mat;
     }
@@ -144,7 +180,8 @@ public static class PhialMg4AssetsBuilder
         }
     }
 
-    private static NetworkObject BuildPreparedSampleVialPrefab(Material phialMat)
+    private static NetworkObject BuildPhialVialPrefab(
+        Material phialMat, string savePath, string rootName, string itemId, string itemName)
     {
         GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(PhialsFbx);
         if (source == null)
@@ -154,7 +191,7 @@ public static class PhialMg4AssetsBuilder
         if (!AssetDatabase.IsValidFolder(folder))
             AssetDatabase.CreateFolder("Assets/Prefab/Invertory", "Items");
 
-        GameObject root = new GameObject("PreparedSampleVial");
+        GameObject root = new GameObject(rootName);
         try
         {
             root.AddComponent<NetworkObject>();
@@ -167,9 +204,9 @@ public static class PhialMg4AssetsBuilder
 
             var pickup = root.AddComponent<Outbreak.Interaction.ItemPickupInteractable>();
             SerializedObject so = new SerializedObject(pickup);
-            SetString(so, "itemId", PreparedItemId);
-            SetString(so, "itemName", Mg4EmptyPhialItems.NearStableDisplayName);
-            SetString(so, "promptMessage", $"Nhặt {Mg4EmptyPhialItems.NearStableDisplayName} [E]");
+            SetString(so, "itemId", itemId);
+            SetString(so, "itemName", itemName);
+            SetString(so, "promptMessage", $"Nhặt {itemName} [E]");
             SetInt(so, "amount", 1);
             SetFloat(so, "holdDuration", 0.4f);
             SetFloat(so, "maxInteractionDistance", 3f);
@@ -214,7 +251,7 @@ public static class PhialMg4AssetsBuilder
             box.size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
 
             Object.DestroyImmediate(collection);
-            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             return saved.GetComponent<NetworkObject>();
         }
         finally
@@ -241,12 +278,33 @@ public static class PhialMg4AssetsBuilder
         so.FindProperty("itemType").enumValueIndex = (int)ItemType.Key;
         so.FindProperty("actionType").enumValueIndex = (int)ItemActionType.None;
         so.FindProperty("animPose").intValue = 1;
+        so.FindProperty("icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Prefab/Invertory/Icons/Icon_Mg4NearStable.png");
         if (dropPrefab != null)
             so.FindProperty("dropPrefab").objectReferenceValue = dropPrefab;
         GameObject prefabGo = dropPrefab != null ? dropPrefab.gameObject : null;
         if (prefabGo != null)
             so.FindProperty("equipPrefab").objectReferenceValue = prefabGo;
         so.FindProperty("heldScale").floatValue = 0.85f;
+        so.FindProperty("heldPositionOffset").vector3Value = new Vector3(0.03f, 0.02f, 0.08f);
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(data);
+        RegisterInDatabase(data);
+    }
+
+    private static void UpdateFinalVaccineItemData(NetworkObject dropPrefab)
+    {
+        ItemData data = AssetDatabase.LoadAssetAtPath<ItemData>(FinalItemDataPath);
+        if (data == null)
+            throw new FileNotFoundException("Missing final vaccine ItemData at " + FinalItemDataPath);
+        SerializedObject so = new SerializedObject(data);
+        so.FindProperty("icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Prefab/Invertory/Icons/Icon_Mg4FinalVaccine.png");
+        so.FindProperty("dropPrefab").objectReferenceValue = dropPrefab;
+        so.FindProperty("equipPrefab").objectReferenceValue =
+            dropPrefab != null ? dropPrefab.gameObject : null;
+        so.FindProperty("heldPositionOffset").vector3Value = new Vector3(0.03f, 0.02f, 0.08f);
+        so.FindProperty("heldScale").floatValue = 0.9f;
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(data);
         RegisterInDatabase(data);
