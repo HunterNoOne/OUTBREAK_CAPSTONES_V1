@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 0340e14896aa0db48811e6a9c197e5ff
+guid: fa0150d664e5b064a8ce6e837ed7f054
 ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -41,7 +41,7 @@ ScriptedImporter:
   _generateMipMaps: 1
   _useSceneNameIdentifier: 1
   _textureCompression: -50
-  _gltfAsset: '<b>Generator: </b>Tripo
+  _gltfAsset: '<b>Generator: </b>Sketchfab-17.26.0
 
     <b>Version: </b>2.0
 
@@ -54,7 +54,9 @@ ScriptedImporter:
   optimizeGameObjects: 0
   materials:
   - {instanceID: 0}
+  - {instanceID: 0}
   textures:
+  - {instanceID: 0}
   - {instanceID: 0}
   - {instanceID: 0}
   - {instanceID: 0}
@@ -66,13 +68,16 @@ ScriptedImporter:
   _extensions: []
   _textures:
   - texture: {instanceID: 0}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {instanceID: 0}
     shouldBeLinear: 1
-    shouldBeNormalMap: 1
+    shouldBeNormalMap: 0
   - texture: {instanceID: 0}
     shouldBeLinear: 0
     shouldBeNormalMap: 0
   - texture: {instanceID: 0}
     shouldBeLinear: 1
     shouldBeNormalMap: 0
-  _mainAssetIdentifier: scenes/Scene
+  _mainAssetIdentifier: scenes/Sketchfab_Scene
   _importPlugins: []

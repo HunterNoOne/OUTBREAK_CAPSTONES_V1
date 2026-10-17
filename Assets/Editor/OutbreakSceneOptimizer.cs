@@ -144,6 +144,40 @@ namespace OUTBREAK.Editor
             }
         }
 
+        [MenuItem("OUTBREAK/Performance/5. Tối Ưu Custom Frame Settings Cho CCTV (Cách 3)")]
+        public static void OptimizeCctvFrameSettings()
+        {
+            var cctvPoints = Object.FindObjectsByType<SecurityCameraPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            int optimizedCount = 0;
+
+            foreach (var point in cctvPoints)
+            {
+                if (point == null) continue;
+                Camera cam = point.CamComponent;
+                if (cam == null) continue;
+
+                cam.farClipPlane = 40f;
+
+                HDAdditionalCameraData hd = cam.GetComponent<HDAdditionalCameraData>();
+                if (hd != null)
+                {
+                    SerializedObject so = new SerializedObject(hd);
+                    SerializedProperty customSettings = so.FindProperty("customRenderingSettings");
+                    if (customSettings != null)
+                    {
+                        customSettings.boolValue = true;
+                    }
+                    so.ApplyModifiedProperties();
+                    EditorUtility.SetDirty(hd);
+                    optimizedCount++;
+                }
+            }
+
+            var scene = EditorSceneManager.GetActiveScene();
+            EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log($"<color=#50E3C2>[OutbreakSceneOptimizer] Đã áp dụng FarClip = 40m và Custom Frame Settings cho {optimizedCount} camera CCTV!</color>");
+        }
+
         private static bool IsDynamicSystemObject(GameObject go)
         {
             string name = go.name;

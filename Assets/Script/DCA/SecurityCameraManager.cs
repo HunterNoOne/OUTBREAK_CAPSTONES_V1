@@ -121,7 +121,8 @@ public partial class SecurityCameraManager : MonoBehaviour
         cam.targetTexture = worldTexture;
         cam.depth = 0f;
         cam.gameObject.SetActive(true);
-        cam.enabled = true;
+        cam.enabled = !enableCctvOptimization;
+        if (enableCctvOptimization) cam.Render();
     }
 
     /// <summary>
@@ -399,7 +400,7 @@ public partial class SecurityCameraManager : MonoBehaviour
             cam.clearFlags = CameraClearFlags.Skybox;
             cam.backgroundColor = Color.black;
             cam.nearClipPlane = 0.1f;
-            if (cam.farClipPlane < 500f) cam.farClipPlane = 1000f;
+            cam.farClipPlane = cctvFarClipPlane;
 
             if (cameras[i].IsWorldTV)
             {
@@ -422,7 +423,9 @@ public partial class SecurityCameraManager : MonoBehaviour
     /// </summary>
     private void InitializeWorldTVCamera(SecurityCameraPoint camPoint, Camera cam)
     {
-        var rt = new RenderTexture(960, 540, 24, RenderTextureFormat.Default);
+        int rtWidth = enableCctvOptimization ? cctvResolution.x : 960;
+        int rtHeight = enableCctvOptimization ? cctvResolution.y : 540;
+        var rt = new RenderTexture(rtWidth, rtHeight, 24, RenderTextureFormat.Default);
         rt.name = $"RT_WorldTV_{camPoint.cameraCode}";
         rt.antiAliasing = 1;
         rt.useMipMap = false;
@@ -430,6 +433,8 @@ public partial class SecurityCameraManager : MonoBehaviour
         rt.Create();
 
         cam.targetTexture = rt;
+        cam.nearClipPlane = 0.1f;
+        cam.farClipPlane = cctvFarClipPlane;
 
         // Bật toàn bộ phân cấp cha để camera hoạt động
         Transform p = camPoint.transform;
@@ -439,13 +444,16 @@ public partial class SecurityCameraManager : MonoBehaviour
             p = p.parent;
         }
         cam.gameObject.SetActive(true);
-        cam.enabled = true;
+        cam.enabled = !enableCctvOptimization;
 
         // Chiếu thẳng lên RawImage của TV 3D trong phòng
         camPoint.worldTVTarget.texture = rt;
         camPoint.worldTVTarget.color = Color.white;
 
-        Debug.Log($"[SecurityCamera] WorldTV '{camPoint.cameraCode}' ({camPoint.roomName}) đã khởi động và chiếu lên TV 3D.");
+        // Render 1 lần ban đầu để màn hình TV có ảnh sẵn, không bị đen
+        cam.Render();
+
+        Debug.Log($"[SecurityCamera] WorldTV '{camPoint.cameraCode}' ({camPoint.roomName}) đã khởi động (FarClip: {cam.farClipPlane}m, Res: {rtWidth}x{rtHeight}, Opt: {enableCctvOptimization}).");
     }
 
     private void InitializeTVScreens()
@@ -503,6 +511,7 @@ public partial class SecurityCameraManager : MonoBehaviour
 
         currentTVPage = pageIndex;
         int startIndex = currentTVPage * maxScreens;
+        ClearActiveGridCameras();
 
         // 1. Tắt tất cả camera trừ WorldTV để giải phóng tài nguyên
         for (int i = 0; i < cameras.Length; i++)
@@ -619,10 +628,20 @@ public partial class SecurityCameraManager : MonoBehaviour
                         cam.targetTexture = screenTexture;
                         cam.targetDisplay = 0;
                         cam.gameObject.SetActive(true);
-                        cam.enabled = true;
+                        cam.enabled = !enableCctvOptimization;
 
                         // Force render ngay lập tức
                         cam.Render();
+                    }
+
+                    if (enableCctvOptimization)
+                    {
+                        cam.enabled = false;
+                        RegisterActiveGridCamera(cam);
+                    }
+                    else
+                    {
+                        cam.enabled = true;
                     }
 
                     Debug.Log($"[SecurityCameraManager] Camera {cameras[camIdx].cameraCode} đã render lên Screen {i}");
@@ -869,6 +888,7 @@ public partial class SecurityCameraManager : MonoBehaviour
 
         // 1. Gỡ RenderTexture và tắt toàn bộ camera DCA (không tắt WorldTV)
         CleanupRenderTextures();
+        ClearActiveGridCameras();
         // Camera TV sảnh vừa xem đơn (targetTexture = null) phải chiếu lại lên TV
         if (cameras != null)
             for (int i = 0; i < cameras.Length; i++)

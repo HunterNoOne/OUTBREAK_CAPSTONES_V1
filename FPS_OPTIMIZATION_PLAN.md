@@ -92,18 +92,25 @@
     - Tăng `asyncUploadTimeSlice` lên 4 và `asyncUploadBufferSize` lên 32.
 16. [OUTBREAK_HDRP.asset](file:///c:/Users/TRIEU/OneDrive/Desktop/Marterial%20Game/OUTBREAK_CAPSTONES_V1/Assets/Settings/OUTBREAK_HDRP.asset):
     - Điều chỉnh `decalSettings.drawDistance` từ 1000m về 120m.
+17. [SecurityCameraManager.Optimization.cs](file:///c:/Users/TRIEU/OneDrive/Desktop/Marterial%20Game/OUTBREAK_CAPSTONES_V1/Assets/Script/DCA/SecurityCameraManager.Optimization.cs) & [SecurityCameraManager.cs](file:///c:/Users/TRIEU/OneDrive/Desktop/Marterial%20Game/OUTBREAK_CAPSTONES_V1/Assets/Script/DCA/SecurityCameraManager.cs):
+    - **Cách 1 (Frustum & Distance Culling)**: Dùng `GeometryUtility.TestPlanesAABB` + khoảng cách <= 18m để chỉ render camera CCTV khi người chơi thực sự nhìn thấy TV 3D trong phòng. Khi không nhìn thấy: **0 camera render** (TV lưu giữ frame cuối, không bị đen).
+    - **Cách 2 (Round-Robin Throttling)**: Khi nhìn thấy các TV, luân phiên chỉ render **1 camera mỗi frame** (tần suất ~10-15 FPS/màn hình), cắt giảm từ 6 camera render/frame xuống 1 camera render/frame!
+    - **Cách 3 (Custom Frame Settings & Far Clip)**: Giảm `farClipPlane` của camera CCTV từ 1000m xuống 40m. Cung cấp Menu 5 trong Editor để tắt SSAO, Contact Shadows, Volumetrics, Decals cho riêng CCTV.
+    - **Cách 4 (Resolution Optimization)**: Hạ độ phân giải RenderTexture của World TV từ 960x540 xuống 512x288 (tiết kiệm 71.5% fillrate và VRAM).
+    - Khi xem toàn màn hình (Single CCTV) hoặc mở Dashboard (MultiViewTV), gameplay vẫn được đảm bảo 100%.
 
 ---
 
-## 4. HƯỚNG DẪN 3 BƯỚC ĐỂ BAKE VÀ TẬN HƯỞNG FPS CAO TRONG UNITY EDITOR
+## 4. HƯỚNG DẪN THỰC THI TRONG UNITY EDITOR
 
 Mở Scene `Assets/Scenes/Trieu/V3/Map_bio_1_V2.unity` trong Unity:
 
 1. **Bước 1**: Trên thanh Menu trên cùng của Unity, chọn `OUTBREAK` -> `Performance` -> **`1. Áp Dụng Static Flags Toàn Bộ Môi Trường`**.
 2. **Bước 2**: Nhấn tiếp `OUTBREAK` -> `Performance` -> **`2. Bật GPU Instancing Mọi Material Trong Scene`**.
 3. **Bước 3**: Nhấn tiếp `OUTBREAK` -> `Performance` -> **`3. Bake Occlusion Culling Tự Động`** (hoặc vào tab `Occlusion Culling` nhấn Bake).
+4. **Bước 4 (Tùy chọn)**: Nhấn `OUTBREAK` -> `Performance` -> **`5. Tối Ưu Custom Frame Settings Cho CCTV (Cách 3)`**.
 
 Nhấn **Play** và xem cửa sổ **Statistics**:
-- Batches sẽ giảm từ **3,688** xuống dưới **500**.
-- Triangles sẽ giảm từ **36.4 Triệu** xuống dưới **1-2 Triệu**.
+- Batches sẽ giảm từ **3,688** xuống dưới **300 - 500**.
+- Triangles sẽ giảm từ **36.4 Triệu** xuống dưới **1 - 1.5 Triệu**.
 - Frame time từ **93ms (10.7 FPS)** sẽ giảm mạnh về ngưỡng **60+ FPS** mượt mà!

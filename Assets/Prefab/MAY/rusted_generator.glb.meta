@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: df7b798eee6252e4288969f373167938
+guid: e58842da5bdc22447937234aada25109
 ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -17,7 +17,7 @@ ScriptedImporter:
     textureCountBefore: 0
     textureCountAfter: 0
   _maximumLod: 300
-  _readWriteEnabled: 0
+  _readWriteEnabled: 1
   _generateColliders: 0
   _addColliders: 0
   _swapUvs: 0
@@ -37,46 +37,46 @@ ScriptedImporter:
   _animationLoopSettingsPerClip: 0
   _importMaterials: 1
   _enableGpuInstancing: 0
-  _texturesReadWriteEnabled: 0
+  _texturesReadWriteEnabled: 1
   _generateMipMaps: 1
   _useSceneNameIdentifier: 1
-  _textureCompression: 100
-  _gltfAsset: '<b>Generator: </b>Khronos glTF Blender I/O v4.0.43
+  _textureCompression: -50
+  _gltfAsset: '<b>Generator: </b>Sketchfab-12.68.0
 
-    <b>Version:
-    </b>2.0
+    <b>Version: </b>2.0
 
     
 
-    <b>Extras: </b>
+    <b>Extras:
+    </b>
 
 '
   optimizeGameObjects: 0
   materials:
-  - {fileID: -6478536213147159724, guid: df7b798eee6252e4288969f373167938, type: 3}
+  - {instanceID: 0}
   textures:
-  - {fileID: 3817122434146672591, guid: df7b798eee6252e4288969f373167938, type: 3}
-  - {fileID: -945824801710054821, guid: df7b798eee6252e4288969f373167938, type: 3}
-  - {fileID: 592099051528964307, guid: df7b798eee6252e4288969f373167938, type: 3}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
   hasSceneData: 1
   hasAnimationData: 0
   hasMaterialData: 1
   hasTextureData: 1
   animations: []
-  _extensions:
-  - name: KHR_materials_specular
-    supported: 1
-    used: 1
-    required: 0
+  _extensions: []
   _textures:
-  - texture: {fileID: 3817122434146672591, guid: df7b798eee6252e4288969f373167938, type: 3}
-    shouldBeLinear: 1
-    shouldBeNormalMap: 1
-  - texture: {fileID: -945824801710054821, guid: df7b798eee6252e4288969f373167938, type: 3}
+  - texture: {instanceID: 0}
     shouldBeLinear: 0
     shouldBeNormalMap: 0
-  - texture: {fileID: 592099051528964307, guid: df7b798eee6252e4288969f373167938, type: 3}
+  - texture: {instanceID: 0}
     shouldBeLinear: 1
     shouldBeNormalMap: 0
-  _mainAssetIdentifier: scenes/convert
+  - texture: {instanceID: 0}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {instanceID: 0}
+    shouldBeLinear: 1
+    shouldBeNormalMap: 1
+  _mainAssetIdentifier: scenes/Sketchfab_Scene
   _importPlugins: []

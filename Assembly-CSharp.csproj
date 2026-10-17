@@ -275,6 +275,7 @@
     <Compile Include="Assets\Script\Game\MatchFlow\MatchFlowManager.cs" />
     <Compile Include="Assets\Script\NPC\NPCWatchingPath.cs" />
     <Compile Include="Assets\Script\Firebase\QuizDTOs.cs" />
+    <Compile Include="Assets\Script\DCA\SecurityCameraManager.Optimization.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.cs" />
     <Compile Include="Assets\Script\PasswordDoor\SecretDoorAlarmIndicator.cs" />
     <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
