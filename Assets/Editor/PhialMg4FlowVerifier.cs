@@ -6,11 +6,9 @@ using UnityEngine;
 
 /// <summary>
 /// Static checks for MG4 phial flow (3 lọ rỗng → đong → Vaccine gần ổn định → picpod → nhiệt → vaccine gốc).
-/// Menu: Outbreak/NV8/Verify Phial MG4 flow assets
 /// </summary>
 public static class PhialMg4FlowVerifier
 {
-    [MenuItem("Outbreak/NV8/Verify Phial MG4 flow assets", priority = 53)]
     public static void Verify()
     {
         int fail = 0;

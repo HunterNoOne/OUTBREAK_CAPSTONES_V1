@@ -57,50 +57,75 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             _nextFireTimes[userId] = now + CooldownSeconds;
 
-            // 3. Lấy vị trí và hướng ngắm chuẩn xác thẳng vào tâm Crosshair giữa màn hình
+            // 3. Lấy vị trí và tia ngắm thẳng từ Camera (Crosshair giữa màn hình)
             var pCam = user.GetComponent<PlayerCamera>() ?? user.GetComponentInChildren<PlayerCamera>();
-            Transform camTransform = null;
+            Ray aimRay;
             if (pCam != null && pCam.Camera != null)
             {
-                camTransform = pCam.Camera.transform;
+                aimRay = new Ray(pCam.Camera.transform.position, pCam.Camera.transform.forward);
             }
             else if (Camera.main != null)
             {
-                camTransform = Camera.main.transform;
+                aimRay = new Ray(Camera.main.transform.position, Camera.main.transform.forward);
+            }
+            else
+            {
+                aimRay = new Ray(user.transform.position + Vector3.up * 1.5f, user.transform.forward);
             }
 
-            Vector3 origin = camTransform != null ? camTransform.position : (user.transform.position + Vector3.up * 1.5f);
-            Vector3 forward = camTransform != null ? camTransform.forward : user.transform.forward;
-
-            // 4. Bắn Raycast tìm mục tiêu thẳng tâm
+            Vector3 origin = aimRay.origin;
+            Vector3 forward = aimRay.direction;
             Vector3 targetPoint = origin + forward * FireRange;
+            Vector3 impactNormal = -forward;
             bool hitInfected = false;
 
-            if (Physics.Raycast(origin, forward, out RaycastHit hit, FireRange, ~0, QueryTriggerInteraction.Ignore))
+            // 4. Bắn RaycastAll + SphereCastAll xuyên qua chính người bắn và Trigger để tìm Infected chuẩn xác
+            RaycastHit[] hits = Physics.SphereCastAll(origin, 0.45f, forward, FireRange, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (var h in hits)
             {
-                targetPoint = hit.point;
-                var targetInfected = hit.collider.GetComponentInParent<Outbreak.Infected.InfectedController>();
-                var targetPlayer = hit.collider.GetComponentInParent<PlayerController>();
-                var targetState = hit.collider.GetComponentInParent<OUTBREAK.Game.PlayerState>();
+                // Bỏ qua collider thuộc về người bắn
+                if (h.collider == null || h.collider.transform.IsChildOf(user.transform) || h.collider.gameObject == user)
+                    continue;
+
+                targetPoint = h.point != Vector3.zero ? h.point : (origin + forward * h.distance);
+                impactNormal = h.normal;
+
+                var targetInfected = h.collider.GetComponentInParent<Outbreak.Infected.InfectedController>();
+                var targetPlayer = h.collider.GetComponentInParent<PlayerController>();
+                var targetState = h.collider.GetComponentInParent<OUTBREAK.Game.PlayerState>();
 
                 if (targetInfected != null && targetInfected.gameObject != user)
                 {
+                    Debug.Log($"<color=#00FFA3>[ElectricPistol]</color> Bắn trúng InfectedController: {targetInfected.name}");
                     targetInfected.ApplyNPCStun(StunDuration);
-                    StunVFX.Show(targetInfected, StunDuration);
                     hitInfected = true;
+                    break;
                 }
                 else if (targetPlayer != null && targetPlayer.gameObject != user && targetState != null && targetState.IsInfected)
                 {
+                    Debug.Log($"<color=#00FFA3>[ElectricPistol]</color> Bắn trúng Infected Player: {targetPlayer.name}");
                     targetPlayer.ApplyNPCStun(StunDuration);
                     StunVFX.Show(targetPlayer, StunDuration);
                     hitInfected = true;
+                    break;
+                }
+                else
+                {
+                    // Trúng vật cản tường/môi trường đầu tiên chắn trước Infected
+                    if (!h.collider.isTrigger)
+                    {
+                        break;
+                    }
                 }
             }
 
             // 5. Hiệu ứng viên đạn điện (Tia chớp Neon Cyan) & Âm thanh
+            Transform camTransform = (pCam != null && pCam.Camera != null) ? pCam.Camera.transform : (Camera.main != null ? Camera.main.transform : null);
             Vector3 muzzlePoint = origin + forward * 0.45f + (camTransform != null ? (camTransform.right * 0.18f - camTransform.up * 0.12f) : Vector3.zero);
             SpawnElectricTracer(muzzlePoint, targetPoint);
-            SpawnElectricImpact(targetPoint, hit.normal);
+            SpawnElectricImpact(targetPoint, impactNormal);
             PlayElectricShotSFX(user);
 
             // 6. Trừ hết pin súng (1 phát bắn = hết pin)

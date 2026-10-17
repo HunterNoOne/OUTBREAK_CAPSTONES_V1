@@ -63,6 +63,19 @@ namespace Outbreak.Inventory
             if (!hideVisualForLocalPlayer) return false;
             if (!IsLocalPlayer()) return false;
 
+            // MG4 giấy / ống nghiệm: Survivor cần thấy trên tay (gameplay điều chế).
+            if (inventoryManager != null && inventoryManager.IsNetworkReady)
+            {
+                int slot = inventoryManager.SelectedSlotIndex;
+                if (slot >= 0 && slot < InventoryManager.INVENTORY_SIZE)
+                {
+                    string id = inventoryManager.Items[slot].ItemId.ToString().ToLowerInvariant();
+                    if (id.Contains("formula") || id.Contains("phial") || id.Contains("prepared")
+                        || id.Contains("vaccine") || id.Contains("paper"))
+                        return false;
+                }
+            }
+
             var state = GetComponent<OUTBREAK.Game.PlayerState>();
             if (state == null) state = GetComponentInParent<OUTBREAK.Game.PlayerState>();
             if (state != null && state.IsNetworkReady)

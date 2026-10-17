@@ -120,6 +120,8 @@ namespace Outbreak.Game
         [Networked] public MatchResult Result { get; private set; }
         [Networked] public MatchEndReason EndReason { get; private set; }
         [Networked] public int StartingSurvivorCount { get; private set; }
+        /// <summary>Host chọn 1 bài nhạc Infected thắng → mọi client phát cùng bài.</summary>
+        [Networked] private int VictoryTrackIndex { get; set; }
 
         // Thống kê cho màn tổng kết cuối trận
         [Networked] public int StatSurvivorsConverted { get; private set; }
@@ -393,6 +395,8 @@ namespace Outbreak.Game
             StatMatchSeconds = matchDurationSeconds - RemainingMatchSeconds;
             Result = result;
             EndReason = reason;
+            if (result == MatchResult.OutbreakWin)
+                VictoryTrackIndex = Outbreak.UI.WinScreenUI.ChooseVictoryTrackIndex();
             State = MatchState.Ended;
             Debug.Log($"[MatchFlow] KẾT THÚC TRẬN: {result} ({reason})");
         }
@@ -436,11 +440,15 @@ namespace Outbreak.Game
         {
             OnMatchEnded?.Invoke(Result, EndReason);
 
-            // WinScreenUI tự chọn panel theo kết quả + vai trò người xem; scene không có thì tự sinh.
             PlayerState local = PlayerState.FindLocalPlayer(Runner);
             bool localIsInfected = local != null && local.IsInfected;
-            var outcome = Result == MatchResult.OutbreakWin ? Outbreak.UI.MatchOutcome.OutbreakWin : Outbreak.UI.MatchOutcome.ContainmentWin;
-            Outbreak.UI.WinScreenUI.GetOrCreate().Show(outcome, localIsInfected, BuildEndSubtitle(), returnToLobbyDelay);
+            var outcome = Result == MatchResult.OutbreakWin
+                ? Outbreak.UI.MatchOutcome.OutbreakWin
+                : Outbreak.UI.MatchOutcome.ContainmentWin;
+            int track = Result == MatchResult.OutbreakWin ? VictoryTrackIndex : -1;
+
+            Outbreak.UI.WinScreenUI.GetOrCreate()
+                .Show(outcome, localIsInfected, BuildEndSubtitle(), returnToLobbyDelay, track);
 
             if (HasStateAuthority)
                 Invoke(nameof(ReturnToLobby), returnToLobbyDelay);

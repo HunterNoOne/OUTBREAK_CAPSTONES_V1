@@ -8,7 +8,6 @@ using UnityEngine;
 
 /// <summary>
 /// Creates MG4 formula fragment + complete ItemData, paper held/drop prefabs, ItemDatabase register.
-/// Menu: Outbreak/NV8/Build MG4 formula fragment items
 /// </summary>
 public static class Mg4FormulaItemsBuilder
 {
@@ -19,7 +18,6 @@ public static class Mg4FormulaItemsBuilder
     private const string PaperTex = "Assets/Laboratory/Papers/T_Papers_D_0.png";
     private const string FormulaTex1 = "Assets/Laboratory/FormulaPages/Formula_01.png";
 
-    [MenuItem("Outbreak/NV8/Build MG4 formula fragment items", priority = 54)]
     public static void BuildAll()
     {
         if (!AssetDatabase.IsValidFolder("Assets/Prefab/Invertory/Items"))
@@ -207,25 +205,33 @@ public static class Mg4FormulaItemsBuilder
         {
             $"Assets/Prefab/Invertory/Icons/Icon_Mg4FormulaFragment{page}.png",
             $"Assets/Laboratory/FormulaPages/Formula_0{page}.png",
-            $"Assets/Laboratory/Clipboard/FormulaClipboard_0{page}.png",
-            "Assets/Prefab/Invertory/Icons/Vaccine_Icon.png"
+            $"Assets/Laboratory/Clipboard/FormulaClipboard_0{page}.png"
         };
         foreach (string path in paths)
         {
+            EnsureSpriteSingle(path);
             Sprite s = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             if (s != null) return s;
-            Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (tex == null) continue;
-            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer != null && importer.textureType != TextureImporterType.Sprite)
-            {
-                importer.textureType = TextureImporterType.Sprite;
-                importer.SaveAndReimport();
-                s = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-                if (s != null) return s;
-            }
         }
         return null;
+    }
+
+    private static void EnsureSpriteSingle(string path)
+    {
+        TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer == null) return;
+        bool dirty = false;
+        if (importer.textureType != TextureImporterType.Sprite)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            dirty = true;
+        }
+        if (importer.spriteImportMode != SpriteImportMode.Single)
+        {
+            importer.spriteImportMode = SpriteImportMode.Single;
+            dirty = true;
+        }
+        if (dirty) importer.SaveAndReimport();
     }
 
     private static void CreateOrUpdate(string itemId, string itemName, string description, Sprite icon, NetworkObject dropPrefab)

@@ -43,6 +43,8 @@ namespace Outbreak.Game
         [SerializeField] private float interactionDistance = 3.5f;
         [SerializeField] private float explosionDamage = 25f;
         [SerializeField] private float retryDelay = 25f;
+        [SerializeField, Min(0.5f)] private float thermalSettleSeconds = 2.8f;
+        [SerializeField, Min(0.2f)] private float completeUiHoldSeconds = 1.4f;
         [SerializeField] private NetworkObject vaccinePickupPrefab;
         [SerializeField] private string vaccineItemId = "item_vaccine_fever";
         [SerializeField] private string preparedVialItemId = PreparedVialItemId;
@@ -55,6 +57,10 @@ namespace Outbreak.Game
         [Networked] public NetworkBool FormulaPage3Taken { get; private set; }
         [Networked] public NetworkBool IsSabotaged { get; private set; }
         [Networked] public NetworkBool IsComplete { get; private set; }
+        /// <summary>Đã đạt 50/50/50 — đang ổn định mẫu trước khi trao vaccine (tránh kết thúc giật).</summary>
+        [Networked] public NetworkBool ThermalSettling { get; private set; }
+        [Networked] private TickTimer ThermalSettleTimer { get; set; }
+        [Networked] private NetworkId ThermalSettlePlayerId { get; set; }
         [Networked] public NetworkBool PreparedVialExported { get; private set; }
         /// <summary>Đã lắp đủ 3 lọ rỗng lên bàn — mới được đong.</summary>
         [Networked] public NetworkBool EmptyPhialsLoaded { get; private set; }
@@ -117,6 +123,10 @@ namespace Outbreak.Game
         private string _feedback = string.Empty;
         private bool _offlineInitialized;
         private VaccineSynthesisUiContext _openUiContext = VaccineSynthesisUiContext.LabBench;
+        private bool _offlineThermalSettling;
+        private float _offlineThermalSettleEnd = -1f;
+        private float _pendingCloseUiAt = -1f;
+        private bool _offlineComplete;
 
         public InteractType InteractionType
         {
@@ -353,6 +363,8 @@ namespace Outbreak.Game
             SabotagedChamberIndex = -1;
             IsSabotaged = false;
             IsComplete = false;
+            ThermalSettling = false;
+            ThermalSettleTimer = TickTimer.None;
             HasMissingPage = false;
             FormulaPage3Taken = false;
             PreparedVialExported = false;
@@ -360,7 +372,26 @@ namespace Outbreak.Game
             EmptyPhialsWorldMask = 0b111;
             _offlineCollectedMissingPage = false;
             _offlineFormulaPage3Taken = false;
+            _offlineThermalSettling = false;
+            _offlineThermalSettleEnd = -1f;
+            _offlineComplete = false;
+            _pendingCloseUiAt = -1f;
             RefreshWorldVialVisuals();
+        }
+
+        public bool IsThermalSettling =>
+            IsNetworkValid ? ThermalSettling : _offlineThermalSettling;
+
+        public float ThermalSettleRemainingSeconds
+        {
+            get
+            {
+                if (IsNetworkValid && ThermalSettling && Runner != null)
+                    return Mathf.Max(0f, ThermalSettleTimer.RemainingTime(Runner) ?? 0f);
+                if (_offlineThermalSettling && _offlineThermalSettleEnd > 0f)
+                    return Mathf.Max(0f, _offlineThermalSettleEnd - Time.time);
+                return 0f;
+            }
         }
 
         public override void FixedUpdateNetwork()
@@ -379,6 +410,16 @@ namespace Outbreak.Game
                     ThermalMovesUsed = 0;
                 }
                 RetryTimer = TickTimer.None;
+            }
+
+            if (ThermalSettling && ThermalSettleTimer.Expired(Runner))
+            {
+                ThermalSettling = false;
+                ThermalSettleTimer = TickTimer.None;
+                PlayerController settler = null;
+                if (Runner != null && Runner.TryFindObject(ThermalSettlePlayerId, out NetworkObject po))
+                    settler = po.GetComponent<PlayerController>();
+                FinishVaccineSynthesisOnAuthority(settler != null ? settler : _localPlayer);
             }
         }
 
@@ -403,6 +444,10 @@ namespace Outbreak.Game
 
             if (state != null && state.IsDCA)
                 return "[E] Quan sát máy tổng hợp vaccine (DCA)";
+
+            // NV8 chỉ được TaskManager kích hoạt ở Hồi 3 — báo rõ thay vì chỉ hiện X.
+            if (_task != null && !_task.IsTaskActive)
+                return "Bàn pha chế — Chưa tới Hồi 3 (Điều chế Vaccine), chưa dùng được";
 
             if (AreEmptyPhialsPendingLoad() && SynthesisStage == StageVialMeasuring)
             {
@@ -514,11 +559,7 @@ namespace Outbreak.Game
         {
             EnsureOfflineInitialized();
             if (player == null || !player.HasInputAuthority) return false;
-            if (_isOpen)
-            {
-                if (_localPlayer != player) return false;
-            }
-            else if (!BeginLocalUI(player)) return false;
+            if (!BeginLocalUI(player)) return false;
 
             _isFormulaView = true;
             _openFormulaPage = 0; // assembled
@@ -582,7 +623,7 @@ namespace Outbreak.Game
                 $"<b>═══ PHẦN 1 — ĐONG ═══</b>\n{s1}\n\n{b1}\n\n" +
                 $"<b>═══ PHẦN 2 — VECTOR NHIỆT ═══</b>\n{s2}\n\n{b2}\n\n" +
                 $"<b>═══ PHẦN 3 — PHÁC ĐỒ ═══</b>\n{s3}\n\n{b3}";
-            footerNote = "Gợi ý chỉ có trên phiếu này. Mở túi và click vào phiếu để xem lại — máy điều chế sẽ không hiện spoiler.";
+            footerNote = "Gợi ý chỉ có trên phiếu này. Chuột phải / [F] trong túi để xem lại — máy điều chế sẽ không hiện spoiler.";
         }
 
         /// <summary>
@@ -610,7 +651,7 @@ namespace Outbreak.Game
                     $"   - <b>Lọ C:</b> 0/{CapC} ml (Cần đong đúng <b><color=#0E5A4A>{TargetC} ml</color></b>)\n\n" +
                     $"<b>• Luật rót:</b> Bấm lọ nguồn → bấm lọ đích. Rót tới khi nguồn cạn hoặc đích đầy.\n" +
                     $"<b>• Giới hạn lượt:</b> Tối đa <b>{MaxPours} lượt</b> (tối thiểu {MinPours} lần rót).\n\n" +
-                    $"<b>GỢI Ý 3 BƯỚC RÓT ĐẦU TIÊN:</b>\n{hintSteps}";
+                    $"<b>💡 GỢI Ý 3 BƯỚC RÓT ĐẦU TIÊN:</b>\n{hintSteps}";
 
                 footerNote = "CẢNH BÁO: Bị Infected cắn khi đang đong sẽ làm vỡ Lọ C (còn " + SpareVialsLeft + " lọ dự phòng trên giá).";
             }
@@ -646,7 +687,7 @@ namespace Outbreak.Game
                     solutionHint =
                         $"<b>• Nhiệt độ 3 khoang hiện tại:</b> <b>({CurrentTemp.x}  |  {CurrentTemp.y}  |  {CurrentTemp.z})</b>\n" +
                         $"<b>• Số nhịp cần bấm:</b> Đúng <b>{sol.MinSteps} nhịp</b> (Giới hạn cho phép: {MaxThermalMoves} lượt)\n\n" +
-                        $"<b>TỔ HỢP NÚT CẦN BẤM:</b>\n" +
+                        $"<b>💡 TỔ HỢP NÚT CẦN BẤM:</b>\n" +
                         $"   - Nút <color=#B83227><b>HIGH</b></color> :  <b>{sol.HighPresses} lần</b>   ({VaccineSynthesisPuzzle.FormatVector(HighVec)})\n" +
                         $"   - Nút <color=#C86D1E><b>MID</b></color>  :  <b>{sol.MidPresses} lần</b>   ({VaccineSynthesisPuzzle.FormatVector(MidVec)})\n" +
                         $"   - Nút <color=#16796F><b>LOW</b></color>  :  <b>{sol.LowPresses} lần</b>   ({VaccineSynthesisPuzzle.FormatVector(LowVec)})\n\n" +
@@ -705,7 +746,7 @@ namespace Outbreak.Game
                 return
                     "<b>Bản chính thức đã sẵn sàng.</b>\n" +
                     "Gợi ý đong / vector / nhịp bấm <b>chỉ nằm trên Phiếu Công Thức trong túi</b>.\n" +
-                    "<i>Mở túi (Tab) → click Phiếu Công Thức để xem lại — hãy ghi nhớ rồi quay lại máy.</i>";
+                    "<i>Mở túi (Tab) → chuột phải Phiếu Công Thức để xem lại — hãy ghi nhớ rồi quay lại máy.</i>";
             }
 
             string hint1 = _readFirstPage
@@ -830,6 +871,12 @@ namespace Outbreak.Game
                     ? $" (Khoang {SabotagedChamberIndex + 1} bị lệch nhiệt)"
                     : string.Empty;
                 return $"⚠ CẢNH BÁO: Máy vừa bị Infected đập phá{chamberNote}! Hãy kiểm tra lại nhiệt độ hoặc bấm Khôi Phục.";
+            }
+
+            if (IsThermalSettling)
+            {
+                int left = Mathf.CeilToInt(ThermalSettleRemainingSeconds);
+                return $"Nhiệt đạt 50/50/50 — đang ổn định mẫu vaccine… ({left}s)";
             }
 
             if (!string.IsNullOrEmpty(_feedback))
@@ -958,13 +1005,6 @@ namespace Outbreak.Game
             if (IsComplete || IsCoolingDown) return false;
             if (EmptyPhialsLoaded) return true;
 
-            PlayerState state = player.GetComponent<PlayerState>();
-            if (state == null || !state.IsSurvivor || state.IsIncapacitated)
-            {
-                _feedback = "Chỉ Survivor có thể đưa lọ vào bàn pha chế.";
-                RefreshChemicalUI(_chemicalTaskUI);
-                return false;
-            }
             InventoryManager inventory = player.Inventory;
             if (inventory == null) return false;
 
@@ -978,17 +1018,21 @@ namespace Outbreak.Game
                 return false;
             }
 
-            if (!IsNetworkValid || HasStateAuthority)
+            inventory.RequestRemoveItemById(emptyPhialItemId, Mg4EmptyPhialItems.RequiredCount);
+
+            if (!IsNetworkValid)
             {
-                if (!TryLoadEmptyPhialsOnAuthority(player)) return false;
-                _feedback = "Đã lắp 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1).";
+                ApplyLoadEmptyPhialsOnAuthority();
+                RefreshWorldVialVisuals();
+                RefreshChemicalUI(_chemicalTaskUI);
             }
-            else
+            else if (player.Object != null)
             {
-                if (player.Object == null) return false;
                 RPC_RequestLoadEmptyPhials(player.Object.Id);
-                _feedback = "Đang đưa 3 lọ rỗng vào bàn...";
             }
+
+            _feedback = "Đã lắp 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1).";
+            RefreshWorldVialVisuals();
             RefreshChemicalUI(_chemicalTaskUI);
             return true;
         }
@@ -1005,22 +1049,34 @@ namespace Outbreak.Game
             InventoryManager inventory = player.Inventory;
             if (inventory == null) return false;
 
-            if (!IsNetworkValid || HasStateAuthority)
+            // Đã xuất rồi và vẫn còn ống trên người → không nhân bản.
+            if (PreparedVialExported && inventory.HasItem(preparedVialItemId))
             {
-                if (!TryExportPreparedVialOnAuthority(player))
-                {
-                    _feedback = $"Toolbar đầy — không thể lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Hãy dọn chỗ rồi thử lại.";
-                    RefreshChemicalUI(_chemicalTaskUI);
-                    return false;
-                }
-                _feedback = $"Đã lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang máy picpod2 để gắn vào khoang.";
+                _feedback = $"Bạn đã có {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang máy picpod2 để gắn.";
+                RefreshChemicalUI(_chemicalTaskUI);
+                return true;
             }
-            else
+
+            if (!inventory.AddItemToToolbarAndSelect(preparedVialItemId, 1))
             {
-                if (player.Object == null) return false;
+                _feedback = $"Túi/toolbar đầy — không thể lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Hãy dọn chỗ rồi thử lại.";
+                RefreshChemicalUI(_chemicalTaskUI);
+                return false;
+            }
+
+            if (!IsNetworkValid)
+            {
+                ApplyExportPreparedVialOnAuthority();
+                RefreshWorldVialVisuals();
+                RefreshChemicalUI(_chemicalTaskUI);
+            }
+            else if (player.Object != null)
+            {
                 RPC_RequestExportPreparedVial(player.Object.Id);
-                _feedback = $"Đang lấy {Mg4EmptyPhialItems.NearStableDisplayName}...";
             }
+
+            _feedback = $"Đã lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang máy picpod2 để gắn vào khoang.";
+            RefreshWorldVialVisuals();
             RefreshChemicalUI(_chemicalTaskUI);
             return true;
         }
@@ -1039,10 +1095,18 @@ namespace Outbreak.Game
             if (inventory == null || !inventory.HasItem(preparedVialItemId))
                 return false;
 
-            if (!IsNetworkValid || HasStateAuthority)
-                return TryInsertPreparedVialOnAuthority(player);
-            if (player.Object == null) return false;
-            RPC_RequestInsertVial(player.Object.Id);
+            inventory.RequestRemoveItemById(preparedVialItemId, 1);
+
+            if (!IsNetworkValid)
+            {
+                ApplyInsertVialOnAuthority();
+                RefreshWorldVialVisuals();
+                return true;
+            }
+
+            if (player.Object != null)
+                RPC_RequestInsertVial(player.Object.Id);
+            RefreshWorldVialVisuals();
             return true;
         }
 
@@ -1298,54 +1362,9 @@ namespace Outbreak.Game
         private void RPC_RequestExportPreparedVial(NetworkId playerId, RpcInfo info = default)
         {
             if (IsComplete || IsCoolingDown) return;
-            if (!TrySurvivorNearLabOrPod(playerId, info, out PlayerController player)) return;
-            if (!TryExportPreparedVialOnAuthority(player))
-                RPC_NotifyPreparedVialExportResult(playerId, false);
-        }
-
-        private bool TryExportPreparedVialOnAuthority(PlayerController player)
-        {
-            if (player == null || IsComplete || IsCoolingDown || !EmptyPhialsLoaded
-                || CurC != TargetC
-                || (SynthesisStage != StageVialMeasuring && SynthesisStage != StageVialReadyToInsert))
-                return false;
-            PlayerState state = player.GetComponent<PlayerState>();
-            if (state == null || !state.IsSurvivor || state.IsIncapacitated
-                || !InStationRange(player)) return false;
-            InventoryManager inventory = player.Inventory;
-            if (inventory == null) return false;
-            if (inventory.HasItem(preparedVialItemId))
-            {
-                for (int i = 0; i < InventoryManager.TOOLBAR_SIZE; i++)
-                {
-                    if (inventory.Items[i].IsEmpty
-                        || !string.Equals(inventory.Items[i].ItemId.ToString(),
-                            preparedVialItemId, StringComparison.OrdinalIgnoreCase))
-                        continue;
-                    inventory.SelectedSlotIndex = i;
-                    break;
-                }
-            }
-            else if (!inventory.AddItemToHandWithBagFallback(preparedVialItemId, 1))
-                return false;
-
+            if (!TrySurvivorNearLabOrPod(playerId, info, out _)) return;
+            if (CurC != TargetC) return;
             ApplyExportPreparedVialOnAuthority();
-            if (IsNetworkValid)
-                RPC_NotifyPreparedVialExportResult(player.Object.Id, true);
-            return true;
-        }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_NotifyPreparedVialExportResult(NetworkId playerId, bool exported)
-        {
-            if (Runner == null || !Runner.TryFindObject(playerId, out NetworkObject playerObject))
-                return;
-            PlayerController player = playerObject.GetComponent<PlayerController>();
-            if (player == null || !player.HasInputAuthority) return;
-            _feedback = exported
-                ? $"Đã lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang picpod2."
-                : "Toolbar đầy hoặc chưa đong đúng — chưa lấy được lọ vaccine. Hãy thử lại.";
-            RefreshChemicalUI(_chemicalTaskUI);
         }
 
         private void ApplyExportPreparedVialOnAuthority()
@@ -1503,8 +1522,10 @@ namespace Outbreak.Game
                 return false;
 
             InventoryManager inventory = player.Inventory;
-            if (inventory == null || !inventory.CanAddItem(emptyPhialItemId, 1)
-                || !inventory.AddItem(emptyPhialItemId, 1))
+            if (inventory == null || !inventory.CanAddItem(emptyPhialItemId, 1))
+                return false;
+            if (!inventory.AddItemToToolbarAndSelect(emptyPhialItemId, 1)
+                && !inventory.AddItem(emptyPhialItemId, 1))
                 return false;
 
             ApplyPickupWorldEmptyPhialOnAuthority(phialIndex);
@@ -1541,41 +1562,8 @@ namespace Outbreak.Game
         private void RPC_RequestLoadEmptyPhials(NetworkId playerId, RpcInfo info = default)
         {
             if (IsComplete || IsCoolingDown || EmptyPhialsLoaded) return;
-            if (!TrySurvivorAtStation(playerId, info, out PlayerController player)) return;
-            if (!TryLoadEmptyPhialsOnAuthority(player))
-                RPC_NotifyEmptyPhialLoadResult(playerId, false);
-        }
-
-        private bool TryLoadEmptyPhialsOnAuthority(PlayerController player)
-        {
-            if (player == null || IsComplete || IsCoolingDown || EmptyPhialsLoaded)
-                return false;
-            PlayerState state = player.GetComponent<PlayerState>();
-            if (state == null || !state.IsSurvivor || state.IsIncapacitated
-                || !InStationRange(player)) return false;
-            InventoryManager inventory = player.Inventory;
-            if (inventory == null
-                || inventory.CountItem(emptyPhialItemId) < Mg4EmptyPhialItems.RequiredCount
-                || !inventory.RemoveItemById(emptyPhialItemId, Mg4EmptyPhialItems.RequiredCount))
-                return false;
-
+            if (!TrySurvivorAtStation(playerId, info, out _)) return;
             ApplyLoadEmptyPhialsOnAuthority();
-            if (IsNetworkValid)
-                RPC_NotifyEmptyPhialLoadResult(player.Object.Id, true);
-            return true;
-        }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_NotifyEmptyPhialLoadResult(NetworkId playerId, bool loaded)
-        {
-            if (Runner == null || !Runner.TryFindObject(playerId, out NetworkObject playerObject))
-                return;
-            PlayerController player = playerObject.GetComponent<PlayerController>();
-            if (player == null || !player.HasInputAuthority) return;
-            _feedback = loaded
-                ? "Đã lắp 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1)."
-                : "Chưa lắp được 3 lọ. Hãy kiểm tra túi rồi thử lại.";
-            RefreshChemicalUI(_chemicalTaskUI);
         }
 
         private void ApplyLoadEmptyPhialsOnAuthority()
@@ -1591,25 +1579,8 @@ namespace Outbreak.Game
         private void RPC_RequestInsertVial(NetworkId playerId, RpcInfo info = default)
         {
             if (IsComplete || IsCoolingDown) return;
-            if (!TrySurvivorNearLabOrPod(playerId, info, out PlayerController player)) return;
-            TryInsertPreparedVialOnAuthority(player);
-        }
-
-        private bool TryInsertPreparedVialOnAuthority(PlayerController player)
-        {
-            if (player == null || IsComplete || IsCoolingDown
-                || (SynthesisStage != StageVialReadyToInsert
-                    && !(SynthesisStage == StageVialMeasuring && CurC == TargetC)))
-                return false;
-            PlayerState state = player.GetComponent<PlayerState>();
-            if (state == null || !state.IsSurvivor || state.IsIncapacitated
-                || !InStationRange(player)) return false;
-            InventoryManager inventory = player.Inventory;
-            if (inventory == null || !inventory.HasItem(preparedVialItemId)
-                || !inventory.RemoveItemById(preparedVialItemId, 1))
-                return false;
+            if (!TrySurvivorNearLabOrPod(playerId, info, out _)) return;
             ApplyInsertVialOnAuthority();
-            return true;
         }
 
         private void ApplyInsertVialOnAuthority()
@@ -1638,6 +1609,7 @@ namespace Outbreak.Game
         private void ApplyThermalPressOnAuthority(PlayerController player, int buttonIndex)
         {
             if (SynthesisStage != StageThermalControl || !PlayerHasFormulaAccess(player)) return;
+            if (IsThermalSettling || IsComplete) return;
             if (buttonIndex < 0 || buttonIndex > 2) return;
 
             Vector3Int delta = buttonIndex == 0 ? HighVec : buttonIndex == 1 ? MidVec : LowVec;
@@ -1653,12 +1625,12 @@ namespace Outbreak.Game
 
             CurrentTemp = next;
 
-            // Đạt đích (50, 50, 50) -> Hoàn thành Mẫu Vaccine Gốc!
+            // Đạt đích (50, 50, 50) → phase ổn định trước khi trao vaccine (tránh kết thúc giật).
             if (CurrentTemp.x == VaccineSynthesisPuzzle.ThermalTarget
                 && CurrentTemp.y == VaccineSynthesisPuzzle.ThermalTarget
                 && CurrentTemp.z == VaccineSynthesisPuzzle.ThermalTarget)
             {
-                CompleteVaccineSynthesis(player != null ? player : _localPlayer);
+                BeginThermalSettle(player != null ? player : _localPlayer);
                 return;
             }
 
@@ -1670,6 +1642,60 @@ namespace Outbreak.Game
             }
 
             _feedback = $"Đã bấm [{ButtonName(buttonIndex)}]: Nhiệt độ 3 khoang hiện tại là {CurrentTemp.x} / {CurrentTemp.y} / {CurrentTemp.z}.";
+        }
+
+        private void BeginThermalSettle(PlayerController player)
+        {
+            float settle = Mathf.Max(0.5f, thermalSettleSeconds);
+            _feedback = "Đạt 50/50/50 — mẫu đang ổn định, chuẩn bị xuất Ống Vaccine Gốc…";
+
+            if (!IsNetworkValid)
+            {
+                _offlineThermalSettling = true;
+                _offlineThermalSettleEnd = Time.time + settle;
+                RefreshChemicalUI(_chemicalTaskUI);
+                return;
+            }
+
+            ThermalSettling = true;
+            ThermalSettlePlayerId = player != null && player.Object != null ? player.Object.Id : default;
+            if (Runner != null)
+                ThermalSettleTimer = TickTimer.CreateFromSeconds(Runner, settle);
+            RPC_NotifyThermalSettling(ThermalSettlePlayerId);
+            RefreshChemicalUI(_chemicalTaskUI);
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyThermalSettling(NetworkId playerId)
+        {
+            _feedback = "Đạt 50/50/50 — mẫu đang ổn định, chuẩn bị xuất Ống Vaccine Gốc…";
+            RefreshChemicalUI(_chemicalTaskUI);
+        }
+
+        private void FinishVaccineSynthesisOnAuthority(PlayerController player)
+        {
+            CompleteVaccineSynthesis(player);
+            _feedback = "Hoàn thành! Ống Vaccine Gốc đã vào tay — mang đi cứu Survivor.";
+            if (IsNetworkValid)
+                RPC_NotifyVaccineComplete(player != null && player.Object != null ? player.Object.Id : default);
+            else
+            {
+                _pendingCloseUiAt = Time.time + Mathf.Max(0.2f, completeUiHoldSeconds);
+                RefreshChemicalUI(_chemicalTaskUI);
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyVaccineComplete(NetworkId playerId)
+        {
+            _feedback = "Hoàn thành! Ống Vaccine Gốc đã vào tay — mang đi cứu Survivor.";
+            if (Runner != null && Runner.TryFindObject(playerId, out NetworkObject po))
+            {
+                PlayerController pc = po.GetComponent<PlayerController>();
+                if (pc != null && pc.HasInputAuthority)
+                    _pendingCloseUiAt = Time.time + Mathf.Max(0.2f, completeUiHoldSeconds);
+            }
+            RefreshChemicalUI(_chemicalTaskUI);
         }
 
         private void HandleThermalAttemptFailed(PlayerController player, string reason)
@@ -1706,26 +1732,28 @@ namespace Outbreak.Game
 
         private void ApplyResetThermalOnAuthority()
         {
-            if (SynthesisStage != StageThermalControl) return;
+            if (SynthesisStage != StageThermalControl || IsThermalSettling || IsComplete) return;
             CurrentTemp = StartTemp;
             ThermalMovesUsed = 0;
         }
 
         private void CompleteVaccineSynthesis(PlayerController player)
         {
+            if (IsComplete) return;
             IsComplete = true;
+            ThermalSettling = false;
+            ThermalSettleTimer = TickTimer.None;
+            _offlineThermalSettling = false;
+            _offlineComplete = true;
             SynthesisStage = StageCompleted;
             IsSabotaged = false;
 
             InventoryManager inventory = player != null ? player.Inventory : null;
-            bool addedToToolbar = inventory != null && inventory.AddItemToHandWithBagFallback(vaccineItemId);
+            bool addedToToolbar = inventory != null && inventory.AddItemToToolbarAndSelect(vaccineItemId);
             VaccineAddedToToolbar = addedToToolbar;
 
-            NetworkObject rewardPrefab = inventory != null && inventory.itemDatabase != null
-                ? inventory.itemDatabase.GetById(vaccineItemId)?.dropPrefab : null;
-            if (rewardPrefab == null) rewardPrefab = vaccinePickupPrefab;
-            if (!addedToToolbar && rewardPrefab != null && IsNetworkValid && Runner != null)
-                Runner.Spawn(rewardPrefab, GetStationTop() + Vector3.up * 0.2f, Quaternion.identity);
+            if (!addedToToolbar && vaccinePickupPrefab != null && IsNetworkValid && Runner != null)
+                Runner.Spawn(vaccinePickupPrefab, GetStationTop() + Vector3.up * 0.2f, Quaternion.identity);
 
             _task?.ReportComplete();
         }
@@ -1885,6 +1913,30 @@ namespace Outbreak.Game
         {
             if (!_isOpen) return;
 
+            // Offline: hết thời gian ổn định nhiệt → trao vaccine.
+            if (!IsNetworkValid && _offlineThermalSettling && Time.time >= _offlineThermalSettleEnd)
+            {
+                _offlineThermalSettling = false;
+                FinishVaccineSynthesisOnAuthority(_localPlayer);
+            }
+
+            if (_pendingCloseUiAt > 0f)
+            {
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                {
+                    _pendingCloseUiAt = -1f;
+                    CloseLocal();
+                    return;
+                }
+                if (Time.time >= _pendingCloseUiAt)
+                {
+                    _pendingCloseUiAt = -1f;
+                    CloseLocal();
+                }
+                RefreshChemicalUI(_chemicalTaskUI);
+                return;
+            }
+
             PlayerState state = _localPlayer != null ? _localPlayer.GetComponent<PlayerState>() : null;
 
             // Luật MG4: Bị Infected cắn khi đang đong -> lọ C vỡ, lấy lọ khác ở giá
@@ -1902,6 +1954,18 @@ namespace Outbreak.Game
                     CloseLocal();
                     return;
                 }
+            }
+
+            // Đang ổn định mẫu: giữ UI mở, chỉ thoát bằng Esc / quá xa.
+            if (IsThermalSettling)
+            {
+                if (_localPlayer == null || state == null || state.IsIncapacitated
+                    || GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f
+                    || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame))
+                    CloseLocal();
+                else
+                    RefreshChemicalUI(_chemicalTaskUI);
+                return;
             }
 
             if (_localPlayer == null || state == null || state.IsIncapacitated || IsComplete

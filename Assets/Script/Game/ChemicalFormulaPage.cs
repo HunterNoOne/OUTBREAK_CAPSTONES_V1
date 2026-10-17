@@ -25,7 +25,9 @@ namespace Outbreak.Game
         public bool CanInteract(PlayerController player)
         {
             if (station == null || player == null) return false;
-            if (station.HasCollectedMissingPage) return false;
+            // Đã có trong túi → vẫn đọc lại; chưa nhặt mà station đã lấy hết → khóa.
+            if (!PlayerHasFragment3OrComplete(player) && station.HasCollectedMissingPage)
+                return false;
 
             PlayerState state = player.GetComponent<PlayerState>();
             if (state == null || !state.IsNetworkReady

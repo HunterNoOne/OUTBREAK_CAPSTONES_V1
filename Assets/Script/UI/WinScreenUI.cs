@@ -156,6 +156,15 @@ namespace Outbreak.UI
             if (infectedVictoryPanel != null) infectedVictoryPanel.SetActive(false);
         }
 
+        /// <summary>API cũ: true = Survivor/DCA thắng, false = Infected thắng.</summary>
+        public void Show(bool survivorWin) => Show(survivorWin, null);
+
+        /// <summary>API cũ kèm subtitle.</summary>
+        public void Show(bool survivorWin, string subtitle)
+        {
+            Show(survivorWin ? MatchOutcome.ContainmentWin : MatchOutcome.OutbreakWin, subtitle);
+        }
+
         /// <summary>Hiện kết quả, tự xác định người xem là Infected hay không.</summary>
         public void Show(MatchOutcome result, string subtitle = null, float lobbyDelay = 0f, int victoryTrackIndex = -1)
         {
