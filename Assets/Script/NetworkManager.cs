@@ -137,16 +137,68 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         await System.Threading.Tasks.Task.Delay(150);
     }
 
+    public string ResolveSafeLobbyScene()
+    {
+        // 1. Kiểm tra lobbySceneName hiện tại có hợp lệ trong Build Settings không
+        if (!string.IsNullOrEmpty(lobbySceneName) && Application.CanStreamedLevelBeLoaded(lobbySceneName))
+        {
+            return lobbySceneName;
+        }
+
+        // 2. Kiểm tra tên scene chuẩn của dự án: Trieu_Lobby_V2
+        if (Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2"))
+        {
+            lobbySceneName = "Trieu_Lobby_V2";
+            return lobbySceneName;
+        }
+
+        // 3. Quét toàn bộ Scene trong Build Settings tìm Scene chứa chữ "Lobby"
+        int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+        for (int i = 0; i < sceneCount; i++)
+        {
+            string scenePath = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+            if (!string.IsNullOrEmpty(scenePath) && scenePath.IndexOf("Lobby", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                string sceneName = System.IO.Path.GetFileNameWithoutExtension(scenePath);
+                lobbySceneName = sceneName;
+                return sceneName;
+            }
+        }
+
+        // 4. Fallback: Lấy scene đầu tiên có trong Build Settings
+        if (sceneCount > 0)
+        {
+            string fallbackPath = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(0);
+            return System.IO.Path.GetFileNameWithoutExtension(fallbackPath);
+        }
+
+        return "Trieu_Lobby_V2";
+    }
+
     public async void Disconnect()
     {
         await ShutdownRunnerSafe();
         OnDisconnectedFromRoom?.Invoke();
         Debug.Log("[NetWorkManager] Disconnected from room.");
 
+        // Giải phóng con trỏ chuột an toàn
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
         string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (!activeScene.Contains("Lobby") && activeScene != lobbySceneName)
+        string safeLobbyScene = ResolveSafeLobbyScene();
+
+        if (!activeScene.Contains("Lobby", StringComparison.OrdinalIgnoreCase) && !activeScene.Equals(safeLobbyScene, StringComparison.OrdinalIgnoreCase))
         {
-            UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
+            Debug.Log($"[NetWorkManager] Đang chuyển về Scene Sảnh an toàn: '{safeLobbyScene}' (từ scene '{activeScene}')...");
+            try
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene(safeLobbyScene);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[NetWorkManager] Lỗi khi LoadScene('{safeLobbyScene}'): {ex.Message}");
+            }
         }
     }
 

@@ -742,7 +742,8 @@ namespace OUTBREAK.Lobby
                 }
                 else
                 {
-                    SceneManager.LoadScene("Phuc_Lobby_V2");
+                    string fallbackScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2") ? "Trieu_Lobby_V2" : "Phuc_Lobby_V2";
+                    SceneManager.LoadScene(fallbackScene);
                 }
             }
             else if (inRoom)

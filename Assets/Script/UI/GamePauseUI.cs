@@ -166,22 +166,41 @@ namespace OUTBREAK.UI
 
         private void OnLeaveMatchClicked()
         {
-            Debug.Log("<color=#FF5555>[GamePauseUI] Người chơi bấm 'RỜI TRẬN' -> Thoát về sảnh Dat_Lobby...</color>");
+            Debug.Log("<color=#FF5555>[GamePauseUI] Người chơi bấm 'RỜI TRẬN' -> Thoát về sảnh an toàn...</color>");
 
             isPaused = false;
             IsGamePaused = false;
 
+            // 1. Chống spam click và cập nhật trạng thái UI
+            if (btnLeaveMatch != null)
+            {
+                btnLeaveMatch.interactable = false;
+                var txt = btnLeaveMatch.GetComponentInChildren<TextMeshProUGUI>();
+                if (txt != null) txt.text = "ĐANG RỜI TRẬN...";
+            }
+            if (btnResume != null) btnResume.interactable = false;
+            if (btnSettings != null) btnSettings.interactable = false;
+
+            // 2. Ẩn menu Pause và giải phóng chuột
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (dimBackground != null) dimBackground.SetActive(false);
+
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
+            // 3. Khóa input gameplay và ẩn crosshair
+            SetCrosshairVisible(false);
+            SetPlayerInputLocked(true);
+
+            // 4. Ngắt kết nối mạng an toàn qua NetworkManager
             if (NetWorkManager.Instance != null)
             {
-                NetWorkManager.Instance.LobbySceneName = "Dat_Lobby";
                 NetWorkManager.Instance.Disconnect();
             }
             else
             {
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Dat_Lobby");
+                string targetScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2") ? "Trieu_Lobby_V2" : "Dat_Lobby";
+                UnityEngine.SceneManagement.SceneManager.LoadScene(targetScene);
             }
         }
 

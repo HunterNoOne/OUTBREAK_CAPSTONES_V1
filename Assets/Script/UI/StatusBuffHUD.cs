@@ -297,7 +297,8 @@ namespace Outbreak.UI
             int currentSlotIndex = 0;
 
             // 1. Buff Thuốc An Thần (Sedative / Calm)
-            float calmRemaining = s_localSedativeTimer > 0f ? s_localSedativeTimer : (_localPlayerState != null ? _localPlayerState.CalmTimer : 0f);
+            bool isPlayerValid = _localPlayerState != null && _localPlayerState.Object != null && _localPlayerState.Object.IsValid;
+            float calmRemaining = s_localSedativeTimer > 0f ? s_localSedativeTimer : (isPlayerValid ? _localPlayerState.CalmTimer : 0f);
             if (calmRemaining > 0f && currentSlotIndex < buffSlots.Length)
             {
                 buffSlots[currentSlotIndex].SetBuff(
@@ -400,6 +401,9 @@ namespace Outbreak.UI
         {
             if (_localPlayerState != null && _localPlayerState.Object != null && _localPlayerState.Object.IsValid)
                 return;
+
+            _localPlayerState = null;
+            _localStatusManager = null;
 
             _findPlayerTimer += Time.deltaTime;
             if (_findPlayerTimer < 0.5f) return;
