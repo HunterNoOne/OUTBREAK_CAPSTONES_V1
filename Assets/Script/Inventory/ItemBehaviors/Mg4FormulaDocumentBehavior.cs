@@ -26,8 +26,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             if (invUi != null && Outbreak.UI.InventoryUIManager.IsBagOpen)
                 invUi.CloseBag();
 
-            station.OpenAssembledFormulaFromInventory(player);
-            return true;
+            return station.OpenAssembledFormulaFromInventory(player);
         }
     }
 }

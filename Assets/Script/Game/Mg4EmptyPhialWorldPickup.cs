@@ -41,6 +41,9 @@ namespace Outbreak.Game
         {
             if (station == null || player == null) return false;
             if (!station.IsWorldEmptyPhialAvailable(phialIndex)) return false;
+            PlayerState state = player.GetComponent<PlayerState>();
+            if (state == null || !state.IsNetworkReady || !state.IsSurvivor || state.IsIncapacitated)
+                return false;
             return Vector3.Distance(player.transform.position, transform.position) <= interactionDistance;
         }
 

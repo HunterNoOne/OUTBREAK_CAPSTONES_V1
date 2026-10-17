@@ -510,11 +510,15 @@ namespace Outbreak.Game
         }
 
         /// <summary>Xem bản chính thức (3 phần ghép) từ túi — không tiêu hao.</summary>
-        public void OpenAssembledFormulaFromInventory(PlayerController player)
+        public bool OpenAssembledFormulaFromInventory(PlayerController player)
         {
             EnsureOfflineInitialized();
-            if (player == null || !player.HasInputAuthority) return;
-            if (!BeginLocalUI(player)) return;
+            if (player == null || !player.HasInputAuthority) return false;
+            if (_isOpen)
+            {
+                if (_localPlayer != player) return false;
+            }
+            else if (!BeginLocalUI(player)) return false;
 
             _isFormulaView = true;
             _openFormulaPage = 0; // assembled
@@ -528,6 +532,7 @@ namespace Outbreak.Game
                 _chemicalTaskUI.ShowFormula(this, _openFormulaTexture, title, subtitle, body, footer, false);
             }
             InteractionUI.Instance?.Hide();
+            return true;
         }
 
         private void RenderFormulaPageToUI()
@@ -577,7 +582,7 @@ namespace Outbreak.Game
                 $"<b>═══ PHẦN 1 — ĐONG ═══</b>\n{s1}\n\n{b1}\n\n" +
                 $"<b>═══ PHẦN 2 — VECTOR NHIỆT ═══</b>\n{s2}\n\n{b2}\n\n" +
                 $"<b>═══ PHẦN 3 — PHÁC ĐỒ ═══</b>\n{s3}\n\n{b3}";
-            footerNote = "Gợi ý chỉ có trên phiếu này. Chuột phải / [F] trong túi để xem lại — máy điều chế sẽ không hiện spoiler.";
+            footerNote = "Gợi ý chỉ có trên phiếu này. Mở túi và click vào phiếu để xem lại — máy điều chế sẽ không hiện spoiler.";
         }
 
         /// <summary>
@@ -700,7 +705,7 @@ namespace Outbreak.Game
                 return
                     "<b>Bản chính thức đã sẵn sàng.</b>\n" +
                     "Gợi ý đong / vector / nhịp bấm <b>chỉ nằm trên Phiếu Công Thức trong túi</b>.\n" +
-                    "<i>Mở túi (Tab) → chuột phải Phiếu Công Thức để xem lại — hãy ghi nhớ rồi quay lại máy.</i>";
+                    "<i>Mở túi (Tab) → click Phiếu Công Thức để xem lại — hãy ghi nhớ rồi quay lại máy.</i>";
             }
 
             string hint1 = _readFirstPage
@@ -930,6 +935,8 @@ namespace Outbreak.Game
             if (EmptyPhialsLoaded || phialIndex < 0 || phialIndex > 2) return false;
             if ((EmptyPhialsWorldMask & (1 << phialIndex)) == 0) return false;
 
+            PlayerState state = player.GetComponent<PlayerState>();
+            if (state == null || !state.IsSurvivor || state.IsIncapacitated) return false;
             InventoryManager inventory = player.Inventory;
             if (inventory == null || !inventory.CanAddItem(emptyPhialItemId, 1))
             {
@@ -937,22 +944,10 @@ namespace Outbreak.Game
                 return false;
             }
 
-            inventory.RequestAddItem(emptyPhialItemId, 1);
-
-            if (!IsNetworkValid)
-            {
-                ApplyPickupWorldEmptyPhialOnAuthority(phialIndex);
-                RefreshWorldVialVisuals();
-            }
-            else if (player.Object != null)
-            {
-                RPC_RequestPickupWorldEmptyPhial(player.Object.Id, phialIndex);
-            }
-
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                $"Đã nhặt {Mg4EmptyPhialItems.EmptyPhialDisplayName} " +
-                $"({CountEmptyPhialsInInventory(player)}/{Mg4EmptyPhialItems.RequiredCount}).");
-            RefreshWorldVialVisuals();
+            if (!IsNetworkValid || HasStateAuthority)
+                return TryPickupWorldEmptyPhialOnAuthority(player, phialIndex);
+            if (player.Object == null) return false;
+            RPC_RequestPickupWorldEmptyPhial(player.Object.Id, phialIndex);
             return true;
         }
 
@@ -963,6 +958,13 @@ namespace Outbreak.Game
             if (IsComplete || IsCoolingDown) return false;
             if (EmptyPhialsLoaded) return true;
 
+            PlayerState state = player.GetComponent<PlayerState>();
+            if (state == null || !state.IsSurvivor || state.IsIncapacitated)
+            {
+                _feedback = "Chỉ Survivor có thể đưa lọ vào bàn pha chế.";
+                RefreshChemicalUI(_chemicalTaskUI);
+                return false;
+            }
             InventoryManager inventory = player.Inventory;
             if (inventory == null) return false;
 
@@ -976,21 +978,17 @@ namespace Outbreak.Game
                 return false;
             }
 
-            inventory.RequestRemoveItemById(emptyPhialItemId, Mg4EmptyPhialItems.RequiredCount);
-
-            if (!IsNetworkValid)
+            if (!IsNetworkValid || HasStateAuthority)
             {
-                ApplyLoadEmptyPhialsOnAuthority();
-                RefreshWorldVialVisuals();
-                RefreshChemicalUI(_chemicalTaskUI);
+                if (!TryLoadEmptyPhialsOnAuthority(player)) return false;
+                _feedback = "Đã lắp 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1).";
             }
-            else if (player.Object != null)
+            else
             {
+                if (player.Object == null) return false;
                 RPC_RequestLoadEmptyPhials(player.Object.Id);
+                _feedback = "Đang đưa 3 lọ rỗng vào bàn...";
             }
-
-            _feedback = "Đã lắp 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1).";
-            RefreshWorldVialVisuals();
             RefreshChemicalUI(_chemicalTaskUI);
             return true;
         }
@@ -1463,9 +1461,48 @@ namespace Outbreak.Game
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_RequestPickupWorldEmptyPhial(NetworkId playerId, int phialIndex, RpcInfo info = default)
         {
-            if (EmptyPhialsLoaded || phialIndex < 0 || phialIndex > 2) return;
-            if (!TrySurvivorAtStation(playerId, info, out _)) return;
+            if (!TryPlayer(playerId, info, out PlayerController player)) return;
+            TryPickupWorldEmptyPhialOnAuthority(player, phialIndex);
+        }
+
+        private bool TryPickupWorldEmptyPhialOnAuthority(PlayerController player, int phialIndex)
+        {
+            if (player == null || EmptyPhialsLoaded || phialIndex < 0 || phialIndex > 2)
+                return false;
+            if ((EmptyPhialsWorldMask & (1 << phialIndex)) == 0) return false;
+            PlayerState state = player.GetComponent<PlayerState>();
+            if (state == null || !state.IsSurvivor || state.IsIncapacitated) return false;
+            Transform phial = phialIndex == 0 ? worldEmptyPhialA
+                : phialIndex == 1 ? worldEmptyPhialB : worldEmptyPhialC;
+            if (phial == null || Vector3.Distance(player.transform.position, phial.position) > 3.5f)
+                return false;
+
+            InventoryManager inventory = player.Inventory;
+            if (inventory == null || !inventory.CanAddItem(emptyPhialItemId, 1)
+                || !inventory.AddItem(emptyPhialItemId, 1))
+                return false;
+
             ApplyPickupWorldEmptyPhialOnAuthority(phialIndex);
+            int confirmedCount = inventory.CountItem(emptyPhialItemId);
+            if (IsNetworkValid)
+                RPC_NotifyEmptyPhialPickup(player.Object.Id, confirmedCount);
+            else
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                    $"Đã nhặt {Mg4EmptyPhialItems.EmptyPhialDisplayName} " +
+                    $"({confirmedCount}/{Mg4EmptyPhialItems.RequiredCount}).");
+            return true;
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyEmptyPhialPickup(NetworkId playerId, int confirmedCount)
+        {
+            if (Runner == null || !Runner.TryFindObject(playerId, out NetworkObject playerObject))
+                return;
+            PlayerController player = playerObject.GetComponent<PlayerController>();
+            if (player == null || !player.HasInputAuthority) return;
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                $"Đã nhặt {Mg4EmptyPhialItems.EmptyPhialDisplayName} " +
+                $"({confirmedCount}/{Mg4EmptyPhialItems.RequiredCount}).");
         }
 
         private void ApplyPickupWorldEmptyPhialOnAuthority(int phialIndex)
@@ -1479,8 +1516,41 @@ namespace Outbreak.Game
         private void RPC_RequestLoadEmptyPhials(NetworkId playerId, RpcInfo info = default)
         {
             if (IsComplete || IsCoolingDown || EmptyPhialsLoaded) return;
-            if (!TrySurvivorAtStation(playerId, info, out _)) return;
+            if (!TrySurvivorAtStation(playerId, info, out PlayerController player)) return;
+            if (!TryLoadEmptyPhialsOnAuthority(player))
+                RPC_NotifyEmptyPhialLoadResult(playerId, false);
+        }
+
+        private bool TryLoadEmptyPhialsOnAuthority(PlayerController player)
+        {
+            if (player == null || IsComplete || IsCoolingDown || EmptyPhialsLoaded)
+                return false;
+            PlayerState state = player.GetComponent<PlayerState>();
+            if (state == null || !state.IsSurvivor || state.IsIncapacitated
+                || !InStationRange(player)) return false;
+            InventoryManager inventory = player.Inventory;
+            if (inventory == null
+                || inventory.CountItem(emptyPhialItemId) < Mg4EmptyPhialItems.RequiredCount
+                || !inventory.RemoveItemById(emptyPhialItemId, Mg4EmptyPhialItems.RequiredCount))
+                return false;
+
             ApplyLoadEmptyPhialsOnAuthority();
+            if (IsNetworkValid)
+                RPC_NotifyEmptyPhialLoadResult(player.Object.Id, true);
+            return true;
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyEmptyPhialLoadResult(NetworkId playerId, bool loaded)
+        {
+            if (Runner == null || !Runner.TryFindObject(playerId, out NetworkObject playerObject))
+                return;
+            PlayerController player = playerObject.GetComponent<PlayerController>();
+            if (player == null || !player.HasInputAuthority) return;
+            _feedback = loaded
+                ? "Đã lắp 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1)."
+                : "Chưa lắp được 3 lọ. Hãy kiểm tra túi rồi thử lại.";
+            RefreshChemicalUI(_chemicalTaskUI);
         }
 
         private void ApplyLoadEmptyPhialsOnAuthority()

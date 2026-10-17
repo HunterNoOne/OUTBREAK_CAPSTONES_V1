@@ -563,19 +563,36 @@ namespace Outbreak.UI
                 : (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Frag1) ? 1 : 0)
                   + (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Frag2) ? 1 : 0)
                   + (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Frag3) ? 1 : 0);
-            bool show = IsBagOpen && inventoryBagPanel.activeInHierarchy && fragmentCount > 0
-                        && !_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Complete);
+            bool canRead = _inventorySource != null
+                           && _inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Complete);
+            bool show = IsBagOpen && inventoryBagPanel.activeInHierarchy
+                        && (fragmentCount > 0 || canRead);
             _mg4CombineRoot.SetActive(show);
-            if (_mg4CombineButton != null) _mg4CombineButton.interactable = canCombine;
+            if (_mg4CombineButton != null) _mg4CombineButton.interactable = canCombine || canRead;
             if (_mg4CombineLabel != null)
-                _mg4CombineLabel.text = canCombine ? "KẾT HỢP 3 MẢNH"
+                _mg4CombineLabel.text = canRead ? "ĐỌC CÔNG THỨC"
+                    : canCombine ? "KẾT HỢP 3 MẢNH"
                     : $"MẢNH CÔNG THỨC {fragmentCount}/3";
             if (show) PositionMg4CombineButton();
         }
 
         private void OnMg4CombineClicked()
         {
-            if (_inventorySource == null || !_inventorySource.CanCombineMg4Formula()) return;
+            if (_inventorySource == null) return;
+            if (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Complete))
+            {
+                for (int i = 0; i < _inventorySource.Items.Length; i++)
+                {
+                    if (_inventorySource.Items[i].IsEmpty
+                        || !string.Equals(_inventorySource.Items[i].ItemId.ToString(),
+                            Outbreak.Game.Mg4FormulaItems.Complete,
+                            System.StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    UseItem(i);
+                    return;
+                }
+            }
+            if (!_inventorySource.CanCombineMg4Formula()) return;
             _inventorySource.RequestCombineMg4Formula();
             RefreshMg4CombineButton();
         }

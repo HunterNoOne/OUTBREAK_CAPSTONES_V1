@@ -21,6 +21,9 @@ namespace Outbreak.Inventory
         // Networked properties chỉ hợp lệ sau callback Spawned() của chính component này.
         private bool _isNetworkReady;
         public bool IsNetworkReady => _isNetworkReady;
+        private readonly InventoryItem[] _lastRenderedItems = new InventoryItem[INVENTORY_SIZE];
+        private int _lastRenderedSelectedSlot = -1;
+        private bool _hasRenderedInventory;
 
         [Header("Item Database")]
         [Tooltip("Kéo asset ItemDatabase.asset vào đây")]
@@ -55,6 +58,29 @@ namespace Outbreak.Inventory
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             _isNetworkReady = false;
+            _hasRenderedInventory = false;
+        }
+
+        public override void Render()
+        {
+            if (!_isNetworkReady) return;
+            bool changed = !_hasRenderedInventory
+                           || SelectedSlotIndex != _lastRenderedSelectedSlot;
+            for (int i = 0; i < INVENTORY_SIZE; i++)
+            {
+                InventoryItem current = Items[i];
+                InventoryItem previous = _lastRenderedItems[i];
+                if (!_hasRenderedInventory
+                    || !string.Equals(current.ItemId.ToString(), previous.ItemId.ToString(),
+                        StringComparison.Ordinal)
+                    || current.Amount != previous.Amount
+                    || !Mathf.Approximately(current.Durability, previous.Durability))
+                    changed = true;
+                _lastRenderedItems[i] = current;
+            }
+            _lastRenderedSelectedSlot = SelectedSlotIndex;
+            _hasRenderedInventory = true;
+            if (changed) OnInventoryChanged?.Invoke();
         }
 
         // ─────────────────────────────── Add ─────────────────────────────────
@@ -462,7 +488,7 @@ namespace Outbreak.Inventory
                 RPC_NotifyMg4FormulaCombined();
             else
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                    "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Chuột phải để xem lại.");
+                    "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Click trái để đọc.");
             return true;
         }
 
@@ -470,7 +496,7 @@ namespace Outbreak.Inventory
         private void RPC_NotifyMg4FormulaCombined()
         {
             Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Chuột phải để xem lại.");
+                "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Click trái để đọc.");
         }
 
         private InventoryItem[] CreateSnapshot()
@@ -619,8 +645,16 @@ namespace Outbreak.Inventory
 
             var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
             if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
-            if (assembled) station.OpenAssembledFormulaFromInventory(player);
-            else station.OpenFormulaFromInventory(player, page);
+            if (assembled)
+            {
+                if (!station.OpenAssembledFormulaFromInventory(player))
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                        "Chưa mở được bản công thức. Hãy đóng giao diện hiện tại rồi thử lại.");
+            }
+            else
+            {
+                station.OpenFormulaFromInventory(player, page);
+            }
             return true;
         }
 

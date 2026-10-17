@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_formula_complete
   itemName: "Phi\u1EBFu C\xF4ng Th\u1EE9c (B\u1EA3n Ch\xEDnh Th\u1EE9c)"
-  description: "B\u1EA3n ch\xEDnh th\u1EE9c \u0111\xE3 k\u1EBFt h\u1EE3p 3 m\u1EA3nh.
-    Chu\u1ED9t ph\u1EA3i / [F] \u0111\u1EC3 xem l\u1EA1i b\u1EA5t c\u1EE9 l\xFAc
-    n\xE0o."
+  description: "Bản công thức hoàn chỉnh. Mở túi rồi click trái vào phiếu hoặc bấm ĐỌC CÔNG THỨC để xem."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21305, type: 3}
   maxStack: 1
   itemType: 4

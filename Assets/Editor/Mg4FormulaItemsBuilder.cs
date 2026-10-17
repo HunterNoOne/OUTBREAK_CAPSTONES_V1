@@ -44,7 +44,7 @@ public static class Mg4FormulaItemsBuilder
             "Mảnh 3/3 — phác đồ cân bằng nhiệt. Nhặt đủ 3 mảnh rồi mở túi để KẾT HỢP.",
             icon3, fragPrefab);
         CreateOrUpdate(Mg4FormulaItems.Complete, Mg4FormulaItems.CompleteDisplayName,
-            "Bản chính thức đã kết hợp 3 mảnh. Chuột phải / [F] để xem lại bất cứ lúc nào.",
+            "Bản công thức hoàn chỉnh. Mở túi rồi click trái vào phiếu hoặc bấm ĐỌC CÔNG THỨC để xem.",
             iconComplete, completePrefab);
 
         AssetDatabase.SaveAssets();
