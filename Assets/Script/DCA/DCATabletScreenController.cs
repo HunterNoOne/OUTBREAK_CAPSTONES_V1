@@ -56,12 +56,20 @@ namespace OUTBREAK.DCA
         private GameObject doorSelectionReticle;
         private Image reticleImage;
 
+        [Header("NPC Robot Dispatch Navigation (R, 1-4, Q/E, Z/X, Space)")]
+        private bool isRobotControlActive = false;
+        private List<OUTBREAK.NPC.NPCRobot> activeRobots = new List<OUTBREAK.NPC.NPCRobot>();
+        private List<OUTBREAK.NPC.NPCRobotPath> availableTargetPaths = new List<OUTBREAK.NPC.NPCRobotPath>();
+        private int selectedRobotIndex = 0;
+        private int selectedTargetPathIndex = 0;
+
         public bool IsHeldByLocalPlayer => isHeldByLocalPlayer;
+        public bool IsControllingRobots => isRobotControlActive;
 
         /// <summary>
         /// Người chơi đang cầm máy tính bảng trên tay và đang ở tab Tổng quan bản đồ cửa
         /// </summary>
-        public bool IsBrowsingDoors => isHeldByLocalPlayer && currentView == TabletView.MiniMap;
+        public bool IsBrowsingDoors => isHeldByLocalPlayer && currentView == TabletView.MiniMap && !isRobotControlActive;
 
         private void Awake()
         {
@@ -75,7 +83,7 @@ namespace OUTBREAK.DCA
             RefreshDoorButtons();
             SetView(TabletView.MiniMap);
             UpdateSelectionHighlight();
-            LogMessage("Menu: [Z]/[X]  |  Bản đồ cửa: [Q]/[E] chọn  |  [SPACE]: Đóng/Khóa  |  [ESC]: Thoát");
+            LogMessage("Menu: [Z]/[X] | Cửa: [Q]/[E], [SPACE] | [R]: Điều khiển Robot | [ESC]: Thoát");
         }
 
         private void AutoBindReferences()
@@ -150,6 +158,42 @@ namespace OUTBREAK.DCA
 
             var kb = Keyboard.current;
             if (kb == null) return;
+
+            // 0. Phím R: Bật / Tắt chế độ Điều khiển NPC Robot
+            if (kb.rKey.wasPressedThisFrame)
+            {
+                ToggleRobotControl();
+                return;
+            }
+
+            // Xử lý riêng khi đang ở chế độ Điều khiển Robot
+            if (isRobotControlActive)
+            {
+                if (kb.escapeKey.wasPressedThisFrame)
+                {
+                    ExitRobotControl();
+                    return;
+                }
+
+                // Chọn Robot: [Q] / [E] hoặc phím số [1], [2], [3], [4]
+                if (kb.qKey.wasPressedThisFrame) SelectPreviousRobot();
+                else if (kb.eKey.wasPressedThisFrame) SelectNextRobot();
+                else if (kb.digit1Key.wasPressedThisFrame) SelectRobotByIndex(0);
+                else if (kb.digit2Key.wasPressedThisFrame) SelectRobotByIndex(1);
+                else if (kb.digit3Key.wasPressedThisFrame) SelectRobotByIndex(2);
+                else if (kb.digit4Key.wasPressedThisFrame) SelectRobotByIndex(3);
+
+                // Chọn Path đích: [Z] / [X]
+                if (kb.zKey.wasPressedThisFrame) SelectPreviousRobotPath();
+                else if (kb.xKey.wasPressedThisFrame) SelectNextRobotPath();
+
+                // Xác nhận điều chuyển: [SPACE] hoặc [ENTER]
+                if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
+                {
+                    ExecuteRobotDispatch();
+                }
+                return;
+            }
 
             // 1. Phím Z: Chuyển xuống khung tiếp theo trong Menu
             // (trừ khi đang nhắm camera bị che: lúc đó Z dùng để lau chất nhờn)
@@ -278,6 +322,12 @@ namespace OUTBREAK.DCA
         /// </summary>
         public void HandleEscape()
         {
+            if (isRobotControlActive)
+            {
+                ExitRobotControl();
+                return;
+            }
+
             if (global::SecurityCameraManager.Instance != null && global::SecurityCameraManager.Instance.isViewingCamera)
             {
                 global::SecurityCameraManager.Instance.CloseAllCameraViewsToDashboard();
@@ -603,6 +653,201 @@ namespace OUTBREAK.DCA
                 default: return "MENU";
             }
         }
+
+        #region NPC Robot Dispatch Navigation
+
+        public void ToggleRobotControl()
+        {
+            if (isRobotControlActive)
+            {
+                ExitRobotControl();
+            }
+            else
+            {
+                EnterRobotControl();
+            }
+        }
+
+        public void EnterRobotControl()
+        {
+            isRobotControlActive = true;
+            RefreshRobotList();
+            RefreshAvailableTargetPaths();
+            UpdateRobotControlDisplay();
+        }
+
+        public void ExitRobotControl()
+        {
+            isRobotControlActive = false;
+            SetView(currentView);
+            LogMessage("ĐÃ THOÁT ĐIỀU KHIỂN ROBOT. [R]: Bật lại | [Z]/[X]: Menu | [Q]/[E]: Cửa");
+        }
+
+        public void RefreshRobotList()
+        {
+            activeRobots.Clear();
+            var all = FindObjectsByType<OUTBREAK.NPC.NPCRobot>(FindObjectsSortMode.None);
+            if (all != null)
+            {
+                activeRobots.AddRange(all);
+            }
+
+            if (activeRobots.Count > 0)
+            {
+                selectedRobotIndex = Mathf.Clamp(selectedRobotIndex, 0, activeRobots.Count - 1);
+            }
+            else
+            {
+                selectedRobotIndex = 0;
+            }
+        }
+
+        public void RefreshAvailableTargetPaths()
+        {
+            availableTargetPaths.Clear();
+            var currentRobot = GetSelectedRobot();
+
+            var allPaths = FindObjectsByType<OUTBREAK.NPC.NPCRobotPath>(FindObjectsSortMode.None);
+            if (allPaths != null)
+            {
+                foreach (var p in allPaths)
+                {
+                    if (p == null) continue;
+                    // BẮT BUỘC: Không chọn chính NPC_Robot_Path mà NPC_Robot đang đứng
+                    if (currentRobot != null && currentRobot.CurrentPatrolPath == p) continue;
+                    availableTargetPaths.Add(p);
+                }
+            }
+
+            if (availableTargetPaths.Count > 0)
+            {
+                selectedTargetPathIndex = Mathf.Clamp(selectedTargetPathIndex, 0, availableTargetPaths.Count - 1);
+            }
+            else
+            {
+                selectedTargetPathIndex = 0;
+            }
+        }
+
+        public OUTBREAK.NPC.NPCRobot GetSelectedRobot()
+        {
+            if (activeRobots.Count == 0) RefreshRobotList();
+            if (activeRobots.Count == 0) return null;
+            selectedRobotIndex = Mathf.Clamp(selectedRobotIndex, 0, activeRobots.Count - 1);
+            return activeRobots[selectedRobotIndex];
+        }
+
+        public OUTBREAK.NPC.NPCRobotPath GetSelectedTargetPath()
+        {
+            if (availableTargetPaths.Count == 0) RefreshAvailableTargetPaths();
+            if (availableTargetPaths.Count == 0) return null;
+            selectedTargetPathIndex = Mathf.Clamp(selectedTargetPathIndex, 0, availableTargetPaths.Count - 1);
+            return availableTargetPaths[selectedTargetPathIndex];
+        }
+
+        public void SelectNextRobot()
+        {
+            if (activeRobots.Count == 0) RefreshRobotList();
+            if (activeRobots.Count == 0) return;
+
+            selectedRobotIndex = (selectedRobotIndex + 1) % activeRobots.Count;
+            RefreshAvailableTargetPaths();
+            UpdateRobotControlDisplay();
+        }
+
+        public void SelectPreviousRobot()
+        {
+            if (activeRobots.Count == 0) RefreshRobotList();
+            if (activeRobots.Count == 0) return;
+
+            selectedRobotIndex = (selectedRobotIndex - 1 + activeRobots.Count) % activeRobots.Count;
+            RefreshAvailableTargetPaths();
+            UpdateRobotControlDisplay();
+        }
+
+        public void SelectRobotByIndex(int index)
+        {
+            if (activeRobots.Count == 0) RefreshRobotList();
+            if (index >= 0 && index < activeRobots.Count)
+            {
+                selectedRobotIndex = index;
+                RefreshAvailableTargetPaths();
+                UpdateRobotControlDisplay();
+            }
+        }
+
+        public void SelectNextRobotPath()
+        {
+            if (availableTargetPaths.Count == 0) RefreshAvailableTargetPaths();
+            if (availableTargetPaths.Count == 0) return;
+
+            selectedTargetPathIndex = (selectedTargetPathIndex + 1) % availableTargetPaths.Count;
+            UpdateRobotControlDisplay();
+        }
+
+        public void SelectPreviousRobotPath()
+        {
+            if (availableTargetPaths.Count == 0) RefreshAvailableTargetPaths();
+            if (availableTargetPaths.Count == 0) return;
+
+            selectedTargetPathIndex = (selectedTargetPathIndex - 1 + availableTargetPaths.Count) % availableTargetPaths.Count;
+            UpdateRobotControlDisplay();
+        }
+
+        public void ExecuteRobotDispatch()
+        {
+            var robot = GetSelectedRobot();
+            if (robot == null)
+            {
+                LogMessage("⚠️ Không tìm thấy NPC_Robot nào trong khu vực!");
+                return;
+            }
+
+            var targetPath = GetSelectedTargetPath();
+            if (targetPath == null)
+            {
+                LogMessage("⚠️ Không có NPC_Robot_Path khả dụng khác để điều chuyển!");
+                return;
+            }
+
+            // Gửi lệnh điều chuyển tới Robot (tự động qua RPC nếu trên client)
+            bool success = robot.RequestChangePath(targetPath);
+            if (success)
+            {
+                LogMessage($"► ĐÃ PHÁT LỆNH: [{robot.RobotName}] -> Vào Finding Path đến [{targetPath.PathName}]");
+                RefreshAvailableTargetPaths();
+            }
+            else
+            {
+                LogMessage($"⚠️ Không thể điều chuyển [{robot.RobotName}] sang [{targetPath.PathName}]!");
+            }
+        }
+
+        private void UpdateRobotControlDisplay()
+        {
+            if (textCurrentMode != null)
+            {
+                textCurrentMode.text = "MODE: ĐIỀU KHIỂN NPC ROBOT";
+            }
+
+            var robot = GetSelectedRobot();
+            if (robot == null)
+            {
+                LogMessage("Chưa phát hiện NPC_Robot trong bản đồ. Bấm [R] để thoát.");
+                return;
+            }
+
+            string robotCurrentPathName = robot.CurrentPatrolPath != null ? robot.CurrentPatrolPath.PathName : "Chưa gán Path";
+            var targetPath = GetSelectedTargetPath();
+            string targetPathName = targetPath != null ? targetPath.PathName : "(Không còn path khác)";
+
+            string statusMsg = $"[ROBOT {selectedRobotIndex + 1}/{activeRobots.Count}: {robot.RobotName} (Tại: {robotCurrentPathName})] " +
+                               $"► ĐÍCH: [{targetPathName}] | [Q]/[E]: Chọn Robot | [Z]/[X]: Chọn Path | [SPACE]: Điều chuyển | [R]: Thoát";
+
+            LogMessage(statusMsg);
+        }
+
+        #endregion
 
         private void LogMessage(string msg)
         {

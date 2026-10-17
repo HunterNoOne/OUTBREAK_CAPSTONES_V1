@@ -91,6 +91,7 @@
     <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleInteractable.cs" />
     <Compile Include="Assets\Script\Game\ChemicalFormulaPage.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
+    <Compile Include="Assets\Script\NPC\NPCRobot\NPCFindingPath.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\ItemEffect.cs" />
     <Compile Include="Assets\Script\Inventory\HeldItemController.cs" />
@@ -267,6 +268,7 @@
     <Compile Include="Assets\Script\Game\MatchFlow\MatchFlowManager.cs" />
     <Compile Include="Assets\Script\NPC\NPCWatchingPath.cs" />
     <Compile Include="Assets\Script\Firebase\QuizDTOs.cs" />
+    <Compile Include="Assets\Script\NPC\NPCRobot\NPCRobotPath.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.cs" />
     <Compile Include="Assets\Script\PasswordDoor\SecretDoorAlarmIndicator.cs" />
     <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
@@ -295,6 +297,7 @@
     <Compile Include="Assets\Script\WireTask\WireConnector.cs" />
     <Compile Include="Assets\Script\Infected\Evolution\InfectedEvolutionTable.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.WireUp.cs" />
+    <Compile Include="Assets\Script\NPC\NPCRobot\NPCRobot.cs" />
     <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
     <Compile Include="Assets\Script\UI\MatchObjectiveHUD.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\StrongHealBehavior.cs" />

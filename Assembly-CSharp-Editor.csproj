@@ -68,6 +68,7 @@
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
     <Compile Include="Assets\Editor\ChemicalTaskUIPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\CreateCleanLobbyUI.cs" />
+    <Compile Include="Assets\Editor\NPCRobotPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\CraftingSystemTests.cs" />
     <Compile Include="Assets\Editor\InfectedV2AnimationSetup.cs" />
     <Compile Include="Assets\Editor\InfectedGameplayChecks.cs" />
