@@ -137,7 +137,13 @@ namespace Outbreak.Interaction.Implementations
         {
             if (_targetState == null || _targetState.Object == null || !_targetState.Object.IsValid) return "";
 
-            var inv = player != null ? player.GetComponent<InventoryManager>() : null;
+            // Detector vẫn hiện prompt "khoá" khi CanInteract = false → phải tự lọc người xem ở đây,
+            // nếu không Infected lại gần Survivor bị thương/bị bệnh sẽ thấy gợi ý điều trị.
+            if (player == null || player.gameObject == gameObject) return "";
+            PlayerState viewerState = player.GetComponent<PlayerState>();
+            if (viewerState == null || !viewerState.IsSurvivor || !_targetState.IsSurvivor) return "";
+
+            var inv = player.GetComponent<InventoryManager>();
             bool hasVaccine = HasVaccineItem(inv, out _);
             bool hasMedkit = inv != null && (inv.HasItem("item_medkit") || inv.HasItem("medkit") || inv.HasItem("Medkit"));
 

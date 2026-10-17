@@ -7,6 +7,12 @@ namespace OUTBREAK.Game
 {
     public partial class PlayerState
     {
+        [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+        private void RPC_ShowOwnerNotification(string message)
+        {
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification(message);
+        }
+
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
@@ -104,7 +110,8 @@ namespace OUTBREAK.Game
                 if (eq != null) eq.UnequipItem(EquipSlot.Face);
                 var inv = GetComponent<InventoryManager>();
                 if (inv != null) inv.RemoveItemById("Mask", 1);
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Khẩu trang đã lọc bỏ đòn khí độc!");
+                // Code này chạy trên Host → gửi toast về đúng máy nạn nhân, không hiện trên màn Host.
+                RPC_ShowOwnerNotification("Khẩu trang đã lọc bỏ đòn khí độc!");
                 return; // Triệt tiêu hoàn toàn đòn lây nhiễm!
             }
 

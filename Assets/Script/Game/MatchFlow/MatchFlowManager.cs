@@ -436,16 +436,11 @@ namespace Outbreak.Game
         {
             OnMatchEnded?.Invoke(Result, EndReason);
 
-            var winUI = FindFirstObjectByType<Outbreak.UI.WinScreenUI>(FindObjectsInactive.Include);
-            // Màn hình theo góc nhìn người xem: Infected thấy "CHIẾN THẮNG" khi dịch bùng phát.
+            // WinScreenUI tự chọn panel theo kết quả + vai trò người xem; scene không có thì tự sinh.
             PlayerState local = PlayerState.FindLocalPlayer(Runner);
             bool localIsInfected = local != null && local.IsInfected;
-            bool localWon = localIsInfected ? Result == MatchResult.OutbreakWin : Result == MatchResult.ContainmentWin;
-
-            if (winUI != null)
-                winUI.Show(localWon, BuildEndSubtitle());
-            else
-                Debug.LogWarning("[MatchFlow] Không tìm thấy WinScreenUI trong scene.");
+            var outcome = Result == MatchResult.OutbreakWin ? Outbreak.UI.MatchOutcome.OutbreakWin : Outbreak.UI.MatchOutcome.ContainmentWin;
+            Outbreak.UI.WinScreenUI.GetOrCreate().Show(outcome, localIsInfected, BuildEndSubtitle(), returnToLobbyDelay);
 
             if (HasStateAuthority)
                 Invoke(nameof(ReturnToLobby), returnToLobbyDelay);
