@@ -38,6 +38,22 @@ namespace Outbreak.Interaction
         private string CurrentItemName => !string.IsNullOrEmpty(_currentItemName) ? _currentItemName : itemName;
         private int CurrentAmount => _currentAmount > 0 ? _currentAmount : amount;
 
+        /// <summary>
+        /// Danh sách toàn bộ ItemPickupInteractable đang active trong scene (Zero-GC registry cho Radar/UI).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<ItemPickupInteractable> AllPickups = new System.Collections.Generic.List<ItemPickupInteractable>();
+
+        private void OnEnable()
+        {
+            if (!AllPickups.Contains(this))
+                AllPickups.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            AllPickups.Remove(this);
+        }
+
         private void Awake()
         {
             interactionType = InteractType.Instant;

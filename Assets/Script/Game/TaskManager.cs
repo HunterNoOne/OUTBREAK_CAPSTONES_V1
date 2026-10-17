@@ -155,6 +155,17 @@ namespace Outbreak.Game
             else if (Instance != this) { Destroy(gameObject); return; }
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            base.Despawned(runner, hasState);
+            if (Instance == this) Instance = null;
+        }
+
         public override void Spawned()
         {
             Debug.Log($"[TaskManager] Spawned! HasStateAuthority: {HasStateAuthority}");

@@ -559,6 +559,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         Cursor.visible = true;
 
         PlayerCamera.RestoreSceneCamera();
+        PlayerCamera.ClearRunnerCache(runner);
         if (OUTBREAK.Lobby.LobbyCoordinator.Instance != null)
         {
             OUTBREAK.Lobby.LobbyCoordinator.Instance.EnsureSceneCameraActive();

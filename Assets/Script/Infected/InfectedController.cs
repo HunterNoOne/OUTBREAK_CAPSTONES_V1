@@ -48,6 +48,22 @@ namespace Outbreak.Infected
         [Networked] private float AnimSpeed { get; set; }
         [Networked] public float SpeedMultiplier { get; set; } = 1f;
 
+        /// <summary>
+        /// Danh sách toàn bộ InfectedController đang active trong scene (Zero-GC registry cho AI/Radar).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<InfectedController> AllInfected = new System.Collections.Generic.List<InfectedController>();
+
+        private void OnEnable()
+        {
+            if (!AllInfected.Contains(this))
+                AllInfected.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            AllInfected.Remove(this);
+        }
+
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();

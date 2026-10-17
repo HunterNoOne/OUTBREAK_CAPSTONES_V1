@@ -79,23 +79,38 @@ namespace Outbreak.PasswordDoor
 
         public int CurrentPassword => _cachedPassword;
 
+        public BioAutoDoorController FindTargetDoor()
+        {
+            var board = UnityEngine.Object.FindFirstObjectByType<DoorPasswordBoard>(FindObjectsInactive.Include);
+            if (board != null)
+            {
+                if (board.TargetDoorController == null)
+                    board.FindTargetDoor();
+
+                if (board.TargetDoorController != null)
+                    return board.TargetDoorController;
+            }
+
+            foreach (var door in UnityEngine.Object.FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None))
+            {
+                if (door == null) continue;
+                if (door.IsPasswordProtected || door.PasswordBoard != null ||
+                    door.name.ToUpper().Contains("SECRET") ||
+                    door.DoorDisplayName.ToUpper().Contains("SECRET") ||
+                    door.DoorDisplayName.ToUpper().Contains("KHO MẬT") ||
+                    door.DoorDisplayName.ToUpper().Contains("CHEMICAL"))
+                {
+                    return door;
+                }
+            }
+            return null;
+        }
+
         private void Awake()
         {
             if (targetDoor == null)
             {
-                foreach (var door in UnityEngine.Object.FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None))
-                {
-                    if (door.IsPasswordProtected || door.name.ToUpper().Contains("SECRET") || door.DoorDisplayName.ToUpper().Contains("SECRET"))
-                    {
-                        targetDoor = door;
-                        break;
-                    }
-                }
-
-                if (targetDoor == null)
-                {
-                    targetDoor = UnityEngine.Object.FindFirstObjectByType<BioAutoDoorController>();
-                }
+                targetDoor = FindTargetDoor();
             }
 
             // Tự động kiểm tra hoặc tạo bảng hiển thị 4 đèn
@@ -120,10 +135,12 @@ namespace Outbreak.PasswordDoor
         private void OnEnable()
         {
             BioAutoDoorController.OnMorseCodeChanged += HandleMorseCodeChanged;
-            if (_transmissionRoutine == null)
+            if (_transmissionRoutine != null)
             {
-                _transmissionRoutine = StartCoroutine(TransmitMorseLoop());
+                StopCoroutine(_transmissionRoutine);
+                _transmissionRoutine = null;
             }
+            _transmissionRoutine = StartCoroutine(TransmitMorseLoop());
         }
 
         private void OnDisable()
@@ -135,11 +152,19 @@ namespace Outbreak.PasswordDoor
                 _transmissionRoutine = null;
             }
             SetAllLamps(false);
+            if (audioSource != null && audioSource.isPlaying)
+            {
+                audioSource.Stop();
+            }
         }
 
         private void HandleMorseCodeChanged(BioAutoDoorController door, int newCode)
         {
             if (targetDoor == null && door != null && door.IsPasswordProtected)
+            {
+                targetDoor = door;
+            }
+            else if (targetDoor != null && !targetDoor.IsPasswordProtected && door != null && door.IsPasswordProtected)
             {
                 targetDoor = door;
             }
@@ -160,6 +185,10 @@ namespace Outbreak.PasswordDoor
                 if (indicatorRenderers[i] != null)
                 {
                     _instancedMaterials[i] = indicatorRenderers[i].material;
+                    if (_instancedMaterials[i] != null)
+                    {
+                        _instancedMaterials[i].EnableKeyword("_EMISSION");
+                    }
                 }
             }
         }
@@ -174,17 +203,38 @@ namespace Outbreak.PasswordDoor
 
             while (true)
             {
-                // Lấy mật mã mới nhất từ cửa
-                if (targetDoor != null && targetDoor.PasswordCode >= 0)
+                if (targetDoor == null)
                 {
-                    _cachedPassword = targetDoor.PasswordCode;
+                    targetDoor = FindTargetDoor();
+                }
+
+                // Kiểm tra nguồn điện: nếu phòng / cửa chưa có điện, tắt đèn và chờ cấp điện
+                if (targetDoor != null && !targetDoor.IsPowered)
+                {
+                    SetAllLamps(false);
+                    yield return new WaitForSeconds(1.0f);
+                    continue;
+                }
+
+                // Lấy mật mã mới nhất từ cửa
+                if (targetDoor != null)
+                {
+                    if (targetDoor.PasswordCode < 0)
+                    {
+                        targetDoor.EnsurePasswordGenerated();
+                    }
+
+                    if (targetDoor.PasswordCode >= 0)
+                    {
+                        _cachedPassword = targetDoor.PasswordCode;
+                    }
                 }
                 else if (_cachedPassword < 0)
                 {
-                    _cachedPassword = 1234; // Giá trị dự phòng
+                    _cachedPassword = 1234; // Giá trị dự phòng khi chưa tìm thấy cửa
                 }
 
-                // Nếu cửa đã mở hoàn toàn, có thể tắt đèn hoặc giữ sáng yên
+                // Nếu cửa đã mở hoàn toàn, giữ sáng đèn xác nhận thành công
                 if (targetDoor != null && targetDoor.IsMorseUnlocked)
                 {
                     SetAllLamps(true);
@@ -197,6 +247,13 @@ namespace Outbreak.PasswordDoor
                 // Phát tín hiệu lần lượt cho từng chữ số (0 đến 3)
                 for (int digitIndex = 0; digitIndex < 4; digitIndex++)
                 {
+                    // Ngắt phát ngay lập tức nếu mất điện giữa chu kỳ
+                    if (targetDoor != null && !targetDoor.IsPowered)
+                    {
+                        SetAllLamps(false);
+                        break;
+                    }
+
                     int digitValue = digits[digitIndex] - '0';
                     if (digitValue < 0 || digitValue > 9) digitValue = 0;
 
@@ -205,6 +262,12 @@ namespace Outbreak.PasswordDoor
                     // Nhấp nháy từng tín hiệu (Chấm • hoặc Gạch -)
                     for (int s = 0; s < morseSequence.Length; s++)
                     {
+                        if (targetDoor != null && !targetDoor.IsPowered)
+                        {
+                            SetAllLamps(false);
+                            break;
+                        }
+
                         char symbol = morseSequence[s];
                         bool isDash = (symbol == '-' || symbol == '—');
                         float onTime = isDash ? dashDuration : dotDuration;

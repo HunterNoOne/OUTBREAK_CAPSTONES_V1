@@ -28,7 +28,9 @@ namespace OUTBREAK.Game
         [SerializeField, Min(1f)] private float scentRadius = 35f;
         [SerializeField, Min(0.1f)] private float scentRevealDuration = 3f;
         [SerializeField, Min(0.1f)] private float scentTrackDuration = 8f;
+#pragma warning disable CS0414
         [SerializeField, Min(0.1f)] private float trailSampleInterval = 0.08f;
+#pragma warning restore CS0414
         [SerializeField, Min(0.1f)] private float trailMarkerLifetime = 8f;
 
         [Header("Temporary HUD Icons")]
@@ -41,7 +43,9 @@ namespace OUTBREAK.Game
 
         [Header("Fever Shot - Key 1, then Left Click")]
         [SerializeField, Min(0f)] private float feverDamage = 10f;
+#pragma warning disable CS0414
         [SerializeField, Min(0.1f)] private float feverDuration = 6f;
+#pragma warning restore CS0414
         [SerializeField, Min(0.1f)] private float feverCooldown = 7f;
         [SerializeField, Min(1f)] private float feverProjectileSpeed = 22f;
         [SerializeField, Min(1f)] private float feverProjectileRange = 28f;
@@ -186,7 +190,9 @@ namespace OUTBREAK.Game
         private InfectionZoneRuntime _activeZone;
         private float _nextTrailSampleTime;
         private Vector3 _pendingTrailPosition;
+#pragma warning disable CS0414
         private bool _hasPendingTrailPosition;
+#pragma warning restore CS0414
         private bool _nextFootLeft;
         private PlayerRef _lastRenderedTarget = PlayerRef.None;
         private int _lastConsumedPrimaryAttackTick = int.MinValue;

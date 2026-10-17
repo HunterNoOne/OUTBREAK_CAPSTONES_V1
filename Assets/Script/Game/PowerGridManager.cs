@@ -22,8 +22,10 @@ namespace Outbreak.Game
         public FuelGeneratorInteractable MainGenerator => mainGenerator;
         [Tooltip("Máy biến áp chính của trạm")]
         [SerializeField] private GameTaskObject mainTransformer;
+        public GameTaskObject MainTransformer => mainTransformer;
         [Tooltip("Danh sách các máy phát/biến áp Hồi 1 (ví dụ Máy Phát Điện số 1, Máy Phát Điện số 2)")]
         [SerializeField] private List<GameTaskObject> mainTransformers = new List<GameTaskObject>();
+        public List<GameTaskObject> MainTransformers => mainTransformers;
 
         [Header("Secondary Power References")]
         [Tooltip("Máy điều áp thứ cấp (Cần cho Phòng Kỹ Thuật - Hồi 2)")]

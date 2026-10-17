@@ -124,6 +124,9 @@ public class NPCCubePatrol : MonoBehaviour
     private bool _hasTargetCover = false;
     private Vector3 _lastPatrolPos;
     private float _stuckTimer = 0f;
+    private float _detectPlayerTimer = 0f;
+    private const float DetectPlayerInterval = 0.15f;
+    private Camera _cachedMainCamera;
 
     // Components
     private Renderer _cubeRenderer;
@@ -180,8 +183,13 @@ public class NPCCubePatrol : MonoBehaviour
     {
         float dt = Time.deltaTime;
 
-        // 1. Quét tìm kiếm người chơi
-        DetectPlayers();
+        // 1. Quét tìm kiếm người chơi (throttle 0.15s để tối ưu CPU & tránh cấp phát GC mỗi frame)
+        _detectPlayerTimer -= dt;
+        if (_detectPlayerTimer <= 0f)
+        {
+            _detectPlayerTimer = DetectPlayerInterval;
+            DetectPlayers();
+        }
 
         // 2. Cập nhật máy trạng thái (FSM)
         UpdateStateMachine(dt);
@@ -344,11 +352,12 @@ public class NPCCubePatrol : MonoBehaviour
         Transform bestPlayer = null;
         float closestDist = float.MaxValue;
 
-        // 1. Tìm qua PlayerController trong Scene
-        var players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-        foreach (var p in players)
+        // 1. Quét qua danh sách PlayerState đã đăng ký (Zero-Alloc)
+        var allPlayers = OUTBREAK.Game.PlayerState.AllPlayers;
+        for (int i = 0; i < allPlayers.Count; i++)
         {
-            if (p == null || !p.gameObject.activeInHierarchy) continue;
+            var p = allPlayers[i];
+            if (p == null || !p.gameObject.activeInHierarchy || p.gameObject == gameObject) continue;
             float dist = Vector3.Distance(transform.position, p.transform.position);
             if (dist < closestDist)
             {
@@ -357,11 +366,12 @@ public class NPCCubePatrol : MonoBehaviour
             }
         }
 
-        // 1b. Tìm qua InfectedController trong Scene (hỗ trợ Role Infected)
-        var infectedPlayers = FindObjectsByType<Outbreak.Infected.InfectedController>(FindObjectsSortMode.None);
-        foreach (var inf in infectedPlayers)
+        // 1b. Quét qua danh sách InfectedController đã đăng ký (Zero-Alloc)
+        var allInfected = Outbreak.Infected.InfectedController.AllInfected;
+        for (int i = 0; i < allInfected.Count; i++)
         {
-            if (inf == null || !inf.gameObject.activeInHierarchy) continue;
+            var inf = allInfected[i];
+            if (inf == null || !inf.gameObject.activeInHierarchy || inf.gameObject == gameObject) continue;
             float dist = Vector3.Distance(transform.position, inf.transform.position);
             if (dist < closestDist)
             {
@@ -370,30 +380,20 @@ public class NPCCubePatrol : MonoBehaviour
             }
         }
 
-        // 2. Nếu chưa có (chạy test local offline), tìm theo Tag "Player" hoặc MainCamera
+        // 2. Fallback: MainCamera nếu người chơi là camera góc nhìn thứ nhất hoặc test scene
         if (bestPlayer == null)
         {
-            GameObject[] taggedPlayers = GameObject.FindGameObjectsWithTag("Player");
-            foreach (var go in taggedPlayers)
+            Camera mainCam = _cachedMainCamera != null && _cachedMainCamera.isActiveAndEnabled
+                ? _cachedMainCamera
+                : (_cachedMainCamera = Camera.main);
+            if (mainCam != null)
             {
-                if (go == gameObject) continue;
-                float dist = Vector3.Distance(transform.position, go.transform.position);
-                if (dist < closestDist)
+                float dist = Vector3.Distance(transform.position, mainCam.transform.position);
+                if (dist <= detectionRadius)
                 {
+                    bestPlayer = mainCam.transform;
                     closestDist = dist;
-                    bestPlayer = go.transform;
                 }
-            }
-        }
-
-        // 3. Fallback: MainCamera nếu người chơi là camera góc nhìn thứ nhất
-        if (bestPlayer == null && Camera.main != null)
-        {
-            float dist = Vector3.Distance(transform.position, Camera.main.transform.position);
-            if (dist <= detectionRadius)
-            {
-                bestPlayer = Camera.main.transform;
-                closestDist = dist;
             }
         }
 
@@ -1094,9 +1094,11 @@ public class NPCCubePatrol : MonoBehaviour
 
     private void UpdateOverheadBillboard()
     {
-        if (_overheadTextMesh != null && Camera.main != null)
+        if (_overheadTextMesh == null) return;
+        Camera mainCam = _cachedMainCamera != null ? _cachedMainCamera : (_cachedMainCamera = Camera.main);
+        if (mainCam != null)
         {
-            _overheadTextMesh.transform.rotation = Quaternion.LookRotation(_overheadTextMesh.transform.position - Camera.main.transform.position);
+            _overheadTextMesh.transform.rotation = Quaternion.LookRotation(_overheadTextMesh.transform.position - mainCam.transform.position);
         }
     }
 

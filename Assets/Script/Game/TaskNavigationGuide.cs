@@ -4,11 +4,12 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using TMPro;
-using Fusion;
 using OUTBREAK.Game;
 using Outbreak.CameraRepairTask;
 using Outbreak.DrainCleanTask;
 using Outbreak.PasswordDoor;
+using Outbreak.Interaction;
+using Outbreak.WireTask;
 
 namespace Outbreak.Game
 {
@@ -16,8 +17,9 @@ namespace Outbreak.Game
     /// Hệ thống hiển thị UI Vị Trí Mục Tiêu Nhiệm Vụ (Single Task Waypoint Navigation).
     /// - Chỉ hiển thị DUY NHẤT 1 mục tiêu nhiệm vụ được chọn trên màn hình để tránh rối mắt.
     /// - Cho phép người chơi tự do chọn nhiệm vụ muốn làm (click trên TaskListUI hoặc phím tắt).
-    /// - Định vị chính xác 100% vị trí Camera đang hỏng (thay vì vị trí của Manager).
+    /// - Định vị chính xác 100% vị trí thực tế của Camera hỏng, Cống, Keypad, Helipad.
     /// - Hiển thị khoảng cách theo thời gian thực [XXm] và mũi tên chỉ hướng để người chơi chạy tới.
+    /// - Tối ưu hóa Zero-GC trong vòng lặp Update: cache string, throttled player query, zero-closure room lookups.
     /// </summary>
     [DisallowMultipleComponent]
     public class TaskNavigationGuide : MonoBehaviour
@@ -25,6 +27,8 @@ namespace Outbreak.Game
         public static TaskNavigationGuide Instance { get; private set; }
 
         public static event Action<GameTaskObject> OnSelectedTaskChanged;
+
+        #region Serialized Settings
 
         [Header("Cài Đặt Hiển Thị")]
         [Tooltip("Nếu bật, UI vị trí nhiệm vụ luôn luôn hiển thị trên màn hình.")]
@@ -53,14 +57,19 @@ namespace Outbreak.Game
         [SerializeField] private Color primaryColor = new Color(0f, 0.92f, 1f, 1f); // Cyber Cyan
         [SerializeField] private Color badgeColor = new Color(1f, 0.82f, 0.15f, 1f); // Neon Amber
 
-        // References
+        #endregion
+
+        #region Private Fields & References
+
+        // Camera & Player Tracking
         private Transform _playerTransform;
         private PlayerState _cachedPlayerState;
         private Camera _mainCamera;
+        private float _nextPlayerSearchTime = 0f;
+
+        // UI Canvas Components
         private Canvas _uiCanvas;
         private CanvasGroup _canvasGroup;
-
-        // UI Component của 1 Marker duy nhất
         private GameObject _markerRoot;
         private RectTransform _markerRect;
         private CanvasGroup _markerCanvasGroup;
@@ -73,14 +82,34 @@ namespace Outbreak.Game
         private RectTransform _arrowRect;
         private Image _arrowImage;
 
+        // State Tracking
         private GameTaskObject _selectedTask;
         private bool _isUIVisible = true;
-        private float _nextPlayerSearchTime = 0f;
         private bool _isSubscribedToTaskManager = false;
+        private bool _isSubscribedToPowerGrid = false;
+
+        // UI Dirty Cache (Tránh tái tạo chuỗi & vertex buffer TextMeshPro mỗi frame)
+        private GameTaskObject _lastRenderedTask;
+        private int _lastDisplayedDistance = -1;
+        private string _lastBadgeText;
+        private Color _lastBadgeColor;
+        private Color _lastOutlineColor;
+
+        // Static Cache cho World Positions
+        private static Transform _cachedHelipad;
+        private static bool _helipadSearched;
+
+        #endregion
+
+        #region Public Properties
 
         public bool IsUIVisible => _isUIVisible;
         public GameTaskObject SelectedTask => _selectedTask;
         public GameTaskObject CurrentTargetTask => _selectedTask;
+
+        #endregion
+
+        #region Initialization & Lifecycle
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoInitialize()
@@ -125,21 +154,15 @@ namespace Outbreak.Game
         {
             EnsureMainCamera();
             FindLocalPlayer();
-
-            if (TaskManager.Instance != null)
-            {
-                TaskManager.Instance.OnTaskCompleted += HandleTaskCompleted;
-                TaskManager.Instance.OnTasksActivated += HandleTasksActivated;
-            }
+            TrySubscribeServices();
         }
 
         private void OnDestroy()
         {
-            if (TaskManager.Instance != null)
-            {
-                TaskManager.Instance.OnTaskCompleted -= HandleTaskCompleted;
-                TaskManager.Instance.OnTasksActivated -= HandleTasksActivated;
-            }
+            UnsubscribeServices();
+
+            _cachedHelipad = null;
+            _helipadSearched = false;
 
             if (_uiCanvas != null)
             {
@@ -152,25 +175,17 @@ namespace Outbreak.Game
         private void Update()
         {
             HandleInput();
-
-            // Luôn đảm bảo Camera đang kích hoạt là hợp lệ (tránh camera cũ bị PlayerCamera tắt)
             EnsureMainCamera();
+            EnsureServicesSubscribed();
 
-            // Đảm bảo luôn đăng ký nhận event từ TaskManager ngay khi TaskManager xuất hiện qua mạng
-            if (!_isSubscribedToTaskManager && TaskManager.Instance != null)
+            // Tìm và kiểm tra Player (chỉ chạy tìm kiếm khi chưa có player hoặc player bị disable)
+            if (_playerTransform == null || !_playerTransform.gameObject.activeInHierarchy)
             {
-                TaskManager.Instance.OnTaskCompleted -= HandleTaskCompleted;
-                TaskManager.Instance.OnTaskCompleted += HandleTaskCompleted;
-                TaskManager.Instance.OnTasksActivated -= HandleTasksActivated;
-                TaskManager.Instance.OnTasksActivated += HandleTasksActivated;
-                _isSubscribedToTaskManager = true;
-            }
-
-            // Tìm và kiểm tra Player
-            if (_playerTransform == null || Time.unscaledTime >= _nextPlayerSearchTime)
-            {
-                FindLocalPlayer();
-                _nextPlayerSearchTime = Time.unscaledTime + 0.5f;
+                if (Time.unscaledTime >= _nextPlayerSearchTime)
+                {
+                    FindLocalPlayer();
+                    _nextPlayerSearchTime = Time.unscaledTime + 0.5f;
+                }
             }
 
             // Nếu người chơi là Infected, tạm thời ẩn UI nhiệm vụ của Survivor
@@ -195,6 +210,67 @@ namespace Outbreak.Game
             UpdateMarkerPosition();
         }
 
+        #endregion
+
+        #region Service Subscriptions
+
+        private void TrySubscribeServices()
+        {
+            if (!_isSubscribedToTaskManager && TaskManager.Instance != null)
+            {
+                TaskManager.Instance.OnTaskCompleted += HandleTaskCompleted;
+                TaskManager.Instance.OnTasksActivated += HandleTasksActivated;
+                TaskManager.Instance.OnActChanged += HandleActChanged;
+                _isSubscribedToTaskManager = true;
+            }
+
+            if (!_isSubscribedToPowerGrid && PowerGridManager.Instance != null)
+            {
+                PowerGridManager.Instance.OnMainPowerChanged += HandleMainPowerChanged;
+                _isSubscribedToPowerGrid = true;
+            }
+        }
+
+        private void EnsureServicesSubscribed()
+        {
+            if (!_isSubscribedToTaskManager && TaskManager.Instance != null)
+            {
+                TaskManager.Instance.OnTaskCompleted -= HandleTaskCompleted;
+                TaskManager.Instance.OnTaskCompleted += HandleTaskCompleted;
+                TaskManager.Instance.OnTasksActivated -= HandleTasksActivated;
+                TaskManager.Instance.OnTasksActivated += HandleTasksActivated;
+                TaskManager.Instance.OnActChanged -= HandleActChanged;
+                TaskManager.Instance.OnActChanged += HandleActChanged;
+                _isSubscribedToTaskManager = true;
+            }
+
+            if (!_isSubscribedToPowerGrid && PowerGridManager.Instance != null)
+            {
+                PowerGridManager.Instance.OnMainPowerChanged -= HandleMainPowerChanged;
+                PowerGridManager.Instance.OnMainPowerChanged += HandleMainPowerChanged;
+                _isSubscribedToPowerGrid = true;
+            }
+        }
+
+        private void UnsubscribeServices()
+        {
+            if (_isSubscribedToTaskManager && TaskManager.Instance != null)
+            {
+                TaskManager.Instance.OnTaskCompleted -= HandleTaskCompleted;
+                TaskManager.Instance.OnTasksActivated -= HandleTasksActivated;
+                TaskManager.Instance.OnActChanged -= HandleActChanged;
+            }
+            _isSubscribedToTaskManager = false;
+
+            if (_isSubscribedToPowerGrid && PowerGridManager.Instance != null)
+            {
+                PowerGridManager.Instance.OnMainPowerChanged -= HandleMainPowerChanged;
+            }
+            _isSubscribedToPowerGrid = false;
+        }
+
+        #endregion
+
         #region Local Player & Input
 
         private void HandleInput()
@@ -202,7 +278,6 @@ namespace Outbreak.Game
             var kb = Keyboard.current;
             if (kb == null) return;
 
-            // Phím tắt đổi sang nhiệm vụ khác
             if (kb[cycleTaskKey].wasPressedThisFrame)
             {
                 CycleNextTask();
@@ -220,37 +295,40 @@ namespace Outbreak.Game
 
         private void EnsureMainCamera()
         {
-            if (_mainCamera == null || !_mainCamera.isActiveAndEnabled)
+            if (_mainCamera != null && _mainCamera.isActiveAndEnabled) return;
+
+            _mainCamera = Camera.main;
+            if (_mainCamera != null && _mainCamera.isActiveAndEnabled) return;
+
+            var cams = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
+            for (int i = 0; i < cams.Length; i++)
             {
-                _mainCamera = Camera.main;
-                if (_mainCamera == null || !_mainCamera.isActiveAndEnabled)
+                var cam = cams[i];
+                if (cam != null && cam.isActiveAndEnabled && cam.CompareTag("MainCamera"))
                 {
-                    Camera[] cams = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
-                    foreach (var cam in cams)
-                    {
-                        if (cam.isActiveAndEnabled && cam.CompareTag("MainCamera"))
-                        {
-                            _mainCamera = cam;
-                            break;
-                        }
-                    }
-                    if (_mainCamera == null && cams.Length > 0)
-                    {
-                        foreach (var cam in cams)
-                        {
-                            if (cam.isActiveAndEnabled)
-                            {
-                                _mainCamera = cam;
-                                break;
-                            }
-                        }
-                    }
+                    _mainCamera = cam;
+                    return;
+                }
+            }
+
+            for (int i = 0; i < cams.Length; i++)
+            {
+                var cam = cams[i];
+                if (cam != null && cam.isActiveAndEnabled)
+                {
+                    _mainCamera = cam;
+                    return;
                 }
             }
         }
 
         private void FindLocalPlayer()
         {
+            if (_playerTransform != null && _playerTransform.gameObject.activeInHierarchy)
+            {
+                return;
+            }
+
             EnsureMainCamera();
 
             // 1. Thử qua PlayerState.FindLocalPlayer() (tìm local player bất kể runner)
@@ -264,8 +342,9 @@ namespace Outbreak.Game
 
             // 2. Thử qua PlayerController có HasInputAuthority
             var controllers = UnityEngine.Object.FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-            foreach (var pc in controllers)
+            for (int i = 0; i < controllers.Length; i++)
             {
+                var pc = controllers[i];
                 if (pc != null && (pc.Object == null || !pc.Object.IsValid || pc.HasInputAuthority))
                 {
                     _playerTransform = pc.transform;
@@ -275,7 +354,7 @@ namespace Outbreak.Game
             }
 
             // 3. Fallback Camera chính
-            if (_playerTransform == null && _mainCamera != null)
+            if (_mainCamera != null)
             {
                 _playerTransform = _mainCamera.transform;
             }
@@ -312,29 +391,67 @@ namespace Outbreak.Game
 
         private void EnsureValidSelectedTask()
         {
-            // Kiểm tra xem nhiệm vụ hiện tại có bị hoàn thành hay không
             if (_selectedTask != null)
             {
                 bool isCompleted = _selectedTask.IsCompleted;
 
                 // Kiểm tra chéo với CameraRepairTaskManager
                 if (!isCompleted && CameraRepairTaskManager.Instance != null &&
-                    (_selectedTask == CameraRepairTaskManager.Instance.TaskObject || _selectedTask.displayName.IndexOf("Camera", StringComparison.OrdinalIgnoreCase) >= 0))
+                    (_selectedTask == CameraRepairTaskManager.Instance.TaskObject || ContainsIgnoreCase(_selectedTask.displayName, "Camera")))
                 {
                     if (CameraRepairTaskManager.Instance.IsTaskCompleted) isCompleted = true;
                 }
 
                 // Kiểm tra chéo với DrainCleanTaskManager
                 if (!isCompleted && DrainCleanTaskManager.Instance != null &&
-                    (_selectedTask == DrainCleanTaskManager.Instance.TaskObject || _selectedTask.displayName.IndexOf("Cống", StringComparison.OrdinalIgnoreCase) >= 0 || _selectedTask.displayName.IndexOf("Drain", StringComparison.OrdinalIgnoreCase) >= 0))
+                    (_selectedTask == DrainCleanTaskManager.Instance.TaskObject || MatchesAny(_selectedTask, "Cống", "Drain")))
                 {
                     if (DrainCleanTaskManager.Instance.IsTaskCompleted) isCompleted = true;
                 }
 
-                if (!isCompleted)
+                if (isCompleted)
                 {
-                    return; // Vẫn hợp lệ và chưa ai làm xong -> tiếp tục theo dõi
+                    _selectedTask = null;
+                    SelectNextIncompleteTask();
+                    return;
                 }
+
+                // Kiểm tra điều kiện phụ thuộc của luồng game:
+                MatchAct currentAct = TaskManager.Instance != null ? TaskManager.Instance.CurrentAct : MatchAct.Act1_Power;
+                int currentPriority = GetTaskPriority(_selectedTask, currentAct);
+
+                // 1. Nếu cúp điện trạm khẩn cấp (blackout >= 2900) mà task hiện tại không phải sửa điện
+                var powerGrid = PowerGridManager.Instance;
+                if (powerGrid != null && !powerGrid.IsMainPowerOnline && currentPriority < 2900)
+                {
+                    _selectedTask = null;
+                    SelectNextIncompleteTask();
+                    return;
+                }
+
+                // 2. Nếu task hiện tại bị tụt độ ưu tiên do mất điều kiện tiên quyết (ví dụ cửa mất điện priority tụt xuống <= 400)
+                if (currentPriority <= 400)
+                {
+                    var activeTasks = GetActiveIncompleteTasks();
+                    int maxP = 0;
+                    for (int i = 0; i < activeTasks.Count; i++)
+                    {
+                        var at = activeTasks[i];
+                        if (at != null && !at.IsCompleted)
+                        {
+                            int p = GetTaskPriority(at, currentAct);
+                            if (p > maxP) maxP = p;
+                        }
+                    }
+                    if (maxP > 1000)
+                    {
+                        _selectedTask = null;
+                        SelectNextIncompleteTask();
+                        return;
+                    }
+                }
+
+                return; // Vẫn hợp lệ và chưa ai làm xong -> tiếp tục theo dõi
             }
 
             _selectedTask = null;
@@ -358,10 +475,10 @@ namespace Outbreak.Game
             Vector3 playerPos = _playerTransform != null ? _playerTransform.position : Vector3.zero;
             MatchAct currentAct = TaskManager.Instance != null ? TaskManager.Instance.CurrentAct : MatchAct.Act1_Power;
 
-            // Tìm độ ưu tiên cao nhất trong số các task hiện có
             int highestPriority = -1;
-            foreach (var t in activeTasks)
+            for (int i = 0; i < activeTasks.Count; i++)
             {
+                var t = activeTasks[i];
                 if (t == null || t.IsCompleted) continue;
                 int p = GetTaskPriority(t, currentAct);
                 if (p > highestPriority) highestPriority = p;
@@ -379,8 +496,9 @@ namespace Outbreak.Game
             float nearestDist = float.MaxValue;
             GameTaskObject bestTask = null;
 
-            foreach (var t in activeTasks)
+            for (int i = 0; i < activeTasks.Count; i++)
             {
+                var t = activeTasks[i];
                 if (t == null || t.IsCompleted) continue;
                 if (GetTaskPriority(t, currentAct) != highestPriority) continue;
 
@@ -405,109 +523,288 @@ namespace Outbreak.Game
             }
         }
 
-        private static int GetTaskPriority(GameTaskObject t, MatchAct currentAct)
+        #endregion
+
+        #region Priority Hierarchy & Badges
+
+        public static int GetTaskPriority(GameTaskObject t, MatchAct currentAct)
         {
-            if (t == null) return -1;
-            string n = (t.displayName + " " + t.gameObject.name).ToLower();
+            if (t == null || t.IsCompleted) return -1;
 
-            // 1. Kiểm tra nếu là Bảng mật khẩu mở cửa kho mật
+            var powerGrid = PowerGridManager.Instance;
+            bool isMainPowerOnline = powerGrid == null || powerGrid.IsMainPowerOnline;
+            bool isMainGenOnline = powerGrid == null || powerGrid.IsMainGeneratorOnline;
+            bool isMainTransOnline = powerGrid == null || powerGrid.IsMainTransformerOnline;
+            bool isSecRegOnline = powerGrid == null || powerGrid.IsSecondaryRegulatorOnline;
+
+            bool isFuelGen = (powerGrid != null && powerGrid.MainGenerator != null && t.gameObject == powerGrid.MainGenerator.gameObject)
+                          || t.GetComponent<FuelGeneratorInteractable>() != null
+                          || MatchesAny(t, "cấp điện", "fuel");
+
+            bool hasTransformerWord = MatchesAny(t, "biến áp", "transformer", "phát điện");
+            bool hasRegulatorWord = MatchesAny(t, "điều áp", "số 3", "regulator");
+
+            bool isMainTransformer = (powerGrid != null && powerGrid.MainGenerator != null && powerGrid.MainGenerator.gameObject != t.gameObject && !hasRegulatorWord && hasTransformerWord)
+                                  || (powerGrid != null && powerGrid.MainTransformers != null && powerGrid.MainTransformers.Contains(t));
+
+            bool isSecRegulator = (powerGrid != null && powerGrid.SecondaryRegulator != null && t == powerGrid.SecondaryRegulator)
+                               || hasRegulatorWord;
+
+            var ebox = t.GetComponent<EBoxInteraction>();
+            bool isEBox = ebox != null || MatchesAny(t, "nối dây", "e-box", "ebox");
+
             var passBoard = t.GetComponent<DoorPasswordBoard>();
-            if (passBoard != null)
+            bool isPassBoard = passBoard != null || MatchesAny(t, "mật khẩu", "kho mật", "morse");
+
+            bool isSideQuest = (t.category == TaskCategory.SideObjective)
+                            || MatchesAny(t, "cống", "drain", "camera", "dirt", "rác");
+
+            // 0. KHẨN CẤP: LƯỚI ĐIỆN TỔNG BỊ SẬP (BLACKOUT / SABOTAGED)
+            if (!isMainPowerOnline)
             {
-                if (passBoard.IsUnlocked) return -1;
-
-                // Nếu cửa chưa có điện -> Ưu tiên thấp hơn E-Box để dẫn đường người chơi đi nối điện trước!
-                if (!passBoard.IsPowered)
-                    return 300;
-
-                // Nếu đã có điện -> Đây là mục tiêu TỐI CAO để mở cửa hoàn thành Hồi 2!
-                return 1200;
+                if (!isMainGenOnline && isFuelGen) return 3000;
+                if (isMainGenOnline && !isMainTransOnline && isMainTransformer) return 2950;
+                if (!isMainGenOnline && isMainTransformer) return 1500;
             }
 
-            // 2. Kiểm tra nếu là Hộp điện E-Box (Nối Dây Điện)
-            var ebox = t.GetComponent<Outbreak.WireTask.EBoxInteraction>();
-            if (ebox != null || n.Contains("nối dây") || n.Contains("e-box") || n.Contains("ebox"))
+            // 1. HỒI 1: KHỞI ĐỘNG NGUỒN ĐIỆN (ACT 1: POWER)
+            if (currentAct == MatchAct.Act1_Power)
             {
-                if (ebox != null && ebox.IsFixed) return -1;
-
-                // Nếu bảng mật khẩu chưa có điện -> E-Box của phòng có độ ưu tiên cao nhất (1150) để dẫn đường người chơi tới sửa trước!
-                var mainPassBoard = UnityEngine.Object.FindFirstObjectByType<DoorPasswordBoard>(FindObjectsInactive.Include);
-                if (mainPassBoard != null && !mainPassBoard.IsPowered)
+                if (!isMainGenOnline)
                 {
-                    if (mainPassBoard.Zone != null && (mainPassBoard.Zone.EBox1 == ebox || mainPassBoard.Zone.EBox2 == ebox))
-                        return 1150;
-                    return 1050;
+                    if (isFuelGen) return 2000;
+                    if (isMainTransformer) return 1200;
+                }
+                else
+                {
+                    if (isMainTransformer) return 2000;
+                    if (isFuelGen) return -1; // Đã chạy xong
                 }
 
-                if (currentAct == MatchAct.Act1_Power)
-                    return 400;
-
-                return 250;
+                if (isEBox) return 250;
+                if (isSideQuest) return 50;
+                return 100;
             }
 
-            // Nhiệm vụ phụ (Cống, Camera, Rác)
-            bool isSideQuest = (t.category == TaskCategory.SideObjective)
-                            || n.Contains("cống") || n.Contains("drain")
-                            || n.Contains("camera") || n.Contains("dirt") || n.Contains("rác");
-
-            bool matchesAct = ActTaskMatcher.MatchesAct(t, currentAct) || t.assignedAct == currentAct;
-
-            if (matchesAct && !isSideQuest)
+            // 2. HỒI 2: THU THẬP DỮ LIỆU LABS & KHO MẬT (ACT 2: LABS)
+            if (currentAct == MatchAct.Act2_Labs)
             {
-                // Ưu tiên cao nhất: Mục tiêu cốt truyện chính của Hồi hiện tại
-                if (t.isMandatory || t.category == TaskCategory.MainObjective)
-                    return 1000;
-                return 500;
+                // 2.1 Nhánh Phòng Kỹ Thuật (Tech Room / Kho Mật)
+                var techRoom = FindRoomWithSecondaryRegulator();
+                if (techRoom == null && passBoard != null) techRoom = passBoard.Zone;
+
+                // B1: Máy điều áp thứ cấp (Secondary Regulator / Biến áp Tech / 220V)
+                if (!isSecRegOnline && isSecRegulator)
+                {
+                    return 1900;
+                }
+
+                // B2: Cấp điện nội bộ Tech Room qua 2 E-Box song song
+                if (isSecRegOnline && techRoom != null && !techRoom.IsRoomPowered)
+                {
+                    if (isEBox && (techRoom.EBox1 == ebox || techRoom.EBox2 == ebox))
+                    {
+                        return 1850;
+                    }
+                }
+
+                // B3: Giải mã mở khóa cửa kho mật (DoorPasswordBoard)
+                if (isPassBoard)
+                {
+                    if (passBoard != null && passBoard.IsUnlocked) return -1;
+                    if (techRoom != null && techRoom.IsRoomPowered) return 1800;
+                    return 400; // Chưa có điện
+                }
+
+                // B4: Thu thập tài liệu cuối trong kho mật
+                if (MatchesAny(t, "tài liệu", "docs"))
+                {
+                    if (TaskManager.Instance != null && TaskManager.Instance.IsFinalDocsCollected) return -1;
+                    if (techRoom != null && techRoom.IsPasswordUnlocked) return 1750;
+                    return 350;
+                }
+
+                // 2.2 Nhánh Phòng Đông Lạnh (Cold Storage)
+                var coldStorage = FindRoom("ColdStorage");
+                if (coldStorage != null && (TaskManager.Instance == null || !TaskManager.Instance.IsColdStorageAnalyzed))
+                {
+                    if (!coldStorage.IsRoomPowered)
+                    {
+                        if (isEBox && (coldStorage.EBox1 == ebox || coldStorage.EBox2 == ebox))
+                        {
+                            return 1700;
+                        }
+                    }
+                    if (coldStorage.IsRoomPowered && MatchesAny(t, "phân tích", "cold"))
+                    {
+                        return 1650;
+                    }
+                }
+
+                if (isEBox) return 200;
+                if (isSideQuest) return 50;
+                return 100;
             }
 
-            // Hạ tầng E-Box chung
-            if (t.category == TaskCategory.RoomInfrastructure)
-                return 200;
+            // 3. HỒI 3: ĐIỀU CHẾ VACCINE GỐC (ACT 3: VACCINE)
+            if (currentAct == MatchAct.Act3_Vaccine)
+            {
+                var vaccineLab = FindRoom("VaccineLab");
+                if (vaccineLab != null && !vaccineLab.IsRoomPowered)
+                {
+                    if (isEBox && (vaccineLab.EBox1 == ebox || vaccineLab.EBox2 == ebox))
+                    {
+                        return 1850;
+                    }
+                }
 
-            // Nhiệm vụ phụ (chỉ chọn khi không còn nhiệm vụ chính nào)
-            if (isSideQuest)
+                if (MatchesAny(t, "pha chế", "vaccine", "tổng hợp"))
+                {
+                    return (vaccineLab != null && !vaccineLab.IsRoomPowered) ? 500 : 1800;
+                }
+
+                if (isEBox) return 200;
+                if (isSideQuest) return 50;
+                return 100;
+            }
+
+            // 4. HỒI 4: GIAI ĐOẠN SƠ TÁN (EVACUATION)
+            if (currentAct == MatchAct.Evacuation)
+            {
+                if (MatchesAny(t, "sơ tán", "helipad", "bãi đáp"))
+                {
+                    return 2000;
+                }
                 return 50;
+            }
 
+            if (isSideQuest) return 50;
             return 100;
         }
 
+        public static string GetTaskFlowBadge(GameTaskObject task, MatchAct currentAct)
+        {
+            if (task == null) return "▶ MỤC TIÊU HIỆN TẠI";
+
+            var powerGrid = PowerGridManager.Instance;
+            bool isMainPowerOnline = powerGrid == null || powerGrid.IsMainPowerOnline;
+            bool isMainGenOnline = powerGrid == null || powerGrid.IsMainGeneratorOnline;
+
+            if (!isMainPowerOnline)
+            {
+                if (!isMainGenOnline && MatchesAny(task, "cấp điện", "fuel"))
+                    return "⚠️ CÚP ĐIỆN: NẠP NHIÊN LIỆU MÁY PHÁT";
+                return "⚠️ CÚP ĐIỆN: SỬA BIẾN ÁP CHÍNH";
+            }
+
+            if (currentAct == MatchAct.Act1_Power)
+            {
+                if (!isMainGenOnline) return "⚡ HỒI 1: NẠP NHIÊN LIỆU MÁY PHÁT";
+                return "⚡ HỒI 1: KHỞI ĐỘNG BIẾN ÁP CHÍNH";
+            }
+
+            if (currentAct == MatchAct.Act2_Labs)
+            {
+                if (MatchesAny(task, "điều áp", "regulator", "số 3"))
+                    return "🔬 HỒI 2: ĐIỀU ÁP THỨ CẤP (TECH ROOM)";
+                if (MatchesAny(task, "mật khẩu", "kho mật", "morse"))
+                    return "🔐 HỒI 2: GIẢI MÃ CỬA KHO MẬT";
+                if (MatchesAny(task, "tài liệu", "docs"))
+                    return "📑 HỒI 2: THU THẬP TÀI LIỆU CUỐI";
+                if (MatchesAny(task, "phân tích", "cold"))
+                    return "❄️ HỒI 2: PHÂN TÍCH MẪU VIRUS";
+                if (MatchesAny(task, "e-box", "ebox", "nối dây"))
+                {
+                    var ebox = task.GetComponent<EBoxInteraction>();
+                    var techRoom = FindRoomWithSecondaryRegulator();
+                    if (techRoom != null && (techRoom.EBox1 == ebox || techRoom.EBox2 == ebox))
+                        return "🔌 HỒI 2: NỐI DÂY E-BOX PHÒNG KỸ THUẬT";
+                    var coldStorage = FindRoom("ColdStorage");
+                    if (coldStorage != null && (coldStorage.EBox1 == ebox || coldStorage.EBox2 == ebox))
+                        return "🔌 HỒI 2: NỐI DÂY E-BOX KHO LẠNH";
+                    return "🔌 HỒI 2: NỐI DÂY E-BOX";
+                }
+            }
+
+            if (currentAct == MatchAct.Act3_Vaccine)
+            {
+                if (MatchesAny(task, "pha chế", "vaccine", "tổng hợp"))
+                    return "💉 HỒI 3: ĐIỀU CHẾ VACCINE GỐC";
+                if (MatchesAny(task, "e-box", "ebox", "nối dây"))
+                    return "🔌 HỒI 3: CẤP ĐIỆN PHÒNG VACCINE";
+            }
+
+            if (currentAct == MatchAct.Evacuation)
+            {
+                return "🚁 SƠ TÁN: BÃI ĐÁP TRỰC THĂNG";
+            }
+
+            bool isSideQuest = (task.category == TaskCategory.SideObjective)
+                            || MatchesAny(task, "cống", "drain", "camera", "dirt", "rác");
+            if (isSideQuest) return "🛠️ NHIỆM VỤ PHỤ";
+
+            return "▶ MỤC TIÊU CỐT TRUYỆN";
+        }
+
+        public Color GetTaskBadgeColor(GameTaskObject task, MatchAct currentAct)
+        {
+            if (task == null) return badgeColor;
+            var powerGrid = PowerGridManager.Instance;
+            if (powerGrid != null && !powerGrid.IsMainPowerOnline)
+            {
+                return new Color(1f, 0.25f, 0.25f, 1f); // Red alert for power outage
+            }
+
+            bool isSideQuest = (task.category == TaskCategory.SideObjective)
+                            || MatchesAny(task, "cống", "drain", "camera", "dirt", "rác");
+            if (isSideQuest)
+            {
+                return new Color(0.7f, 0.85f, 1f, 0.9f);
+            }
+
+            return badgeColor;
+        }
+
+        #endregion
+
+        #region Task Collection & Events
+
         private List<GameTaskObject> GetActiveIncompleteTasks()
         {
-            var result = new List<GameTaskObject>();
+            var result = new List<GameTaskObject>(16);
 
             bool hasManagerTasks = TaskManager.Instance != null &&
                                    TaskManager.Instance.ActiveTasks != null &&
                                    TaskManager.Instance.ActiveTasks.Count > 0;
 
-            IEnumerable<GameTaskObject> source = hasManagerTasks
-                ? TaskManager.Instance.ActiveTasks
-                : UnityEngine.Object.FindObjectsByType<GameTaskObject>(FindObjectsSortMode.None);
-
-            foreach (var t in source)
+            if (hasManagerTasks)
             {
-                if (t == null || t.IsCompleted) continue;
-                if (hasManagerTasks && !t.IsTaskActive) continue;
-
-                if (CameraRepairTaskManager.Instance != null &&
-                    (t == CameraRepairTaskManager.Instance.TaskObject || t.displayName.IndexOf("Camera", StringComparison.OrdinalIgnoreCase) >= 0) &&
-                    CameraRepairTaskManager.Instance.IsTaskCompleted)
+                var tasks = TaskManager.Instance.ActiveTasks;
+                for (int i = 0; i < tasks.Count; i++)
                 {
-                    continue;
+                    var t = tasks[i];
+                    if (t == null || t.IsCompleted || !t.IsTaskActive) continue;
+                    if (IsSpecialTaskCompleted(t)) continue;
+                    result.Add(t);
                 }
-
-                if (DrainCleanTaskManager.Instance != null &&
-                    (t == DrainCleanTaskManager.Instance.TaskObject || t.displayName.IndexOf("Cống", StringComparison.OrdinalIgnoreCase) >= 0 || t.displayName.IndexOf("Drain", StringComparison.OrdinalIgnoreCase) >= 0) &&
-                    DrainCleanTaskManager.Instance.IsTaskCompleted)
+            }
+            else
+            {
+                var allSceneTasks = UnityEngine.Object.FindObjectsByType<GameTaskObject>(FindObjectsSortMode.None);
+                for (int i = 0; i < allSceneTasks.Length; i++)
                 {
-                    continue;
+                    var t = allSceneTasks[i];
+                    if (t == null || t.IsCompleted) continue;
+                    if (IsSpecialTaskCompleted(t)) continue;
+                    result.Add(t);
                 }
-
-                result.Add(t);
             }
 
             // Bổ sung các E-Box chưa nối dây nếu chưa có trong danh sách
-            foreach (var box in UnityEngine.Object.FindObjectsByType<Outbreak.WireTask.EBoxInteraction>(FindObjectsSortMode.None))
+            var eboxes = UnityEngine.Object.FindObjectsByType<EBoxInteraction>(FindObjectsSortMode.None);
+            for (int i = 0; i < eboxes.Length; i++)
             {
+                var box = eboxes[i];
                 if (box == null || box.IsFixed) continue;
                 var taskObj = box.GetComponent<GameTaskObject>();
                 if (taskObj != null && !taskObj.IsCompleted && !result.Contains(taskObj))
@@ -527,7 +824,42 @@ namespace Outbreak.Game
                 }
             }
 
-            // Nếu không có TaskManager active tasks, chỉ thêm camera nếu camera hỏng
+            // Bổ sung các máy móc nguồn điện chính nếu đang mất điện (dù đang ở Hồi 2 hoặc Hồi 3)
+            var powerGrid = PowerGridManager.Instance;
+            if (powerGrid != null)
+            {
+                if (!powerGrid.IsMainGeneratorOnline && powerGrid.MainGenerator != null)
+                {
+                    var genTask = powerGrid.MainGenerator.GetComponent<GameTaskObject>();
+                    if (genTask != null && !genTask.IsCompleted && !result.Contains(genTask))
+                        result.Add(genTask);
+                }
+
+                if (!powerGrid.IsMainTransformerOnline)
+                {
+                    if (powerGrid.MainTransformers != null)
+                    {
+                        for (int i = 0; i < powerGrid.MainTransformers.Count; i++)
+                        {
+                            var mt = powerGrid.MainTransformers[i];
+                            if (mt != null && !mt.IsCompleted && !result.Contains(mt))
+                                result.Add(mt);
+                        }
+                    }
+                    else if (powerGrid.MainTransformer != null && !powerGrid.MainTransformer.IsCompleted && !result.Contains(powerGrid.MainTransformer))
+                    {
+                        result.Add(powerGrid.MainTransformer);
+                    }
+                }
+
+                if (powerGrid.SecondaryRegulator != null && !powerGrid.IsSecondaryRegulatorOnline)
+                {
+                    if (!powerGrid.SecondaryRegulator.IsCompleted && !result.Contains(powerGrid.SecondaryRegulator))
+                        result.Add(powerGrid.SecondaryRegulator);
+                }
+            }
+
+            // Bổ sung camera nếu đang hỏng
             if (!hasManagerTasks && CameraRepairTaskManager.Instance != null && !CameraRepairTaskManager.Instance.IsTaskCompleted)
             {
                 var camTask = CameraRepairTaskManager.Instance.TaskObject;
@@ -538,6 +870,25 @@ namespace Outbreak.Game
             }
 
             return result;
+        }
+
+        private static bool IsSpecialTaskCompleted(GameTaskObject t)
+        {
+            if (CameraRepairTaskManager.Instance != null &&
+                (t == CameraRepairTaskManager.Instance.TaskObject || ContainsIgnoreCase(t.displayName, "Camera")) &&
+                CameraRepairTaskManager.Instance.IsTaskCompleted)
+            {
+                return true;
+            }
+
+            if (DrainCleanTaskManager.Instance != null &&
+                (t == DrainCleanTaskManager.Instance.TaskObject || MatchesAny(t, "Cống", "Drain")) &&
+                DrainCleanTaskManager.Instance.IsTaskCompleted)
+            {
+                return true;
+            }
+
+            return false;
         }
 
         private void HandleTaskCompleted(GameTaskObject task)
@@ -551,10 +902,10 @@ namespace Outbreak.Game
                 if (_selectedTask == task) isCurrent = true;
                 else if (_selectedTask.gameObject.name == task.gameObject.name) isCurrent = true;
                 else if (!string.IsNullOrEmpty(_selectedTask.displayName) && _selectedTask.displayName == task.displayName) isCurrent = true;
-                else if (task.displayName.IndexOf("Camera", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                    (_selectedTask == CameraRepairTaskManager.Instance?.TaskObject || _selectedTask.displayName.IndexOf("Camera", StringComparison.OrdinalIgnoreCase) >= 0)) isCurrent = true;
-                else if ((task.displayName.IndexOf("Cống", StringComparison.OrdinalIgnoreCase) >= 0 || task.displayName.IndexOf("Drain", StringComparison.OrdinalIgnoreCase) >= 0) &&
-                    (_selectedTask == DrainCleanTaskManager.Instance?.TaskObject || _selectedTask.displayName.IndexOf("Cống", StringComparison.OrdinalIgnoreCase) >= 0 || _selectedTask.displayName.IndexOf("Drain", StringComparison.OrdinalIgnoreCase) >= 0)) isCurrent = true;
+                else if (ContainsIgnoreCase(task.displayName, "Camera") &&
+                    (_selectedTask == CameraRepairTaskManager.Instance?.TaskObject || ContainsIgnoreCase(_selectedTask.displayName, "Camera"))) isCurrent = true;
+                else if (MatchesAny(task, "Cống", "Drain") &&
+                    (_selectedTask == DrainCleanTaskManager.Instance?.TaskObject || MatchesAny(_selectedTask, "Cống", "Drain"))) isCurrent = true;
             }
 
             if (isCurrent)
@@ -575,15 +926,37 @@ namespace Outbreak.Game
             EnsureValidSelectedTask();
         }
 
+        private void HandleActChanged(MatchAct newAct)
+        {
+            Debug.Log($"<color=#00FFA3>[TaskNavigationGuide] HỒI MỚI: {newAct}! Tự động chọn mục tiêu cốt truyện của Hồi.</color>");
+            _selectedTask = null;
+            SelectNextIncompleteTask();
+        }
+
+        private void HandleMainPowerChanged(bool online)
+        {
+            if (!online)
+            {
+                Debug.LogWarning("<color=#FF5555>[TaskNavigationGuide] CÚP ĐIỆN TOÀN TRẠM! Tự động chuyển điều hướng sang khôi phục nguồn điện.</color>");
+            }
+            else
+            {
+                Debug.Log("<color=#00FFA3>[TaskNavigationGuide] ĐÃ CÓ ĐIỆN TRỞ LẠI! Cập nhật lại mục tiêu nhiệm vụ.</color>");
+            }
+            _selectedTask = null;
+            SelectNextIncompleteTask();
+        }
+
         #endregion
 
-        #region Accurate Task World Position (Fix Camera & Drains)
+        #region Accurate Task World Position (Camera, Drain, Keypad, Helipad)
 
         /// <summary>
         /// Tính toán vị trí thế giới 3D chính xác 100% của từng nhiệm vụ:
         /// - Nhiệm vụ Sửa Camera: Lấy chính xác vị trí của Camera bị hỏng (thay vì vị trí CameraRepairTaskManager).
         /// - Nhiệm vụ Dọn Cống: Lấy chính xác vị trí cống đang kích hoạt.
-        /// - Các nhiệm vụ khác: Lấy vị trí của GameObject nhiệm vụ.
+        /// - Bảng Mật Khẩu Cửa Kho Mật: Lấy chính xác vị trí của Keypad trên tường.
+        /// - Sơ tán: Lấy vị trí Bãi đáp trực thăng.
         /// </summary>
         public static Vector3 GetActualTaskWorldPosition(GameTaskObject task)
         {
@@ -594,8 +967,8 @@ namespace Outbreak.Game
             {
                 bool isCameraTask = (task == CameraRepairTaskManager.Instance.TaskObject)
                                  || (task.GetComponent<CameraRepairTaskManager>() != null)
-                                 || (task.gameObject.name.Contains("CameraRepair"))
-                                 || (!string.IsNullOrEmpty(task.displayName) && task.displayName.Contains("Camera"));
+                                 || (task.gameObject != null && task.gameObject.name.Contains("CameraRepair"))
+                                 || ContainsIgnoreCase(task.displayName, "Camera");
 
                 if (isCameraTask)
                 {
@@ -607,9 +980,9 @@ namespace Outbreak.Game
             if (DrainCleanTaskManager.Instance != null)
             {
                 bool isDrainTask = (task == DrainCleanTaskManager.Instance.TaskObject)
-                                || (task.GetComponent<DrainCleanTaskManager>() != null)
-                                || (task.gameObject.name.Contains("Drain"))
-                                || (!string.IsNullOrEmpty(task.displayName) && task.displayName.Contains("Cống"));
+                                 || (task.GetComponent<DrainCleanTaskManager>() != null)
+                                 || (task.gameObject != null && task.gameObject.name.Contains("Drain"))
+                                 || ContainsIgnoreCase(task.displayName, "Cống");
 
                 if (isDrainTask && DrainCleanTaskManager.Instance.CurrentActiveDrain != null)
                 {
@@ -617,12 +990,93 @@ namespace Outbreak.Game
                 }
             }
 
+            // 3. Kiểm tra nếu là Bảng Mật Khẩu Cửa Kho Mật
+            var passBoard = task.GetComponent<DoorPasswordBoard>();
+            if (passBoard != null)
+            {
+                return passBoard.transform.position;
+            }
+
+            // 4. Kiểm tra Sơ Tán Bãi Đáp Trực Thăng (Helipad)
+            if (MatchesAny(task, "sơ tán", "helipad", "bãi đáp"))
+            {
+                var helipad = GetHelipadTransform();
+                if (helipad != null) return helipad.position;
+            }
+
             return task.transform.position;
+        }
+
+        private static Transform GetHelipadTransform()
+        {
+            if (_cachedHelipad != null) return _cachedHelipad;
+            if (_helipadSearched) return null;
+
+            var helipad = GameObject.Find("Helipad")
+                       ?? GameObject.Find("Helipad_Evac")
+                       ?? GameObject.Find("Helipad Alpha")
+                       ?? GameObject.Find("Helipad Beta");
+
+            if (helipad != null)
+            {
+                _cachedHelipad = helipad.transform;
+            }
+            _helipadSearched = true;
+            return _cachedHelipad;
         }
 
         #endregion
 
-        #region UI Marker
+        #region Helper Methods (Zero-Alloc String & Room Lookups)
+
+        private static bool ContainsIgnoreCase(string source, string target)
+        {
+            if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(target)) return false;
+            return source.IndexOf(target, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static bool MatchesAny(GameTaskObject task, params string[] keywords)
+        {
+            if (task == null || keywords == null) return false;
+            string dName = task.displayName;
+            string gName = task.gameObject != null ? task.gameObject.name : null;
+
+            for (int i = 0; i < keywords.Length; i++)
+            {
+                string kw = keywords[i];
+                if (ContainsIgnoreCase(dName, kw) || ContainsIgnoreCase(gName, kw))
+                    return true;
+            }
+            return false;
+        }
+
+        private static RoomPowerZone FindRoom(string roomId)
+        {
+            var list = RoomPowerZone.AllRooms;
+            if (list == null) return null;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var r = list[i];
+                if (r != null && r.RoomID == roomId) return r;
+            }
+            return null;
+        }
+
+        private static RoomPowerZone FindRoomWithSecondaryRegulator()
+        {
+            var list = RoomPowerZone.AllRooms;
+            if (list == null) return null;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var r = list[i];
+                if (r != null && (r.RoomID == "TechRoom" || r.RequiresSecondaryRegulator)) return r;
+            }
+            return null;
+        }
+
+        #endregion
+
+        #region UI Marker Construction & Rendering
 
         private void InitCanvas()
         {
@@ -650,7 +1104,7 @@ namespace Outbreak.Game
             _markerRoot = new GameObject("FocusedTaskMarker");
             _markerRoot.transform.SetParent(_uiCanvas.transform, false);
             _markerRect = _markerRoot.AddComponent<RectTransform>();
-            _markerRect.sizeDelta = new Vector2(230, 68);
+            _markerRect.sizeDelta = new Vector2(265, 72);
 
             _markerCanvasGroup = _markerRoot.AddComponent<CanvasGroup>();
             _markerCanvasGroup.interactable = false;
@@ -703,6 +1157,7 @@ namespace Outbreak.Game
             _badgeText.fontStyle = FontStyles.Bold;
             _badgeText.color = badgeColor;
             _badgeText.alignment = TextAlignmentOptions.Left;
+            _badgeText.overflowMode = TextOverflowModes.Ellipsis;
 
             // 5. Tên Nhiệm Vụ
             GameObject nameGO = new GameObject("NameText");
@@ -753,8 +1208,6 @@ namespace Outbreak.Game
 
         private void UpdateMarkerPosition()
         {
-            EnsureMainCamera();
-
             if (_selectedTask == null || _mainCamera == null || _playerTransform == null)
             {
                 if (_markerCanvasGroup != null) _markerCanvasGroup.alpha = 0f;
@@ -766,13 +1219,9 @@ namespace Outbreak.Game
             Vector3 taskWorldPos = GetActualTaskWorldPosition(_selectedTask);
             float distance = Vector3.Distance(playerPos, taskWorldPos);
 
-            // Tính toán độ mờ (Alpha) dựa trên khoảng cách:
-            // - Xa hơn fadeStartDistance (>= 6m): Hiển thị rõ 100% (alpha = 1.0)
-            // - Trong khoảng từ 6m xuống 2.5m: Mờ dần mượt mà theo khoảng cách
-            // - Gần hơn hoặc bằng closeDistanceThreshold (<= 2.5m): Ẩn hoàn toàn (alpha = 0.0)
+            // Tính toán độ mờ (Alpha) dựa trên khoảng cách
             float targetAlpha = 1.0f;
 
-            // Nếu đang trong minigame giải đố hoặc đang mở bảng tạm dừng -> ẩn hoàn toàn
             if (Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleManager.IsPuzzleActive ||
                 OUTBREAK.UI.GamePauseUI.IsGamePaused)
             {
@@ -782,11 +1231,10 @@ namespace Outbreak.Game
             {
                 if (distance <= closeDistanceThreshold)
                 {
-                    targetAlpha = 0.0f; // Ẩn hoàn toàn 100% khi tới gần
+                    targetAlpha = 0.0f;
                 }
                 else if (distance < fadeStartDistance)
                 {
-                    // Mờ dần mượt mà từ fadeStartDistance tới closeDistanceThreshold
                     float t = Mathf.InverseLerp(closeDistanceThreshold, fadeStartDistance, distance);
                     targetAlpha = Mathf.SmoothStep(0.0f, 1.0f, t);
                 }
@@ -817,19 +1265,65 @@ namespace Outbreak.Game
                 return;
             }
 
-            // Cập nhật nội dung hiển thị
-            _nameText.text = string.IsNullOrEmpty(_selectedTask.displayName) ? "Nhiệm Vụ" : _selectedTask.displayName;
-            _distanceText.text = $"[{Mathf.RoundToInt(distance)}m]";
+            // Cập nhật nội dung hiển thị (Zero-GC: chỉ gán khi giá trị thay đổi)
+            if (_selectedTask != _lastRenderedTask)
+            {
+                _lastRenderedTask = _selectedTask;
+                string displayName = string.IsNullOrEmpty(_selectedTask.displayName) ? "Nhiệm Vụ" : _selectedTask.displayName;
+                if (_nameText != null) _nameText.text = displayName;
 
-            if (_selectedTask.taskIcon != null && _iconImage != null)
-            {
-                _iconImage.gameObject.SetActive(true);
-                _iconImage.sprite = _selectedTask.taskIcon;
-                _iconImage.color = Color.white;
+                if (_iconImage != null)
+                {
+                    if (_selectedTask.taskIcon != null)
+                    {
+                        _iconImage.gameObject.SetActive(true);
+                        _iconImage.sprite = _selectedTask.taskIcon;
+                        _iconImage.color = Color.white;
+                    }
+                    else
+                    {
+                        _iconImage.gameObject.SetActive(false);
+                    }
+                }
             }
-            else if (_iconImage != null)
+
+            int roundedDist = Mathf.RoundToInt(distance);
+            if (roundedDist != _lastDisplayedDistance)
             {
-                _iconImage.gameObject.SetActive(false);
+                _lastDisplayedDistance = roundedDist;
+                if (_distanceText != null) _distanceText.text = $"[{roundedDist}m]";
+            }
+
+            MatchAct currentAct = TaskManager.Instance != null ? TaskManager.Instance.CurrentAct : MatchAct.Act1_Power;
+            string flowBadge = GetTaskFlowBadge(_selectedTask, currentAct);
+            Color badgeCol = GetTaskBadgeColor(_selectedTask, currentAct);
+
+            if (_badgeText != null)
+            {
+                if (_lastBadgeText != flowBadge)
+                {
+                    _lastBadgeText = flowBadge;
+                    _badgeText.text = flowBadge;
+                }
+                if (_lastBadgeColor != badgeCol)
+                {
+                    _lastBadgeColor = badgeCol;
+                    _badgeText.color = badgeCol;
+                }
+            }
+
+            if (_outline != null)
+            {
+                var powerGrid = PowerGridManager.Instance;
+                Color targetOutline = (powerGrid != null && !powerGrid.IsMainPowerOnline)
+                    ? new Color(1f, 0.25f, 0.25f, 0.95f)
+                    : new Color(primaryColor.r, primaryColor.g, primaryColor.b, 0.95f);
+
+                if (_lastOutlineColor != targetOutline)
+                {
+                    _lastOutlineColor = targetOutline;
+                    _outline.effectColor = targetOutline;
+                }
             }
 
             // Tính toán vị trí 3D -> 2D Screen
@@ -844,7 +1338,6 @@ namespace Outbreak.Game
             bool isBehind = screenPos.z < 0f;
             if (isBehind)
             {
-                // Khi mục tiêu ở sau lưng, lật qua tâm màn hình
                 screenPos.x = screenW - screenPos.x;
                 screenPos.y = screenH - screenPos.y;
             }

@@ -90,6 +90,11 @@ namespace OUTBREAK.UI
         private readonly Dictionary<Component, GameObject> _activeFuelDots = new Dictionary<Component, GameObject>();
         private readonly Dictionary<Component, GameObject> _activeInfectedDots = new Dictionary<Component, GameObject>();
 
+        // Reusable collections to prevent GC Allocations in UpdateRadar
+        private readonly HashSet<Component> _reusableComponentSet = new HashSet<Component>();
+        private readonly List<Component> _reusableComponentList = new List<Component>();
+        private readonly List<ItemPickupInteractable> _reusablePickupList = new List<ItemPickupInteractable>();
+
         public bool IsActive => _isRadarActive;
 
         private static readonly System.Reflection.FieldInfo _dispenserItemNameField =
@@ -243,9 +248,10 @@ namespace OUTBREAK.UI
         {
             fuelPositions = new List<Vector3>();
 
-            var allItems = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
-            foreach (var item in allItems)
+            var allItems = ItemPickupInteractable.AllPickups;
+            for (int i = 0; i < allItems.Count; i++)
             {
+                var item = allItems[i];
                 if (item == null || !item.gameObject.activeInHierarchy) continue;
                 if (IsFuelItem(item))
                 {
@@ -253,9 +259,10 @@ namespace OUTBREAK.UI
                 }
             }
 
-            var allDispensers = FindObjectsByType<ItemDispenserInteractable>(FindObjectsSortMode.None);
-            foreach (var dispenser in allDispensers)
+            var allDispensers = ItemDispenserInteractable.AllDispensers;
+            for (int i = 0; i < allDispensers.Count; i++)
             {
+                var dispenser = allDispensers[i];
                 if (dispenser == null || !dispenser.gameObject.activeInHierarchy) continue;
                 if (IsFuelDispenser(dispenser))
                 {
@@ -344,44 +351,49 @@ namespace OUTBREAK.UI
             GameObject prefabToUse = dotPrefabFuel != null ? dotPrefabFuel : dotPrefab;
             if (prefabToUse == null) return;
 
-            var currentActiveFuel = new HashSet<Component>();
+            _reusableComponentSet.Clear();
 
             // Quét Than rớt dưới đất (ItemPickupInteractable)
-            var allItems = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
-            foreach (var item in allItems)
+            var allItems = ItemPickupInteractable.AllPickups;
+            for (int i = 0; i < allItems.Count; i++)
             {
+                var item = allItems[i];
                 if (item == null || !item.gameObject.activeInHierarchy || item.gameObject == gameObject) continue;
                 if (player != null && (item.transform.IsChildOf(player) || item.transform == player)) continue;
 
                 if (!IsFuelItem(item)) continue;
 
-                currentActiveFuel.Add(item);
+                _reusableComponentSet.Add(item);
                 UpdateSingleDot(_activeFuelDots, item, item.transform.position, centerPos, prefabToUse);
             }
 
             // Quét Than trong hộp cấp phát (ItemDispenserInteractable)
-            var allDispensers = FindObjectsByType<ItemDispenserInteractable>(FindObjectsSortMode.None);
-            foreach (var dispenser in allDispensers)
+            var allDispensers = ItemDispenserInteractable.AllDispensers;
+            for (int i = 0; i < allDispensers.Count; i++)
             {
+                var dispenser = allDispensers[i];
                 if (dispenser == null || !dispenser.gameObject.activeInHierarchy) continue;
 
                 if (!IsFuelDispenser(dispenser)) continue;
 
-                currentActiveFuel.Add(dispenser);
+                _reusableComponentSet.Add(dispenser);
                 UpdateSingleDot(_activeFuelDots, dispenser, dispenser.transform.position, centerPos, prefabToUse);
             }
 
             // Xóa các dot nhiên liệu không còn tồn tại
-            var toRemove = new List<Component>();
+            _reusableComponentList.Clear();
             foreach (var kvp in _activeFuelDots)
             {
-                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy || !currentActiveFuel.Contains(kvp.Key))
+                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy || !_reusableComponentSet.Contains(kvp.Key))
                 {
                     if (kvp.Value != null) Destroy(kvp.Value);
-                    toRemove.Add(kvp.Key);
+                    _reusableComponentList.Add(kvp.Key);
                 }
             }
-            foreach (var k in toRemove) _activeFuelDots.Remove(k);
+            for (int i = 0; i < _reusableComponentList.Count; i++)
+            {
+                _activeFuelDots.Remove(_reusableComponentList[i]);
+            }
         }
 
         /// <summary>
@@ -392,21 +404,25 @@ namespace OUTBREAK.UI
             GameObject prefabToUse = dotPrefab;
             if (prefabToUse == null) return;
 
-            var allItems = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
-            var toRemove = new List<ItemPickupInteractable>();
+            var allItems = ItemPickupInteractable.AllPickups;
+            _reusablePickupList.Clear();
 
             foreach (var kvp in _activeItemDots)
             {
                 if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy)
                 {
                     if (kvp.Value != null) Destroy(kvp.Value);
-                    toRemove.Add(kvp.Key);
+                    _reusablePickupList.Add(kvp.Key);
                 }
             }
-            foreach (var k in toRemove) _activeItemDots.Remove(k);
-
-            foreach (var item in allItems)
+            for (int i = 0; i < _reusablePickupList.Count; i++)
             {
+                _activeItemDots.Remove(_reusablePickupList[i]);
+            }
+
+            for (int i = 0; i < allItems.Count; i++)
+            {
+                var item = allItems[i];
                 if (item == null || !item.gameObject.activeInHierarchy || item.gameObject == gameObject) continue;
                 if (player != null && (item.transform.IsChildOf(player) || item.transform == player)) continue;
 
@@ -416,8 +432,9 @@ namespace OUTBREAK.UI
                 if (targetItemIdFilters != null && targetItemIdFilters.Count > 0)
                 {
                     bool isMatch = false;
-                    foreach (var filter in targetItemIdFilters)
+                    for (int f = 0; f < targetItemIdFilters.Count; f++)
                     {
+                        var filter = targetItemIdFilters[f];
                         if (string.IsNullOrEmpty(filter)) continue;
                         if (MatchItemWithFilter(item, filter))
                         {
@@ -427,9 +444,9 @@ namespace OUTBREAK.UI
                     }
                     if (!isMatch)
                     {
-                        if (_activeItemDots.ContainsKey(item) && _activeItemDots[item] != null)
+                        if (_activeItemDots.TryGetValue(item, out var dotObj) && dotObj != null)
                         {
-                            _activeItemDots[item].SetActive(false);
+                            dotObj.SetActive(false);
                         }
                         continue;
                     }
@@ -443,9 +460,9 @@ namespace OUTBREAK.UI
                 {
                     if (!clampToEdge)
                     {
-                        if (_activeItemDots.ContainsKey(item) && _activeItemDots[item] != null)
+                        if (_activeItemDots.TryGetValue(item, out var dotObj) && dotObj != null)
                         {
-                            _activeItemDots[item].SetActive(false);
+                            dotObj.SetActive(false);
                         }
                         continue;
                     }
@@ -454,13 +471,12 @@ namespace OUTBREAK.UI
 
                 Vector2 uiPos = CalculateUiPosition(offset);
 
-                if (!_activeItemDots.ContainsKey(item))
+                if (!_activeItemDots.TryGetValue(item, out GameObject dot))
                 {
-                    GameObject newDot = Instantiate(prefabToUse, dotContainer);
-                    _activeItemDots.Add(item, newDot);
+                    dot = Instantiate(prefabToUse, dotContainer);
+                    _activeItemDots.Add(item, dot);
                 }
 
-                GameObject dot = _activeItemDots[item];
                 if (dot != null)
                 {
                     dot.SetActive(true);
@@ -481,12 +497,13 @@ namespace OUTBREAK.UI
             GameObject prefabToUse = dotPrefabInfected != null ? dotPrefabInfected : dotPrefab;
             if (prefabToUse == null) return;
 
-            var detectedInfected = new HashSet<Component>();
+            _reusableComponentSet.Clear();
 
             // Quét Infected qua InfectedController (Cả Host lẫn Client)
-            var infectedList = FindObjectsByType<InfectedController>(FindObjectsSortMode.None);
-            foreach (var inf in infectedList)
+            var infectedList = InfectedController.AllInfected;
+            for (int i = 0; i < infectedList.Count; i++)
             {
+                var inf = infectedList[i];
                 if (inf == null || !inf.gameObject.activeInHierarchy) continue;
 
                 // Phản đòn: Đi chậm (slow walk) thì không bị phát hiện
@@ -499,36 +516,40 @@ namespace OUTBREAK.UI
                 }
                 if (isSlowWalking) continue;
 
-                detectedInfected.Add(inf);
+                _reusableComponentSet.Add(inf);
             }
 
             // Quét Infected qua PlayerState Role == Infected (dành cho client / puppet)
-            var playerStates = FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
-            foreach (var ps in playerStates)
+            var playerStates = PlayerState.AllPlayers;
+            for (int i = 0; i < playerStates.Count; i++)
             {
+                var ps = playerStates[i];
                 if (ps == null || !ps.gameObject.activeInHierarchy) continue;
                 if (ps.CurrentRole != PlayerRole.Infected) continue;
                 if (ps.GetComponent<InfectedController>() != null) continue;
 
                 if (ps.IsSlowWalking) continue;
 
-                detectedInfected.Add(ps);
+                _reusableComponentSet.Add(ps);
             }
 
             // Xóa dot không còn tồn tại
-            var toRemove = new List<Component>();
+            _reusableComponentList.Clear();
             foreach (var kvp in _activeInfectedDots)
             {
-                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy || !detectedInfected.Contains(kvp.Key))
+                if (kvp.Key == null || !kvp.Key.gameObject.activeInHierarchy || !_reusableComponentSet.Contains(kvp.Key))
                 {
                     if (kvp.Value != null) Destroy(kvp.Value);
-                    toRemove.Add(kvp.Key);
+                    _reusableComponentList.Add(kvp.Key);
                 }
             }
-            foreach (var k in toRemove) _activeInfectedDots.Remove(k);
+            for (int i = 0; i < _reusableComponentList.Count; i++)
+            {
+                _activeInfectedDots.Remove(_reusableComponentList[i]);
+            }
 
             // Cập nhật vị trí dot đỏ
-            foreach (var infComp in detectedInfected)
+            foreach (var infComp in _reusableComponentSet)
             {
                 UpdateSingleDot(_activeInfectedDots, infComp, infComp.transform.position, centerPos, prefabToUse);
             }

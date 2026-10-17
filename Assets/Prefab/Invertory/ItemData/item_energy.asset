@@ -1,4 +1,4 @@
-﻿%YAML 1.1
+%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
@@ -18,6 +18,10 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: f8aac7c4211764f40959574f582e471d, type: 3}
   maxStack: 5
   itemType: 3
+  actionType: 1
+  equipSlot: 0
+  equipPrefab: {fileID: 0}
+  effects: []
   dropPrefab: {fileID: 1793236600707123802, guid: b1cacb8ef0ade8e4f875d2d1fedce78a, type: 3}
   throwForce: 10
   throwAngle: 15

@@ -71,6 +71,9 @@ namespace Outbreak.PasswordDoor
         private string _currentInput = "";
         private bool _isProcessingResult = false;
         private bool _isOpen = false;
+        private Coroutine _resultRoutine;
+
+        public bool IsOpen => _isOpen;
 
         private void Awake()
         {
@@ -89,9 +92,13 @@ namespace Outbreak.PasswordDoor
             RegisterButton(button9, "9");
 
             // Nút Enter / Submit
-            Button enterBtn = enterButton != null ? enterButton : (submitButton != null ? submitButton : backspaceButton);
-            if (enterBtn != null)
-                enterBtn.onClick.AddListener(OnSubmitClicked);
+            if (enterButton != null)
+                enterButton.onClick.AddListener(OnSubmitClicked);
+            if (submitButton != null && submitButton != enterButton)
+                submitButton.onClick.AddListener(OnSubmitClicked);
+
+            if (backspaceButton != null)
+                backspaceButton.onClick.AddListener(OnBackspaceClicked);
 
             if (clearButton != null)
                 clearButton.onClick.AddListener(OnClearClicked);
@@ -136,6 +143,18 @@ namespace Outbreak.PasswordDoor
             {
                 Close();
                 return;
+            }
+
+            // Đóng bảng nếu người chơi di chuyển quá xa (bị đẩy, bị tấn công)
+            if (_activeBoard != null && _activePlayer != null)
+            {
+                Vector3 diff = _activeBoard.transform.position - _activePlayer.transform.position;
+                diff.y = Mathf.Max(0f, Mathf.Abs(diff.y) - 1.5f);
+                if (diff.magnitude > _activeBoard.MaxInteractDistance + 1.5f)
+                {
+                    Close();
+                    return;
+                }
             }
 
             // KIỂM TRA MẤT ĐIỆN KHẨN CẤP: Nếu phòng hoặc bảng bị mất điện khi đang mở UI
@@ -244,19 +263,33 @@ namespace Outbreak.PasswordDoor
         private void OnDisable()
         {
             BioAutoDoorController.OnMorseSubmitResult -= HandleSubmitResult;
+            if (_isOpen)
+            {
+                Close();
+            }
+            else
+            {
+                SetPlayerInputLocked(false);
+            }
         }
 
         private void HandleSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
         {
             if (!_isOpen) return;
 
+            if (_resultRoutine != null)
+            {
+                StopCoroutine(_resultRoutine);
+                _resultRoutine = null;
+            }
+
             if (isCorrect)
             {
-                StartCoroutine(CorrectPasswordRoutine());
+                _resultRoutine = StartCoroutine(CorrectPasswordRoutine());
             }
             else
             {
-                StartCoroutine(WrongPasswordRoutine(wrongCount, lockoutDuration));
+                _resultRoutine = StartCoroutine(WrongPasswordRoutine(wrongCount, lockoutDuration));
             }
         }
 
@@ -264,11 +297,14 @@ namespace Outbreak.PasswordDoor
 
         /// <summary>
         /// Mở bảng nhập mã Numpad cho Survivor đang đứng trước cửa Kho Mật.
-        /// Bảo mật / Anti-Cheat: Không hiển thị mã Morse cho Survivor.
+        /// - Nếu có DCA: Che mã Morse, DCA phải xem qua Camera và báo qua voice.
+        /// - Nếu không có DCA (fallback): Hiện trực tiếp chuỗi Morse trên bảng để Survivor tự tra cứu.
         /// </summary>
         public void Open(PlayerController player, DoorPasswordBoard board)
         {
             if (board == null || board.IsUnlocked) return;
+
+            board.UpdatePasswordFromDoor();
 
             _activePlayer = player;
             _activeBoard = board;
@@ -276,15 +312,32 @@ namespace Outbreak.PasswordDoor
             _isProcessingResult = false;
             _isOpen = true;
 
-            // Bảo mật Anti-Cheat: Survivor KHÔNG được nhìn thấy mã Morse ở đây!
-            // Mã Morse chỉ được truyền qua hệ thống camera và đèn nhấp nháy cho DCA giải.
-            if (morseHintTexts != null)
+            // Kiểm tra xem có người chơi DCA trong trận không
+            bool hasDCA = false;
+            foreach (var ps in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+            {
+                if (ps != null && ps.IsDCA) { hasDCA = true; break; }
+            }
+
+            if (morseHintTexts != null && morseHintTexts.Length > 0)
             {
                 for (int i = 0; i < morseHintTexts.Length; i++)
                 {
-                    if (morseHintTexts[i] != null)
+                    if (morseHintTexts[i] == null) continue;
+                    if (hasDCA)
                     {
                         morseHintTexts[i].text = "[ ? ? ? ? ? ]";
+                    }
+                    else
+                    {
+                        if (board.MorseCodes != null && i < board.MorseCodes.Length)
+                        {
+                            morseHintTexts[i].text = board.MorseCodes[i];
+                        }
+                        else
+                        {
+                            morseHintTexts[i].text = "[ ? ? ? ? ? ]";
+                        }
                     }
                 }
             }
@@ -293,15 +346,20 @@ namespace Outbreak.PasswordDoor
 
             if (board.IsLockedOut)
             {
-                StartCoroutine(LockoutCountdownRoutine(board.RemainingLockoutTime));
+                if (_resultRoutine != null) StopCoroutine(_resultRoutine);
+                _resultRoutine = StartCoroutine(LockoutCountdownRoutine(board.RemainingLockoutTime));
             }
             else if (!board.IsPowered)
             {
                 SetFeedback("BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX CỦA PHÒNG.", errorColor);
             }
-            else
+            else if (hasDCA)
             {
                 SetFeedback("HÃY HỎI DCA QUA VOICE CHAT ĐỂ LẤY MÃ MORSE", normalColor);
+            }
+            else
+            {
+                SetFeedback("KHÔNG CÓ DCA TRONG PHÒNG: MÃ MORSE ĐÃ HIỆN TRÊN BẢNG ĐỂ TỰ TRA CỨU", normalColor);
             }
 
             if (rootPanel != null)
@@ -319,6 +377,13 @@ namespace Outbreak.PasswordDoor
             if (!_isOpen) return;
             _isOpen = false;
             _isProcessingResult = false;
+
+            CancelInvoke();
+            if (_resultRoutine != null)
+            {
+                StopCoroutine(_resultRoutine);
+                _resultRoutine = null;
+            }
 
             SetPlayerInputLocked(false);
 
@@ -420,7 +485,7 @@ namespace Outbreak.PasswordDoor
             PlaySound(sfxCorrect);
             SetFeedback("MẬT KHẨU CHÍNH XÁC! ĐÃ MỞ CỬA KHO MẬT...", successColor);
 
-            if (_activeBoard != null)
+            if (_activeBoard != null && !_activeBoard.IsUnlocked)
             {
                 _activeBoard.UnlockDoor();
             }
@@ -468,8 +533,23 @@ namespace Outbreak.PasswordDoor
 
             while (remaining > 0f)
             {
+                if (_activeBoard != null && !_activeBoard.IsPowered)
+                {
+                    SetFeedback("⚠️ MẤT ĐIỆN PHÒNG! BÀN PHÍM BỊ NGẮT NGUỒN.", errorColor);
+                    yield return null;
+                    continue;
+                }
+
+                if (_activeBoard != null && _activeBoard.RemainingLockoutTime > 0f)
+                {
+                    remaining = _activeBoard.RemainingLockoutTime;
+                }
+                else
+                {
+                    remaining -= Time.unscaledDeltaTime;
+                }
+
                 SetFeedback($"BÀN PHÍM BỊ KHÓA: {Mathf.CeilToInt(remaining)}s (MÃ MORSE MỚI ĐÃ ĐƯỢC PHÁT)", errorColor);
-                remaining -= Time.unscaledDeltaTime;
                 yield return null;
             }
 
@@ -498,6 +578,18 @@ namespace Outbreak.PasswordDoor
         {
             Cursor.lockState = locked ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = locked;
+
+            if (_activePlayer == null)
+            {
+                foreach (var p in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+                {
+                    if (p.Object != null && p.Object.IsValid && p.HasInputAuthority)
+                    {
+                        _activePlayer = p;
+                        break;
+                    }
+                }
+            }
 
             if (_activePlayer != null)
             {
