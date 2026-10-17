@@ -495,14 +495,16 @@ namespace Outbreak.UI
             _mg4CombineRoot = new GameObject("Mg4_FormulaCombine", typeof(RectTransform));
             _mg4CombineRoot.transform.SetParent(inventoryBagPanel.transform, false);
             RectTransform rootRt = _mg4CombineRoot.GetComponent<RectTransform>();
-            rootRt.anchorMin = new Vector2(0.5f, 0f);
-            rootRt.anchorMax = new Vector2(0.5f, 0f);
+            rootRt.anchorMin = new Vector2(0f, 1f);
+            rootRt.anchorMax = new Vector2(1f, 1f);
             rootRt.pivot = new Vector2(0.5f, 0f);
-            rootRt.anchoredPosition = new Vector2(0f, 18f);
-            rootRt.sizeDelta = new Vector2(320f, 48f);
+            rootRt.anchoredPosition = new Vector2(0f, 8f);
+            rootRt.sizeDelta = new Vector2(0f, 44f);
+            rootRt.SetAsLastSibling();
 
             Image bg = _mg4CombineRoot.AddComponent<Image>();
             bg.color = new Color(0.10f, 0.45f, 0.38f, 0.95f);
+            bg.raycastTarget = true;
 
             _mg4CombineButton = _mg4CombineRoot.AddComponent<Button>();
             _mg4CombineButton.targetGraphic = bg;
@@ -513,14 +515,17 @@ namespace Outbreak.UI
             RectTransform labelRt = labelGo.GetComponent<RectTransform>();
             labelRt.anchorMin = Vector2.zero;
             labelRt.anchorMax = Vector2.one;
-            labelRt.offsetMin = Vector2.zero;
-            labelRt.offsetMax = Vector2.zero;
+            labelRt.offsetMin = new Vector2(8f, 0f);
+            labelRt.offsetMax = new Vector2(-8f, 0f);
             _mg4CombineLabel = labelGo.AddComponent<TextMeshProUGUI>();
-            _mg4CombineLabel.text = "KẾT HỢP 3 MẢNH PHIẾU";
+            _mg4CombineLabel.text = "KẾT HỢP CÔNG THỨC";
             _mg4CombineLabel.alignment = TextAlignmentOptions.Center;
-            _mg4CombineLabel.fontSize = 22f;
+            _mg4CombineLabel.fontSize = 17f;
             _mg4CombineLabel.fontStyle = FontStyles.Bold;
             _mg4CombineLabel.color = Color.white;
+            _mg4CombineLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            _mg4CombineLabel.overflowMode = TextOverflowModes.Ellipsis;
+            _mg4CombineLabel.raycastTarget = false;
 
             _mg4CombineRoot.SetActive(false);
         }
@@ -534,7 +539,7 @@ namespace Outbreak.UI
             _mg4CombineRoot.SetActive(canCombine && IsBagOpen);
             if (_mg4CombineButton != null) _mg4CombineButton.interactable = canCombine;
             if (_mg4CombineLabel != null && canCombine)
-                _mg4CombineLabel.text = "KẾT HỢP → BẢN CHÍNH THỨC";
+                _mg4CombineLabel.text = "KẾT HỢP CÔNG THỨC";
         }
 
         private void OnMg4CombineClicked()
