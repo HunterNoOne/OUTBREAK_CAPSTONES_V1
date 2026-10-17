@@ -1,4 +1,4 @@
-﻿<Project>
+<Project>
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>Temp\obj\$(MSBuildProjectName)</BaseIntermediateOutputPath>
@@ -62,11 +62,13 @@
     <Compile Include="Assets\Script\Editor\Stage2_VoltageEditor.cs" />
     <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
     <Compile Include="Assets\Editor\SettingsPrefabBuilder.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Editor\CircuitCanvasBuilderEditor.cs" />
     <Compile Include="Assets\Editor\InfectedVitalsV2Preview.cs" />
     <Compile Include="Assets\Editor\EvacuationSystemBuilder.cs" />
     <Compile Include="Assets\Editor\ScrapItemsBuilder.cs" />
     <Compile Include="Assets\Script\Editor\StunOverlayUIBuilderEditor.cs" />
     <Compile Include="Assets\Script\Editor\HeldItemCardBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\CircuitMinigameTests\CircuitLogicTests.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackAssetsBuilder.cs" />
     <Compile Include="Assets\Script\Editor\PipeTileEditor.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
@@ -108,6 +110,7 @@
     <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
     <Compile Include="Assets\Editor\PlayerTalkingIndicatorEditor.cs" />
     <Compile Include="Assets\Editor\SurvivorVictoryPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\CircuitMinigameTests\CircuitLevelDataTests.cs" />
     <Compile Include="Assets\Editor\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Editor\CraftingContentPreview.cs" />
     <Compile Include="Assets\Editor\InfectedHudPreview.cs" />

@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f805881a549548f47934c079c59e3c99, type: 3}
+  m_Name: Level_03_TechBranch
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
+  levelId: Level_03_TechBranch
+  levelTitle: "Level 3: Ph\xE2n Ph\u1ED1i K\u1EF9 Thu\u1EADt (20V \u2794 12V)"
+  description: "D\xF9ng 2 b\u1ED9 gi\u1EA3m \xE1p (-4V) v\xE0 c\xE1c \u0111o\u1EA1n
+    r\u1EBD g\xF3c \u0111\u1EC3 k\u1EBFt n\u1ED1i ngu\u1ED3n 20V v\u1EC1 \u0111\xEDch
+    12V."
+  rows: 4
+  cols: 4
+  sourceVoltage: 20
+  targetVoltage: 12
+  maxSafeVoltage: 40
+  sourceIndex: 0
+  sourcePortDirection: 1
+  targetIndex: 15
+  targetPortDirection: 3
+  cells:
+  - index: 14
+    type: 3
+    customBasePorts: 0
+    initialRotationSteps: 0
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 2
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 6
+    type: 3
+    customBasePorts: 0
+    initialRotationSteps: 0
+    isRotatable: 1
+    voltageDelta: 0
+  pieceInventory:
+  - pieceType: 4
+    count: 2
+    voltageDelta: 0
+  - pieceType: 7
+    count: 2
+    voltageDelta: -4
+  - pieceType: 3
+    count: 1
+    voltageDelta: 0

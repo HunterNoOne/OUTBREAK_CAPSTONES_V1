@@ -508,7 +508,8 @@ public class PlayerCamera : NetworkBehaviour
         // Khi Menu Tạm Dừng, Túi đồ Inventory, Menu Lobby, hoặc Cheat Tool đang mở: giữ chuột tự do và ngừng xoay camera
         bool isLobbyMenuOpen = OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsAnyLobbyMenuOpen();
         if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || isLobbyMenuOpen
-            || InfectedSkillPickHUD.IsChoosingSkill || OUTBREAK.Dev.GameCheatTool.IsOpen)
+            || InfectedSkillPickHUD.IsChoosingSkill || OUTBREAK.Dev.GameCheatTool.IsOpen
+            || Outbreak.CircuitMinigame.CircuitMinigameManager.IsMinigameActive)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
