@@ -1,4 +1,4 @@
-﻿<Project>
+<Project>
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>Temp\obj\$(MSBuildProjectName)</BaseIntermediateOutputPath>
@@ -1875,5 +1875,37 @@
     <ProjectCapability Remove="ReferenceManagerCOM" />
     <ProjectCapability Remove="AssemblyReferences" />
     <ProjectCapability Remove="ReferenceManagerAssemblies" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Assets\Script\Game\TaskManager.CameraSlime.cs" />
+    <Compile Include="Assets\Script\DCA\SecurityCameraManager.Slime.cs" />
+    <Compile Include="Assets\Script\PasswordDoor\MG4FailSafeManager.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalFormulaPage.cs" />
+    <Compile Include="Assets\Script\Infected\InfectedSpineAim.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\UIWaveformRenderer.cs" />
+    <Compile Include="Assets\Script\Game\MatchFlow\ExtractionZone.cs" />
+    <Compile Include="Assets\Script\PasswordDoor\MorseLightTransmitter.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Sabotage.cs" />
+    <Compile Include="Assets\Script\UI\ChemicalTaskUI.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\VoltageSwitch.cs" />
+    <Compile Include="Assets\Script\DCA\CameraLensSlime.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\Stage3_Frequency.cs" />
+    <Compile Include="Assets\Script\Game\RoomPowerZone.cs" />
+    <Compile Include="Assets\Script\DCA\DCATabletScreenController.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalFormulaSheet.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\CabinetDrawerInteractable.cs" />
+    <Compile Include="Assets\Script\Game\TaskNavigationGuide.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.cs" />
+    <Compile Include="Assets\Script\Game\PowerGridManager.cs" />
+    <Compile Include="Assets\Script\Game\MatchFlow\MatchFlowManager.cs" />
+    <Compile Include="Assets\Script\PasswordDoor\SecretDoorAlarmIndicator.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Tasks.cs" />
+    <Compile Include="Assets\Script\UI\InfectedCameraHintHUD.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\Stage2_Voltage.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\SingleDrawerInteractable.cs" />
+    <Compile Include="Assets\Script\UI\MatchObjectiveHUD.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Acts.cs" />
+    <Compile Include="Assets\Script\Infected\InfectedSabotage.cs" />
+    <Compile Include="Assets\Script\Dev\GameCheatTool.cs" />
   </ItemGroup>
 </Project>
