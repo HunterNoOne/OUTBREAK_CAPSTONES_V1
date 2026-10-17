@@ -1,26 +1,44 @@
 using Outbreak.Interaction;
+using Outbreak.Inventory;
+using Outbreak.UI;
 using OUTBREAK.Game;
 using UnityEngine;
 
 namespace Outbreak.Game
 {
-    /// <summary>Lets the local player inspect a physical formula clipboard in the map.</summary>
+    /// <summary>Clipboard 1/2 trên bàn lab — nhặt mảnh phiếu vào túi, vẫn có thể đọc.</summary>
     public sealed class ChemicalFormulaSheet : MonoBehaviour, IInteractable
     {
         [SerializeField, Range(1, 2)] private int pageNumber = 1;
         [SerializeField] private Texture2D pageTexture;
         [SerializeField] private ChemicalMixingStation station;
+        private PlayerController _localPlayer;
+        private bool _collectedLocally;
+
+        public int PageNumber => pageNumber;
+        public Texture2D PageTexture => pageTexture;
 
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration => 0f;
 
-        public string GetInteractionPrompt(PlayerController player) => $"[E] Đọc phiếu công thức {pageNumber}/3";
+        public string GetInteractionPrompt(PlayerController player)
+        {
+            if (PlayerAlreadyHasFragment(player))
+                return pageNumber == 1
+                    ? "[E] Đọc lại Phiếu 1/3 (đã có trong túi)"
+                    : "[E] Đọc lại Phiếu 2/3 (đã có trong túi)";
+
+            return pageNumber == 1
+                ? "[E] Nhặt Mảnh Phiếu Công Thức 1/3"
+                : "[E] Nhặt Mảnh Phiếu Công Thức 2/3";
+        }
 
         public bool CanInteract(PlayerController player)
         {
             if (player == null || station == null) return false;
             PlayerState state = player.GetComponent<PlayerState>();
-            if (state != null && state.IsNetworkReady && (!state.IsSurvivor && !state.IsDCA || state.IsIncapacitated)) return false;
+            if (state == null || !state.IsNetworkReady
+                || (!state.IsSurvivor && !state.IsDCA) || state.IsIncapacitated) return false;
             Collider hitbox = GetComponent<Collider>();
             Vector3 nearest = hitbox != null ? hitbox.ClosestPoint(player.transform.position) : transform.position;
             return Vector3.Distance(player.transform.position, nearest) <= 3.5f;
@@ -29,7 +47,44 @@ namespace Outbreak.Game
         public void OnInteract(PlayerController player)
         {
             if (!CanInteract(player) || !player.HasInputAuthority) return;
-            station.OpenFormulaLocal(player, pageNumber, pageTexture, false);
+
+            station.RequestCollectFormulaFragment(player, pageNumber);
+            station.OpenFormulaLocal(player, pageNumber, pageTexture, canCollectPage: false);
+        }
+
+        public void MarkCollectedLocally()
+        {
+            if (_collectedLocally) return;
+            _collectedLocally = true;
+            foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = false;
+            Collider hitbox = GetComponent<Collider>();
+            if (hitbox != null) hitbox.enabled = false;
+        }
+
+        private void Update()
+        {
+            if (_collectedLocally) return;
+            if (_localPlayer == null)
+            {
+                foreach (PlayerController candidate in
+                         FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+                {
+                    if (!candidate.HasInputAuthority) continue;
+                    _localPlayer = candidate;
+                    break;
+                }
+            }
+            if (_localPlayer != null && PlayerAlreadyHasFragment(_localPlayer))
+                MarkCollectedLocally();
+        }
+
+        private bool PlayerAlreadyHasFragment(PlayerController player)
+        {
+            InventoryManager inventory = player != null ? player.Inventory : null;
+            if (inventory == null) return false;
+            return inventory.HasItem(Mg4FormulaItems.FragmentId(pageNumber))
+                   || inventory.HasItem(Mg4FormulaItems.Complete);
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { }

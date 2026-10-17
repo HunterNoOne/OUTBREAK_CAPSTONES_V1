@@ -42,8 +42,28 @@ namespace Outbreak.PasswordDoor
 
             if (targetDoor == null)
             {
-                targetDoor = UnityEngine.Object.FindFirstObjectByType<BioAutoDoorController>();
+                targetDoor = FindPasswordDoor();
             }
+        }
+
+        private BioAutoDoorController FindPasswordDoor()
+        {
+            var board = UnityEngine.Object.FindFirstObjectByType<DoorPasswordBoard>(FindObjectsInactive.Include);
+            if (board != null && board.TargetDoorController != null)
+                return board.TargetDoorController;
+
+            foreach (var door in UnityEngine.Object.FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None))
+            {
+                if (door == null) continue;
+                if (door.IsPasswordProtected || door.PasswordBoard != null ||
+                    door.name.ToUpper().Contains("SECRET") ||
+                    door.DoorDisplayName.ToUpper().Contains("SECRET") ||
+                    door.DoorDisplayName.ToUpper().Contains("KHO MẬT"))
+                {
+                    return door;
+                }
+            }
+            return null;
         }
 
         public override void FixedUpdateNetwork()
@@ -51,6 +71,11 @@ namespace Outbreak.PasswordDoor
             if (!HasStateAuthority) return;
 
             NetworkedMatchTime += Runner.DeltaTime;
+
+            if (targetDoor == null)
+            {
+                targetDoor = FindPasswordDoor();
+            }
 
             if (targetDoor == null || targetDoor.IsMorseUnlocked) return;
 
@@ -67,9 +92,9 @@ namespace Outbreak.PasswordDoor
             if (NetworkedMatchTime >= minute10Threshold && !NetworkedSentMinute10AutoOpen)
             {
                 NetworkedSentMinute10AutoOpen = true;
-                targetDoor.RequestOpenDoor();
+                targetDoor.ForceUnlockAndOpen();
                 RPC_BroadcastMinute10AutoOpen();
-                Debug.Log("[MG4FailSafe] Phút 10: Tự động mở cửa Kho Mật để chống kẹt trận.");
+                Debug.Log("[MG4FailSafe] Phút 10: Tự động mở khóa và mở cửa Kho Mật để chống kẹt trận.");
             }
         }
 
@@ -79,6 +104,11 @@ namespace Outbreak.PasswordDoor
             if (Object != null && Object.IsValid) return;
 
             _localMatchTime += Time.deltaTime;
+
+            if (targetDoor == null)
+            {
+                targetDoor = FindPasswordDoor();
+            }
 
             if (targetDoor == null || targetDoor.IsMorseUnlocked) return;
 
@@ -91,7 +121,7 @@ namespace Outbreak.PasswordDoor
             if (_localMatchTime >= minute10Threshold && !_localSentMinute10)
             {
                 _localSentMinute10 = true;
-                targetDoor.RequestOpenDoor();
+                targetDoor.ForceUnlockAndOpen();
                 DeliverMinute10AutoOpen();
             }
         }

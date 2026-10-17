@@ -219,7 +219,13 @@ namespace Outbreak.PasswordDoor
             if (!IsPowered)
             {
                 Debug.LogWarning("[DoorPasswordBoard] Cửa chưa có điện (E-Box chưa được nối dây), không thể xác thực mật mã!");
+                BioAutoDoorController.TriggerMorseSubmitResult(false, WrongAttempts, 0f);
                 return;
+            }
+
+            if (targetDoorController == null)
+            {
+                FindTargetDoor();
             }
 
             if (targetDoorController != null)
@@ -228,16 +234,18 @@ namespace Outbreak.PasswordDoor
             }
             else
             {
-                // Fallback nếu không có targetDoorController
+                // Fallback nếu không có targetDoorController (offline / unit test)
                 bool correct = (inputCode == _targetPassword);
                 if (correct)
                 {
                     UnlockDoor();
+                    BioAutoDoorController.TriggerMorseSubmitResult(true, 0, 0f);
                 }
                 else
                 {
                     if (audioSource != null && sfxWrong != null)
                         audioSource.PlayOneShot(sfxWrong);
+                    BioAutoDoorController.TriggerMorseSubmitResult(false, 1, 0f);
                 }
             }
         }
@@ -251,6 +259,53 @@ namespace Outbreak.PasswordDoor
         }
 
         // ── Unity Lifecycle ───────────────────────────────────────────────────────
+
+        private void OnEnable()
+        {
+            BioAutoDoorController.OnMorseCodeChanged += HandleMorseCodeChanged;
+            BioAutoDoorController.OnMorseDoorUnlocked += HandleMorseDoorUnlocked;
+        }
+
+        private void OnDisable()
+        {
+            BioAutoDoorController.OnMorseCodeChanged -= HandleMorseCodeChanged;
+            BioAutoDoorController.OnMorseDoorUnlocked -= HandleMorseDoorUnlocked;
+        }
+
+        private void HandleMorseCodeChanged(BioAutoDoorController door, int code)
+        {
+            if (door != null && (targetDoorController == null || door == targetDoorController))
+            {
+                if (targetDoorController == null)
+                {
+                    targetDoorController = door;
+                    door.SetPasswordBoard(this);
+                }
+
+                if (code >= 0)
+                {
+                    _targetPassword = code.ToString("D4");
+                    _morseCodes = new string[4];
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int digit = _targetPassword[i] - '0';
+                        _morseCodes[i] = (digit >= 0 && digit <= 9) ? MorseDigits[digit] : MorseDigits[0];
+                    }
+                    Debug.Log($"[DoorPasswordBoard] Đã đồng bộ mã Morse mới từ {door.DoorDisplayName}: {_targetPassword}");
+                    return;
+                }
+
+                UpdatePasswordFromDoor();
+            }
+        }
+
+        private void HandleMorseDoorUnlocked(BioAutoDoorController door)
+        {
+            if (targetDoorController == null || door == targetDoorController)
+            {
+                _isUnlocked = true;
+            }
+        }
 
         private void Awake()
         {
@@ -315,6 +370,8 @@ namespace Outbreak.PasswordDoor
                 FindTargetDoor();
             }
 
+            UpdatePasswordFromDoor();
+
             // Nếu cửa được bảo vệ bằng mật khẩu và chưa được mở khóa, đảm bảo cửa ở trạng thái đóng khóa lúc bắt đầu
             if (targetDoorController != null && !IsUnlocked)
             {
@@ -333,18 +390,34 @@ namespace Outbreak.PasswordDoor
                     targetDoorController = GetComponentInChildren<BioAutoDoorController>();
             }
 
-            // Nếu không nằm trong cùng hierarchy, quét tìm cửa gần nhất trong bán kính 10m
+            // Nếu không nằm trong cùng hierarchy, quét tìm cửa mật mã hoặc cửa gần nhất trong bán kính 10m
             if (targetDoorController == null)
             {
+                BioAutoDoorController closestDoor = null;
                 float closestDist = 10f;
                 foreach (var door in FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None))
                 {
+                    if (door == null) continue;
+                    if (door.PasswordBoard == this)
+                    {
+                        targetDoorController = door;
+                        break;
+                    }
+
                     float d = Vector3.Distance(transform.position, door.transform.position);
                     if (d < closestDist)
                     {
-                        closestDist = d;
-                        targetDoorController = door;
+                        if (door.IsPasswordProtected || closestDoor == null)
+                        {
+                            closestDist = d;
+                            closestDoor = door;
+                        }
                     }
+                }
+
+                if (targetDoorController == null)
+                {
+                    targetDoorController = closestDoor;
                 }
             }
 
@@ -361,9 +434,23 @@ namespace Outbreak.PasswordDoor
         /// </summary>
         public void UpdatePasswordFromDoor()
         {
-            if (targetDoorController != null && targetDoorController.PasswordCode >= 0)
+            if (targetDoorController == null)
             {
-                _targetPassword = targetDoorController.PasswordCode.ToString("D4");
+                FindTargetDoor();
+            }
+
+            if (targetDoorController != null)
+            {
+                int code = targetDoorController.PasswordCode;
+                if (code < 0)
+                {
+                    code = targetDoorController.EnsurePasswordGenerated();
+                }
+
+                if (code >= 0)
+                {
+                    _targetPassword = code.ToString("D4");
+                }
             }
             else if (string.IsNullOrEmpty(_targetPassword))
             {
@@ -384,7 +471,7 @@ namespace Outbreak.PasswordDoor
             for (int i = 0; i < 4; i++)
             {
                 int digit = _targetPassword[i] - '0';
-                _morseCodes[i] = MorseDigits[digit];
+                _morseCodes[i] = (digit >= 0 && digit <= 9) ? MorseDigits[digit] : MorseDigits[0];
             }
         }
 
@@ -393,6 +480,7 @@ namespace Outbreak.PasswordDoor
         private void OnTriggerStay(Collider other)
         {
             if (!IsPowered || _isUnlocked) return;
+            if (PasswordDoorUI.Instance != null && PasswordDoorUI.Instance.IsOpen) return;
 
             // Kiểm tra xem đối tượng có phải là người chơi không
             var player = other.GetComponentInParent<PlayerController>();
@@ -429,6 +517,7 @@ namespace Outbreak.PasswordDoor
         public void OpenPasswordCanvas(PlayerController player)
         {
             if (!CanInteract(player)) return;
+            if (PasswordDoorUI.Instance != null && PasswordDoorUI.Instance.IsOpen) return;
 
             // Luôn cập nhật mã mới nhất từ cửa trước khi mở canvas
             UpdatePasswordFromDoor();
@@ -452,6 +541,9 @@ namespace Outbreak.PasswordDoor
 
         public void UnlockDoor()
         {
+            if (_isUnlocked || (targetDoorController != null && targetDoorController.IsMorseUnlocked))
+                return;
+
             if (!IsPowered)
             {
                 Debug.LogWarning("[DoorPasswordBoard] Cửa chưa có điện (E-Box chưa được nối dây), không thể mở cửa!");

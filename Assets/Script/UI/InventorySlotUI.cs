@@ -302,6 +302,12 @@ namespace Outbreak.UI
                     slotIcon.color = Color.white;
                     slotIcon.preserveAspect = true;
                 }
+                else if (slotBgImage != null)
+                {
+                    // Slot cũ dùng chung Image nền/icon: luôn thay sprite để không giữ icon vật phẩm trước.
+                    slotBgImage.sprite = data != null && data.icon != null
+                        ? data.icon : sprNormal;
+                }
 
                 if (slotAmountText != null)
                 {
@@ -444,7 +450,13 @@ namespace Outbreak.UI
             // 2. Click chuột trái: Chọn slot
             if (eventData.button == PointerEventData.InputButton.Left)
             {
-                parentUIManager.SelectSlot(slotIndex);
+                // Bản công thức hoàn chỉnh là tài liệu: click trái để đọc ngay.
+                if (!_currentItem.IsEmpty
+                    && string.Equals(_currentItem.ItemId.ToString(),
+                        Outbreak.Game.Mg4FormulaItems.Complete, System.StringComparison.OrdinalIgnoreCase))
+                    parentUIManager.UseItem(slotIndex);
+                else
+                    parentUIManager.SelectSlot(slotIndex);
             }
             // 3. Click chuột phải:
             else if (eventData.button == PointerEventData.InputButton.Right)

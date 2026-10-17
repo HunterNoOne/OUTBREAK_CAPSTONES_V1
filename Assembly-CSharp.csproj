@@ -61,6 +61,9 @@
     <Compile Include="Assets\Script\Firebase\UserProfileData.cs" />
     <Compile Include="Assets\Script\PlayerTalkingIndicator.cs" />
     <Compile Include="Assets\Script\UI\StatusBuffHUD.cs" />
+    <Compile Include="Assets\Script\Game\Mg4EmptyPhialItems.cs" />
+    <Compile Include="Assets\Script\Game\VaccineSynthesisUiContext.cs" />
+    <Compile Include="Assets\Script\Game\Mg4EmptyPhialWorldPickup.cs" />
     <Compile Include="Assets\Script\Game\PlayerStatusManager.cs" />
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.Slime.cs" />
@@ -101,6 +104,7 @@
     <Compile Include="Assets\Script\Game\InfectedVfxLibrary.cs" />
     <Compile Include="Assets\Script\Lobby\PlayerRole.cs" />
     <Compile Include="Assets\Script\Infected\InfectedSpineAim.cs" />
+    <Compile Include="Assets\Script\Game\VaccineSynthesisPuzzle.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\RadarBehavior.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorButton.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SkewTextExample.cs" />
@@ -192,6 +196,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TeleType.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\Stage3_Frequency.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\Mg4FormulaFragmentBehavior.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.cs" />
     <Compile Include="Assets\Script\PasswordDoor\DoorPasswordBoard.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIInteractivePresenter.cs" />
@@ -203,6 +208,7 @@
     <Compile Include="Assets\Script\Game\RoomPowerZone.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilitySlotUI.cs" />
     <Compile Include="Assets\Script\Interaction\QTE\QTEManager.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\Mg4FormulaDocumentBehavior.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\RescueInteractable.cs" />
     <Compile Include="Assets\Script\UI\ItemTooltipUI.cs" />
     <Compile Include="Assets\Script\NetworkManager.cs" />
@@ -249,6 +255,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMPro_InstructionOverlay.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.SkillLoadout.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.DiseaseLookup.cs" />
+    <Compile Include="Assets\Script\Game\VaccineSynthesisPod.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerStamina.cs" />
     <Compile Include="Assets\Script\UI\LocalPlayerMiniMap.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\ItemBehaviorDispatcher.cs" />
@@ -324,6 +331,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
     <Compile Include="Assets\Script\Game\RoleSpawnPoint.cs" />
+    <Compile Include="Assets\Script\Game\Mg4FormulaItems.cs" />
     <Compile Include="Assets\Script\WireTask\EBoxInteraction.cs" />
     <Compile Include="Assets\Script\Infected\InfectedSabotage.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />

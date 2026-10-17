@@ -53,6 +53,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Script\Editor\Stage3_FrequencyEditor.cs" />
+    <Compile Include="Assets\Editor\PhialMg4AssetsBuilder.cs" />
     <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedNetworkTests.cs" />
     <Compile Include="Assets\Editor\SingleDrawerInteractableEditor.cs" />
@@ -68,6 +69,7 @@
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
     <Compile Include="Assets\Editor\ChemicalTaskUIPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\CreateCleanLobbyUI.cs" />
+    <Compile Include="Assets\Editor\ChemicalTaskAutoRebuild.cs" />
     <Compile Include="Assets\Editor\CraftingSystemTests.cs" />
     <Compile Include="Assets\Editor\InfectedV2AnimationSetup.cs" />
     <Compile Include="Assets\Editor\InfectedGameplayChecks.cs" />
@@ -91,6 +93,7 @@
     <Compile Include="Assets\Editor\WireOldLogicToNewUI.cs" />
     <Compile Include="Assets\Editor\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\ChemicalTaskSceneInstaller.cs" />
+    <Compile Include="Assets\Editor\Mg4FormulaItemsBuilder.cs" />
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
     <Compile Include="Assets\Editor\CreateCleanLoginUI.cs" />
     <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
@@ -107,6 +110,7 @@
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />
     <Compile Include="Assets\Editor\StandaloneIconConverter.cs" />
     <Compile Include="Assets\Editor\GameTaskObjectEditor.cs" />
+    <Compile Include="Assets\Editor\PhialMg4FlowVerifier.cs" />
     <Compile Include="Assets\Editor\RoomActionsSceneBuilder.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackPreview.cs" />
     <Compile Include="Assets\Editor\FootprintPlacementTests.cs" />
@@ -116,6 +120,7 @@
     <Compile Include="Assets\Editor\QuizUISetup.cs" />
     <Compile Include="Assets\Script\Editor\UIItemInteractionBuilderEditor.cs" />
     <Compile Include="Assets\Editor\ArmorySliderAnimatorBuilder.cs" />
+    <Compile Include="Assets\Editor\VaccineLabSetupWindow.cs" />
     <Compile Include="Assets\Editor\InventoryUIManagerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedVitalsV2Builder.cs" />
     <Compile Include="Assets\Editor\FixVietnameseFont.cs" />

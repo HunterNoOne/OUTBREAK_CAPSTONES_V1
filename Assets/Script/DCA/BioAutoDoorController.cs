@@ -70,7 +70,7 @@ namespace OUTBREAK.DCA
         [Networked] public NetworkBool NetworkedIsPowered { get; set; } = true;
         [Networked] public float NetworkedRemainingTimer { get; set; }
         [Networked] public float NetworkedCooldownTimer { get; set; }
-        [Networked] public int NetworkedPasswordCode { get; set; } = -1;
+        [Networked, OnChangedRender(nameof(OnNetworkedPasswordChanged))] public int NetworkedPasswordCode { get; set; } = -1;
         [Networked] public int NetworkedWrongAttempts { get; set; }
         [Networked] public float NetworkedLockoutTimer { get; set; }
         [Networked] public NetworkBool NetworkedIsMorseUnlocked { get; set; }
@@ -271,6 +271,15 @@ namespace OUTBREAK.DCA
 
         // ─── Fusion Network Lifecycle ─────────────────────────────────────────────
 
+        private void OnNetworkedPasswordChanged()
+        {
+            if (NetworkedPasswordCode >= 0)
+            {
+                OnMorseCodeChanged?.Invoke(this, NetworkedPasswordCode);
+                Debug.Log($"[BioAutoDoor:{doorDisplayName}] OnNetworkedPasswordChanged: {NetworkedPasswordCode:D4}");
+            }
+        }
+
         public override void Spawned()
         {
             if (HasStateAuthority)
@@ -279,7 +288,13 @@ namespace OUTBREAK.DCA
                 {
                     NetworkedIsClosed = true;
                     NetworkedRemainingTimer = float.MaxValue;
-                    GenerateNewPasswordCode();
+                    if (NetworkedPasswordCode < 0)
+                    {
+                        if (_localPasswordCode >= 0)
+                            NetworkedPasswordCode = _localPasswordCode;
+                        else
+                            EnsurePasswordGenerated();
+                    }
                 }
 
                 if (startLockedForPassword)
@@ -288,6 +303,20 @@ namespace OUTBREAK.DCA
                     NetworkedRemainingTimer = float.MaxValue;
                     ApplyAnimatorState(true);
                 }
+            }
+            else
+            {
+                // Client / Late-joiner: Nhận mã đã sinh trước đó từ StateAuthority
+                if (NetworkedPasswordCode >= 0)
+                {
+                    OnMorseCodeChanged?.Invoke(this, NetworkedPasswordCode);
+                }
+            }
+
+            if (NetworkedIsMorseUnlocked)
+            {
+                _localIsMorseUnlocked = true;
+                OnMorseDoorUnlocked?.Invoke(this);
             }
 
             bool spawnedClosed = (bool)NetworkedIsClosed || (IsPasswordProtected && !IsPasswordUnlocked);
@@ -511,11 +540,36 @@ namespace OUTBREAK.DCA
             }
         }
 
-        // ─── MG4 Morse Code Handling ──────────────────────────────────────────────
+        public int EnsurePasswordGenerated()
+        {
+            if (PasswordCode >= 0) return PasswordCode;
+
+            int d0 = Random.Range(0, 10);
+            int d1 = Random.Range(0, 10);
+            int d2 = Random.Range(0, 10);
+            int d3 = Random.Range(0, 10);
+
+            while (d0 == d1 && d1 == d2 && d2 == d3)
+            {
+                d3 = Random.Range(0, 10);
+            }
+
+            int code = d0 * 1000 + d1 * 100 + d2 * 10 + d3;
+            _localPasswordCode = code;
+
+            if (Object != null && Object.IsValid && HasStateAuthority)
+            {
+                NetworkedPasswordCode = code;
+            }
+
+            OnMorseCodeChanged?.Invoke(this, code);
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] EnsurePasswordGenerated -> Đã tạo mã Morse: {code:D4}");
+            return code;
+        }
 
         public void GenerateNewPasswordCode()
         {
-            if (!IsPasswordProtected || IsPasswordUnlocked) return;
+            if (IsPasswordUnlocked) return;
 
             int d0 = Random.Range(0, 10);
             int d1 = Random.Range(0, 10);
@@ -561,7 +615,12 @@ namespace OUTBREAK.DCA
                 return;
             }
 
-            int.TryParse(inputCode, out int code);
+            if (string.IsNullOrEmpty(inputCode) || inputCode.Trim().Length != 4 || !int.TryParse(inputCode.Trim(), out int code) || code < 0)
+            {
+                Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Mật mã không hợp lệ (phải gồm đúng 4 chữ số)! Nhận: '{inputCode}'");
+                OnMorseSubmitResult?.Invoke(false, WrongAttempts, 0f);
+                return;
+            }
 
             if (Object != null && Object.IsValid)
             {
@@ -569,7 +628,15 @@ namespace OUTBREAK.DCA
             }
             else
             {
-                bool match = (code >= 0 && code == PasswordCode);
+                int expected = PasswordCode;
+                if (expected < 0)
+                {
+                    expected = EnsurePasswordGenerated();
+                }
+
+                bool match = (code >= 0 && (code == expected || inputCode.Trim() == expected.ToString("D4")));
+                Debug.Log($"[BioAutoDoor:{doorDisplayName}] Kiểm tra mã Offline: Nhập '{inputCode}' (parsed: {code:D4}) | Mã cửa: {expected:D4} | Khớp: {match}");
+
                 if (match)
                 {
                     _localWrongAttempts = 0;
@@ -612,6 +679,11 @@ namespace OUTBREAK.DCA
         {
             if (audioSource != null && sfxAlarm != null)
                 audioSource.PlayOneShot(sfxAlarm);
+        }
+
+        public static void TriggerMorseSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
+        {
+            OnMorseSubmitResult?.Invoke(isCorrect, wrongCount, lockoutDuration);
         }
 
         // ─── Networked StateAuthority Execution Helpers ───────────────────────────
@@ -717,7 +789,18 @@ namespace OUTBREAK.DCA
                 return;
             }
 
-            if (codeInput >= 0 && codeInput == NetworkedPasswordCode)
+            if (NetworkedPasswordCode < 0)
+            {
+                if (_localPasswordCode >= 0)
+                    NetworkedPasswordCode = _localPasswordCode;
+                else
+                    EnsurePasswordGenerated();
+            }
+
+            bool match = (codeInput >= 0 && (codeInput == NetworkedPasswordCode || (NetworkedPasswordCode >= 0 && (codeInput == _localPasswordCode || codeInput.ToString("D4") == NetworkedPasswordCode.ToString("D4")))));
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] Host xác thực mã từ {sender}: Nhận {codeInput:D4} | NetPass: {NetworkedPasswordCode:D4} | LocalPass: {_localPasswordCode:D4} | Khớp: {match}");
+
+            if (match)
             {
                 NetworkedWrongAttempts   = 0;
                 NetworkedLockoutTimer    = 0f;
@@ -727,6 +810,10 @@ namespace OUTBREAK.DCA
                 RewardInfectedActCompleted();
 
                 RPC_ReplyMorseSubmit(sender, true, 0, 0f);
+                if (Runner != null && Runner.LocalPlayer == sender)
+                {
+                    OnMorseSubmitResult?.Invoke(true, 0, 0f);
+                }
             }
             else
             {
@@ -744,6 +831,10 @@ namespace OUTBREAK.DCA
                 }
 
                 RPC_ReplyMorseSubmit(sender, false, NetworkedWrongAttempts, lockout);
+                if (Runner != null && Runner.LocalPlayer == sender)
+                {
+                    OnMorseSubmitResult?.Invoke(false, NetworkedWrongAttempts, lockout);
+                }
             }
         }
 
@@ -760,7 +851,7 @@ namespace OUTBREAK.DCA
             }
         }
 
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All, InvokeLocal = true)]
         private void RPC_ReplyMorseSubmit([RpcTarget] PlayerRef target, bool isCorrect, int wrongCount, float lockout)
         {
             OnMorseSubmitResult?.Invoke(isCorrect, wrongCount, lockout);

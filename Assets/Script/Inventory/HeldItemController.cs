@@ -282,6 +282,10 @@ namespace Outbreak.Inventory
                 _currentVisual.transform.localRotation = Quaternion.Euler(8f, 30f, 0f);
                 FitHeldSize(_currentVisual, 0.28f);
             }
+            else if (id.Contains("formula") || id.Contains("paper"))
+            {
+                PoseFormulaPaperInHand(_currentVisual, data);
+            }
             else
             {
                 _currentVisual.transform.localPosition = data.heldPositionOffset;
@@ -304,6 +308,19 @@ namespace Outbreak.Inventory
             visual.transform.localScale = Vector3.one * (0.28f / height);
             visual.transform.localRotation = Quaternion.Euler(-18f, 28f, 6f);
             visual.transform.localPosition = new Vector3(0.02f, 0.04f, 0.03f);
+        }
+
+        private void PoseFormulaPaperInHand(GameObject visual, ItemData data)
+        {
+            visual.transform.localPosition = data.heldPositionOffset != Vector3.zero
+                ? data.heldPositionOffset
+                : new Vector3(0.03f, 0.04f, 0.08f);
+            visual.transform.localRotation = Quaternion.Euler(
+                data.heldRotationOffset != Vector3.zero
+                    ? data.heldRotationOffset
+                    : new Vector3(70f, -15f, 10f));
+            float scale = data.heldScale > 0.05f ? data.heldScale : 0.9f;
+            visual.transform.localScale = Vector3.one * scale;
         }
 
         private static void FitHeldSize(GameObject visual, float targetHeight)
@@ -342,6 +359,8 @@ namespace Outbreak.Inventory
             return bounds;
         }
 
+        private static GameObject _formulaPaperTemplate;
+
         private static GameObject ResolveHeldModel(ItemData data)
         {
             if (data == null) return null;
@@ -351,6 +370,8 @@ namespace Outbreak.Inventory
                 return data.dropPrefab.gameObject;
 
             string id = data.itemId.ToLower();
+            if (id.Contains("formula") || id.Contains("paper"))
+                return GetOrCreateFormulaPaperTemplate();
             if (id.Contains("plant_aloe"))
                 return Resources.Load<GameObject>("Crafting/HeldPlant_Aloe");
             if (id.Contains("plant_herb"))
@@ -360,6 +381,42 @@ namespace Outbreak.Inventory
             if (id.Contains("seed"))
                 return Resources.Load<GameObject>("Crafting/WheatSeed");
             return null;
+        }
+
+        /// <summary>
+        /// Fallback tờ giấy cầm tay khi ItemData chưa gắn dropPrefab (editor chưa Build).
+        /// </summary>
+        private static GameObject GetOrCreateFormulaPaperTemplate()
+        {
+            if (_formulaPaperTemplate != null)
+                return _formulaPaperTemplate;
+
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "FormulaPaperHeldTemplate";
+            Collider col = go.GetComponent<Collider>();
+            if (col != null)
+                Object.Destroy(col);
+
+            go.transform.localScale = new Vector3(0.16f, 0.22f, 1f);
+            Renderer renderer = go.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                Shader shader = Shader.Find("HDRP/Unlit") ?? Shader.Find("HDRP/Lit") ?? Shader.Find("Unlit/Color");
+                if (shader != null)
+                {
+                    Material mat = new Material(shader);
+                    Color paper = new Color(0.96f, 0.93f, 0.84f, 1f);
+                    if (mat.HasProperty("_UnlitColor")) mat.SetColor("_UnlitColor", paper);
+                    else if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", paper);
+                    else mat.color = paper;
+                    renderer.sharedMaterial = mat;
+                }
+            }
+
+            go.SetActive(false);
+            Object.DontDestroyOnLoad(go);
+            _formulaPaperTemplate = go;
+            return _formulaPaperTemplate;
         }
 
         /// <summary>

@@ -30,6 +30,10 @@ namespace Outbreak.Inventory.ItemBehaviors
             Register(new VitaminCBehavior("Status_ImmunityBoost"));
             Register(new VitaminCBehavior("item_vitamin_c"));
             Register(new RadarBehavior());
+            Register(new Mg4FormulaFragmentBehavior(1, Outbreak.Game.Mg4FormulaItems.Frag1));
+            Register(new Mg4FormulaFragmentBehavior(2, Outbreak.Game.Mg4FormulaItems.Frag2));
+            Register(new Mg4FormulaFragmentBehavior(3, Outbreak.Game.Mg4FormulaItems.Frag3));
+            Register(new Mg4FormulaDocumentBehavior());
         }
 
         public static void Register(IItemBehavior behavior)
@@ -54,7 +58,10 @@ namespace Outbreak.Inventory.ItemBehaviors
             if (_registry.TryGetValue(itemId, out var behavior))
             {
                 // Gậy gỗ phòng vệ và Radar là công cụ dùng nhiều lần, không tiêu hao khi kích hoạt
-                if (behavior is WalkingStickBehavior || behavior is RadarBehavior)
+                if (behavior is WalkingStickBehavior
+                    || behavior is RadarBehavior
+                    || behavior is Mg4FormulaFragmentBehavior
+                    || behavior is Mg4FormulaDocumentBehavior)
                 {
                     shouldConsume = false;
                 }
