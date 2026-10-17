@@ -14,8 +14,8 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class ChemicalTaskSceneInstaller
 {
-    // Phuc map hiện có trong worktree (không ghi đè scene Trieu/Dat).
-    private const string ScenePath = "Assets/Scenes/Phuc/Phuc01/Map_bio_1_V2.unity";
+    // Primary scene in Dat01 (unified workspace).
+    private const string ScenePath = "Assets/Scenes/Dat/Dat01/Map_bio_1_V2.unity";
     private const string RootName = "NV8_ChemicalMixing";
     private const string MissingPageName = "NV8_MissingFormulaPage_SECRET_LAB";
     private const string PodChildName = "Vaccine thermal pod (picpod2)";

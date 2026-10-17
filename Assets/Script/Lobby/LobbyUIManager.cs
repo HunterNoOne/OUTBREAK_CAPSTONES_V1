@@ -237,6 +237,9 @@ namespace OUTBREAK.Lobby
             int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
             if (sceneIndex != -1) return sceneIndex;
 
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat/Dat01/Map_bio_1_V2.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
             sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Phuc/Phuc01/Map_bio_1_V2.unity");
             if (sceneIndex != -1) return sceneIndex;
 

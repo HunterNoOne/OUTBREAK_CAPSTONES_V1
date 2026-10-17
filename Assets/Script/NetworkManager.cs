@@ -212,9 +212,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
-        // Ưu tiên Phuc01 (sandbox Phuc) trước các bản Trieu/Dat trùng tên.
+        // Ưu tiên Dat01 (thư mục làm việc hoàn thiện) trước các bản khác.
         string[] candidatePaths = new string[]
         {
+            "Assets/Scenes/Dat/Dat01/" + lobbySceneName + ".unity",
             "Assets/Scenes/Phuc/Phuc01/" + lobbySceneName + ".unity",
             "Assets/Scenes/Phuc/" + lobbySceneName + ".unity",
             "Assets/Scenes/Dat 1/V3/" + lobbySceneName + ".unity",
@@ -243,18 +244,23 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (lobbyIndex == -1)
         {
-            // Fallback: ưu tiên path có Phuc01, rồi mới scene khác cùng tên.
+            // Fallback: ưu tiên path có Dat01 hoặc Phuc01, rồi mới scene khác cùng tên.
             int count = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
             int fallbackAny = -1;
             for (int i = 0; i < count; i++)
             {
                 string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
                 if (!path.Contains(lobbySceneName)) continue;
-                if (path.IndexOf("Phuc01", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                if (path.IndexOf("Dat01", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    lobbyIndex = i;
+                    Debug.Log($"[NetWorkManager] Fallback Dat01 '{lobbySceneName}' index {i}: {path}");
+                    break;
+                }
+                if (path.IndexOf("Phuc01", System.StringComparison.OrdinalIgnoreCase) >= 0 && lobbyIndex < 0)
                 {
                     lobbyIndex = i;
                     Debug.Log($"[NetWorkManager] Fallback Phuc01 '{lobbySceneName}' index {i}: {path}");
-                    break;
                 }
                 if (fallbackAny < 0) fallbackAny = i;
             }

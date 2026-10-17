@@ -22,9 +22,9 @@ namespace OUTBREAK.Lobby
             new MapInfo
             {
                 MapId = 0,
-                MapName = "Map 1: Phuc01 (Sandbox Phuc)",
-                ScenePath = "Assets/Scenes/Phuc/Phuc01/Map_bio_1_V2.unity",
-                Description = "Bản làm việc riêng của Phuc — map mới nhất (Dat/Trieu sync), không ghi đè scene team khác.",
+                MapName = "Map 1: Cơ Sở Thí Nghiệm & Sơ Tán (Dat01)",
+                ScenePath = "Assets/Scenes/Dat/Dat01/Map_bio_1_V2.unity",
+                Description = "Bản hợp nhất hoàn thiện nhất: Trạm pha chế Blender NV8, Vaccine Syringe, 2 Bãi đáp Trực thăng Helipad Alpha/Beta & Hệ thống Sơ tán Act 4.",
                 ThemeColor = new Color(0.15f, 0.4f, 0.7f, 1f)
             },
             new MapInfo
