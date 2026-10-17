@@ -45,9 +45,11 @@ namespace OUTBREAK.Lobby
         private bool isLeavingRoomIntentionally = false;
         private bool isMigratingHost = false;
 
+        public bool IsSettingsModalOpen => settingsModal != null && settingsModal.gameObject.activeSelf;
+
         public bool IsAnyLobbyMenuOpen()
         {
-            return !IsInRoom || (settingsModal != null && settingsModal.gameObject.activeSelf);
+            return !IsInRoom || IsSettingsModalOpen;
         }
 
         private void Reset() => AutoSetupAll();
@@ -397,8 +399,9 @@ namespace OUTBREAK.Lobby
                     UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
                 }
 
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
+                // Khóa chuột để người chơi điều khiển xoay camera và di chuyển trong Lobby (giữ Alt để mở chuột bấm UI)
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
 
                 // Polling liên tục làm mới danh sách người chơi phòng khi Client vừa kết nối vào
                 StopCoroutine("RoutineAutoRefreshRoster");

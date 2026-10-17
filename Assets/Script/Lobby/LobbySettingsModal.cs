@@ -34,6 +34,13 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Slider sliderSFXVolume;
         [SerializeField] private TextMeshProUGUI txtSFXVolumeValue;
 
+        [Header("Voice Chat Controls (Tùy chọn)")]
+        [SerializeField] private Slider sliderVoiceVolume;
+        [SerializeField] private TextMeshProUGUI txtVoiceVolumeValue;
+        [SerializeField] private Slider sliderMicVolume;
+        [SerializeField] private TextMeshProUGUI txtMicVolumeValue;
+        [SerializeField] private TMP_Dropdown dropdownMicMode;
+
         [Header("Display Controls")]
         [SerializeField] private Toggle toggleFullscreen;
 
@@ -130,6 +137,26 @@ namespace OUTBREAK.Lobby
                 toggleFullscreen.SetIsOnWithoutNotify(isFull);
                 UpdateToggleVisual(isFull);
             }
+
+            // Voice Chat Settings
+            float voiceVol = PlayerPrefs.GetFloat(VivoxVoiceManager.PREF_OUTPUT_VOLUME, 1.0f);
+            float micVol = PlayerPrefs.GetFloat(VivoxVoiceManager.PREF_MIC_VOLUME, 1.0f);
+            int micMode = PlayerPrefs.GetInt(VivoxVoiceManager.PREF_MIC_MODE, 0);
+
+            if (sliderVoiceVolume != null)
+            {
+                sliderVoiceVolume.SetValueWithoutNotify(voiceVol);
+                if (txtVoiceVolumeValue != null) txtVoiceVolumeValue.text = $"{Mathf.RoundToInt(voiceVol * 100)}%";
+            }
+            if (sliderMicVolume != null)
+            {
+                sliderMicVolume.SetValueWithoutNotify(micVol);
+                if (txtMicVolumeValue != null) txtMicVolumeValue.text = $"{Mathf.RoundToInt(micVol * 100)}%";
+            }
+            if (dropdownMicMode != null)
+            {
+                dropdownMicMode.SetValueWithoutNotify(micMode);
+            }
         }
 
         public void BindListeners()
@@ -144,6 +171,15 @@ namespace OUTBREAK.Lobby
 
             if (sliderSFXVolume != null)
                 sliderSFXVolume.onValueChanged.AddListener(OnSFXVolumeChanged);
+
+            if (sliderVoiceVolume != null)
+                sliderVoiceVolume.onValueChanged.AddListener(OnVoiceVolumeChanged);
+
+            if (sliderMicVolume != null)
+                sliderMicVolume.onValueChanged.AddListener(OnMicVolumeChanged);
+
+            if (dropdownMicMode != null)
+                dropdownMicMode.onValueChanged.AddListener(OnMicModeChanged);
 
             if (toggleFullscreen != null)
                 toggleFullscreen.onValueChanged.AddListener(OnFullscreenChanged);
@@ -193,6 +229,15 @@ namespace OUTBREAK.Lobby
 
             if (sliderSFXVolume != null)
                 sliderSFXVolume.onValueChanged.RemoveListener(OnSFXVolumeChanged);
+
+            if (sliderVoiceVolume != null)
+                sliderVoiceVolume.onValueChanged.RemoveListener(OnVoiceVolumeChanged);
+
+            if (sliderMicVolume != null)
+                sliderMicVolume.onValueChanged.RemoveListener(OnMicVolumeChanged);
+
+            if (dropdownMicMode != null)
+                dropdownMicMode.onValueChanged.RemoveListener(OnMicModeChanged);
 
             if (toggleFullscreen != null)
                 toggleFullscreen.onValueChanged.RemoveListener(OnFullscreenChanged);
@@ -385,6 +430,31 @@ namespace OUTBREAK.Lobby
             PlayerPrefs.SetFloat(PREF_SFX_VOLUME, val);
             UpdateSFXText(val);
             ApplySFXVolume(val);
+        }
+
+        private void OnVoiceVolumeChanged(float val)
+        {
+            VivoxVoiceManager.SetOutputVolume(val);
+            if (txtVoiceVolumeValue != null) txtVoiceVolumeValue.text = $"{Mathf.RoundToInt(val * 100)}%";
+        }
+
+        private void OnMicVolumeChanged(float val)
+        {
+            VivoxVoiceManager.SetMicrophoneVolume(val);
+            if (txtMicVolumeValue != null) txtMicVolumeValue.text = $"{Mathf.RoundToInt(val * 100)}%";
+        }
+
+        private void OnMicModeChanged(int modeIdx)
+        {
+            if (VivoxVoiceManager.LocalInstance != null)
+            {
+                VivoxVoiceManager.LocalInstance.SetMicMode((VivoxVoiceManager.MicMode)modeIdx);
+            }
+            else
+            {
+                PlayerPrefs.SetInt(VivoxVoiceManager.PREF_MIC_MODE, modeIdx);
+                PlayerPrefs.Save();
+            }
         }
 
         private void ApplyMusicVolume(float val)

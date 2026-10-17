@@ -172,7 +172,7 @@ namespace OUTBREAK.Lobby
                 {
                     foreach (var pc in pcList)
                     {
-                        if (pc != null && pc.Object != null && (pc.Object.InputAuthority == player || (isThisHost && pc.Object.HasStateAuthority)))
+                        if (pc != null && pc.Object != null && pc.Object.IsValid && (pc.Object.InputAuthority == player || (isThisHost && pc.Object.HasStateAuthority)))
                         {
                             pcPlayer = pc;
                             break;
@@ -204,8 +204,8 @@ namespace OUTBREAK.Lobby
                 }
                 else
                 {
-                    if (p3D != null && p3D.IsReady) isReady = true;
-                    if (pcPlayer != null && pcPlayer.IsLobbyReady) isReady = true;
+                    if (p3D != null && p3D.Object != null && p3D.Object.IsValid && p3D.IsReady) isReady = true;
+                    if (pcPlayer != null && pcPlayer.Object != null && pcPlayer.Object.IsValid && pcPlayer.IsLobbyReady) isReady = true;
                 }
 
                 if (slot.txtStatus != null)

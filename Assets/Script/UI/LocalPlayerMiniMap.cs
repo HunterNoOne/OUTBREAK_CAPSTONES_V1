@@ -275,6 +275,8 @@ namespace OUTBREAK.UI
 #if UNITY_EDITOR
         private void OnValidate()
         {
+            if (UnityEditor.BuildPipeline.isBuildingPlayer || Application.isPlaying) return;
+            if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return;
             ValidateAndFixWorldBounds();
             FindExistingReferencesIfNull();
             ApplyMapSize();

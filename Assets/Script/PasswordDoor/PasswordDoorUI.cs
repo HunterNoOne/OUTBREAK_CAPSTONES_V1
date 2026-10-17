@@ -2,7 +2,9 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.InputSystem;
 using OUTBREAK.Game;
+using OUTBREAK.DCA;
 
 namespace Outbreak.PasswordDoor
 {
@@ -43,9 +45,11 @@ namespace Outbreak.PasswordDoor
         [SerializeField] private Button button9;
 
         [Header("Action Buttons")]
-        [Tooltip("Nút xóa toàn bộ (C)")]
+        [Tooltip("Nút xóa toàn bộ (CLEAR)")]
         [SerializeField] private Button clearButton;
-        [Tooltip("Nút xóa 1 ký tự (⌫)")]
+        [Tooltip("Nút Xác nhận (ENTER)")]
+        [SerializeField] private Button enterButton;
+        [Tooltip("Nút xóa 1 ký tự (⌫) - dự phòng")]
         [SerializeField] private Button backspaceButton;
         [Tooltip("Nút đóng bảng (X hoặc Thoát)")]
         [SerializeField] private Button closeButton;
@@ -84,11 +88,13 @@ namespace Outbreak.PasswordDoor
             RegisterButton(button8, "8");
             RegisterButton(button9, "9");
 
+            // Nút Enter / Submit
+            Button enterBtn = enterButton != null ? enterButton : (submitButton != null ? submitButton : backspaceButton);
+            if (enterBtn != null)
+                enterBtn.onClick.AddListener(OnSubmitClicked);
+
             if (clearButton != null)
                 clearButton.onClick.AddListener(OnClearClicked);
-
-            if (backspaceButton != null)
-                backspaceButton.onClick.AddListener(OnBackspaceClicked);
 
             if (closeButton != null)
                 closeButton.onClick.AddListener(Close);
@@ -116,8 +122,8 @@ namespace Outbreak.PasswordDoor
             bool escPressed = false;
             try
             {
-                if (UnityEngine.InputSystem.Keyboard.current != null)
-                    escPressed = UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame;
+                if (Keyboard.current != null)
+                    escPressed = Keyboard.current.escapeKey.wasPressedThisFrame;
             }
             catch { }
 
@@ -140,26 +146,73 @@ namespace Outbreak.PasswordDoor
 
         private void HandleKeyboardInput()
         {
-            for (int i = 0; i <= 9; i++)
+            var kb = Keyboard.current;
+            if (kb != null)
             {
-                KeyCode alphaKey = KeyCode.Alpha0 + i;
-                KeyCode keypadKey = KeyCode.Keypad0 + i;
-
-                if (Input.GetKeyDown(alphaKey) || Input.GetKeyDown(keypadKey))
+                if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
                 {
-                    OnDigitClicked(i.ToString());
+                    OnSubmitClicked();
+                    return;
+                }
+
+                // Phím số hàng trên (0-9) & Numpad (0-9)
+                if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) { OnDigitClicked("0"); return; }
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) { OnDigitClicked("1"); return; }
+                if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) { OnDigitClicked("2"); return; }
+                if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) { OnDigitClicked("3"); return; }
+                if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) { OnDigitClicked("4"); return; }
+                if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) { OnDigitClicked("5"); return; }
+                if (kb.digit6Key.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) { OnDigitClicked("6"); return; }
+                if (kb.digit7Key.wasPressedThisFrame || kb.numpad7Key.wasPressedThisFrame) { OnDigitClicked("7"); return; }
+                if (kb.digit8Key.wasPressedThisFrame || kb.numpad8Key.wasPressedThisFrame) { OnDigitClicked("8"); return; }
+                if (kb.digit9Key.wasPressedThisFrame || kb.numpad9Key.wasPressedThisFrame) { OnDigitClicked("9"); return; }
+
+                // Xóa 1 ký tự
+                if (kb.backspaceKey.wasPressedThisFrame)
+                {
+                    OnBackspaceClicked();
+                    return;
+                }
+
+                // Xóa toàn bộ
+                if (kb.deleteKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame)
+                {
+                    OnClearClicked();
                     return;
                 }
             }
 
-            if (Input.GetKeyDown(KeyCode.Backspace))
+            // Fallback an toàn cho Legacy Input (nếu có hỗ trợ)
+            try
             {
-                OnBackspaceClicked();
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+                {
+                    OnSubmitClicked();
+                    return;
+                }
+
+                for (int i = 0; i <= 9; i++)
+                {
+                    KeyCode alphaKey = KeyCode.Alpha0 + i;
+                    KeyCode keypadKey = KeyCode.Keypad0 + i;
+
+                    if (Input.GetKeyDown(alphaKey) || Input.GetKeyDown(keypadKey))
+                    {
+                        OnDigitClicked(i.ToString());
+                        return;
+                    }
+                }
+
+                if (Input.GetKeyDown(KeyCode.Backspace))
+                {
+                    OnBackspaceClicked();
+                }
+                else if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.C))
+                {
+                    OnClearClicked();
+                }
             }
-            else if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.C))
-            {
-                OnClearClicked();
-            }
+            catch { }
         }
 
         // ── Public API ────────────────────────────────────────────────────────────
@@ -167,9 +220,42 @@ namespace Outbreak.PasswordDoor
         /// <summary>
         /// Mở bảng giải mã Morse cho người chơi đang đứng trước cửa.
         /// </summary>
+        [Tooltip("Nút Xác nhận (Enter/OK) - tùy chọn")]
+        [SerializeField] private Button submitButton;
+
+        private void OnEnable()
+        {
+            BioAutoDoorController.OnMorseSubmitResult += HandleSubmitResult;
+        }
+
+        private void OnDisable()
+        {
+            BioAutoDoorController.OnMorseSubmitResult -= HandleSubmitResult;
+        }
+
+        private void HandleSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
+        {
+            if (!_isOpen) return;
+
+            if (isCorrect)
+            {
+                StartCoroutine(CorrectPasswordRoutine());
+            }
+            else
+            {
+                StartCoroutine(WrongPasswordRoutine(wrongCount, lockoutDuration));
+            }
+        }
+
+        // ── Public API ────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Mở bảng nhập mã Numpad cho Survivor đang đứng trước cửa Kho Mật.
+        /// Bảo mật / Anti-Cheat: Không hiển thị mã Morse cho Survivor.
+        /// </summary>
         public void Open(PlayerController player, DoorPasswordBoard board)
         {
-            if (board == null || !board.IsDoorCurrentlyClosed) return;
+            if (board == null || board.IsUnlocked) return;
 
             _activePlayer = player;
             _activeBoard = board;
@@ -177,23 +263,29 @@ namespace Outbreak.PasswordDoor
             _isProcessingResult = false;
             _isOpen = true;
 
-            // Hiển thị 4 mã Morse gợi ý từ cửa
-            if (morseHintTexts != null && board.MorseCodes != null)
+            // Bảo mật Anti-Cheat: Survivor KHÔNG được nhìn thấy mã Morse ở đây!
+            // Mã Morse chỉ được truyền qua hệ thống camera và đèn nhấp nháy cho DCA giải.
+            if (morseHintTexts != null)
             {
                 for (int i = 0; i < morseHintTexts.Length; i++)
                 {
                     if (morseHintTexts[i] != null)
                     {
-                        if (i < board.MorseCodes.Length)
-                            morseHintTexts[i].text = $"[ {board.MorseCodes[i]} ]";
-                        else
-                            morseHintTexts[i].text = "";
+                        morseHintTexts[i].text = "[ ? ? ? ? ? ]";
                     }
                 }
             }
 
             UpdateDisplay();
-            SetFeedback("", normalColor);
+
+            if (board.IsLockedOut)
+            {
+                StartCoroutine(LockoutCountdownRoutine(board.RemainingLockoutTime));
+            }
+            else
+            {
+                SetFeedback("HÃY HỎI DCA QUA VOICE CHAT ĐỂ LẤY MÃ MORSE", normalColor);
+            }
 
             if (rootPanel != null)
                 rootPanel.SetActive(true);
@@ -229,12 +321,19 @@ namespace Outbreak.PasswordDoor
             PlaySound(sfxButtonClick);
             _currentInput += digit;
             UpdateDisplay();
+        }
 
-            // Đã nhập đủ 4 chữ số -> Kiểm tra mật khẩu
-            if (_currentInput.Length == 4)
+        private void OnSubmitClicked()
+        {
+            if (_isProcessingResult) return;
+
+            if (_currentInput.Length < 4)
             {
-                CheckPassword();
+                SetFeedback("VUI LÒNG NHẬP ĐỦ 4 CHỮ SỐ RỒI BẤM ENTER!", errorColor);
+                return;
             }
+
+            CheckPassword();
         }
 
         private void OnBackspaceClicked()
@@ -244,7 +343,6 @@ namespace Outbreak.PasswordDoor
             PlaySound(sfxButtonClick);
             _currentInput = _currentInput.Substring(0, _currentInput.Length - 1);
             UpdateDisplay();
-            SetFeedback("", normalColor);
         }
 
         private void OnClearClicked()
@@ -254,7 +352,7 @@ namespace Outbreak.PasswordDoor
             PlaySound(sfxButtonClick);
             _currentInput = "";
             UpdateDisplay();
-            SetFeedback("", normalColor);
+            SetFeedback("ĐÃ XÓA MẬT KHẨU. HÃY NHẬP LẠI VÀ BẤM ENTER.", normalColor);
         }
 
         private void UpdateDisplay()
@@ -280,47 +378,74 @@ namespace Outbreak.PasswordDoor
         {
             if (_activeBoard == null) return;
 
-            if (_currentInput == _activeBoard.TargetPassword)
-            {
-                // ĐÚNG MẬT KHẨU
-                StartCoroutine(CorrectPasswordRoutine());
-            }
-            else
-            {
-                // SAI MẬT KHẨU
-                StartCoroutine(WrongPasswordRoutine());
-            }
+            _isProcessingResult = true;
+            SetFeedback("ĐANG XÁC THỰC MẬT KHẨU...", normalColor);
+
+            // Gửi kiểm tra qua Host-authoritative
+            _activeBoard.SubmitPassword(_currentInput);
         }
 
         private IEnumerator CorrectPasswordRoutine()
         {
             _isProcessingResult = true;
             PlaySound(sfxCorrect);
-            SetFeedback("MẬT KHẨU CHÍNH XÁC! ĐANG MỞ CỬA...", successColor);
+            SetFeedback("MẬT KHẨU CHÍNH XÁC! ĐÃ MỞ CỬA KHO MẬT...", successColor);
 
-            // Mở đúng cửa này
             if (_activeBoard != null)
             {
                 _activeBoard.UnlockDoor();
             }
 
-            yield return new WaitForSecondsRealtime(1.2f);
+            yield return new WaitForSecondsRealtime(1.5f);
 
             Close();
         }
 
-        private IEnumerator WrongPasswordRoutine()
+        private IEnumerator WrongPasswordRoutine(int wrongCount, float lockoutDuration)
         {
             _isProcessingResult = true;
             PlaySound(sfxWrong);
-            SetFeedback("SAI MẬT KHẨU! VUI LÒNG NHẬP LẠI.", errorColor);
 
-            yield return new WaitForSecondsRealtime(0.9f);
+            if (lockoutDuration > 0f)
+            {
+                SetFeedback("SAI 3 LẦN! ĐÈN MORSE ĐÃ ĐỔI MÃ MỚI VÀ KHÓA 15 GIÂY!", errorColor);
+            }
+            else
+            {
+                SetFeedback($"SAI MẬT KHẨU (LẦN {wrongCount}/3)! VUI LÒNG NHẬP LẠI.", errorColor);
+            }
 
+            yield return new WaitForSecondsRealtime(1.0f);
+
+            // Xóa sạch ô nhập để người chơi bấm lại
             _currentInput = "";
             UpdateDisplay();
-            SetFeedback("", normalColor);
+
+            if (lockoutDuration > 0f)
+            {
+                yield return StartCoroutine(LockoutCountdownRoutine(lockoutDuration));
+            }
+            else
+            {
+                _isProcessingResult = false;
+                SetFeedback("HÃY XEM ĐÈN MORSE VÀ NHẬP LẠI RỒI BẤM ENTER.", normalColor);
+            }
+        }
+
+        private IEnumerator LockoutCountdownRoutine(float duration)
+        {
+            _isProcessingResult = true;
+            float remaining = duration;
+
+            while (remaining > 0f)
+            {
+                SetFeedback($"BÀN PHÍM BỊ KHÓA: {Mathf.CeilToInt(remaining)}s (MÃ MORSE MỚI ĐÃ ĐƯỢC PHÁT)", errorColor);
+                remaining -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
             _isProcessingResult = false;
+            SetFeedback("BÀN PHÍM ĐÃ MỞ KHÓA! HÃY HỎI DCA MÃ MORSE MỚI.", normalColor);
         }
 
         private void SetFeedback(string msg, Color col)

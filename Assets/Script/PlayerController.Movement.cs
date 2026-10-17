@@ -235,7 +235,7 @@ public partial class PlayerController
         SetAnimatorTrigger("Jump");
     }
 
-    public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
+    public void ApplyKnockback(Vector3 force, float stunDuration = 1.0f)
     {
         if (!HasStateAuthority) return;
 
@@ -249,9 +249,33 @@ public partial class PlayerController
             verticalVelocity = force.y;
 
         ApplyStun(stunDuration);
+        _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, stunDuration);
         _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
 
+        RPC_NotifyStunned(stunDuration);
+
         Debug.Log($"[PlayerController] Knockback applied: force={force.magnitude:F1} stun={_stunTimeRemaining:F2}s");
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_NotifyStunned(float duration)
+    {
+        if (HasInputAuthority)
+        {
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ BỊ ĐÁNH TRÚNG! Choáng {duration:F1}s!");
+        }
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_NotifyAttackerHit(bool hitInfected)
+    {
+        if (HasInputAuthority)
+        {
+            if (hitInfected)
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("💥 Đã vung Gậy Gỗ trúng đích! Gây CHOÁNG 1.0s!");
+            else
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Vung gậy phòng vệ (-35 Stamina)");
+        }
     }
 
     /// <summary>Khóa điều khiển nhân vật trong thời gian chỉ định (dùng cho NPC Attack Cube).</summary>

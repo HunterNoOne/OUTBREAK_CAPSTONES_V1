@@ -32,12 +32,14 @@ namespace Outbreak.DrainCleanTask
         [Header("Debug Info")]
         [SerializeField] private int activeDrainIndex = -1;
         [SerializeField] private DrainInteraction currentActiveDrain;
+        [SerializeField] private bool isTaskCompleted = false;
 
         private const string PREF_KEY_LAST_DRAIN = "DrainCleanTask_LastSelectedDrainIndex";
 
         public int ActiveDrainIndex => activeDrainIndex;
         public DrainInteraction CurrentActiveDrain => currentActiveDrain;
         public GameTaskObject TaskObject => taskObject;
+        public bool IsTaskCompleted => isTaskCompleted || (currentActiveDrain != null && currentActiveDrain.IsTaskDone) || (taskObject != null && taskObject.IsCompleted);
 
         private void Awake()
         {
@@ -203,6 +205,7 @@ namespace Outbreak.DrainCleanTask
         /// </summary>
         public void ReportDrainTaskComplete()
         {
+            isTaskCompleted = true;
             GameTaskObject target = taskObject;
             if (target == null && currentActiveDrain != null)
             {

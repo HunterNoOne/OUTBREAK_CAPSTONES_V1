@@ -54,6 +54,10 @@ namespace Outbreak.WireTask
 
         public float HoldDuration => CutHoldSeconds;
 
+        // ── Public State & Events ─────────────────────────────────────────
+        public bool IsFixed => _taskDone;
+        public event System.Action<EBoxInteraction, bool> OnEBoxFixedStateChanged;
+
         // ── Private ───────────────────────────────────────────────────────
         private GameTaskObject _taskObj;
         private bool           _taskDone = false;
@@ -71,11 +75,34 @@ namespace Outbreak.WireTask
         private void Awake()
         {
             _taskObj = GetComponent<GameTaskObject>();
+            if (GetComponent<WireTaskManager>() == null)
+            {
+                gameObject.AddComponent<WireTaskManager>();
+            }
+
             if (warningLight != null)
             {
                 _warningLightIntensity = warningLight.intensity;
                 warningLight.enabled = false;
             }
+        }
+
+        public void SetFixedState(bool isFixed)
+        {
+            if (_taskDone == isFixed) return;
+            _taskDone = isFixed;
+            OnEBoxFixedStateChanged?.Invoke(this, _taskDone);
+        }
+
+        public void SabotageEBox()
+        {
+            SetFixedState(false);
+            var myManager = GetComponent<WireTaskManager>();
+            if (myManager != null)
+            {
+                myManager.ResetTask();
+            }
+            Debug.Log($"<color=#FF5555>[EBoxInteraction] {gameObject.name} đã bị phá hoại!</color>");
         }
 
         private void Update()
@@ -120,10 +147,6 @@ namespace Outbreak.WireTask
             if (_taskDone || (_taskObj != null && _taskObj.IsCompleted))
                 return "E-Box đã hoàn thành ✓";
 
-            // Bỏ qua task active check khi TaskManager chưa spawn (offline / test scene)
-            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
-                return string.Empty;
-
             return $"[E] {customPrompt}";
         }
 
@@ -147,17 +170,11 @@ namespace Outbreak.WireTask
             if (_taskDone) return false;
 
             // Chỉ Survivor và DCA mới được tương tác.
-            // Nếu PlayerState chưa sẵn sàng (offline / test trực tiếp scene không qua Lobby)
-            // → vẫn cho phép để không bị block khi test.
             if (state != null && state.IsNetworkReady)
             {
                 if (!state.IsSurvivor && !state.IsDCA)
                     return false;
             }
-
-            // Task active check — bỏ qua khi TaskManager chưa spawn (offline / test scene)
-            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
-                return false;
 
             return true;
         }
@@ -175,7 +192,6 @@ namespace Outbreak.WireTask
                     ApplyCutLocal();
                 return;
             }
-
             // Tìm WireTaskUI nếu chưa gán qua Inspector
             if (wireTaskUI == null)
             {
@@ -189,10 +205,10 @@ namespace Outbreak.WireTask
                 return;
             }
 
-            // Mở WireCanvas cục bộ (giống CraftingUI.Open / QuizUIController.OpenQuiz)
-            wireTaskUI.OpenWireTask(player, OnWireTaskCompleted, this);
+            // Mở WireCanvas cục bộ cho E-Box này
+            wireTaskUI.OpenWireTask(player, this, OnWireTaskCompleted);
 
-            Debug.Log("[EBoxInteraction] Đã mở WireCanvas cho người chơi.");
+            Debug.Log($"[EBoxInteraction] Đã mở WireCanvas độc lập cho {gameObject.name}.");
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { /* Instant — không dùng */ }
@@ -250,10 +266,16 @@ namespace Outbreak.WireTask
 
         public void ApplyCutLocal()
         {
-            _taskDone = false;
+            SetFixedState(false);
             SetSabotaged(true);
             _cutReadyAt = Time.time + TaskManager.EBoxCutCooldown;
             _beingWorked = false;
+
+            var myManager = GetComponent<WireTaskManager>();
+            if (myManager != null)
+            {
+                myManager.ResetTask();
+            }
 
             if (wireTaskUI == null)
                 wireTaskUI = FindFirstObjectByType<WireTaskUI>(FindObjectsInactive.Include);
@@ -323,10 +345,10 @@ namespace Outbreak.WireTask
         {
             if (_taskDone) return;
             _taskDone = true;
+            OnEBoxFixedStateChanged?.Invoke(this, true);
             SetSabotaged(false);
 
             // Báo cáo hoàn thành nhiệm vụ — GameTaskObject.ReportComplete() xử lý
-            // gọi TaskManager.CompleteTask() trên Host thông qua logic đã có sẵn.
             _taskObj?.ReportComplete();
 
             Debug.Log("[EBoxInteraction] Nhiệm vụ nối dây hoàn thành! Đã gọi ReportComplete.");

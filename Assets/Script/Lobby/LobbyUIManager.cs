@@ -219,9 +219,7 @@ namespace OUTBREAK.Lobby
                 return;
             }
 
-            int sceneIndex = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
-                ? UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(mapSelectionUI.CurrentMap.ScenePath)
-                : 2;
+            int sceneIndex = ResolveGameplaySceneIndex();
 
             if (sceneIndex != -1)
             {
@@ -237,6 +235,12 @@ namespace OUTBREAK.Lobby
                 : MapDatabase.GetMap(0).ScenePath;
 
             int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Phuc/Map_bio_1_V2.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Phuc/Map_bio_1.unity");
             if (sceneIndex != -1) return sceneIndex;
 
             sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1_V2.unity");

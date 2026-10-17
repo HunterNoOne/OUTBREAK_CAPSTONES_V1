@@ -45,32 +45,7 @@ namespace Outbreak.UI
 
         private void Awake()
         {
-            if (slotBgImage == null)
-                slotBgImage = GetComponent<Image>();
-
-            // Nếu slotIcon chưa gán hoặc trùng với slotBgImage (cấu trúc slot cũ của Scene), tìm Icon con
-            if (slotIcon == null || slotIcon == slotBgImage)
-            {
-                Transform iconT = transform.Find("Icon");
-                if (iconT != null)
-                {
-                    slotIcon = iconT.GetComponent<Image>();
-                }
-            }
-
-            // Đảm bảo nền ô luôn bật và luôn nhận Raycast để sự kiện OnDrop hoạt động
-            if (slotBgImage != null)
-            {
-                slotBgImage.enabled = true;
-                slotBgImage.raycastTarget = true;
-            }
-
-            // Icon con không được cản raycast
-            if (slotIcon != null)
-            {
-                slotIcon.preserveAspect = true;
-                slotIcon.raycastTarget = false;
-            }
+            EnsureSlotVisualElements();
 
             // Tự động gán Sprite kính mờ Sci-Fi chuẩn nếu Inspector chưa gán
             if (sprNormal == null) sprNormal = Resources.Load<Sprite>("UI/spr_panel_slot_slate");
@@ -90,6 +65,207 @@ namespace Outbreak.UI
             UpdateVisualState();
         }
 
+        /// <summary>
+        /// Chuẩn hóa tỷ lệ khung ô 82x82 px, icon 52x52 px lọt lòng (Padding 15px),
+        /// phím tắt ở góc trên-trái và số lượng (Stack Count) ở góc dưới-phải.
+        /// </summary>
+        public void EnsureSlotVisualElements()
+        {
+            try
+            {
+                const float SLOT_SIZE = 82f;
+                const float ICON_SIZE = 52f;
+
+                // 1. Kích thước Ô Slot (Khung nền): cố định 82x82 px
+                RectTransform slotRT = GetComponent<RectTransform>();
+                if (slotRT != null)
+                {
+                    slotRT.sizeDelta = new Vector2(SLOT_SIZE, SLOT_SIZE);
+                }
+
+                var le = GetComponent<LayoutElement>();
+                if (le != null)
+                {
+                    le.preferredWidth = SLOT_SIZE;
+                    le.preferredHeight = SLOT_SIZE;
+                }
+
+                if (slotBgImage == null)
+                    slotBgImage = GetComponent<Image>();
+
+                if (slotBgImage != null)
+                {
+                    slotBgImage.enabled = true;
+                    slotBgImage.raycastTarget = true;
+                }
+
+                // 2. Icon bên trong (Img_ItemIcon): 52x52 px, Center (0.5, 0.5), Pivot (0.5, 0.5)
+                Transform containerT = transform.Find("IconContainer");
+                if (containerT != null)
+                {
+                    RectTransform cr = containerT.GetComponent<RectTransform>();
+                    if (cr != null)
+                    {
+                        cr.anchorMin = new Vector2(0.5f, 0.5f);
+                        cr.anchorMax = new Vector2(0.5f, 0.5f);
+                        cr.pivot     = new Vector2(0.5f, 0.5f);
+                        cr.anchoredPosition = Vector2.zero;
+                        cr.sizeDelta = new Vector2(ICON_SIZE, ICON_SIZE);
+                    }
+                }
+
+                if (slotIcon == null || slotIcon == slotBgImage)
+                {
+                    Transform iconT = transform.Find("IconContainer/Img_ItemIcon")
+                                   ?? transform.Find("Img_ItemIcon")
+                                   ?? transform.Find("Icon")
+                                   ?? transform.Find("ItemIcon");
+
+                    if (iconT != null)
+                    {
+                        slotIcon = iconT.GetComponent<Image>();
+                    }
+                    else
+                    {
+                        GameObject iconObj = new GameObject("Img_ItemIcon", typeof(RectTransform), typeof(Image));
+                        iconObj.transform.SetParent(containerT != null ? containerT : transform, false);
+                        slotIcon = iconObj.GetComponent<Image>();
+                    }
+                }
+
+                if (slotIcon != null && slotIcon != slotBgImage)
+                {
+                    RectTransform iconRT = slotIcon.GetComponent<RectTransform>();
+                    if (iconRT != null)
+                    {
+                        iconRT.anchorMin = new Vector2(0.5f, 0.5f);
+                        iconRT.anchorMax = new Vector2(0.5f, 0.5f);
+                        iconRT.pivot     = new Vector2(0.5f, 0.5f);
+                        iconRT.anchoredPosition = Vector2.zero;
+                        iconRT.sizeDelta = new Vector2(ICON_SIZE, ICON_SIZE);
+                    }
+                    slotIcon.preserveAspect = true;
+                    slotIcon.raycastTarget = false;
+                }
+
+                // 3. Text số phím tắt Txt_KeyNumber (Góc TRÊN - TRÁI)
+                if (slotHotkeyText == null)
+                {
+                    Transform hkT = transform.Find("Txt_KeyNumber") ?? transform.Find("HotkeyText");
+                    if (hkT != null)
+                    {
+                        slotHotkeyText = hkT.GetComponent<TextMeshProUGUI>();
+                    }
+                    else if (slotIndex >= 0 && slotIndex < InventoryUIManager.TOOLBAR_SLOT_COUNT)
+                    {
+                        GameObject hkObj = new GameObject("Txt_KeyNumber", typeof(RectTransform), typeof(TextMeshProUGUI));
+                        hkObj.transform.SetParent(transform, false);
+                        slotHotkeyText = hkObj.GetComponent<TextMeshProUGUI>();
+                    }
+                }
+
+                if (slotHotkeyText != null)
+                {
+                    bool isToolbar = slotIndex >= 0 && slotIndex < InventoryUIManager.TOOLBAR_SLOT_COUNT;
+                    slotHotkeyText.gameObject.SetActive(isToolbar);
+
+                    if (isToolbar)
+                    {
+                        RectTransform hkRT = slotHotkeyText.GetComponent<RectTransform>();
+                        if (hkRT != null)
+                        {
+                            hkRT.anchorMin = new Vector2(0f, 1f);
+                            hkRT.anchorMax = new Vector2(0f, 1f);
+                            hkRT.pivot     = new Vector2(0f, 1f);
+                            hkRT.anchoredPosition = new Vector2(6f, -6f);
+                            hkRT.sizeDelta = new Vector2(24f, 24f);
+                        }
+                        slotHotkeyText.fontSize = 14f;
+                        slotHotkeyText.fontStyle = FontStyles.Bold;
+                        slotHotkeyText.color = new Color(0f, 0.96f, 1f, 1f); // Cyan #00F5FF
+                        slotHotkeyText.alignment = TextAlignmentOptions.TopLeft;
+                        slotHotkeyText.raycastTarget = false;
+                        slotHotkeyText.text = (slotIndex + 1).ToString();
+                    }
+                }
+
+                // 4. Text số lượng Txt_StackCount (Góc DƯỚI - PHẢI)
+                if (slotAmountText == null)
+                {
+                    Transform amtT = transform.Find("Txt_StackCount") ?? transform.Find("AmountText");
+                    if (amtT != null)
+                    {
+                        slotAmountText = amtT.GetComponent<TextMeshProUGUI>();
+                    }
+                    else
+                    {
+                        GameObject amtObj = new GameObject("Txt_StackCount", typeof(RectTransform), typeof(TextMeshProUGUI));
+                        amtObj.transform.SetParent(transform, false);
+                        slotAmountText = amtObj.GetComponent<TextMeshProUGUI>();
+                    }
+                }
+
+                if (slotAmountText != null)
+                {
+                    RectTransform amtRT = slotAmountText.GetComponent<RectTransform>();
+                    if (amtRT != null)
+                    {
+                        amtRT.anchorMin = new Vector2(1f, 0f);
+                        amtRT.anchorMax = new Vector2(1f, 0f);
+                        amtRT.pivot     = new Vector2(1f, 0f);
+                        amtRT.anchoredPosition = new Vector2(-6f, 6f);
+                        amtRT.sizeDelta = new Vector2(44f, 22f);
+                    }
+                    slotAmountText.fontSize = 13.5f;
+                    slotAmountText.fontStyle = FontStyles.Bold;
+                    slotAmountText.color = Color.white;
+                    slotAmountText.alignment = TextAlignmentOptions.BottomRight;
+                    slotAmountText.raycastTarget = false;
+
+                    // Tạo bóng đổ/viền chữ an toàn không bao giờ ném NullReferenceException
+                    var shadow = slotAmountText.GetComponent<Shadow>();
+                    if (shadow == null)
+                    {
+                        shadow = slotAmountText.gameObject.AddComponent<Shadow>();
+                    }
+                    if (shadow != null)
+                    {
+                        shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+                        shadow.effectDistance = new Vector2(1.2f, -1.2f);
+                        shadow.useGraphicAlpha = true;
+                    }
+
+                    // Thử áp dụng outline TMP an toàn nếu fontMaterial đã sẵn sàng
+                    try
+                    {
+                        if (slotAmountText.fontSharedMaterial != null)
+                        {
+                            slotAmountText.outlineWidth = 0.25f;
+                            slotAmountText.outlineColor = new Color32(0, 0, 0, 230);
+                        }
+                    }
+                    catch
+                    {
+                        // Bỏ qua nếu TMP Material chưa khởi tạo xong ở frame đầu
+                    }
+                }
+
+                // Đảm bảo các graphic con không cản raycast
+                var allGraphics = GetComponentsInChildren<Graphic>(true);
+                foreach (var g in allGraphics)
+                {
+                    if (g != null && g != slotBgImage)
+                    {
+                        g.raycastTarget = false;
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[InventorySlotUI] EnsureSlotVisualElements error on {gameObject.name}: {ex.Message}");
+            }
+        }
+
         public void Setup(InventoryItem item)
         {
             SetupWithData(item, null);
@@ -100,12 +276,7 @@ namespace Outbreak.UI
             _currentItem = item;
             _currentData = data;
 
-            // Luôn giữ nền ô hoạt động để nhận raycast khi thả đồ vào ô trống
-            if (slotBgImage != null)
-            {
-                slotBgImage.enabled = true;
-                slotBgImage.raycastTarget = true;
-            }
+            EnsureSlotVisualElements();
 
             if (item.IsEmpty)
             {
@@ -114,7 +285,11 @@ namespace Outbreak.UI
                     slotIcon.sprite = null;
                     slotIcon.enabled = false;
                 }
-                if (slotAmountText != null) slotAmountText.text = "";
+                if (slotAmountText != null)
+                {
+                    slotAmountText.text = "";
+                    slotAmountText.gameObject.SetActive(false);
+                }
                 if (slotNameText != null) slotNameText.text = "";
             }
             else
@@ -125,6 +300,7 @@ namespace Outbreak.UI
                     slotIcon.sprite = hasIcon ? data.icon : null;
                     slotIcon.enabled = hasIcon;
                     slotIcon.color = Color.white;
+                    slotIcon.preserveAspect = true;
                 }
                 else if (slotBgImage != null)
                 {
@@ -134,7 +310,11 @@ namespace Outbreak.UI
                 }
 
                 if (slotAmountText != null)
-                    slotAmountText.text = item.Amount > 1 ? $"x{item.Amount}" : "";
+                {
+                    slotAmountText.gameObject.SetActive(true);
+                    slotAmountText.text = item.Amount > 0 ? $"x{item.Amount}" : "";
+                }
+
                 if (slotNameText != null)
                     slotNameText.text = data != null ? data.itemName : item.ItemId.ToString();
             }
@@ -254,6 +434,20 @@ namespace Outbreak.UI
         {
             if (parentUIManager == null) return;
 
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            bool isShift = kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
+
+            // 1. Shift + Click hoặc Double Click chuột trái: Di chuyển nhanh (Quick Move)
+            if (isShift || eventData.clickCount >= 2)
+            {
+                if (!_currentItem.IsEmpty)
+                {
+                    parentUIManager.QuickMoveItem(slotIndex);
+                    return;
+                }
+            }
+
+            // 2. Click chuột trái: Chọn slot
             if (eventData.button == PointerEventData.InputButton.Left)
             {
                 // Bản công thức hoàn chỉnh là tài liệu: click trái để đọc ngay.
@@ -264,10 +458,22 @@ namespace Outbreak.UI
                 else
                     parentUIManager.SelectSlot(slotIndex);
             }
+            // 3. Click chuột phải:
             else if (eventData.button == PointerEventData.InputButton.Right)
             {
-                // Chuột phải: Dùng vật phẩm
-                parentUIManager.UseItem(slotIndex);
+                if (!_currentItem.IsEmpty)
+                {
+                    // Nếu là ô trong túi (Bag 4-15), chuột phải tự động đưa lên Toolbar nếu không phải đồ tiêu hao tức thì
+                    if (slotIndex >= InventoryUIManager.TOOLBAR_SLOT_COUNT && _currentData != null && _currentData.actionType != ItemActionType.Consumable)
+                    {
+                        parentUIManager.QuickMoveItem(slotIndex);
+                    }
+                    else
+                    {
+                        // Dùng vật phẩm
+                        parentUIManager.UseItem(slotIndex);
+                    }
+                }
             }
         }
     }

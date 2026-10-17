@@ -45,7 +45,7 @@ namespace Outbreak.Interaction.Implementations
             {
                 var localPlayer = GetLocalPlayerController();
                 var inv = localPlayer != null ? localPlayer.GetComponent<InventoryManager>() : null;
-                bool hasVaccine = inv != null && (inv.HasItem("item_vaccine") || inv.HasItem("vaccine") || inv.HasItem("Vaccine"));
+                bool hasVaccine = HasVaccineItem(inv, out _);
 
                 if (_targetState != null && _targetState.Object != null && _targetState.Object.IsValid && _targetState.IsIncapacitated)
                 {
@@ -94,7 +94,7 @@ namespace Outbreak.Interaction.Implementations
             var inv = interactor.GetComponent<InventoryManager>();
             if (inv == null) return false;
 
-            bool hasVaccine = inv.HasItem("item_vaccine") || inv.HasItem("vaccine") || inv.HasItem("Vaccine");
+            bool hasVaccine = HasVaccineItem(inv, out _);
             bool hasMedkit = inv.HasItem("item_medkit") || inv.HasItem("medkit") || inv.HasItem("Medkit");
 
             // Nếu đang bị bệnh (chưa gục): có Vaccine chữa được
@@ -138,7 +138,7 @@ namespace Outbreak.Interaction.Implementations
             if (_targetState == null || _targetState.Object == null || !_targetState.Object.IsValid) return "";
 
             var inv = player != null ? player.GetComponent<InventoryManager>() : null;
-            bool hasVaccine = inv != null && (inv.HasItem("item_vaccine") || inv.HasItem("vaccine") || inv.HasItem("Vaccine"));
+            bool hasVaccine = HasVaccineItem(inv, out _);
             bool hasMedkit = inv != null && (inv.HasItem("item_medkit") || inv.HasItem("medkit") || inv.HasItem("Medkit"));
 
             if (_targetState.IsIncapacitated)
@@ -229,17 +229,16 @@ namespace Outbreak.Interaction.Implementations
             if (_targetState == null || rescuerPlayer == null) return;
 
             var rescuerInv = rescuerPlayer.GetComponent<InventoryManager>();
-            bool hasVaccine = rescuerInv != null && (rescuerInv.HasItem("item_vaccine") || rescuerInv.HasItem("vaccine") || rescuerInv.HasItem("Vaccine"));
+            bool hasVaccine = HasVaccineItem(rescuerInv, out string vId);
             bool hasMedkit = rescuerInv != null && (rescuerInv.HasItem("item_medkit") || rescuerInv.HasItem("medkit") || rescuerInv.HasItem("Medkit"));
 
             if (_targetState.IsIncapacitated)
             {
                 if (hasVaccine)
                 {
-                    string vId = rescuerInv.HasItem("item_vaccine") ? "item_vaccine" : "Vaccine";
                     rescuerInv.RemoveItemById(vId, 1);
                     _targetState.Revive(percentToReduceOnVaccineRevive);
-                    Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã dùng Vaccine cứu sống và giải độc cho {_targetState.name}!</color>");
+                    Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã dùng Vaccine ({vId}) cứu sống và giải độc cho {_targetState.name}!</color>");
                 }
                 else
                 {
@@ -249,10 +248,9 @@ namespace Outbreak.Interaction.Implementations
             }
             else if (_targetState.HasAnyCondition && hasVaccine)
             {
-                string vId = rescuerInv.HasItem("item_vaccine") ? "item_vaccine" : "Vaccine";
                 rescuerInv.RemoveItemById(vId, 1);
                 _targetState.CureDisease(percentToReduceOnCure);
-                Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã tiêm Vaccine giải độc cho {_targetState.name}!</color>");
+                Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã tiêm Vaccine ({vId}) giải độc cho {_targetState.name}!</color>");
             }
             else if (_targetState.DamagePercentage > 15f && hasMedkit)
             {
@@ -275,6 +273,22 @@ namespace Outbreak.Interaction.Implementations
                     return p;
             }
             return null;
+        }
+
+        private bool HasVaccineItem(InventoryManager inv, out string vId)
+        {
+            vId = null;
+            if (inv == null) return false;
+            string[] candidates = { "item_vaccine", "item_vaccine_fever", "item_vaccine_ultra", "vaccine", "Vaccine" };
+            foreach (var c in candidates)
+            {
+                if (inv.HasItem(c))
+                {
+                    vId = c;
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

@@ -90,7 +90,18 @@ namespace Outbreak.Interaction.GeneratorPuzzle.Editor
             EditorGUILayout.PropertyField(defaultColor);
             EditorGUILayout.PropertyField(poweredColor);
 
-            serializedObject.ApplyModifiedProperties();
+            if (serializedObject.ApplyModifiedProperties())
+            {
+                foreach (var t in targets)
+                {
+                    if (t is PipeTile tile)
+                    {
+                        tile.ResetTransformRotation();
+                        tile.UpdateVisual();
+                        EditorUtility.SetDirty(tile);
+                    }
+                }
+            }
         }
 
         private void SetExits(bool up, bool right, bool down, bool left)
@@ -99,6 +110,16 @@ namespace Outbreak.Interaction.GeneratorPuzzle.Editor
             exitRight.boolValue = right;
             exitDown.boolValue = down;
             exitLeft.boolValue = left;
+
+            foreach (var t in targets)
+            {
+                if (t is PipeTile tile)
+                {
+                    tile.ResetTransformRotation();
+                    tile.SetExits(up, right, down, left);
+                    EditorUtility.SetDirty(tile);
+                }
+            }
         }
     }
 }

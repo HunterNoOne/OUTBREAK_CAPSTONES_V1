@@ -122,6 +122,8 @@ public partial class PlayerStatusHUD : MonoBehaviour
 #if UNITY_EDITOR
     private void OnValidate()
     {
+        if (UnityEditor.BuildPipeline.isBuildingPlayer || Application.isPlaying) return;
+        if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return;
         AutoWireMissingReferences();
         EnsureDiseaseDatabase();
         ApplyStatusIconLayout();

@@ -314,11 +314,33 @@ namespace Outbreak.Inventory
             }
         }
 
+        public void RequestSelectSlot(int index)
+        {
+            if (index < 0 || index >= INVENTORY_SIZE) return;
+            if (HasStateAuthority || (Object == null || !Object.IsValid))
+            {
+                SelectedSlotIndex = index;
+            }
+            else
+            {
+                RPC_RequestSelectSlot(index);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestSelectSlot(int index)
+        {
+            if (index >= 0 && index < INVENTORY_SIZE)
+            {
+                SelectedSlotIndex = index;
+            }
+        }
+
         // ─────────────────────────────── Swap ────────────────────────────────
 
         public void RequestSwapItems(int indexA, int indexB)
         {
-            if (HasStateAuthority)
+            if (HasStateAuthority || (Object == null || !Object.IsValid))
             {
                 SwapItems(indexA, indexB);
             }
@@ -336,7 +358,7 @@ namespace Outbreak.Inventory
 
         public void SwapItems(int indexA, int indexB)
         {
-            if (!HasStateAuthority) return;
+            if (!HasStateAuthority && Object != null && Object.IsValid) return;
 
             if (indexA >= 0 && indexA < INVENTORY_SIZE && indexB >= 0 && indexB < INVENTORY_SIZE)
             {
@@ -345,6 +367,33 @@ namespace Outbreak.Inventory
 
                 string idA = itemA.ItemId.ToString().ToLower();
                 string idB = itemB.ItemId.ToString().ToLower();
+
+                // Nếu cả hai ô cùng loại item và có thể cộng dồn (Stacking)
+                if (!itemA.IsEmpty && !itemB.IsEmpty && string.Equals(idA, idB, StringComparison.OrdinalIgnoreCase))
+                {
+                    ItemData stackData = itemDatabase != null ? itemDatabase.GetById(itemA.ItemId.ToString()) : null;
+                    int maxStack = stackData != null ? stackData.maxStack : 1;
+                    if (maxStack > 1)
+                    {
+                        int spaceInB = maxStack - itemB.Amount;
+                        if (spaceInB > 0)
+                        {
+                            int moveAmt = Mathf.Min(spaceInB, itemA.Amount);
+                            itemB.Amount += moveAmt;
+                            itemA.Amount -= moveAmt;
+
+                            if (itemA.Amount <= 0)
+                            {
+                                itemA = new InventoryItem();
+                            }
+
+                            Items.Set(indexA, itemA);
+                            Items.Set(indexB, itemB);
+                            RPC_NotifyInventoryChanged();
+                            return;
+                        }
+                    }
+                }
 
                 bool isABattery = idA.Contains("battery");
                 bool isBFlashlight = idB.Contains("flashlight");
@@ -856,15 +905,40 @@ namespace Outbreak.Inventory
 
         // ─────────────────────────────── Drop / Throw ────────────────────────
 
+        public void RequestDropItemAtSlot(int slotIndex, bool isThrow = false)
+        {
+            if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return;
+            if (HasStateAuthority)
+            {
+                Vector3 origin = transform.position + Vector3.up * 0.6f;
+                DropItemAtSlot(slotIndex, origin, transform.forward, isThrow);
+            }
+            else
+            {
+                RPC_RequestDropItemAtSlot(slotIndex, isThrow);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestDropItemAtSlot(int slotIndex, bool isThrow)
+        {
+            Vector3 origin = transform.position + Vector3.up * 0.6f;
+            DropItemAtSlot(slotIndex, origin, transform.forward, isThrow);
+        }
+
         /// <summary>
         /// Thả hoặc chọi item ở ô SelectedSlotIndex ra ngoài thế giới.
         /// </summary>
         public void DropSelectedItem(Vector3 origin, Vector3 forward, bool isThrow)
         {
+            DropItemAtSlot(SelectedSlotIndex, origin, forward, isThrow);
+        }
+
+        public void DropItemAtSlot(int slotIndex, Vector3 origin, Vector3 forward, bool isThrow)
+        {
             if (!HasStateAuthority) return;
             if (Runner == null) return;
 
-            int slotIndex = SelectedSlotIndex;
             if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return;
 
             var item = Items[slotIndex];
