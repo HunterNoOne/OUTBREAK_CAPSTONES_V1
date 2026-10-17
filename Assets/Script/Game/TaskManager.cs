@@ -290,25 +290,20 @@ namespace Outbreak.Game
 
         private void CheckAllSurvivorsDowned()
         {
-            bool hasSurvivor = false;
-            bool anyStanding = false;
-
+            // Gục chưa phải thua: Survivor gục còn maxIncapacitationTime (~30s) để được cứu, hết giờ mới bị
+            // chuyển hoá (ConvertIntoInfected đổi role sang Infected). Infected chỉ thắng khi trận từng có
+            // Survivor mà giờ không còn ai mang role Survivor (đã bị chuyển hoá hết hoặc rời phòng).
+            int survivors = 0;
             foreach (var ps in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
             {
-                if (ps != null && ps.IsSurvivor)
-                {
-                    hasSurvivor = true;
-                    if (!ps.IsIncapacitated)
-                    {
-                        anyStanding = true;
-                        break;
-                    }
-                }
+                if (ps != null && ps.IsSurvivor) survivors++;
             }
 
-            if (hasSurvivor && !anyStanding)
+            if (survivors > _maxSurvivorsSeen) _maxSurvivorsSeen = survivors;
+
+            if (survivors == 0 && _maxSurvivorsSeen > 0)
             {
-                TriggerInfectedWin("Tất cả Survivor đã bị hạ gục!");
+                TriggerInfectedWin("Tất cả Survivor đã bị chuyển hoá thành Infected!");
             }
         }
 
@@ -388,6 +383,9 @@ namespace Outbreak.Game
         {
             if (!HasStateAuthority || IsGameWon || IsGameLost) return;
 
+            // Ghi trước IsGameLost để client đọc được cùng lúc khi hiện màn thắng.
+            InfectedWinReason = string.IsNullOrEmpty(reason) ? "" : reason;
+            VictoryTrackIndex = WinScreenUI.ChooseVictoryTrackIndex(); // Host chọn 1 bài → mọi máy phát cùng bài
             IsGameLost = true;
             CurrentAct = MatchAct.End;
             Debug.Log($"<color=#FF5555>>>> DỊCH BỆNH CHIẾN THẮNG! Lý do: {reason} <<<</color>");
@@ -406,13 +404,14 @@ namespace Outbreak.Game
 
         private void ShowEndgameUI(bool survivorWin)
         {
-            if (_cachedWinUI == null)
-                _cachedWinUI = FindFirstObjectByType<WinScreenUI>(FindObjectsInactive.Include);
-
-            if (_cachedWinUI != null)
+            if (!survivorWin)
             {
-                _cachedWinUI.Show(survivorWin);
+                // Infected thắng: màn key art + nhạc, Host đưa cả phòng về Lobby sau đếm ngược (TaskManager.Outbreak.cs).
+                ShowOutbreakEndgame();
+                return;
             }
+
+            WinScreenUI.GetOrCreate().Show(MatchOutcome.ContainmentWin);
 
             // Tự động mở Quiz tổng kết sau 5 giây nếu có QuizUIController
             StartCoroutine(ShowDebriefingQuizAfterDelay(5f));
