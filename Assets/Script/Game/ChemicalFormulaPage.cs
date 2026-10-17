@@ -28,7 +28,8 @@ namespace Outbreak.Game
             if (station.HasCollectedMissingPage) return false;
 
             PlayerState state = player.GetComponent<PlayerState>();
-            if (state != null && state.IsNetworkReady && (!state.IsSurvivor && !state.IsDCA || state.IsIncapacitated))
+            if (state == null || !state.IsNetworkReady
+                || (!state.IsSurvivor && !state.IsDCA) || state.IsIncapacitated)
                 return false;
 
             Collider hitbox = GetComponent<Collider>();
@@ -39,8 +40,8 @@ namespace Outbreak.Game
         public void OnInteract(PlayerController player)
         {
             if (!CanInteract(player) || !player.HasInputAuthority) return;
-            // canCollectPage=true → UI hiện nút nhặt → CollectMissingPage → frag 3 vào túi
-            station.OpenFormulaLocal(player, 3, pageTexture, canCollectPage: !PlayerHasFragment3OrComplete(player));
+            station.RequestCollectFormulaFragment(player, 3);
+            station.OpenFormulaLocal(player, 3, pageTexture, canCollectPage: false);
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { }

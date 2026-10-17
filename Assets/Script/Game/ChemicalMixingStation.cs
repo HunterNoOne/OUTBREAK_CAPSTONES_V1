@@ -605,7 +605,7 @@ namespace Outbreak.Game
                     $"   - <b>Lọ C:</b> 0/{CapC} ml (Cần đong đúng <b><color=#0E5A4A>{TargetC} ml</color></b>)\n\n" +
                     $"<b>• Luật rót:</b> Bấm lọ nguồn → bấm lọ đích. Rót tới khi nguồn cạn hoặc đích đầy.\n" +
                     $"<b>• Giới hạn lượt:</b> Tối đa <b>{MaxPours} lượt</b> (tối thiểu {MinPours} lần rót).\n\n" +
-                    $"<b>💡 GỢI Ý 3 BƯỚC RÓT ĐẦU TIÊN:</b>\n{hintSteps}";
+                    $"<b>GỢI Ý 3 BƯỚC RÓT ĐẦU TIÊN:</b>\n{hintSteps}";
 
                 footerNote = "CẢNH BÁO: Bị Infected cắn khi đang đong sẽ làm vỡ Lọ C (còn " + SpareVialsLeft + " lọ dự phòng trên giá).";
             }
@@ -641,7 +641,7 @@ namespace Outbreak.Game
                     solutionHint =
                         $"<b>• Nhiệt độ 3 khoang hiện tại:</b> <b>({CurrentTemp.x}  |  {CurrentTemp.y}  |  {CurrentTemp.z})</b>\n" +
                         $"<b>• Số nhịp cần bấm:</b> Đúng <b>{sol.MinSteps} nhịp</b> (Giới hạn cho phép: {MaxThermalMoves} lượt)\n\n" +
-                        $"<b>💡 TỔ HỢP NÚT CẦN BẤM:</b>\n" +
+                        $"<b>TỔ HỢP NÚT CẦN BẤM:</b>\n" +
                         $"   - Nút <color=#B83227><b>HIGH</b></color> :  <b>{sol.HighPresses} lần</b>   ({VaccineSynthesisPuzzle.FormatVector(HighVec)})\n" +
                         $"   - Nút <color=#C86D1E><b>MID</b></color>  :  <b>{sol.MidPresses} lần</b>   ({VaccineSynthesisPuzzle.FormatVector(MidVec)})\n" +
                         $"   - Nút <color=#16796F><b>LOW</b></color>  :  <b>{sol.LowPresses} lần</b>   ({VaccineSynthesisPuzzle.FormatVector(LowVec)})\n\n" +
@@ -1137,7 +1137,13 @@ namespace Outbreak.Game
             }
 
             if (!IsNetworkValid || HasStateAuthority)
-                return TryCollectFormulaFragmentOnAuthority(player, pageNumber);
+            {
+                bool collected = TryCollectFormulaFragmentOnAuthority(player, pageNumber);
+                if (!collected)
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                        "Không nhặt được mảnh phiếu. Hãy kiểm tra túi và đứng gần tờ giấy.");
+                return collected;
+            }
             if (player.Object == null) return false;
             RPC_RequestCollectFormulaFragment(player.Object.Id, pageNumber);
             return true;
@@ -1147,7 +1153,8 @@ namespace Outbreak.Game
         private void RPC_RequestCollectFormulaFragment(NetworkId playerId, int pageNumber, RpcInfo info = default)
         {
             if (!TryPlayer(playerId, info, out PlayerController player)) return;
-            TryCollectFormulaFragmentOnAuthority(player, pageNumber);
+            if (!TryCollectFormulaFragmentOnAuthority(player, pageNumber))
+                RPC_NotifyFormulaFragmentCollectFailed(playerId);
         }
 
         private bool TryCollectFormulaFragmentOnAuthority(PlayerController player, int pageNumber)
@@ -1175,7 +1182,7 @@ namespace Outbreak.Game
             }
             if (pageTransform == null) return false;
             Collider pageCollider = pageTransform.GetComponent<Collider>();
-            Vector3 nearest = pageCollider != null
+            Vector3 nearest = pageCollider != null && pageCollider.enabled
                 ? pageCollider.ClosestPoint(player.transform.position) : pageTransform.position;
             if (Vector3.Distance(player.transform.position, nearest) > (pageNumber == 3 ? 4f : 3.5f))
                 return false;
@@ -1184,7 +1191,9 @@ namespace Outbreak.Game
             string itemId = Mg4FormulaItems.FragmentId(pageNumber);
             if (inventory == null || inventory.HasItem(Mg4FormulaItems.Complete)) return false;
             if (inventory.HasItem(itemId)) return true;
-            if (!inventory.CanAddItem(itemId, 1) || !inventory.AddItem(itemId, 1)) return false;
+            if (!inventory.CanAddItem(itemId, 1)) return false;
+            if (!inventory.AddItemToToolbarAndSelect(itemId, 1)
+                && !inventory.AddItem(itemId, 1)) return false;
             if (pageNumber == 3)
             {
                 if (!IsNetworkValid) _offlineFormulaPage3Taken = true;
@@ -1195,6 +1204,8 @@ namespace Outbreak.Game
             else
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
                     $"Đã nhặt {Mg4FormulaItems.FragmentDisplayName(pageNumber)} vào túi.");
+            if (pageNumber <= 2 && player.HasInputAuthority)
+                MarkFormulaSheetCollectedLocally(pageNumber);
             return true;
         }
 
@@ -1205,8 +1216,30 @@ namespace Outbreak.Game
                 return;
             PlayerController player = playerObject.GetComponent<PlayerController>();
             if (player == null || !player.HasInputAuthority) return;
+            if (pageNumber <= 2) MarkFormulaSheetCollectedLocally(pageNumber);
             Outbreak.UI.ItemToastNotificationUI.ShowNotification(
                 $"Đã nhặt {Mg4FormulaItems.FragmentDisplayName(pageNumber)} vào túi.");
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyFormulaFragmentCollectFailed(NetworkId playerId)
+        {
+            if (Runner == null || !Runner.TryFindObject(playerId, out NetworkObject playerObject))
+                return;
+            PlayerController player = playerObject.GetComponent<PlayerController>();
+            if (player == null || !player.HasInputAuthority) return;
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                "Không nhặt được mảnh phiếu. Hãy kiểm tra túi và đứng gần tờ giấy.");
+        }
+
+        private static void MarkFormulaSheetCollectedLocally(int pageNumber)
+        {
+            foreach (ChemicalFormulaSheet sheet in
+                     UnityEngine.Object.FindObjectsByType<ChemicalFormulaSheet>(FindObjectsSortMode.None))
+            {
+                if (sheet.PageNumber == pageNumber)
+                    sheet.MarkCollectedLocally();
+            }
         }
 
         /// <summary>Called after inventory combine succeeds — unlocks thermal for the match.</summary>

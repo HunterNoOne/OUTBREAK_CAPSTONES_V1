@@ -236,6 +236,7 @@ namespace Outbreak.UI
         public void CloseBag()
         {
             if (inventoryBagPanel != null) inventoryBagPanel.SetActive(false);
+            if (_mg4CombineRoot != null) _mg4CombineRoot.SetActive(false);
             IsBagOpen = false;
             EndDrag();
             HideTooltip();
@@ -492,15 +493,20 @@ namespace Outbreak.UI
         {
             if (_mg4CombineRoot != null || inventoryBagPanel == null) return;
 
-            _mg4CombineRoot = new GameObject("Mg4_FormulaCombine", typeof(RectTransform));
-            _mg4CombineRoot.transform.SetParent(inventoryBagPanel.transform, false);
+            if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>();
+            Transform overlayParent = rootCanvas != null ? rootCanvas.transform : transform;
+            _mg4CombineRoot = new GameObject("Mg4_FormulaCombine",
+                typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            _mg4CombineRoot.transform.SetParent(overlayParent, false);
             RectTransform rootRt = _mg4CombineRoot.GetComponent<RectTransform>();
-            rootRt.anchorMin = new Vector2(0f, 1f);
-            rootRt.anchorMax = new Vector2(1f, 1f);
+            rootRt.anchorMin = rootRt.anchorMax = new Vector2(0.5f, 0.5f);
             rootRt.pivot = new Vector2(0.5f, 0f);
-            rootRt.anchoredPosition = new Vector2(0f, 8f);
-            rootRt.sizeDelta = new Vector2(0f, 44f);
+            rootRt.sizeDelta = new Vector2(258f, 46f);
             rootRt.SetAsLastSibling();
+            Canvas overlayCanvas = _mg4CombineRoot.GetComponent<Canvas>();
+            overlayCanvas.overrideSorting = true;
+            overlayCanvas.sortingOrder = Mathf.Max(
+                (rootCanvas != null ? rootCanvas.sortingOrder : 0) + 50, 5000);
 
             Image bg = _mg4CombineRoot.AddComponent<Image>();
             bg.color = new Color(0.10f, 0.45f, 0.38f, 0.95f);
@@ -530,16 +536,41 @@ namespace Outbreak.UI
             _mg4CombineRoot.SetActive(false);
         }
 
+        private void PositionMg4CombineButton()
+        {
+            if (_mg4CombineRoot == null || inventoryBagPanel == null) return;
+            RectTransform bag = inventoryBagPanel.transform as RectTransform;
+            RectTransform button = _mg4CombineRoot.transform as RectTransform;
+            if (bag == null || button == null) return;
+
+            Canvas.ForceUpdateCanvases();
+            Vector3[] corners = new Vector3[4];
+            bag.GetWorldCorners(corners);
+            button.position = (corners[1] + corners[2]) * 0.5f
+                              + bag.up * (8f * bag.lossyScale.y);
+            button.rotation = bag.rotation;
+            button.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, bag.rect.width);
+            button.SetAsLastSibling();
+        }
+
         private void RefreshMg4CombineButton()
         {
             EnsureMg4CombineButton();
             if (_mg4CombineRoot == null) return;
 
             bool canCombine = _inventorySource != null && _inventorySource.CanCombineMg4Formula();
-            _mg4CombineRoot.SetActive(canCombine && IsBagOpen);
+            int fragmentCount = _inventorySource == null ? 0
+                : (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Frag1) ? 1 : 0)
+                  + (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Frag2) ? 1 : 0)
+                  + (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Frag3) ? 1 : 0);
+            bool show = IsBagOpen && inventoryBagPanel.activeInHierarchy && fragmentCount > 0
+                        && !_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Complete);
+            _mg4CombineRoot.SetActive(show);
             if (_mg4CombineButton != null) _mg4CombineButton.interactable = canCombine;
-            if (_mg4CombineLabel != null && canCombine)
-                _mg4CombineLabel.text = "KẾT HỢP CÔNG THỨC";
+            if (_mg4CombineLabel != null)
+                _mg4CombineLabel.text = canCombine ? "KẾT HỢP 3 MẢNH"
+                    : $"MẢNH CÔNG THỨC {fragmentCount}/3";
+            if (show) PositionMg4CombineButton();
         }
 
         private void OnMg4CombineClicked()

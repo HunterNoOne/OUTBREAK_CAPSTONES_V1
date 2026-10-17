@@ -442,6 +442,16 @@ namespace Outbreak.Inventory
                 || !TryAddToSnapshot(snapshot, Outbreak.Game.Mg4FormulaItems.Complete, 1))
                 return false;
 
+            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            {
+                if (!snapshot[i].IsEmpty
+                    && string.Equals(snapshot[i].ItemId.ToString(),
+                        Outbreak.Game.Mg4FormulaItems.Complete, StringComparison.OrdinalIgnoreCase))
+                {
+                    SelectedSlotIndex = i;
+                    break;
+                }
+            }
             CommitSnapshot(snapshot);
 
             Outbreak.Game.ChemicalMixingStation station =

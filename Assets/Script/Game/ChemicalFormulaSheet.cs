@@ -12,6 +12,8 @@ namespace Outbreak.Game
         [SerializeField, Range(1, 2)] private int pageNumber = 1;
         [SerializeField] private Texture2D pageTexture;
         [SerializeField] private ChemicalMixingStation station;
+        private PlayerController _localPlayer;
+        private bool _collectedLocally;
 
         public int PageNumber => pageNumber;
         public Texture2D PageTexture => pageTexture;
@@ -35,7 +37,8 @@ namespace Outbreak.Game
         {
             if (player == null || station == null) return false;
             PlayerState state = player.GetComponent<PlayerState>();
-            if (state != null && state.IsNetworkReady && (!state.IsSurvivor && !state.IsDCA || state.IsIncapacitated)) return false;
+            if (state == null || !state.IsNetworkReady
+                || (!state.IsSurvivor && !state.IsDCA) || state.IsIncapacitated) return false;
             Collider hitbox = GetComponent<Collider>();
             Vector3 nearest = hitbox != null ? hitbox.ClosestPoint(player.transform.position) : transform.position;
             return Vector3.Distance(player.transform.position, nearest) <= 3.5f;
@@ -47,6 +50,33 @@ namespace Outbreak.Game
 
             station.RequestCollectFormulaFragment(player, pageNumber);
             station.OpenFormulaLocal(player, pageNumber, pageTexture, canCollectPage: false);
+        }
+
+        public void MarkCollectedLocally()
+        {
+            if (_collectedLocally) return;
+            _collectedLocally = true;
+            foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = false;
+            Collider hitbox = GetComponent<Collider>();
+            if (hitbox != null) hitbox.enabled = false;
+        }
+
+        private void Update()
+        {
+            if (_collectedLocally) return;
+            if (_localPlayer == null)
+            {
+                foreach (PlayerController candidate in
+                         FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+                {
+                    if (!candidate.HasInputAuthority) continue;
+                    _localPlayer = candidate;
+                    break;
+                }
+            }
+            if (_localPlayer != null && PlayerAlreadyHasFragment(_localPlayer))
+                MarkCollectedLocally();
         }
 
         private bool PlayerAlreadyHasFragment(PlayerController player)
