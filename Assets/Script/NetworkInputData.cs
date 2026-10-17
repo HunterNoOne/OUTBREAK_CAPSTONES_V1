@@ -15,6 +15,7 @@ public struct NetworkInputData : INetworkInput
 
     // Infected abilities. 1 Fever, 2 Contaminated Strike, 3 Paralysis, 4 Outbreak.
     public NetworkBool Ability1;
+    public NetworkBool UpgradeFever;
     public NetworkBool Ability2;
     public NetworkBool Ability3;
     public NetworkBool Ability4;

@@ -1,3 +1,4 @@
+using System;
 using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Interaction.Implementations;
@@ -14,14 +15,64 @@ public class PlayerInteractionDetector : NetworkBehaviour
     [SerializeField] private LayerMask interactableLayer = ~0; // Mặc định quét mọi layer hoặc Interactable layer
 
     private PlayerController playerController;
+    private Outbreak.Infected.InfectedController infectedController;
     private IInteractable currentInteractable;
+
+    /// <summary>Người đang bấm E. Infected không có PlayerController nên tương tác đọc object này.</summary>
+    public static NetworkObject CurrentActor { get; private set; }
     private float currentHoldTimer = 0f;
     private bool isHolding = false;
     private bool _wasHoldingUseItem = false;
+    private float _sabotageRequestedAt;
+    private float _slimeThrowRequestedAt = -100f;
+
+    /// <summary>Máy local đang dùng [Z] để lau camera → máy tính bảng DCA không xử lý [Z] lúc này.</summary>
+    public static bool SlimeCleanKeyActive { get; private set; }
+    private const float SlimeThrowRequestInterval = 0.5f;
 
     private void Awake()
     {
         playerController = GetComponent<PlayerController>();
+        infectedController = GetComponent<Outbreak.Infected.InfectedController>();
+    }
+
+    public static bool TryResolveActor(
+        PlayerController player,
+        out OUTBREAK.Game.PlayerState state,
+        out NetworkObject actor,
+        out bool stunned,
+        out Vector3 position)
+    {
+        if (player != null)
+        {
+            state = player.GetComponent<OUTBREAK.Game.PlayerState>();
+            actor = player.Object;
+            stunned = player.IsStunned;
+            position = player.transform.position;
+            return true;
+        }
+
+        actor = CurrentActor;
+        if (actor == null || !actor.IsValid)
+        {
+            OUTBREAK.Game.PlayerState local = OUTBREAK.Game.PlayerState.FindLocalPlayer();
+            actor = local != null ? local.Object : null;
+        }
+
+        if (actor == null || !actor.IsValid)
+        {
+            state = null;
+            stunned = false;
+            position = default;
+            return false;
+        }
+
+        state = actor.GetComponent<OUTBREAK.Game.PlayerState>();
+        PlayerController controller = actor.GetComponent<PlayerController>();
+        Outbreak.Infected.InfectedController infected = actor.GetComponent<Outbreak.Infected.InfectedController>();
+        stunned = controller != null ? controller.IsStunned : infected != null && infected.IsStunned;
+        position = actor.transform.position;
+        return state != null;
     }
 
     public override void Render()
@@ -31,9 +82,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             if (!HasInputAuthority) return;
 
-            DetectInteractable();
-            HandleInteractionInput(Runner != null ? Runner.DeltaTime : Time.deltaTime);
-            OverrideUIForUseItem();
+            UsingActor(() =>
+            {
+                DetectInteractable();
+                HandleInteractionInput(Runner != null ? Runner.DeltaTime : Time.deltaTime);
+                OverrideUIForUseItem();
+            });
         }
     }
 
@@ -42,9 +96,27 @@ public class PlayerInteractionDetector : NetworkBehaviour
         // Fallback khi test local Scene không chạy qua Fusion Runner (Object == null hoặc chưa Spawn)
         if (Object == null || !Object.IsValid)
         {
-            DetectInteractable();
-            HandleInteractionInput(Time.deltaTime);
-            OverrideUIForUseItem();
+            UsingActor(() =>
+            {
+                DetectInteractable();
+                HandleInteractionInput(Time.deltaTime);
+                OverrideUIForUseItem();
+            });
+        }
+    }
+
+    private void UsingActor(Action body)
+    {
+        NetworkObject previous = CurrentActor;
+        if (Object != null && Object.IsValid)
+            CurrentActor = Object;
+        try
+        {
+            body();
+        }
+        finally
+        {
+            CurrentActor = previous;
         }
     }
 
@@ -75,7 +147,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                             prompt,
                             canAct && currentInteractable.InteractionType == InteractType.Hold,
                             0f,
-                            canAct
+                            canAct,
+                            PromptKey(currentInteractable)
                         );
                     }
                 }
@@ -94,8 +167,19 @@ public class PlayerInteractionDetector : NetworkBehaviour
         if (cam != null)
         {
             Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+
+            // Chọi nhờn (Infected) / lau nhờn (Survivor, DCA): dò camera theo hướng tâm ngắm bằng hình học
+            // thay vì va chạm vật lý, vì trigger/collider khác trong phòng có thể chắn tia trước khi tới camera trên trần.
+            Outbreak.CameraRepairTask.CameraRepairInteraction aimedCamera = FindAimedSlimeCamera(ray);
+            if (aimedCamera != null)
+            {
+                found = aimedCamera;
+                isAimingAtInteractable = true;
+            }
+
             // Quét tia từ Camera xuyên qua tâm ngắm (độ dài 40m để xuyên tới sàn/vật phẩm phía trước nhân vật)
-            RaycastHit[] hits = Physics.RaycastAll(ray, 40f, interactableLayer, QueryTriggerInteraction.Collide);
+            RaycastHit[] hits = found != null ? System.Array.Empty<RaycastHit>()
+                : Physics.RaycastAll(ray, 40f, interactableLayer, QueryTriggerInteraction.Collide);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
             foreach (var hit in hits)
@@ -137,7 +221,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
         // 2. Nếu raycast không trúng, quét Sphere quanh nhân vật (hỗ trợ nhặt đồ dưới chân/sau lưng)
         if (found == null)
         {
-            Collider[] colliders = Physics.OverlapSphere(transform.position, detectRadius, interactableLayer, QueryTriggerInteraction.Collide);
+            // Infected có sải tay dài hơn khi model được scale; quét đủ rộng để tìm thấy E-Box.
+            float searchRadius = infectedController != null ? Mathf.Max(detectRadius, 3.5f) : detectRadius;
+            Collider[] colliders = Physics.OverlapSphere(transform.position, searchRadius, interactableLayer, QueryTriggerInteraction.Collide);
             float closestDist = float.MaxValue;
 
             foreach (var col in colliders)
@@ -146,6 +232,11 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     continue;
 
                 var interactable = col.GetComponentInParent<IInteractable>();
+                // Infected chọi nhờn chỉ khi tâm ngắm đang chĩa thẳng vào camera (raycast ở trên)
+                if (interactable is Outbreak.CameraRepairTask.CameraRepairInteraction slimeCamera
+                    && slimeCamera.IsSlimeThrowFor(playerController))
+                    continue;
+
                 if (interactable != null
                     && !ShouldIgnoreInteractable(interactable)
                     && IsInteractableInRange(interactable))
@@ -156,7 +247,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     float angle = Vector3.Angle(transform.forward, toCol.normalized);
                     bool isItemNearFeet = interactable is ItemPickupInteractable && toCol.magnitude <= 1.2f;
 
-                    if (angle > 65f && !isItemNearFeet)
+                    float maxAngle = interactable is Outbreak.WireTask.EBoxInteraction && infectedController != null
+                        ? 100f : 65f;
+                    if (angle > maxAngle && !isItemNearFeet)
                         continue;
 
                     float d = Vector3.Distance(transform.position, col.transform.position);
@@ -213,7 +306,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         prompt,
                         canAct && currentInteractable.InteractionType == InteractType.Hold,
                         0f,
-                        canAct
+                        canAct,
+                        PromptKey(currentInteractable)
                     );
                 }
                 else if (InteractionUI.Instance != null)
@@ -258,7 +352,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                             prompt,
                             canAct && currentInteractable.InteractionType == InteractType.Hold,
                             currentProgress,
-                            canAct
+                            canAct,
+                            PromptKey(currentInteractable)
                         );
                     }
                     else
@@ -270,14 +365,58 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
     }
 
+    /// <summary>
+    /// Camera đang được chĩa tâm ngắm vào (Infected để chọi, Survivor/DCA để lau):
+    /// nằm gần tia ngắm (sai lệch ~4°) và trong tầm.
+    /// Không xét vật chắn: camera treo sát dầm/trần và camera render DCA nằm ngay cạnh luôn chặn tia.
+    /// </summary>
+    private Outbreak.CameraRepairTask.CameraRepairInteraction FindAimedSlimeCamera(Ray ray)
+    {
+        var cameras = Outbreak.CameraRepairTask.CameraRepairInteraction.Instances;
+        if (cameras.Count == 0) return null;
+
+        Outbreak.CameraRepairTask.CameraRepairInteraction best = null;
+        float bestDistance = float.MaxValue;
+        for (int i = 0; i < cameras.Count; i++)
+        {
+            var camera = cameras[i];
+            if (camera == null || !camera.isActiveAndEnabled) continue;
+            // Infected nhắm mọi camera; người lau chỉ nhắm camera đang bị che
+            if (!camera.IsSlimeThrowFor(playerController) && !camera.IsSlimeCleanFor(playerController)) continue;
+            if (!IsInteractableInRange(camera)) continue;
+
+            Vector3 toTarget = camera.AimPoint - ray.origin;
+            float along = Vector3.Dot(toTarget, ray.direction);
+            if (along <= 0f) continue;
+            float miss = Vector3.Cross(ray.direction, toTarget).magnitude;
+            if (miss > Mathf.Max(0.6f, along * 0.07f)) continue;
+            if (along >= bestDistance) continue;
+
+            best = camera;
+            bestDistance = along;
+        }
+        return best;
+    }
+
     private bool IsInteractableInRange(IInteractable interactable)
     {
-        if (interactable == null || playerController == null) return false;
+        if (interactable == null) return false;
         Component comp = interactable as Component;
         if (comp == null) return false;
 
+        Vector3 playerPos = playerController != null ? playerController.transform.position : transform.position;
+
+        if (interactable is Outbreak.CameraRepairTask.CameraRepairInteraction)
+            return Outbreak.CameraRepairTask.CameraRepairInteraction.IsWithinSlimeRange(playerPos, comp.transform);
+
+        if (interactable is Outbreak.PasswordDoor.DoorPasswordBoard dpb)
+        {
+            Vector3 diff = comp.transform.position - playerPos;
+            diff.y = Mathf.Max(0f, Mathf.Abs(diff.y) - 1.5f);
+            return diff.magnitude <= dpb.MaxInteractDistance;
+        }
+
         float maxDist = (interactable is NetworkInteractableObject nio) ? Mathf.Max(nio.MaxInteractionDistance, 3.5f) : 3.5f;
-        Vector3 playerPos = playerController.transform.position;
 
         Collider[] colliders = comp.GetComponentsInChildren<Collider>();
         if (colliders != null && colliders.Length > 0)
@@ -304,16 +443,30 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private bool ShouldIgnoreInteractable(IInteractable interactable)
     {
         PlayerState playerState = GetComponent<PlayerState>();
+        if (playerState != null && playerState.IsInfected) return true;
+
         if (interactable is ItemPickupInteractable
             or Outbreak.Crafting.CraftingStationInteractable
-            or Outbreak.Crafting.PlantPotInteractable)
-            return playerState == null || (!playerState.IsSurvivor && !playerState.IsDCA);
+            or Outbreak.Crafting.PlantPotInteractable
+            or Outbreak.PasswordDoor.DoorPasswordBoard)
+        {
+            // Chỉ chặn khi đã vào mạng (NetworkReady) mà không phải Survivor/DCA
+            if (playerState != null && playerState.IsNetworkReady)
+            {
+                return !playerState.IsSurvivor && !playerState.IsDCA;
+            }
+        }
 
         return false;
     }
 
     private void HandleInteractionInput(float dt)
     {
+        // DCA đang nhắm camera bị che: [Z] dùng để lau, máy tính bảng tạm bỏ qua [Z]
+        bool cleanWithZ = currentInteractable is Outbreak.CameraRepairTask.CameraRepairInteraction slimeCamera
+            && slimeCamera.IsSlimeCleanWithZFor(playerController);
+        SlimeCleanKeyActive = cleanWithZ;
+
         if (currentInteractable == null || !currentInteractable.CanInteract(playerController))
         {
             if (isHolding) CancelHold();
@@ -321,32 +474,57 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
 
         // Đang bị choáng (knockback) → huỷ mọi tiến trình giữ E, ví dụ đang cứu người dở dang
-        if (playerController != null && playerController.IsStunned)
+        if (IsActorStunned())
         {
             if (isHolding) CancelHold();
             return;
         }
 
-        // Kiểm tra phím E linh hoạt (hỗ trợ cả New Input System và Legacy Input song song)
+        // Kiểm tra phím tương tác linh hoạt (hỗ trợ cả New Input System và Legacy Input song song).
+        // Mặc định [E]; DCA lau chất nhờn dùng [Z].
         bool isKeyDown = false;
         bool wasPressedThisFrame = false;
 
         try
         {
-            if (UnityEngine.InputSystem.Keyboard.current != null)
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null)
             {
-                if (UnityEngine.InputSystem.Keyboard.current.eKey.isPressed) isKeyDown = true;
-                if (UnityEngine.InputSystem.Keyboard.current.eKey.wasPressedThisFrame) wasPressedThisFrame = true;
+                var key = cleanWithZ ? keyboard.zKey : keyboard.eKey;
+                if (key.isPressed) isKeyDown = true;
+                if (key.wasPressedThisFrame) wasPressedThisFrame = true;
             }
         }
         catch { }
 
         try
         {
-            if (Input.GetKey(KeyCode.E)) isKeyDown = true;
-            if (Input.GetKeyDown(KeyCode.E)) wasPressedThisFrame = true;
+            KeyCode legacyKey = cleanWithZ ? KeyCode.Z : KeyCode.E;
+            if (Input.GetKey(legacyKey)) isKeyDown = true;
+            if (Input.GetKeyDown(legacyKey)) wasPressedThisFrame = true;
         }
         catch { }
+
+        // Infected chọi nhờn vào camera: bấm [Q] một lần, không cần giữ; [E] không làm gì
+        if (currentInteractable is Outbreak.CameraRepairTask.CameraRepairInteraction slimeTarget
+            && slimeTarget.IsSlimeThrowFor(playerController))
+        {
+            if (WasSlimeThrowKeyPressed() && Time.time - _slimeThrowRequestedAt > SlimeThrowRequestInterval)
+            {
+                // Chờ Host xác nhận (cooldown đồng bộ về) thì bấm thêm cũng không gửi RPC trùng
+                _slimeThrowRequestedAt = Time.time;
+                TriggerInteract(slimeTarget);
+            }
+            return;
+        }
+
+        // Infected đập E-Box: Host đếm nhát (InfectedSabotage), ở đây chỉ báo bắt đầu / huỷ
+        if (currentInteractable is Outbreak.WireTask.EBoxInteraction eBox
+            && eBox.GetNetworkSabotage(playerController) is Outbreak.Infected.InfectedSabotage sabotage)
+        {
+            HandleSabotageHold(eBox, sabotage, isKeyDown);
+            return;
+        }
 
         if (currentInteractable.InteractionType == InteractType.Instant)
         {
@@ -369,6 +547,11 @@ public class PlayerInteractionDetector : NetworkBehaviour
                             rescue.RPC_StartRescuing(Runner.LocalPlayer);
                         }
                     }
+
+                    // Infected cắt điện máy phát: vung đập trong lúc giữ E
+                    if (currentInteractable is FuelGeneratorInteractable generator
+                        && generator.Object != null && generator.Object.IsValid)
+                        GetInfectedSwinger()?.RequestHoldSwing(generator.Object);
                 }
 
                 currentHoldTimer += dt;
@@ -392,6 +575,59 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
     }
 
+    private static bool WasSlimeThrowKeyPressed()
+    {
+        bool pressed = false;
+        try
+        {
+            if (UnityEngine.InputSystem.Keyboard.current != null
+                && UnityEngine.InputSystem.Keyboard.current.qKey.wasPressedThisFrame) pressed = true;
+        }
+        catch { }
+
+        try
+        {
+            if (Input.GetKeyDown(KeyCode.Q)) pressed = true;
+        }
+        catch { }
+        return pressed;
+    }
+
+    /// <summary>Phím hiện trên keycap: Infected chọi nhờn dùng [Q], còn lại [E].</summary>
+    private string PromptKey(IInteractable interactable)
+    {
+        if (interactable is Outbreak.CameraRepairTask.CameraRepairInteraction camera)
+        {
+            if (camera.IsSlimeThrowFor(playerController)) return "Q";
+            if (camera.IsSlimeCleanWithZFor(playerController)) return "Z";
+        }
+        return "E";
+    }
+
+    private void HandleSabotageHold(Outbreak.WireTask.EBoxInteraction eBox, Outbreak.Infected.InfectedSabotage sabotage, bool isKeyDown)
+    {
+        if (!isKeyDown)
+        {
+            if (isHolding) CancelHold(); // OnCancelInteract → huỷ trên Host
+            return;
+        }
+
+        bool started = sabotage.IsSabotaging;
+        if (!isHolding || (!started && Time.time - _sabotageRequestedAt > 0.5f))
+        {
+            // Host có thể từ chối do lệch vị trí / trễ mạng → giữ E thì gửi lại
+            isHolding = true;
+            _sabotageRequestedAt = Time.time;
+            eBox.BeginSabotage(sabotage);
+        }
+
+        // Tiến độ lấy từ Host để thanh bar khớp với số nhát thật
+        float progress = eBox.SabotageProgress(sabotage);
+        currentHoldTimer = progress * eBox.HoldDuration;
+        if (InteractionUI.Instance != null)
+            InteractionUI.Instance.UpdateProgress(progress);
+    }
+
     private void CancelHold()
     {
         if (currentInteractable != null)
@@ -405,6 +641,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
             }
             currentInteractable.OnCancelInteract(playerController);
         }
+        GetInfectedSwinger()?.RequestStopHoldSwing();
         isHolding = false;
         currentHoldTimer = 0f;
         if (InteractionUI.Instance != null)
@@ -413,15 +650,64 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
     }
 
+    private Outbreak.Infected.InfectedSabotage GetInfectedSwinger()
+    {
+        if (Object == null || !Object.IsValid) return null;
+        OUTBREAK.Game.PlayerState state = GetComponent<OUTBREAK.Game.PlayerState>();
+        if (state == null || !state.IsInfected) return null;
+        Outbreak.Infected.InfectedSabotage sabotage = GetComponent<Outbreak.Infected.InfectedSabotage>();
+        return sabotage != null && sabotage.Object != null && sabotage.Object.IsValid ? sabotage : null;
+    }
+
+    private bool IsActorStunned()
+    {
+        if (playerController != null && playerController.IsStunned)
+            return true;
+        if (infectedController == null)
+            infectedController = GetComponent<Outbreak.Infected.InfectedController>();
+        return infectedController != null && infectedController.IsStunned;
+    }
+
     private void TriggerInteract(IInteractable interactable)
     {
         if (interactable == null) return;
+
+        // Camera vật lý là scene object; lệnh chọi/lau được TaskManager gửi RPC và xác thực.
+        if (interactable is Outbreak.CameraRepairTask.CameraRepairInteraction cameraInteraction)
+        {
+            if (cameraInteraction.CanInteract(playerController))
+                cameraInteraction.OnInteract(playerController);
+            return;
+        }
 
         // RPC bên dưới chạy trên StateAuthority (Host). UI phải mở ngay trên máy đang bấm E.
         if (interactable is Outbreak.Crafting.CraftingStationInteractable station
             && interactable.CanInteract(playerController))
         {
             Outbreak.Crafting.CraftingUI.Open(station, playerController);
+        }
+
+        if (interactable is Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable genPuzzle
+            && interactable.CanInteract(playerController))
+        {
+            genPuzzle.OpenPuzzleLocal(playerController);
+            return;
+        }
+
+        if (interactable is Outbreak.Game.ChemicalMixingStation chemicalStation
+            && interactable.CanInteract(playerController))
+        {
+            chemicalStation.OpenLocal(playerController);
+            return;
+        }
+
+        // Formula sheets / missing page are local MonoBehaviours (UI must open on the clicking client).
+        if (interactable is Outbreak.Game.ChemicalFormulaSheet
+            or Outbreak.Game.ChemicalFormulaPage)
+        {
+            if (interactable.CanInteract(playerController))
+                interactable.OnInteract(playerController);
+            return;
         }
 
         // Nếu đối tượng là NetworkBehaviour và có NetworkObject đã spawn -> gửi RPC qua NetworkId
@@ -450,10 +736,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
         if (Runner != null && Runner.TryFindObject(targetNetworkId, out NetworkObject netObj))
         {
             var interactable = netObj.GetComponent<IInteractable>();
-            if (interactable != null && interactable.CanInteract(playerController))
+            if (interactable == null) return;
+            UsingActor(() =>
             {
-                interactable.OnInteract(playerController);
-            }
+                if (interactable.CanInteract(playerController))
+                    interactable.OnInteract(playerController);
+            });
         }
     }
 }

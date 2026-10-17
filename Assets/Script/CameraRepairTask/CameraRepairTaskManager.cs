@@ -37,6 +37,11 @@ namespace Outbreak.CameraRepairTask
     {
         public static CameraRepairTaskManager Instance { get; private set; }
 
+        /// <summary>
+        /// Sự kiện bắn ra khi camera được sửa xong để SecurityCameraManager hoặc hệ thống khác refresh UI
+        /// </summary>
+        public static event Action OnCameraRepairedEvent;
+
         [Header("Danh Sách 6 Camera & TV Feed")]
         [SerializeField] private List<CameraTVMapping> cameraList = new List<CameraTVMapping>();
 
@@ -51,6 +56,55 @@ namespace Outbreak.CameraRepairTask
         public int BrokenCameraIndex => brokenCameraIndex;
         public bool IsTaskCompleted => isTaskCompleted;
         public GameTaskObject TaskObject => taskObject;
+
+        /// <summary>
+        /// Lấy Transform của Camera đang bị hỏng trong ván đấu này
+        /// </summary>
+        public Transform GetBrokenCameraTransform()
+        {
+            if (cameraList != null && brokenCameraIndex >= 0 && brokenCameraIndex < cameraList.Count)
+            {
+                var entry = cameraList[brokenCameraIndex];
+                if (entry != null && entry.cameraObject != null)
+                {
+                    return entry.cameraObject.transform;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Lấy vị trí thế giới 3D chính xác của Camera đang bị hỏng
+        /// </summary>
+        public Vector3 GetBrokenCameraPosition()
+        {
+            Transform t = GetBrokenCameraTransform();
+            return t != null ? t.position : transform.position;
+        }
+
+        /// <summary>
+        /// Lấy tên camera đang bị hỏng
+        /// </summary>
+        public string GetBrokenCameraName()
+        {
+            if (cameraList != null && brokenCameraIndex >= 0 && brokenCameraIndex < cameraList.Count)
+            {
+                return cameraList[brokenCameraIndex].cameraName;
+            }
+            return "";
+        }
+
+        public static string GetFriendlyCameraLocation(string camName)
+        {
+            if (string.IsNullOrEmpty(camName)) return "Khu Vực";
+            if (camName.Contains("STORAGE")) return "Kho";
+            if (camName.Contains("GEN_AUX")) return "Máy Phát";
+            if (camName.Contains("MEDICAL")) return "Y Tế";
+            if (camName.Contains("SECRET_LAB")) return "Lab Kín";
+            if (camName.Contains("BIOLOGY")) return "Sinh Học";
+            if (camName.Contains("POI_ALPHA")) return "Khu Alpha";
+            return camName;
+        }
 
         private const string PREF_KEY_LAST_BROKEN_CAM = "CameraRepairTask_LastBrokenCamIndex";
 
@@ -184,6 +238,11 @@ namespace Outbreak.CameraRepairTask
                 // Gắn và cấu hình CameraRepairInteraction lên Camera
                 if (entry.cameraObject != null)
                 {
+                    // Model camera trong map có mesh nhưng nhiều cái không có Collider.
+                    // Trigger giúp người chơi ngắm trúng và tương tác để lau chất nhờn.
+                    // Dùng chung helper: model scale ~200 nên bán kính phải quy đổi ra mét thật.
+                    if (entry.cameraObject.GetComponent<Collider>() == null)
+                        global::SecurityCameraManager.AddAimTarget(entry.cameraObject.transform);
                     entry.repairInteraction = entry.cameraObject.GetComponent<CameraRepairInteraction>();
                     if (entry.repairInteraction == null)
                     {
@@ -259,9 +318,14 @@ namespace Outbreak.CameraRepairTask
                 }
             }
 
-            // Kích hoạt GameTaskObject để hiển thị trên TaskListUI
+            // Kích hoạt GameTaskObject để hiển thị trên TaskListUI và cập nhật tên phòng
             if (taskObject != null)
             {
+                if (brokenCameraIndex >= 0 && brokenCameraIndex < cameraList.Count)
+                {
+                    string loc = GetFriendlyCameraLocation(cameraList[brokenCameraIndex].cameraName);
+                    taskObject.displayName = $"Sửa Camera ({loc})";
+                }
                 taskObject.Activate();
             }
         }
@@ -312,6 +376,10 @@ namespace Outbreak.CameraRepairTask
             if (index < 0 || index >= cameraList.Count) return;
 
             isTaskCompleted = true;
+            if (taskObject != null)
+            {
+                taskObject.MarkComplete();
+            }
             var entry = cameraList[index];
 
             // Bật lại TV_RawImage đang tắt
@@ -326,6 +394,74 @@ namespace Outbreak.CameraRepairTask
             {
                 entry.repairInteraction.MarkRepaired();
             }
+
+            // Kích hoạt sự kiện toàn cục để CCTV_Canvas / DCA Tablet refresh realtime
+            OnCameraRepairedEvent?.Invoke();
+        }
+
+        /// <summary>
+        /// Kiểm tra xem camera có tên/mã tương ứng có đang bị hỏng không.
+        /// Tự động xử lý chuẩn hóa tiền tố như LAB3_CAM_CCTV_ vs LAB3_CCTV_ và so khớp theo từ khóa phòng.
+        /// </summary>
+        public bool IsCameraBroken(string camIdentifier)
+        {
+            if (isTaskCompleted) return false;
+            if (brokenCameraIndex < 0 || brokenCameraIndex >= cameraList.Count) return false;
+            if (string.IsNullOrEmpty(camIdentifier)) return false;
+
+            var brokenEntry = cameraList[brokenCameraIndex];
+            string brokenName = brokenEntry.cameraName;
+            if (string.IsNullOrEmpty(brokenName)) return false;
+
+            // 1. So khớp trực tiếp tên GameObject
+            if (camIdentifier.Equals(brokenName, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // 2. Chuẩn hóa loại bỏ _CAM_ (ví dụ LAB3_CAM_CCTV_ vs LAB3_CCTV_)
+            string normInput = camIdentifier.Replace("_CAM_", "_");
+            string normBroken = brokenName.Replace("_CAM_", "_");
+            if (normInput.Equals(normBroken, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // 3. So khớp theo Render Texture name nếu có (ví dụ RT_WorldTV_CAM 06)
+            if (!string.IsNullOrEmpty(brokenEntry.targetTextureName) &&
+                camIdentifier.IndexOf(brokenEntry.targetTextureName, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+
+            // 4. So khớp theo từ khóa phòng đặc trưng
+            string[] roomKeywords = { "STORAGE", "GEN_AUX", "MEDICAL", "SECRET_LAB", "BIOLOGY", "POI_ALPHA" };
+            foreach (var kw in roomKeywords)
+            {
+                if (camIdentifier.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    brokenName.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Kiểm tra SecurityCameraPoint có đang bị hỏng không
+        /// </summary>
+        public bool IsCameraBroken(global::SecurityCameraPoint camPoint)
+        {
+            if (camPoint == null) return false;
+            if (isTaskCompleted) return false;
+
+            // Kiểm tra tên GameObject
+            if (IsCameraBroken(camPoint.gameObject.name)) return true;
+
+            // Kiểm tra targetTexture của worldTVTarget nếu có
+            if (camPoint.worldTVTarget != null && camPoint.worldTVTarget.texture != null)
+            {
+                if (IsCameraBroken(camPoint.worldTVTarget.texture.name)) return true;
+            }
+
+            return false;
         }
     }
 }

@@ -17,6 +17,7 @@ MonoBehaviour:
   attackCooldown: 0.8
   damagePerHit: 0
   isLethal: 0
+  damageToInfected: 20
   diseaseToApply: 0
   knockbackBaseForce: 3
   stunDuration: 0.3

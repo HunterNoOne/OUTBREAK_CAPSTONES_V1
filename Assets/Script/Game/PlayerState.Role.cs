@@ -7,10 +7,10 @@ namespace OUTBREAK.Game
 {
     public partial class PlayerState
     {
-        internal void ConvertIntoInfected()
+        public void ConvertIntoInfected(bool force = false)
         {
             if (IsInfected) return;
-            if (!IsIncapacitated) return; // Phòng race-condition: vừa được cứu đúng lúc timer hết giờ
+            if (!force && !IsIncapacitated) return; // Phòng race-condition: vừa được cứu đúng lúc timer hết giờ
 
             Debug.Log($"[PlayerState.Role] {Object.InputAuthority} ({CurrentRole}) biến đổi thành Infected!");
 

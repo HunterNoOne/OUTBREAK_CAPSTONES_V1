@@ -43,22 +43,56 @@ namespace Outbreak.EditorTools
 
             TaskListUI taskListScript = taskListGO.AddComponent<TaskListUI>();
 
-            // 4. Tạo Header (Text)
-            GameObject headerGO = new GameObject("Header");
+            // 4. Tạo Tiêu Đề Hồi (ActTitleHeader)
+            GameObject actHeaderGO = new GameObject("ActTitleHeader", typeof(RectTransform));
+            actHeaderGO.transform.SetParent(taskListGO.transform, false);
+            RectTransform actHeaderRect = actHeaderGO.GetComponent<RectTransform>();
+            actHeaderRect.anchorMin = new Vector2(0, 1);
+            actHeaderRect.anchorMax = new Vector2(1, 1);
+            actHeaderRect.pivot = new Vector2(0.5f, 1);
+            actHeaderRect.anchoredPosition = new Vector2(0, 0);
+            actHeaderRect.sizeDelta = new Vector2(0, 30);
+
+            TextMeshProUGUI actTitleTmp = actHeaderGO.AddComponent<TextMeshProUGUI>();
+            actTitleTmp.text = "[ HỒI 1: KHÔI PHỤC LƯỚI ĐIỆN ]";
+            actTitleTmp.fontSize = 17;
+            actTitleTmp.fontStyle = FontStyles.Bold;
+            actTitleTmp.alignment = TextAlignmentOptions.Center;
+            actTitleTmp.color = new Color(0.2f, 1f, 0.85f); // Cyan neon
+
+            // 4.1 Tạo Đồng Hồ Đếm Ngược (MatchTimerText)
+            GameObject timerGO = new GameObject("MatchTimerText", typeof(RectTransform));
+            timerGO.transform.SetParent(taskListGO.transform, false);
+            RectTransform timerRect = timerGO.GetComponent<RectTransform>();
+            timerRect.anchorMin = new Vector2(0, 1);
+            timerRect.anchorMax = new Vector2(1, 1);
+            timerRect.pivot = new Vector2(0.5f, 1);
+            timerRect.anchoredPosition = new Vector2(0, -30);
+            timerRect.sizeDelta = new Vector2(0, 24);
+
+            TextMeshProUGUI timerTmp = timerGO.AddComponent<TextMeshProUGUI>();
+            timerTmp.text = "⏱️ THỜI GIAN CÒN LẠI: 25:00";
+            timerTmp.fontSize = 14;
+            timerTmp.fontStyle = FontStyles.Bold;
+            timerTmp.alignment = TextAlignmentOptions.Center;
+            timerTmp.color = new Color(1f, 0.9f, 0.4f); // Vàng ấm
+
+            // 4.2 Tạo Header (Text tiến độ)
+            GameObject headerGO = new GameObject("Header", typeof(RectTransform));
             headerGO.transform.SetParent(taskListGO.transform, false);
-            RectTransform headerRect = headerGO.AddComponent<RectTransform>();
+            RectTransform headerRect = headerGO.GetComponent<RectTransform>();
             headerRect.anchorMin = new Vector2(0, 1);
             headerRect.anchorMax = new Vector2(1, 1);
             headerRect.pivot = new Vector2(0.5f, 1);
-            headerRect.anchoredPosition = new Vector2(0, 0);
-            headerRect.sizeDelta = new Vector2(0, 50);
+            headerRect.anchoredPosition = new Vector2(0, -54);
+            headerRect.sizeDelta = new Vector2(0, 26);
 
             TextMeshProUGUI headerText = headerGO.AddComponent<TextMeshProUGUI>();
             headerText.text = "NHIỆM VỤ";
-            headerText.fontSize = 24;
+            headerText.fontSize = 16;
             headerText.fontStyle = FontStyles.Bold;
             headerText.alignment = TextAlignmentOptions.Center;
-            headerText.color = Color.yellow;
+            headerText.color = Color.white;
 
             // 5. Tạo Scroll View
             GameObject scrollGO = new GameObject("Scroll View");
@@ -68,7 +102,7 @@ namespace Outbreak.EditorTools
             scrollRectTransform.anchorMax = new Vector2(1, 1);
             scrollRectTransform.pivot = new Vector2(0.5f, 0.5f);
             scrollRectTransform.offsetMin = new Vector2(0, 0);
-            scrollRectTransform.offsetMax = new Vector2(0, -50); // Cách header 50px
+            scrollRectTransform.offsetMax = new Vector2(0, -84); // Cách cụm header 84px
 
             ScrollRect scrollRect = scrollGO.AddComponent<ScrollRect>();
             scrollRect.horizontal = false;
@@ -119,6 +153,8 @@ namespace Outbreak.EditorTools
 
             // Gán reference cho script TaskListUI
             SerializedObject serializedObj = new SerializedObject(taskListScript);
+            serializedObj.FindProperty("actTitleText").objectReferenceValue = actTitleTmp;
+            serializedObj.FindProperty("timerText").objectReferenceValue = timerTmp;
             serializedObj.FindProperty("counterText").objectReferenceValue = headerText;
             serializedObj.FindProperty("taskListContainer").objectReferenceValue = contentGO.transform;
             serializedObj.FindProperty("taskEntryPrefab").objectReferenceValue = taskEntryPrefab;

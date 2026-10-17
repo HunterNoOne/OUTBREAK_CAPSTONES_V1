@@ -1,6 +1,7 @@
 using Fusion;
 using UnityEngine;
 using Outbreak.Game;
+using OUTBREAK.Game;
 
 namespace Outbreak.Interaction
 {
@@ -26,14 +27,31 @@ namespace Outbreak.Interaction
         [Networked] public int NetworkedTotalFuelAdded { get; set; }      // Tổng số fuel đã nạp (tính quest)
         [Networked] public NetworkBool NetworkedQuestCompleted { get; set; } // Quest đã hoàn thành chưa
         [Networked] public TickTimer NetworkedFuelTimer { get; set; }     // Bộ đếm hết nhiên liệu
+        [Networked] private TickTimer PowerCutCooldown { get; set; }
+
+        public const float PowerCutHoldSeconds = Outbreak.Infected.InfectedSabotage.Duration; // đủ 3 nhát đập
+        public const float PowerCutDrainSeconds = 90f;
+        public const float PowerCutCooldownSeconds = 45f;
+        public const float PowerCutExp = 15f;
 
         // ── Convenience Properties ──────────────────────────────────────
         /// <summary>true khi generator đang chạy (có điện)</summary>
-        public bool IsRunning => NetworkedFuelTimer.IsRunning && !NetworkedFuelTimer.Expired(Runner);
+        public bool IsRunning => (Object != null && Object.IsValid && Runner != null) && NetworkedFuelTimer.IsRunning && !NetworkedFuelTimer.Expired(Runner);
 
-        public bool QuestCompleted => NetworkedQuestCompleted;
+        public bool QuestCompleted => (Object != null && Object.IsValid) && (bool)NetworkedQuestCompleted;
 
         private bool _lastRunningState = false;
+
+        public override InteractType InteractionType
+        {
+            get
+            {
+                PlayerState local = PlayerState.FindLocalPlayer();
+                return local != null && local.IsInfected ? InteractType.Hold : interactionType;
+            }
+        }
+
+        public override float HoldDuration => PowerCutHoldSeconds;
 
         private void Awake()
         {
@@ -43,13 +61,27 @@ namespace Outbreak.Interaction
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            bool running = IsRunning;
-            float remaining = running ? (NetworkedFuelTimer.RemainingTime(Runner) ?? 0f) : 0f;
+            PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _);
+            if (state != null && state.IsInfected)
+            {
+                if (!IsSpawnedAndRunning()) return "Máy chưa có điện";
+                if (!PowerCutReady())
+                {
+                    float left = PowerCutCooldown.RemainingTime(Runner) ?? 0f;
+                    return $"Cắt điện đang hồi ({Mathf.CeilToInt(left)}s)";
+                }
+                if (stunned)
+                    return string.Empty;
+                return "Giữ [E] Cắt nguồn điện";
+            }
 
-            if (!NetworkedQuestCompleted)
+            bool running = IsRunning;
+            float remaining = (running && Runner != null) ? (NetworkedFuelTimer.RemainingTime(Runner) ?? 0f) : 0f;
+
+            if (!QuestCompleted)
             {
                 // Giai đoạn nạp quest
-                int filled = Mathf.Min((int)NetworkedTotalFuelAdded, maxFuelNeeded);
+                int filled = (Object != null && Object.IsValid) ? Mathf.Min((int)NetworkedTotalFuelAdded, maxFuelNeeded) : 0;
                 if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
                     return $"[E] Nạp Nhiên Liệu ({filled}/{maxFuelNeeded})";
                 else
@@ -78,11 +110,20 @@ namespace Outbreak.Interaction
 
         public override bool CanInteract(PlayerController player)
         {
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _)
+                && state != null && state.IsInfected)
+                return !state.IsIncapacitated && !stunned && IsSpawnedAndRunning() && PowerCutReady();
+
             if (player == null || player.Inventory == null) return false;
 
             // Luôn cho phép nạp nếu có item, kể cả sau quest (để duy trì điện)
             var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
-            if (taskObj != null && !taskObj.IsTaskActive && !NetworkedQuestCompleted) return false;
+            if (taskObj != null && !taskObj.IsTaskActive && !NetworkedQuestCompleted)
+            {
+                // Nếu đang ở Hồi 1 thì máy cấp điện luôn hợp lệ
+                if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct != MatchAct.Act1_Power)
+                    return false;
+            }
 
             if (!player.Inventory.HasItem(requiredItemId, out int _)) return false;
             // Không nạp khi đang còn nhiều thời gian (chỉ áp dụng sau khi quest hoàn thành)
@@ -96,10 +137,44 @@ namespace Outbreak.Interaction
 
         public override void OnInteract(PlayerController player)
         {
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _)
+                && state != null && state.IsInfected)
+            {
+                CutPower(state, stunned);
+                return;
+            }
+
             if (player == null || player.Inventory == null) return;
             if (!player.Inventory.HasItem(requiredItemId, out int _)) return;
 
             RPC_SubmitFuel(player.Object.Id);
+        }
+
+        private void CutPower(PlayerState state, bool stunned)
+        {
+            if (!HasStateAuthority || state == null) return;
+            if (state.IsIncapacitated || stunned) return;
+            if (!IsSpawnedAndRunning() || !PowerCutReady()) return;
+
+            float remaining = NetworkedFuelTimer.RemainingTime(Runner) ?? 0f;
+            float next = remaining - PowerCutDrainSeconds;
+            NetworkedFuelTimer = next <= 0.5f
+                ? TickTimer.None
+                : TickTimer.CreateFromSeconds(Runner, next);
+            PowerCutCooldown = TickTimer.CreateFromSeconds(Runner, PowerCutCooldownSeconds);
+            state.AddEvolutionPoints(PowerCutExp);
+            NoiseManager.Instance?.MakeNoise(transform.position, 40f, NoiseType.GeneratorFail);
+            Debug.Log($"[FuelGenerator] Infected cắt nguồn. Điện còn {Mathf.Max(0f, next):0}s.");
+        }
+
+        private bool IsSpawnedAndRunning()
+        {
+            return Object != null && Object.IsValid && IsRunning;
+        }
+
+        private bool PowerCutReady()
+        {
+            return Object != null && Object.IsValid && Runner != null && PowerCutCooldown.ExpiredOrNotRunning(Runner);
         }
 
         [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
@@ -113,6 +188,9 @@ namespace Outbreak.Interaction
 
             if (!pController.Inventory.HasItem(requiredItemId, out int itemIndex)) return;
 
+            bool wasRunning = IsRunning;
+            int fuelBefore = NetworkedTotalFuelAdded;
+
             // Trừ item
             pController.Inventory.ConsumeItem(itemIndex, 1);
             NetworkedTotalFuelAdded++;
@@ -125,6 +203,8 @@ namespace Outbreak.Interaction
 
             Debug.Log($"[FuelGenerator] Nạp thêm 1 {requiredItemId}. Tổng: {NetworkedTotalFuelAdded}. Điện còn: {currentRemaining + fuelDurationSeconds:F0}s");
 
+            bool powerRestored = !wasRunning && fuelBefore > 0;
+
             // Hoàn thành quest lần đầu
             if (!NetworkedQuestCompleted && NetworkedTotalFuelAdded >= maxFuelNeeded)
             {
@@ -133,9 +213,15 @@ namespace Outbreak.Interaction
                 var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
                 taskObj?.ReportComplete();
 
-                Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.GeneratorComplete);
-                Debug.Log("[FuelGenerator] ✅ Nhiệm vụ phụ hoàn thành! Điện được bật lần đầu.");
+                Outbreak.Game.PowerGridManager.Instance?.EvaluateGrid();
+
+                if (!powerRestored)
+                    Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.GeneratorComplete);
+                Debug.Log("[FuelGenerator] ✅ Nhiệm vụ cấp điện hoàn thành! Điện được bật lần đầu.");
             }
+
+            if (powerRestored)
+                Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 40f, Outbreak.Game.NoiseType.PowerRestored);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -171,11 +257,14 @@ namespace Outbreak.Interaction
                 else if (!running && runningAudio.isPlaying) runningAudio.Stop();
             }
 
-            // Thông báo PowerZoneController khi trạng thái thay đổi
+            // Cập nhật trạng thái cho PowerGridManager khi trạng thái cấp nhiên liệu thay đổi
             if (running != _lastRunningState)
             {
                 _lastRunningState = running;
-                PowerZoneController.Instance?.SetPower(running);
+                if (PowerGridManager.Instance != null)
+                {
+                    PowerGridManager.Instance.IsMainGeneratorOnline = running;
+                }
             }
         }
 

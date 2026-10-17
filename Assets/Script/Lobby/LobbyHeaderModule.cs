@@ -224,7 +224,8 @@ namespace OUTBREAK.Lobby
             {
                 net.runner.Shutdown();
             }
-            UnityEngine.SceneManagement.SceneManager.LoadScene("Trieu_Login");
+            string loginScene = UnityEngine.Application.CanStreamedLevelBeLoaded("Trieu_Login") ? "Trieu_Login" : "Phuc_Login";
+            UnityEngine.SceneManagement.SceneManager.LoadScene(loginScene);
         }
     }
 }

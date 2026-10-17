@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Outbreak.Interaction;
 
 namespace Outbreak.Game
 {
@@ -20,6 +22,8 @@ namespace Outbreak.Game
         [SerializeField] private List<Light> zoneLights = new List<Light>();
 
         [Header("Settings")]
+        [Tooltip("Nếu bật, sẽ BỎ HOÀN TOÀN cơ chế tắt đèn/cúp điện. Đèn trong map luôn sáng bình thường.")]
+        [SerializeField] private bool disablePowerOutage = true;
         [Tooltip("Tag để tự động tìm Light nếu danh sách trên trống.")]
         [SerializeField] private string autoFindTag = "ZoneLight";
         [Tooltip("Cường độ đèn khi điện sáng. 0 = giữ nguyên giá trị gốc.")]
@@ -78,12 +82,21 @@ namespace Outbreak.Game
                     _originalIntensities[i] = zoneLights[i].intensity;
             }
 
+            // Nếu bật disablePowerOutage, giữ đèn luôn sáng bình thường
+            if (disablePowerOutage)
+            {
+                ApplyPower(true, instant: true);
+                Debug.Log("[PowerZone] Đã bật disablePowerOutage: Đèn luôn sáng bình thường, bỏ cơ chế cúp điện.");
+                return;
+            }
+
             // Tắt đèn khi bắt đầu (chưa có điện)
             ApplyPower(false, instant: true);
         }
 
         private void Update()
         {
+            if (disablePowerOutage) return;
             if (_isFading)
             {
                 _fadeProgress += Time.deltaTime / Mathf.Max(fadeDuration, 0.01f);
@@ -130,11 +143,45 @@ namespace Outbreak.Game
             }
         }
 
+        private int _pulseVersion;
+
+        /// <summary>
+        /// Nháy tối vài giây khi Infected giật dây. Hết nháy thì trả đèn theo máy phát còn chạy hay không.
+        /// </summary>
+        public void PulseOutage(float seconds)
+        {
+            if (!isActiveAndEnabled) return;
+            int version = ++_pulseVersion;
+            StartCoroutine(PulseOutageRoutine(Mathf.Max(0.5f, seconds), version));
+        }
+
+        private IEnumerator PulseOutageRoutine(float seconds, int version)
+        {
+            SetPower(false);
+            yield return new WaitForSeconds(seconds);
+            if (version != _pulseVersion) yield break;
+
+            bool restore = false;
+            FuelGeneratorInteractable[] generators = FindObjectsByType<FuelGeneratorInteractable>(FindObjectsSortMode.None);
+            for (int i = 0; i < generators.Length; i++)
+            {
+                FuelGeneratorInteractable generator = generators[i];
+                if (generator != null && generator.Object != null && generator.Object.IsValid && generator.IsRunning)
+                {
+                    restore = true;
+                    break;
+                }
+            }
+
+            SetPower(restore);
+        }
+
         /// <summary>
         /// Gọi từ FuelGeneratorInteractable khi trạng thái điện thay đổi.
         /// </summary>
         public void SetPower(bool on)
         {
+            if (disablePowerOutage) return;
             if (on == _isPowered && !_isFading) return;
 
             if (fadeDuration > 0f)

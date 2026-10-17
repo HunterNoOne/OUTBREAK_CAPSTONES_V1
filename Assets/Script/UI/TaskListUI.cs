@@ -12,6 +12,8 @@ namespace Outbreak.UI
     {
         [Header("UI References")]
         [SerializeField] private TextMeshProUGUI counterText;
+        [SerializeField] private TextMeshProUGUI actTitleText;   // Tiêu đề Hồi (Ví dụ: HỒI 1: KHỞI ĐỘNG NGUỒN ĐIỆN)
+        [SerializeField] private TextMeshProUGUI timerText;      // Đồng hồ trận đấu 25:00
         [SerializeField] private Transform taskListContainer;
         [SerializeField] private GameObject taskEntryPrefab; // Prefab có chứa class TaskEntryUI hoặc cấu trúc tương tự
 
@@ -48,6 +50,11 @@ namespace Outbreak.UI
             bool visible = _localPlayer != null && _localPlayer.IsNetworkReady
                 && (_localPlayer.IsSurvivor || _localPlayer.IsDCA);
             SetVisible(visible);
+
+            if (visible && _taskManager != null)
+            {
+                UpdateCounter();
+            }
         }
 
         private void SetVisible(bool visible)
@@ -59,6 +66,9 @@ namespace Outbreak.UI
 
         private IEnumerator Start()
         {
+            // Tự động kích hoạt hệ thống dẫn đường đến nhiệm vụ
+            TaskNavigationGuide.EnsureInstance();
+
             Debug.Log("[TaskListUI] Đợi TaskManager.Instance...");
             // Đợi TaskManager khởi tạo xong
             while (TaskManager.Instance == null)
@@ -70,8 +80,13 @@ namespace Outbreak.UI
             _taskManager = TaskManager.Instance;
             _taskManager.OnTasksActivated += HandleTasksActivated;
             _taskManager.OnTaskCompleted += HandleTaskCompleted;
+            _taskManager.OnTaskReopened += HandleTaskReopened;
             _taskManager.OnAllTasksCompleted += HandleAllTasksCompleted;
+            _taskManager.OnActChanged += HandleActChanged;
             
+            // Cập nhật tiêu đề Hồi hiện tại
+            UpdateActHeader();
+
             // Nếu TaskManager đã khởi tạo xong task trước khi script này chạy
             if (_taskManager.ActiveTasks != null && _taskManager.ActiveTasks.Count > 0)
             {
@@ -90,7 +105,9 @@ namespace Outbreak.UI
             {
                 _taskManager.OnTasksActivated -= HandleTasksActivated;
                 _taskManager.OnTaskCompleted -= HandleTaskCompleted;
+                _taskManager.OnTaskReopened -= HandleTaskReopened;
                 _taskManager.OnAllTasksCompleted -= HandleAllTasksCompleted;
+                _taskManager.OnActChanged -= HandleActChanged;
             }
         }
 
@@ -140,6 +157,8 @@ namespace Outbreak.UI
         {
             if (completedTask != null)
             {
+                completedTask.MarkComplete();
+
                 if (_entries.TryGetValue(completedTask, out var entryUI))
                 {
                     entryUI.MarkAsCompleted();
@@ -151,6 +170,7 @@ namespace Outbreak.UI
                         if (kvp.Key != null && !string.IsNullOrEmpty(kvp.Key.displayName) &&
                             string.Equals(kvp.Key.displayName, completedTask.displayName, System.StringComparison.OrdinalIgnoreCase))
                         {
+                            kvp.Key.MarkComplete();
                             kvp.Value?.MarkAsCompleted();
                             break;
                         }
@@ -160,21 +180,66 @@ namespace Outbreak.UI
             UpdateCounter();
         }
 
+        private void HandleTaskReopened(GameTaskObject reopenedTask)
+        {
+            if (reopenedTask != null && _entries.TryGetValue(reopenedTask, out TaskEntryUI entryUI))
+                entryUI.MarkAsOpen();
+            UpdateCounter();
+        }
+
         private void HandleAllTasksCompleted()
         {
             UpdateCounter();
         }
 
+        private void HandleActChanged(MatchAct newAct)
+        {
+            UpdateActHeader();
+            UpdateCounter();
+        }
+
+        private void UpdateActHeader()
+        {
+            if (_taskManager != null && actTitleText != null)
+            {
+                actTitleText.text = _taskManager.GetActTitle(_taskManager.CurrentAct);
+            }
+        }
+
         private void UpdateCounter()
         {
-            if (_taskManager != null && _taskManager.Object != null && _taskManager.Object.IsValid)
+            if (_taskManager == null) return;
+
+            // Định dạng thời gian đếm ngược mm:ss
+            float remaining = _taskManager.MatchTimer;
+            int min = Mathf.FloorToInt(remaining / 60f);
+            int sec = Mathf.FloorToInt(remaining % 60f);
+            string timeStr = $"{min:D2}:{sec:D2}";
+
+            if (timerText != null)
             {
-                int completed = _taskManager.CompletedTasks;
-                int total = _taskManager.RequiredTotalTasks;
-                if (counterText != null)
+                timerText.text = timeStr;
+            }
+
+            int completed = _taskManager.CompletedTasks;
+            int total = _taskManager.RequiredTotalTasks;
+
+            if (counterText != null)
+            {
+                // Nếu không có timerText riêng, tích hợp cả Hồi và Đồng hồ vào counterText
+                if (timerText == null)
+                {
+                    counterText.text = $"[HỒI {(int)_taskManager.CurrentAct}/4]  ⏱️ {timeStr}";
+                }
+                else
                 {
                     counterText.text = $"{completed}/{total}";
                 }
+            }
+
+            if (actTitleText != null)
+            {
+                actTitleText.text = _taskManager.GetActTitle(_taskManager.CurrentAct);
             }
         }
     }

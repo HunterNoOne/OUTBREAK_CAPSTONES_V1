@@ -15407,7 +15407,7 @@ MonoBehaviour:
   playerPrefab:
     RawGuidValue: 1befa83d04390db4588abfe2bf2170bf
   infectedPrefab:
-    RawGuidValue: fc714bf1e93c6554695b882de4c92473
+    RawGuidValue: eb55b1cba93273c4eb27be4a2609f558
 --- !u!4 &1782139653
 Transform:
   m_ObjectHideFlags: 0

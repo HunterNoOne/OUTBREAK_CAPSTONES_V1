@@ -32,6 +32,20 @@ public class PlayerCamera : NetworkBehaviour
     [SerializeField, Min(0.1f)] private float infectedAttackCameraDuration = 0.95f;
     [SerializeField, Range(0f, 20f)] private float infectedAttackFovKick = 0f;
 
+    [Header("Infected Camera — chống giật khi scale to")]
+    [Tooltip("Thời gian làm mượt chuyển động của xương cổ (giây). Lớn hơn = mượt hơn nhưng trễ hơn một chút.")]
+    [SerializeField, Range(0f, 0.3f)] private float infectedPivotSmoothTime = 0.08f;
+    [Tooltip("Giữ lại bao nhiêu phần nhấp nhô lên xuống của đầu khi đi/chạy. 0 = không nhấp nhô, 1 = theo xương cổ y nguyên.")]
+    [SerializeField, Range(0f, 1f)] private float infectedHeadBobKeep = 0.35f;
+    [Tooltip("Thời gian làm mượt vị trí camera khi đổi chỗ đặt (giây). Chỉ làm mượt chỗ nhảy, không làm trễ lúc di chuyển.")]
+    [SerializeField, Range(0f, 0.2f)] private float infectedCameraSmoothTime = 0.05f;
+    [Tooltip("Thời gian chuyển sang / thoát góc nhìn đập (giây) khi phá E-Box, cắt điện.")]
+    [SerializeField, Min(0.01f)] private float infectedSwingBlendTime = 0.15f;
+    [Tooltip("Lúc đập: camera lùi ra sau lưng bao xa (metre, nhân theo cỡ thân) để thấy tay vung. Chuột vẫn xoay quanh tự do.")]
+    [SerializeField, Min(0.5f)] private float infectedSwingOrbitDistance = 2.4f;
+    [Tooltip("Lúc đập: tâm xoay cao hơn cổ bao nhiêu (metre, nhân theo cỡ thân).")]
+    [SerializeField] private float infectedSwingOrbitHeight = 0.35f;
+
     [Header("Third-Person Collision (Infected)")]
 #pragma warning disable CS0414
     [SerializeField] private float collisionRadius = 0.2f;
@@ -40,8 +54,26 @@ public class PlayerCamera : NetworkBehaviour
     [SerializeField] private float zoomOutSpeed = 10f;
 #pragma warning restore CS0414
     
+    // Pivot & vị trí camera lưu theo hệ toạ độ của thân (root) → di chuyển không bị trễ,
+    // chỉ phần lắc của animation được làm mượt
     private bool _hasPivot;
-    private Vector3 _currentPivot;
+    private Vector3 _pivotLocal;
+    private Vector3 _pivotLocalVelocity;
+    private float _pivotBaseY;
+    private float _pivotBaseYVelocity;
+    private bool _hasCameraLocal;
+    private Vector3 _cameraLocal;
+    private Vector3 _cameraLocalVelocity;
+
+    // Khung thân đo một lần (theo hệ toạ độ root) thay vì đo mỗi frame theo animation
+    private bool _hasBodyCache;
+    private Animator _bodyCacheAnimator;
+    private float _bodyCacheScale = -1f;
+    private OUTBREAK.Core.PlayerRole _bodyCacheRole;
+    private float _bodyHeight = 1.8f;
+
+    private Outbreak.Infected.InfectedSabotage _sabotage;
+    private float _swingBlend;
     private float _desiredDistance;
     private float _currentDistance;
 
@@ -121,20 +153,56 @@ public class PlayerCamera : NetworkBehaviour
     private bool _didDetachChildCamera = false;
 
     // ─────────────────────────────────────────────────────────────────────
+    private void Awake()
+    {
+        if (playerCamera == null)
+            playerCamera = GetComponentInChildren<Camera>(true);
+
+        // Prefab camera sits on the root. Leave it off until the local player is placed,
+        // otherwise it draws the inside of the body over the whole game view.
+        if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
+            playerCamera.enabled = false;
+    }
+
     public override void Spawned()
+    {
+        base.Spawned();
+        InitializeCamera();
+    }
+
+    private void Start()
+    {
+        InitializeCamera();
+    }
+
+    private bool HasLocalCameraAuthority()
+    {
+        return Object != null && Object.IsValid && HasInputAuthority;
+    }
+
+    private bool _isCameraInitialized = false;
+
+    private void InitializeCamera()
     {
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         bool isLobby = sceneName.Contains("Lobby");
 
-        // Khởi tạo FPS camera
-        if (playerCamera != null)
+        if (!HasLocalCameraAuthority())
         {
-            playerCamera.nearClipPlane = 0.01f;
+            if (playerCamera == null)
+                playerCamera = GetComponentInChildren<Camera>(true);
+
+            if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
+            {
+                playerCamera.enabled = false;
+                if (Object != null && Object.IsValid)
+                    playerCamera.gameObject.SetActive(false);
+            }
+            return;
         }
 
-        _cameraPlayerState = GetComponent<OUTBREAK.Game.PlayerState>();
-        _desiredDistance = GetActiveCameraOffset().magnitude;
-        _currentDistance = _desiredDistance;
+        if (_isCameraInitialized && playerCamera != null && playerCamera.gameObject.activeInHierarchy)
+            return;
 
         _playerController = GetComponent<PlayerController>();
 
@@ -145,11 +213,23 @@ public class PlayerCamera : NetworkBehaviour
             anim.applyRootMotion = false;
         }
 
-        if (!HasInputAuthority)
+        if (playerCamera == null)
+            playerCamera = GetComponentInChildren<Camera>(true);
+
+        if (playerCamera == null)
         {
-            if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
-                playerCamera.gameObject.SetActive(false);
-            return;
+            Camera oldMain = Camera.main;
+            if (oldMain != null && oldMain.GetComponentInParent<SecurityCameraPoint>() == null)
+            {
+                playerCamera = oldMain;
+            }
+        }
+
+        if (playerCamera == null)
+        {
+            GameObject camObj = new GameObject("PlayerLocalCamera");
+            playerCamera = camObj.AddComponent<Camera>();
+            camObj.AddComponent<AudioListener>();
         }
 
         // 4. Luôn loại trừ Layer của Player khỏi collisionMask để tránh tự va chạm với nhân vật
@@ -183,18 +263,38 @@ public class PlayerCamera : NetworkBehaviour
 
         if (playerCamera != null)
         {
-            Camera oldMain = Camera.main;
             playerCamera.nearClipPlane = 0.05f;
             _baseFieldOfView = playerCamera.fieldOfView;
+            playerCamera.depth = 10f; // Ưu tiên cao hơn mọi static camera trong scene
             playerCamera.gameObject.SetActive(true);
+            playerCamera.enabled = true;
+            playerCamera.tag = "MainCamera";
 
+            _cameraPlayerState = GetComponent<OUTBREAK.Game.PlayerState>();
+            _desiredDistance = GetActiveCameraOffset().magnitude;
+            _currentDistance = _desiredDistance;
+            FollowPlayer();
+
+            Camera oldMain = Camera.main;
             if (oldMain != null && oldMain != playerCamera)
             {
                 _disabledSceneCamera = oldMain;
                 oldMain.gameObject.SetActive(false);
             }
 
-            playerCamera.tag = "MainCamera";
+            // Tắt toàn bộ camera tĩnh thừa (như camera lọt vào từ file FBX mô hình)
+            Camera[] cameras = FindObjectsByType<Camera>(FindObjectsSortMode.None);
+            for (int i = 0; i < cameras.Length; i++)
+            {
+                Camera extra = cameras[i];
+                if (extra == null || extra == playerCamera || extra.targetTexture != null)
+                    continue;
+                if (extra.name.Contains("Minimap", System.StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (extra.GetComponentInParent<SecurityCameraPoint>() != null)
+                    continue;
+                extra.enabled = false;
+            }
 
             var conditions = playerCamera.GetComponent<PlayerConditionPresenter>() ?? playerCamera.gameObject.AddComponent<PlayerConditionPresenter>();
             conditions.Bind(GetComponent<OUTBREAK.Game.PlayerState>(), playerCamera);
@@ -206,7 +306,7 @@ public class PlayerCamera : NetworkBehaviour
                 playerCamera.transform.SetParent(null);
             }
 
-            // 3. Đảm bảo camera của local player hiển thị layer Viewmodel (First-Person item)
+            // 3. Hiển thị layer Viewmodel
             int vmLayer = LayerMask.NameToLayer("Viewmodel");
             if (vmLayer >= 0)
             {
@@ -223,6 +323,9 @@ public class PlayerCamera : NetworkBehaviour
                 playerCamera.cullingMask &= ~(1 << _localPlayerLayer);
             }
         }
+        // 4. Luôn loại trừ Layer của Player khỏi collisionMask
+        collisionMask &= ~(1 << gameObject.layer);
+        _isCameraInitialized = true;
     }
 
     private void OnDestroy()
@@ -250,7 +353,12 @@ public class PlayerCamera : NetworkBehaviour
     // ─────────────────────────────────────────────────────────────────────
     private void LateUpdate()
     {
-        if (!HasInputAuthority) return;
+        if (!HasLocalCameraAuthority()) return;
+
+        if (!_isCameraInitialized)
+        {
+            InitializeCamera();
+        }
 
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Lobby"))
         {
@@ -296,6 +404,13 @@ public class PlayerCamera : NetworkBehaviour
                 _infectedAttackTimeRemaining - Time.deltaTime);
         }
 
+        // Đang đập (E-Box / cắt điện): giữ góc nhìn đánh suốt lúc đập, không nhấp nhả theo từng nhát
+        if (_sabotage == null)
+            _sabotage = GetComponent<Outbreak.Infected.InfectedSabotage>();
+        bool swinging = _sabotage != null && _sabotage.IsSwinging;
+        _swingBlend = Mathf.MoveTowards(_swingBlend, swinging ? 1f : 0f,
+            Time.deltaTime / Mathf.Max(0.01f, infectedSwingBlendTime));
+
         float blend = GetInfectedAttackBlend();
         if (playerCamera != null)
         {
@@ -304,7 +419,7 @@ public class PlayerCamera : NetworkBehaviour
             playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, targetFov, Time.deltaTime * 10f);
         }
 
-        bool showBody = IsInfectedCameraView() || _infectedAttackTimeRemaining > 0f;
+        bool showBody = IsInfectedCameraView() || _infectedAttackTimeRemaining > 0f || _swingBlend > 0f;
         if (showBody)
         {
             PutActiveInfectedRenderersOnLocalLayer();
@@ -316,6 +431,7 @@ public class PlayerCamera : NetworkBehaviour
 
     private float GetInfectedAttackBlend()
     {
+        // Lúc đập E-Box / cắt điện dùng góc nhìn sau lưng riêng (xem FollowPlayer), không dùng góc đánh thường
         if (_infectedAttackTimeRemaining <= 0f || _activeAttackDuration <= 0f)
             return 0f;
 
@@ -377,10 +493,10 @@ public class PlayerCamera : NetworkBehaviour
 
     private void UpdateCursorState()
     {
-        // Khi Menu Tạm Dừng hoặc Túi đồ Inventory hoặc Menu Lobby đang mở, giữ chuột tự do và ngừng xoay camera
+        // Khi Menu Tạm Dừng, Túi đồ Inventory, Menu Lobby, hoặc Cheat Tool đang mở: giữ chuột tự do và ngừng xoay camera
         bool isLobbyMenuOpen = OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsAnyLobbyMenuOpen();
         if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || isLobbyMenuOpen
-            || InfectedSkillPickHUD.IsChoosingSkill)
+            || InfectedSkillPickHUD.IsChoosingSkill || OUTBREAK.Dev.GameCheatTool.IsOpen)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -451,36 +567,192 @@ public class PlayerCamera : NetworkBehaviour
         Vector3 offsetDir = activeOffset.normalized;
         float wantedDist = activeOffset.magnitude;
 
-        Vector3 targetPivot = GetTargetPivot();
+        RefreshBodyCache();
+        Vector3 pivot = GetSmoothedPivot();
 
-        if (!_hasPivot)
-        {
-            _currentPivot = targetPivot;
-            _hasPivot = true;
-        }
-        else
-        {
-            // Deadzone chống rung lắc: nếu nhân vật đứng yên (độ lệch vị trí < 3mm), giữ nguyên pivot 100% không rung lắc
-            float dist = Vector3.Distance(_currentPivot, targetPivot);
-            if (dist > 0.003f)
-            {
-                _currentPivot = Vector3.Lerp(_currentPivot, targetPivot, Time.deltaTime * 20f);
-            }
-        }
-
-        Vector3 pivot = _currentPivot;
-
+        float fit = Mathf.Max(1f, _bodyHeight / 1.8f);
         Vector3 localOffset = Vector3.Lerp(
             infectedCameraOffset,
             infectedAttackLocalOffset,
             attackBlend);
+        localOffset = new Vector3(localOffset.x * fit, localOffset.y * fit, localOffset.z * fit);
         Quaternion attackRotation = Quaternion.Euler(
             _pitch + infectedAttackEulerOffset.x,
             _yaw + infectedAttackEulerOffset.y,
             infectedAttackEulerOffset.z);
+        Quaternion viewRotation = Quaternion.Slerp(look, attackRotation, attackBlend);
 
-        playerCamera.transform.position = pivot + yawRotation * localOffset;
-        playerCamera.transform.rotation = Quaternion.Slerp(look, attackRotation, attackBlend);
+        Vector3 position = pivot + yawRotation * localOffset;
+        position = KeepCameraOutsideBody(pivot, position, viewRotation * Vector3.forward, fit);
+
+        // Đang đập: lùi ra sau lưng để thấy rõ tay vung, chuột vẫn xoay quanh tự do để canh Survivor
+        float orbit = Mathf.SmoothStep(0f, 1f, _swingBlend);
+        if (orbit > 0f)
+        {
+            Vector3 orbitCenter = pivot + Vector3.up * (infectedSwingOrbitHeight * fit);
+            Vector3 orbitPosition = ClipSwingOrbit(orbitCenter,
+                orbitCenter - look * Vector3.forward * (infectedSwingOrbitDistance * fit));
+            position = Vector3.Lerp(position, orbitPosition, orbit);
+            viewRotation = Quaternion.Slerp(viewRotation, look, orbit);
+        }
+
+        playerCamera.transform.position = SmoothCameraPosition(position, fit);
+        playerCamera.transform.rotation = viewRotation;
+    }
+
+    /// <summary>Kéo camera sau lưng lại gần khi bị tường chắn, bỏ qua collider của chính mình.</summary>
+    private Vector3 ClipSwingOrbit(Vector3 center, Vector3 wanted)
+    {
+        Vector3 dir = wanted - center;
+        float wantedDistance = dir.magnitude;
+        if (wantedDistance < 0.001f) return wanted;
+        dir /= wantedDistance;
+
+        float allowed = wantedDistance;
+        RaycastHit[] hits = Physics.SphereCastAll(center, collisionRadius, dir, wantedDistance,
+            collisionMask, QueryTriggerInteraction.Ignore);
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null || hit.collider.transform.IsChildOf(transform)) continue;
+            if (hit.distance <= 0f) continue; // Đã chồng sẵn lúc bắt đầu cast
+            allowed = Mathf.Min(allowed, hit.distance);
+        }
+
+        return center + dir * Mathf.Max(minDistance, allowed - 0.05f);
+    }
+
+    /// <summary>
+    /// Xương cổ nhấp nhô theo animation đi/chạy, scale càng to thì lắc càng mạnh.
+    /// Làm mượt phần lệch của cổ so với thân (root), còn vị trí thân giữ nguyên → không trễ khi chạy.
+    /// </summary>
+    private Vector3 GetSmoothedPivot()
+    {
+        Quaternion rootRotation = transform.rotation;
+        Vector3 local = Quaternion.Inverse(rootRotation) * (GetTargetPivot() - transform.position);
+
+        // Ngưỡng "đổi model" tính theo cỡ thân: scale to thì cổ lắc xa hơn nhưng vẫn phải được làm mượt
+        float resetDistance = 2f * Mathf.Max(1f, _bodyHeight / 1.8f);
+        if (!_hasPivot || (local - _pivotLocal).sqrMagnitude > resetDistance * resetDistance)
+        {
+            // Lần đầu / đổi model → đặt thẳng, không trượt
+            _pivotLocal = local;
+            _pivotLocalVelocity = Vector3.zero;
+            _pivotBaseY = local.y;
+            _pivotBaseYVelocity = 0f;
+            _hasPivot = true;
+        }
+        else
+        {
+            float dt = Time.deltaTime;
+            _pivotLocal = Vector3.SmoothDamp(_pivotLocal, local, ref _pivotLocalVelocity,
+                infectedPivotSmoothTime, Mathf.Infinity, dt);
+            _pivotBaseY = Mathf.SmoothDamp(_pivotBaseY, local.y, ref _pivotBaseYVelocity,
+                0.5f, Mathf.Infinity, dt);
+        }
+
+        Vector3 smoothed = _pivotLocal;
+        smoothed.y = Mathf.Lerp(_pivotBaseY, _pivotLocal.y, infectedHeadBobKeep);
+        return transform.position + rootRotation * smoothed;
+    }
+
+    /// <summary>Làm mượt chỗ camera nhảy (VD bị đẩy ra trước mặt), tính theo thân nên đi/chạy không bị trễ.</summary>
+    private Vector3 SmoothCameraPosition(Vector3 position, float fit)
+    {
+        Quaternion rootRotation = transform.rotation;
+        Vector3 local = Quaternion.Inverse(rootRotation) * (position - transform.position);
+
+        if (!_hasCameraLocal || (local - _cameraLocal).sqrMagnitude > 4f * fit * fit)
+        {
+            _cameraLocal = local;
+            _cameraLocalVelocity = Vector3.zero;
+            _hasCameraLocal = true;
+        }
+        else
+        {
+            _cameraLocal = Vector3.SmoothDamp(_cameraLocal, local, ref _cameraLocalVelocity,
+                infectedCameraSmoothTime, Mathf.Infinity, Time.deltaTime);
+        }
+
+        return transform.position + rootRotation * _cameraLocal;
+    }
+
+    /// <summary>
+    /// Đo khung thân một lần (theo hệ toạ độ root). Đo mỗi frame thì tay chân vung theo animation
+    /// làm khung co giãn liên tục → camera giật. Đo lại khi đổi model, đổi role hoặc đổi scale.
+    /// </summary>
+    private void RefreshBodyCache()
+    {
+        Animator animator = Outbreak.Infected.InfectedAnimatorResolver.Find(gameObject, true);
+        float scale = transform.lossyScale.y;
+        OUTBREAK.Core.PlayerRole role = _cameraPlayerState != null && _cameraPlayerState.Object != null && _cameraPlayerState.Object.IsValid
+            ? _cameraPlayerState.CurrentRole
+            : OUTBREAK.Core.PlayerRole.Unassigned;
+
+        if (_hasBodyCache && animator == _bodyCacheAnimator && role == _bodyCacheRole
+            && Mathf.Abs(scale - _bodyCacheScale) < 0.001f)
+            return;
+
+        if (!TryGetBodyBounds(out Bounds bounds) || bounds.size.y <= 0.3f)
+        {
+            // Model chưa hiện → tạm dùng chiều cao theo scale, frame sau đo lại
+            _hasBodyCache = false;
+            _bodyHeight = Mathf.Max(1.8f, scale * 1.8f);
+            return;
+        }
+
+        _bodyHeight = bounds.size.y;
+        _bodyCacheAnimator = animator;
+        _bodyCacheScale = scale;
+        _bodyCacheRole = role;
+        _hasBodyCache = true;
+        _hasCameraLocal = false;
+    }
+
+    private bool TryGetBodyBounds(out Bounds bounds)
+    {
+        bounds = default;
+        bool any = false;
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(false);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Renderer renderer = renderers[i];
+            if (renderer == null || !renderer.enabled || renderer is ParticleSystemRenderer)
+                continue;
+
+            if (!any)
+            {
+                bounds = renderer.bounds;
+                any = true;
+            }
+            else
+            {
+                bounds.Encapsulate(renderer.bounds);
+            }
+        }
+
+        return any;
+    }
+
+    /// <summary>
+    /// CameraFollow sits on the neck bone. Clear only the head; the renderer bounds
+    /// include the arms and would push the camera in front of the attack animation.
+    /// </summary>
+    private Vector3 KeepCameraOutsideBody(Vector3 pivot, Vector3 position, Vector3 forward, float fit)
+    {
+        Vector3 flatForward = new Vector3(forward.x, 0f, forward.z);
+        if (flatForward.sqrMagnitude < 0.0001f)
+            flatForward = transform.forward;
+        flatForward.y = 0f;
+        if (flatForward.sqrMagnitude < 0.0001f)
+            flatForward = Vector3.forward;
+        flatForward.Normalize();
+
+        float minimumForward = 0.34f * fit;
+        float currentForward = Vector3.Dot(position - pivot, flatForward);
+        if (currentForward < minimumForward)
+            position += flatForward * (minimumForward - currentForward);
+
+        return position;
     }
 
     private Vector3 GetActiveCameraOffset()

@@ -3,6 +3,7 @@ using UnityEngine;
 using Outbreak.Interaction;
 using OUTBREAK.DCA;
 using OUTBREAK.Game;
+using Outbreak.Game;
 
 namespace Outbreak.PasswordDoor
 {
@@ -52,23 +53,94 @@ namespace Outbreak.PasswordDoor
         private string _targetPassword = "";
         private string[] _morseCodes = new string[4];
         private bool _isUnlocked = false;
+        private bool _isPowered = false;
 
+        private RoomPowerZone _cachedZone;
+        private bool _zoneSearched = false;
+
+        public RoomPowerZone Zone
+        {
+            get
+            {
+                if (!_zoneSearched || _cachedZone == null)
+                {
+                    _cachedZone = GetComponentInParent<RoomPowerZone>();
+
+                    if (_cachedZone == null && RoomPowerZone.AllRooms != null)
+                    {
+                        foreach (var z in RoomPowerZone.AllRooms)
+                        {
+                            if (z == null) continue;
+                            if (z.PasswordBoard == this) { _cachedZone = z; break; }
+                            if (targetDoorController != null && z.RoomDoors != null && z.RoomDoors.Contains(targetDoorController)) { _cachedZone = z; break; }
+                            if (targetDoorController != null && z.RoomDoor == targetDoorController) { _cachedZone = z; break; }
+                        }
+                    }
+
+                    if (_cachedZone == null)
+                    {
+                        foreach (var z in FindObjectsByType<RoomPowerZone>(FindObjectsSortMode.None))
+                        {
+                            if (z == null) continue;
+                            if (z.PasswordBoard == this) { _cachedZone = z; break; }
+                            if (targetDoorController != null && z.RoomDoors != null && z.RoomDoors.Contains(targetDoorController)) { _cachedZone = z; break; }
+                            if (targetDoorController != null && z.RoomDoor == targetDoorController) { _cachedZone = z; break; }
+                        }
+                    }
+
+                    if (_cachedZone != null) _zoneSearched = true;
+                }
+                return _cachedZone;
+            }
+        }
+
+        public BioAutoDoorController TargetDoorController => targetDoorController;
         public string TargetPassword => _targetPassword;
         public string[] MorseCodes => _morseCodes;
-        public bool IsUnlocked => _isUnlocked;
+        public bool IsUnlocked => _isUnlocked || (targetDoorController != null && targetDoorController.IsMorseUnlocked);
+        public float MaxInteractDistance => maxInteractDistance;
+
+        public bool IsLockedOut => targetDoorController != null && targetDoorController.IsLockedOut;
+        public float RemainingLockoutTime => targetDoorController != null ? targetDoorController.RemainingLockoutTime : 0f;
+        public int WrongAttempts => targetDoorController != null ? targetDoorController.WrongAttempts : 0;
+
+        public bool IsPowered
+        {
+            get
+            {
+                // 1. Nếu bảng thuộc về 1 RoomPowerZone cụ thể trong Scene: Tuân thủ 100% điện của phòng đó (bắt buộc nối dây E-Box)
+                if (Zone != null)
+                {
+                    return Zone.IsRoomPowered;
+                }
+
+                // 2. Nếu có targetDoorController được quản lý điện
+                if (targetDoorController != null)
+                {
+                    return targetDoorController.IsPowered;
+                }
+
+                // 3. Fallback theo biến _isPowered
+                return _isPowered;
+            }
+        }
+
+        public void SetPowered(bool powered)
+        {
+            _isPowered = powered;
+        }
 
         /// <summary>
-        /// Cửa có đang đóng hay không.
-        /// Khi mới vào game, cửa luôn MỞ YÊN.
-        /// Chỉ khi DCA nhấn nút đóng cửa (targetDoorController.IsClosed = true) thì mới tính là đóng.
+        /// Cửa có đang đóng do DCA đóng hoặc do khóa từ đầu trận.
         /// </summary>
         public bool IsDoorCurrentlyClosed
         {
             get
             {
+                if (IsUnlocked) return false;
                 if (targetDoorController != null)
                     return targetDoorController.IsClosed;
-                return !_isUnlocked;
+                return true;
             }
         }
 
@@ -78,36 +150,113 @@ namespace Outbreak.PasswordDoor
 
         public string GetInteractionPrompt(PlayerController player)
         {
-            if (!IsDoorCurrentlyClosed) return "Cửa đang mở ✓";
+            if (!IsPowered)
+            {
+                if (Zone != null && Zone.HasEBoxes && !Zone.IsRoomPowered)
+                    return "Bảng mật khẩu chưa có điện (Cần nối dây điện ở hộp E-Box của phòng)";
+                return "Bảng mật khẩu chưa có điện (Cần sửa máy điều áp / biến áp)";
+            }
+            if (IsUnlocked) return "Cửa đã mở khóa ✓";
+
+            if (IsLockedOut)
+            {
+                return $"[Khóa {RemainingLockoutTime:F0}s] {interactionPrompt}";
+            }
+
             return $"[E] {interactionPrompt}";
         }
 
         public bool CanInteract(PlayerController player)
         {
-            // Chỉ tương tác mở bảng mã khi cửa đang bị đóng (DCA đã đóng)
-            return IsDoorCurrentlyClosed;
+            if (player == null) return false;
+            if (IsWaitingForPhase) return false;
+            if (!IsPowered) return false;
+            if (IsUnlocked) return false;
+
+            // Đảm bảo cửa chưa mở khóa thì luôn ở trạng thái đóng khóa
+            if (targetDoorController != null && !targetDoorController.IsClosed && !IsUnlocked)
+            {
+                targetDoorController.LockDoorClosed();
+            }
+
+            // Chỉ tương tác mở bảng mã khi cửa đang bị đóng
+            if (!IsDoorCurrentlyClosed) return false;
+
+            // Chỉ chặn Infected hoặc role không hợp lệ khi đã vào mạng
+            var state = player.GetComponent<PlayerState>();
+            if (state != null)
+            {
+                if (state.IsInfected) return false;
+                if (state.IsNetworkReady && !state.IsSurvivor && !state.IsDCA) return false;
+            }
+
+            // Đo khoảng cách gần (bù trừ độ cao từ sàn tới bảng điều khiển trên tường)
+            Vector3 diff = transform.position - player.transform.position;
+            diff.y = Mathf.Max(0f, Mathf.Abs(diff.y) - 1.5f);
+            if (diff.magnitude > maxInteractDistance) return false;
+
+            return true;
+        }
+
+        /// <summary>
+        /// Cửa là nhiệm vụ của 1 giai đoạn (VD: Kho Mật) nhưng chưa tới giai đoạn đó.
+        /// Mở sớm thì task không bao giờ được tính → trận bị kẹt, nên chặn nhập mã.
+        /// </summary>
+        private bool IsWaitingForPhase
+        {
+            get
+            {
+                return TryGetComponent(out Outbreak.Game.GameTaskObject task) && !task.IsTaskActive;
+            }
         }
 
         public void OnInteract(PlayerController player)
         {
-            if (!IsDoorCurrentlyClosed) return;
+            if (!CanInteract(player)) return;
             OpenPasswordCanvas(player);
+        }
+
+        public void SubmitPassword(string inputCode)
+        {
+            if (!IsPowered)
+            {
+                Debug.LogWarning("[DoorPasswordBoard] Cửa chưa có điện (E-Box chưa được nối dây), không thể xác thực mật mã!");
+                return;
+            }
+
+            if (targetDoorController != null)
+            {
+                targetDoorController.SubmitMorsePassword(inputCode);
+            }
+            else
+            {
+                // Fallback nếu không có targetDoorController
+                bool correct = (inputCode == _targetPassword);
+                if (correct)
+                {
+                    UnlockDoor();
+                }
+                else
+                {
+                    if (audioSource != null && sfxWrong != null)
+                        audioSource.PlayOneShot(sfxWrong);
+                }
+            }
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { }
         public void OnCancelInteract(PlayerController player) { }
 
+        public void SetTargetDoor(BioAutoDoorController door)
+        {
+            targetDoorController = door;
+        }
+
         // ── Unity Lifecycle ───────────────────────────────────────────────────────
 
         private void Awake()
         {
-            // Tự động tìm BioAutoDoorController trên cha nếu chưa gán
-            if (targetDoorController == null)
-            {
-                targetDoorController = GetComponentInParent<BioAutoDoorController>();
-                if (targetDoorController == null)
-                    targetDoorController = GetComponentInChildren<BioAutoDoorController>();
-            }
+            FindTargetDoor();
 
             // Tự động tìm Animator nếu chưa gán
             if (targetDoorAnimator == null)
@@ -123,13 +272,88 @@ namespace Outbreak.PasswordDoor
             // Đảm bảo có Collider để PlayerInteractionDetector quét được
             var col = GetComponent<Collider>();
             if (col == null)
+                col = GetComponentInChildren<Collider>();
+
+            if (col == null)
             {
-                var box = gameObject.AddComponent<BoxCollider>();
-                box.size = new Vector3(1f, 1f, 1f);
-                box.isTrigger = true;
+                var mf = GetComponentInChildren<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null)
+                {
+                    var mc = mf.gameObject.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mf.sharedMesh;
+                    mc.convex = true;
+                    mc.isTrigger = true;
+                }
+                else
+                {
+                    var box = gameObject.AddComponent<BoxCollider>();
+                    box.size = new Vector3(1f, 1f, 1f);
+                    box.isTrigger = true;
+                }
             }
 
             UpdatePasswordFromDoor();
+
+            // Đảm bảo có GameTaskObject để hệ thống TaskManager & Navigation Guide theo dõi và hướng dẫn
+            var task = GetComponent<GameTaskObject>();
+            if (task == null)
+            {
+                task = gameObject.AddComponent<GameTaskObject>();
+                task.displayName = "Mở Cửa Kho Mật (Giải Mã Morse)";
+                task.isMandatory = true;
+                task.category = TaskCategory.MainObjective;
+                task.assignedAct = MatchAct.Act2_Labs;
+            }
+            if (TaskManager.Instance != null)
+            {
+                TaskManager.Instance.RegisterTask(task);
+            }
+        }
+
+        private void Start()
+        {
+            if (targetDoorController == null)
+            {
+                FindTargetDoor();
+            }
+
+            // Nếu cửa được bảo vệ bằng mật khẩu và chưa được mở khóa, đảm bảo cửa ở trạng thái đóng khóa lúc bắt đầu
+            if (targetDoorController != null && !IsUnlocked)
+            {
+                targetDoorController.SetPasswordBoard(this);
+                targetDoorController.LockDoorClosed();
+            }
+        }
+
+        public void FindTargetDoor()
+        {
+            // Tự động tìm BioAutoDoorController trên cha nếu chưa gán
+            if (targetDoorController == null)
+            {
+                targetDoorController = GetComponentInParent<BioAutoDoorController>();
+                if (targetDoorController == null)
+                    targetDoorController = GetComponentInChildren<BioAutoDoorController>();
+            }
+
+            // Nếu không nằm trong cùng hierarchy, quét tìm cửa gần nhất trong bán kính 10m
+            if (targetDoorController == null)
+            {
+                float closestDist = 10f;
+                foreach (var door in FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None))
+                {
+                    float d = Vector3.Distance(transform.position, door.transform.position);
+                    if (d < closestDist)
+                    {
+                        closestDist = d;
+                        targetDoorController = door;
+                    }
+                }
+            }
+
+            if (targetDoorController != null && targetDoorController.PasswordBoard == null)
+            {
+                targetDoorController.SetPasswordBoard(this);
+            }
         }
 
         /// <summary>
@@ -170,11 +394,14 @@ namespace Outbreak.PasswordDoor
 
         private void OnTriggerStay(Collider other)
         {
-            if (!IsDoorCurrentlyClosed) return;
+            if (!IsPowered || _isUnlocked) return;
 
             // Kiểm tra xem đối tượng có phải là người chơi không
             var player = other.GetComponentInParent<PlayerController>();
             if (player == null) return;
+
+            // Chỉ cho phép Survivor hoặc DCA trong khoảng cách gần
+            if (!CanInteract(player)) return;
 
             // Chỉ xử lý phím E trên máy của người chơi đó (Local Player)
             if (player.Object != null && player.Object.IsValid && !player.HasInputAuthority)
@@ -203,7 +430,7 @@ namespace Outbreak.PasswordDoor
 
         public void OpenPasswordCanvas(PlayerController player)
         {
-            if (!IsDoorCurrentlyClosed) return;
+            if (!CanInteract(player)) return;
 
             // Luôn cập nhật mã mới nhất từ cửa trước khi mở canvas
             UpdatePasswordFromDoor();
@@ -227,12 +454,23 @@ namespace Outbreak.PasswordDoor
 
         public void UnlockDoor()
         {
+            if (!IsPowered)
+            {
+                Debug.LogWarning("[DoorPasswordBoard] Cửa chưa có điện (E-Box chưa được nối dây), không thể mở cửa!");
+                return;
+            }
+
             _isUnlocked = true;
 
-            // Mở đúng cửa này thông qua BioAutoDoorController (Đồng bộ qua Fusion RPC)
-            if (targetDoorController != null)
+            // Mở ĐỒNG LOẠT TẤT CẢ CỬA thuộc phòng này nếu có RoomPowerZone
+            if (Zone != null)
             {
-                targetDoorController.RequestOpenDoor();
+                Zone.UnlockAndOpenAllRoomDoors();
+            }
+            // Fallback nếu chỉ liên kết với 1 cửa đơn lẻ ngoài phòng
+            else if (targetDoorController != null)
+            {
+                targetDoorController.ForceUnlockAndOpen();
             }
             // Fallback nếu cửa chỉ dùng Animator đơn thuần
             else if (targetDoorAnimator != null)
@@ -245,6 +483,22 @@ namespace Outbreak.PasswordDoor
             if (audioSource != null && sfxSuccess != null)
             {
                 audioSource.PlayOneShot(sfxSuccess);
+            }
+
+            // Nếu cửa này là 1 nhiệm vụ (VD: "Mở Kho Mật" ở Giai đoạn 2) → báo hoàn thành.
+            if (TryGetComponent(out Outbreak.Game.GameTaskObject task))
+            {
+                task.ReportComplete();
+                if (TaskManager.Instance != null)
+                {
+                    TaskManager.Instance.CompleteTask(task);
+                }
+            }
+
+            if (TaskManager.Instance != null)
+            {
+                TaskManager.Instance.ReportFinalDocsCollected();
+                TaskManager.Instance.ReportColdStorageAnalyzed();
             }
 
             Debug.Log($"[DoorPasswordBoard] Mật khẩu chính xác! ĐÃ MỞ CỬA: {(targetDoorController != null ? targetDoorController.name : gameObject.name)}");

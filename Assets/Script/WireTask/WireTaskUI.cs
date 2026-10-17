@@ -90,10 +90,30 @@ namespace Outbreak.WireTask
         [SerializeField] private float completedDisplayDuration = 2.0f;
 
         // ── Private ───────────────────────────────────────────────────────
+        public static WireTaskManager CurrentManager { get; private set; }
+        private WireTaskManager  _activeManager;
+        private EBoxInteraction  _currentEBox;
         private PlayerController _player;
         private Action           _onCompletedCallback;
         private Coroutine        _feedbackCoroutine;
         private bool             _isOpen = false;
+        private EBoxInteraction  _activeBox;
+
+        // E-Box bị phá: số dây rối còn phải rút trước khi được nối
+        private int              _tangledRemaining;
+        private Coroutine        _sabotageRoutine;
+        private Vector2          _panelHomePos;
+        private bool             _panelHomeSaved;
+        private static readonly WireTaskManager.WireColor[] AllColors =
+        {
+            WireTaskManager.WireColor.Red, WireTaskManager.WireColor.Yellow,
+            WireTaskManager.WireColor.Blue, WireTaskManager.WireColor.Orange,
+        };
+
+        private bool IsUntangling => _tangledRemaining > 0;
+
+        public bool IsOpen => _isOpen;
+        public EBoxInteraction ActiveBox => _activeBox;
 
         // Lookup nhanh connector / socket theo WireColor
         private Dictionary<WireTaskManager.WireColor, WireConnector> _connectors;
@@ -106,46 +126,74 @@ namespace Outbreak.WireTask
             // WireCanvas ban đầu ẩn
             gameObject.SetActive(false);
 
-            // Build lookup dictionaries (dùng null check để tránh lỗi khi Inspector chưa gán đủ)
-            _connectors = new Dictionary<WireTaskManager.WireColor, WireConnector>
-            {
-                { WireTaskManager.WireColor.Red,    connectorRed    },
-                { WireTaskManager.WireColor.Yellow, connectorYellow },
-                { WireTaskManager.WireColor.Blue,   connectorBlue   },
-                { WireTaskManager.WireColor.Orange, connectorOrange },
-            };
-
-            _sockets = new Dictionary<WireTaskManager.WireColor, WireSocket>
-            {
-                { WireTaskManager.WireColor.Red,    socketRed    },
-                { WireTaskManager.WireColor.Yellow, socketYellow },
-                { WireTaskManager.WireColor.Blue,   socketBlue   },
-                { WireTaskManager.WireColor.Orange, socketOrange },
-            };
+            EnsureLookupDictionaries();
 
             // Gắn nút đóng
             if (closeButton != null)
                 closeButton.onClick.AddListener(CloseWireTask);
+
+            foreach (var connector in _connectors.Values)
+            {
+                if (connector != null)
+                    connector.Untangled += HandleConnectorUntangled;
+            }
         }
 
-        private void OnEnable()
+        private void EnsureLookupDictionaries()
         {
-            // Subscribe events khi panel được bật
-            if (WireTaskManager.Instance != null)
+            if (_connectors == null || _connectors.Count == 0)
             {
-                WireTaskManager.Instance.OnWireConnected     += HandleWireConnected;
-                WireTaskManager.Instance.OnWireTaskCompleted += HandleWireTaskCompleted;
-                WireTaskManager.Instance.OnWireTaskReset     += HandleWireTaskReset;
+                _connectors = new Dictionary<WireTaskManager.WireColor, WireConnector>
+                {
+                    { WireTaskManager.WireColor.Red,    connectorRed    },
+                    { WireTaskManager.WireColor.Yellow, connectorYellow },
+                    { WireTaskManager.WireColor.Blue,   connectorBlue   },
+                    { WireTaskManager.WireColor.Orange, connectorOrange },
+                };
+            }
+
+            if (_sockets == null || _sockets.Count == 0)
+            {
+                _sockets = new Dictionary<WireTaskManager.WireColor, WireSocket>
+                {
+                    { WireTaskManager.WireColor.Red,    socketRed    },
+                    { WireTaskManager.WireColor.Yellow, socketYellow },
+                    { WireTaskManager.WireColor.Blue,   socketBlue   },
+                    { WireTaskManager.WireColor.Orange, socketOrange },
+                };
             }
         }
 
         private void OnDisable()
         {
-            if (WireTaskManager.Instance != null)
+            if (_isOpen)
             {
-                WireTaskManager.Instance.OnWireConnected     -= HandleWireConnected;
-                WireTaskManager.Instance.OnWireTaskCompleted -= HandleWireTaskCompleted;
-                WireTaskManager.Instance.OnWireTaskReset     -= HandleWireTaskReset;
+                CloseWireTask();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            SetActiveManager(null);
+        }
+
+        private void SetActiveManager(WireTaskManager manager)
+        {
+            if (_activeManager != null)
+            {
+                _activeManager.OnWireConnected     -= HandleWireConnected;
+                _activeManager.OnWireTaskCompleted -= HandleWireTaskCompleted;
+                _activeManager.OnWireTaskReset     -= HandleWireTaskReset;
+            }
+
+            _activeManager = manager;
+            CurrentManager = manager;
+
+            if (_activeManager != null)
+            {
+                _activeManager.OnWireConnected     += HandleWireConnected;
+                _activeManager.OnWireTaskCompleted += HandleWireTaskCompleted;
+                _activeManager.OnWireTaskReset     += HandleWireTaskReset;
             }
         }
 
@@ -175,49 +223,98 @@ namespace Outbreak.WireTask
         /// <summary>
         /// Mở WireCanvas. Gọi bởi EBoxInteraction.OnInteract().
         /// </summary>
-        /// <param name="player">PlayerController của người chơi bấm E</param>
-        /// <param name="onCompleted">Callback gọi khi tất cả 4 dây nối đúng</param>
+        public void OpenWireTask(PlayerController player, Action onCompleted, EBoxInteraction source = null)
+        {
+            OpenWireTask(player, source, onCompleted);
+        }
+
         public void OpenWireTask(PlayerController player, Action onCompleted)
         {
+            OpenWireTask(player, null, onCompleted);
+        }
+
+        /// <summary>
+        /// Mở WireCanvas độc lập cho một E-Box cụ thể.
+        /// </summary>
+        public void OpenWireTask(PlayerController player, EBoxInteraction eBox, Action onCompleted)
+        {
             _player              = player;
+            _currentEBox         = eBox;
+            _activeBox           = eBox;
             _onCompletedCallback = onCompleted;
             _isOpen              = true;
 
-            // Đảm bảo WireTaskManager tồn tại trong scene
-            if (WireTaskManager.Instance == null)
+            // 1. Xác định WireTaskManager độc lập của riêng E-Box này
+            WireTaskManager manager = null;
+            if (eBox != null)
             {
-                Debug.LogError("[WireTaskUI] WireTaskManager.Instance == null! " +
-                               "Hãy đặt WireTaskManager vào scene (cùng GameObject với EBoxInteraction hoặc Manager riêng).");
-                return;
+                manager = eBox.GetComponent<WireTaskManager>();
+                if (manager == null)
+                    manager = eBox.gameObject.AddComponent<WireTaskManager>();
+            }
+            if (manager == null)
+            {
+                manager = FindFirstObjectByType<WireTaskManager>();
             }
 
-            // Reset task về trạng thái ban đầu mỗi khi mở
-            WireTaskManager.Instance.ResetTask();
+            SetActiveManager(manager);
+            _activeBox?.NotifyWireSession(true);
 
-            // Shuffle vị trí các socket bên phải để thứ tự ngẫu nhiên mỗi lần mở
-            ShuffleSocketOrder();
-
-            // Bật WireCanvas
+            // 2. Kích hoạt Canvas trước
             gameObject.SetActive(true);
 
-            // Ẩn CompletedPanel khi mở mới
+            // 3. Đảm bảo dictionaries đã sẵn sàng
+            EnsureLookupDictionaries();
+
+            // 4. Xóa toàn bộ đường dây cũ và reset socket về bình thường
+            ResetAllVisuals();
+            ResetAllWireVisuals();
+
+            // 5. Khởi tạo lại lượt nối dây mới cho riêng E-Box này
+            if (_activeManager != null)
+            {
+                _activeManager.ResetTask();
+            }
+
+            // E-Box bị Infected phá → dây cắm loạn, phải rút hết rồi nối lại từ đầu
+            _tangledRemaining = 0;
+            if (_activeBox != null && _activeBox.IsSabotaged)
+            {
+                _sabotageRoutine = StartCoroutine(BeginSabotagedLayout());
+            }
+            else
+            {
+                // 6. Shuffle vị trí socket ngẫu nhiên
+                ShuffleSocketOrder();
+            }
+
+            // 7. Ẩn panel hoàn thành khi mở mới
             if (completedPanel != null)
                 completedPanel.SetActive(false);
 
-            // Khởi tạo text
+            // 8. Cập nhật text hiển thị
             SetupUI();
 
-            // Khoá input di chuyển (giống pattern QuizUIController)
+            // 9. Khoá input di chuyển
             SetPlayerInputLocked(true);
 
-            Debug.Log("[WireTaskUI] WireCanvas đã mở.");
+            Debug.Log($"[WireTaskUI] Đã mở WireCanvas độc lập cho {(eBox != null ? eBox.gameObject.name : "E-Box")}.");
         }
 
         /// <summary>Đóng WireCanvas và trả lại input cho người chơi.</summary>
+        public void AbortFromSabotage()
+        {
+            _onCompletedCallback = null;
+            CloseWireTask();
+        }
+
         public void CloseWireTask()
         {
             if (!_isOpen) return;
             _isOpen = false;
+            EBoxInteraction box = _activeBox;
+            _activeBox = null;
+            box?.NotifyWireSession(false);
 
             // Huỷ coroutine feedback nếu đang chạy
             if (_feedbackCoroutine != null)
@@ -226,8 +323,22 @@ namespace Outbreak.WireTask
                 _feedbackCoroutine = null;
             }
 
+            if (_sabotageRoutine != null)
+            {
+                StopCoroutine(_sabotageRoutine);
+                _sabotageRoutine = null;
+            }
+            _tangledRemaining = 0;
+            RestorePanelPosition();
+
             // Mở lại input di chuyển
             SetPlayerInputLocked(false);
+
+            // Reset visual để không còn đường dây thừa
+            ResetAllVisuals();
+
+            // Gỡ bỏ active manager
+            SetActiveManager(null);
 
             // Ẩn WireCanvas
             gameObject.SetActive(false);
@@ -235,11 +346,43 @@ namespace Outbreak.WireTask
             Debug.Log("[WireTaskUI] WireCanvas đã đóng.");
         }
 
+        /// <summary>
+        /// Reset toàn bộ connectors và sockets về trạng thái ban đầu sạch sẽ.
+        /// </summary>
+        public void ResetAllVisuals()
+        {
+            EnsureLookupDictionaries();
+
+            if (_connectors != null)
+            {
+                foreach (var kvp in _connectors)
+                {
+                    if (kvp.Value != null)
+                    {
+                        kvp.Value.ResetConnector();
+                    }
+                }
+            }
+
+            if (_sockets != null)
+            {
+                foreach (var kvp in _sockets)
+                {
+                    if (kvp.Value != null)
+                    {
+                        kvp.Value.SetNormal();
+                    }
+                }
+            }
+        }
+
         // ── Event Handlers ────────────────────────────────────────────────
 
         private void HandleWireConnected(WireTaskManager.WireColor color,
                                          WireTaskManager.ConnectionResult result)
         {
+            EnsureLookupDictionaries();
+
             if (result == WireTaskManager.ConnectionResult.Correct)
             {
                 // Đánh dấu socket trước để lấy vị trí world
@@ -261,7 +404,7 @@ namespace Outbreak.WireTask
             }
             else
             {
-                // Nối sai — feedback đỏ, rồi reset visual (event OnWireTaskReset sẽ reset connectors)
+                // Nối sai — feedback đỏ, rồi reset visual
                 ShowFeedback("✗ Nối sai! Hãy thử lại từ đầu.", colorWrong);
             }
 
@@ -276,8 +419,7 @@ namespace Outbreak.WireTask
 
         private void HandleWireTaskReset()
         {
-            // Reset tất cả visual connectors / sockets (các component tự lắng nghe event này)
-            // WireConnector và WireSocket cũng subscribe OnWireTaskReset nên tự reset.
+            ResetAllVisuals();
             UpdateProgressText();
         }
 
@@ -285,12 +427,17 @@ namespace Outbreak.WireTask
 
         private void SetupUI()
         {
+            bool sabotaged = _activeBox != null && _activeBox.IsSabotaged;
+
             if (titleText != null)
-                titleText.text = "Nhiệm Vụ: Nối Dây Điện";
+                titleText.text = sabotaged ? "E-BOX BỊ PHÁ HOẠI!" : "Nhiệm Vụ: Nối Dây Điện";
 
             if (instructionText != null)
-                instructionText.text = "Kéo đầu dây bên trái sang socket cùng màu bên phải.\n" +
-                                       "Nối sai sẽ phải làm lại từ đầu!";
+                instructionText.text = sabotaged
+                    ? "Dây bị giật loạn! Bấm vào từng đầu dây bên trái để rút dây sai ra,\n" +
+                      "sau đó nối lại cả 4 dây từ đầu."
+                    : "Kéo đầu dây bên trái sang socket cùng màu bên phải.\n" +
+                      "Nối sai sẽ phải làm lại từ đầu!";
 
             if (feedbackText != null)
                 feedbackText.text = string.Empty;
@@ -301,6 +448,11 @@ namespace Outbreak.WireTask
         private void UpdateProgressText()
         {
             if (progressText == null || WireTaskManager.Instance == null) return;
+            if (IsUntangling)
+            {
+                progressText.text = $"Gỡ dây rối: {AllColors.Length - _tangledRemaining} / {AllColors.Length}";
+                return;
+            }
             int connected = WireTaskManager.Instance.ConnectedCount;
             progressText.text = $"{connected} / 4 dây đã nối đúng";
         }
@@ -379,6 +531,126 @@ namespace Outbreak.WireTask
                 var detector = _player.GetComponent<PlayerInteractionDetector>();
                 if (detector != null) detector.enabled = !locked;
             }
+        }
+
+        // ── E-Box bị phá ──────────────────────────────────────────────────
+
+        private void ResetAllWireVisuals()
+        {
+            foreach (var connector in _connectors.Values)
+            {
+                if (connector == null) continue;
+                connector.ResetConnector();
+                connector.SetDragLocked(false);
+            }
+            foreach (var socket in _sockets.Values)
+                socket?.SetNormal();
+        }
+
+        private IEnumerator BeginSabotagedLayout()
+        {
+            _tangledRemaining = AllColors.Length;
+            foreach (var connector in _connectors.Values)
+                connector?.SetDragLocked(true);
+
+            // Xáo luôn đầu dây bên trái cho rối mắt
+            Transform leftSide = connectorRed != null ? connectorRed.transform.parent : null;
+            ShuffleChildren(leftSide);
+            UpdateProgressText();
+
+            // Chờ layout cập nhật vị trí mới rồi mới vẽ dây sai
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            WireTaskManager.WireColor[] wrong = RandomDerangement();
+            for (int i = 0; i < AllColors.Length; i++)
+            {
+                if (_connectors.TryGetValue(AllColors[i], out var connector) && connector != null
+                    && _sockets.TryGetValue(wrong[i], out var socket) && socket != null)
+                    connector.ShowTangledTo(socket.transform.position);
+            }
+
+            ShowFeedback("Dây bị giật loạn! Rút hết dây sai ra trước.", colorWrong);
+            yield return ShakePanel(0.6f, 14f);
+            _sabotageRoutine = null;
+        }
+
+        private void HandleConnectorUntangled(WireConnector connector)
+        {
+            if (!_isOpen || !IsUntangling) return;
+            _tangledRemaining--;
+
+            if (_tangledRemaining > 0)
+            {
+                ShowFeedback($"Đã rút dây {GetColorName(connector.wireColor)} — còn {_tangledRemaining} dây rối", colorCorrect);
+            }
+            else
+            {
+                // Gỡ xong → bắt đầu lại nhiệm vụ nối dây từ đầu
+                foreach (var c in _connectors.Values)
+                    c?.SetDragLocked(false);
+                WireTaskManager.Instance?.ResetTask();
+                ShowFeedback("Đã gỡ hết dây rối! Giờ nối lại cả 4 dây.", colorCorrect);
+            }
+
+            UpdateProgressText();
+        }
+
+        /// <summary>Hoán vị không có điểm cố định: không dây nào cắm đúng ổ của nó.</summary>
+        private static WireTaskManager.WireColor[] RandomDerangement()
+        {
+            var result = (WireTaskManager.WireColor[])AllColors.Clone();
+            System.Random rng = new System.Random();
+            bool hasFixedPoint;
+            do
+            {
+                for (int i = result.Length - 1; i > 0; i--)
+                {
+                    int j = rng.Next(i + 1);
+                    (result[i], result[j]) = (result[j], result[i]);
+                }
+                hasFixedPoint = false;
+                for (int i = 0; i < result.Length; i++)
+                    if (result[i] == AllColors[i]) hasFixedPoint = true;
+            } while (hasFixedPoint);
+            return result;
+        }
+
+        private IEnumerator ShakePanel(float duration, float strength)
+        {
+            RectTransform panel = wirePanel != null ? wirePanel.transform as RectTransform : null;
+            if (panel == null) yield break;
+
+            if (!_panelHomeSaved)
+            {
+                _panelHomePos = panel.anchoredPosition;
+                _panelHomeSaved = true;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                float damp = 1f - elapsed / duration;
+                panel.anchoredPosition = _panelHomePos + UnityEngine.Random.insideUnitCircle * strength * damp;
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            panel.anchoredPosition = _panelHomePos;
+        }
+
+        private void RestorePanelPosition()
+        {
+            if (!_panelHomeSaved || wirePanel == null) return;
+            if (wirePanel.transform is RectTransform panel)
+                panel.anchoredPosition = _panelHomePos;
+        }
+
+        private static void ShuffleChildren(Transform container)
+        {
+            if (container == null || container.childCount < 2) return;
+            System.Random rng = new System.Random();
+            for (int i = container.childCount - 1; i > 0; i--)
+                container.GetChild(i).SetSiblingIndex(rng.Next(i + 1));
         }
 
         /// <summary>Trả về tên tiếng Việt của màu dây để hiển thị feedback.</summary>

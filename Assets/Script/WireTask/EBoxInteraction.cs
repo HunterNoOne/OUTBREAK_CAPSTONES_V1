@@ -1,15 +1,16 @@
+using Fusion;
 using UnityEngine;
 using Outbreak.Interaction;
 using Outbreak.Game;
 using OUTBREAK.Game;
+using Outbreak.Infected;
 
 namespace Outbreak.WireTask
 {
     /// <summary>
     /// Gắn lên GameObject chứa E-Box.glb (cùng với GameTaskObject).
-    /// Khi người chơi (Survivor hoặc DCA) lại gần và bấm E:
-    ///   → Hiện WireCanvas cục bộ, khoá input di chuyển / camera.
-    ///   → Khi hoàn thành nối dây → gọi GameTaskObject.ReportComplete().
+    /// Survivor hoặc DCA bấm E để mở WireCanvas và nối dây.
+    /// Infected giữ E để giật dây: hủy người đang nối, mở lại task nếu hộp đã sửa xong, và gây mất điện ngắn.
     ///
     /// Dùng MonoBehaviour + IInteractable trực tiếp (không phải NetworkInteractableObject)
     /// để đảm bảo OnInteract luôn chạy trên client đang bấm E — giống pattern
@@ -30,63 +31,167 @@ namespace Outbreak.WireTask
         [Tooltip("Khoảng cách tối đa để tương tác (metre)")]
         [SerializeField] private float interactionDistance = 3.0f;
 
+        [Header("Cảnh báo hộp bị phá")]
+        [Tooltip("Tuỳ chọn: Light đỏ để hắt sáng khi hộp bị phá. Để trống thì chỉ có bóng đèn đỏ tự tạo.")]
+        [SerializeField] private Light warningLight;
+        [SerializeField] private Color warningColor = new Color(1f, 0.08f, 0.04f, 1f);
+        [Tooltip("Đường kính bóng đèn chớp (metre)")]
+        [SerializeField, Min(0.01f)] private float warningBulbSize = 0.12f;
+        [Tooltip("Số lần chớp mỗi giây")]
+        [SerializeField, Min(0.1f)] private float warningBlinkRate = 4f;
+
+        public const float CutHoldSeconds = InfectedSabotage.Duration;
+
         // ── IInteractable Properties ──────────────────────────────────────
-        public InteractType InteractionType => InteractType.Instant;
-        public float HoldDuration           => 0f;
+        public InteractType InteractionType
+        {
+            get
+            {
+                PlayerState local = PlayerState.FindLocalPlayer();
+                return local != null && local.IsInfected ? InteractType.Hold : InteractType.Instant;
+            }
+        }
+
+        public float HoldDuration => CutHoldSeconds;
+
+        // ── Public State & Events ─────────────────────────────────────────
+        public bool IsFixed => _taskDone;
+        public event System.Action<EBoxInteraction, bool> OnEBoxFixedStateChanged;
 
         // ── Private ───────────────────────────────────────────────────────
         private GameTaskObject _taskObj;
         private bool           _taskDone = false;
+        private bool           _beingWorked;
+        private float          _cutReadyAt;
+        private bool           _sabotaged;
+        private GameObject     _warningBulb;
+        private float          _warningLightIntensity;
+
+        /// <summary>Hộp đã bị Infected phá → bảng nối dây bị rối, phải gỡ rồi nối lại từ đầu.</summary>
+        public bool IsSabotaged => _sabotaged;
 
         // ─────────────────────────────────────────────────────────────────
 
         private void Awake()
         {
             _taskObj = GetComponent<GameTaskObject>();
+            if (GetComponent<WireTaskManager>() == null)
+            {
+                gameObject.AddComponent<WireTaskManager>();
+            }
+
+            if (warningLight != null)
+            {
+                _warningLightIntensity = warningLight.intensity;
+                warningLight.enabled = false;
+            }
+        }
+
+        public void SetFixedState(bool isFixed)
+        {
+            if (_taskDone == isFixed) return;
+            _taskDone = isFixed;
+            OnEBoxFixedStateChanged?.Invoke(this, _taskDone);
+        }
+
+        public void SabotageEBox()
+        {
+            SetFixedState(false);
+            var myManager = GetComponent<WireTaskManager>();
+            if (myManager != null)
+            {
+                myManager.ResetTask();
+            }
+            Debug.Log($"<color=#FF5555>[EBoxInteraction] {gameObject.name} đã bị phá hoại!</color>");
+        }
+
+        private void Update()
+        {
+            if (!_sabotaged) return;
+
+            // Chớp kiểu chập điện: nhịp đều + thỉnh thoảng giật tắt ngẫu nhiên
+            float t = Time.time * warningBlinkRate;
+            bool on = Mathf.Repeat(t, 1f) < 0.55f && Mathf.PerlinNoise(t * 0.7f, 0.37f) > 0.25f;
+            if (_warningBulb != null && _warningBulb.activeSelf != on)
+                _warningBulb.SetActive(on);
+            if (warningLight != null)
+            {
+                warningLight.enabled = true;
+                warningLight.intensity = on ? _warningLightIntensity : _warningLightIntensity * 0.05f;
+            }
         }
 
         // ── IInteractable ─────────────────────────────────────────────────
 
         public string GetInteractionPrompt(PlayerController player)
         {
-            if (_taskDone)
-                return "E-Box đã hoàn thành ✓";
+            PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out NetworkObject actor, out _, out _);
+            if (state != null && state.IsInfected)
+            {
+                if (!IsListedThisMatch()) return string.Empty;
+                if (_sabotaged) return "E-Box đã bị phá — chờ Survivor sửa";
+                if (Time.time < _cutReadyAt)
+                    return $"Giật dây đang hồi ({Mathf.CeilToInt(_cutReadyAt - Time.time)}s)";
+                InfectedSabotage sabotage = actor != null ? actor.GetComponent<InfectedSabotage>() : null;
+                if (sabotage != null && sabotage.IsSabotagingTask(_taskObj))
+                    return $"Đang đập phá... nhát {sabotage.CurrentSwing}/{InfectedSabotage.SwingCount} — thả [E] để huỷ";
+                // Chưa đủ gần (ngoài sải tay) → chưa hiện nút phá
+                if (actor != null && !InfectedSabotage.IsWithinReach(actor.transform, this))
+                    return string.Empty;
+                return $"Giữ [E] Đập phá E-Box ({InfectedSabotage.SwingCount} nhát)";
+            }
 
-            // Bỏ qua task active check khi TaskManager chưa spawn (offline / test scene)
-            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
-                return string.Empty;
+            if (_sabotaged)
+                return "[E] Sửa E-Box bị phá hoại";
+
+            if (_taskDone || (_taskObj != null && _taskObj.IsCompleted))
+                return "E-Box đã hoàn thành ✓";
 
             return $"[E] {customPrompt}";
         }
 
         public bool CanInteract(PlayerController player)
         {
-            if (player == null) return false;
-            if (_taskDone)      return false;
+            if (!PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out NetworkObject actor, out bool stunned, out Vector3 position))
+                return false;
+
+            if (state != null && state.IsInfected)
+            {
+                // Infected phải áp sát trong sải tay mới phá được
+                Transform body = actor != null ? actor.transform : null;
+                if (body != null ? !InfectedSabotage.IsWithinReach(body, this) : GetDistanceTo(position) > interactionDistance)
+                    return false;
+                if (state.IsIncapacitated || stunned) return false;
+                if (_sabotaged || !IsListedThisMatch()) return false;
+                return Time.time >= _cutReadyAt;
+            }
+
+            if (GetDistanceTo(position) > interactionDistance) return false;
+            if (_taskDone) return false;
 
             // Chỉ Survivor và DCA mới được tương tác.
-            // Nếu PlayerState chưa sẵn sàng (offline / test trực tiếp scene không qua Lobby)
-            // → vẫn cho phép để không bị block khi test.
-            var state = player.GetComponent<PlayerState>();
             if (state != null && state.IsNetworkReady)
             {
                 if (!state.IsSurvivor && !state.IsDCA)
                     return false;
             }
 
-            // Task active check — bỏ qua khi TaskManager chưa spawn (offline / test scene)
-            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
-                return false;
-
-            // Kiểm tra khoảng cách (dùng collider gần nhất nếu có)
-            float dist = GetDistanceToPlayer(player);
-            return dist <= interactionDistance;
+            return true;
         }
 
         public void OnInteract(PlayerController player)
         {
             if (!CanInteract(player)) return;
 
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out NetworkObject actor, out _, out _)
+                && state != null && state.IsInfected && actor != null && actor.IsValid)
+            {
+                if (TaskManager.Instance != null)
+                    TaskManager.Instance.RequestEBoxCut(_taskObj, actor);
+                else
+                    ApplyCutLocal();
+                return;
+            }
             // Tìm WireTaskUI nếu chưa gán qua Inspector
             if (wireTaskUI == null)
             {
@@ -100,25 +205,150 @@ namespace Outbreak.WireTask
                 return;
             }
 
-            // Mở WireCanvas cục bộ (giống CraftingUI.Open / QuizUIController.OpenQuiz)
-            wireTaskUI.OpenWireTask(player, OnWireTaskCompleted);
+            // Mở WireCanvas cục bộ cho E-Box này
+            wireTaskUI.OpenWireTask(player, this, OnWireTaskCompleted);
 
-            Debug.Log("[EBoxInteraction] Đã mở WireCanvas cho người chơi.");
+            Debug.Log($"[EBoxInteraction] Đã mở WireCanvas độc lập cho {gameObject.name}.");
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { /* Instant — không dùng */ }
 
-        public void OnCancelInteract(PlayerController player) { /* Instant — không dùng */ }
+        public void OnCancelInteract(PlayerController player)
+        {
+            InfectedSabotage sabotage = GetNetworkSabotage(player);
+            if (sabotage != null && sabotage.IsSabotaging)
+                sabotage.RequestCancel();
+        }
+
+        // ── Infected đập phá (tiến độ do Host đếm trong InfectedSabotage) ─
+
+        /// <summary>InfectedSabotage của Infected đang tương tác, null khi offline / không phải Infected.</summary>
+        public InfectedSabotage GetNetworkSabotage(PlayerController player)
+        {
+            if (TaskManager.Instance == null || TaskManager.Instance.Object == null || !TaskManager.Instance.Object.IsValid)
+                return null;
+            if (!PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out NetworkObject actor, out _, out _))
+                return null;
+            if (state == null || !state.IsInfected || actor == null || !actor.IsValid) return null;
+
+            InfectedSabotage sabotage = actor.GetComponent<InfectedSabotage>();
+            return sabotage != null && sabotage.Object != null && sabotage.Object.IsValid ? sabotage : null;
+        }
+
+        public void BeginSabotage(InfectedSabotage sabotage)
+        {
+            if (_taskObj == null)
+                _taskObj = GetComponent<GameTaskObject>();
+            sabotage?.RequestBegin(_taskObj);
+        }
+
+        public float SabotageProgress(InfectedSabotage sabotage)
+        {
+            return sabotage != null && sabotage.IsSabotagingTask(_taskObj) ? sabotage.Progress : 0f;
+        }
 
         // ── Callback khi nhiệm vụ nối dây hoàn thành ─────────────────────
+
+        public void NotifyWireSession(bool open)
+        {
+            if (_taskObj == null)
+                _taskObj = GetComponent<GameTaskObject>();
+            if (TaskManager.Instance != null)
+                TaskManager.Instance.NotifyWireSession(_taskObj, open);
+            else
+                _beingWorked = open;
+        }
+
+        public void SetBeingWorked(bool open)
+        {
+            _beingWorked = open;
+        }
+
+        public void ApplyCutLocal()
+        {
+            SetFixedState(false);
+            SetSabotaged(true);
+            _cutReadyAt = Time.time + TaskManager.EBoxCutCooldown;
+            _beingWorked = false;
+
+            var myManager = GetComponent<WireTaskManager>();
+            if (myManager != null)
+            {
+                myManager.ResetTask();
+            }
+
+            if (wireTaskUI == null)
+                wireTaskUI = FindFirstObjectByType<WireTaskUI>(FindObjectsInactive.Include);
+
+            if (wireTaskUI != null && wireTaskUI.IsOpen && wireTaskUI.ActiveBox == this)
+                wireTaskUI.AbortFromSabotage();
+            else if (WireTaskManager.Instance != null && (wireTaskUI == null || !wireTaskUI.IsOpen))
+                WireTaskManager.Instance.ResetTask();
+        }
+
+        private bool IsListedThisMatch()
+        {
+            if (_taskObj == null || TaskManager.Instance == null) return true;
+            return _taskObj.IsTaskActive || _taskObj.IsCompleted || _beingWorked;
+        }
+
+        /// <summary>Bật / tắt trạng thái bị phá (đèn chớp + bảng nối dây rối). Host đồng bộ qua TaskManager.</summary>
+        public void SetSabotaged(bool sabotaged)
+        {
+            if (_sabotaged == sabotaged) return;
+            _sabotaged = sabotaged;
+
+            if (sabotaged && _warningBulb == null)
+                _warningBulb = CreateWarningBulb();
+            if (!sabotaged && _warningBulb != null)
+                _warningBulb.SetActive(false);
+            if (!sabotaged && warningLight != null)
+            {
+                warningLight.intensity = _warningLightIntensity;
+                warningLight.enabled = false;
+            }
+        }
+
+        private GameObject CreateWarningBulb()
+        {
+            GameObject bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bulb.name = "SabotageWarningBulb";
+            bulb.layer = 2; // Ignore Raycast — không chặn tia tương tác
+            Object.Destroy(bulb.GetComponent<Collider>());
+
+            Renderer renderer = bulb.GetComponent<Renderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.sharedMaterial = InfectedAbilityVisuals.CreateMaterial(warningColor);
+
+            // Đặt trên nóc hộp, theo bounds của các collider
+            Bounds bounds = new Bounds(transform.position, Vector3.zero);
+            bool hasBounds = false;
+            foreach (Collider c in GetComponentsInChildren<Collider>())
+            {
+                if (c == null || !c.enabled) continue;
+                if (!hasBounds) { bounds = c.bounds; hasBounds = true; }
+                else bounds.Encapsulate(c.bounds);
+            }
+
+            bulb.transform.SetParent(transform, worldPositionStays: false);
+            bulb.transform.position = bounds.center + Vector3.up * (bounds.extents.y + warningBulbSize * 0.6f);
+            Vector3 parentScale = transform.lossyScale;
+            bulb.transform.localScale = new Vector3(
+                warningBulbSize / Mathf.Max(0.0001f, Mathf.Abs(parentScale.x)),
+                warningBulbSize / Mathf.Max(0.0001f, Mathf.Abs(parentScale.y)),
+                warningBulbSize / Mathf.Max(0.0001f, Mathf.Abs(parentScale.z)));
+            return bulb;
+        }
 
         private void OnWireTaskCompleted()
         {
             if (_taskDone) return;
             _taskDone = true;
+            OnEBoxFixedStateChanged?.Invoke(this, true);
+            SetSabotaged(false);
 
             // Báo cáo hoàn thành nhiệm vụ — GameTaskObject.ReportComplete() xử lý
-            // gọi TaskManager.CompleteTask() trên Host thông qua logic đã có sẵn.
             _taskObj?.ReportComplete();
 
             Debug.Log("[EBoxInteraction] Nhiệm vụ nối dây hoàn thành! Đã gọi ReportComplete.");
@@ -126,9 +356,13 @@ namespace Outbreak.WireTask
 
         // ── Helper ────────────────────────────────────────────────────────
 
-        private float GetDistanceToPlayer(PlayerController player)
+        public bool IsWithinRange(Vector3 position, float maxDistance)
         {
-            Vector3 playerPos = player.transform.position;
+            return GetDistanceTo(position) <= maxDistance;
+        }
+
+        private float GetDistanceTo(Vector3 playerPos)
+        {
 
             // Dùng collider gần nhất nếu có (giống GeneratorInteractable.CanInteract)
             Collider[] colliders = GetComponentsInChildren<Collider>();

@@ -26,50 +26,10 @@ namespace Outbreak.Visual
         [SerializeField] private float walkSwingAngle = 16f;
         [SerializeField] private float sprintSwingMultiplier = 1.35f;
 
-        [Header("Local Player Visibility")]
-        [Tooltip("Nếu bật, ẩn mesh model 3D trên tay đối với góc nhìn Main Camera của Local Player (Survivor / DCA) để tránh che tầm nhìn.")]
-        [SerializeField] private bool hideVisualForLocalPlayer = true;
-
         // Trạng thái slot hiện tại
         private int _lastSlotIndex = -1;
         private string _lastItemId = "";
         private GameObject _currentHeldInstance;
-
-        public bool IsLocalPlayer()
-        {
-            if (inventoryManager != null && inventoryManager.Object != null && inventoryManager.Object.IsValid)
-            {
-                return inventoryManager.HasInputAuthority;
-            }
-
-            if (playerController != null && playerController.Object != null && playerController.Object.IsValid)
-            {
-                return playerController.HasInputAuthority;
-            }
-
-            var netObj = GetComponentInParent<NetworkObject>();
-            if (netObj != null && netObj.IsValid)
-            {
-                return netObj.HasInputAuthority;
-            }
-
-            return false;
-        }
-
-        public bool ShouldHideForLocalPlayer()
-        {
-            if (!hideVisualForLocalPlayer) return false;
-            if (!IsLocalPlayer()) return false;
-
-            var state = GetComponentInParent<OUTBREAK.Game.PlayerState>();
-            if (state == null) state = GetComponent<OUTBREAK.Game.PlayerState>();
-            if (state != null && state.IsNetworkReady)
-            {
-                return state.IsSurvivor || state.IsDCA;
-            }
-
-            return true;
-        }
 
         // Lưu góc ban đầu của các bộ phận
         private Vector3 _origBodyPos;
@@ -158,70 +118,6 @@ namespace Outbreak.Visual
         {
             UpdateHeldItemInstance();
             UpdateAnimations();
-            ApplyLocalHiding();
-        }
-
-        private void ApplyLocalHiding()
-        {
-            if (_currentHeldInstance == null) return;
-            if (ShouldHideForLocalPlayer())
-            {
-                int localPlayerLayer = LayerMask.NameToLayer("LocalPlayer");
-                if (localPlayerLayer >= 0)
-                {
-                    SetLayerRecursive(_currentHeldInstance, localPlayerLayer);
-                }
-
-                var pCam = GetComponent<PlayerCamera>();
-                if (pCam == null) pCam = GetComponentInParent<PlayerCamera>();
-                if (pCam != null && pCam.Camera != null && localPlayerLayer >= 0)
-                {
-                    pCam.Camera.cullingMask &= ~(1 << localPlayerLayer);
-                }
-
-                foreach (Renderer r in _currentHeldInstance.GetComponentsInChildren<Renderer>(true))
-                {
-                    r.enabled = true;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                }
-                foreach (Canvas c in _currentHeldInstance.GetComponentsInChildren<Canvas>(true))
-                {
-                    c.enabled = true;
-                }
-                foreach (UnityEngine.UI.Graphic g in _currentHeldInstance.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-                {
-                    g.enabled = true;
-                }
-            }
-            else
-            {
-                int defaultLayer = LayerMask.NameToLayer("Default");
-                if (defaultLayer >= 0)
-                {
-                    SetLayerRecursive(_currentHeldInstance, defaultLayer);
-                }
-
-                foreach (Renderer r in _currentHeldInstance.GetComponentsInChildren<Renderer>(true))
-                {
-                    r.enabled = true;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                }
-                foreach (Canvas c in _currentHeldInstance.GetComponentsInChildren<Canvas>(true))
-                {
-                    c.enabled = true;
-                }
-                foreach (UnityEngine.UI.Graphic g in _currentHeldInstance.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-                {
-                    g.enabled = true;
-                }
-            }
-        }
-
-        private static void SetLayerRecursive(GameObject go, int layer)
-        {
-            go.layer = layer;
-            foreach (Transform child in go.transform)
-                SetLayerRecursive(child.gameObject, layer);
         }
 
         /// <summary>
@@ -288,7 +184,6 @@ namespace Outbreak.Visual
             _currentHeldInstance.name = $"HeldItem_{itemId}";
             CleanVisualObject(_currentHeldInstance);
             MakeHeldVisible(_currentHeldInstance);
-            ApplyLocalHiding();
             ApplyItemTransformConfig(itemId, _currentHeldInstance, data);
         }
 
@@ -383,7 +278,7 @@ namespace Outbreak.Visual
             }
         }
 
-        private void ApplyItemTransformConfig(string itemId, GameObject instance, ItemData data = null)
+        private void ApplyItemTransformConfig(string itemId, GameObject instance, ItemData data)
         {
             // 1. Ưu tiên đọc cấu hình tùy biến từ ScriptableObject ItemData nếu được thiết lập
             if (data != null && (data.heldPositionOffset != Vector3.zero || data.heldRotationOffset != Vector3.zero))
@@ -469,6 +364,13 @@ namespace Outbreak.Visual
                 instance.transform.localPosition = new Vector3(0.02f, 0.03f, 0.07f);
                 instance.transform.localRotation = Quaternion.Euler(45f, -20f, 30f);
                 instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.85f);
+            }
+            else if (id.Contains("tablet"))
+            {
+                // Máy tính bảng DCA: Cầm trên tay phải, ngửa màn hình 45 độ hướng thẳng vào tầm mắt người chơi
+                instance.transform.localPosition = new Vector3(0.04f, 0.02f, 0.14f);
+                instance.transform.localRotation = Quaternion.Euler(45f, -10f, 0f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 1.0f);
             }
             else if (id.Contains("tool"))
             {

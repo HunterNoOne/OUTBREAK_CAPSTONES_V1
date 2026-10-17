@@ -62,7 +62,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            if (keyboard.digit1Key.wasPressedThisFrame) _pendingInfectedButtons |= 1;
+            bool levelSkill = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            if (keyboard.digit1Key.wasPressedThisFrame)
+                _pendingInfectedButtons |= levelSkill ? 32 : 1;
             if (keyboard.digit2Key.wasPressedThisFrame) _pendingInfectedButtons |= 16;
             if (keyboard.digit3Key.wasPressedThisFrame) _pendingInfectedButtons |= 2;
             if (keyboard.digit4Key.wasPressedThisFrame) _pendingInfectedButtons |= 4;
@@ -212,8 +214,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         string[] candidatePaths = new string[]
         {
-            "Assets/Scenes/Dat 1/V3/" + lobbySceneName + ".unity",
             "Assets/Scenes/Phuc/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Dat 1/V3/" + lobbySceneName + ".unity",
             "Assets/Scenes/Dat/" + lobbySceneName + ".unity",
             "Assets/Scenes/" + lobbySceneName + ".unity",
             "Assets/Scenes/Lobby/" + lobbySceneName + ".unity",
@@ -245,7 +247,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 if (path.Contains(lobbySceneName))
                 {
                     lobbyIndex = i;
-                    Debug.Log($"[NetWorkManager] Fallback t\u00ecm th\u1ea5y scene '{lobbySceneName}' t\u1ea1i index {i}: {path}");
+                    Debug.Log($"[NetWorkManager] Fallback tìm thấy scene '{lobbySceneName}' tại index {i}: {path}");
                     break;
                 }
             }
@@ -280,11 +282,6 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         Instance = this;
-
-        if (transform.parent != null)
-        {
-            transform.SetParent(null);
-        }
         DontDestroyOnLoad(gameObject);
 
         if (runner != null)
@@ -316,15 +313,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             DestroyImmediate(existingChild.gameObject);
         }
 
-        GameObject existingRoot = GameObject.Find("RunnerSession");
-        if (existingRoot != null)
-        {
-            DestroyImmediate(existingRoot);
-        }
-
-        // TẠO ROOT GAMEOBJECT để Fusion gọi DontDestroyOnLoad mà không bị lỗi/cảnh báo Unity
         GameObject runnerObj = new GameObject("RunnerSession");
-        runnerObj.transform.SetParent(null);
+        runnerObj.transform.SetParent(transform);
         runner = runnerObj.AddComponent<NetworkRunner>();
         runner.ProvideInput = true;
         runner.AddCallbacks(this);
@@ -650,9 +640,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         // Trong Lobby: Cho phép di chuyển nếu đã vào phòng
         bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
-
         bool isLobbyBlocked = isLobbyScene && (!isInRoomLobby || isTypingInInput);
-
         if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
         {
             _pendingInfectedButtons = 0;
@@ -677,12 +665,14 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 move.x -= 1f;
 
             bool isQTEActive = Outbreak.Interaction.QTE.QTEManager.Instance != null && Outbreak.Interaction.QTE.QTEManager.Instance.IsActive;
+            bool isControllingTabletDoors = OUTBREAK.DCA.DCATabletScreenController.Instance != null && OUTBREAK.DCA.DCATabletScreenController.Instance.IsBrowsingDoors;
 
-            // Chỉ cho phép Jump khi không mở QTE và không đang giữ phím E
-            if (Keyboard.current.spaceKey.isPressed && !isQTEActive && !Keyboard.current.eKey.isPressed)
+            // Chỉ cho phép Jump khi không mở QTE, không đang giữ phím E, và không đang duyệt nút cửa trên máy tính bảng
+            if (Keyboard.current.spaceKey.isPressed && !isQTEActive && !Keyboard.current.eKey.isPressed && !isControllingTabletDoors)
                 data.Jump = true;
 
-            if (Keyboard.current.eKey.isPressed)
+            // Chỉ cho phép tương tác thế giới khi không đang duyệt nút cửa trên máy tính bảng
+            if (Keyboard.current.eKey.isPressed && !isControllingTabletDoors)
                 data.Interact = true;
 
             if (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed)
@@ -734,7 +724,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 data.CancelAbility = true;
         }
 
-        bool isPointerOverUI = UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+        // Khi chuột đã khóa để chơi, HUD nằm dưới tâm màn hình không được chặn đòn đánh.
+        bool isPointerOverUI = Cursor.lockState != CursorLockMode.Locked
+            && UnityEngine.EventSystems.EventSystem.current != null
+            && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
 
         if (Mouse.current != null && !isLobbyScene)
         {
@@ -771,6 +764,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             data.Pitch = PlayerCamera.CurrentPitch;
 
         data.Ability1 = (_pendingInfectedButtons & 1) != 0;
+        data.UpgradeFever = (_pendingInfectedButtons & 32) != 0;
         data.Ability2 = (_pendingInfectedButtons & 16) != 0;
         data.Ability3 = (_pendingInfectedButtons & 2) != 0;
         data.Ability4 = (_pendingInfectedButtons & 4) != 0;

@@ -22,6 +22,31 @@ namespace OUTBREAK.Game
 
         public bool NeedsSkillPick => PendingPickStage != 0;
 
+        public void RequestFeverUpgrade()
+        {
+            if (!HasInputAuthority && !HasStateAuthority)
+                return;
+            if (HasStateAuthority)
+                TryOpenFeverBranchPick();
+            else
+                RPC_RequestFeverUpgrade();
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestFeverUpgrade()
+        {
+            TryOpenFeverBranchPick();
+        }
+
+        public bool TryOpenFeverBranchPick()
+        {
+            if (!HasStateAuthority || !IsInfected || EvolutionStage < InfectedEvolutionStage.Mutated
+                || PrimarySkill != InfectedSkillId.Fever || PrimaryBranch != 0 || !NeedsSkillPick)
+                return false;
+            PendingPickStage = (byte)InfectedEvolutionStage.Mutated;
+            return true;
+        }
+
         public void SubmitSkillPick(byte kind, byte value)
         {
             if (!HasInputAuthority && !HasStateAuthority)
@@ -61,10 +86,14 @@ namespace OUTBREAK.Game
                 return;
 
             InfectedEvolutionStage stage = (InfectedEvolutionStage)PendingPickStage;
+            bool replacedFever = false;
             if (kind == 1 && stage == InfectedEvolutionStage.Adapted && value >= 1 && value <= 3)
                 PrimarySkill = (InfectedSkillId)value;
             else if (kind == 3 && stage == InfectedEvolutionStage.Mutated && (value == 1 || value == 2))
+            {
                 PrimaryBranch = value;
+                replacedFever = PrimarySkill == InfectedSkillId.Fever;
+            }
             else if (kind == 2 && stage == InfectedEvolutionStage.Mutated && IsRemainingSkill(value))
                 SecondarySkill = (InfectedSkillId)value;
             else if (kind == 4 && stage == InfectedEvolutionStage.Apex && (value == 1 || value == 2))
@@ -75,7 +104,10 @@ namespace OUTBREAK.Game
                 return;
 
             RefreshPendingPick();
-            GetComponent<InfectedAbilityController>()?.ApplyLoadout(this);
+            InfectedAbilityController abilities = GetComponent<InfectedAbilityController>();
+            abilities?.ApplyLoadout(this);
+            if (replacedFever)
+                abilities?.BeginReplacedFeverCooldown();
         }
 
         private bool IsRemainingSkill(byte value)

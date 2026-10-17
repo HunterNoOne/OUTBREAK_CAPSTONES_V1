@@ -46,7 +46,13 @@ namespace Outbreak.UI
         /// Gọi từ TaskManager RPC.
         /// survivorWin = true → Survivor/DCA thắng | false → Infected thắng
         /// </summary>
-        public void Show(bool survivorWin)
+        public void Show(bool survivorWin) => Show(survivorWin, null);
+
+        /// <summary>
+        /// Gọi từ MatchFlowManager. subtitle = lý do kết thúc + thống kê + Educational Insight.
+        /// Để null/rỗng thì dùng câu mặc định.
+        /// </summary>
+        public void Show(bool survivorWin, string subtitle)
         {
             gameObject.SetActive(true);
 
@@ -61,7 +67,9 @@ namespace Outbreak.UI
                     titleText.color = winTitleColor;
                 }
                 if (subtitleText != null)
-                    subtitleText.text = "Tất cả nhiệm vụ đã hoàn tất!\nSurvivor và DCA đã chiến thắng!";
+                    subtitleText.text = string.IsNullOrEmpty(subtitle)
+                        ? "Tất cả nhiệm vụ đã hoàn tất!\nSurvivor và DCA đã chiến thắng!"
+                        : subtitle;
 
                 _countdownCoroutine = StartCoroutine(CountdownCoroutine(countdownText));
             }
@@ -76,7 +84,9 @@ namespace Outbreak.UI
                     loseTitleText.color = loseTitleColor;
                 }
                 if (loseSubtitleText != null)
-                    loseSubtitleText.text = "Nhiễm bệnh đã lan tràn...\nSurvivor và DCA đã thất bại!";
+                    loseSubtitleText.text = string.IsNullOrEmpty(subtitle)
+                        ? "Nhiễm bệnh đã lan tràn...\nSurvivor và DCA đã thất bại!"
+                        : subtitle;
 
                 _countdownCoroutine = StartCoroutine(CountdownCoroutine(loseCountdownText));
             }

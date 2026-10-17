@@ -16,7 +16,7 @@ namespace OUTBREAK.Editor
             Directory.CreateDirectory("Assets/Resources/UI");
             AssetDatabase.Refresh();
             GameObject root = new GameObject("InfectedAbilityHUD", typeof(RectTransform), typeof(Canvas),
-                typeof(CanvasScaler), typeof(CanvasGroup), typeof(InfectedAbilityHUD));
+                typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup), typeof(InfectedAbilityHUD));
             root.layer = 5;
             try
             {

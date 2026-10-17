@@ -39,6 +39,7 @@ namespace OUTBREAK.Lobby
 
         private void OnEnable()
         {
+            isStarting = false;
             if (btnAction != null)
             {
                 btnAction.onClick.RemoveListener(HandleActionClicked);
@@ -50,6 +51,7 @@ namespace OUTBREAK.Lobby
         private void OnDisable()
         {
             if (btnAction != null) btnAction.onClick.RemoveListener(HandleActionClicked);
+            StopAllCoroutines();
         }
 
         public void SetHostState(bool host)
@@ -80,6 +82,25 @@ namespace OUTBREAK.Lobby
                     {
                         isHost = net.runner.IsServer;
                     }
+
+                    // Nếu là Client: Luôn đồng bộ IsClientReady với Networked IsLobbyReady thực tế trên PlayerController
+                    if (!isHost)
+                    {
+                        var localPlayer = net.runner.LocalPlayer;
+                        var pcs = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+                        foreach (var pc in pcs)
+                        {
+                            if (pc != null && pc.Object != null && pc.Object.IsValid &&
+                                (pc.Object.HasInputAuthority || (localPlayer != PlayerRef.None && pc.Object.InputAuthority == localPlayer)))
+                            {
+                                if (IsClientReady != (bool)pc.IsLobbyReady)
+                                {
+                                    IsClientReady = (bool)pc.IsLobbyReady;
+                                }
+                                break;
+                            }
+                        }
+                    }
                 }
 
                 UpdateVisuals();
@@ -106,10 +127,13 @@ namespace OUTBREAK.Lobby
                 {
                     foreach (var lp in lobby3DList)
                     {
-                        if (lp != null && lp.Object != null && lp.Object.InputAuthority == player)
+                        if (lp != null && lp.Object != null && lp.Object.IsValid && lp.Object.InputAuthority == player)
                         {
-                            if (lp.IsReady) ready = true;
-                            break;
+                            if (lp.IsReady)
+                            {
+                                ready = true;
+                                break;
+                            }
                         }
                     }
                 }
@@ -118,10 +142,13 @@ namespace OUTBREAK.Lobby
                 {
                     foreach (var pc in pcList)
                     {
-                        if (pc != null && pc.Object != null && pc.Object.InputAuthority == player)
+                        if (pc != null && pc.Object != null && pc.Object.IsValid && pc.Object.InputAuthority == player)
                         {
-                            if (pc.IsLobbyReady) ready = true;
-                            break;
+                            if (pc.IsLobbyReady)
+                            {
+                                ready = true;
+                                break;
+                            }
                         }
                     }
                 }
@@ -210,34 +237,53 @@ namespace OUTBREAK.Lobby
             UpdateVisuals();
             Debug.Log($"<color=#00FF88>[MatchStart] Client đổi trạng thái Sẵn Sàng: {IsClientReady}</color>");
 
+            StopCoroutine("RoutineSyncReadyToNetwork");
+            StartCoroutine(RoutineSyncReadyToNetwork(IsClientReady));
+        }
+
+        private IEnumerator RoutineSyncReadyToNetwork(bool targetReady)
+        {
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             PlayerRef localPlayer = (net != null && net.runner != null && net.runner.IsRunning) ? net.runner.LocalPlayer : PlayerRef.None;
 
-            // Đồng bộ trạng thái IsReady qua mạng tới Host và các người chơi khác
-            var activeLobbyPlayers = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
-            if (activeLobbyPlayers != null)
-            {
-                foreach (var lp in activeLobbyPlayers)
-                {
-                    if (lp != null && lp.Object != null && (lp.Object.HasInputAuthority || (localPlayer != PlayerRef.None && lp.Object.InputAuthority == localPlayer)))
-                    {
-                        lp.RpcSetReady(IsClientReady);
-                        break;
-                    }
-                }
-            }
+            bool synced = false;
+            float timeout = 4f;
+            float elapsed = 0f;
 
-            var localPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-            if (localPlayers != null)
+            while (!synced && elapsed < timeout)
             {
-                foreach (var pc in localPlayers)
+                var activeLobbyPlayers = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
+                if (activeLobbyPlayers != null)
                 {
-                    if (pc != null && pc.Object != null && (pc.Object.HasInputAuthority || (localPlayer != PlayerRef.None && pc.Object.InputAuthority == localPlayer)))
+                    foreach (var lp in activeLobbyPlayers)
                     {
-                        pc.RPC_SetLobbyReady(IsClientReady);
-                        break;
+                        if (lp != null && lp.Object != null && lp.Object.IsValid && (lp.Object.HasInputAuthority || (localPlayer != PlayerRef.None && lp.Object.InputAuthority == localPlayer)))
+                        {
+                            lp.RpcSetReady(targetReady);
+                            synced = true;
+                            break;
+                        }
                     }
                 }
+
+                var localPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+                if (localPlayers != null)
+                {
+                    foreach (var pc in localPlayers)
+                    {
+                        if (pc != null && pc.Object != null && pc.Object.IsValid && (pc.Object.HasInputAuthority || (localPlayer != PlayerRef.None && pc.Object.InputAuthority == localPlayer)))
+                        {
+                            pc.RPC_SetLobbyReady(targetReady);
+                            synced = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (synced) break;
+
+                elapsed += 0.2f;
+                yield return new WaitForSeconds(0.2f);
             }
 
             var roster = FindAnyObjectByType<LobbyPlayerRosterModule>();
