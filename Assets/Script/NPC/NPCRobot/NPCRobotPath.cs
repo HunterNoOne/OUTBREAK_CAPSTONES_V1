@@ -24,7 +24,7 @@ namespace OUTBREAK.NPC
         [SerializeField] private Color gizmoColor = new Color(0f, 0.85f, 1f, 0.9f); // Cyan phát sáng
         [SerializeField] private float gizmoSphereRadius = 0.35f;
 
-        public string PathName => string.IsNullOrEmpty(pathName) ? gameObject.name : pathName;
+        public string PathName => gameObject.name;
         public bool Loop => loop;
         public int WaypointCount => GetWaypointList().Count;
 

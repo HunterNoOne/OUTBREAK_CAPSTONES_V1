@@ -264,7 +264,7 @@ MonoBehaviour:
   fieldOfView: 180
   attackDistance: 1.5
   restrainDuration: 15
-  postAttackCooldown: 20
+  postAttackCooldown: 30
   newPathArrivalDistance: 2
 --- !u!23 &1565862993353503095
 MeshRenderer:

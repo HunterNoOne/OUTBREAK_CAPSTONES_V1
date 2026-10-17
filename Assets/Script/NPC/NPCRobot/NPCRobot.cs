@@ -66,6 +66,7 @@ namespace OUTBREAK.NPC
         private int _currentWaypointIndex = 0;
         private int _findingWaypointIndex = 0;
         private NPCRobotPath _targetNewPatrolPath;
+        private bool _hasEnteredFindingPath = false;
 
         public string RobotName => string.IsNullOrEmpty(robotName) ? gameObject.name : robotName;
         public NPCRobotPath CurrentPatrolPath => currentPatrolPath;
@@ -87,7 +88,21 @@ namespace OUTBREAK.NPC
         {
             if (currentPatrolPath == null)
             {
-                currentPatrolPath = FindAnyObjectByType<NPCRobotPath>();
+                NPCRobotPath closestPath = null;
+                float closestDist = float.MaxValue;
+                var allPaths = FindObjectsByType<NPCRobotPath>(FindObjectsSortMode.None);
+                foreach (var p in allPaths)
+                {
+                    if (p == null || p.WaypointCount == 0) continue;
+                    int wpIdx = p.GetClosestWaypointIndex(transform.position);
+                    float d = Vector3.Distance(transform.position, p.GetWaypointPosition(wpIdx));
+                    if (d < closestDist)
+                    {
+                        closestDist = d;
+                        closestPath = p;
+                    }
+                }
+                currentPatrolPath = closestPath;
             }
 
             if (findingPath == null)
@@ -279,6 +294,7 @@ namespace OUTBREAK.NPC
                 findingPath = bestFindingPath;
                 _findingWaypointIndex = bestFindingWpIdx;
                 _currentWaypointIndex = closestRobotPathIdx;
+                _hasEnteredFindingPath = false;
                 _currentState = RobotState.ReturnViaFindingPath;
                 Debug.Log($"[NPC_Robot] {RobotName} sau khi trói Infected bị đi quá xa ({distToRobotPath:F1}m tới path cũ). Tìm thấy waypoint #{_findingWaypointIndex} của {findingPath.FindingPathName} gần hơn ({closestFindingDist:F1}m). Vào Finding Path để quay về lại {currentPatrolPath.PathName}.", this);
             }
@@ -328,11 +344,26 @@ namespace OUTBREAK.NPC
             Vector3 closestRobotPathPos = currentPatrolPath.GetWaypointPosition(closestRobotPathIdx);
             float distToRobotPath = Vector3.Distance(transform.position, closestRobotPathPos);
 
-            // Kiểm tra nếu đã tiếp cận gần lộ trình cũ -> RỜI NPC_Finding_Path!
+            // BƯỚC 1: ĐI VÀO WAYPOINT GẦN NHẤT CỦA NPC_Finding_Path
+            if (!_hasEnteredFindingPath)
+            {
+                Vector3 entryWpPos = findingPath.GetWaypointPosition(_findingWaypointIndex);
+                float distToEntry = MoveTowards(entryWpPos, moveSpeed, deltaTime);
+
+                if (distToEntry <= arrivalThreshold)
+                {
+                    _hasEnteredFindingPath = true;
+                    Debug.Log($"[NPC_Robot] {RobotName} ĐÃ VÀO {findingPath.FindingPathName} tại waypoint #{_findingWaypointIndex} để quay về lại {currentPatrolPath.PathName}.", this);
+                }
+                return;
+            }
+
+            // BƯỚC 2: ĐÃ VÀO FINDING PATH -> KIỂM TRA NẾU ĐÃ TIẾP CẬN LỘ TRÌNH CŨ -> RỜI NPC_Finding_Path!
             if (distToRobotPath <= newPathArrivalDistance)
             {
                 _currentWaypointIndex = closestRobotPathIdx;
                 _currentState = RobotState.ReturnToOldPath;
+                _hasEnteredFindingPath = false;
                 Debug.Log($"<color=green>[NPC_Robot] {RobotName} đã tiếp cận {currentPatrolPath.PathName} ({distToRobotPath:F1}m). RỜI {findingPath.FindingPathName} và quay về lại lộ trình tuần tra cũ.</color>", this);
                 return;
             }
@@ -365,6 +396,7 @@ namespace OUTBREAK.NPC
                         // Đã đi hết các điểm của Finding Path -> Rời Finding Path đi thẳng về waypoint path cũ
                         _currentWaypointIndex = closestRobotPathIdx;
                         _currentState = RobotState.ReturnToOldPath;
+                        _hasEnteredFindingPath = false;
                         Debug.Log($"[NPC_Robot] {RobotName} đã đi hết các điểm của {findingPath.FindingPathName}. RỜI Finding Path và tiến về {currentPatrolPath.PathName}.", this);
                     }
                 }
@@ -373,6 +405,7 @@ namespace OUTBREAK.NPC
             {
                 _currentWaypointIndex = closestRobotPathIdx;
                 _currentState = RobotState.ReturnToOldPath;
+                _hasEnteredFindingPath = false;
             }
         }
 
@@ -390,28 +423,66 @@ namespace OUTBREAK.NPC
             // Đi theo các điểm của NPCFindingPath (hỗ trợ Loop)
             if (findingPath != null && findingPath.WaypointCount > 0)
             {
-                Vector3 findingWaypointPos = findingPath.GetWaypointPosition(_findingWaypointIndex);
-                float distToWaypoint = MoveTowards(findingWaypointPos, moveSpeed, deltaTime);
-
-                if (distToWaypoint <= arrivalThreshold)
+                // BƯỚC 1: TÌM VÀ ĐI VÀO WAYPOINT GẦN NHẤT CỦA NPC_Finding_Path
+                if (!_hasEnteredFindingPath)
                 {
-                    _findingWaypointIndex = findingPath.GetNextIndex(_findingWaypointIndex, 1);
+                    Vector3 entryFindingPos = findingPath.GetWaypointPosition(_findingWaypointIndex);
+                    float distToEntry = MoveTowards(entryFindingPos, moveSpeed, deltaTime);
+
+                    if (distToEntry <= arrivalThreshold)
+                    {
+                        _hasEnteredFindingPath = true;
+                        Debug.Log($"<color=cyan>[NPC_Robot] {RobotName} ĐÃ ĐI VÀO NPC_Finding_Path '{findingPath.FindingPathName}' tại waypoint #{_findingWaypointIndex}. Bắt đầu đi theo thứ tự để tìm '{_targetNewPatrolPath.PathName}'...</color>", this);
+                    }
+                    return; // Trong lúc đang đi vào waypoint của Finding Path, TUYỆT ĐỐI KHÔNG chuyển thẳng sang Robot Path mới!
                 }
 
-                // Kiểm tra xem đã đến gần điểm gần nhất của path mới chưa
+                // BƯỚC 2: ĐÃ VÀO FINDING PATH -> ĐI THEO THỨ TỰ CHO ĐẾN KHI TÌM THẤY PATH MỚI
                 int closestTargetIndex = _targetNewPatrolPath.GetClosestWaypointIndex(transform.position);
                 Vector3 closestTargetPos = _targetNewPatrolPath.GetWaypointPosition(closestTargetIndex);
                 float distToNewPath = Vector3.Distance(transform.position, closestTargetPos);
 
-                if (distToNewPath <= newPathArrivalDistance || (!findingPath.Loop && _findingWaypointIndex >= findingPath.WaypointCount))
+                // KIỂM TRA ĐIỀU KIỆN RỜI NPC_Finding_Path VÀ ĐI VÀO NPC_Robot_Path MỚI ĐÃ BỐ TRÍ
+                if (distToNewPath <= newPathArrivalDistance)
                 {
+                    Debug.Log($"<color=green>[NPC_Robot] {RobotName} đã tìm thấy {_targetNewPatrolPath.PathName} ({distToNewPath:F1}m). RỜI {findingPath.FindingPathName} và đi vào {_targetNewPatrolPath.PathName}!</color>", this);
                     ArriveAtNewPatrolPath();
                     return;
+                }
+
+                // Di chuyển theo thứ tự các waypoint trên NPC_Finding_Path
+                Vector3 currentFindingWpPos = findingPath.GetWaypointPosition(_findingWaypointIndex);
+                float distToWp = MoveTowards(currentFindingWpPos, moveSpeed, deltaTime);
+
+                if (distToWp <= arrivalThreshold)
+                {
+                    int count = findingPath.WaypointCount;
+                    int nextPlus = findingPath.Loop ? (_findingWaypointIndex + 1) % count : _findingWaypointIndex + 1;
+                    int nextMinus = findingPath.Loop ? (_findingWaypointIndex - 1 + count) % count : _findingWaypointIndex - 1;
+
+                    float distPlus = (nextPlus < count || findingPath.Loop) ? Vector3.Distance(findingPath.GetWaypointPosition(nextPlus), closestTargetPos) : float.MaxValue;
+                    float distMinus = (nextMinus >= 0 || findingPath.Loop) ? Vector3.Distance(findingPath.GetWaypointPosition(nextMinus), closestTargetPos) : float.MaxValue;
+
+                    // Lựa chọn waypoint tiếp theo theo thứ tự dẫn về phía path mới tốt nhất
+                    if (distPlus < distMinus && (nextPlus < count || findingPath.Loop))
+                    {
+                        _findingWaypointIndex = nextPlus;
+                    }
+                    else if (nextMinus >= 0 || findingPath.Loop)
+                    {
+                        _findingWaypointIndex = nextMinus;
+                    }
+                    else
+                    {
+                        // Đã đi hết các điểm của Finding Path không Loop -> rời Finding Path đi thẳng về path mới
+                        ArriveAtNewPatrolPath();
+                        return;
+                    }
                 }
             }
             else
             {
-                // Nếu Scene không có FindingPath: Đi thẳng đến điểm gần nhất của path mới
+                // Fallback nếu Scene không có FindingPath: Đi thẳng đến điểm gần nhất của path mới
                 int closestTargetIndex = _targetNewPatrolPath.GetClosestWaypointIndex(transform.position);
                 Vector3 closestTargetPos = _targetNewPatrolPath.GetWaypointPosition(closestTargetIndex);
                 float dist = MoveTowards(closestTargetPos, moveSpeed, deltaTime);
@@ -427,6 +498,7 @@ namespace OUTBREAK.NPC
         {
             currentPatrolPath = _targetNewPatrolPath;
             _targetNewPatrolPath = null;
+            _hasEnteredFindingPath = false;
             _currentWaypointIndex = currentPatrolPath.GetClosestWaypointIndex(transform.position);
             _currentState = RobotState.Patrol;
 
@@ -475,7 +547,7 @@ namespace OUTBREAK.NPC
 
             foreach (var p in allPaths)
             {
-                if (p != null && (p.PathName.Equals(targetPathName, System.StringComparison.OrdinalIgnoreCase) || p.name.Equals(targetPathName, System.StringComparison.OrdinalIgnoreCase)))
+                if (p != null && (p.gameObject.name.Equals(targetPathName, System.StringComparison.OrdinalIgnoreCase) || p.PathName.Equals(targetPathName, System.StringComparison.OrdinalIgnoreCase)))
                 {
                     chosenPath = p;
                     break;
@@ -489,27 +561,51 @@ namespace OUTBREAK.NPC
             }
 
             // QUY TẮC BẮT BUỘC: Không cho phép chọn chính path mà Robot đang đứng
-            if (chosenPath == currentPatrolPath)
+            if (chosenPath == currentPatrolPath || string.Equals(chosenPath.gameObject.name, currentPatrolPath?.gameObject.name, System.StringComparison.OrdinalIgnoreCase))
             {
-                Debug.LogWarning($"[NPC_Robot] Robot đang tuần tra trên '{currentPatrolPath.PathName}', không thể chọn lại chính path này!", this);
+                Debug.LogWarning($"[NPC_Robot] Robot đang tuần tra trên '{currentPatrolPath?.PathName}', không thể chọn lại chính path này!", this);
                 return false;
             }
 
             _targetNewPatrolPath = chosenPath;
 
-            // Tìm NPCFindingPath gần nhất
-            if (findingPath == null)
+            // Tìm NPCFindingPath gần nhất trong Scene
+            NPCFindingPath bestFindingPath = null;
+            int bestFindingWpIdx = 0;
+            float closestFindingDist = float.MaxValue;
+
+            NPCFindingPath[] allFinding = FindObjectsByType<NPCFindingPath>(FindObjectsSortMode.None);
+            foreach (var fp in allFinding)
+            {
+                if (fp == null || fp.WaypointCount == 0) continue;
+                int wpIdx = fp.GetClosestWaypointIndex(transform.position);
+                Vector3 wpPos = fp.GetWaypointPosition(wpIdx);
+                float d = Vector3.Distance(transform.position, wpPos);
+                if (d < closestFindingDist)
+                {
+                    closestFindingDist = d;
+                    bestFindingPath = fp;
+                    bestFindingWpIdx = wpIdx;
+                }
+            }
+
+            if (bestFindingPath != null)
+            {
+                findingPath = bestFindingPath;
+                _findingWaypointIndex = bestFindingWpIdx;
+            }
+            else if (findingPath == null)
             {
                 findingPath = FindAnyObjectByType<NPCFindingPath>();
+                if (findingPath != null && findingPath.WaypointCount > 0)
+                {
+                    _findingWaypointIndex = findingPath.GetClosestWaypointIndex(transform.position);
+                }
             }
 
-            if (findingPath != null && findingPath.WaypointCount > 0)
-            {
-                _findingWaypointIndex = findingPath.GetClosestWaypointIndex(transform.position);
-            }
-
+            _hasEnteredFindingPath = false;
             _currentState = RobotState.TransitFindingPath;
-            Debug.Log($"<color=yellow>[NPC_Robot] {RobotName} nhận lệnh điều chuyển từ DCA sang: '{chosenPath.PathName}'. Đang di chuyển vào NPC_Finding_Path...</color>", this);
+            Debug.Log($"<color=yellow>[NPC_Robot] {RobotName} nhận lệnh điều chuyển từ DCA sang: '{chosenPath.PathName}'. Đi tìm waypoint gần nhất #{_findingWaypointIndex} của {findingPath?.FindingPathName ?? "NPC_Finding_Path"} để đi vào...</color>", this);
             return true;
         }
 

@@ -16888,6 +16888,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6273931e58cbe8549b163781ca9e48ae, type: 3}
+--- !u!114 &517938675 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3726874029776843117, guid: 6273931e58cbe8549b163781ca9e48ae, type: 3}
+  m_PrefabInstance: {fileID: 517938674}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e388eb76573f0d74c85ba18dd9bff4fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.NPC.NPCRobotPath
 --- !u!1 &518180823
 GameObject:
   m_ObjectHideFlags: 0
@@ -18339,7 +18350,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 22365.676
+  phase: 23163.896
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -36404,7 +36415,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 22365.676
+  phase: 23163.896
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -55078,13 +55089,17 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7424398586545170991, guid: fc3da9e0eb0ca1149a06b4848f783daa, type: 3}
+      propertyPath: robotName
+      value: NPC_Robot_2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7424398586545170991, guid: fc3da9e0eb0ca1149a06b4848f783daa, type: 3}
       propertyPath: attackDistance
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7424398586545170991, guid: fc3da9e0eb0ca1149a06b4848f783daa, type: 3}
       propertyPath: currentPatrolPath
       value: 
-      objectReference: {fileID: 720234759}
+      objectReference: {fileID: 517938675}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
