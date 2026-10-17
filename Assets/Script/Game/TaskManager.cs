@@ -1,12 +1,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using Fusion;
 using UnityEngine;
 using OUTBREAK.Game;
 using Outbreak.UI;
-using Outbreak.WireTask;
 
 namespace Outbreak.Game
 {
@@ -22,11 +20,15 @@ namespace Outbreak.Game
     }
 
     /// <summary>
-    /// Bộ Điều Khiển Tiến Trình Trận Đấu & Nhiệm Vụ Theo Hồi (Match & Act State Machine)
+    /// Bộ Điều Khiển Tiến Trình Trận Đấu & Vòng Đời Trận (Match & Act State Machine).
     /// - Quản lý 4 giai đoạn cốt truyện theo chuẩn GDD 7.0.
     /// - Đồng hồ trận đấu 25:00 (1500 giây) + Cơ chế phạt trễ hạn EXP cho Infected.
-    /// - Tích hợp cây nguồn điện PowerGridManager, E-Box đôi và điều kiện liên hoàn.
-    /// - Duy trì tương thích ngược 100% với TaskListUI, TaskNavigationGuide, WinScreenUI.
+    /// - Kiểm tra điều kiện Thắng / Thua và chuyển giao kết quả trận đấu.
+    /// - Được tách module theo mô hình OOP Partial Classes:
+    ///   + TaskManager.Tasks.cs: Quản lý danh mục nhiệm vụ, OOP ActTaskMatcher & đồng bộ mạng.
+    ///   + TaskManager.Acts.cs: Các mục tiêu theo Hồi (Mẫu virus, Tài liệu, Vaccine, Sơ tán).
+    ///   + TaskManager.Sabotage.cs: Phân hệ phá hoại E-Box & giật dây điện.
+    ///   + TaskManager.CameraSlime.cs: Phân hệ ném slime làm mờ camera an ninh.
     /// </summary>
     public partial class TaskManager : NetworkBehaviour
     {
@@ -69,17 +71,6 @@ namespace Outbreak.Game
                 if (Object != null && Object.IsValid && HasStateAuthority) NetworkedIsEvacOvertime = value;
             }
         }
-
-        // ── Hồi 2 State ──
-        [Networked] public NetworkBool IsColdStorageAnalyzed { get; set; }
-        [Networked] public NetworkBool IsFinalDocsCollected { get; set; }
-
-        // ── Hồi 3 State ──
-        [Networked] public NetworkBool IsVaccineCrafted { get; set; }
-
-        // ── Sơ Tán State ──
-        [Networked] public int SelectedHelipadIndex { get; set; } = -1; // 0: Helipad A, 1: Helipad B
-        [Networked] public float EvacDefenseProgress { get; set; } = 0f; // 0 -> 100%
 
         // ── Legacy Compatibility Variables ──
         [Networked] private int NetworkedRequiredTotalTasks { get; set; } = 4;
@@ -132,27 +123,19 @@ namespace Outbreak.Game
         }
 
         [Header("Deadlines Dự Kiến (Giây Đã Trôi Qua)")]
-        [SerializeField] private float act1Deadline = 360f;   // 06:00
-        [SerializeField] private float act2Deadline = 720f;   // 12:00
-        [SerializeField] private float act3Deadline = 1140f;  // 19:00
-        [SerializeField] private float totalMatchTime = 1500f;// 25:00
+        [SerializeField] private float act1Deadline = 360f;    // 06:00
+        [SerializeField] private float act2Deadline = 720f;    // 12:00
+        [SerializeField] private float act3Deadline = 1140f;   // 19:00
+        [SerializeField] private float totalMatchTime = 1500f; // 25:00
 
         private ChangeDetector _changeDetector;
         private float _overdueTickTimer = 0f;
-        private List<GameTaskObject> _allTasks = new List<GameTaskObject>();
+        private float _survivorCheckTimer = 0f;
+        private const float SURVIVOR_CHECK_INTERVAL = 0.5f; // Tối ưu: Quét mỗi 0.5s thay vì mỗi tick 60Hz
 
-        // Host: index các task đã tính điểm, chống cộng trùng khi 2 người cùng báo xong 1 task
-        private readonly HashSet<int> _completedTaskIndices = new HashSet<int>();
-        private readonly HashSet<int> _boxesBeingWired = new HashSet<int>();
-        // Host: E-Box đã bị Infected phá (index theo SortedTasks), xoá khi nối dây xong
-        private readonly HashSet<int> _sabotagedBoxes = new HashSet<int>();
-        private readonly Dictionary<int, float> _eboxCutReadyAt = new Dictionary<int, float>();
-
-        public const float EBoxCutCooldown = 45f;
-        public const float EBoxCutExp = 15f;
-
-        // Cần truy cập từ bên ngoài UI
-        public List<GameTaskObject> ActiveTasks { get; private set; } = new List<GameTaskObject>();
+        // UI Cache để tránh FindObjects lặp lại
+        private WinScreenUI _cachedWinUI;
+        private QuizUIController _cachedQuizUI;
 
         // Events
         public event Action<MatchAct> OnActChanged;
@@ -165,9 +148,6 @@ namespace Outbreak.Game
 
         /// <summary>true khi scene có MatchFlowManager điều phối task theo giai đoạn.</summary>
         public bool IsPhaseMode => MatchFlowManager.Instance != null && MatchFlowManager.Instance.DrivesTasks;
-
-        /// <summary>Host: đã quét & sort xong toàn bộ task trong scene.</summary>
-        public bool TasksIndexed { get; private set; }
 
         private void Awake()
         {
@@ -193,30 +173,9 @@ namespace Outbreak.Game
             }
             else
             {
-                // Client load scene chậm hơn Host sẽ lỡ RPC_SyncActiveTasks → xin Host gửi lại
-                RPC_RequestTaskSync();
+                // Client load scene xin Host đồng bộ nhiệm vụ
+                StartCoroutine(ClientSyncRoutine());
             }
-        }
-
-        private IEnumerator WaitAndInitMatchTasks()
-        {
-            yield return new WaitForSeconds(0.5f);
-
-            _allTasks = FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .OrderBy(t => t.gameObject.name).ThenBy(t => t.transform.position.x).ToList();
-
-            Debug.Log($"[TaskManager] Tìm thấy {_allTasks.Count} GameTaskObject(s). Khởi động Hồi 1.");
-            TasksIndexed = true;
-
-            // Chế độ theo giai đoạn: MatchFlowManager tự chọn task cho từng giai đoạn
-            if (IsPhaseMode)
-            {
-                Debug.Log("[TaskManager] Có MatchFlowManager → chế độ giai đoạn, không chạy UpdateActTasks mặc định.");
-                SetPhaseTasks(new List<GameTaskObject>(), 0);
-                yield break;
-            }
-
-            UpdateActTasks(CurrentAct);
         }
 
         public override void FixedUpdateNetwork()
@@ -234,10 +193,12 @@ namespace Outbreak.Game
                 // 2. Kiểm tra phạt trễ hạn EXP cho Infected
                 CheckOverduePenalty();
 
-                // 3. Kiểm tra tự động chuyển Hồi 1 sang Hồi 2 khi máy phát + biến áp có điện
+                // 3. Kiểm tra tự động chuyển Hồi 1 sang Hồi 2:
+                // Cần tất cả các mục tiêu bắt buộc (Máy cấp điện, Máy biến áp 1 & 2) đã xong
                 if (CurrentAct == MatchAct.Act1_Power)
                 {
-                    if (PowerGridManager.Instance != null && PowerGridManager.Instance.IsMainPowerOnline)
+                    bool allMandatoryDone = AreAllMandatoryTasksDoneForCurrentAct();
+                    if (allMandatoryDone)
                     {
                         AdvanceToAct(MatchAct.Act2_Labs);
                     }
@@ -249,8 +210,13 @@ namespace Outbreak.Game
                     TriggerInfectedWin("Hết 25 phút! Trực thăng không thể tiếp cận viện nghiên cứu.");
                 }
 
-                // 5. Kiểm tra nếu tất cả Survivor gục
-                CheckAllSurvivorsDowned();
+                // 5. Kiểm tra nếu tất cả Survivor gục (chạy theo chu kỳ để tối ưu CPU)
+                _survivorCheckTimer += Runner.DeltaTime;
+                if (_survivorCheckTimer >= SURVIVOR_CHECK_INTERVAL)
+                {
+                    _survivorCheckTimer = 0f;
+                    CheckAllSurvivorsDowned();
+                }
             }
         }
 
@@ -278,6 +244,8 @@ namespace Outbreak.Game
                 }
             }
         }
+
+        // ── Tiến trình & Phạt trễ hạn ────────────────────────────────────────
 
         private void CheckOverduePenalty()
         {
@@ -338,10 +306,33 @@ namespace Outbreak.Game
         /// </summary>
         public void AdvanceToAct(MatchAct nextAct)
         {
-            if (!HasStateAuthority || CurrentAct >= nextAct) return;
+            if (CurrentAct >= nextAct) return;
+
+            if (Object != null && Object.IsValid && !HasStateAuthority)
+            {
+                RPC_RequestAdvanceToAct(nextAct);
+                return;
+            }
 
             CurrentAct = nextAct;
             CompletedTasks = (int)nextAct - 1;
+
+            // Khi bước sang Hồi 2: Điện tổng kế thừa từ Hồi 1 và random E-Box phòng Tech Room
+            if (nextAct == MatchAct.Act2_Labs)
+            {
+                if (PowerGridManager.Instance != null)
+                {
+                    PowerGridManager.Instance.IsMainGeneratorOnline = true;
+                    PowerGridManager.Instance.IsMainTransformerOnline = true;
+                    PowerGridManager.Instance.EvaluateGrid();
+                }
+
+                var techRoom = RoomPowerZone.AllRooms.Find(r => r != null && r.RoomID == "TechRoom");
+                if (techRoom != null && (techRoom.Object == null || techRoom.HasStateAuthority))
+                {
+                    techRoom.RandomizeEBoxStates();
+                }
+            }
 
             // Thưởng +60 EXP cho Infected để cân bằng sức mạnh
             AddExpToAllInfected(60f);
@@ -350,6 +341,12 @@ namespace Outbreak.Game
 
             OnActChanged?.Invoke(CurrentAct);
             if (!IsPhaseMode) UpdateActTasks(CurrentAct);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestAdvanceToAct(MatchAct nextAct)
+        {
+            AdvanceToAct(nextAct);
         }
 
         public string GetActTitle(MatchAct act)
@@ -364,253 +361,7 @@ namespace Outbreak.Game
             };
         }
 
-        private void UpdateActTasks(MatchAct act)
-        {
-            ActiveTasks.Clear();
-
-            foreach (var t in _allTasks)
-            {
-                if (t == null) continue;
-
-                // 1. Hạ tầng phòng (E-Boxes, cầu dao...): Luôn luôn active trong mọi Hồi
-                if (t.category == TaskCategory.RoomInfrastructure || t.GetComponent<Outbreak.WireTask.EBoxInteraction>() != null)
-                {
-                    t.Activate();
-                    continue; // Không chiếm chỗ trong danh sách mục tiêu chính của TaskListUI
-                }
-
-                // 2. Kiểm tra xem Task có thuộc về Hồi hiện tại hay không
-                if (IsTaskForAct(t, act))
-                {
-                    t.Activate();
-                    ActiveTasks.Add(t);
-                }
-                else
-                {
-                    t.Deactivate();
-                }
-            }
-
-            Debug.Log($"[TaskManager] Đã kích hoạt {ActiveTasks.Count} nhiệm vụ cho {act}");
-            OnTasksActivated?.Invoke(ActiveTasks);
-        }
-
-        public void SetPhaseTasks(List<GameTaskObject> tasks, int requiredCount)
-        {
-            if (!HasStateAuthority) return;
-            CompletedTasks = 0;
-            RequiredTotalTasks = requiredCount;
-            ApplyActiveTasks(tasks);
-        }
-
-        private void ApplyActiveTasks(List<GameTaskObject> selectedTasks)
-        {
-            ActiveTasks.Clear();
-            List<int> activeIndices = new List<int>();
-
-            for (int i = 0; i < _allTasks.Count; i++)
-            {
-                var task = _allTasks[i];
-                if (selectedTasks.Contains(task) && !_completedTaskIndices.Contains(i))
-                {
-                    task.Activate();
-                    ActiveTasks.Add(task);
-                    activeIndices.Add(i);
-                }
-                else
-                {
-                    task.Deactivate();
-                }
-            }
-
-            RPC_SyncActiveTasks(activeIndices.ToArray());
-            OnTasksActivated?.Invoke(ActiveTasks);
-        }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_SyncActiveTasks(int[] activeTaskIndices)
-        {
-            if (HasStateAuthority) return;
-            ApplySyncedTasks(activeTaskIndices, Array.Empty<int>(), Array.Empty<int>());
-        }
-
-        [Rpc(RpcSources.Proxies, RpcTargets.StateAuthority)]
-        private void RPC_RequestTaskSync(RpcInfo info = default)
-        {
-            if (!TasksIndexed || info.Source == PlayerRef.None) return;
-
-            List<int> active = new List<int>();
-            for (int i = 0; i < _allTasks.Count; i++)
-            {
-                if (_allTasks[i] != null && _allTasks[i].IsTaskActive && !_completedTaskIndices.Contains(i))
-                    active.Add(i);
-            }
-
-            RPC_SyncTasksTo(info.Source, active.ToArray(), _completedTaskIndices.ToArray(), _sabotagedBoxes.ToArray());
-        }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_SyncTasksTo([RpcTarget] PlayerRef target, int[] activeTaskIndices, int[] completedTaskIndices, int[] sabotagedBoxIndices)
-        {
-            if (HasStateAuthority) return;
-            ApplySyncedTasks(activeTaskIndices, completedTaskIndices, sabotagedBoxIndices);
-        }
-
-        private void ApplySyncedTasks(int[] activeTaskIndices, int[] completedTaskIndices, int[] sabotagedBoxIndices)
-        {
-            _allTasks = FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .OrderBy(t => t.gameObject.name).ThenBy(t => t.transform.position.x).ToList();
-
-            foreach (int idx in completedTaskIndices)
-            {
-                if (idx >= 0 && idx < _allTasks.Count)
-                    _allTasks[idx].AcknowledgeCompleted();
-            }
-
-            ActiveTasks.Clear();
-            for (int i = 0; i < _allTasks.Count; i++)
-            {
-                if (activeTaskIndices.Contains(i))
-                {
-                    _allTasks[i].Activate();
-                    ActiveTasks.Add(_allTasks[i]);
-                }
-                else
-                {
-                    _allTasks[i].Deactivate();
-                }
-            }
-
-            foreach (int idx in sabotagedBoxIndices)
-                TaskAtSortedIndex(idx)?.GetComponent<EBoxInteraction>()?.SetSabotaged(true);
-
-            OnTasksActivated?.Invoke(ActiveTasks);
-        }
-
-        private bool IsTaskForAct(GameTaskObject t, MatchAct act)
-        {
-            string n = (t.displayName + " " + t.gameObject.name).ToLower();
-            switch (act)
-            {
-                case MatchAct.Act1_Power:
-                    // Hồi 1: Máy cấp điện (FuelGenerator), Máy phát điện số 1, 2, Máy biến áp
-                    if (n.Contains("điều áp") || n.Contains("regulator") || n.Contains("kỹ thuật") || n.Contains("tech") || n.Contains("số 3"))
-                        return false;
-                    return n.Contains("cấp điện") || n.Contains("phát điện") || n.Contains("biến áp") || n.Contains("fuel") || n.Contains("transformer") || n.Contains("generator");
-
-                case MatchAct.Act2_Labs:
-                    // Hồi 2: Máy điều áp (cho phòng kỹ thuật), Phân tích mẫu đông lạnh, Mật khẩu phòng kỹ thuật, Tài liệu cuối
-                    return n.Contains("đông lạnh") || n.Contains("kỹ thuật") || n.Contains("điều áp") || n.Contains("regulator") || n.Contains("phân tích") || n.Contains("mật khẩu") || n.Contains("tài liệu") || n.Contains("số 3");
-
-                case MatchAct.Act3_Vaccine:
-                    // Hồi 3: Pha chế vaccine hoàn chỉnh
-                    return n.Contains("pha chế") || n.Contains("vaccine") || n.Contains("tổng hợp");
-
-                case MatchAct.Evacuation:
-                    // Giai đoạn sơ tán: Bãi đáp trực thăng
-                    return n.Contains("sơ tán") || n.Contains("bãi đáp") || n.Contains("helipad");
-
-                default:
-                    return false;
-            }
-        }
-
-        /// <summary>
-        /// Kiểm tra xem toàn bộ các mục tiêu bắt buộc (isMandatory) của Hồi hiện tại đã hoàn thành hay chưa
-        /// </summary>
-        public bool AreAllMandatoryTasksDoneForCurrentAct()
-        {
-            var mandatory = ActiveTasks.FindAll(t => t != null && t.isMandatory);
-            if (mandatory.Count == 0) return false;
-            return mandatory.TrueForAll(t => t.IsCompleted);
-        }
-
-        // ── Báo cáo hoàn thành các mục tiêu theo Hồi ───────────────────────────────
-
-        public void ReportColdStorageAnalyzed()
-        {
-            if (!HasStateAuthority)
-            {
-                RPC_ReportColdStorageAnalyzed();
-                return;
-            }
-
-            IsColdStorageAnalyzed = true;
-            Debug.Log("[TaskManager] Đã hoàn thành Task Phân Tích Mẫu Virus (Phòng Đông Lạnh)!");
-            CheckAct2Completion();
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_ReportColdStorageAnalyzed()
-        {
-            ReportColdStorageAnalyzed();
-        }
-
-        public void ReportFinalDocsCollected()
-        {
-            if (!HasStateAuthority)
-            {
-                RPC_ReportFinalDocsCollected();
-                return;
-            }
-
-            IsFinalDocsCollected = true;
-            Debug.Log("[TaskManager] Đã thu thập Tài Liệu Cuối & Trang Bị (Phòng Kỹ Thuật)!");
-            CheckAct2Completion();
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_ReportFinalDocsCollected()
-        {
-            ReportFinalDocsCollected();
-        }
-
-        private void CheckAct2Completion()
-        {
-            if (IsColdStorageAnalyzed && IsFinalDocsCollected && CurrentAct == MatchAct.Act2_Labs)
-            {
-                AdvanceToAct(MatchAct.Act3_Vaccine);
-            }
-        }
-
-        public void ReportVaccineCrafted()
-        {
-            if (!HasStateAuthority)
-            {
-                RPC_ReportVaccineCrafted();
-                return;
-            }
-
-            IsVaccineCrafted = true;
-            Debug.Log("[TaskManager] Đã điều chế thành công Mẫu Vaccine Hoàn Chỉnh!");
-            AdvanceToAct(MatchAct.Evacuation);
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_ReportVaccineCrafted()
-        {
-            ReportVaccineCrafted();
-        }
-
-        public void AddEvacDefenseProgress(float amount)
-        {
-            if (!HasStateAuthority) return;
-
-            EvacDefenseProgress = Mathf.Clamp(EvacDefenseProgress + amount, 0f, 100f);
-            if (EvacDefenseProgress >= 100f && !IsGameWon)
-            {
-                TriggerGameWin();
-            }
-        }
-
-        public void SetSelectedHelipad(int index)
-        {
-            if (!HasStateAuthority) return;
-            SelectedHelipadIndex = index;
-            Debug.Log($"[TaskManager] DCA đã chọn bãi đáp trực thăng: {(index == 0 ? "Helipad Alpha" : "Helipad Beta")}");
-        }
-
-        // ── Kết thúc trận đấu (Thắng / Thua) ──────────────────────────────────────
+        // ── Kết thúc trận đấu (Thắng / Thua) ──────────────────────────────────
 
         public void TriggerGameWin()
         {
@@ -644,10 +395,12 @@ namespace Outbreak.Game
 
         private void ShowEndgameUI(bool survivorWin)
         {
-            var winUI = FindFirstObjectByType<WinScreenUI>(FindObjectsInactive.Include);
-            if (winUI != null)
+            if (_cachedWinUI == null)
+                _cachedWinUI = FindFirstObjectByType<WinScreenUI>(FindObjectsInactive.Include);
+
+            if (_cachedWinUI != null)
             {
-                winUI.Show(survivorWin);
+                _cachedWinUI.Show(survivorWin);
             }
 
             // Tự động mở Quiz tổng kết sau 5 giây nếu có QuizUIController
@@ -657,10 +410,12 @@ namespace Outbreak.Game
         private IEnumerator ShowDebriefingQuizAfterDelay(float delay)
         {
             yield return new WaitForSeconds(delay);
-            var quizUI = FindFirstObjectByType<QuizUIController>(FindObjectsInactive.Include);
-            if (quizUI != null)
+            if (_cachedQuizUI == null)
+                _cachedQuizUI = FindFirstObjectByType<QuizUIController>(FindObjectsInactive.Include);
+
+            if (_cachedQuizUI != null)
             {
-                quizUI.gameObject.SetActive(true);
+                _cachedQuizUI.gameObject.SetActive(true);
             }
         }
 
@@ -673,235 +428,6 @@ namespace Outbreak.Game
                     ps.AddEvolutionPoints(exp);
                 }
             }
-        }
-
-        // ── Legacy Adapter Methods (Để không làm hỏng script cũ) ───────────────────
-
-        public void RegisterTask(GameTaskObject task)
-        {
-            if (!_allTasks.Contains(task)) _allTasks.Add(task);
-        }
-
-        public void CompleteTask(int taskValue = 1)
-        {
-            // Hỗ trợ adapter
-        }
-
-        public void CompleteTask(GameTaskObject task)
-        {
-            if (task == null) return;
-            string n = (task.displayName + " " + task.gameObject.name).ToLower();
-
-            if (n.Contains("phân tích") || n.Contains("cold")) ReportColdStorageAnalyzed();
-            else if (n.Contains("tài liệu") || n.Contains("docs")) ReportFinalDocsCollected();
-            else if (n.Contains("vaccine") || n.Contains("tổng hợp")) ReportVaccineCrafted();
-            else if (n.Contains("biến áp") || n.Contains("transformer")) PowerGridManager.Instance?.SetTransformerRepaired(true);
-
-            task.MarkComplete();
-            ClearEBoxSabotage(task);
-
-            int taskIndex = _allTasks.IndexOf(task);
-            if (taskIndex != -1)
-                _completedTaskIndices.Add(taskIndex);
-
-            CompletedTasks += 1;
-            OnTaskCompleted?.Invoke(task);
-
-            if (IsPhaseMode && MatchFlowManager.Instance != null)
-            {
-                MatchFlowManager.Instance.HandleTaskCompleted(task);
-            }
-        }
-
-        public void AddNewTask(int taskValue = 1) { }
-
-        // ── E-Box Sabotage & Cut Synchronization ──────────────────────────────────
-
-        public void NotifyWireSession(GameTaskObject task, bool open)
-        {
-            int idx = SortedTaskIndex(task);
-            if (idx < 0) return;
-            if (Object == null || !Object.IsValid)
-            {
-                SetBoxBeingWorked(idx, open);
-                return;
-            }
-
-            RPC_SetWireSession(idx, open);
-        }
-
-        public void RequestEBoxCut(GameTaskObject task, NetworkObject actor)
-        {
-            if (task == null || actor == null || !actor.IsValid) return;
-            int idx = SortedTaskIndex(task);
-            if (idx < 0) return;
-            if (Object == null || !Object.IsValid)
-            {
-                if (task.IsCompleted)
-                    task.Reopen();
-                task.GetComponent<EBoxInteraction>()?.ApplyCutLocal();
-                return;
-            }
-
-            RPC_RequestEBoxCut(idx, actor.Id);
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_SetWireSession(int taskIndex, NetworkBool open, RpcInfo info = default)
-        {
-            if (TaskAtSortedIndex(taskIndex) == null) return;
-            if (open && !IsSurvivorNearBox(taskIndex, info)) return;
-            SetBoxBeingWorked(taskIndex, open);
-            RPC_BroadcastWireSession(taskIndex, open);
-        }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_BroadcastWireSession(int taskIndex, NetworkBool open)
-        {
-            TaskAtSortedIndex(taskIndex)?.GetComponent<EBoxInteraction>()?.SetBeingWorked(open);
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_RequestEBoxCut(int taskIndex, NetworkId playerId, RpcInfo info = default)
-        {
-            GameTaskObject task = TaskAtSortedIndex(taskIndex);
-            if (task == null) return;
-            if (Runner == null || !Runner.TryFindObject(playerId, out NetworkObject obj)) return;
-            if (obj.InputAuthority != info.Source && !(info.Source == PlayerRef.None && Runner.IsServer)) return;
-            if (!CanInfectedCutEBox(taskIndex, obj)) return;
-
-            PerformEBoxCut(taskIndex, obj.GetComponent<PlayerState>());
-        }
-
-        /// <summary>Host: Infected có được phá E-Box này không. Dùng lúc bắt đầu và trong suốt lúc đập.</summary>
-        public bool CanInfectedCutEBox(int taskIndex, NetworkObject obj)
-        {
-            if (!HasStateAuthority || obj == null || !obj.IsValid) return false;
-            GameTaskObject task = TaskAtSortedIndex(taskIndex);
-            if (task == null) return false;
-
-            PlayerController player = obj.GetComponent<PlayerController>();
-            Outbreak.Infected.InfectedController infected = obj.GetComponent<Outbreak.Infected.InfectedController>();
-            PlayerState state = obj.GetComponent<PlayerState>();
-            EBoxInteraction box = task.GetComponent<EBoxInteraction>();
-            bool stunned = player != null ? player.IsStunned : infected != null && infected.IsStunned;
-            if (state == null || box == null) return false;
-            if (!state.IsInfected || state.IsIncapacitated || stunned) return false;
-            if (!Outbreak.Infected.InfectedSabotage.IsWithinReach(obj.transform, box, 0.75f)) return false;
-            if (Time.time < CutReadyAt(taskIndex)) return false;
-            if (_sabotagedBoxes.Contains(taskIndex)) return false;
-
-            return task.IsTaskActive || task.IsCompleted || _boxesBeingWired.Contains(taskIndex);
-        }
-
-        /// <summary>Host: giật dây thành công — mở lại task, cộng EP, gây ồn và mất điện ngắn.</summary>
-        public void PerformEBoxCut(int taskIndex, PlayerState state)
-        {
-            if (!HasStateAuthority) return;
-            GameTaskObject task = TaskAtSortedIndex(taskIndex);
-            if (task == null) return;
-
-            if (task.IsCompleted)
-                ReopenTask(task);
-
-            _boxesBeingWired.Remove(taskIndex);
-            _sabotagedBoxes.Add(taskIndex);
-            _eboxCutReadyAt[taskIndex] = Time.time + EBoxCutCooldown;
-            state?.AddEvolutionPoints(EBoxCutExp);
-            NoiseManager.Instance?.MakeNoise(task.transform.position, 40f, NoiseType.GeneratorFail);
-            RPC_ApplyEBoxCut(taskIndex);
-        }
-
-        private void ReopenTask(GameTaskObject task)
-        {
-            if (task == null || !task.IsCompleted) return;
-
-            int registeredIndex = _allTasks.IndexOf(task);
-            if (registeredIndex >= 0)
-                _completedTaskIndices.Remove(registeredIndex);
-
-            if (CompletedTasks > 0)
-                CompletedTasks -= 1;
-
-            task.Reopen();
-            OnTaskReopened?.Invoke(task);
-
-            int sortedIndex = SortedTaskIndex(task);
-            if (Object != null && Object.IsValid && HasStateAuthority && sortedIndex >= 0)
-                RPC_NotifyTaskReopened(sortedIndex);
-        }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_NotifyTaskReopened(int taskIndex)
-        {
-            if (HasStateAuthority) return;
-
-            GameTaskObject task = TaskAtSortedIndex(taskIndex);
-            if (task == null) return;
-            task.Reopen();
-            OnTaskReopened?.Invoke(task);
-        }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_ApplyEBoxCut(int taskIndex)
-        {
-            TaskAtSortedIndex(taskIndex)?.GetComponent<EBoxInteraction>()?.ApplyCutLocal();
-            PowerZoneController.Instance?.PulseOutage(4f);
-        }
-
-        private void ClearEBoxSabotage(GameTaskObject task)
-        {
-            EBoxInteraction box = task != null ? task.GetComponent<EBoxInteraction>() : null;
-            if (box == null) return;
-            _sabotagedBoxes.Remove(SortedTaskIndex(task));
-            box.SetSabotaged(false);
-        }
-
-        private void SetBoxBeingWorked(int taskIndex, bool open)
-        {
-            if (open) _boxesBeingWired.Add(taskIndex);
-            else _boxesBeingWired.Remove(taskIndex);
-        }
-
-        private float CutReadyAt(int taskIndex)
-        {
-            return _eboxCutReadyAt.TryGetValue(taskIndex, out float readyAt) ? readyAt : 0f;
-        }
-
-        private bool IsSurvivorNearBox(int taskIndex, RpcInfo info)
-        {
-            GameTaskObject task = TaskAtSortedIndex(taskIndex);
-            if (task == null) return false;
-            foreach (PlayerState player in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
-            {
-                if (player.Object == null || !player.Object.IsValid || player.Object.InputAuthority != info.Source)
-                    continue;
-                if (!player.IsSurvivor && !player.IsDCA) return false;
-                return Vector3.Distance(player.transform.position, task.transform.position) <= 4f;
-            }
-
-            return false;
-        }
-
-        public static int SortedTaskIndex(GameTaskObject task)
-        {
-            if (task == null) return -1;
-            return SortedTasks().IndexOf(task);
-        }
-
-        public static GameTaskObject TaskAtSortedIndex(int taskIndex)
-        {
-            List<GameTaskObject> ordered = SortedTasks();
-            if (taskIndex < 0 || taskIndex >= ordered.Count) return null;
-            return ordered[taskIndex];
-        }
-
-        private static List<GameTaskObject> SortedTasks()
-        {
-            return FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .OrderBy(t => t.gameObject.name)
-                .ThenBy(t => t.transform.position.x)
-                .ToList();
         }
     }
 }

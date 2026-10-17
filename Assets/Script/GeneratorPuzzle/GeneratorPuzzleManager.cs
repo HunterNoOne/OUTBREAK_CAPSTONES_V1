@@ -195,8 +195,15 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             // Khóa camera và interaction detector của người chơi
             SetPlayerControlsLocked(true);
 
-            // Luôn bắt đầu từ Vòng 1 cho máy phát này
-            currentStage = PuzzleStage.Routing;
+            // Tiếp tục từ vòng đã lưu của máy này (nếu có), không làm mất tiến trình
+            if (CurrentTargetGenerator != null && CurrentTargetGenerator.SavedStage != PuzzleStage.None && CurrentTargetGenerator.SavedStage != PuzzleStage.Completed)
+            {
+                currentStage = CurrentTargetGenerator.SavedStage;
+            }
+            else
+            {
+                currentStage = PuzzleStage.Routing;
+            }
 
             // Gọi TRỰC TIẾP OpenUI trên GeneratorPuzzleUI (tìm cả object đang inactive)
             var ui = GeneratorPuzzleUI.Instance;
@@ -286,16 +293,19 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (currentStage == PuzzleStage.Routing)
             {
                 currentStage = PuzzleStage.Voltage;
+                CurrentTargetGenerator?.SetStage(PuzzleStage.Voltage);
                 Debug.Log("[GeneratorPuzzle] Hoàn thành Vòng 1! Chuyển sang Vòng 2: Cân bằng Điện áp.");
             }
             else if (currentStage == PuzzleStage.Voltage)
             {
                 currentStage = PuzzleStage.Frequency;
+                CurrentTargetGenerator?.SetStage(PuzzleStage.Frequency);
                 Debug.Log("[GeneratorPuzzle] Hoàn thành Vòng 2! Chuyển sang Vòng 3: Khớp Tần số.");
             }
             else if (currentStage == PuzzleStage.Frequency)
             {
                 currentStage = PuzzleStage.Completed;
+                CurrentTargetGenerator?.SetStage(PuzzleStage.Completed);
                 Debug.Log("<color=green><b>[GeneratorPuzzle]</b> HOÀN THÀNH TOÀN BỘ MINIGAME MÁY PHÁT ĐIỆN!</color>");
                 OnPuzzleCompleted?.Invoke();
 

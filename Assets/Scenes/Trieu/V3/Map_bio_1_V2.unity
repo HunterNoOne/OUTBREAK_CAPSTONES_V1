@@ -16501,6 +16501,7 @@ MonoBehaviour:
   generatorPuzzleUIPanel: {fileID: 803670306}
   _NetworkedIsRepaired:
     _value: 0
+  _NetworkedStage: 0
 --- !u!114 &510176856
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18270,7 +18271,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 14413.788
+  phase: 14814.597
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -21343,6 +21344,7 @@ MonoBehaviour:
   generatorPuzzleUIPanel: {fileID: 803670306}
   _NetworkedIsRepaired:
     _value: 0
+  _NetworkedStage: 0
 --- !u!136 &667532755
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -21888,51 +21890,59 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 0}
+    m_TransformParent: {fileID: 1744427384}
     m_Modifications:
     - target: {fileID: 2489181166721842192, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_Name
-      value: LAB3_Drain_ARMORY.001
+      value: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
+      objectReference: {fileID: 0}
+    - target: {fileID: 4146990933337209233, guid: 806384d673eb9444c840526a90a861ce, type: 3}
+      propertyPath: isActiveDrain
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6779649383457991293, guid: 806384d673eb9444c840526a90a861ce, type: 3}
+      propertyPath: category
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalScale.x
-      value: 652.79
+      value: 326.395
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalScale.y
-      value: 652.79
+      value: 326.39505
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalScale.z
-      value: 652.79
+      value: 326.39493
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -81.91
+      value: -4.8845553
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.03
+      value: 12.850515
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 3.72
+      value: 0.8490076
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.5039116
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.5039116
+      value: -0.72062486
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.4960576
+      value: 0.6933252
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0.4960576
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -21971,6 +21981,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f673511c4a7e1b2479c600c10c2477e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.DrainCleanTask.DrainInteraction
+--- !u!4 &686865124 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9073226686855890884, guid: 806384d673eb9444c840526a90a861ce, type: 3}
+  m_PrefabInstance: {fileID: 686865121}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &700120441
 GameObject:
   m_ObjectHideFlags: 0
@@ -22301,6 +22316,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3875248736639491607, guid: d02b0b0719f5ec5479be27f1e631faf3, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4025596831798372151, guid: d02b0b0719f5ec5479be27f1e631faf3, type: 3}
+      propertyPath: category
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4025596831798372151, guid: d02b0b0719f5ec5479be27f1e631faf3, type: 3}
+      propertyPath: isMandatory
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -28844,7 +28867,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -30}
+  m_AnchoredPosition: {x: 0, y: -74}
   m_SizeDelta: {x: 0, y: -60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &908266304
@@ -33922,6 +33945,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5740707880041785767, guid: 693e146ab51028647b7bb0ddcf41d604, type: 3}
+      propertyPath: category
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6666543646623349661, guid: 693e146ab51028647b7bb0ddcf41d604, type: 3}
       propertyPath: m_Name
       value: DirtArea (1)
@@ -36259,7 +36286,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 14413.788
+  phase: 14814.597
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -36667,6 +36694,10 @@ PrefabInstance:
     - target: {fileID: 1863362688416621318, guid: 693e146ab51028647b7bb0ddcf41d604, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5740707880041785767, guid: 693e146ab51028647b7bb0ddcf41d604, type: 3}
+      propertyPath: category
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6666543646623349661, guid: 693e146ab51028647b7bb0ddcf41d604, type: 3}
       propertyPath: m_Name
@@ -49340,6 +49371,7 @@ MonoBehaviour:
   generatorPuzzleUIPanel: {fileID: 803670306}
   _NetworkedIsRepaired:
     _value: 0
+  _NetworkedStage: 0
 --- !u!1 &1671085271
 GameObject:
   m_ObjectHideFlags: 0
@@ -51708,6 +51740,7 @@ Transform:
   - {fileID: 1339642492}
   - {fileID: 1306919246}
   - {fileID: 283965814}
+  - {fileID: 686865124}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1746869320
@@ -54983,7 +55016,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -44}
   m_SizeDelta: {x: 0, y: 44}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1851978848
@@ -199365,6 +199398,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -204469,6 +204503,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -209622,6 +209657,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -215002,6 +215038,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -219921,6 +219958,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -227621,6 +227659,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -232789,6 +232828,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -233608,6 +233648,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -235262,6 +235303,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -239799,6 +239841,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -240267,6 +240310,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -245187,6 +245231,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -246637,6 +246682,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -258904,6 +258950,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -259107,6 +259154,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -259210,6 +259258,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -266986,6 +267035,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -270602,6 +270652,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -278017,6 +278068,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -286319,6 +286371,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -287309,6 +287362,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -291371,6 +291425,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -291795,6 +291850,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -294891,6 +294947,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -304838,6 +304895,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -306822,6 +306880,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -312325,6 +312384,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -315641,6 +315701,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -317038,6 +317099,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -317239,6 +317301,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -320601,6 +320664,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -323351,6 +323415,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -324082,6 +324147,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -325391,6 +325457,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -333019,6 +333086,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -335399,6 +335467,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -335728,6 +335797,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -335872,6 +335942,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -341692,6 +341763,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -344111,6 +344183,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -344530,6 +344603,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -344920,6 +344994,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -345669,6 +345744,7 @@ MonoBehaviour:
   stateNameOpen: Bio_AutoDoor_Open
   lockdownDuration: 45
   actionCooldown: 15
+  startLockedForPassword: 0
   audioSource: {fileID: 0}
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
@@ -345976,7 +346052,6 @@ SceneRoots:
   - {fileID: 250830632}
   - {fileID: 214707784}
   - {fileID: 1744427384}
-  - {fileID: 686865121}
   - {fileID: 952109282}
   - {fileID: 1208354595}
   - {fileID: 2116728184}

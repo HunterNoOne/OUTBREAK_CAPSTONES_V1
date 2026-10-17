@@ -326,22 +326,64 @@ public class VivoxVoiceManager : NetworkBehaviour
             SetSpeakingNetworked(shouldSpeak);
         }
 
-        // 4. Cập nhật vị trí âm thanh 3D liên tục theo nhân vật và Camera tai nghe
+        // 4. Cập nhật vị trí âm thanh 3D liên tục theo nhân vật và Camera tai nghe (có giãn cách 10Hz)
         Update3DAudioPosition();
     }
 
+    private float _last3DPosUpdateTime = 0f;
+    private Vector3 _lastSpeakerPos;
+    private Vector3 _lastListenerPos;
+    private Vector3 _lastListenerForward;
+    private const float MIN_3D_POS_INTERVAL = 0.1f; // Tối đa 10 Hz theo khuyến nghị của Vivox SDK
+
     private void Update3DAudioPosition()
     {
+        if (Time.unscaledTime - _last3DPosUpdateTime < MIN_3D_POS_INTERVAL) return;
+        if (string.IsNullOrEmpty(roomName)) return;
+        if (VivoxService.Instance == null || !s_vivoxReady) return;
+        if (VivoxService.Instance.ActiveChannels == null || !VivoxService.Instance.ActiveChannels.ContainsKey(roomName)) return;
+
         Transform listener = Camera.main != null ? Camera.main.transform : transform;
-        if (listener != null)
+        if (listener == null) return;
+
+        Vector3 curSpeakerPos = transform.position;
+        Vector3 curListenerPos = listener.position;
+        Vector3 curListenerForward = listener.forward;
+
+        // Chỉ gửi cập nhật nếu có di chuyển (> 0.05m) hoặc xoay góc nhìn (> 2 độ) để tránh làm nghẽn hàng đợi Vivox
+        if ((curSpeakerPos - _lastSpeakerPos).sqrMagnitude < 0.0025f &&
+            (curListenerPos - _lastListenerPos).sqrMagnitude < 0.0025f &&
+            Vector3.Angle(curListenerForward, _lastListenerForward) < 2.0f)
+        {
+            return;
+        }
+
+        _last3DPosUpdateTime = Time.unscaledTime;
+        _lastSpeakerPos = curSpeakerPos;
+        _lastListenerPos = curListenerPos;
+        _lastListenerForward = curListenerForward;
+
+        try
         {
             VivoxService.Instance.Set3DPosition(
-                transform.position,
-                listener.position,
-                listener.forward,
+                curSpeakerPos,
+                curListenerPos,
+                curListenerForward,
                 listener.up,
                 roomName
             );
+        }
+        catch (VivoxApiException vxEx)
+        {
+            // Bỏ qua lỗi 1001 (Target Object Does Not Exist) khi kênh đang ngắt kết nối hoặc phiên chưa sẵn sàng
+            if (vxEx.StatusCode != 1001)
+            {
+                Debug.LogWarning($"[Vivox] 3D Position update warning: {vxEx.Message}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[Vivox] 3D Audio update exception: {ex.Message}");
         }
     }
 

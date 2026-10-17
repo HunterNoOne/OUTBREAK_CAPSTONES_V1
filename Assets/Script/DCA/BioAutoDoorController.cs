@@ -9,13 +9,10 @@ namespace OUTBREAK.DCA
 {
     /// <summary>
     /// Điều khiển Bio_AutoDoor – cửa 1 tấm trượt theo trục Y (localPosition.y).
-    /// Chuyển động do Animator đảm nhiệm (clip Closed: Y 2.78→0, clip Open: Y 0→2.78).
-    ///
-    /// BẢO VỆ XZ: Script cache localPosition.x và localPosition.z lúc Awake,
-    /// restore sau mỗi frame để Animation Clip không bao giờ dịch chuyển cửa theo X/Z,
-    /// dù clip có bị record nhầm hay không.
-    ///
-    /// Mỗi Bio_AutoDoor instance giữ nguyên vị trí XZ đã bố trí sẵn trong Scene.
+    /// Hỗ trợ cả chơi mạng (Fusion NetworkBehaviour) và chơi đơn/offline test.
+    /// - Quản lý đóng/mở/khóa DCA và khóa mật mã Morse (MG4).
+    /// - Tích hợp chặt chẽ với RoomPowerZone: khi mất điện cửa đóng và khóa bảng mã.
+    /// - Tối ưu hóa: Cache Animator Hash, cache Zone/PasswordBoard, loại bỏ FindObjectsByType mỗi frame.
     /// </summary>
     public class BioAutoDoorController : NetworkBehaviour
     {
@@ -62,90 +59,23 @@ namespace OUTBREAK.DCA
         [Tooltip("Bảng nhập mật khẩu gắn trên cửa này (nếu có). Cửa có mật khẩu sẽ luôn đóng khóa và không tự mở khi có điện.")]
         [SerializeField] private DoorPasswordBoard passwordBoard;
 
-        public DoorPasswordBoard PasswordBoard
-        {
-            get => passwordBoard;
-            set => passwordBoard = value;
-        }
-
-        public void SetPasswordBoard(DoorPasswordBoard board)
-        {
-            passwordBoard = board;
-        }
-
-        public bool IsPasswordProtected
-        {
-            get
-            {
-                if (passwordBoard != null) return true;
-                passwordBoard = GetComponentInChildren<DoorPasswordBoard>(true);
-                if (passwordBoard != null) return true;
-                passwordBoard = GetComponentInParent<DoorPasswordBoard>(true);
-                if (passwordBoard != null) return true;
-
-                // Tự động tìm DoorPasswordBoard trong Scene có targetDoorController là cửa này hoặc trong bán kính 10m
-                float closestDist = 10f;
-                foreach (var pb in FindObjectsByType<DoorPasswordBoard>(FindObjectsSortMode.None))
-                {
-                    if (pb.TargetDoorController == this)
-                    {
-                        passwordBoard = pb;
-                        return true;
-                    }
-                    float d = Vector3.Distance(transform.position, pb.transform.position);
-                    if (d < closestDist)
-                    {
-                        closestDist = d;
-                        passwordBoard = pb;
-                    }
-                }
-                return passwordBoard != null;
-            }
-        }
-
-        public bool IsPasswordUnlocked => (passwordBoard != null && passwordBoard.IsUnlocked) || IsMorseUnlocked;
-
-        // ─── Cache vị trí XZ gốc của từng cửa ───────────────────────────────────
-        // Lưu lại X và Z lúc Awake; restore mỗi LateUpdate để Animator
-        // không bao giờ được dịch cửa ra khỏi vị trí đã bố trí trong Scene.
-        private float _originX;
-        private float _originZ;
-        private bool  _originCached;
-
-        // ─── Networked State ──────────────────────────────────────────────────────
-
-        /// <summary>true = cửa đang đóng/khóa</summary>
-        [Networked] public NetworkBool NetworkedIsClosed { get; set; }
-
-        /// <summary>true = cửa được cấp điện bình thường; false = mất điện</summary>
-        [Networked] public NetworkBool NetworkedIsPowered { get; set; } = true;
-
-        /// <summary>Giây còn lại cho đến khi tự mở</summary>
-        [Networked] public float NetworkedRemainingTimer { get; set; }
-
-        /// <summary>Giây cooldown sau khi mở lại</summary>
-        [Networked] public float NetworkedCooldownTimer { get; set; }
-
-        /// <summary>Mã 4 chữ số Morse ngẫu nhiên cho cửa trong trận này (đồng bộ qua mạng Fusion)</summary>
-        [Networked] public int NetworkedPasswordCode { get; set; } = -1;
-
-        /// <summary>Số lần nhập sai mật mã liên tiếp (sai 3 lần sẽ khóa 15s và đổi mã mới)</summary>
-        [Networked] public int NetworkedWrongAttempts { get; set; }
-
-        /// <summary>Bộ đếm thời gian bị khóa bàn phím khi nhập sai 3 lần (15 giây)</summary>
-        [Networked] public float NetworkedLockoutTimer { get; set; }
-
-        /// <summary>Đã được giải mã thành công chưa</summary>
-        [Networked] public NetworkBool NetworkedIsMorseUnlocked { get; set; }
-
         // ─── Events cho MG4 Morse ───────────────────────────────────────────────
         public static event System.Action<Vector3, float> OnMorseAlarmTriggered;
         public static event System.Action<BioAutoDoorController> OnMorseDoorUnlocked;
-        public static event System.Action<int> OnMorseCodeChanged;
+        public static event System.Action<BioAutoDoorController, int> OnMorseCodeChanged;
         public static event System.Action<bool, int, float> OnMorseSubmitResult;
 
-        // ─── Local State (Editor / Offline Test) ─────────────────────────────────
+        // ─── Networked State (Fusion) ─────────────────────────────────────────────
+        [Networked] public NetworkBool NetworkedIsClosed { get; set; }
+        [Networked] public NetworkBool NetworkedIsPowered { get; set; } = true;
+        [Networked] public float NetworkedRemainingTimer { get; set; }
+        [Networked] public float NetworkedCooldownTimer { get; set; }
+        [Networked] public int NetworkedPasswordCode { get; set; } = -1;
+        [Networked] public int NetworkedWrongAttempts { get; set; }
+        [Networked] public float NetworkedLockoutTimer { get; set; }
+        [Networked] public NetworkBool NetworkedIsMorseUnlocked { get; set; }
 
+        // ─── Local State (Editor / Offline Test) ─────────────────────────────────
         private bool   _localIsClosed;
         private bool   _localIsPowered = true;
         private float  _localRemainingTimer;
@@ -155,9 +85,107 @@ namespace OUTBREAK.DCA
         private float  _localLockoutTimer = 0f;
         private bool   _localIsMorseUnlocked = false;
 
+        // ─── Cache & Optimization Flags ──────────────────────────────────────────
+        private float _originX;
+        private float _originZ;
+        private bool  _originCached;
+        private bool  _passwordBoardSearched;
+        private bool  _zoneSearched;
+        private RoomPowerZone _cachedZone;
+        private int   _hashTriggerClose;
+        private int   _hashTriggerOpen;
+        private bool? _lastAppliedClosed = null;
+        private Coroutine _freezeCoroutine;
+
+        // ─── Properties ──────────────────────────────────────────────────────────
+
+        public string DoorDisplayName => doorDisplayName;
+
+        public DoorPasswordBoard PasswordBoard
+        {
+            get => passwordBoard;
+            set
+            {
+                passwordBoard = value;
+                _passwordBoardSearched = true;
+            }
+        }
+
+        public void SetPasswordBoard(DoorPasswordBoard board) => PasswordBoard = board;
+
+        public bool IsPasswordProtected
+        {
+            get
+            {
+                if (startLockedForPassword) return true;
+                if (passwordBoard != null) return true;
+
+                if (!_passwordBoardSearched)
+                {
+                    _passwordBoardSearched = true;
+                    passwordBoard = GetComponentInChildren<DoorPasswordBoard>(true) ?? GetComponentInParent<DoorPasswordBoard>(true);
+                    if (passwordBoard == null)
+                    {
+                        foreach (var pb in FindObjectsByType<DoorPasswordBoard>(FindObjectsSortMode.None))
+                        {
+                            if (pb != null && pb.TargetDoorController == this)
+                            {
+                                passwordBoard = pb;
+                                break;
+                            }
+                        }
+                    }
+                }
+                return passwordBoard != null;
+            }
+        }
+
+        public bool IsPasswordUnlocked => (passwordBoard != null && passwordBoard.IsUnlocked) || IsMorseUnlocked;
+
+        public RoomPowerZone Zone
+        {
+            get
+            {
+                if (!_zoneSearched || _cachedZone == null)
+                {
+                    _cachedZone = GetComponentInParent<RoomPowerZone>();
+
+                    if (_cachedZone == null && RoomPowerZone.AllRooms != null)
+                    {
+                        foreach (var z in RoomPowerZone.AllRooms)
+                        {
+                            if (z == null) continue;
+                            if (z.RoomDoor == this || (z.RoomDoors != null && z.RoomDoors.Contains(this))) { _cachedZone = z; break; }
+                            if (passwordBoard != null && z.PasswordBoard == passwordBoard) { _cachedZone = z; break; }
+                        }
+                    }
+
+                    if (_cachedZone == null)
+                    {
+                        foreach (var z in FindObjectsByType<RoomPowerZone>(FindObjectsSortMode.None))
+                        {
+                            if (z == null) continue;
+                            if (z.RoomDoor == this || (z.RoomDoors != null && z.RoomDoors.Contains(this))) { _cachedZone = z; break; }
+                            if (passwordBoard != null && z.PasswordBoard == passwordBoard) { _cachedZone = z; break; }
+                        }
+                    }
+
+                    _zoneSearched = true;
+                }
+                return _cachedZone;
+            }
+        }
+
         public bool IsPowered
         {
-            get => (Object != null && Object.IsValid) ? (bool)NetworkedIsPowered : _localIsPowered;
+            get
+            {
+                if (Zone != null && Zone.HasEBoxes)
+                {
+                    return Zone.IsRoomPowered;
+                }
+                return (Object != null && Object.IsValid) ? (bool)NetworkedIsPowered : _localIsPowered;
+            }
             set
             {
                 if (Object != null && Object.IsValid && HasStateAuthority)
@@ -167,74 +195,8 @@ namespace OUTBREAK.DCA
             }
         }
 
-        public void SetPowerState(bool powered)
-        {
-            IsPowered = powered;
-            if (!powered)
-            {
-                // Khi mất điện, cửa đóng sập khẩn cấp để bảo vệ khu vực
-                if (!IsClosed)
-                {
-                    if (Object != null && Object.IsValid)
-                    {
-                        if (HasStateAuthority)
-                        {
-                            NetworkedIsClosed = true;
-                            RPC_SyncCloseSound();
-                            ApplyAnimatorState(true);
-                        }
-                        else
-                        {
-                            RPC_RequestClose();
-                        }
-                    }
-                    else
-                    {
-                        _localIsClosed = true;
-                        PlaySFX(true);
-                        ApplyAnimatorState(true);
-                    }
-                }
-            }
-            else
-            {
-                // Khi có điện trở lại:
-                // Nếu là cửa mật khẩu chưa giải mã thì TUYỆT ĐỐI KHÔNG tự mở cửa!
-                if (IsPasswordProtected && !IsPasswordUnlocked)
-                {
-                    Debug.Log($"[BioAutoDoor:{doorDisplayName}] Có điện trở lại: Cửa có bảng mật mã nên giữ nguyên trạng thái khóa đóng chờ người chơi giải mã.");
-                    return;
-                }
-
-                // Tự động mở lại cửa nếu cửa đang đóng do mất điện (không bị khóa bởi DCA countdown hay mật khẩu)
-                if (IsClosed && RemainingLockdownTime <= 0f)
-                {
-                    RequestOpenDoor();
-                }
-            }
-        }
-
-        // ─── Animation Guard – chỉ gọi SetTrigger khi trạng thái THAY ĐỔI ────────
-        // Dùng nullable để lần đầu luôn apply (khi Spawned / Awake).
-        private bool? _lastAppliedClosed = null;
-
-        // Coroutine đang chờ freeze sau khi clip Closed chạy xong
-        private Coroutine _freezeCoroutine;
-
-        // ─── Properties ──────────────────────────────────────────────────────────
-
-        public string DoorDisplayName      => doorDisplayName;
-
-        /// <summary>Mật mã 4 chữ số của cửa (lấy từ Networked state hoặc local)</summary>
         public int PasswordCode
-        {
-            get
-            {
-                if (Object != null && Object.IsValid)
-                    return NetworkedPasswordCode;
-                return _localPasswordCode;
-            }
-        }
+            => (Object != null && Object.IsValid) ? NetworkedPasswordCode : _localPasswordCode;
 
         public int WrongAttempts
             => (Object != null && Object.IsValid) ? NetworkedWrongAttempts : _localWrongAttempts;
@@ -247,11 +209,6 @@ namespace OUTBREAK.DCA
         public bool IsMorseUnlocked
             => (Object != null && Object.IsValid) ? (bool)NetworkedIsMorseUnlocked : _localIsMorseUnlocked;
 
-        /// <summary>
-        /// Cửa có đang đóng không?
-        /// Guard kép: true khi NetworkedIsClosed=true HOẶC còn timer > 0
-        /// (tránh Networked state thoáng false trong prediction/rollback).
-        /// </summary>
         public bool IsClosed
         {
             get
@@ -262,82 +219,68 @@ namespace OUTBREAK.DCA
             }
         }
 
-        /// <summary>Giây còn lại trước khi tự mở</summary>
         public float RemainingLockdownTime
             => (Object != null && Object.IsValid) ? NetworkedRemainingTimer : _localRemainingTimer;
 
-        /// <summary>Giây cooldown còn lại</summary>
         public float RemainingCooldown
             => (Object != null && Object.IsValid) ? NetworkedCooldownTimer : _localCooldownTimer;
 
-        /// <summary>Có thể đóng cửa không (không đóng + không cooldown)</summary>
-        public bool CanLockdown => !IsClosed && RemainingCooldown <= 0f;
+        public bool CanLockdown => IsPowered && !IsClosed && RemainingCooldown <= 0f;
 
         // ─── Unity Lifecycle ──────────────────────────────────────────────────────
 
         private void Awake()
         {
-            // Tự lấy Animator nếu chưa gán
             if (doorAnimator == null)
-                doorAnimator = GetComponent<Animator>();
-            if (doorAnimator == null)
-                doorAnimator = GetComponentInChildren<Animator>();
+                doorAnimator = GetComponent<Animator>() ?? GetComponentInChildren<Animator>();
 
-            // Tắt Root Motion – đảm bảo Animator không dịch chuyển theo animation root
             if (doorAnimator != null)
                 doorAnimator.applyRootMotion = false;
 
-            // Cache X và Z gốc của cửa này (mỗi instance có giá trị riêng)
+            _hashTriggerClose = !string.IsNullOrEmpty(triggerClose) ? Animator.StringToHash(triggerClose) : 0;
+            _hashTriggerOpen  = !string.IsNullOrEmpty(triggerOpen)  ? Animator.StringToHash(triggerOpen)  : 0;
+
             _originX      = transform.localPosition.x;
             _originZ      = transform.localPosition.z;
             _originCached = true;
 
-            // Tự động tìm DoorPasswordBoard nếu có
+            // Tìm sẵn passwordBoard nếu có
             if (passwordBoard == null)
             {
                 passwordBoard = GetComponentInChildren<DoorPasswordBoard>(true) ?? GetComponentInParent<DoorPasswordBoard>(true);
             }
 
-            // Nếu cửa có bảng mật mã chưa mở khóa, mặc định khóa đóng
             if (IsPasswordProtected && !IsPasswordUnlocked)
             {
                 _localIsClosed = true;
                 _localRemainingTimer = float.MaxValue;
+                GenerateNewPasswordCode();
             }
-
-            // Tạo mật mã ngẫu nhiên mới cho trận đấu
-            GenerateNewPasswordCode();
         }
 
-        /// <summary>
-        /// LateUpdate chạy SAU khi Animator đã cập nhật localPosition.
-        /// Restore X và Z về giá trị gốc → chỉ Y do Animator kiểm soát.
-        /// </summary>
         private void LateUpdate()
         {
             if (!_originCached) return;
 
             Vector3 pos = transform.localPosition;
-            // Chỉ restore nếu X hoặc Z bị lệch (tránh ghi mỗi frame không cần thiết)
             if (pos.x != _originX || pos.z != _originZ)
             {
                 transform.localPosition = new Vector3(_originX, pos.y, _originZ);
             }
         }
 
-        // ─── Fusion Callbacks ─────────────────────────────────────────────────────
+        // ─── Fusion Network Lifecycle ─────────────────────────────────────────────
 
         public override void Spawned()
         {
-            // Host / StateAuthority tạo mã ngẫu nhiên mới và đồng bộ cho tất cả Client trong trận
             if (HasStateAuthority)
             {
                 if (IsPasswordProtected && !IsPasswordUnlocked)
                 {
                     NetworkedIsClosed = true;
                     NetworkedRemainingTimer = float.MaxValue;
+                    GenerateNewPasswordCode();
                 }
-                GenerateNewPasswordCode();
 
                 if (startLockedForPassword)
                 {
@@ -347,7 +290,6 @@ namespace OUTBREAK.DCA
                 }
             }
 
-            // Đồng bộ trạng thái ngay khi vừa spawn vào mạng.
             bool spawnedClosed = (bool)NetworkedIsClosed || (IsPasswordProtected && !IsPasswordUnlocked);
             ApplyAnimatorState(spawnedClosed);
         }
@@ -355,6 +297,9 @@ namespace OUTBREAK.DCA
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
+
+            // FREEZE STATE: Đóng băng bộ đếm thời gian khi phòng mất điện
+            if (!IsPowered) return;
 
             if (NetworkedLockoutTimer > 0f)
             {
@@ -364,7 +309,6 @@ namespace OUTBREAK.DCA
 
             if (NetworkedIsClosed)
             {
-                // Chỉ đếm ngược nếu timer có hạn (> 0 và < 100000s)
                 if (NetworkedRemainingTimer > 0f && NetworkedRemainingTimer < 100000f)
                 {
                     NetworkedRemainingTimer -= Runner.DeltaTime;
@@ -376,7 +320,6 @@ namespace OUTBREAK.DCA
                             return;
                         }
 
-                        // Hết 45s → tự mở lại
                         NetworkedIsClosed       = false;
                         NetworkedRemainingTimer = 0f;
                         NetworkedCooldownTimer  = actionCooldown;
@@ -394,19 +337,18 @@ namespace OUTBREAK.DCA
 
         public override void Render()
         {
-            // Guard kép: chỉ trigger "Open" khi cửa thực sự không còn đóng
-            // VÀ timer đã hết – tránh trigger "Open" sớm do Networked state
-            // thoáng qua false trong quá trình prediction/rollback của Fusion.
             bool shouldBeClosed = NetworkedIsClosed || NetworkedRemainingTimer > 0f;
             ApplyAnimatorState(shouldBeClosed);
         }
 
-        // ─── Local (Offline / Editor) Update ─────────────────────────────────────
+        // ─── Local / Offline Update ───────────────────────────────────────────────
 
         private void Update()
         {
-            // Chỉ chạy khi không có Fusion
             if (Object != null && Object.IsValid) return;
+
+            // FREEZE STATE: Đóng băng khi mất điện (Offline / Test)
+            if (!IsPowered) return;
 
             if (_localLockoutTimer > 0f)
             {
@@ -438,15 +380,35 @@ namespace OUTBREAK.DCA
                 _localCooldownTimer -= Time.deltaTime;
                 if (_localCooldownTimer < 0f) _localCooldownTimer = 0f;
             }
-            // KHÔNG gọi ApplyAnimatorState mỗi frame khi idle → tránh loop Open trigger
         }
 
-        // ─── Public API – DCA Button gọi ─────────────────────────────────────────
+        // ─── Public Control API ───────────────────────────────────────────────────
 
-        /// <summary>
-        /// DCA Dashboard gọi hàm này khi nhấn nút Bio Door.
-        /// Tự kiểm tra Role + Cooldown trước khi thực thi.
-        /// </summary>
+        public void SetPowerState(bool powered)
+        {
+            IsPowered = powered;
+            if (!powered)
+            {
+                // FREEZE STATE: Giữ nguyên trạng thái hiện tại của cửa khi mất điện!
+                // Cửa đang MỞ -> Giữ nguyên MỞ, không tự sập xuống đóng.
+                // Cửa đang ĐÓNG -> Giữ nguyên ĐÓNG, không tự bung mở.
+                Debug.Log($"[BioAutoDoor:{doorDisplayName}] Mất điện: Freeze State (Cửa đang {(IsClosed ? "ĐÓNG" : "MỞ")}).");
+            }
+            else
+            {
+                if (IsPasswordProtected && !IsPasswordUnlocked)
+                {
+                    Debug.Log($"[BioAutoDoor:{doorDisplayName}] Có điện trở lại: Cửa có bảng mật mã giữ nguyên khóa đóng.");
+                    return;
+                }
+
+                if (IsClosed && RemainingLockdownTime <= 0f)
+                {
+                    RequestOpenDoor();
+                }
+            }
+        }
+
         public void RequestLockdownFromDCA()
         {
             if (!IsPowered)
@@ -469,11 +431,11 @@ namespace OUTBREAK.DCA
 
             if (Object != null && Object.IsValid)
             {
-                RPC_RequestClose();
+                if (HasStateAuthority) ExecuteNetworkedClose(lockdownDuration);
+                else RPC_RequestClose();
             }
             else
             {
-                // Offline / Editor test
                 _localIsClosed       = true;
                 _localRemainingTimer = lockdownDuration;
                 PlaySFX(true);
@@ -482,23 +444,87 @@ namespace OUTBREAK.DCA
             }
         }
 
-        // ─── Fusion RPC ───────────────────────────────────────────────────────────
+        public void RequestOpenDoor()
+        {
+            if (IsPasswordProtected && !IsPasswordUnlocked)
+            {
+                Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa có mật khẩu chưa mở khóa, không thể mở!");
+                return;
+            }
 
-        /// <summary>
-        /// Tạo mã 4 chữ số ngẫu nhiên hoàn toàn mới cho trận đấu này.
-        /// Đảm bảo mỗi trận vào chơi sẽ luôn đổi một mật mã khác nhau 100%.
-        /// </summary>
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority) ExecuteNetworkedOpen();
+                else RPC_RequestOpen();
+            }
+            else
+            {
+                _localIsClosed       = false;
+                _localRemainingTimer = 0f;
+                _localCooldownTimer  = 0f;
+                PlaySFX(false);
+                ApplyAnimatorState(false);
+                Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ MỞ CỬA (Local).");
+            }
+        }
+
+        public void ForceUnlockAndOpen()
+        {
+            if (!IsPowered)
+            {
+                Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa chưa có điện (E-Box chưa được nối dây), không thể mở cửa!");
+                return;
+            }
+
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority) ExecuteNetworkedUnlockAndOpen();
+                else RPC_RequestForceUnlockAndOpen();
+            }
+            else
+            {
+                _localIsMorseUnlocked = true;
+                _localIsClosed       = false;
+                _localRemainingTimer = 0f;
+                _localCooldownTimer  = 0f;
+                PlaySFX(false);
+                ApplyAnimatorState(false);
+                OnMorseDoorUnlocked?.Invoke(this);
+                Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ MỞ KHÓA VÀ MỞ CỬA (Local).");
+            }
+        }
+
+        public void LockDoorClosed()
+        {
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority) ExecuteNetworkedLockClosed();
+                else RPC_RequestLockClosed();
+            }
+            else
+            {
+                _localIsClosed       = true;
+                _localRemainingTimer = float.MaxValue;
+                PlaySFX(true);
+                ApplyAnimatorState(true);
+                Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ KHÓA CỬA CHỜ MÃ (Local).");
+            }
+        }
+
+        // ─── MG4 Morse Code Handling ──────────────────────────────────────────────
+
         public void GenerateNewPasswordCode()
         {
-            int d0 = UnityEngine.Random.Range(0, 10);
-            int d1 = UnityEngine.Random.Range(0, 10);
-            int d2 = UnityEngine.Random.Range(0, 10);
-            int d3 = UnityEngine.Random.Range(0, 10);
+            if (!IsPasswordProtected || IsPasswordUnlocked) return;
 
-            // Không cho phép cả 4 số giống hệt nhau
+            int d0 = Random.Range(0, 10);
+            int d1 = Random.Range(0, 10);
+            int d2 = Random.Range(0, 10);
+            int d3 = Random.Range(0, 10);
+
             while (d0 == d1 && d1 == d2 && d2 == d3)
             {
-                d3 = UnityEngine.Random.Range(0, 10);
+                d3 = Random.Range(0, 10);
             }
 
             int code = d0 * 1000 + d1 * 100 + d2 * 10 + d3;
@@ -509,18 +535,25 @@ namespace OUTBREAK.DCA
                 NetworkedPasswordCode = code;
             }
 
-            OnMorseCodeChanged?.Invoke(code);
+            OnMorseCodeChanged?.Invoke(this, code);
             Debug.Log($"[BioAutoDoor:{doorDisplayName}] Đã tạo mã Morse mới: {code:D4}");
         }
 
-        // ─── MG4 Morse Code Submission (Host-Authoritative) ────────────────────────
-
-        /// <summary>
-        /// Gửi mã 4 chữ số do người chơi nhập lên hệ thống để kiểm tra.
-        /// Host-Authoritative: Chỉ Host mới biết mã chính xác và so sánh.
-        /// </summary>
         public void SubmitMorsePassword(string inputCode)
         {
+            if (IsPasswordUnlocked)
+            {
+                Debug.Log($"[BioAutoDoor:{doorDisplayName}] Cửa đã được mở khóa trước đó, không cần nhập lại!");
+                return;
+            }
+
+            if (!IsPowered)
+            {
+                Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa chưa có điện (E-Box chưa được nối dây), không thể nhận mật mã!");
+                OnMorseSubmitResult?.Invoke(false, WrongAttempts, 0f);
+                return;
+            }
+
             if (IsLockedOut)
             {
                 Debug.LogWarning($"[BioAutoDoor] Bàn phím đang bị khóa {RemainingLockoutTime:F1}s!");
@@ -528,8 +561,7 @@ namespace OUTBREAK.DCA
                 return;
             }
 
-            int code = -1;
-            int.TryParse(inputCode, out code);
+            int.TryParse(inputCode, out int code);
 
             if (Object != null && Object.IsValid)
             {
@@ -537,7 +569,6 @@ namespace OUTBREAK.DCA
             }
             else
             {
-                // Local / Offline Test
                 bool match = (code >= 0 && code == PasswordCode);
                 if (match)
                 {
@@ -552,6 +583,11 @@ namespace OUTBREAK.DCA
                     RewardInfectedActCompleted();
                     OnMorseSubmitResult?.Invoke(true, 0, 0f);
                     OnMorseDoorUnlocked?.Invoke(this);
+
+                    if (Zone != null && !Zone.IsPasswordUnlocked)
+                    {
+                        Zone.UnlockAndOpenAllRoomDoors();
+                    }
                 }
                 else
                 {
@@ -572,53 +608,57 @@ namespace OUTBREAK.DCA
             }
         }
 
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_SubmitMorsePassword(int codeInput, PlayerRef sender)
+        public void PlayAlarmAudio()
         {
-            if (NetworkedLockoutTimer > 0f)
+            if (audioSource != null && sfxAlarm != null)
+                audioSource.PlayOneShot(sfxAlarm);
+        }
+
+        // ─── Networked StateAuthority Execution Helpers ───────────────────────────
+
+        private void ExecuteNetworkedClose(float duration)
+        {
+            NetworkedIsClosed       = true;
+            NetworkedRemainingTimer = duration;
+            RPC_SyncCloseSound();
+            ApplyAnimatorState(true);
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÓNG CỬA trong {duration}s.");
+        }
+
+        private void ExecuteNetworkedOpen()
+        {
+            NetworkedIsClosed       = false;
+            NetworkedRemainingTimer = 0f;
+            NetworkedCooldownTimer  = 0f;
+            RPC_SyncOpenSound();
+            ApplyAnimatorState(false);
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ MỞ CỬA.");
+        }
+
+        private void ExecuteNetworkedUnlockAndOpen()
+        {
+            NetworkedIsMorseUnlocked = true;
+            NetworkedIsClosed        = false;
+            NetworkedRemainingTimer  = 0f;
+            NetworkedCooldownTimer   = 0f;
+            RPC_SyncOpenSound();
+            ApplyAnimatorState(false);
+            RPC_BroadcastMorseDoorUnlocked();
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ MỞ KHÓA VÀ MỞ CỬA.");
+
+            if (Zone != null && !Zone.IsPasswordUnlocked)
             {
-                RPC_ReplyMorseSubmit(sender, false, NetworkedWrongAttempts, NetworkedLockoutTimer);
-                return;
+                Zone.UnlockAndOpenAllRoomDoors();
             }
+        }
 
-            if (codeInput >= 0 && codeInput == NetworkedPasswordCode)
-            {
-                // MẬT MÃ ĐÚNG!
-                NetworkedWrongAttempts = 0;
-                NetworkedLockoutTimer = 0f;
-                NetworkedIsMorseUnlocked = true;
-                _localIsMorseUnlocked = true;
-
-                NetworkedIsClosed       = false;
-                NetworkedRemainingTimer = 0f;
-                NetworkedCooldownTimer  = 0f;
-                RPC_SyncOpenSound();
-                ApplyAnimatorState(false);
-                RewardInfectedActCompleted();
-
-                RPC_ReplyMorseSubmit(sender, true, 0, 0f);
-                RPC_BroadcastMorseDoorUnlocked();
-                Debug.Log($"[BioAutoDoor:{doorDisplayName}] Mật mã chính xác! Đã mở cửa Kho Mật.");
-            }
-            else
-            {
-                // MẬT MÃ SAI!
-                NetworkedWrongAttempts++;
-                RPC_TriggerAlarm();
-                RPC_AlertInfectedDoorPosition(transform.position, infectedAlertDuration);
-
-                float lockout = 0f;
-                if (NetworkedWrongAttempts >= 3)
-                {
-                    lockout = 15f;
-                    NetworkedLockoutTimer = lockout;
-                    NetworkedWrongAttempts = 0;
-                    GenerateNewPasswordCode();
-                    Debug.Log($"[BioAutoDoor:{doorDisplayName}] Sai 3 lần! Khóa bàn phím 15s và đổi mã Morse mới: {NetworkedPasswordCode:D4}");
-                }
-
-                RPC_ReplyMorseSubmit(sender, false, NetworkedWrongAttempts, lockout);
-            }
+        private void ExecuteNetworkedLockClosed()
+        {
+            NetworkedIsClosed       = true;
+            NetworkedRemainingTimer = float.MaxValue;
+            RPC_SyncCloseSound();
+            ApplyAnimatorState(true);
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ KHÓA CỬA CHỜ MÃ.");
         }
 
         private void RewardInfectedActCompleted()
@@ -633,11 +673,91 @@ namespace OUTBREAK.DCA
             }
         }
 
+        // ─── Fusion RPCs ──────────────────────────────────────────────────────────
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestClose()
+        {
+            if (NetworkedIsClosed || NetworkedCooldownTimer > 0f) return;
+            ExecuteNetworkedClose(lockdownDuration);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestOpen()
+        {
+            if (IsPasswordProtected && !IsPasswordUnlocked) return;
+            ExecuteNetworkedOpen();
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestForceUnlockAndOpen()
+        {
+            if (!IsPowered) return;
+            ExecuteNetworkedUnlockAndOpen();
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestLockClosed()
+        {
+            ExecuteNetworkedLockClosed();
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_SubmitMorsePassword(int codeInput, PlayerRef sender)
+        {
+            if (!IsPowered)
+            {
+                RPC_ReplyMorseSubmit(sender, false, NetworkedWrongAttempts, 0f);
+                return;
+            }
+
+            if (NetworkedLockoutTimer > 0f)
+            {
+                RPC_ReplyMorseSubmit(sender, false, NetworkedWrongAttempts, NetworkedLockoutTimer);
+                return;
+            }
+
+            if (codeInput >= 0 && codeInput == NetworkedPasswordCode)
+            {
+                NetworkedWrongAttempts   = 0;
+                NetworkedLockoutTimer    = 0f;
+                _localIsMorseUnlocked    = true;
+
+                ExecuteNetworkedUnlockAndOpen();
+                RewardInfectedActCompleted();
+
+                RPC_ReplyMorseSubmit(sender, true, 0, 0f);
+            }
+            else
+            {
+                NetworkedWrongAttempts++;
+                RPC_TriggerAlarm();
+                RPC_AlertInfectedDoorPosition(transform.position, infectedAlertDuration);
+
+                float lockout = 0f;
+                if (NetworkedWrongAttempts >= 3)
+                {
+                    lockout = 15f;
+                    NetworkedLockoutTimer = lockout;
+                    NetworkedWrongAttempts = 0;
+                    GenerateNewPasswordCode();
+                }
+
+                RPC_ReplyMorseSubmit(sender, false, NetworkedWrongAttempts, lockout);
+            }
+        }
+
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_BroadcastMorseDoorUnlocked()
         {
             _localIsMorseUnlocked = true;
             OnMorseDoorUnlocked?.Invoke(this);
+
+            if (TaskManager.Instance != null)
+            {
+                TaskManager.Instance.ReportFinalDocsCollected();
+                TaskManager.Instance.ReportColdStorageAnalyzed();
+            }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -662,242 +782,45 @@ namespace OUTBREAK.DCA
             OnMorseAlarmTriggered?.Invoke(pos, duration);
         }
 
-        public void PlayAlarmAudio()
-        {
-            if (audioSource != null && sfxAlarm != null)
-            {
-                audioSource.PlayOneShot(sfxAlarm);
-            }
-        }
-
-        /// <summary>Client → StateAuthority: yêu cầu đóng cửa</summary>
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_RequestClose()
-        {
-            if (NetworkedIsClosed || NetworkedCooldownTimer > 0f) return;
-
-            NetworkedIsClosed       = true;
-            NetworkedRemainingTimer = lockdownDuration;
-            RPC_SyncCloseSound();
-            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÓNG CỬA trong {lockdownDuration}s.");
-        }
-
-        /// <summary>
-        /// Mở cửa ngay lập tức (gọi khi giải mã đúng mã Morse từ DoorPasswordBoard).
-        /// Hoạt động an toàn cả Online (Fusion Network RPC) và Local / Offline.
-        /// </summary>
-        /// <summary>
-        /// Mở cửa ngay lập tức (gọi cho cửa thường hoặc khi đã mở khóa).
-        /// Hoạt động an toàn cả Online (Fusion Network RPC) và Local / Offline.
-        /// </summary>
-        public void RequestOpenDoor()
-        {
-            if (IsPasswordProtected && !IsPasswordUnlocked)
-            {
-                Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa có mật khẩu chưa mở khóa, không thể mở!");
-                return;
-            }
-
-            if (Object != null && Object.IsValid)
-            {
-                if (HasStateAuthority)
-                {
-                    NetworkedIsClosed       = false;
-                    NetworkedRemainingTimer = 0f;
-                    NetworkedCooldownTimer  = 0f;
-                    RPC_SyncOpenSound();
-                    ApplyAnimatorState(false);
-                    Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ MỞ CỬA.");
-                }
-                else
-                {
-                    RPC_RequestOpen();
-                }
-            }
-            else
-            {
-                _localIsClosed       = false;
-                _localRemainingTimer = 0f;
-                _localCooldownTimer  = 0f;
-                PlaySFX(false);
-                ApplyAnimatorState(false);
-                Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ MỞ CỬA (Local).");
-            }
-        }
-
-        /// <summary>Client → StateAuthority: yêu cầu mở cửa ngay</summary>
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_RequestOpen()
-        {
-            if (IsPasswordProtected && !IsPasswordUnlocked)
-            {
-                Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa có mật khẩu chưa mở khóa, không thể mở!");
-                return;
-            }
-
-            NetworkedIsClosed       = false;
-            NetworkedRemainingTimer = 0f;
-            NetworkedCooldownTimer  = 0f;
-            RPC_SyncOpenSound();
-            ApplyAnimatorState(false);
-            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ MỞ CỬA.");
-        }
-
-        /// <summary>
-        /// Mở khóa và mở cửa ngay lập tức (gọi khi giải mã đúng mã Morse từ DoorPasswordBoard).
-        /// </summary>
-        public void ForceUnlockAndOpen()
-        {
-            if (Object != null && Object.IsValid)
-            {
-                if (HasStateAuthority)
-                {
-                    NetworkedIsMorseUnlocked = true;
-                    NetworkedIsClosed       = false;
-                    NetworkedRemainingTimer = 0f;
-                    NetworkedCooldownTimer  = 0f;
-                    RPC_SyncOpenSound();
-                    ApplyAnimatorState(false);
-                    RPC_BroadcastMorseDoorUnlocked();
-                    Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ MỞ KHÓA VÀ MỞ CỬA.");
-                }
-                else
-                {
-                    RPC_RequestForceUnlockAndOpen();
-                }
-            }
-            else
-            {
-                _localIsMorseUnlocked = true;
-                _localIsClosed       = false;
-                _localRemainingTimer = 0f;
-                _localCooldownTimer  = 0f;
-                PlaySFX(false);
-                ApplyAnimatorState(false);
-                OnMorseDoorUnlocked?.Invoke(this);
-                Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ MỞ KHÓA VÀ MỞ CỬA (Local).");
-            }
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_RequestForceUnlockAndOpen()
-        {
-            NetworkedIsMorseUnlocked = true;
-            NetworkedIsClosed       = false;
-            NetworkedRemainingTimer = 0f;
-            NetworkedCooldownTimer  = 0f;
-            RPC_SyncOpenSound();
-            ApplyAnimatorState(false);
-            RPC_BroadcastMorseDoorUnlocked();
-            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ MỞ KHÓA VÀ MỞ CỬA.");
-        }
-
-        /// <summary>
-        /// Khóa cửa đóng ngay lập tức (không giới hạn timer tự mở) để yêu cầu nhập mã Morse.
-        /// </summary>
-        public void LockDoorClosed()
-        {
-            if (Object != null && Object.IsValid)
-            {
-                RPC_RequestLockClosed();
-            }
-            else
-            {
-                _localIsClosed       = true;
-                _localRemainingTimer = float.MaxValue;
-                PlaySFX(true);
-                ApplyAnimatorState(true);
-                Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ KHÓA CỬA CHỜ MÃ (Local).");
-            }
-        }
-
-        /// <summary>Client → StateAuthority: khóa cửa đóng chờ nhập mã</summary>
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_RequestLockClosed()
-        {
-            NetworkedIsClosed       = true;
-            NetworkedRemainingTimer = float.MaxValue;
-            RPC_SyncCloseSound();
-            ApplyAnimatorState(true);
-            Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ KHÓA CỬA CHỜ MÃ.");
-        }
-
-        /// <summary>StateAuthority → All: phát âm thanh đóng</summary>
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_SyncCloseSound() => PlaySFX(true);
 
-        /// <summary>StateAuthority → All: phát âm thanh mở</summary>
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_SyncOpenSound() => PlaySFX(false);
 
-        // ─── Helpers ──────────────────────────────────────────────────────────────
+        // ─── Animator Helpers ─────────────────────────────────────────────────────
 
-        /// <summary>
-        /// Kích hoạt đúng Trigger trên Animator – CHỈ gọi SetTrigger khi trạng thái
-        /// thực sự thay đổi so với lần apply trước, tránh loop animation.
-        /// Closed = true  → trigger "Close" rồi freeze Animator tại frame cuối
-        ///                   (ngăn Animator tự chạy transition sang Open).
-        /// Closed = false → unfreeze + trigger "Open" (clip Y 0 → 2.78 kéo lên).
-        /// </summary>
         private void ApplyAnimatorState(bool closed)
         {
             if (doorAnimator == null) return;
-
-            // Bỏ qua nếu trạng thái không đổi → animation không bị reset/loop
-            if (_lastAppliedClosed.HasValue && _lastAppliedClosed.Value == closed)
-                return;
+            if (_lastAppliedClosed.HasValue && _lastAppliedClosed.Value == closed) return;
 
             _lastAppliedClosed = closed;
 
+            if (_freezeCoroutine != null)
+            {
+                StopCoroutine(_freezeCoroutine);
+                _freezeCoroutine = null;
+            }
+
+            doorAnimator.enabled = true;
+
             if (closed)
             {
-                // Đảm bảo Animator đang bật trước khi trigger
-                doorAnimator.enabled = true;
-
-                // Hủy coroutine freeze cũ nếu còn đang chạy
-                if (_freezeCoroutine != null)
-                {
-                    StopCoroutine(_freezeCoroutine);
-                    _freezeCoroutine = null;
-                }
-
-                if (!string.IsNullOrEmpty(triggerClose))
-                    doorAnimator.SetTrigger(triggerClose);
-
-                // Chờ clip Closed chạy xong rồi freeze Animator
-                // → ngăn Animator tự transition sang Open
+                if (_hashTriggerClose != 0) doorAnimator.SetTrigger(_hashTriggerClose);
                 _freezeCoroutine = StartCoroutine(FreezeAfterClip(stateNameClosed));
             }
             else
             {
-                // Hủy coroutine freeze nếu còn đang chờ
-                if (_freezeCoroutine != null)
-                {
-                    StopCoroutine(_freezeCoroutine);
-                    _freezeCoroutine = null;
-                }
-
-                // Unfreeze rồi trigger Open
-                doorAnimator.enabled = true;
-
-                if (!string.IsNullOrEmpty(triggerOpen))
-                    doorAnimator.SetTrigger(triggerOpen);
-
-                // Chờ clip Open chạy xong rồi freeze (giữ cửa ở trạng thái mở)
+                if (_hashTriggerOpen != 0) doorAnimator.SetTrigger(_hashTriggerOpen);
                 _freezeCoroutine = StartCoroutine(FreezeAfterClip(stateNameOpen));
             }
         }
 
-        /// <summary>
-        /// Đợi Animator vào đúng state <paramref name="stateName"/>,
-        /// chờ clip chạy xong (normalizedTime >= 1), rồi freeze bằng cách
-        /// disable Animator – giữ nguyên frame cuối, không chạy transition tiếp.
-        /// </summary>
         private IEnumerator FreezeAfterClip(string stateName)
         {
             if (doorAnimator == null) yield break;
 
-            // Chờ tối đa 5s để Animator vào đúng state
             float waitLimit = 5f;
             float elapsed   = 0f;
 
@@ -908,10 +831,9 @@ namespace OUTBREAK.DCA
 
                 AnimatorStateInfo info = doorAnimator.GetCurrentAnimatorStateInfo(0);
                 if (info.IsName(stateName))
-                    break; // đã vào đúng state, thoát vòng chờ
+                    break;
             }
 
-            // Chờ clip chạy đến gần hết (normalizedTime >= 0.95) tránh cắt sớm
             float clipWait = 3f;
             elapsed = 0f;
             while (elapsed < clipWait)
@@ -924,7 +846,6 @@ namespace OUTBREAK.DCA
                     break;
             }
 
-            // Freeze: tắt Animator – giữ nguyên pose cuối, không transition tiếp
             if (doorAnimator != null)
                 doorAnimator.enabled = false;
 
@@ -939,3 +860,4 @@ namespace OUTBREAK.DCA
         }
     }
 }
+

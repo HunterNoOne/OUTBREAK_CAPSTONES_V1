@@ -257,11 +257,14 @@ namespace Outbreak.Interaction
                 else if (!running && runningAudio.isPlaying) runningAudio.Stop();
             }
 
-            // Thông báo PowerZoneController khi trạng thái thay đổi
+            // Cập nhật trạng thái cho PowerGridManager khi trạng thái cấp nhiên liệu thay đổi
             if (running != _lastRunningState)
             {
                 _lastRunningState = running;
-                PowerZoneController.Instance?.SetPower(running);
+                if (PowerGridManager.Instance != null)
+                {
+                    PowerGridManager.Instance.IsMainGeneratorOnline = running;
+                }
             }
         }
 

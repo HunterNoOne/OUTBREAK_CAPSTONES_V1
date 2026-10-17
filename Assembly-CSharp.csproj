@@ -122,6 +122,7 @@
     <Compile Include="Assets\Script\Game\MatchFlow\ExtractionZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
     <Compile Include="Assets\Script\PasswordDoor\MorseLightTransmitter.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Sabotage.cs" />
     <Compile Include="Assets\Script\UI\TaskEntryUI.cs" />
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
@@ -271,6 +272,7 @@
     <Compile Include="Assets\Script\PasswordDoor\SecretDoorAlarmIndicator.cs" />
     <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
     <Compile Include="Assets\Script\Test\TestTeammateSpawner.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Tasks.cs" />
     <Compile Include="Assets\Script\Game\Items\ItemSpawnConfig.cs" />
     <Compile Include="Assets\Script\UI\InfectedEvolutionHUD.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
@@ -318,6 +320,7 @@
     <Compile Include="Assets\Script\Game\PlayerState.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemDispenserInteractable.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\FuelGeneratorInteractable.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Acts.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
     <Compile Include="Assets\Script\Game\RoleSpawnPoint.cs" />

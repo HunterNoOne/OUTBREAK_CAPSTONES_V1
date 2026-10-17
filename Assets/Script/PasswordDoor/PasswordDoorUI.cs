@@ -138,6 +138,19 @@ namespace Outbreak.PasswordDoor
                 return;
             }
 
+            // KIỂM TRA MẤT ĐIỆN KHẨN CẤP: Nếu phòng hoặc bảng bị mất điện khi đang mở UI
+            if (_activeBoard != null && !_activeBoard.IsPowered)
+            {
+                if (!_isProcessingResult)
+                {
+                    _isProcessingResult = true;
+                    SetFeedback("⚠️ MẤT ĐIỆN PHÒNG! BÀN PHÍM BỊ NGẮT NGUỒN.", errorColor);
+                    CancelInvoke(nameof(Close));
+                    Invoke(nameof(Close), 1.0f);
+                }
+                return;
+            }
+
             if (_isProcessingResult) return;
 
             // Hỗ trợ gõ trực tiếp số từ bàn phím (Cả phím số thường và Numpad)
@@ -282,6 +295,10 @@ namespace Outbreak.PasswordDoor
             {
                 StartCoroutine(LockoutCountdownRoutine(board.RemainingLockoutTime));
             }
+            else if (!board.IsPowered)
+            {
+                SetFeedback("BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX CỦA PHÒNG.", errorColor);
+            }
             else
             {
                 SetFeedback("HÃY HỎI DCA QUA VOICE CHAT ĐỂ LẤY MÃ MORSE", normalColor);
@@ -316,6 +333,12 @@ namespace Outbreak.PasswordDoor
 
         private void OnDigitClicked(string digit)
         {
+            if (_activeBoard != null && !_activeBoard.IsPowered)
+            {
+                SetFeedback("BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX.", errorColor);
+                return;
+            }
+
             if (_isProcessingResult || _currentInput.Length >= 4) return;
 
             PlaySound(sfxButtonClick);
@@ -377,6 +400,12 @@ namespace Outbreak.PasswordDoor
         private void CheckPassword()
         {
             if (_activeBoard == null) return;
+
+            if (!_activeBoard.IsPowered)
+            {
+                SetFeedback("BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX.", errorColor);
+                return;
+            }
 
             _isProcessingResult = true;
             SetFeedback("ĐANG XÁC THỰC MẬT KHẨU...", normalColor);

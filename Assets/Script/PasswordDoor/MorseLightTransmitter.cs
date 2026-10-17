@@ -83,7 +83,19 @@ namespace Outbreak.PasswordDoor
         {
             if (targetDoor == null)
             {
-                targetDoor = UnityEngine.Object.FindFirstObjectByType<BioAutoDoorController>();
+                foreach (var door in UnityEngine.Object.FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None))
+                {
+                    if (door.IsPasswordProtected || door.name.ToUpper().Contains("SECRET") || door.DoorDisplayName.ToUpper().Contains("SECRET"))
+                    {
+                        targetDoor = door;
+                        break;
+                    }
+                }
+
+                if (targetDoor == null)
+                {
+                    targetDoor = UnityEngine.Object.FindFirstObjectByType<BioAutoDoorController>();
+                }
             }
 
             // Tự động kiểm tra hoặc tạo bảng hiển thị 4 đèn
@@ -125,10 +137,17 @@ namespace Outbreak.PasswordDoor
             SetAllLamps(false);
         }
 
-        private void HandleMorseCodeChanged(int newCode)
+        private void HandleMorseCodeChanged(BioAutoDoorController door, int newCode)
         {
+            if (targetDoor == null && door != null && door.IsPasswordProtected)
+            {
+                targetDoor = door;
+            }
+
+            if (targetDoor != null && door != null && door != targetDoor) return;
+
             _cachedPassword = newCode;
-            Debug.Log($"[MorseLightTransmitter] Nhận mã Morse mới: {_cachedPassword:D4}");
+            Debug.Log($"[MorseLightTransmitter] Nhận mã Morse mới cho cửa {door?.DoorDisplayName ?? "target"}: {_cachedPassword:D4}");
         }
 
         private void CacheMaterials()

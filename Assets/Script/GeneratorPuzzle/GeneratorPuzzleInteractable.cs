@@ -1,6 +1,7 @@
 using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Game;
+using OUTBREAK.Game;
 using UnityEngine;
 
 namespace Outbreak.Interaction.GeneratorPuzzle
@@ -12,19 +13,55 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         public GameObject generatorPuzzleUIPanel;
 
         [Networked] public NetworkBool NetworkedIsRepaired { get; set; }
+        [Networked] public int NetworkedStage { get; set; }
         private bool _localIsRepaired = false;
+        private int _localStage = (int)PuzzleStage.Routing;
 
         // Trạng thái sửa riêng của máy phát này
         public bool IsRepaired => (Object != null && Object.IsValid) ? (bool)NetworkedIsRepaired : _localIsRepaired;
-        public float RepairProgress => IsRepaired ? (float)PuzzleStage.Completed : (GeneratorPuzzleManager.Instance != null && GeneratorPuzzleManager.Instance.CurrentTargetGenerator == this ? (float)GeneratorPuzzleManager.Instance.currentStage : 0f);
+        public PuzzleStage SavedStage
+        {
+            get
+            {
+                int s = (Object != null && Object.IsValid) ? NetworkedStage : _localStage;
+                return (s >= (int)PuzzleStage.Routing && s <= (int)PuzzleStage.Completed) ? (PuzzleStage)s : PuzzleStage.Routing;
+            }
+        }
+        public float RepairProgress => IsRepaired ? (float)PuzzleStage.Completed : (float)SavedStage;
         public float TotalRepairTime => (float)PuzzleStage.Completed;
+
+        public void SetStage(PuzzleStage stage)
+        {
+            _localStage = (int)stage;
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority)
+                    NetworkedStage = (int)stage;
+                else
+                    RPC_SetStage((int)stage);
+            }
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_SetStage(int stage)
+        {
+            NetworkedStage = stage;
+        }
 
         public void SetRepaired(bool repaired)
         {
             _localIsRepaired = repaired;
-            if (Object != null && Object.IsValid && HasStateAuthority)
+            if (Object != null && Object.IsValid)
             {
-                NetworkedIsRepaired = repaired;
+                if (HasStateAuthority)
+                {
+                    NetworkedIsRepaired = repaired;
+                    if (repaired) NetworkedStage = (int)PuzzleStage.Completed;
+                }
+                else
+                {
+                    RPC_SetRepaired(repaired);
+                }
             }
 
             if (repaired)
@@ -37,45 +74,140 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             }
         }
 
+        public override InteractType InteractionType
+        {
+            get
+            {
+                PlayerState local = PlayerState.FindLocalPlayer();
+                return local != null && local.IsInfected ? InteractType.Hold : interactionType;
+            }
+        }
+
+        public override float HoldDuration => Outbreak.Infected.InfectedSabotage.Duration;
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_SetRepaired(NetworkBool repaired)
+        {
+            NetworkedIsRepaired = repaired;
+            if (repaired) NetworkedStage = (int)PuzzleStage.Completed;
+            else NetworkedStage = (int)PuzzleStage.Routing;
+
+            var taskObj = GetComponent<GameTaskObject>();
+            if (taskObj != null)
+            {
+                if (repaired) taskObj.ReportComplete();
+                else taskObj.Reopen();
+            }
+
+            if (PowerGridManager.Instance != null)
+            {
+                PowerGridManager.Instance.EvaluateGrid();
+            }
+        }
+
         public override string GetInteractionPrompt(PlayerController player)
         {
+            PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _);
+            if (state != null && state.IsInfected)
+            {
+                if (!IsRepaired) return $"{gameObject.name} chưa hoạt động";
+                if (stunned) return string.Empty;
+                return $"Giữ [E] Phá {gameObject.name}";
+            }
+
+            // Kiểm tra điều kiện nhiên liệu (Tầng 1 -> Tầng 2)
+            if (!HasFuelSupply())
+            {
+                return $"⚠️ Cần cấp nguyên liệu cho máy phát trước!";
+            }
+
             if (IsRepaired)
             {
                 return $"{gameObject.name} Đã Hoạt Động (100%)";
             }
-            return $"Nhấn [E] Sửa {gameObject.name}";
+            return $"Nhấn [E] Căn chỉnh / Sửa {gameObject.name}";
         }
 
         public override bool CanInteract(PlayerController player)
         {
             if (player == null) return false;
+
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _))
+            {
+                if (state != null && state.IsInfected)
+                {
+                    if (state.IsIncapacitated || stunned) return false;
+                    if (!IsRepaired) return false; // Chỉ phá khi máy đang chạy
+                    return IsWithinDistance(player.transform.position);
+                }
+            }
+
             if (IsRepaired) return false;
 
+            // Kiểm tra điều kiện nguyên liệu: Nếu có PowerGridManager và MainGenerator trong scene, bắt buộc phải có nhiên liệu
+            if (!HasFuelSupply()) return false;
+
             // Nếu có GameTaskObject nhưng TaskManager chưa kích hoạt trong ván này thì bỏ qua
-            // (Tuy nhiên nếu không có TaskManager trong scene - chế độ test độc lập - thì vẫn cho tương tác)
             var taskObj = GetComponent<GameTaskObject>();
             if (taskObj != null && TaskManager.Instance != null && !taskObj.IsTaskActive)
             {
                 return false;
             }
 
-            // Tính khoảng cách chuẩn: ưu tiên điểm gần nhất trên Collider nếu có
+            return IsWithinDistance(player.transform.position);
+        }
+
+        private bool HasFuelSupply()
+        {
+            if (PowerGridManager.Instance != null && PowerGridManager.Instance.MainGenerator != null)
+            {
+                return PowerGridManager.Instance.IsMainGeneratorOnline;
+            }
+            return true;
+        }
+
+        private bool IsWithinDistance(Vector3 playerPos)
+        {
             Collider col = GetComponent<Collider>();
             if (col != null)
             {
-                Vector3 closestPoint = col.ClosestPoint(player.transform.position);
-                return Vector3.Distance(closestPoint, player.transform.position) <= maxInteractionDistance;
+                Vector3 closestPoint = col.ClosestPoint(playerPos);
+                return Vector3.Distance(closestPoint, playerPos) <= maxInteractionDistance;
             }
-
-            return Vector3.Distance(transform.position, player.transform.position) <= maxInteractionDistance;
+            return Vector3.Distance(transform.position, playerPos) <= maxInteractionDistance;
         }
 
         public override void OnInteract(PlayerController player)
         {
-            if (player != null && !CanInteract(player)) return;
+            if (player == null || !CanInteract(player)) return;
+
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _)
+                && state != null && state.IsInfected)
+            {
+                SabotageGenerator(state, stunned);
+                return;
+            }
 
             // Mở puzzle cục bộ trên người chơi bấm E
             OpenPuzzleLocal(player);
+        }
+
+        private void SabotageGenerator(PlayerState state, bool stunned)
+        {
+            if (state == null || state.IsIncapacitated || stunned) return;
+            if (!IsRepaired) return;
+
+            SetRepaired(false);
+            SetStage(PuzzleStage.Routing);
+
+            state.AddEvolutionPoints(15f);
+            NoiseManager.Instance?.MakeNoise(transform.position, 40f, NoiseType.GeneratorFail);
+            Debug.Log($"<color=#FF5555>[GeneratorPuzzle] {gameObject.name} đã bị Infected phá hoại!</color>");
+
+            if (PowerGridManager.Instance != null)
+            {
+                PowerGridManager.Instance.EvaluateGrid();
+            }
         }
 
         public void OpenPuzzleLocal(PlayerController player)

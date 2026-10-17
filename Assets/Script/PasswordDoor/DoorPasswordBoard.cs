@@ -3,6 +3,7 @@ using UnityEngine;
 using Outbreak.Interaction;
 using OUTBREAK.DCA;
 using OUTBREAK.Game;
+using Outbreak.Game;
 
 namespace Outbreak.PasswordDoor
 {
@@ -50,7 +51,46 @@ namespace Outbreak.PasswordDoor
         private string _targetPassword = "";
         private string[] _morseCodes = new string[4];
         private bool _isUnlocked = false;
-        private bool _isPowered = true;
+        private bool _isPowered = false;
+
+        private RoomPowerZone _cachedZone;
+        private bool _zoneSearched = false;
+
+        public RoomPowerZone Zone
+        {
+            get
+            {
+                if (!_zoneSearched || _cachedZone == null)
+                {
+                    _cachedZone = GetComponentInParent<RoomPowerZone>();
+
+                    if (_cachedZone == null && RoomPowerZone.AllRooms != null)
+                    {
+                        foreach (var z in RoomPowerZone.AllRooms)
+                        {
+                            if (z == null) continue;
+                            if (z.PasswordBoard == this) { _cachedZone = z; break; }
+                            if (targetDoorController != null && z.RoomDoors != null && z.RoomDoors.Contains(targetDoorController)) { _cachedZone = z; break; }
+                            if (targetDoorController != null && z.RoomDoor == targetDoorController) { _cachedZone = z; break; }
+                        }
+                    }
+
+                    if (_cachedZone == null)
+                    {
+                        foreach (var z in FindObjectsByType<RoomPowerZone>(FindObjectsSortMode.None))
+                        {
+                            if (z == null) continue;
+                            if (z.PasswordBoard == this) { _cachedZone = z; break; }
+                            if (targetDoorController != null && z.RoomDoors != null && z.RoomDoors.Contains(targetDoorController)) { _cachedZone = z; break; }
+                            if (targetDoorController != null && z.RoomDoor == targetDoorController) { _cachedZone = z; break; }
+                        }
+                    }
+
+                    if (_cachedZone != null) _zoneSearched = true;
+                }
+                return _cachedZone;
+            }
+        }
 
         public BioAutoDoorController TargetDoorController => targetDoorController;
         public string TargetPassword => _targetPassword;
@@ -66,9 +106,20 @@ namespace Outbreak.PasswordDoor
         {
             get
             {
-                if (_isPowered) return true;
-                if (targetDoorController != null && targetDoorController.IsPowered) return true;
-                return false;
+                // 1. Nếu bảng thuộc về 1 RoomPowerZone cụ thể trong Scene: Tuân thủ 100% điện của phòng đó (bắt buộc nối dây E-Box)
+                if (Zone != null)
+                {
+                    return Zone.IsRoomPowered;
+                }
+
+                // 2. Nếu có targetDoorController được quản lý điện
+                if (targetDoorController != null)
+                {
+                    return targetDoorController.IsPowered;
+                }
+
+                // 3. Fallback theo biến _isPowered
+                return _isPowered;
             }
         }
 
@@ -97,7 +148,12 @@ namespace Outbreak.PasswordDoor
 
         public string GetInteractionPrompt(PlayerController player)
         {
-            if (!IsPowered) return "Bảng mật khẩu chưa có điện (Cần sửa máy điều áp / biến áp)";
+            if (!IsPowered)
+            {
+                if (Zone != null && Zone.HasEBoxes && !Zone.IsRoomPowered)
+                    return "Bảng mật khẩu chưa có điện (Cần nối dây điện ở hộp E-Box của phòng)";
+                return "Bảng mật khẩu chưa có điện (Cần sửa máy điều áp / biến áp)";
+            }
             if (IsUnlocked) return "Cửa đã mở khóa ✓";
 
             if (IsLockedOut)
@@ -160,6 +216,12 @@ namespace Outbreak.PasswordDoor
 
         public void SubmitPassword(string inputCode)
         {
+            if (!IsPowered)
+            {
+                Debug.LogWarning("[DoorPasswordBoard] Cửa chưa có điện (E-Box chưa được nối dây), không thể xác thực mật mã!");
+                return;
+            }
+
             if (targetDoorController != null)
             {
                 targetDoorController.SubmitMorsePassword(inputCode);
@@ -229,6 +291,21 @@ namespace Outbreak.PasswordDoor
             }
 
             UpdatePasswordFromDoor();
+
+            // Đảm bảo có GameTaskObject để hệ thống TaskManager & Navigation Guide theo dõi và hướng dẫn
+            var task = GetComponent<GameTaskObject>();
+            if (task == null)
+            {
+                task = gameObject.AddComponent<GameTaskObject>();
+                task.displayName = "Mở Cửa Kho Mật (Giải Mã Morse)";
+                task.isMandatory = true;
+                task.category = TaskCategory.MainObjective;
+                task.assignedAct = MatchAct.Act2_Labs;
+            }
+            if (TaskManager.Instance != null)
+            {
+                TaskManager.Instance.RegisterTask(task);
+            }
         }
 
         private void Start()
@@ -375,10 +452,21 @@ namespace Outbreak.PasswordDoor
 
         public void UnlockDoor()
         {
+            if (!IsPowered)
+            {
+                Debug.LogWarning("[DoorPasswordBoard] Cửa chưa có điện (E-Box chưa được nối dây), không thể mở cửa!");
+                return;
+            }
+
             _isUnlocked = true;
 
-            // Mở đúng cửa này thông qua BioAutoDoorController (Đồng bộ qua Fusion RPC)
-            if (targetDoorController != null)
+            // Mở ĐỒNG LOẠT TẤT CẢ CỬA thuộc phòng này nếu có RoomPowerZone
+            if (Zone != null)
+            {
+                Zone.UnlockAndOpenAllRoomDoors();
+            }
+            // Fallback nếu chỉ liên kết với 1 cửa đơn lẻ ngoài phòng
+            else if (targetDoorController != null)
             {
                 targetDoorController.ForceUnlockAndOpen();
             }
@@ -397,7 +485,19 @@ namespace Outbreak.PasswordDoor
 
             // Nếu cửa này là 1 nhiệm vụ (VD: "Mở Kho Mật" ở Giai đoạn 2) → báo hoàn thành.
             if (TryGetComponent(out Outbreak.Game.GameTaskObject task))
+            {
                 task.ReportComplete();
+                if (TaskManager.Instance != null)
+                {
+                    TaskManager.Instance.CompleteTask(task);
+                }
+            }
+
+            if (TaskManager.Instance != null)
+            {
+                TaskManager.Instance.ReportFinalDocsCollected();
+                TaskManager.Instance.ReportColdStorageAnalyzed();
+            }
 
             Debug.Log($"[DoorPasswordBoard] Mật khẩu chính xác! ĐÃ MỞ CỬA: {(targetDoorController != null ? targetDoorController.name : gameObject.name)}");
         }

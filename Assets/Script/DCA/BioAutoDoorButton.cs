@@ -61,18 +61,21 @@ namespace OUTBREAK.DCA
                     return;
             }
 
-            if (_btn == null) return;
-
-            // Nút chỉ bấm được khi CÓ ÍT NHẤT 1 cửa còn có thể khóa
+            // Nút chỉ bấm được khi CỬA CÓ ĐIỆN VÀ còn có thể khóa
+            bool anyPowered  = AnyIsPowered();
             bool anyCanLock  = AnyCanLockdown();
             bool allClosed   = AllAreClosed();
             bool anyCooldown = AnyOnCooldown();
 
-            _btn.interactable = anyCanLock;
+            _btn.interactable = anyPowered && anyCanLock;
 
             if (btnLabel != null)
             {
-                if (allClosed)
+                if (!anyPowered)
+                {
+                    btnLabel.text = GetOutageReasonText();
+                }
+                else if (allClosed)
                 {
                     // Lấy thời gian còn lại lớn nhất trong nhóm để hiển thị
                     float maxRemaining = MaxRemainingLockdownTime();
@@ -262,6 +265,50 @@ namespace OUTBREAK.DCA
                     max = door.RemainingCooldown;
             }
             return max;
+        }
+
+        /// <summary>Trả về true nếu CÓ ÍT NHẤT 1 cửa còn có điện.</summary>
+        public bool AnyIsPowered()
+        {
+            if (bioAutoDoors == null || bioAutoDoors.Length == 0) return true;
+            foreach (var door in bioAutoDoors)
+            {
+                if (door != null && door.IsPowered) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Hiển thị nguyên nhân mất điện cụ thể trên nhãn nút để DCA nắm được trên Tablet/Dashboard.</summary>
+        public string GetOutageReasonText()
+        {
+            if (Outbreak.Game.PowerGridManager.Instance != null && !Outbreak.Game.PowerGridManager.Instance.IsMainPowerOnline)
+            {
+                if (!Outbreak.Game.PowerGridManager.Instance.IsMainGeneratorOnline)
+                    return "⚠️ HẾT NHIÊN LIỆU PHÁT ĐIỆN";
+                if (!Outbreak.Game.PowerGridManager.Instance.IsMainTransformerOnline)
+                    return "⚠️ HỎNG BIẾN ÁP CHÍNH";
+                return "⚠️ MẤT ĐIỆN TỔNG";
+            }
+
+            if (bioAutoDoors != null)
+            {
+                foreach (var door in bioAutoDoors)
+                {
+                    if (door != null && door.Zone != null)
+                    {
+                        if (door.Zone.RequiresSecondaryRegulator && Outbreak.Game.PowerGridManager.Instance != null && !Outbreak.Game.PowerGridManager.Instance.IsSecondaryRegulatorOnline)
+                        {
+                            return "⚠️ HỎNG BIẾN ÁP PHỤ (TECH)";
+                        }
+                        if (door.Zone.HasEBoxes && !door.Zone.IsRoomPowered)
+                        {
+                            return "⚠️ HỎNG HỘP E-BOX PHÒNG";
+                        }
+                    }
+                }
+            }
+
+            return "⚠️ CỬA MẤT ĐIỆN";
         }
     }
 }

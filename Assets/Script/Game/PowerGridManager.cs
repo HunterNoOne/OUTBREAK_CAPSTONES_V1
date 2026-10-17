@@ -17,9 +17,9 @@ namespace Outbreak.Game
     {
         public static PowerGridManager Instance { get; private set; }
 
-        [Header("Main Power References")]
         [Tooltip("Máy phát điện chính cần nạp nhiên liệu (Máy cấp điện)")]
         [SerializeField] private FuelGeneratorInteractable mainGenerator;
+        public FuelGeneratorInteractable MainGenerator => mainGenerator;
         [Tooltip("Máy biến áp chính của trạm")]
         [SerializeField] private GameTaskObject mainTransformer;
         [Tooltip("Danh sách các máy phát/biến áp Hồi 1 (ví dụ Máy Phát Điện số 1, Máy Phát Điện số 2)")]
@@ -28,6 +28,7 @@ namespace Outbreak.Game
         [Header("Secondary Power References")]
         [Tooltip("Máy điều áp thứ cấp (Cần cho Phòng Kỹ Thuật - Hồi 2)")]
         [SerializeField] private GameTaskObject secondaryRegulator;
+        public GameTaskObject SecondaryRegulator => secondaryRegulator;
 
         // ── Networked States ───────────────────────────────────────────────────────
         [Networked] public NetworkBool NetworkedIsMainGeneratorOnline { get; set; }
@@ -270,6 +271,9 @@ namespace Outbreak.Game
             OnMainPowerChanged?.Invoke(mainPower);
             OnSecondaryPowerChanged?.Invoke(secPower);
 
+            // Cập nhật đèn khu vực thông qua PowerZoneController tuân thủ điện tổng
+            PowerZoneController.Instance?.SetPower(mainPower);
+
             // Cập nhật tất cả các phòng RoomPowerZone trong Scene
             RoomPowerZone.EvaluateAllRooms(mainPower, secPower);
         }
@@ -279,8 +283,23 @@ namespace Outbreak.Game
         /// </summary>
         public void SetTransformerRepaired(bool repaired)
         {
-            IsMainTransformerOnline = repaired;
-            Debug.Log($"[PowerGridManager] Biến áp chính: {(repaired ? "ĐÃ SỬA" : "HỎNG")}. Lưới điện tổng: {(IsMainPowerOnline ? "ONLINE" : "OFFLINE")}");
+            if (mainTransformers != null && mainTransformers.Count > 1)
+            {
+                bool allDone = true;
+                foreach (var t in mainTransformers)
+                {
+                    if (t == null) continue;
+                    var genPuzzle = t.GetComponent<GeneratorPuzzleInteractable>();
+                    bool done = (genPuzzle != null) ? genPuzzle.IsRepaired : t.IsCompleted;
+                    if (!done) { allDone = false; break; }
+                }
+                IsMainTransformerOnline = allDone;
+            }
+            else
+            {
+                IsMainTransformerOnline = repaired;
+            }
+            Debug.Log($"[PowerGridManager] Biến áp chính: {(IsMainTransformerOnline ? "ĐÃ SỬA" : "CHƯA XONG")}. Lưới điện tổng: {(IsMainPowerOnline ? "ONLINE" : "OFFLINE")}");
         }
 
         public void SetSecondaryRegulatorRepaired(bool repaired)
