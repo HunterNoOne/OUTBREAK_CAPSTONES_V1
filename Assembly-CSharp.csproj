@@ -148,6 +148,7 @@
     <Compile Include="Assets\Script\Infected\InfectedCombat.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
+    <Compile Include="Assets\Script\UI\EvacuationHUD.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMatchStartModule.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Evolution.cs" />
     <Compile Include="Assets\Script\Game\InfectedWorldEffect.cs" />
@@ -280,6 +281,7 @@
     <Compile Include="Assets\Script\Game\MatchFlow\MatchFlowManager.cs" />
     <Compile Include="Assets\Script\NPC\NPCWatchingPath.cs" />
     <Compile Include="Assets\Script\Firebase\QuizDTOs.cs" />
+    <Compile Include="Assets\Script\Game\EvacuationHelipad.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.cs" />
     <Compile Include="Assets\Script\PasswordDoor\SecretDoorAlarmIndicator.cs" />
     <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
@@ -316,6 +318,7 @@
     <Compile Include="Assets\Script\Crafting\CraftingStationInteractable.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Equipment.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingUI.cs" />
+    <Compile Include="Assets\Script\UI\SurvivorVictoryUI.cs" />
     <Compile Include="Assets\Script\Infected\InfectedAnimatorResolver.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Exposure.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\CameraController.cs" />

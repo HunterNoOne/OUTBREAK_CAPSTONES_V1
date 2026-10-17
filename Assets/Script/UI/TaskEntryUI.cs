@@ -78,7 +78,7 @@ namespace Outbreak.UI
 
             if (isTracked)
             {
-                taskNameText.text = $"▶ {_task.displayName}";
+                taskNameText.text = $"> {_task.displayName}";
                 taskNameText.color = new Color(0f, 0.95f, 1f, 1f); // Neon Cyan
                 taskNameText.fontStyle = FontStyles.Bold;
             }

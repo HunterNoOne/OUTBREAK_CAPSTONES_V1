@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections;
+using Outbreak.Game;
+using OUTBREAK.Game;
 
 namespace Outbreak.UI
 {
@@ -54,6 +56,18 @@ namespace Outbreak.UI
         /// </summary>
         public void Show(bool survivorWin, string subtitle)
         {
+            if (survivorWin)
+            {
+                var victoryUI = SurvivorVictoryUI.EnsureInstance();
+                if (victoryUI != null)
+                {
+                    int padIdx = TaskManager.Instance != null ? TaskManager.Instance.SelectedHelipadIndex : 0;
+                    float elapsed = TaskManager.Instance != null ? TaskManager.Instance.ElapsedTime : 0f;
+                    victoryUI.ShowVictory(padIdx, elapsed);
+                    return;
+                }
+            }
+
             gameObject.SetActive(true);
 
             if (survivorWin)

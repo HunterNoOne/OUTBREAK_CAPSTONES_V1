@@ -356,7 +356,14 @@ public class QuizUIController : MonoBehaviour
     private void Update()
     {
         // Bấm ESC để thoát Quiz giữa chừng
-        if (gameObject.activeSelf && Input.GetKeyDown(KeyCode.Escape))
+        bool escapePressed = false;
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.escapeKey.wasPressedThisFrame)
+        {
+            escapePressed = true;
+        }
+
+        if (gameObject.activeSelf && escapePressed)
         {
             OnCloseQuiz();
         }

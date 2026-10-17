@@ -228,6 +228,12 @@ namespace Outbreak.Game
                     _survivorCheckTimer = 0f;
                     CheckAllSurvivorsDowned();
                 }
+
+                // 6. Xử lý tiến trình Giai đoạn Sơ tán
+                if (CurrentAct == MatchAct.Evacuation)
+                {
+                    TickEvacuationNetwork();
+                }
             }
         }
 
@@ -251,6 +257,15 @@ namespace Outbreak.Game
                     case nameof(IsGameLost):
                     case "NetworkedIsGameLost":
                         if (IsGameLost) OnGameLostLocal();
+                        break;
+                    case nameof(CurrentEvacState):
+                        OnEvacStateChanged?.Invoke(CurrentEvacState);
+                        break;
+                    case nameof(SelectedHelipadIndex):
+                        OnHelipadSelected?.Invoke(SelectedHelipadIndex);
+                        break;
+                    case nameof(IsEvacContested):
+                        OnEvacContestedChanged?.Invoke(IsEvacContested);
                         break;
                 }
             }
@@ -295,7 +310,7 @@ namespace Outbreak.Game
 
             foreach (var ps in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
             {
-                if (ps != null && ps.IsSurvivor)
+                if (ps != null && (ps.IsSurvivor || ps.IsDCA))
                 {
                     hasSurvivor = true;
                     if (!ps.IsIncapacitated)
@@ -406,6 +421,17 @@ namespace Outbreak.Game
 
         private void ShowEndgameUI(bool survivorWin)
         {
+            if (survivorWin)
+            {
+                var victoryUI = Outbreak.UI.SurvivorVictoryUI.EnsureInstance();
+                if (victoryUI != null)
+                {
+                    victoryUI.ShowVictory(SelectedHelipadIndex, ElapsedTime);
+                    StartCoroutine(ShowDebriefingQuizAfterDelay(5f));
+                    return;
+                }
+            }
+
             if (_cachedWinUI == null)
                 _cachedWinUI = FindFirstObjectByType<WinScreenUI>(FindObjectsInactive.Include);
 

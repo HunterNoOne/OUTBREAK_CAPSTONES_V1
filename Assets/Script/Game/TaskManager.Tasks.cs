@@ -89,7 +89,7 @@ namespace Outbreak.Game
 
         // ── Kích hoạt & Phân bổ nhiệm vụ theo Hồi ────────────────────────────
 
-        private void UpdateActTasks(MatchAct act)
+        public void UpdateActTasks(MatchAct act)
         {
             ActiveTasks.Clear();
 

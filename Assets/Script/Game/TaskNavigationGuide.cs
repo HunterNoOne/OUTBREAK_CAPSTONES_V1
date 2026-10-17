@@ -97,7 +97,6 @@ namespace Outbreak.Game
 
         // Static Cache cho World Positions
         private static Transform _cachedHelipad;
-        private static bool _helipadSearched;
 
         #endregion
 
@@ -162,7 +161,6 @@ namespace Outbreak.Game
             UnsubscribeServices();
 
             _cachedHelipad = null;
-            _helipadSearched = false;
 
             if (_uiCanvas != null)
             {
@@ -221,6 +219,8 @@ namespace Outbreak.Game
                 TaskManager.Instance.OnTaskCompleted += HandleTaskCompleted;
                 TaskManager.Instance.OnTasksActivated += HandleTasksActivated;
                 TaskManager.Instance.OnActChanged += HandleActChanged;
+                TaskManager.OnHelipadSelected += HandleHelipadSelected;
+                TaskManager.OnEvacStateChanged += HandleEvacStateChanged;
                 _isSubscribedToTaskManager = true;
             }
 
@@ -241,6 +241,10 @@ namespace Outbreak.Game
                 TaskManager.Instance.OnTasksActivated += HandleTasksActivated;
                 TaskManager.Instance.OnActChanged -= HandleActChanged;
                 TaskManager.Instance.OnActChanged += HandleActChanged;
+                TaskManager.OnHelipadSelected -= HandleHelipadSelected;
+                TaskManager.OnHelipadSelected += HandleHelipadSelected;
+                TaskManager.OnEvacStateChanged -= HandleEvacStateChanged;
+                TaskManager.OnEvacStateChanged += HandleEvacStateChanged;
                 _isSubscribedToTaskManager = true;
             }
 
@@ -254,11 +258,16 @@ namespace Outbreak.Game
 
         private void UnsubscribeServices()
         {
-            if (_isSubscribedToTaskManager && TaskManager.Instance != null)
+            if (_isSubscribedToTaskManager)
             {
-                TaskManager.Instance.OnTaskCompleted -= HandleTaskCompleted;
-                TaskManager.Instance.OnTasksActivated -= HandleTasksActivated;
-                TaskManager.Instance.OnActChanged -= HandleActChanged;
+                if (TaskManager.Instance != null)
+                {
+                    TaskManager.Instance.OnTaskCompleted -= HandleTaskCompleted;
+                    TaskManager.Instance.OnTasksActivated -= HandleTasksActivated;
+                    TaskManager.Instance.OnActChanged -= HandleActChanged;
+                }
+                TaskManager.OnHelipadSelected -= HandleHelipadSelected;
+                TaskManager.OnEvacStateChanged -= HandleEvacStateChanged;
             }
             _isSubscribedToTaskManager = false;
 
@@ -381,6 +390,8 @@ namespace Outbreak.Game
         /// </summary>
         public void CycleNextTask()
         {
+            if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct == MatchAct.Evacuation) return;
+
             var activeTasks = GetActiveIncompleteTasks();
             if (activeTasks.Count <= 1) return;
 
@@ -391,6 +402,12 @@ namespace Outbreak.Game
 
         private void EnsureValidSelectedTask()
         {
+            // Trong Hồi Sơ Tán, mục tiêu là Bãi Đáp Trực Thăng được vẽ trực tiếp bởi UpdateMarkerPosition
+            if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct == MatchAct.Evacuation)
+            {
+                return;
+            }
+
             if (_selectedTask != null)
             {
                 bool isCompleted = _selectedTask.IsCompleted;
@@ -463,6 +480,12 @@ namespace Outbreak.Game
         /// </summary>
         public void SelectNextIncompleteTask()
         {
+            if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct == MatchAct.Evacuation)
+            {
+                _selectedTask = null;
+                return;
+            }
+
             var activeTasks = GetActiveIncompleteTasks();
             if (activeTasks.Count == 0)
             {
@@ -560,7 +583,7 @@ namespace Outbreak.Game
                             || MatchesAny(t, "cống", "drain", "camera", "dirt", "rác");
 
             // 0. KHẨN CẤP: LƯỚI ĐIỆN TỔNG BỊ SẬP (BLACKOUT / SABOTAGED)
-            if (!isMainPowerOnline)
+            if (!isMainPowerOnline && currentAct != MatchAct.Evacuation)
             {
                 if (!isMainGenOnline && isFuelGen) return 3000;
                 if (isMainGenOnline && !isMainTransOnline && isMainTransformer) return 2950;
@@ -673,9 +696,9 @@ namespace Outbreak.Game
             {
                 if (MatchesAny(t, "sơ tán", "helipad", "bãi đáp"))
                 {
-                    return 2000;
+                    return 5000;
                 }
-                return 50;
+                return 10;
             }
 
             if (isSideQuest) return 50;
@@ -684,7 +707,7 @@ namespace Outbreak.Game
 
         public static string GetTaskFlowBadge(GameTaskObject task, MatchAct currentAct)
         {
-            if (task == null) return "▶ MỤC TIÊU HIỆN TẠI";
+            if (task == null) return "[MỤC TIÊU HIỆN TẠI]";
 
             var powerGrid = PowerGridManager.Instance;
             bool isMainPowerOnline = powerGrid == null || powerGrid.IsMainPowerOnline;
@@ -693,57 +716,57 @@ namespace Outbreak.Game
             if (!isMainPowerOnline)
             {
                 if (!isMainGenOnline && MatchesAny(task, "cấp điện", "fuel"))
-                    return "⚠️ CÚP ĐIỆN: NẠP NHIÊN LIỆU MÁY PHÁT";
-                return "⚠️ CÚP ĐIỆN: SỬA BIẾN ÁP CHÍNH";
+                    return "[!] CÚP ĐIỆN: NẠP NHIÊN LIỆU MÁY PHÁT";
+                return "[!] CÚP ĐIỆN: SỬA BIẾN ÁP CHÍNH";
             }
 
             if (currentAct == MatchAct.Act1_Power)
             {
-                if (!isMainGenOnline) return "⚡ HỒI 1: NẠP NHIÊN LIỆU MÁY PHÁT";
-                return "⚡ HỒI 1: KHỞI ĐỘNG BIẾN ÁP CHÍNH";
+                if (!isMainGenOnline) return "[HỒI 1] NẠP NHIÊN LIỆU MÁY PHÁT";
+                return "[HỒI 1] KHỞI ĐỘNG BIẾN ÁP CHÍNH";
             }
 
             if (currentAct == MatchAct.Act2_Labs)
             {
                 if (MatchesAny(task, "điều áp", "regulator", "số 3"))
-                    return "🔬 HỒI 2: ĐIỀU ÁP THỨ CẤP (TECH ROOM)";
+                    return "[HỒI 2] ĐIỀU ÁP THỨ CẤP (TECH ROOM)";
                 if (MatchesAny(task, "mật khẩu", "kho mật", "morse"))
-                    return "🔐 HỒI 2: GIẢI MÃ CỬA KHO MẬT";
+                    return "[HỒI 2] GIẢI MÃ CỬA KHO MẬT";
                 if (MatchesAny(task, "tài liệu", "docs"))
-                    return "📑 HỒI 2: THU THẬP TÀI LIỆU CUỐI";
+                    return "[HỒI 2] THU THẬP TÀI LIỆU CUỐI";
                 if (MatchesAny(task, "phân tích", "cold"))
-                    return "❄️ HỒI 2: PHÂN TÍCH MẪU VIRUS";
+                    return "[HỒI 2] PHÂN TÍCH MẪU VIRUS";
                 if (MatchesAny(task, "e-box", "ebox", "nối dây"))
                 {
                     var ebox = task.GetComponent<EBoxInteraction>();
                     var techRoom = FindRoomWithSecondaryRegulator();
                     if (techRoom != null && (techRoom.EBox1 == ebox || techRoom.EBox2 == ebox))
-                        return "🔌 HỒI 2: NỐI DÂY E-BOX PHÒNG KỸ THUẬT";
+                        return "[HỒI 2] NỐI DÂY E-BOX PHÒNG KỸ THUẬT";
                     var coldStorage = FindRoom("ColdStorage");
                     if (coldStorage != null && (coldStorage.EBox1 == ebox || coldStorage.EBox2 == ebox))
-                        return "🔌 HỒI 2: NỐI DÂY E-BOX KHO LẠNH";
-                    return "🔌 HỒI 2: NỐI DÂY E-BOX";
+                        return "[HỒI 2] NỐI DÂY E-BOX KHO LẠNH";
+                    return "[HỒI 2] NỐI DÂY E-BOX";
                 }
             }
 
             if (currentAct == MatchAct.Act3_Vaccine)
             {
                 if (MatchesAny(task, "pha chế", "vaccine", "tổng hợp"))
-                    return "💉 HỒI 3: ĐIỀU CHẾ VACCINE GỐC";
+                    return "[HỒI 3] ĐIỀU CHẾ VACCINE GỐC";
                 if (MatchesAny(task, "e-box", "ebox", "nối dây"))
-                    return "🔌 HỒI 3: CẤP ĐIỆN PHÒNG VACCINE";
+                    return "[HỒI 3] CẤP ĐIỆN PHÒNG VACCINE";
             }
 
             if (currentAct == MatchAct.Evacuation)
             {
-                return "🚁 SƠ TÁN: BÃI ĐÁP TRỰC THĂNG";
+                return "[SƠ TÁN] BÃI ĐÁP TRỰC THĂNG";
             }
 
             bool isSideQuest = (task.category == TaskCategory.SideObjective)
                             || MatchesAny(task, "cống", "drain", "camera", "dirt", "rác");
-            if (isSideQuest) return "🛠️ NHIỆM VỤ PHỤ";
+            if (isSideQuest) return "[NHIỆM VỤ PHỤ]";
 
-            return "▶ MỤC TIÊU CỐT TRUYỆN";
+            return "[MỤC TIÊU CỐT TRUYỆN]";
         }
 
         public Color GetTaskBadgeColor(GameTaskObject task, MatchAct currentAct)
@@ -929,12 +952,55 @@ namespace Outbreak.Game
         private void HandleActChanged(MatchAct newAct)
         {
             Debug.Log($"<color=#00FFA3>[TaskNavigationGuide] HỒI MỚI: {newAct}! Tự động chọn mục tiêu cốt truyện của Hồi.</color>");
+            if (newAct == MatchAct.Evacuation)
+            {
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("GIAI ĐOẠN SƠ TÁN BẮT ĐẦU! DCA hãy chọn Bãi Đáp Trực Thăng!", new Color(0f, 0.95f, 1f, 1f));
+            }
+            _selectedTask = null;
+            SelectNextIncompleteTask();
+        }
+
+        private void HandleHelipadSelected(int padIndex)
+        {
+            Debug.Log($"<color=#00FFA3>[TaskNavigationGuide] BÃI ĐÁP ĐÃ ĐƯỢC CHỌN: {padIndex}! Cập nhật dẫn đường trực thăng.</color>");
+            string padName = (padIndex == 0) ? "Bãi Đáp Alpha (Cổng Tây)" : "Bãi Đáp Beta (Cổng Đông)";
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"KHẨN CẤP: Trực thăng sẽ tiếp cận tại [{padName}]! Vận chuyển Vắc-xin đến bãi đáp ngay!", new Color(0f, 0.95f, 1f, 1f));
+            _selectedTask = null;
+            SelectNextIncompleteTask();
+        }
+
+        private void HandleEvacStateChanged(EvacSubState newState)
+        {
+            Debug.Log($"<color=#00FFA3>[TaskNavigationGuide] TRẠNG THÁI SƠ TÁN THAY ĐỔI: {newState}!</color>");
+            switch (newState)
+            {
+                case EvacSubState.InboundToHelipad:
+                    var tm = TaskManager.Instance;
+                    string padName = (tm != null && tm.SelectedHelipadIndex == 1) ? "Beta (Cổng Đông)" : "Alpha (Cổng Tây)";
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification($"Vận chuyển Vắc-xin đến Bãi Đáp {padName} ngay!", new Color(1f, 0.85f, 0.2f, 1f));
+                    break;
+                case EvacSubState.DefendingZone:
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification("Vắc-xin đã tới bãi đáp! Bắt đầu phòng thủ 120 giây!", new Color(0f, 1f, 0.65f, 1f));
+                    break;
+                case EvacSubState.BoardingWindow:
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification("TRỰC THĂNG ĐÃ HẠ CÁNH! LÊN MÁY BAY NGAY (15s)!", new Color(0f, 0.95f, 1f, 1f));
+                    break;
+                case EvacSubState.EvacFailed:
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification("SƠ TÁN THẤT BẠI! Hết thời gian lên máy bay.", new Color(1f, 0.25f, 0.25f, 1f));
+                    break;
+            }
             _selectedTask = null;
             SelectNextIncompleteTask();
         }
 
         private void HandleMainPowerChanged(bool online)
         {
+            if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct == MatchAct.Evacuation)
+            {
+                // Khi đang sơ tán, ưu tiên tuyệt đối dẫn đường đến Bãi Đáp Trực Thăng!
+                return;
+            }
+
             if (!online)
             {
                 Debug.LogWarning("<color=#FF5555>[TaskNavigationGuide] CÚP ĐIỆN TOÀN TRẠM! Tự động chuyển điều hướng sang khôi phục nguồn điện.</color>");
@@ -1009,19 +1075,24 @@ namespace Outbreak.Game
 
         private static Transform GetHelipadTransform()
         {
-            if (_cachedHelipad != null) return _cachedHelipad;
-            if (_helipadSearched) return null;
+            var tm = TaskManager.Instance;
+            if (tm != null && tm.SelectedHelipadIndex >= 0)
+            {
+                var activePad = EvacuationHelipad.GetHelipad(tm.SelectedHelipadIndex);
+                if (activePad != null) return activePad.transform;
+            }
 
-            var helipad = GameObject.Find("Helipad")
-                       ?? GameObject.Find("Helipad_Evac")
-                       ?? GameObject.Find("Helipad Alpha")
-                       ?? GameObject.Find("Helipad Beta");
+            if (_cachedHelipad != null) return _cachedHelipad;
+
+            var helipad = GameObject.Find("Helipad Alpha")
+                       ?? GameObject.Find("Helipad Beta")
+                       ?? GameObject.Find("Helipad")
+                       ?? GameObject.Find("LAB3_Exit_Extraction.001");
 
             if (helipad != null)
             {
                 _cachedHelipad = helipad.transform;
             }
-            _helipadSearched = true;
             return _cachedHelipad;
         }
 
@@ -1152,7 +1223,7 @@ namespace Outbreak.Game
 
             _badgeText = badgeGO.AddComponent<TextMeshProUGUI>();
             if (fontAsset != null) _badgeText.font = fontAsset;
-            _badgeText.text = "▶ MỤC TIÊU ĐANG CHỌN";
+            _badgeText.text = "[MỤC TIÊU ĐANG CHỌN]";
             _badgeText.fontSize = 11;
             _badgeText.fontStyle = FontStyles.Bold;
             _badgeText.color = badgeColor;
@@ -1208,7 +1279,16 @@ namespace Outbreak.Game
 
         private void UpdateMarkerPosition()
         {
-            if (_selectedTask == null || _mainCamera == null || _playerTransform == null)
+            bool isEvacuation = (TaskManager.Instance != null && TaskManager.Instance.CurrentAct == MatchAct.Evacuation);
+
+            if (!isEvacuation && (_selectedTask == null || _mainCamera == null || _playerTransform == null))
+            {
+                if (_markerCanvasGroup != null) _markerCanvasGroup.alpha = 0f;
+                if (_arrowRect != null && _arrowRect.gameObject.activeSelf) _arrowRect.gameObject.SetActive(false);
+                return;
+            }
+
+            if (isEvacuation && (_mainCamera == null || _playerTransform == null))
             {
                 if (_markerCanvasGroup != null) _markerCanvasGroup.alpha = 0f;
                 if (_arrowRect != null && _arrowRect.gameObject.activeSelf) _arrowRect.gameObject.SetActive(false);
@@ -1216,7 +1296,111 @@ namespace Outbreak.Game
             }
 
             Vector3 playerPos = _playerTransform.position;
-            Vector3 taskWorldPos = GetActualTaskWorldPosition(_selectedTask);
+            Vector3 taskWorldPos;
+            string displayName;
+            string flowBadge;
+            Color badgeCol;
+            Color targetOutline;
+
+            if (isEvacuation)
+            {
+                var tm = TaskManager.Instance;
+                int padIdx = tm != null ? tm.SelectedHelipadIndex : -1;
+                EvacuationHelipad targetPad = null;
+                if (padIdx >= 0)
+                {
+                    targetPad = EvacuationHelipad.GetHelipad(padIdx);
+                }
+                if (targetPad == null)
+                {
+                    targetPad = EvacuationHelipad.GetHelipad(0);
+                    if (targetPad == null && EvacuationHelipad.AllHelipads.Count > 0)
+                        targetPad = EvacuationHelipad.AllHelipads[0];
+                }
+
+                if (targetPad != null)
+                {
+                    taskWorldPos = targetPad.transform.position;
+                    displayName = (padIdx >= 0) ? targetPad.DisplayName : "Bãi Đáp Trực Thăng (Chờ DCA Chọn)";
+                }
+                else
+                {
+                    var hTrans = GetHelipadTransform();
+                    taskWorldPos = hTrans != null ? hTrans.position : new Vector3(-73.98859f, 0.1f, -48.147827f);
+                    displayName = "Bãi Đáp Trực Thăng";
+                }
+
+                EvacSubState evacState = tm != null ? tm.CurrentEvacState : EvacSubState.None;
+                bool isContested = tm != null && tm.IsEvacContested;
+
+                if (isContested)
+                {
+                    flowBadge = "[!] BÃI ĐÁP BỊ TRANH CHẤP!";
+                    badgeCol = new Color(1f, 0.2f, 0.2f, 1f);
+                    targetOutline = new Color(1f, 0.2f, 0.2f, 0.95f);
+                }
+                else if (evacState == EvacSubState.BoardingWindow)
+                {
+                    flowBadge = "[SƠ TÁN] LÊN TRỰC THĂNG NGAY!";
+                    badgeCol = new Color(0f, 0.95f, 1f, 1f);
+                    targetOutline = new Color(0f, 0.95f, 1f, 0.95f);
+                }
+                else if (evacState == EvacSubState.DefendingZone)
+                {
+                    flowBadge = $"[SƠ TÁN] PHÒNG THỦ BÃI ĐÁP ({Mathf.CeilToInt(tm.EvacDefenseTimer)}s)";
+                    badgeCol = new Color(0f, 1f, 0.65f, 1f);
+                    targetOutline = new Color(0f, 1f, 0.65f, 0.95f);
+                }
+                else if (evacState == EvacSubState.InboundToHelipad)
+                {
+                    flowBadge = "[SƠ TÁN] VẬN CHUYỂN VẮC-XIN ĐẾN BÃI ĐÁP";
+                    badgeCol = new Color(1f, 0.85f, 0.2f, 1f);
+                    targetOutline = new Color(1f, 0.85f, 0.2f, 0.95f);
+                }
+                else
+                {
+                    flowBadge = "[SƠ TÁN] BÃI ĐÁP TRỰC THĂNG";
+                    badgeCol = new Color(0f, 0.95f, 1f, 1f);
+                    targetOutline = new Color(0f, 0.95f, 1f, 0.95f);
+                }
+
+                if (_iconImage != null && _iconImage.gameObject.activeSelf)
+                {
+                    _iconImage.gameObject.SetActive(false);
+                }
+            }
+            else
+            {
+                taskWorldPos = GetActualTaskWorldPosition(_selectedTask);
+                displayName = string.IsNullOrEmpty(_selectedTask.displayName) ? "Nhiệm Vụ" : _selectedTask.displayName;
+                MatchAct currentAct = TaskManager.Instance != null ? TaskManager.Instance.CurrentAct : MatchAct.Act1_Power;
+                flowBadge = GetTaskFlowBadge(_selectedTask, currentAct);
+                badgeCol = GetTaskBadgeColor(_selectedTask, currentAct);
+
+                var powerGrid = PowerGridManager.Instance;
+                targetOutline = (powerGrid != null && !powerGrid.IsMainPowerOnline)
+                    ? new Color(1f, 0.25f, 0.25f, 0.95f)
+                    : new Color(primaryColor.r, primaryColor.g, primaryColor.b, 0.95f);
+
+                if (_selectedTask != _lastRenderedTask)
+                {
+                    _lastRenderedTask = _selectedTask;
+                    if (_iconImage != null)
+                    {
+                        if (_selectedTask.taskIcon != null)
+                        {
+                            _iconImage.gameObject.SetActive(true);
+                            _iconImage.sprite = _selectedTask.taskIcon;
+                            _iconImage.color = Color.white;
+                        }
+                        else
+                        {
+                            _iconImage.gameObject.SetActive(false);
+                        }
+                    }
+                }
+            }
+
             float distance = Vector3.Distance(playerPos, taskWorldPos);
 
             // Tính toán độ mờ (Alpha) dựa trên khoảng cách
@@ -1265,26 +1449,9 @@ namespace Outbreak.Game
                 return;
             }
 
-            // Cập nhật nội dung hiển thị (Zero-GC: chỉ gán khi giá trị thay đổi)
-            if (_selectedTask != _lastRenderedTask)
+            if (_nameText != null && _nameText.text != displayName)
             {
-                _lastRenderedTask = _selectedTask;
-                string displayName = string.IsNullOrEmpty(_selectedTask.displayName) ? "Nhiệm Vụ" : _selectedTask.displayName;
-                if (_nameText != null) _nameText.text = displayName;
-
-                if (_iconImage != null)
-                {
-                    if (_selectedTask.taskIcon != null)
-                    {
-                        _iconImage.gameObject.SetActive(true);
-                        _iconImage.sprite = _selectedTask.taskIcon;
-                        _iconImage.color = Color.white;
-                    }
-                    else
-                    {
-                        _iconImage.gameObject.SetActive(false);
-                    }
-                }
+                _nameText.text = displayName;
             }
 
             int roundedDist = Mathf.RoundToInt(distance);
@@ -1293,10 +1460,6 @@ namespace Outbreak.Game
                 _lastDisplayedDistance = roundedDist;
                 if (_distanceText != null) _distanceText.text = $"[{roundedDist}m]";
             }
-
-            MatchAct currentAct = TaskManager.Instance != null ? TaskManager.Instance.CurrentAct : MatchAct.Act1_Power;
-            string flowBadge = GetTaskFlowBadge(_selectedTask, currentAct);
-            Color badgeCol = GetTaskBadgeColor(_selectedTask, currentAct);
 
             if (_badgeText != null)
             {
@@ -1314,16 +1477,16 @@ namespace Outbreak.Game
 
             if (_outline != null)
             {
-                var powerGrid = PowerGridManager.Instance;
-                Color targetOutline = (powerGrid != null && !powerGrid.IsMainPowerOnline)
-                    ? new Color(1f, 0.25f, 0.25f, 0.95f)
-                    : new Color(primaryColor.r, primaryColor.g, primaryColor.b, 0.95f);
-
                 if (_lastOutlineColor != targetOutline)
                 {
                     _lastOutlineColor = targetOutline;
                     _outline.effectColor = targetOutline;
                 }
+            }
+
+            if (_arrowImage != null && _arrowImage.color != targetOutline)
+            {
+                _arrowImage.color = targetOutline;
             }
 
             // Tính toán vị trí 3D -> 2D Screen

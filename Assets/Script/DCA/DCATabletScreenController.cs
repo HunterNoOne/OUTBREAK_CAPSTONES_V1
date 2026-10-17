@@ -56,6 +56,12 @@ namespace OUTBREAK.DCA
         private GameObject doorSelectionReticle;
         private Image reticleImage;
 
+        [Header("Evacuation Selection (Bãi Đáp Trực Thăng)")]
+        [SerializeField] private GameObject panelEvacChoice;
+        [SerializeField] private Button btnHelipadAlpha;
+        [SerializeField] private Button btnHelipadBeta;
+        [SerializeField] private TextMeshProUGUI textEvacTimer;
+
         public bool IsHeldByLocalPlayer => isHeldByLocalPlayer;
 
         /// <summary>
@@ -76,6 +82,11 @@ namespace OUTBREAK.DCA
             SetView(TabletView.MiniMap);
             UpdateSelectionHighlight();
             LogMessage("Menu: [Z]/[X]  |  Bản đồ cửa: [Q]/[E] chọn  |  [SPACE]: Đóng/Khóa  |  [ESC]: Thoát");
+
+            if (btnHelipadAlpha != null)
+                btnHelipadAlpha.onClick.AddListener(() => OnSelectHelipadClicked(0));
+            if (btnHelipadBeta != null)
+                btnHelipadBeta.onClick.AddListener(() => OnSelectHelipadClicked(1));
         }
 
         private void AutoBindReferences()
@@ -93,6 +104,12 @@ namespace OUTBREAK.DCA
 
             if (textSystemLog == null) textSystemLog = FindChildComponent<TextMeshProUGUI>(root, "Text_AlertMessage");
             if (textCurrentMode == null) textCurrentMode = FindChildComponent<TextMeshProUGUI>(root, "Text_RoleBadge");
+
+            // Tự động tìm Panel chọn bãi đáp sơ tán (nếu có trong prefab)
+            if (panelEvacChoice == null) panelEvacChoice = FindChildGameObject(root, "Panel_EvacChoice");
+            if (btnHelipadAlpha == null) btnHelipadAlpha = FindChildComponent<Button>(root, "Btn_Helipad_Alpha");
+            if (btnHelipadBeta == null) btnHelipadBeta = FindChildComponent<Button>(root, "Btn_Helipad_Beta");
+            if (textEvacTimer == null) textEvacTimer = FindChildComponent<TextMeshProUGUI>(root, "Text_EvacChoiceTimer");
         }
 
         private void SetupMenuLists()
@@ -146,10 +163,31 @@ namespace OUTBREAK.DCA
             // Kiểm tra xem máy tính bảng này có đang được cầm trên tay người chơi hay không
             CheckIfHeld();
 
+            // Cập nhật trạng thái hiển thị Popup chọn bãi đáp sơ tán
+            UpdateEvacChoiceState();
+
             if (!isHeldByLocalPlayer) return;
 
             var kb = Keyboard.current;
             if (kb == null) return;
+
+            // Xử lý phím tắt chọn bãi đáp sơ tán [1] cho Alpha, [2] cho Beta khi đang mở popup
+            var tm = Outbreak.Game.TaskManager.Instance;
+            if (tm != null && tm.CurrentAct == Outbreak.Game.MatchAct.Evacuation &&
+                tm.CurrentEvacState == Outbreak.Game.EvacSubState.ChoosingHelipad &&
+                tm.SelectedHelipadIndex == -1)
+            {
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)
+                {
+                    OnSelectHelipadClicked(0);
+                    return;
+                }
+                if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)
+                {
+                    OnSelectHelipadClicked(1);
+                    return;
+                }
+            }
 
             // 1. Phím Z: Chuyển xuống khung tiếp theo trong Menu
             // (trừ khi đang nhắm camera bị che: lúc đó Z dùng để lau chất nhờn)
@@ -185,6 +223,59 @@ namespace OUTBREAK.DCA
                 {
                     ExecuteSelectedDoor();
                 }
+            }
+        }
+
+        private int _lastDisplayedEvacTimer = -1;
+
+        private void UpdateEvacChoiceState()
+        {
+            var tm = Outbreak.Game.TaskManager.Instance;
+            if (tm == null)
+            {
+                if (panelEvacChoice != null && panelEvacChoice.activeSelf)
+                    panelEvacChoice.SetActive(false);
+                return;
+            }
+
+            bool shouldShow = (tm.CurrentAct == Outbreak.Game.MatchAct.Evacuation) &&
+                              (tm.CurrentEvacState == Outbreak.Game.EvacSubState.ChoosingHelipad) &&
+                              (tm.SelectedHelipadIndex == -1);
+
+            if (panelEvacChoice != null && panelEvacChoice.activeSelf != shouldShow)
+            {
+                panelEvacChoice.SetActive(shouldShow);
+            }
+
+            if (shouldShow)
+            {
+                int remaining = Mathf.CeilToInt(tm.EvacChoiceTimer);
+                if (textEvacTimer != null)
+                {
+                    textEvacTimer.text = $"DCA CHỈ ĐỊNH ĐIỂM ĐÁP: {remaining}s\n<size=75%>Phím [1]: Bãi Alpha | Phím [2]: Bãi Beta</size>";
+                }
+                if (textSystemLog != null && _lastDisplayedEvacTimer != remaining)
+                {
+                    _lastDisplayedEvacTimer = remaining;
+                    textSystemLog.text = $"[CHỈ ĐỊNH BÃI ĐÁP] Bấm [1]: BÃI ALPHA (Cổng Tây) | [2]: BÃI BETA (Cổng Đông) ({remaining}s)";
+                    textSystemLog.color = new Color(0f, 0.95f, 1f, 1f);
+                }
+            }
+        }
+
+        public void OnSelectHelipadClicked(int index)
+        {
+            var tm = Outbreak.Game.TaskManager.Instance;
+            if (tm != null)
+            {
+                tm.SetSelectedHelipad(index);
+                string padName = index == 0 ? "BÃI ĐÁP ALPHA (CỔNG TÂY)" : "BÃI ĐÁP BETA (CỔNG ĐÔNG)";
+                LogMessage($"[DCA] Đã chỉ định bãi đáp trực thăng: {padName}!");
+            }
+
+            if (panelEvacChoice != null)
+            {
+                panelEvacChoice.SetActive(false);
             }
         }
 

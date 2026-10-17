@@ -324,30 +324,103 @@ namespace OUTBREAK.Dev
             }
             GUI.backgroundColor = Color.white;
 
+            GUILayout.Space(6);
+            GUI.backgroundColor = new Color(0f, 0.95f, 1f);
+            if (GUILayout.Button("🎬 XEM THỬ GIAO DIỆN THẮNG TRẬN (SURVIVOR VICTORY UI)", GUILayout.Height(34)))
+            {
+                var ui = Outbreak.UI.SurvivorVictoryUI.EnsureInstance();
+                if (ui != null)
+                {
+                    ui.ShowVictory(taskMgr.SelectedHelipadIndex >= 0 ? taskMgr.SelectedHelipadIndex : 0, taskMgr.ElapsedTime > 0 ? taskMgr.ElapsedTime : 485f);
+                }
+            }
+            GUI.backgroundColor = Color.white;
+
             GUILayout.Space(8);
             GUILayout.Label("<b>Chuyển Hồi Trực Tiếp (Direct Act Jump):</b>");
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("⚡ Hồi 1 (Điện)", GUILayout.Height(30)))
             {
                 taskMgr.CurrentAct = MatchAct.Act1_Power;
-                taskMgr.AdvanceToAct(MatchAct.Act1_Power);
+                taskMgr.UpdateActTasks(MatchAct.Act1_Power);
             }
             if (GUILayout.Button("🧪 Hồi 2 (Lab/Mật)", GUILayout.Height(30)))
             {
-                taskMgr.CurrentAct = MatchAct.Act2_Labs;
+                taskMgr.CurrentAct = MatchAct.Act1_Power;
                 taskMgr.AdvanceToAct(MatchAct.Act2_Labs);
             }
             if (GUILayout.Button("💉 Hồi 3 (Vaccine)", GUILayout.Height(30)))
             {
-                taskMgr.CurrentAct = MatchAct.Act3_Vaccine;
+                taskMgr.CurrentAct = MatchAct.Act2_Labs;
                 taskMgr.AdvanceToAct(MatchAct.Act3_Vaccine);
             }
             if (GUILayout.Button("🚁 Hồi 4 (Sơ Tán)", GUILayout.Height(30)))
             {
-                taskMgr.CurrentAct = MatchAct.Evacuation;
+                taskMgr.CurrentAct = MatchAct.Act3_Vaccine;
                 taskMgr.AdvanceToAct(MatchAct.Evacuation);
+                taskMgr.StartEvacuationPhase();
             }
             GUILayout.EndHorizontal();
+
+            if (taskMgr.CurrentAct == MatchAct.Evacuation)
+            {
+                GUILayout.Space(10);
+                GUILayout.Label("<b><size=13><color=#00FFA3>--- ĐIỀU KHIỂN GIAI ĐOẠN SƠ TÁN (HỒI 4) ---</color></size></b>");
+                GUILayout.Label($"Trạng thái hiện tại: <b>{taskMgr.CurrentEvacState}</b> | Bãi đáp: <b>{(taskMgr.SelectedHelipadIndex == 0 ? "Alpha (Cổng Tây)" : taskMgr.SelectedHelipadIndex == 1 ? "Beta (Cổng Đông)" : "Chưa chọn")}</b>");
+
+                GUILayout.BeginHorizontal();
+                GUI.backgroundColor = new Color(0.2f, 0.9f, 1f);
+                if (GUILayout.Button("1. Chọn Bãi Alpha (Cổng Tây)", GUILayout.Height(30)))
+                {
+                    taskMgr.SetSelectedHelipad(0);
+                }
+                GUI.backgroundColor = new Color(1f, 0.75f, 0.2f);
+                if (GUILayout.Button("2. Chọn Bãi Beta (Cổng Đông)", GUILayout.Height(30)))
+                {
+                    taskMgr.SetSelectedHelipad(1);
+                }
+                GUILayout.EndHorizontal();
+
+                GUILayout.BeginHorizontal();
+                GUI.backgroundColor = new Color(0.4f, 1f, 0.6f);
+                if (GUILayout.Button("📍 Bay đến Bãi Alpha", GUILayout.Height(28)))
+                {
+                    var pad = Outbreak.Game.EvacuationHelipad.GetHelipad(0);
+                    if (pad != null) TeleportPlayer(pad.transform.position + Vector3.up * 0.5f);
+                    else TeleportToRoomOrDoor("LAB3_Exit_Extraction");
+                }
+                if (GUILayout.Button("📍 Bay đến Bãi Beta", GUILayout.Height(28)))
+                {
+                    var pad = Outbreak.Game.EvacuationHelipad.GetHelipad(1);
+                    if (pad != null) TeleportPlayer(pad.transform.position + Vector3.up * 0.5f);
+                    else TeleportToRoomOrDoor("POI");
+                }
+                GUILayout.EndHorizontal();
+
+                GUILayout.BeginHorizontal();
+                GUI.backgroundColor = new Color(0.3f, 1f, 0.3f);
+                if (GUILayout.Button("⚡ Giả lập Vaccine vào bãi (Bắt đầu 2p phòng thủ)", GUILayout.Height(30)))
+                {
+                    taskMgr.IsVaccineInZone = true;
+                    taskMgr.CurrentEvacState = Outbreak.Game.EvacSubState.DefendingZone;
+                }
+                if (GUILayout.Button("🏆 Kích Hoạt Thắng Trận (Sơ Tán Thành Công)", GUILayout.Height(30)))
+                {
+                    taskMgr.AddEvacDefenseProgress(100f);
+                    taskMgr.TriggerGameWin();
+                }
+                GUI.backgroundColor = new Color(0f, 0.95f, 1f);
+                if (GUILayout.Button("🎬 Xem Thử Giao Diện Thắng (Survivor Victory UI)", GUILayout.Height(30)))
+                {
+                    var ui = Outbreak.UI.SurvivorVictoryUI.EnsureInstance();
+                    if (ui != null)
+                    {
+                        ui.ShowVictory(taskMgr.SelectedHelipadIndex >= 0 ? taskMgr.SelectedHelipadIndex : 0, taskMgr.ElapsedTime);
+                    }
+                }
+                GUI.backgroundColor = Color.white;
+                GUILayout.EndHorizontal();
+            }
 
             GUILayout.Space(14);
             GUILayout.Label("<b><size=14><color=#00FFA3>--- DANH SÁCH NHIỆM VỤ ĐANG KÍCH HOẠT (ACTIVE TASKS) ---</color></size></b>");
@@ -1283,6 +1356,18 @@ namespace OUTBREAK.Dev
             }
             GUI.backgroundColor = Color.white;
             GUILayout.EndHorizontal();
+
+            GUILayout.Space(6);
+            GUI.backgroundColor = new Color(0f, 0.95f, 1f);
+            if (GUILayout.Button("🎬 XEM THỬ GIAO DIỆN THẮNG TRẬN (SURVIVOR VICTORY UI)", GUILayout.Height(34)))
+            {
+                var ui = Outbreak.UI.SurvivorVictoryUI.EnsureInstance();
+                if (ui != null)
+                {
+                    ui.ShowVictory(taskMgr != null && taskMgr.SelectedHelipadIndex >= 0 ? taskMgr.SelectedHelipadIndex : 0, taskMgr != null && taskMgr.ElapsedTime > 0 ? taskMgr.ElapsedTime : 485f);
+                }
+            }
+            GUI.backgroundColor = Color.white;
 
             GUILayout.Space(10);
             GUILayout.Label("<b>Điều Chỉnh Đồng Hồ Trận Đấu:</b>");
