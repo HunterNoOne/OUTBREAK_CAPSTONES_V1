@@ -18350,7 +18350,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 23332.357
+  phase: 24113.008
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -36415,7 +36415,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 23332.357
+  phase: 24113.008
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
