@@ -71,6 +71,7 @@ namespace Outbreak.PasswordDoor
         private string _currentInput = "";
         private bool _isProcessingResult = false;
         private bool _isOpen = false;
+        private bool _hasUnlockedSuccess = false;
 
         private void Awake()
         {
@@ -233,12 +234,14 @@ namespace Outbreak.PasswordDoor
             BioAutoDoorController.OnMorseSubmitResult -= HandleSubmitResult;
         }
 
-        private void HandleSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
+        public void HandleSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
         {
             if (!_isOpen) return;
 
             if (isCorrect)
             {
+                if (_hasUnlockedSuccess) return;
+                _hasUnlockedSuccess = true;
                 StartCoroutine(CorrectPasswordRoutine());
             }
             else
@@ -261,6 +264,7 @@ namespace Outbreak.PasswordDoor
             _activeBoard = board;
             _currentInput = "";
             _isProcessingResult = false;
+            _hasUnlockedSuccess = false;
             _isOpen = true;
 
             // Bảo mật Anti-Cheat: Survivor KHÔNG được nhìn thấy mã Morse ở đây!

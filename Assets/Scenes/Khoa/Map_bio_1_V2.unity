@@ -8582,6 +8582,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Morse Transmitter Board
       objectReference: {fileID: 0}
+    - target: {fileID: 6989037306652111046, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
+      propertyPath: targetDoor
+      value: 
+      objectReference: {fileID: 6429530187070022365}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

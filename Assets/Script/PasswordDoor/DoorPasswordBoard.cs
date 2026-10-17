@@ -23,6 +23,10 @@ namespace Outbreak.PasswordDoor
         [Tooltip("Animator của cửa. Để trống sẽ tự động tìm trên cửa.")]
         [SerializeField] private Animator targetDoorAnimator;
 
+        [Header("Morse Transmitter Reference")]
+        [Tooltip("Bảng đèn Morse liên kết với cửa này. Để trống sẽ tự động tìm.")]
+        [SerializeField] private MorseLightTransmitter morseTransmitter;
+
         [Header("Interaction Settings")]
         [SerializeField] private string interactionPrompt = "Nhập Mật Khẩu Cửa";
         [SerializeField] private float maxInteractDistance = 3.0f;
@@ -51,16 +55,27 @@ namespace Outbreak.PasswordDoor
         private string[] _morseCodes = new string[4];
         private bool _isUnlocked = false;
         private bool _isPowered = true;
+        private int _localWrongAttempts = 0;
+        private float _localLockoutTimer = 0f;
 
         public BioAutoDoorController TargetDoorController => targetDoorController;
+        public MorseLightTransmitter MorseTransmitter => morseTransmitter;
         public string TargetPassword => _targetPassword;
         public string[] MorseCodes => _morseCodes;
         public bool IsUnlocked => _isUnlocked || (targetDoorController != null && targetDoorController.IsMorseUnlocked);
         public float MaxInteractDistance => maxInteractDistance;
 
-        public bool IsLockedOut => targetDoorController != null && targetDoorController.IsLockedOut;
-        public float RemainingLockoutTime => targetDoorController != null ? targetDoorController.RemainingLockoutTime : 0f;
-        public int WrongAttempts => targetDoorController != null ? targetDoorController.WrongAttempts : 0;
+        public bool IsLockedOut => (targetDoorController != null && targetDoorController.IsLockedOut) || (_localLockoutTimer > 0f);
+        public float RemainingLockoutTime
+        {
+            get
+            {
+                if (targetDoorController != null && targetDoorController.RemainingLockoutTime > 0f)
+                    return targetDoorController.RemainingLockoutTime;
+                return _localLockoutTimer;
+            }
+        }
+        public int WrongAttempts => (targetDoorController != null && targetDoorController.WrongAttempts > 0) ? targetDoorController.WrongAttempts : _localWrongAttempts;
 
         public bool IsPowered
         {
@@ -160,22 +175,83 @@ namespace Outbreak.PasswordDoor
 
         public void SubmitPassword(string inputCode)
         {
-            if (targetDoorController != null)
+            if (IsLockedOut)
             {
-                targetDoorController.SubmitMorsePassword(inputCode);
+                Debug.LogWarning($"[DoorPasswordBoard] Bàn phím đang bị khóa {RemainingLockoutTime:F1}s!");
+                if (PasswordDoorUI.Instance != null)
+                {
+                    PasswordDoorUI.Instance.HandleSubmitResult(false, WrongAttempts, RemainingLockoutTime);
+                }
+                return;
+            }
+
+            FindMorseTransmitter();
+
+            int inputInt = -1;
+            int.TryParse(inputCode, out inputInt);
+
+            // Kiểm tra mật mã:
+            // Chấp nhận ĐÚNG nếu inputCode khớp với bất kỳ nguồn nào sau:
+            // 1) Mã mà bảng đèn Morse đang phát thực tế (morseTransmitter.CurrentPassword)
+            // 2) HOẶC mã được lưu trong controller của cửa (targetDoorController.PasswordCode)
+            // 3) HOẶC mã _targetPassword đã cache
+            bool isMatch = false;
+
+            if (morseTransmitter != null && morseTransmitter.CurrentPassword >= 0 && inputInt == morseTransmitter.CurrentPassword)
+            {
+                isMatch = true;
+            }
+            else if (targetDoorController != null && targetDoorController.PasswordCode >= 0 && inputInt == targetDoorController.PasswordCode)
+            {
+                isMatch = true;
+            }
+            else if (!string.IsNullOrEmpty(_targetPassword) && inputCode == _targetPassword)
+            {
+                isMatch = true;
+            }
+
+            if (isMatch)
+            {
+                _localWrongAttempts = 0;
+                _localLockoutTimer = 0f;
+                Debug.Log($"[DoorPasswordBoard] Mật khẩu {inputCode} CHÍNH XÁC! Đang mở cửa...");
+
+                UnlockDoor();
+
+                if (PasswordDoorUI.Instance != null)
+                {
+                    PasswordDoorUI.Instance.HandleSubmitResult(true, 0, 0f);
+                }
             }
             else
             {
-                // Fallback nếu không có targetDoorController
-                bool correct = (inputCode == _targetPassword);
-                if (correct)
+                _localWrongAttempts++;
+                Debug.LogWarning($"[DoorPasswordBoard] Mật khẩu {inputCode} SAI (Lần {_localWrongAttempts}/3)! Đèn Morse: {(morseTransmitter != null ? morseTransmitter.CurrentPassword.ToString("D4") : "null")}, Cửa: {(targetDoorController != null ? targetDoorController.PasswordCode.ToString("D4") : "null")}");
+
+                if (audioSource != null && sfxWrong != null)
+                    audioSource.PlayOneShot(sfxWrong);
+
+                if (targetDoorController != null)
                 {
-                    UnlockDoor();
+                    targetDoorController.PlayAlarmAudio();
                 }
-                else
+
+                float lockout = 0f;
+                if (_localWrongAttempts >= 3)
                 {
-                    if (audioSource != null && sfxWrong != null)
-                        audioSource.PlayOneShot(sfxWrong);
+                    lockout = 15f;
+                    _localLockoutTimer = lockout;
+                    _localWrongAttempts = 0;
+
+                    if (targetDoorController != null)
+                    {
+                        targetDoorController.GenerateNewPasswordCode();
+                    }
+                }
+
+                if (PasswordDoorUI.Instance != null)
+                {
+                    PasswordDoorUI.Instance.HandleSubmitResult(false, _localWrongAttempts, lockout);
                 }
             }
         }
@@ -246,6 +322,26 @@ namespace Outbreak.PasswordDoor
             }
         }
 
+        private void Update()
+        {
+            if (_localLockoutTimer > 0f)
+            {
+                _localLockoutTimer -= Time.deltaTime;
+                if (_localLockoutTimer < 0f) _localLockoutTimer = 0f;
+            }
+        }
+
+        public void FindMorseTransmitter()
+        {
+            if (morseTransmitter != null) return;
+
+            var transmitters = FindObjectsByType<MorseLightTransmitter>(FindObjectsSortMode.None);
+            if (transmitters != null && transmitters.Length > 0)
+            {
+                morseTransmitter = transmitters[0];
+            }
+        }
+
         public void FindTargetDoor()
         {
             // Tự động tìm BioAutoDoorController trên cha nếu chưa gán
@@ -275,19 +371,29 @@ namespace Outbreak.PasswordDoor
             {
                 targetDoorController.SetPasswordBoard(this);
             }
+
+            FindMorseTransmitter();
         }
 
         /// <summary>
-        /// Đồng bộ mật mã mới nhất từ BioAutoDoorController (đồng bộ qua mạng Fusion)
-        /// hoặc tự tạo mật mã ngẫu nhiên mới nếu không gắn trên controller.
-        /// Đảm bảo mỗi trận mới 100% đổi sang mật mã khác nhau.
+        /// Đồng bộ mật mã mới nhất từ Bảng đèn Morse hoặc BioAutoDoorController.
+        /// Đảm bảo mật khẩu trên Keypad luôn khớp chính xác với những gì DCA nhìn thấy trên đèn.
         /// </summary>
         public void UpdatePasswordFromDoor()
         {
-            if (targetDoorController != null && targetDoorController.PasswordCode >= 0)
+            FindMorseTransmitter();
+
+            // 1. Nguồn ưu tiên cao nhất: Bảng đèn Morse đang phát thực tế
+            if (morseTransmitter != null && morseTransmitter.CurrentPassword >= 0)
+            {
+                _targetPassword = morseTransmitter.CurrentPassword.ToString("D4");
+            }
+            // 2. Nguồn ưu tiên 2: Cửa có mật mã hợp lệ
+            else if (targetDoorController != null && targetDoorController.PasswordCode >= 0)
             {
                 _targetPassword = targetDoorController.PasswordCode.ToString("D4");
             }
+            // 3. Fallback: Nếu chưa có thì khởi tạo
             else if (string.IsNullOrEmpty(_targetPassword))
             {
                 int d0 = Random.Range(0, 10);
