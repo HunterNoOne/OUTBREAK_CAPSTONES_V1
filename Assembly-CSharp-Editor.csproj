@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>Temp\obj\$(MSBuildProjectName)</BaseIntermediateOutputPath>
@@ -52,8 +52,14 @@
     <Analyzer Include="E:\GNS301\github\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Script\Editor\Stage3_FrequencyEditor.cs" />
+    <Compile Include="Assets\Editor\PhialMg4AssetsBuilder.cs" />
     <Compile Include="Assets\Editor\InGameUISceneStylerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedNetworkTests.cs" />
+    <Compile Include="Assets\Editor\SingleDrawerInteractableEditor.cs" />
+    <Compile Include="Assets\Editor\DCATabletItemBuilder.cs" />
+    <Compile Include="Assets\Script\Editor\Stage2_VoltageEditor.cs" />
+    <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
     <Compile Include="Assets\Editor\SettingsPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\InfectedVitalsV2Preview.cs" />
     <Compile Include="Assets\Editor\ScrapItemsBuilder.cs" />
@@ -63,7 +69,9 @@
     <Compile Include="Assets\Script\Editor\PipeTileEditor.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
     <Compile Include="Assets\Editor\ElectricPistolSetupEditor.cs" />
+    <Compile Include="Assets\Editor\ChemicalTaskUIPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\CreateCleanLobbyUI.cs" />
+    <Compile Include="Assets\Editor\ChemicalTaskAutoRebuild.cs" />
     <Compile Include="Assets\Editor\CraftingSystemTests.cs" />
     <Compile Include="Assets\Editor\InfectedV2AnimationSetup.cs" />
     <Compile Include="Assets\Editor\InfectedGameplayChecks.cs" />
@@ -73,6 +81,7 @@
     <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
     <Compile Include="Assets\Editor\InfectedVfxPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\StrongHealSetup.cs" />
+    <Compile Include="Assets\Editor\PowerAndActsSetupWizard.cs" />
     <Compile Include="Assets\Editor\CleanBurstCacheUtility.cs" />
     <Compile Include="Assets\Editor\HDRPAutoMaterialSetup.cs" />
     <Compile Include="Assets\Editor\WalkingStickFixer.cs" />
@@ -82,30 +91,42 @@
     <Compile Include="Assets\Editor\SetupPlayerStatusHUD.cs" />
     <Compile Include="Assets\Editor\SecurityCameraSetupEditor.cs" />
     <Compile Include="Assets\Editor\ItemDatabaseEditorWindow.cs" />
+    <Compile Include="Assets\Editor\CameraSlimeAssetCheck.cs" />
+    <Compile Include="Assets\Editor\CabinetDrawerInteractableEditor.cs" />
     <Compile Include="Assets\Editor\WireOldLogicToNewUI.cs" />
     <Compile Include="Assets\Editor\LoginUIAlignmentFixer.cs" />
     <Compile Include="Assets\Editor\InteractionUISetup.cs" />
+    <Compile Include="Assets\Editor\ChemicalTaskSceneInstaller.cs" />
+    <Compile Include="Assets\Editor\Mg4FormulaItemsBuilder.cs" />
     <Compile Include="Assets\Editor\MapEditorTools.cs" />
     <Compile Include="Assets\Editor\CreateCleanLoginUI.cs" />
     <Compile Include="Assets\Editor\NicknamePrefabBuilder.cs" />
     <Compile Include="Assets\Editor\NPCEditorMenu.cs" />
+    <Compile Include="Assets\Editor\PlayerTalkingIndicatorEditor.cs" />
     <Compile Include="Assets\Editor\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Editor\CraftingContentPreview.cs" />
     <Compile Include="Assets\Editor\InfectedHudPreview.cs" />
+    <Compile Include="Assets\Editor\RoomPowerZoneEditor.cs" />
     <Compile Include="Assets\Script\Editor\ItemIconGenerator.cs" />
     <Compile Include="Assets\Editor\PlantExampleBuilder.cs" />
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
     <Compile Include="Assets\Editor\GameSceneSetup.cs" />
     <Compile Include="Assets\Script\Editor\ElectricPistolAmmoHUDBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\VoiceHUDSetupEditor.cs" />
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />
     <Compile Include="Assets\Editor\StandaloneIconConverter.cs" />
+    <Compile Include="Assets\Editor\GameTaskObjectEditor.cs" />
+    <Compile Include="Assets\Editor\PhialMg4FlowVerifier.cs" />
     <Compile Include="Assets\Editor\RoomActionsSceneBuilder.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackPreview.cs" />
     <Compile Include="Assets\Editor\FootprintPlacementTests.cs" />
     <Compile Include="Assets\Editor\SetupDiseaseTierProfile.cs" />
+    <Compile Include="Assets\Editor\InfectedDogMigration.cs" />
     <Compile Include="Assets\Editor\ConvertFontsToStaticAtlas.cs" />
     <Compile Include="Assets\Editor\QuizUISetup.cs" />
     <Compile Include="Assets\Script\Editor\UIItemInteractionBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\ArmorySliderAnimatorBuilder.cs" />
+    <Compile Include="Assets\Editor\VaccineLabSetupWindow.cs" />
     <Compile Include="Assets\Editor\InventoryUIManagerEditor.cs" />
     <Compile Include="Assets\Editor\InfectedVitalsV2Builder.cs" />
     <Compile Include="Assets\Editor\FixVietnameseFont.cs" />
@@ -1723,27 +1744,4 @@
     <ProjectCapability Remove="AssemblyReferences" />
     <ProjectCapability Remove="ReferenceManagerAssemblies" />
   </ItemGroup>
-  <ItemGroup>
-    <Compile Include="Assets\Script\Editor\Stage3_FrequencyEditor.cs" />
-    <Compile Include="Assets\Editor\SingleDrawerInteractableEditor.cs" />
-    <Compile Include="Assets\Editor\DCATabletItemBuilder.cs" />
-    <Compile Include="Assets\Script\Editor\Stage2_VoltageEditor.cs" />
-    <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
-    <Compile Include="Assets\Editor\ChemicalTaskUIPrefabBuilder.cs" />
-    <Compile Include="Assets\Editor\PowerAndActsSetupWizard.cs" />
-    <Compile Include="Assets\Editor\CameraSlimeAssetCheck.cs" />
-    <Compile Include="Assets\Editor\CabinetDrawerInteractableEditor.cs" />
-    <Compile Include="Assets\Editor\ChemicalTaskSceneInstaller.cs" />
-    <Compile Include="Assets\Editor\PlayerTalkingIndicatorEditor.cs" />
-    <Compile Include="Assets\Editor\RoomPowerZoneEditor.cs" />
-    <Compile Include="Assets\Editor\VoiceHUDSetupEditor.cs" />
-    <Compile Include="Assets\Editor\GameTaskObjectEditor.cs" />
-    <Compile Include="Assets\Editor\InfectedDogMigration.cs" />
-    <Compile Include="Assets\Editor\ArmorySliderAnimatorBuilder.cs" />
-
-    <Compile Include="Assets\Editor\ChemicalTaskAutoRebuild.cs" />
-    <Compile Include="Assets\Editor\Mg4FormulaItemsBuilder.cs" />
-    <Compile Include="Assets\Editor\PhialMg4AssetsBuilder.cs" />
-    <Compile Include="Assets\Editor\PhialMg4FlowVerifier.cs" />
-    <Compile Include="Assets\Editor\VaccineLabSetupWindow.cs" />  </ItemGroup>
 </Project>
