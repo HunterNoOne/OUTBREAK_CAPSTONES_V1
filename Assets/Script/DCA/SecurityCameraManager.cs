@@ -715,15 +715,6 @@ public partial class SecurityCameraManager : MonoBehaviour
             isBroken = repairManager.IsCameraBroken(cameraObjectName);
         }
 
-        if (isBroken)
-        {
-            Debug.Log($"[SecurityCameraManager] ❌ Camera {cameraObjectName} đang BỊ HỎNG (Chưa hoàn thành nhiệm vụ sửa camera) -> Hiển thị MẤT TÍN HIỆU");
-        }
-        else
-        {
-            Debug.Log($"[SecurityCameraManager] ✓ Camera {cameraObjectName} đang HOẠT ĐỘNG");
-        }
-        
         return !isBroken;
     }
 
