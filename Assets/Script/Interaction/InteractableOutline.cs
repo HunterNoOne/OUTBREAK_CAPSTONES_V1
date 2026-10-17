@@ -43,8 +43,22 @@ namespace Outbreak.Interaction
         // ─────────────────────────────────────────────────────────────────
         private void Awake()
         {
-            _renderers = GetComponentsInChildren<Renderer>(true);
+            _renderers = CollectOwnRenderers();
             _pipeline  = DetectPipeline();
+        }
+
+        /// <summary>Renderer con, bỏ qua phần thuộc interactable lồng bên trong (chúng có outline riêng).</summary>
+        private Renderer[] CollectOwnRenderers()
+        {
+            var own = new List<Renderer>();
+            foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+            {
+                Component nested = r.GetComponentInParent<IInteractable>(true) as Component;
+                if (nested != null && nested.transform != transform && nested.transform.IsChildOf(transform))
+                    continue;
+                own.Add(r);
+            }
+            return own.ToArray();
         }
 
         // ─────────────────────────────────────────────────────────────────
@@ -83,14 +97,15 @@ namespace Outbreak.Interaction
         {
             if (_renderers == null || _renderers.Length == 0)
             {
-                _renderers = GetComponentsInChildren<Renderer>(true);
+                _renderers = CollectOwnRenderers();
             }
             EnsureMaterial();
             if (_outlineMat == null) return;
 
             foreach (var r in _renderers)
             {
-                if (r == null) continue;
+                // Renderer đang ẩn (vd. phiếu công thức đã nhặt vào túi) → không vẽ "bóng" outline của nó.
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
 
                 Mesh mesh = GetMesh(r);
                 if (mesh == null) continue;
