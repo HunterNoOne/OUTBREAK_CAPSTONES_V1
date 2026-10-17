@@ -67,12 +67,14 @@
     <Compile Include="Assets\Script\Game\PlayerStatusManager.cs" />
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.Slime.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitProceduralTextures.cs" />
     <Compile Include="Assets\Script\WireTask\WireTaskManager.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
     <Compile Include="Assets\Script\CleanWallTask\DirtAreaInteraction.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Trail.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitEnums.cs" />
     <Compile Include="Assets\Script\UI\VoiceChatHUD.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineUltraBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
@@ -87,6 +89,7 @@
     <Compile Include="Assets\Script\UI\FlashlightHeldUI.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
     <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskUI.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitVoltageGaugeUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Kit.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\Stage1_Routing.cs" />
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
@@ -94,6 +97,7 @@
     <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleInteractable.cs" />
     <Compile Include="Assets\Script\Game\ChemicalFormulaPage.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitBitmask.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\ItemEffect.cs" />
     <Compile Include="Assets\Script\Inventory\HeldItemController.cs" />
@@ -145,6 +149,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ChatController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedCombat.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleManager.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitConnectivitySolver.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMatchStartModule.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Evolution.cs" />
@@ -188,7 +193,9 @@
     <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitPieceTrayUI.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Data\CircuitLevelData.cs" />
     <Compile Include="Assets\Script\PasswordDoor\PasswordDoorUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextConsoleSimulator.cs" />
     <Compile Include="Assets\Script\Firebase\PasswordVisibilityToggle.cs" />
@@ -197,6 +204,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\Stage3_Frequency.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\Mg4FormulaFragmentBehavior.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\CircuitMinigameManager.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.cs" />
     <Compile Include="Assets\Script\PasswordDoor\DoorPasswordBoard.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIInteractivePresenter.cs" />
@@ -204,6 +212,7 @@
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
     <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
     <Compile Include="Assets\Script\UI\InfectedSkillPickHUD.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\SecondaryRegulatorCircuitInteractable.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.Layout.cs" />
     <Compile Include="Assets\Script\Game\RoomPowerZone.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilitySlotUI.cs" />
@@ -247,6 +256,7 @@
     <Compile Include="Assets\Script\Game\ChemicalMixingStation.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryItem.cs" />
     <Compile Include="Assets\Script\UI\GamePauseUI.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitGrid.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseAuthManager.cs" />
     <Compile Include="Assets\Script\PlayerCamera.cs" />
     <Compile Include="Assets\Script\Lobby\CopyRoomCodeButton.cs" />
@@ -296,6 +306,7 @@
     <Compile Include="Assets\Script\Lobby\LobbySettingsModal.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.Quiz.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitCellData.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\DoorInteractable.cs" />
     <Compile Include="Assets\Script\CleanWallTask\CleanWallTaskUI.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\CureStatusEffect.cs" />
@@ -305,6 +316,7 @@
     <Compile Include="Assets\Script\WireTask\WireConnector.cs" />
     <Compile Include="Assets\Script\Infected\Evolution\InfectedEvolutionTable.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.WireUp.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitPieceSlotUI.cs" />
     <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
     <Compile Include="Assets\Script\UI\MatchObjectiveHUD.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\StrongHealBehavior.cs" />
@@ -322,6 +334,7 @@
     <Compile Include="Assets\Script\UI\JaggedHudPanel.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ClassroomConsoleInteractable.cs" />
     <Compile Include="Assets\Script\Game\LoadingScreenManager.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitCellUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\DropdownSample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexColorCycler.cs" />
     <Compile Include="Assets\Script\NPC\StunVFX.cs" />
@@ -336,6 +349,7 @@
     <Compile Include="Assets\Script\WireTask\EBoxInteraction.cs" />
     <Compile Include="Assets\Script\Infected\InfectedSabotage.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitBoardUI.cs" />
     <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />
     <Compile Include="Assets\Script\Inventory\ItemThrowTrail.cs" />
     <Compile Include="Assets\Script\Dev\GameCheatTool.cs" />

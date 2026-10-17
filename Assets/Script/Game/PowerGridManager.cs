@@ -164,16 +164,14 @@ namespace Outbreak.Game
                 foreach (var t in mainTransformers)
                 {
                     if (t == null) continue;
-                    var genPuzzle = t.GetComponent<GeneratorPuzzleInteractable>();
-                    bool done = (genPuzzle != null) ? genPuzzle.IsRepaired : t.IsCompleted;
+                    bool done = IsTaskDeviceRepaired(t);
                     if (!done) { allDone = false; break; }
                 }
                 transDone = allDone;
             }
             else if (mainTransformer != null)
             {
-                var genPuzzle = mainTransformer.GetComponent<GeneratorPuzzleInteractable>();
-                transDone = (genPuzzle != null) ? genPuzzle.IsRepaired : mainTransformer.IsCompleted;
+                transDone = IsTaskDeviceRepaired(mainTransformer);
             }
 
             if (transDone != IsMainTransformerOnline)
@@ -184,8 +182,7 @@ namespace Outbreak.Game
             // 3. Kiểm tra điều áp thứ cấp (Hồi 2)
             if (secondaryRegulator != null && secondaryRegulator.gameObject.activeInHierarchy)
             {
-                var genPuzzle = secondaryRegulator.GetComponent<GeneratorPuzzleInteractable>();
-                bool regDone = (genPuzzle != null) ? genPuzzle.IsRepaired : secondaryRegulator.IsCompleted;
+                bool regDone = IsTaskDeviceRepaired(secondaryRegulator);
                 if (regDone != IsSecondaryRegulatorOnline)
                 {
                     IsSecondaryRegulatorOnline = regDone;
@@ -199,6 +196,18 @@ namespace Outbreak.Game
                     IsSecondaryRegulatorOnline = IsMainTransformerOnline;
                 }
             }
+        }
+
+        private bool IsTaskDeviceRepaired(GameTaskObject t)
+        {
+            if (t == null) return false;
+            var genPuzzle = t.GetComponent<GeneratorPuzzleInteractable>();
+            if (genPuzzle != null) return genPuzzle.IsRepaired;
+
+            var circuitPuzzle = t.GetComponent<Outbreak.CircuitMinigame.SecondaryRegulatorCircuitInteractable>();
+            if (circuitPuzzle != null) return circuitPuzzle.IsRepaired;
+
+            return t.IsCompleted;
         }
 
         /// <summary>
