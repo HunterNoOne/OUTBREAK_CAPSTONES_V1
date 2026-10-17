@@ -34,7 +34,9 @@ namespace Outbreak.Player
         [SerializeField] private float _smoothSpeed = 15f;
         
         [Tooltip("Trọng lượng IK Aim khi bình thường (có thể giảm khi đang chạy)")]
+#pragma warning disable CS0414
         [SerializeField] private float _maxAimWeight = 1f;
+#pragma warning restore CS0414
 
         private Vector3 _currentAimPosition;
 

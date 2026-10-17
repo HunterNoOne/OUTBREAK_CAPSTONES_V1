@@ -182,12 +182,6 @@ namespace OUTBREAK.Lobby
                 roomActionsModule = GetComponentInChildren<LobbyRoomActionsModule>(true);
             }
 
-            if (roomActionsModule != null)
-            {
-                roomActionsModule.OnRoomEntered -= HandleRoomEntered;
-                roomActionsModule.OnRoomEntered += HandleRoomEntered;
-            }
-
             if (mapModule == null) mapModule = GetComponentInChildren<LobbyMapModule>(true);
             if (rosterModule == null) rosterModule = GetComponentInChildren<LobbyPlayerRosterModule>(true);
             if (matchStartModule == null) matchStartModule = GetComponentInChildren<LobbyMatchStartModule>(true);
@@ -294,8 +288,13 @@ namespace OUTBREAK.Lobby
 
         private void OnEnable()
         {
+            if (roomActionsModule == null)
+            {
+                roomActionsModule = GetComponentInChildren<LobbyRoomActionsModule>(true);
+            }
             if (roomActionsModule != null)
             {
+                roomActionsModule.OnRoomEntered -= HandleRoomEntered;
                 roomActionsModule.OnRoomEntered += HandleRoomEntered;
             }
 

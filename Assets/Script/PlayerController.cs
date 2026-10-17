@@ -59,6 +59,7 @@ public partial class PlayerController : NetworkBehaviour
     private OUTBREAK.Game.PlayerState _playerState;
     private OUTBREAK.Game.PlayerStats _playerStats;
     private Outbreak.Inventory.InventoryManager _inventoryManager;
+    private OUTBREAK.Game.InfectedAbilityController _cachedInfectedAbilityController;
 
     private Animator _animator;
     private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
@@ -95,6 +96,7 @@ public partial class PlayerController : NetworkBehaviour
         _playerState = GetComponent<OUTBREAK.Game.PlayerState>();
         _playerStats = GetComponent<OUTBREAK.Game.PlayerStats>();
         _inventoryManager = GetComponent<Outbreak.Inventory.InventoryManager>();
+        _cachedInfectedAbilityController = GetComponent<OUTBREAK.Game.InfectedAbilityController>();
         _animator = GetComponentInChildren<Animator>();
         InitializeRoleVisuals();
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Interaction.Implementations;
@@ -29,6 +30,15 @@ public class PlayerInteractionDetector : NetworkBehaviour
     /// <summary>Máy local đang dùng [Z] để lau camera → máy tính bảng DCA không xử lý [Z] lúc này.</summary>
     public static bool SlimeCleanKeyActive { get; private set; }
     private const float SlimeThrowRequestInterval = 0.5f;
+
+    private static readonly RaycastHit[] _raycastHitBuffer = new RaycastHit[32];
+    private static readonly Collider[] _overlapColliderBuffer = new Collider[32];
+
+    private sealed class RaycastHitDistanceComparer : IComparer<RaycastHit>
+    {
+        public static readonly RaycastHitDistanceComparer Instance = new RaycastHitDistanceComparer();
+        public int Compare(RaycastHit x, RaycastHit y) => x.distance.CompareTo(y.distance);
+    }
 
     private void Awake()
     {
@@ -82,12 +92,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             if (!HasInputAuthority) return;
 
-            UsingActor(() =>
-            {
-                DetectInteractable();
-                HandleInteractionInput(Runner != null ? Runner.DeltaTime : Time.deltaTime);
-                OverrideUIForUseItem();
-            });
+            ProcessInteraction(Runner != null ? Runner.DeltaTime : Time.deltaTime);
         }
     }
 
@@ -96,23 +101,35 @@ public class PlayerInteractionDetector : NetworkBehaviour
         // Fallback khi test local Scene không chạy qua Fusion Runner (Object == null hoặc chưa Spawn)
         if (Object == null || !Object.IsValid)
         {
-            UsingActor(() =>
-            {
-                DetectInteractable();
-                HandleInteractionInput(Time.deltaTime);
-                OverrideUIForUseItem();
-            });
+            ProcessInteraction(Time.deltaTime);
         }
     }
 
-    private void UsingActor(Action body)
+    private void ProcessInteraction(float dt)
     {
         NetworkObject previous = CurrentActor;
         if (Object != null && Object.IsValid)
             CurrentActor = Object;
         try
         {
-            body();
+            DetectInteractable();
+            HandleInteractionInput(dt);
+            OverrideUIForUseItem();
+        }
+        finally
+        {
+            CurrentActor = previous;
+        }
+    }
+
+    public void UsingActor(Action body)
+    {
+        NetworkObject previous = CurrentActor;
+        if (Object != null && Object.IsValid)
+            CurrentActor = Object;
+        try
+        {
+            body?.Invoke();
         }
         finally
         {
@@ -157,11 +174,13 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
     }
 
+    private Camera _cachedCam;
+
     private void DetectInteractable()
     {
         IInteractable found = null;
         bool isAimingAtInteractable = false;
-        Camera cam = Camera.main;
+        Camera cam = _cachedCam != null && _cachedCam.isActiveAndEnabled ? _cachedCam : (_cachedCam = Camera.main);
 
       
         if (cam != null)
@@ -178,12 +197,16 @@ public class PlayerInteractionDetector : NetworkBehaviour
             }
 
             // Quét tia từ Camera xuyên qua tâm ngắm (độ dài 40m để xuyên tới sàn/vật phẩm phía trước nhân vật)
-            RaycastHit[] hits = found != null ? System.Array.Empty<RaycastHit>()
-                : Physics.RaycastAll(ray, 40f, interactableLayer, QueryTriggerInteraction.Collide);
-            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-
-            foreach (var hit in hits)
+            int hitCount = found != null ? 0
+                : Physics.RaycastNonAlloc(ray, _raycastHitBuffer, 40f, interactableLayer, QueryTriggerInteraction.Collide);
+            if (hitCount > 1)
             {
+                System.Array.Sort(_raycastHitBuffer, 0, hitCount, RaycastHitDistanceComparer.Instance);
+            }
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                var hit = _raycastHitBuffer[i];
                 // Bỏ qua collider của chính bản thân người chơi
                 if (hit.collider.transform.IsChildOf(transform) || hit.collider.gameObject == gameObject)
                     continue;
@@ -216,6 +239,10 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     }
                 }
             }
+            if (hitCount > 0)
+            {
+                System.Array.Clear(_raycastHitBuffer, 0, hitCount);
+            }
         }
 
         // 2. Nếu raycast không trúng, quét Sphere quanh nhân vật (hỗ trợ nhặt đồ dưới chân/sau lưng)
@@ -223,11 +250,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             // Infected có sải tay dài hơn khi model được scale; quét đủ rộng để tìm thấy E-Box.
             float searchRadius = infectedController != null ? Mathf.Max(detectRadius, 3.5f) : detectRadius;
-            Collider[] colliders = Physics.OverlapSphere(transform.position, searchRadius, interactableLayer, QueryTriggerInteraction.Collide);
+            int colCount = Physics.OverlapSphereNonAlloc(transform.position, searchRadius, _overlapColliderBuffer, interactableLayer, QueryTriggerInteraction.Collide);
             float closestDist = float.MaxValue;
 
-            foreach (var col in colliders)
+            for (int i = 0; i < colCount; i++)
             {
+                var col = _overlapColliderBuffer[i];
                 if (col.transform.IsChildOf(transform) || col.gameObject == gameObject)
                     continue;
 
@@ -259,6 +287,10 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         found = interactable;
                     }
                 }
+            }
+            if (colCount > 0)
+            {
+                System.Array.Clear(_overlapColliderBuffer, 0, colCount);
             }
         }
 

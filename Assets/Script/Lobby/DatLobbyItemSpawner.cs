@@ -101,7 +101,7 @@ namespace OUTBREAK.Lobby
                     continue;
                 }
 
-                Vector3 spawnPos = basePos + new Vector3((i - 1) * 0.7f, 0f, 0f);
+                Vector3 spawnPos = basePos + new Vector3((i - 1) * itemSpacing, 0f, 0f);
                 Quaternion spawnRot = Quaternion.Euler(0f, 25f * i, 0f);
 
                 NetworkObject spawnedObj = _runner.Spawn(data.dropPrefab, spawnPos, spawnRot, inputAuthority: null);

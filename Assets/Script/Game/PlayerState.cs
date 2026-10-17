@@ -38,11 +38,29 @@ namespace OUTBREAK.Game
         [Networked] public NetworkBool IsGrounded { get; private set; }
         public void ReportGroundContact(bool grounded) { if (HasStateAuthority) IsGrounded = grounded; }
         public bool IsSlowWalking => _stamina != null ? _stamina.State == MovementState.SlowWalking : NetworkMovementState == MovementState.SlowWalking;
+
+        /// <summary>
+        /// Danh sách toàn bộ PlayerState đang active trong scene (Zero-GC registry cho AI/Radar/HUD).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<PlayerState> AllPlayers = new System.Collections.Generic.List<PlayerState>();
+
+        private void OnEnable()
+        {
+            if (!AllPlayers.Contains(this))
+                AllPlayers.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            AllPlayers.Remove(this);
+        }
+
         public static PlayerState FindLocalPlayer(NetworkRunner runner = null)
         {
-            foreach (PlayerState player in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+            for (int i = 0; i < AllPlayers.Count; i++)
             {
-                if (player.Object != null && player.Object.IsValid && player.HasInputAuthority
+                var player = AllPlayers[i];
+                if (player != null && player.Object != null && player.Object.IsValid && player.HasInputAuthority
                     && (runner == null || player.Runner == runner))
                     return player;
             }

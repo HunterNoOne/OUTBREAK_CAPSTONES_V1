@@ -75,6 +75,14 @@ namespace Outbreak.Interaction
             Hide();
         }
 
+        private void OnDestroy()
+        {
+            if (_instance == this)
+            {
+                _instance = null;
+            }
+        }
+
         public static Sprite GetOrCreateCircleSprite(int size = 32)
         {
             if (_cachedCircleSprite != null) return _cachedCircleSprite;

@@ -11,7 +11,9 @@ namespace Outbreak.Infected
         [SerializeField, Min(0f)] private float moveSpeed = 9f;
         [SerializeField, Min(0f)] private float runSpeed = 14f;
         [SerializeField] private float rotationSpeed = 15f;
+#pragma warning disable CS0414
         [SerializeField] private float jumpForce = 6f;
+#pragma warning restore CS0414
         [SerializeField] private float gravity = -18f;
 
         [Networked] private float verticalVelocity { get; set; }
@@ -45,6 +47,22 @@ namespace Outbreak.Infected
 
         [Networked] private float AnimSpeed { get; set; }
         [Networked] public float SpeedMultiplier { get; set; } = 1f;
+
+        /// <summary>
+        /// Danh sách toàn bộ InfectedController đang active trong scene (Zero-GC registry cho AI/Radar).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<InfectedController> AllInfected = new System.Collections.Generic.List<InfectedController>();
+
+        private void OnEnable()
+        {
+            if (!AllInfected.Contains(this))
+                AllInfected.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            AllInfected.Remove(this);
+        }
 
         private void Awake()
         {

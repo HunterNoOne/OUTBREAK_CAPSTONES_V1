@@ -124,10 +124,10 @@ namespace OUTBREAK.UI
                 switch (mode)
                 {
                     case VivoxVoiceManager.MicMode.PushToTalk:
-                        statusText.text = talking ? "Đang nói..." : "Giữ [V] để nói";
+                        statusText.text = talking ? "Đang nói..." : $"Giữ [{pushToTalkKey}] để nói";
                         break;
                     case VivoxVoiceManager.MicMode.Toggle:
-                        statusText.text = talking ? "Mic BẬT [V tắt]" : "Mic TẮT [V bật]";
+                        statusText.text = talking ? $"Mic BẬT [{pushToTalkKey} tắt]" : $"Mic TẮT [{pushToTalkKey} bật]";
                         break;
                     case VivoxVoiceManager.MicMode.VoiceActivity:
                         statusText.text = talking ? "Đang nói..." : "Mic Tự Động (Voice)";

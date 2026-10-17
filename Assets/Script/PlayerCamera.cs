@@ -20,6 +20,10 @@ public class PlayerCamera : NetworkBehaviour
     [Tooltip("Layer của Player — camera sẽ bỏ qua layer này để không tự va chạm với mình")]
     [SerializeField] private LayerMask collisionMask = ~0; // mặc định: tất cả layer
 
+    [Header("Rendering Optimization")]
+    [Tooltip("Khoảng cách culling tối đa của camera. Đối với map phòng kín (như Lab ~80x80m), để 75-85m loại bỏ ngay 50-70% geometry khuất xa.")]
+    [SerializeField, Range(30f, 200f)] private float farClipPlane = 80f;
+
     [Header("Infected Camera")]
     [Tooltip("Chỗ đặt camera lúc đi và chạy, tính từ cổ. X dương = sang phải, Y dương = lên, Z dương = tiến về phía mắt để thấy tay. Z âm sẽ lùi ra sau lưng.")]
     [SerializeField] private Vector3 infectedCameraOffset = new Vector3(0f, -0.18f, 0.24f);
@@ -49,8 +53,10 @@ public class PlayerCamera : NetworkBehaviour
     [Header("Third-Person Collision (Infected)")]
     [SerializeField] private float collisionRadius = 0.2f;
     [SerializeField] private float minDistance = 0.5f;
+#pragma warning disable CS0414
     [SerializeField] private float zoomInSpeed = 20f;
     [SerializeField] private float zoomOutSpeed = 10f;
+#pragma warning restore CS0414
     
     // Pivot & vị trí camera lưu theo hệ toạ độ của thân (root) → di chuyển không bị trễ,
     // chỉ phần lắc của animation được làm mượt
@@ -249,6 +255,7 @@ public class PlayerCamera : NetworkBehaviour
         if (playerCamera != null)
         {
             playerCamera.nearClipPlane = 0.05f;
+            playerCamera.farClipPlane = farClipPlane > 10f ? farClipPlane : 80f;
             _baseFieldOfView = playerCamera.fieldOfView;
             playerCamera.depth = 10f; // Ưu tiên cao hơn mọi static camera trong scene
             playerCamera.gameObject.SetActive(true);
@@ -318,6 +325,12 @@ public class PlayerCamera : NetworkBehaviour
 
     private void OnDestroy()
     {
+        if (Runner != null)
+        {
+            CurrentYaws.Remove(Runner);
+            CurrentPitchs.Remove(Runner);
+        }
+
         // Khi player bị hủy (đổi scene / disconnect), dọn dẹp camera đã tách ra ngoài root
         if (playerCamera != null && playerCamera.gameObject != null)
         {
@@ -734,7 +747,26 @@ public class PlayerCamera : NetworkBehaviour
     public override void Despawned(NetworkRunner runner, bool hasState)
     {
         base.Despawned(runner, hasState);
+        if (runner != null)
+        {
+            CurrentYaws.Remove(runner);
+            CurrentPitchs.Remove(runner);
+        }
         RestoreSceneCamera();
+    }
+
+    public static void ClearRunnerCache(NetworkRunner runner)
+    {
+        if (runner != null)
+        {
+            CurrentYaws.Remove(runner);
+            CurrentPitchs.Remove(runner);
+        }
+        else
+        {
+            CurrentYaws.Clear();
+            CurrentPitchs.Clear();
+        }
     }
 
 

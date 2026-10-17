@@ -22,6 +22,22 @@ namespace Outbreak.Interaction
 
         [Networked] public int NetworkRemainingDispenses { get; set; }
 
+        /// <summary>
+        /// Danh sách toàn bộ ItemDispenserInteractable đang active trong scene (Zero-GC registry cho Radar/UI).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<ItemDispenserInteractable> AllDispensers = new System.Collections.Generic.List<ItemDispenserInteractable>();
+
+        private void OnEnable()
+        {
+            if (!AllDispensers.Contains(this))
+                AllDispensers.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            AllDispensers.Remove(this);
+        }
+
         private void Awake()
         {
             interactionType = InteractType.Instant; 

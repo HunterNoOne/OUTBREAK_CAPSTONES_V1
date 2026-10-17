@@ -42,9 +42,9 @@ public partial class PlayerController
             && _playerState.IsNetworkReady
             && _playerState.IsInfected
             && Runner.SimulationTime < _infectedJumpLockUntil;
-        InfectedAbilityController outbreak = _playerState != null
-            ? _playerState.GetComponent<InfectedAbilityController>()
-            : null;
+        InfectedAbilityController outbreak = _cachedInfectedAbilityController != null
+            ? _cachedInfectedAbilityController
+            : (_cachedInfectedAbilityController = (_playerState != null ? _playerState.GetComponent<InfectedAbilityController>() : null));
         bool outbreakWindup = outbreak != null && outbreak.IsOutbreakWindingUp;
         bool outbreakActive = outbreak != null && outbreak.IsOutbreakActive;
         Vector2 moveInput = isStunned || crawlBlocked || outbreakWindup || infectedJumpLocked

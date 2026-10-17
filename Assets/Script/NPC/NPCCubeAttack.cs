@@ -276,13 +276,23 @@ public class NPCCubeAttack : MonoBehaviour
         }
     }
 
+    private static AttackCube_FindingRandomPath[] _cachedFindingPaths;
+    private static AttackCube_FindingRandomPath[] GetFindingPaths()
+    {
+        if (_cachedFindingPaths != null && _cachedFindingPaths.Length > 0)
+            return _cachedFindingPaths;
+        _cachedFindingPaths = FindObjectsByType<AttackCube_FindingRandomPath>(FindObjectsSortMode.None);
+        return _cachedFindingPaths;
+    }
+
     private AttackCube_FindingRandomPath FindNearestFindingPath()
     {
-        AttackCube_FindingRandomPath[] all = FindObjectsByType<AttackCube_FindingRandomPath>(FindObjectsSortMode.None);
+        AttackCube_FindingRandomPath[] all = GetFindingPaths();
         AttackCube_FindingRandomPath best = null;
         float bestSqr = float.MaxValue;
-        foreach (AttackCube_FindingRandomPath fp in all)
+        for (int i = 0; i < all.Length; i++)
         {
+            AttackCube_FindingRandomPath fp = all[i];
             if (fp == null || fp.WaypointCount == 0) continue;
             // Tìm khoảng cách đến waypoint gần nhất của path đó
             int nearIdx = fp.GetNearestWaypointIndex(transform.position);
@@ -352,9 +362,11 @@ public class NPCCubeAttack : MonoBehaviour
         PlayerState bestTarget = null;
         float closestSqrDistance = detectionRange * detectionRange;
 
-        foreach (PlayerState candidate in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+        var allPlayers = OUTBREAK.Game.PlayerState.AllPlayers;
+        for (int i = 0; i < allPlayers.Count; i++)
         {
-            if (!CanTarget(candidate)) continue;
+            PlayerState candidate = allPlayers[i];
+            if (candidate == null || !CanTarget(candidate)) continue;
             Vector3 offset = candidate.transform.position - transform.position;
             offset.y = 0f;
             float sqrDistance = offset.sqrMagnitude;
@@ -591,9 +603,17 @@ public class NPCCubeAttack : MonoBehaviour
     {
         if (detentionPoint != null) return detentionPoint;
         NPCDetentionPoint typed = FindAnyObjectByType<NPCDetentionPoint>();
-        if (typed != null) return typed.transform;
+        if (typed != null)
+        {
+            detentionPoint = typed.transform;
+            return detentionPoint;
+        }
         GameObject point = GameObject.Find("NPC_Detention_Point");
-        if (point != null) return point.transform;
+        if (point != null)
+        {
+            detentionPoint = point.transform;
+            return detentionPoint;
+        }
 
         Debug.LogWarning("[NPCCubeAttack] Chưa có NPC_Detention_Point; hành động trói vẫn khóa người chơi 25 giây tại chỗ.", this);
         return null;

@@ -108,7 +108,6 @@ namespace OUTBREAK.UI
 
         private PlayerController owner;
         private bool isSceneCanvasInstance;
-        private Transform dynamicCanvasRoot;
         private static Sprite _defaultGeneratedArrowSprite;
 
         // ── FPS Optimization: Throttle timers ──────────────────────────────
@@ -285,8 +284,7 @@ namespace OUTBREAK.UI
 
         private void FindExistingReferencesIfNull()
         {
-            Transform root = isSceneCanvasInstance ? transform : dynamicCanvasRoot;
-            if (root == null) root = transform;
+            Transform root = transform;
 
             if (mapPanel == null)
             {
@@ -581,7 +579,7 @@ namespace OUTBREAK.UI
 
         private void SetupUIReferences()
         {
-            Transform root = isSceneCanvasInstance ? transform : dynamicCanvasRoot;
+            Transform root = isSceneCanvasInstance ? transform : null;
 
             if (root == null && !isSceneCanvasInstance)
             {

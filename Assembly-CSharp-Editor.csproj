@@ -106,6 +106,7 @@
     <Compile Include="Assets\Editor\PlantExampleBuilder.cs" />
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
     <Compile Include="Assets\Editor\GameSceneSetup.cs" />
+    <Compile Include="Assets\Editor\OutbreakSceneOptimizer.cs" />
     <Compile Include="Assets\Editor\VoiceHUDSetupEditor.cs" />
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />
     <Compile Include="Assets\Editor\StandaloneIconConverter.cs" />
