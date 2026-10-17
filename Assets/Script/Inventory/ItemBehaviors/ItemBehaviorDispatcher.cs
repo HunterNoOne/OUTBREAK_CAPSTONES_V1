@@ -31,6 +31,10 @@ namespace Outbreak.Inventory.ItemBehaviors
             Register(new VitaminCBehavior("item_vitamin_c"));
             Register(new RadarBehavior());
             Register(new ElectricPistolBehavior());
+            Register(new Mg4FormulaFragmentBehavior(1, Outbreak.Game.Mg4FormulaItems.Frag1));
+            Register(new Mg4FormulaFragmentBehavior(2, Outbreak.Game.Mg4FormulaItems.Frag2));
+            Register(new Mg4FormulaFragmentBehavior(3, Outbreak.Game.Mg4FormulaItems.Frag3));
+            Register(new Mg4FormulaDocumentBehavior());
         }
 
         public static void Register(IItemBehavior behavior)
@@ -54,8 +58,12 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (_registry.TryGetValue(itemId, out var behavior))
             {
-                // Gậy gỗ, Radar và Súng điện là công cụ dùng nhiều lần, không tiêu hao vật phẩm khi kích hoạt
-                if (behavior is WalkingStickBehavior || behavior is RadarBehavior || behavior is ElectricPistolBehavior)
+                // Gậy gỗ, Radar, Súng điện và Tài liệu công thức MG4 là công cụ dùng nhiều lần / xem thông tin, không tiêu hao khi kích hoạt
+                if (behavior is WalkingStickBehavior
+                    || behavior is RadarBehavior
+                    || behavior is ElectricPistolBehavior
+                    || behavior is Mg4FormulaFragmentBehavior
+                    || behavior is Mg4FormulaDocumentBehavior)
                 {
                     shouldConsume = false;
                 }

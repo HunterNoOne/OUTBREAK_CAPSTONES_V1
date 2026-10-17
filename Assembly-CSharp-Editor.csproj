@@ -1740,5 +1740,10 @@
     <Compile Include="Assets\Editor\GameTaskObjectEditor.cs" />
     <Compile Include="Assets\Editor\InfectedDogMigration.cs" />
     <Compile Include="Assets\Editor\ArmorySliderAnimatorBuilder.cs" />
-  </ItemGroup>
+
+    <Compile Include="Assets\Editor\ChemicalTaskAutoRebuild.cs" />
+    <Compile Include="Assets\Editor\Mg4FormulaItemsBuilder.cs" />
+    <Compile Include="Assets\Editor\PhialMg4AssetsBuilder.cs" />
+    <Compile Include="Assets\Editor\PhialMg4FlowVerifier.cs" />
+    <Compile Include="Assets\Editor\VaccineLabSetupWindow.cs" />  </ItemGroup>
 </Project>

@@ -171,6 +171,8 @@ namespace Outbreak.Visual
                 else if (data.dropPrefab != null)
                     visualSource = data.dropPrefab.gameObject;
             }
+            if (visualSource == null && (id.Contains("formula") || id.Contains("paper")))
+                visualSource = GetOrCreateFormulaPaperTemplate();
             if (visualSource == null && id.Contains("plant_"))
                 visualSource = Resources.Load<GameObject>(HeldPlantResource(id));
             if (visualSource == null && id.Contains("seed"))
@@ -222,6 +224,41 @@ namespace Outbreak.Visual
             if (itemId.Contains("aloe")) return "Crafting/HeldPlant_Aloe";
             if (itemId.Contains("herb")) return "Crafting/HeldPlant_Herb";
             return "Crafting/HeldPlant_Mint";
+        }
+
+        private static GameObject _formulaPaperTemplate;
+
+        private static GameObject GetOrCreateFormulaPaperTemplate()
+        {
+            if (_formulaPaperTemplate != null)
+                return _formulaPaperTemplate;
+
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "FormulaPaperHeldTemplate";
+            Collider col = go.GetComponent<Collider>();
+            if (col != null)
+                Destroy(col);
+
+            go.transform.localScale = new Vector3(0.16f, 0.22f, 1f);
+            Renderer renderer = go.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                Shader shader = Shader.Find("HDRP/Unlit") ?? Shader.Find("HDRP/Lit") ?? Shader.Find("Unlit/Color");
+                if (shader != null)
+                {
+                    Material mat = new Material(shader);
+                    Color paper = new Color(0.96f, 0.93f, 0.84f, 1f);
+                    if (mat.HasProperty("_UnlitColor")) mat.SetColor("_UnlitColor", paper);
+                    else if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", paper);
+                    else mat.color = paper;
+                    renderer.sharedMaterial = mat;
+                }
+            }
+
+            go.SetActive(false);
+            DontDestroyOnLoad(go);
+            _formulaPaperTemplate = go;
+            return _formulaPaperTemplate;
         }
 
         private static void MakeHeldVisible(GameObject held)
@@ -302,7 +339,14 @@ namespace Outbreak.Visual
                 return;
             }
 
-            if (id.Contains("stick") || id.Contains("cane"))
+            if (id.Contains("formula") || id.Contains("paper"))
+            {
+                // Phiếu công thức: tờ giấy nằm ngang trong lòng bàn tay
+                instance.transform.localPosition = new Vector3(0.03f, 0.04f, 0.08f);
+                instance.transform.localRotation = Quaternion.Euler(70f, -15f, 10f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.9f);
+            }
+            else if (id.Contains("stick") || id.Contains("cane"))
             {
                 // Cây Gậy: Cầm ở đuôi gậy (chuôi cầm), thân gậy vươn tự nhiên về phía trước
                 // Model gậy dài ~1.35m theo trục Y, tâm pivot ở chính giữa (Y=0).

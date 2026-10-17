@@ -1907,5 +1907,13 @@
     <Compile Include="Assets\Script\Game\TaskManager.Acts.cs" />
     <Compile Include="Assets\Script\Infected\InfectedSabotage.cs" />
     <Compile Include="Assets\Script\Dev\GameCheatTool.cs" />
-  </ItemGroup>
+
+    <Compile Include="Assets\Script\Game\Mg4EmptyPhialItems.cs" />
+    <Compile Include="Assets\Script\Game\Mg4EmptyPhialWorldPickup.cs" />
+    <Compile Include="Assets\Script\Game\Mg4FormulaItems.cs" />
+    <Compile Include="Assets\Script\Game\VaccineSynthesisPod.cs" />
+    <Compile Include="Assets\Script\Game\VaccineSynthesisPuzzle.cs" />
+    <Compile Include="Assets\Script\Game\VaccineSynthesisUiContext.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\Mg4FormulaDocumentBehavior.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\Mg4FormulaFragmentBehavior.cs" />  </ItemGroup>
 </Project>

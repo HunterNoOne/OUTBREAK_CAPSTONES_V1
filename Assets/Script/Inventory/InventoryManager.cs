@@ -21,6 +21,9 @@ namespace Outbreak.Inventory
         // Networked properties chỉ hợp lệ sau callback Spawned() của chính component này.
         private bool _isNetworkReady;
         public bool IsNetworkReady => _isNetworkReady;
+        private readonly InventoryItem[] _lastRenderedItems = new InventoryItem[INVENTORY_SIZE];
+        private int _lastRenderedSelectedSlot = -1;
+        private bool _hasRenderedInventory;
 
         [Header("Item Database")]
         [Tooltip("Kéo asset ItemDatabase.asset vào đây")]
@@ -55,6 +58,29 @@ namespace Outbreak.Inventory
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             _isNetworkReady = false;
+            _hasRenderedInventory = false;
+        }
+
+        public override void Render()
+        {
+            if (!_isNetworkReady) return;
+            bool changed = !_hasRenderedInventory
+                           || SelectedSlotIndex != _lastRenderedSelectedSlot;
+            for (int i = 0; i < INVENTORY_SIZE; i++)
+            {
+                InventoryItem current = Items[i];
+                InventoryItem previous = _lastRenderedItems[i];
+                if (!_hasRenderedInventory
+                    || !string.Equals(current.ItemId.ToString(), previous.ItemId.ToString(),
+                        StringComparison.Ordinal)
+                    || current.Amount != previous.Amount
+                    || !Mathf.Approximately(current.Durability, previous.Durability))
+                    changed = true;
+                _lastRenderedItems[i] = current;
+            }
+            _lastRenderedSelectedSlot = SelectedSlotIndex;
+            _hasRenderedInventory = true;
+            if (changed) OnInventoryChanged?.Invoke();
         }
 
         // ─────────────────────────────── Add ─────────────────────────────────
@@ -160,6 +186,38 @@ namespace Outbreak.Inventory
             Items.Set(slot, item);
             SelectedSlotIndex = slot;
             RPC_NotifyInventoryChanged();
+            return true;
+        }
+
+        /// <summary>Place a newly made vial in hand, moving the held item to the bag if the toolbar is full.</summary>
+        public bool AddItemToHandWithBagFallback(string itemId, int amount = 1)
+        {
+            if (AddItemToToolbarAndSelect(itemId, amount)) return true;
+            if (!HasStateAuthority || !CanAddItem(itemId, amount)) return false;
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+            if (data == null || amount > Mathf.Max(1, data.maxStack)) return false;
+
+            int bagSlot = -1;
+            for (int i = TOOLBAR_SIZE; i < INVENTORY_SIZE; i++)
+            {
+                if (!Items[i].IsEmpty) continue;
+                bagSlot = i;
+                break;
+            }
+            if (bagSlot < 0) return false;
+
+            int handSlot = SelectedSlotIndex >= 0 && SelectedSlotIndex < TOOLBAR_SIZE
+                ? SelectedSlotIndex : 0;
+            InventoryItem[] snapshot = CreateSnapshot();
+            snapshot[bagSlot] = snapshot[handSlot];
+            snapshot[handSlot] = new InventoryItem
+            {
+                ItemId = itemId,
+                Amount = amount,
+                Durability = 100f
+            };
+            SelectedSlotIndex = handSlot;
+            CommitSnapshot(snapshot);
             return true;
         }
 
@@ -426,6 +484,75 @@ namespace Outbreak.Inventory
             return true;
         }
 
+        // ── MG4: Kết hợp 3 mảnh phiếu → bản chính thức ─────────────────────
+
+        public bool CanCombineMg4Formula()
+        {
+            return HasItem(Outbreak.Game.Mg4FormulaItems.Frag1)
+                   && HasItem(Outbreak.Game.Mg4FormulaItems.Frag2)
+                   && HasItem(Outbreak.Game.Mg4FormulaItems.Frag3)
+                   && !HasItem(Outbreak.Game.Mg4FormulaItems.Complete);
+        }
+
+        public void RequestCombineMg4Formula()
+        {
+            bool isNetworkActive = Object != null && Runner != null && Runner.IsRunning;
+            if (!isNetworkActive || HasStateAuthority)
+                TryCombineMg4FormulaOnAuthority();
+            else
+                RPC_RequestCombineMg4Formula();
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestCombineMg4Formula()
+        {
+            TryCombineMg4FormulaOnAuthority();
+        }
+
+        private bool TryCombineMg4FormulaOnAuthority()
+        {
+            bool isNetworkActive = Object != null && Object.IsValid && Runner != null && Runner.IsRunning;
+            if (isNetworkActive && !HasStateAuthority) return false;
+            if (!CanCombineMg4Formula()) return false;
+
+            InventoryItem[] snapshot = CreateSnapshot();
+            if (!TryRemoveFromSnapshot(snapshot, Outbreak.Game.Mg4FormulaItems.Frag1, 1)
+                || !TryRemoveFromSnapshot(snapshot, Outbreak.Game.Mg4FormulaItems.Frag2, 1)
+                || !TryRemoveFromSnapshot(snapshot, Outbreak.Game.Mg4FormulaItems.Frag3, 1)
+                || !TryAddToSnapshot(snapshot, Outbreak.Game.Mg4FormulaItems.Complete, 1))
+                return false;
+
+            for (int i = 0; i < TOOLBAR_SIZE; i++)
+            {
+                if (!snapshot[i].IsEmpty
+                    && string.Equals(snapshot[i].ItemId.ToString(),
+                        Outbreak.Game.Mg4FormulaItems.Complete, StringComparison.OrdinalIgnoreCase))
+                {
+                    SelectedSlotIndex = i;
+                    break;
+                }
+            }
+            CommitSnapshot(snapshot);
+
+            Outbreak.Game.ChemicalMixingStation station =
+                UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
+            station?.UnlockFormulaThermalFromAssemble();
+
+            if (isNetworkActive)
+                RPC_NotifyMg4FormulaCombined();
+            else
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                    "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Click trái để đọc.");
+            return true;
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
+        private void RPC_NotifyMg4FormulaCombined()
+        {
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Click trái để đọc.");
+        }
+
         private InventoryItem[] CreateSnapshot()
         {
             InventoryItem[] snapshot = new InventoryItem[INVENTORY_SIZE];
@@ -534,6 +661,7 @@ namespace Outbreak.Inventory
 
         public void RequestUseItem(int slotIndex)
         {
+            if (TryOpenMg4FormulaLocally(slotIndex)) return;
             bool isNetworkActive = Object != null && Runner != null && Runner.IsRunning;
             if (!isNetworkActive || HasStateAuthority)
             {
@@ -543,6 +671,45 @@ namespace Outbreak.Inventory
             {
                 RPC_RequestUseItem(slotIndex);
             }
+        }
+
+        // Formula pages are a local reading UI. Opening them on StateAuthority
+        // cannot work for a remote player's camera/input authority.
+        private bool TryOpenMg4FormulaLocally(int slotIndex)
+        {
+            if (Object != null && Object.IsValid && !HasInputAuthority) return false;
+            if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return false;
+            InventoryItem item = Items[slotIndex];
+            if (item.IsEmpty) return false;
+
+            string itemId = item.ItemId.ToString();
+            int page = itemId == Outbreak.Game.Mg4FormulaItems.Frag1 ? 1
+                : itemId == Outbreak.Game.Mg4FormulaItems.Frag2 ? 2
+                : itemId == Outbreak.Game.Mg4FormulaItems.Frag3 ? 3 : 0;
+            bool assembled = itemId == Outbreak.Game.Mg4FormulaItems.Complete;
+            if (page == 0 && !assembled) return false;
+
+            var player = GetComponent<PlayerController>();
+            var station = UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
+            if (player == null || station == null)
+            {
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
+                return true;
+            }
+
+            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
+            if (assembled)
+            {
+                if (!station.OpenAssembledFormulaFromInventory(player))
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                        "Chưa mở được bản công thức. Hãy đóng giao diện hiện tại rồi thử lại.");
+            }
+            else
+            {
+                station.OpenFormulaFromInventory(player, page);
+            }
+            return true;
         }
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]

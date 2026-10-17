@@ -17,18 +17,18 @@ MonoBehaviour:
   description: "V\u1EAFc-xin h\u1EA1 th\xE2n nhi\u1EC7t v\xE0 \u1EE9c ch\u1EBF virus
     c\xFAm. Ti\xEAm v\xE0o x\xF3a b\u1ECF ngay l\u1EADp t\u1EE9c m\u1ECDi c\u1EA5p
     \u0111\u1ED9 c\u1EE7a C\u01A1n S\u1ED1t (Fever) v\xE0 h\u1ED3i 20 Th\u1EC3 l\u1EF1c."
-  icon: {fileID: 21300000, guid: e8b194c0e4eecf24cb22c22847fbcc72, type: 3}
+  icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21309, type: 3}
   maxStack: 2
   itemType: 0
   actionType: 1
   equipSlot: 0
-  equipPrefab: {fileID: 0}
+  equipPrefab: {fileID: 2847199581773260894, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
   effects:
   - {fileID: 11400000, guid: 17aaacad48df0c148bd5accfa5013113, type: 2}
-  dropPrefab: {fileID: 4391674647138431949, guid: 57c54f88f832a6547a93f68235712b36, type: 3}
+  dropPrefab: {fileID: 2646381364631840645, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
   throwForce: 10
   throwAngle: 15
-  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldPositionOffset: {x: 0.03, y: 0.02, z: 0.08}
   heldRotationOffset: {x: 0, y: 0, z: 0}
-  heldScale: 0.8
+  heldScale: 0.9
   animPose: 1
