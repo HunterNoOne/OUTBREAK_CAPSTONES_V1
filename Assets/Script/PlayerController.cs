@@ -109,6 +109,15 @@ public partial class PlayerController : NetworkBehaviour
         if (characterController != null)
             characterController.enabled = HasStateAuthority;
 
+        // Đảm bảo CapsuleCollider (Trigger) luôn bật trên cả Host và Proxy
+        // để PlayerInteractionDetector quét được tương tác cứu nạn (RescueInteractable).
+        var capsuleCol = GetComponent<CapsuleCollider>();
+        if (capsuleCol != null)
+        {
+            capsuleCol.isTrigger = true;
+            capsuleCol.enabled = true;
+        }
+
         // Đảm bảo NetworkTransform luôn BẬT trên cả Host và Client:
         // - Host (StateAuthority): ghi nhận transform để đồng bộ gửi cho các client.
         // - Client (Proxy): nhận transform từ Host để interpolate vị trí mượt mà.
