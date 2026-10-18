@@ -73,15 +73,22 @@ namespace Outbreak.EditorTools
 
                 string allViChars = GetFullVietnameseString();
 
-                // 2. Sửa font Nunito: Đảm bảo Dynamic để tự sinh ký tự mọi lúc không bao giờ lỗi
+                // 2. Sửa font Nunito: Bổ sung ký tự tiếng Việt và chuyển sang Static Atlas
                 if (nunitoFont != null)
                 {
                     SerializedObject soNunito = new SerializedObject(nunitoFont);
+                    var clearProp = soNunito.FindProperty("m_ClearDynamicDataOnBuild");
+                    if (clearProp != null) clearProp.boolValue = false;
                     var popMode = soNunito.FindProperty("m_AtlasPopulationMode");
-                    if (popMode != null) popMode.intValue = 1; // Dynamic
+                    if (popMode != null) popMode.intValue = 1; // Tạm thời Dynamic để thêm ký tự
                     soNunito.ApplyModifiedProperties();
-                    nunitoFont.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+
                     try { nunitoFont.TryAddCharacters(allViChars); } catch { }
+
+                    soNunito.Update();
+                    if (popMode != null) popMode.intValue = 0; // Chuyển sang Static để không bao giờ bị xóa khi build
+                    soNunito.ApplyModifiedProperties();
+                    nunitoFont.atlasPopulationMode = AtlasPopulationMode.Static;
                     EditorUtility.SetDirty(nunitoFont);
                 }
 
@@ -95,16 +102,13 @@ namespace Outbreak.EditorTools
                     {
                         srcFontProp.objectReferenceValue = avoRawFont;
                     }
+                    var clearProp = soAvo.FindProperty("m_ClearDynamicDataOnBuild");
+                    if (clearProp != null) clearProp.boolValue = false;
                     var popMode = soAvo.FindProperty("m_AtlasPopulationMode");
-                    if (popMode != null)
-                    {
-                        popMode.intValue = 1; // Dynamic để KHÔNG BAO GIỜ bị ô vuông khi gặp chữ mới
-                    }
+                    if (popMode != null) popMode.intValue = 1; // Tạm thời Dynamic để thêm ký tự
                     soAvo.ApplyModifiedProperties();
 
-                    avoFont.atlasPopulationMode = AtlasPopulationMode.Dynamic;
-
-                    // Thêm Nunito làm fallback font số 1 cho SVN-Avo (nếu SVN-Avo thiếu ký tự nào thì Nunito bù ngay)
+                    // Thêm Nunito làm fallback font số 1 cho SVN-Avo
                     if (nunitoFont != null && avoFont.fallbackFontAssetTable != null)
                     {
                         if (!avoFont.fallbackFontAssetTable.Contains(nunitoFont))
@@ -114,6 +118,11 @@ namespace Outbreak.EditorTools
                     }
 
                     try { avoFont.TryAddCharacters(allViChars); } catch { }
+
+                    soAvo.Update();
+                    if (popMode != null) popMode.intValue = 0; // Chuyển sang Static để không bao giờ bị xóa khi build
+                    soAvo.ApplyModifiedProperties();
+                    avoFont.atlasPopulationMode = AtlasPopulationMode.Static;
                     EditorUtility.SetDirty(avoFont);
                 }
 
@@ -122,46 +131,39 @@ namespace Outbreak.EditorTools
                 {
                     if (libFont.fallbackFontAssetTable != null)
                     {
+                        if (nunitoFont != null && !libFont.fallbackFontAssetTable.Contains(nunitoFont))
+                        {
+                            libFont.fallbackFontAssetTable.Insert(0, nunitoFont);
+                        }
                         if (avoFont != null && !libFont.fallbackFontAssetTable.Contains(avoFont))
                         {
                             libFont.fallbackFontAssetTable.Add(avoFont);
-                        }
-                        if (nunitoFont != null && !libFont.fallbackFontAssetTable.Contains(nunitoFont))
-                        {
-                            libFont.fallbackFontAssetTable.Add(nunitoFont);
                         }
                     }
                     EditorUtility.SetDirty(libFont);
                 }
 
-                // 5. Cấu hình TMP Settings: Thêm Nunito và SVN-Avo vào Global Fallback!
-                // Toàn bộ text trong dự án (kể cả TextMeshProUGUI dùng font mặc định) sẽ không bao giờ bị ô vuông!
+                // 5. Cấu hình TMP Settings: Tắt ClearDynamicDataOnBuild và thêm Nunito & SVN-Avo vào Global Fallback
                 if (settings != null)
                 {
                     SerializedObject soSettings = new SerializedObject(settings);
+                    var clearProp = soSettings.FindProperty("m_ClearDynamicDataOnBuild");
+                    if (clearProp != null) clearProp.boolValue = false;
+
                     SerializedProperty fallbackProp = soSettings.FindProperty("m_fallbackFontAssets");
                     if (fallbackProp != null)
                     {
-                        bool hasNunito = false;
-                        bool hasAvo = false;
-                        for (int i = 0; i < fallbackProp.arraySize; i++)
+                        fallbackProp.ClearArray();
+                        if (nunitoFont != null)
                         {
-                            var elem = fallbackProp.GetArrayElementAtIndex(i);
-                            if (elem.objectReferenceValue == nunitoFont) hasNunito = true;
-                            if (elem.objectReferenceValue == avoFont) hasAvo = true;
+                            fallbackProp.InsertArrayElementAtIndex(0);
+                            fallbackProp.GetArrayElementAtIndex(0).objectReferenceValue = nunitoFont;
                         }
-
-                        if (!hasAvo && avoFont != null)
+                        if (avoFont != null)
                         {
                             int idx = fallbackProp.arraySize;
                             fallbackProp.InsertArrayElementAtIndex(idx);
                             fallbackProp.GetArrayElementAtIndex(idx).objectReferenceValue = avoFont;
-                        }
-                        if (!hasNunito && nunitoFont != null)
-                        {
-                            int idx = fallbackProp.arraySize;
-                            fallbackProp.InsertArrayElementAtIndex(idx);
-                            fallbackProp.GetArrayElementAtIndex(idx).objectReferenceValue = nunitoFont;
                         }
 
                         soSettings.ApplyModifiedProperties();

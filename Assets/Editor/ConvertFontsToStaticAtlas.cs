@@ -116,8 +116,10 @@ namespace Outbreak.EditorTools
                 Debug.LogWarning($"[OUTBREAK] Ghi nhận khi thêm ký tự cho {fontAsset.name}: {ex.Message}");
             }
 
-            // 2. Chuyển vĩnh viễn sang Static (AtlasPopulationMode = 0)
+            // 2. Chuyển vĩnh viễn sang Static (AtlasPopulationMode = 0) và tắt ClearDynamicDataOnBuild
             so.Update();
+            var clearProp = so.FindProperty("m_ClearDynamicDataOnBuild");
+            if (clearProp != null) clearProp.boolValue = false;
             if (popModeProp != null)
             {
                 popModeProp.intValue = 0; // 0 = Static
