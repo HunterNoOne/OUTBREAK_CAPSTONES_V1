@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using OUTBREAK.Game;
+using Outbreak.Game.Workflow;
 
 namespace Outbreak.DrainCleanTask
 {
@@ -16,7 +18,7 @@ namespace Outbreak.DrainCleanTask
     ///   - Kèm hiệu ứng khói và âm thanh khi dọn từng rác.
     ///   - Khi dọn hết tất cả rác -> Hoàn thành nhiệm vụ và đóng Canvas.
     /// </summary>
-    public class DrainCleanTaskUI : MonoBehaviour
+    public class DrainCleanTaskUI : MonoBehaviour, ITaskMinigame
     {
         // ── Inspector References ──────────────────────────────────────────
         [Header("Main Panels")]
@@ -96,6 +98,14 @@ namespace Outbreak.DrainCleanTask
         private int _totalTrashCount = 0;
         private int _cleanedTrashCount = 0;
 
+        // ── ITaskMinigame State ───────────────────────────────────────────
+        public bool IsOpen => _isOpen;
+        public string MinigameId => "DrainCleanTask";
+
+        private Action _onClosedCallback;
+        private Action<MinigameResult> _minigameResultCallback;
+        private ThreatSensor _threatSensor;
+
         // ──────────────────────────────────────────────────────────────────
 
         private void Awake()
@@ -119,6 +129,20 @@ namespace Outbreak.DrainCleanTask
             {
                 _lidInitialPosition = labDrainTransform.anchoredPosition;
             }
+        }
+
+        private void OnDisable()
+        {
+            if (_isOpen)
+            {
+                CloseDrainCleanTask();
+            }
+            PlayerInputLockScope.ForceUnlockPlayer(_player);
+        }
+
+        private void OnDestroy()
+        {
+            PlayerInputLockScope.ForceUnlockPlayer(_player);
         }
 
         private void AutoAssignReferences()
@@ -176,20 +200,31 @@ namespace Outbreak.DrainCleanTask
             CheckEscapeKey();
         }
 
-        // ── Public API ────────────────────────────────────────────────────
+        // ── Public API & ITaskMinigame Implementation ─────────────────────
 
         /// <summary>
         /// Mở DrainCleanCanvas khi người chơi bấm E tại LAB3_Drain.
         /// </summary>
-        public void OpenDrainCleanTask(PlayerController player, Action onCompleted)
+        public void OpenDrainCleanTask(PlayerController player, Action onCompleted, Action onClosed = null)
         {
             AutoAssignReferences();
 
             _player = player;
             _onCompletedCallback = onCompleted;
+            _onClosedCallback = onClosed;
             _isOpen = true;
             _isCompleted = false;
             _isLidOpened = false;
+
+            if (_threatSensor == null)
+            {
+                _threatSensor = GetComponent<ThreatSensor>();
+                if (_threatSensor == null)
+                    _threatSensor = gameObject.AddComponent<ThreatSensor>();
+                _threatSensor.OnThreatDetected -= HandleThreatDetected;
+                _threatSensor.OnThreatDetected += HandleThreatDetected;
+            }
+            _threatSensor.StartMonitoring(player);
 
             // Bật Canvas
             gameObject.SetActive(true);
@@ -235,6 +270,45 @@ namespace Outbreak.DrainCleanTask
             Debug.Log("[DrainCleanTaskUI] DrainCleanCanvas đã mở 100%.");
         }
 
+        public void OpenDrainCleanTask(PlayerController player, Action onCompleted)
+        {
+            OpenDrainCleanTask(player, onCompleted, null);
+        }
+
+        public void StartMinigame(PlayerController player, object contextData, Action<MinigameResult> onFinished)
+        {
+            _minigameResultCallback = onFinished;
+            OpenDrainCleanTask(player, () =>
+            {
+                var cb = _minigameResultCallback;
+                _minigameResultCallback = null;
+                cb?.Invoke(MinigameResult.Success);
+            }, () =>
+            {
+                if (!_isCompleted)
+                {
+                    var cb = _minigameResultCallback;
+                    _minigameResultCallback = null;
+                    cb?.Invoke(MinigameResult.Cancelled);
+                }
+            });
+        }
+
+        public void AbortMinigame(string reason = "", bool playAlarmSound = false)
+        {
+            if (!_isOpen) return;
+            Debug.LogWarning($"[DrainCleanTaskUI] Buộc dừng Minigame: {reason}");
+            var cb = _minigameResultCallback;
+            _minigameResultCallback = null;
+            cb?.Invoke(MinigameResult.AbortedThreat);
+            CloseDrainCleanTask();
+        }
+
+        private void HandleThreatDetected(string reason)
+        {
+            AbortMinigame(reason, true);
+        }
+
         /// <summary>
         /// Đóng DrainCleanCanvas và trả lại điều khiển cho nhân vật.
         /// </summary>
@@ -243,8 +317,12 @@ namespace Outbreak.DrainCleanTask
             if (!_isOpen) return;
             _isOpen = false;
 
+            if (_threatSensor != null)
+                _threatSensor.StopMonitoring();
+
             // Mở lại điều khiển và camera nhân vật
             SetPlayerInputLocked(false);
+            PlayerInputLockScope.ForceUnlockPlayer(_player);
 
             // Dừng coroutine nếu đang chạy
             if (_lidMoveCoroutine != null)
@@ -258,6 +336,9 @@ namespace Outbreak.DrainCleanTask
                 StopCoroutine(_smokeCoroutine);
                 _smokeCoroutine = null;
             }
+
+            _onClosedCallback?.Invoke();
+            _onClosedCallback = null;
 
             // Ẩn Canvas
             gameObject.SetActive(false);
@@ -460,8 +541,14 @@ namespace Outbreak.DrainCleanTask
             if (instructionText != null)
                 instructionText.text = "Nhiệm vụ hoàn thành!";
 
+            // Gọi callback kết quả minigame
+            var cb = _minigameResultCallback;
+            _minigameResultCallback = null;
+            cb?.Invoke(MinigameResult.Success);
+
             // Gọi callback thông báo cho DrainInteraction / TaskManager
             _onCompletedCallback?.Invoke();
+            _onCompletedCallback = null;
 
             Debug.Log("[DrainCleanTaskUI] Nhiệm vụ dọn cống thoát khí HOÀN THÀNH 100%!");
 
@@ -521,6 +608,11 @@ namespace Outbreak.DrainCleanTask
 
                 var detector = _player.GetComponent<PlayerInteractionDetector>();
                 if (detector != null) detector.enabled = !locked;
+            }
+
+            if (!locked)
+            {
+                PlayerInputLockScope.ForceUnlockPlayer(_player);
             }
         }
 

@@ -88,6 +88,18 @@ namespace Outbreak.Game
         public bool RequiresSecondaryRegulator => requiresSecondaryRegulator;
         public EBoxInteraction EBox1 => eBox1;
         public EBoxInteraction EBox2 => eBox2;
+        public bool IsAnyEBoxFixed
+        {
+            get
+            {
+                if (eBox1 == null && eBox2 == null) return true;
+                bool b1 = (eBox1 != null && (eBox1.IsFixed || (eBox1.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
+                       || (Object != null && Object.IsValid && (bool)NetworkedEBox1Fixed);
+                bool b2 = (eBox2 != null && (eBox2.IsFixed || (eBox2.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
+                       || (Object != null && Object.IsValid && (bool)NetworkedEBox2Fixed);
+                return b1 || b2;
+            }
+        }
 
         public bool IsRoomPowered
         {
@@ -369,6 +381,16 @@ namespace Outbreak.Game
         /// </summary>
         public void EvaluatePower(bool mainPowerOnline, bool techRoomPowerAvailable)
         {
+            // Trong Hồi 2 trở đi, nguồn điện chính kế thừa từ Hồi 1 đã hoàn thành
+            if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct >= MatchAct.Act2_Labs)
+            {
+                mainPowerOnline = true;
+                if (PowerGridManager.Instance == null || PowerGridManager.Instance.SecondaryRegulator == null || !PowerGridManager.Instance.SecondaryRegulator.gameObject.activeInHierarchy)
+                {
+                    techRoomPowerAvailable = true;
+                }
+            }
+
             bool secPower = techRoomPowerAvailable;
             // Nếu không cấu hình máy điều áp thứ cấp riêng trong Scene thì điện thứ cấp có sẵn khi nguồn chính có
             if (PowerGridManager.Instance == null || PowerGridManager.Instance.SecondaryRegulator == null)
@@ -380,15 +402,7 @@ namespace Outbreak.Game
             bool sourceAvailable = requiresSecondaryRegulator ? secPower : mainPowerOnline;
 
             // Kiểm tra 2 E-Box: Nếu chưa gán E-Box nào thì fallback theo nguồn cấp
-            bool eBoxGood = true;
-            if (eBox1 != null || eBox2 != null)
-            {
-                bool b1 = (eBox1 != null && (eBox1.IsFixed || (eBox1.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
-                       || (Object != null && Object.IsValid && (bool)NetworkedEBox1Fixed);
-                bool b2 = (eBox2 != null && (eBox2.IsFixed || (eBox2.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
-                       || (Object != null && Object.IsValid && (bool)NetworkedEBox2Fixed);
-                eBoxGood = b1 || b2; // Chỉ cần 1 trong 2 E-Box hoạt động tốt
-            }
+            bool eBoxGood = IsAnyEBoxFixed;
 
             bool newPowerState = sourceAvailable && eBoxGood;
             bool stateChanged = (newPowerState != IsRoomPowered);

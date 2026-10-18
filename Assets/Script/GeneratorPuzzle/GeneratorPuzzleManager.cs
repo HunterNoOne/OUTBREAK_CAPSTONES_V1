@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using OUTBREAK.Game;
 using Outbreak.Game;
 using Outbreak.UI;
+using Outbreak.Game.Workflow;
 
 namespace Outbreak.Interaction.GeneratorPuzzle
 {
@@ -16,12 +17,15 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         Completed
     }
 
-    public class GeneratorPuzzleManager : MonoBehaviour
+    public class GeneratorPuzzleManager : MonoBehaviour, ITaskMinigame
     {
         public static GeneratorPuzzleManager Instance { get; private set; }
 
         public static bool IsPuzzleActive => Instance != null && Instance.IsActive;
         public bool IsActive => currentStage != PuzzleStage.None && currentStage != PuzzleStage.Completed && _isUIOpen;
+        public bool IsOpen => _isUIOpen;
+        public string MinigameId => "GeneratorPuzzle";
+        private System.Action<MinigameResult> _minigameResultCallback;
 
         [Header("Puzzle Settings")]
         public PuzzleStage currentStage = PuzzleStage.None;
@@ -66,6 +70,16 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             }
 
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        }
+
+        private void OnDestroy()
+        {
+            if (_isUIOpen)
+            {
+                ClosePuzzle(false);
+            }
+            PlayerInputLockScope.ForceUnlockPlayer(ActivePlayer);
+            if (Instance == this) Instance = null;
         }
 
         private void Update()
@@ -225,6 +239,22 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             Debug.Log($"[GeneratorPuzzle] Mở bảng điều khiển Máy Phát Điện (Vòng {currentStage}).");
         }
 
+        public void StartMinigame(PlayerController player, object contextData, System.Action<MinigameResult> onFinished)
+        {
+            _minigameResultCallback = onFinished;
+            GeneratorPuzzleInteractable targetGen = contextData as GeneratorPuzzleInteractable;
+            StartPuzzle(player, targetGen);
+        }
+
+        public void AbortMinigame(string reason = "", bool playAlarmSound = false)
+        {
+            if (!_isUIOpen) return;
+            var cb = _minigameResultCallback;
+            _minigameResultCallback = null;
+            cb?.Invoke(MinigameResult.AbortedThreat);
+            ClosePuzzle(playAlarmSound, reason);
+        }
+
         public void ClosePuzzle(bool forceAbort = false, string reason = "")
         {
             CancelInvoke(nameof(AutoCloseOnComplete));
@@ -232,8 +262,9 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (!_isUIOpen && currentStage == PuzzleStage.None) return;
             _isUIOpen = false;
 
-            // Mở lại camera và interaction detector
+            // Mở lại camera và interaction detector an toàn
             SetPlayerControlsLocked(false);
+            PlayerInputLockScope.ForceUnlockPlayer(ActivePlayer);
 
             // Đóng tất cả Panel UI
             var ui = GeneratorPuzzleUI.Instance;
@@ -266,6 +297,13 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 ItemToastNotificationUI.ShowNotification("⚠️ CẢNH BÁO: PHÁT HIỆN INFECTED ĐANG ÁP SÁT! TỰ ĐỘNG THOÁT!", Color.red);
             }
 
+            if (currentStage != PuzzleStage.Completed)
+            {
+                var cb = _minigameResultCallback;
+                _minigameResultCallback = null;
+                cb?.Invoke(forceAbort ? MinigameResult.AbortedThreat : MinigameResult.Cancelled);
+            }
+
             ActivePlayer = null;
             CurrentTargetGenerator = null;
             currentStage = PuzzleStage.None;
@@ -285,6 +323,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 // Khóa / mở detector tương tác khác
                 var detector = ActivePlayer.GetComponent<PlayerInteractionDetector>();
                 if (detector != null) detector.enabled = !locked;
+            }
+
+            if (!locked)
+            {
+                PlayerInputLockScope.ForceUnlockPlayer(ActivePlayer);
             }
         }
 
@@ -308,6 +351,10 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 CurrentTargetGenerator?.SetStage(PuzzleStage.Completed);
                 Debug.Log("<color=green><b>[GeneratorPuzzle]</b> HOÀN THÀNH TOÀN BỘ MINIGAME MÁY PHÁT ĐIỆN!</color>");
                 OnPuzzleCompleted?.Invoke();
+
+                var cb = _minigameResultCallback;
+                _minigameResultCallback = null;
+                cb?.Invoke(MinigameResult.Success);
 
                 // Báo cáo hoàn thành DUY NHẤT cho máy phát đang được tương tác
                 if (CurrentTargetGenerator != null)

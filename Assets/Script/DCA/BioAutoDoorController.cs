@@ -156,8 +156,7 @@ namespace OUTBREAK.DCA
         }
 
         public bool IsPasswordUnlocked
-            => (passwordBoard != null && passwordBoard.IsUnlocked) ||
-               ((Object != null && Object.IsValid) ? (bool)NetworkedIsPasswordUnlocked : _localIsPasswordUnlocked);
+            => (Object != null && Object.IsValid) ? (bool)NetworkedIsPasswordUnlocked : _localIsPasswordUnlocked;
 
         public bool IsMorseUnlocked => IsPasswordUnlocked;
 

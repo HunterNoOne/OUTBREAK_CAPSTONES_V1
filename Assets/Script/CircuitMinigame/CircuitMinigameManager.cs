@@ -9,6 +9,7 @@ using Outbreak.Game;
 using OUTBREAK.Game;
 using Outbreak.Interaction;
 using Outbreak.UI;
+using Outbreak.Game.Workflow;
 
 namespace Outbreak.CircuitMinigame
 {
@@ -19,7 +20,7 @@ namespace Outbreak.CircuitMinigame
     /// - Hỗ trợ cả 2 chế độ: Chọn ngẫu nhiên 1 màn (Random) HOẶC chuỗi nhiều Stage liên tiếp.
     /// - Quét mối nguy (Danger Scan) tự động văng khẩn cấp khi Infected áp sát trong 7m.
     /// </summary>
-    public class CircuitMinigameManager : MonoBehaviour
+    public class CircuitMinigameManager : MonoBehaviour, ITaskMinigame
     {
         private static CircuitMinigameManager _fallbackInstance;
 
@@ -112,12 +113,17 @@ namespace Outbreak.CircuitMinigame
             if (mainCanvas != null) mainCanvas.SetActive(false);
         }
 
+        // ── ITaskMinigame State ───────────────────────────────────────────
+        public string MinigameId => "CircuitMinigame";
+        private Action<MinigameResult> _minigameResultCallback;
+
         private void OnDestroy()
         {
             if (IsOpen)
             {
                 ClosePuzzle(false);
             }
+            PlayerInputLockScope.ForceUnlockPlayer(ActivePlayer);
             if (Instance == this) Instance = null;
         }
 
@@ -337,6 +343,47 @@ namespace Outbreak.CircuitMinigame
             OutlineHighlighter.Instance?.ClearOutline();
         }
 
+        public void StartMinigame(PlayerController player, object contextData, Action<MinigameResult> onFinished)
+        {
+            _minigameResultCallback = onFinished;
+            if (contextData is CircuitLevelData level)
+            {
+                StartPuzzle(player, level, () =>
+                {
+                    var cb = _minigameResultCallback;
+                    _minigameResultCallback = null;
+                    cb?.Invoke(MinigameResult.Success);
+                });
+            }
+            else if (contextData is List<CircuitLevelData> stages)
+            {
+                StartPuzzleStages(player, stages, () =>
+                {
+                    var cb = _minigameResultCallback;
+                    _minigameResultCallback = null;
+                    cb?.Invoke(MinigameResult.Success);
+                });
+            }
+            else
+            {
+                StartPuzzle(player, null, () =>
+                {
+                    var cb = _minigameResultCallback;
+                    _minigameResultCallback = null;
+                    cb?.Invoke(MinigameResult.Success);
+                });
+            }
+        }
+
+        public void AbortMinigame(string reason = "", bool playAlarmSound = false)
+        {
+            if (!IsOpen) return;
+            var cb = _minigameResultCallback;
+            _minigameResultCallback = null;
+            cb?.Invoke(MinigameResult.AbortedThreat);
+            ClosePuzzle(playAlarmSound, reason);
+        }
+
         public void ClosePuzzle(bool forceAbort = false, string reason = "")
         {
             if (!IsOpen) return;
@@ -349,6 +396,13 @@ namespace Outbreak.CircuitMinigame
             {
                 PlaySound(dangerAbortSound);
                 ItemToastNotificationUI.ShowNotification("⚠️ CẢNH BÁO: PHÁT HIỆN NGUY HIỂM ÁP SÁT! TỰ ĐỘNG THOÁT!", Color.red);
+            }
+
+            if (!IsCompleted)
+            {
+                var cb = _minigameResultCallback;
+                _minigameResultCallback = null;
+                cb?.Invoke(forceAbort ? MinigameResult.AbortedThreat : MinigameResult.Cancelled);
             }
 
             ActivePlayer = null;
@@ -494,6 +548,10 @@ namespace Outbreak.CircuitMinigame
             ItemToastNotificationUI.ShowNotification($"⚡ ĐÃ CÂN BẰNG TOÀN BỘ {_activeStages?.Count ?? 1} VÒNG! MÁY ĐIỀU ÁP PHỤ ĐÃ KHÔI PHỤC!", Color.green);
             yield return new WaitForSecondsRealtime(1.2f);
 
+            var cb = _minigameResultCallback;
+            _minigameResultCallback = null;
+            cb?.Invoke(MinigameResult.Success);
+
             _onCompleteCallback?.Invoke();
             _onCompleteCallback = null;
 
@@ -530,6 +588,11 @@ namespace Outbreak.CircuitMinigame
 
                 var detector = ActivePlayer.GetComponent<global::PlayerInteractionDetector>();
                 if (detector != null) detector.enabled = !locked;
+            }
+
+            if (!locked)
+            {
+                PlayerInputLockScope.ForceUnlockPlayer(ActivePlayer);
             }
         }
 

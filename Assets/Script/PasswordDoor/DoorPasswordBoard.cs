@@ -15,7 +15,7 @@ namespace Outbreak.PasswordDoor
     /// - Khi nhập đúng 4 chữ số mật khẩu, cửa tương ứng (Bio_AutoDoor_Open) sẽ mở ngay lập tức.
     /// - Chỉ mở đúng cửa gắn script này, không mở các cửa khác.
     /// </summary>
-    public class DoorPasswordBoard : MonoBehaviour, IInteractable
+    public class DoorPasswordBoard : MonoBehaviour, IInteractable, ILocalClientInteractable
     {
         [Header("Target Door References")]
         [Tooltip("BioAutoDoorController của cửa cần mở. Để trống sẽ tự động tìm trên GameObject cha.")]
@@ -131,12 +131,21 @@ namespace Outbreak.PasswordDoor
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration => 0f;
 
+        public void OnLocalInteract(PlayerController player)
+        {
+            OnInteract(player);
+        }
+
         public string GetInteractionPrompt(PlayerController player)
         {
             if (!IsPowered)
             {
-                if (Zone != null && Zone.HasEBoxes && !Zone.IsRoomPowered)
-                    return "Bảng mật khẩu chưa có điện (Cần nối dây điện ở hộp E-Box của phòng)";
+                if (Zone != null && Zone.HasEBoxes)
+                {
+                    if (!Zone.IsAnyEBoxFixed)
+                        return "Bảng mật khẩu chưa có điện (Cần nối dây điện ở hộp E-Box của phòng)";
+                    return "Bảng mật khẩu chưa có điện (Cần kiểm tra nguồn điện tổng)";
+                }
                 return "Bảng mật khẩu chưa có điện (Cần sửa máy điều áp / biến áp)";
             }
             if (IsUnlocked) return "Cửa đã mở khóa ✓";

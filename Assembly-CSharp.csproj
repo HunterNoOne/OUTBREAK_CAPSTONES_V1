@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
   <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>Temp\obj\$(MSBuildProjectName)</BaseIntermediateOutputPath>
@@ -55,6 +55,7 @@
     <Compile Include="Assets\Script\Game\TaskManager.CameraSlime.cs" />
     <Compile Include="Assets\Script\Game\InfectedVfxInstance.cs" />
     <Compile Include="Assets\Script\DCA\DCADashboardController.cs" />
+    <Compile Include="Assets\Script\Interaction\ILocalClientInteractable.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraPoint.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventHandler.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\KnowledgeTerminalInteractable.cs" />
@@ -77,6 +78,7 @@
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Trail.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitEnums.cs" />
     <Compile Include="Assets\Script\UI\VoiceChatHUD.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Session.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineUltraBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityVisuals.cs" />
@@ -128,6 +130,7 @@
     <Compile Include="Assets\Script\DCA\AutoDoorController.cs" />
     <Compile Include="Assets\Script\Game\StatusTier.cs" />
     <Compile Include="Assets\Script\Firebase\FirestoreManager.cs" />
+    <Compile Include="Assets\Script\Game\Workflow\NetworkSessionMutex.cs" />
     <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
     <Compile Include="Assets\Script\Game\MatchFlow\ExtractionZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
@@ -214,6 +217,7 @@
     <Compile Include="Assets\Script\PlayerController.Inventory.cs" />
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
     <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
+    <Compile Include="Assets\Script\Game\Workflow\ITaskMinigame.cs" />
     <Compile Include="Assets\Script\UI\InfectedSkillPickHUD.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\SecondaryRegulatorCircuitInteractable.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.Layout.cs" />
@@ -226,6 +230,7 @@
     <Compile Include="Assets\Script\NetworkManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\EnvMapAnimator.cs" />
     <Compile Include="Assets\Script\Lobby\UIButtonHoverEffect.cs" />
+    <Compile Include="Assets\Script\Game\Workflow\PlayerInputLockScope.cs" />
     <Compile Include="Assets\Script\NPC\NPCPatrolPath.cs" />
     <Compile Include="Assets\Script\UI\MinimapMapConfig.cs" />
     <Compile Include="Assets\Script\UI\ItemRadarScanner.cs" />
@@ -284,6 +289,7 @@
     <Compile Include="Assets\Script\Game\InfectedAbilityController.VisualsAndZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubePatrol.cs" />
+    <Compile Include="Assets\Script\Game\Workflow\ThreatSensor.cs" />
     <Compile Include="Assets\Script\DrainCleanTask\DrainTrashItem.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_B.cs" />
     <Compile Include="Assets\Script\Firebase\GameSession.cs" />

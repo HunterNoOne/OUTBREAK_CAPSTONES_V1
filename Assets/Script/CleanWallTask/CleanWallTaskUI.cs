@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
 using OUTBREAK.Game;
+using Outbreak.Game.Workflow;
 
 namespace Outbreak.CleanWallTask
 {
@@ -17,7 +18,7 @@ namespace Outbreak.CleanWallTask
     ///   - Hiển thị thanh tiến độ %, thông báo hoàn thành
     ///   - Khóa / mở input người chơi tương tự các nhiệm vụ khác
     /// </summary>
-    public class CleanWallTaskUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
+    public class CleanWallTaskUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, ITaskMinigame
     {
         // ── Inspector References ──────────────────────────────────────────
         [Header("Main Panels")]
@@ -120,18 +121,51 @@ namespace Outbreak.CleanWallTask
             _isPointerDragging = false;
         }
 
+        // ── ITaskMinigame Implementation ─────────────────────────────────
+        public bool IsOpen => _isOpen;
+        public string MinigameId => "CleanWallTask";
+
+        private Action _onClosedCallback;
+        private Action<MinigameResult> _minigameResultCallback;
+        private ThreatSensor _threatSensor;
+
+        private void OnDisable()
+        {
+            if (_isOpen)
+            {
+                CloseCleanWallTask();
+            }
+            PlayerInputLockScope.ForceUnlockPlayer(_player);
+        }
+
+        private void OnDestroy()
+        {
+            PlayerInputLockScope.ForceUnlockPlayer(_player);
+        }
+
         // ── Public API ────────────────────────────────────────────────────
 
         /// <summary>
         /// Mở CleanWallCanvas khi người chơi bấm E tại Dirt Area.
         /// </summary>
-        public void OpenCleanWallTask(PlayerController player, Action onCompleted)
+        public void OpenCleanWallTask(PlayerController player, Action onCompleted, Action onClosed = null)
         {
             _player = player;
             _onCompletedCallback = onCompleted;
+            _onClosedCallback = onClosed;
             _isOpen = true;
             _isCompleted = false;
             _isPointerDragging = false;
+
+            if (_threatSensor == null)
+            {
+                _threatSensor = GetComponent<ThreatSensor>();
+                if (_threatSensor == null)
+                    _threatSensor = gameObject.AddComponent<ThreatSensor>();
+                _threatSensor.OnThreatDetected -= HandleThreatDetected;
+                _threatSensor.OnThreatDetected += HandleThreatDetected;
+            }
+            _threatSensor.StartMonitoring(player);
 
             // Bật Canvas
             gameObject.SetActive(true);
@@ -159,6 +193,45 @@ namespace Outbreak.CleanWallTask
             Debug.Log("[CleanWallTaskUI] CleanWallCanvas đã mở 100%.");
         }
 
+        public void OpenCleanWallTask(PlayerController player, Action onCompleted)
+        {
+            OpenCleanWallTask(player, onCompleted, null);
+        }
+
+        public void StartMinigame(PlayerController player, object contextData, Action<MinigameResult> onFinished)
+        {
+            _minigameResultCallback = onFinished;
+            OpenCleanWallTask(player, () =>
+            {
+                var cb = _minigameResultCallback;
+                _minigameResultCallback = null;
+                cb?.Invoke(MinigameResult.Success);
+            }, () =>
+            {
+                if (!_isCompleted)
+                {
+                    var cb = _minigameResultCallback;
+                    _minigameResultCallback = null;
+                    cb?.Invoke(MinigameResult.Cancelled);
+                }
+            });
+        }
+
+        public void AbortMinigame(string reason = "", bool playAlarmSound = false)
+        {
+            if (!_isOpen) return;
+            Debug.LogWarning($"[CleanWallTaskUI] Buộc dừng Minigame: {reason}");
+            var cb = _minigameResultCallback;
+            _minigameResultCallback = null;
+            cb?.Invoke(MinigameResult.AbortedThreat);
+            CloseCleanWallTask();
+        }
+
+        private void HandleThreatDetected(string reason)
+        {
+            AbortMinigame(reason, true);
+        }
+
         /// <summary>
         /// Đóng CleanWallCanvas và trả lại quyền điều khiển cho người chơi.
         /// </summary>
@@ -168,12 +241,19 @@ namespace Outbreak.CleanWallTask
             _isOpen = false;
             _isPointerDragging = false;
 
-            // Mở lại input di chuyển và camera
+            if (_threatSensor != null)
+                _threatSensor.StopMonitoring();
+
+            // Mở lại input di chuyển và camera an toàn
             SetPlayerInputLocked(false);
+            PlayerInputLockScope.ForceUnlockPlayer(_player);
 
             // Tắt âm thanh lau nếu đang phát
             if (cleanAudioSource != null && cleanAudioSource.isPlaying)
                 cleanAudioSource.Stop();
+
+            _onClosedCallback?.Invoke();
+            _onClosedCallback = null;
 
             // Ẩn Canvas
             gameObject.SetActive(false);

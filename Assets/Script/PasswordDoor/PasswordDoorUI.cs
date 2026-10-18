@@ -5,6 +5,7 @@ using TMPro;
 using UnityEngine.InputSystem;
 using OUTBREAK.Game;
 using OUTBREAK.DCA;
+using Outbreak.Game.Workflow;
 
 namespace Outbreak.PasswordDoor
 {
@@ -573,6 +574,11 @@ namespace Outbreak.PasswordDoor
 
                 var detector = _activePlayer.GetComponent<PlayerInteractionDetector>();
                 if (detector != null) detector.enabled = !locked;
+            }
+
+            if (!locked)
+            {
+                PlayerInputLockScope.ForceUnlockPlayer(_activePlayer);
             }
         }
     }

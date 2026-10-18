@@ -126,7 +126,6 @@ namespace Outbreak.Game
         private bool _offlineThermalSettling;
         private float _offlineThermalSettleEnd = -1f;
         private float _pendingCloseUiAt = -1f;
-        private bool _offlineComplete;
 
         public InteractType InteractionType
         {
@@ -374,7 +373,6 @@ namespace Outbreak.Game
             _offlineFormulaPage3Taken = false;
             _offlineThermalSettling = false;
             _offlineThermalSettleEnd = -1f;
-            _offlineComplete = false;
             _pendingCloseUiAt = -1f;
             RefreshWorldVialVisuals();
         }
@@ -1776,7 +1774,6 @@ namespace Outbreak.Game
             ThermalSettling = false;
             ThermalSettleTimer = TickTimer.None;
             _offlineThermalSettling = false;
-            _offlineComplete = true;
             SynthesisStage = StageCompleted;
             IsSabotaged = false;
 
