@@ -63,8 +63,6 @@ namespace Outbreak.Game
             Debug.Log($"[TaskManager] Tìm thấy {_allTasks.Count} GameTaskObject(s). Khởi động Hồi 1.");
             TasksIndexed = true;
 
-            TaskNavigationGuide.EnsureInstance();
-
             // Chế độ theo giai đoạn: MatchFlowManager tự chọn task cho từng giai đoạn
             if (IsPhaseMode)
             {
@@ -228,7 +226,13 @@ namespace Outbreak.Game
             if (taskIndex >= 0)
                 _completedTaskIndices.Add(taskIndex);
 
-            CompletedTasks += 1;
+            // Chỉ tăng biến đếm tiến độ Hồi hiện tại nếu task này thuộc về Hồi hiện tại
+            bool matchesCurrentAct = ActTaskMatcher.MatchesAct(task, CurrentAct) || task.category == TaskCategory.RoomInfrastructure;
+            if (matchesCurrentAct)
+            {
+                CompletedTasks += 1;
+            }
+
             ActiveTasks.Remove(task);
             OnTaskCompleted?.Invoke(task);
 
@@ -356,7 +360,31 @@ namespace Outbreak.Game
         public static bool MatchesAct(GameTaskObject t, MatchAct act)
         {
             if (t == null) return false;
-            if (t.assignedAct == act && act != MatchAct.Lobby) return true;
+
+            // picpod2 là buồng điều nhiệt phụ của ChemicalMixingStation, không phải task độc lập
+            if (t.GetComponent<VaccineSynthesisPod>() != null)
+                return false;
+
+            // Hồi 1 chỉ gồm nguồn điện & biến áp; không bao giờ chứa tài liệu mảnh phiếu hay trạm pha chế
+            if (act == MatchAct.Act1_Power)
+            {
+                if (t.GetComponent<ChemicalFormulaPage>() != null
+                    || t.GetComponent<ChemicalFormulaSheet>() != null
+                    || t.GetComponent<ChemicalMixingStation>() != null)
+                    return false;
+
+                string rawName = (t.displayName + " " + t.gameObject.name).ToLower();
+                if (rawName.Contains("tài liệu") || rawName.Contains("phiếu") || rawName.Contains("formula") || rawName.Contains("vaccine") || rawName.Contains("pha chế"))
+                    return false;
+            }
+
+            // Nếu đã được gán tường minh trong Inspector (khác Lobby = Tự Động Nhận Diện)
+            if (t.assignedAct != MatchAct.Lobby)
+            {
+                return t.assignedAct == MatchAct.All || t.assignedAct == act;
+            }
+
+            // Chỉ fallback nhận diện theo tên khi assignedAct == MatchAct.Lobby (Tự Động Nhận Diện)
             string n = (t.displayName + " " + t.gameObject.name).ToLower();
 
             return act switch

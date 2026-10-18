@@ -10,7 +10,7 @@ namespace OUTBREAK.DCA
     /// <summary>
     /// Điều khiển Bio_AutoDoor – cửa 1 tấm trượt theo trục Y (localPosition.y).
     /// Hỗ trợ cả chơi mạng (Fusion NetworkBehaviour) và chơi đơn/offline test.
-    /// - Quản lý đóng/mở/khóa DCA và khóa mật mã Morse (MG4).
+    /// - Quản lý đóng/mở/khóa DCA và khóa mật mã cửa Keypad (Hồi 2).
     /// - Tích hợp chặt chẽ với RoomPowerZone: khi mất điện cửa đóng và khóa bảng mã.
     /// - Tối ưu hóa: Cache Animator Hash, cache Zone/PasswordBoard, loại bỏ FindObjectsByType mỗi frame.
     /// </summary>
@@ -53,17 +53,32 @@ namespace OUTBREAK.DCA
         [SerializeField] private AudioClip sfxClose;
         [SerializeField] private AudioClip sfxOpen;
         [SerializeField] private AudioClip sfxAlarm;
-        [SerializeField] private float infectedAlertDuration = 5f;
 
         [Header("Password Protection (Tùy chọn)")]
         [Tooltip("Bảng nhập mật khẩu gắn trên cửa này (nếu có). Cửa có mật khẩu sẽ luôn đóng khóa và không tự mở khi có điện.")]
         [SerializeField] private DoorPasswordBoard passwordBoard;
 
-        // ─── Events cho MG4 Morse ───────────────────────────────────────────────
-        public static event System.Action<Vector3, float> OnMorseAlarmTriggered;
-        public static event System.Action<BioAutoDoorController> OnMorseDoorUnlocked;
-        public static event System.Action<BioAutoDoorController, int> OnMorseCodeChanged;
-        public static event System.Action<bool, int, float> OnMorseSubmitResult;
+        // ─── Events cho Cửa Mật Khẩu (Keypad PIN) ─────────────────────────────────
+        public static event System.Action<BioAutoDoorController> OnPasswordDoorUnlocked;
+        public static event System.Action<BioAutoDoorController, int> OnPasswordCodeChanged;
+        public static event System.Action<bool, int, float> OnPasswordSubmitResult;
+
+        // Aliases cho tương thích ngược
+        public static event System.Action<BioAutoDoorController> OnMorseDoorUnlocked
+        {
+            add => OnPasswordDoorUnlocked += value;
+            remove => OnPasswordDoorUnlocked -= value;
+        }
+        public static event System.Action<BioAutoDoorController, int> OnMorseCodeChanged
+        {
+            add => OnPasswordCodeChanged += value;
+            remove => OnPasswordCodeChanged -= value;
+        }
+        public static event System.Action<bool, int, float> OnMorseSubmitResult
+        {
+            add => OnPasswordSubmitResult += value;
+            remove => OnPasswordSubmitResult -= value;
+        }
 
         // ─── Networked State (Fusion) ─────────────────────────────────────────────
         [Networked] public NetworkBool NetworkedIsClosed { get; set; }
@@ -73,7 +88,7 @@ namespace OUTBREAK.DCA
         [Networked, OnChangedRender(nameof(OnNetworkedPasswordChanged))] public int NetworkedPasswordCode { get; set; } = -1;
         [Networked] public int NetworkedWrongAttempts { get; set; }
         [Networked] public float NetworkedLockoutTimer { get; set; }
-        [Networked] public NetworkBool NetworkedIsMorseUnlocked { get; set; }
+        [Networked] public NetworkBool NetworkedIsPasswordUnlocked { get; set; }
 
         // ─── Local State (Editor / Offline Test) ─────────────────────────────────
         private bool   _localIsClosed;
@@ -83,7 +98,7 @@ namespace OUTBREAK.DCA
         private int    _localPasswordCode = -1;
         private int    _localWrongAttempts = 0;
         private float  _localLockoutTimer = 0f;
-        private bool   _localIsMorseUnlocked = false;
+        private bool   _localIsPasswordUnlocked = false;
 
         // ─── Cache & Optimization Flags ──────────────────────────────────────────
         private float _originX;
@@ -140,7 +155,11 @@ namespace OUTBREAK.DCA
             }
         }
 
-        public bool IsPasswordUnlocked => (passwordBoard != null && passwordBoard.IsUnlocked) || IsMorseUnlocked;
+        public bool IsPasswordUnlocked
+            => (passwordBoard != null && passwordBoard.IsUnlocked) ||
+               ((Object != null && Object.IsValid) ? (bool)NetworkedIsPasswordUnlocked : _localIsPasswordUnlocked);
+
+        public bool IsMorseUnlocked => IsPasswordUnlocked;
 
         public RoomPowerZone Zone
         {
@@ -205,9 +224,6 @@ namespace OUTBREAK.DCA
             => (Object != null && Object.IsValid) ? NetworkedLockoutTimer : _localLockoutTimer;
 
         public bool IsLockedOut => RemainingLockoutTime > 0f;
-
-        public bool IsMorseUnlocked
-            => (Object != null && Object.IsValid) ? (bool)NetworkedIsMorseUnlocked : _localIsMorseUnlocked;
 
         public bool IsClosed
         {
@@ -275,7 +291,7 @@ namespace OUTBREAK.DCA
         {
             if (NetworkedPasswordCode >= 0)
             {
-                OnMorseCodeChanged?.Invoke(this, NetworkedPasswordCode);
+                OnPasswordCodeChanged?.Invoke(this, NetworkedPasswordCode);
                 Debug.Log($"[BioAutoDoor:{doorDisplayName}] OnNetworkedPasswordChanged: {NetworkedPasswordCode:D4}");
             }
         }
@@ -309,14 +325,14 @@ namespace OUTBREAK.DCA
                 // Client / Late-joiner: Nhận mã đã sinh trước đó từ StateAuthority
                 if (NetworkedPasswordCode >= 0)
                 {
-                    OnMorseCodeChanged?.Invoke(this, NetworkedPasswordCode);
+                    OnPasswordCodeChanged?.Invoke(this, NetworkedPasswordCode);
                 }
             }
 
-            if (NetworkedIsMorseUnlocked)
+            if (NetworkedIsPasswordUnlocked)
             {
-                _localIsMorseUnlocked = true;
-                OnMorseDoorUnlocked?.Invoke(this);
+                _localIsPasswordUnlocked = true;
+                OnPasswordDoorUnlocked?.Invoke(this);
             }
 
             bool spawnedClosed = (bool)NetworkedIsClosed || (IsPasswordProtected && !IsPasswordUnlocked);
@@ -512,13 +528,13 @@ namespace OUTBREAK.DCA
             }
             else
             {
-                _localIsMorseUnlocked = true;
+                _localIsPasswordUnlocked = true;
                 _localIsClosed       = false;
                 _localRemainingTimer = 0f;
                 _localCooldownTimer  = 0f;
                 PlaySFX(false);
                 ApplyAnimatorState(false);
-                OnMorseDoorUnlocked?.Invoke(this);
+                OnPasswordDoorUnlocked?.Invoke(this);
                 Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ MỞ KHÓA VÀ MỞ CỬA (Local).");
             }
         }
@@ -562,8 +578,8 @@ namespace OUTBREAK.DCA
                 NetworkedPasswordCode = code;
             }
 
-            OnMorseCodeChanged?.Invoke(this, code);
-            Debug.Log($"[BioAutoDoor:{doorDisplayName}] EnsurePasswordGenerated -> Đã tạo mã Morse: {code:D4}");
+            OnPasswordCodeChanged?.Invoke(this, code);
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] EnsurePasswordGenerated -> Đã tạo mật mã: {code:D4}");
             return code;
         }
 
@@ -589,11 +605,11 @@ namespace OUTBREAK.DCA
                 NetworkedPasswordCode = code;
             }
 
-            OnMorseCodeChanged?.Invoke(this, code);
-            Debug.Log($"[BioAutoDoor:{doorDisplayName}] Đã tạo mã Morse mới: {code:D4}");
+            OnPasswordCodeChanged?.Invoke(this, code);
+            Debug.Log($"[BioAutoDoor:{doorDisplayName}] Đã tạo mật mã mới: {code:D4}");
         }
 
-        public void SubmitMorsePassword(string inputCode)
+        public void SubmitPassword(string inputCode)
         {
             if (IsPasswordUnlocked)
             {
@@ -604,27 +620,27 @@ namespace OUTBREAK.DCA
             if (!IsPowered)
             {
                 Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa chưa có điện (E-Box chưa được nối dây), không thể nhận mật mã!");
-                OnMorseSubmitResult?.Invoke(false, WrongAttempts, 0f);
+                OnPasswordSubmitResult?.Invoke(false, WrongAttempts, 0f);
                 return;
             }
 
             if (IsLockedOut)
             {
                 Debug.LogWarning($"[BioAutoDoor] Bàn phím đang bị khóa {RemainingLockoutTime:F1}s!");
-                OnMorseSubmitResult?.Invoke(false, WrongAttempts, RemainingLockoutTime);
+                OnPasswordSubmitResult?.Invoke(false, WrongAttempts, RemainingLockoutTime);
                 return;
             }
 
             if (string.IsNullOrEmpty(inputCode) || inputCode.Trim().Length != 4 || !int.TryParse(inputCode.Trim(), out int code) || code < 0)
             {
                 Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Mật mã không hợp lệ (phải gồm đúng 4 chữ số)! Nhận: '{inputCode}'");
-                OnMorseSubmitResult?.Invoke(false, WrongAttempts, 0f);
+                OnPasswordSubmitResult?.Invoke(false, WrongAttempts, 0f);
                 return;
             }
 
             if (Object != null && Object.IsValid)
             {
-                RPC_SubmitMorsePassword(code, Runner.LocalPlayer);
+                RPC_SubmitPassword(code, Runner.LocalPlayer);
             }
             else
             {
@@ -641,15 +657,15 @@ namespace OUTBREAK.DCA
                 {
                     _localWrongAttempts = 0;
                     _localLockoutTimer = 0f;
-                    _localIsMorseUnlocked = true;
+                    _localIsPasswordUnlocked = true;
                     _localIsClosed = false;
                     _localRemainingTimer = 0f;
                     _localCooldownTimer = 0f;
                     PlaySFX(false);
                     ApplyAnimatorState(false);
                     RewardInfectedActCompleted();
-                    OnMorseSubmitResult?.Invoke(true, 0, 0f);
-                    OnMorseDoorUnlocked?.Invoke(this);
+                    OnPasswordSubmitResult?.Invoke(true, 0, 0f);
+                    OnPasswordDoorUnlocked?.Invoke(this);
 
                     if (Zone != null && !Zone.IsPasswordUnlocked)
                     {
@@ -660,7 +676,6 @@ namespace OUTBREAK.DCA
                 {
                     _localWrongAttempts++;
                     PlayAlarmAudio();
-                    OnMorseAlarmTriggered?.Invoke(transform.position, infectedAlertDuration);
 
                     float lockout = 0f;
                     if (_localWrongAttempts >= 3)
@@ -670,10 +685,12 @@ namespace OUTBREAK.DCA
                         _localWrongAttempts = 0;
                         GenerateNewPasswordCode();
                     }
-                    OnMorseSubmitResult?.Invoke(false, _localWrongAttempts, lockout);
+                    OnPasswordSubmitResult?.Invoke(false, _localWrongAttempts, lockout);
                 }
             }
         }
+
+        public void SubmitMorsePassword(string inputCode) => SubmitPassword(inputCode);
 
         public void PlayAlarmAudio()
         {
@@ -681,10 +698,13 @@ namespace OUTBREAK.DCA
                 audioSource.PlayOneShot(sfxAlarm);
         }
 
-        public static void TriggerMorseSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
+        public static void TriggerPasswordSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
         {
-            OnMorseSubmitResult?.Invoke(isCorrect, wrongCount, lockoutDuration);
+            OnPasswordSubmitResult?.Invoke(isCorrect, wrongCount, lockoutDuration);
         }
+
+        public static void TriggerMorseSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
+            => TriggerPasswordSubmitResult(isCorrect, wrongCount, lockoutDuration);
 
         // ─── Networked StateAuthority Execution Helpers ───────────────────────────
 
@@ -709,13 +729,13 @@ namespace OUTBREAK.DCA
 
         private void ExecuteNetworkedUnlockAndOpen()
         {
-            NetworkedIsMorseUnlocked = true;
+            NetworkedIsPasswordUnlocked = true;
             NetworkedIsClosed        = false;
             NetworkedRemainingTimer  = 0f;
             NetworkedCooldownTimer   = 0f;
             RPC_SyncOpenSound();
             ApplyAnimatorState(false);
-            RPC_BroadcastMorseDoorUnlocked();
+            RPC_BroadcastPasswordDoorUnlocked();
             Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ MỞ KHÓA VÀ MỞ CỬA.");
 
             if (Zone != null && !Zone.IsPasswordUnlocked)
@@ -775,17 +795,17 @@ namespace OUTBREAK.DCA
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_SubmitMorsePassword(int codeInput, PlayerRef sender)
+        private void RPC_SubmitPassword(int codeInput, PlayerRef sender)
         {
             if (!IsPowered)
             {
-                RPC_ReplyMorseSubmit(sender, false, NetworkedWrongAttempts, 0f);
+                RPC_ReplyPasswordSubmit(sender, false, NetworkedWrongAttempts, 0f);
                 return;
             }
 
             if (NetworkedLockoutTimer > 0f)
             {
-                RPC_ReplyMorseSubmit(sender, false, NetworkedWrongAttempts, NetworkedLockoutTimer);
+                RPC_ReplyPasswordSubmit(sender, false, NetworkedWrongAttempts, NetworkedLockoutTimer);
                 return;
             }
 
@@ -804,22 +824,21 @@ namespace OUTBREAK.DCA
             {
                 NetworkedWrongAttempts   = 0;
                 NetworkedLockoutTimer    = 0f;
-                _localIsMorseUnlocked    = true;
+                _localIsPasswordUnlocked = true;
 
                 ExecuteNetworkedUnlockAndOpen();
                 RewardInfectedActCompleted();
 
-                RPC_ReplyMorseSubmit(sender, true, 0, 0f);
+                RPC_ReplyPasswordSubmit(sender, true, 0, 0f);
                 if (Runner != null && Runner.LocalPlayer == sender)
                 {
-                    OnMorseSubmitResult?.Invoke(true, 0, 0f);
+                    OnPasswordSubmitResult?.Invoke(true, 0, 0f);
                 }
             }
             else
             {
                 NetworkedWrongAttempts++;
                 RPC_TriggerAlarm();
-                RPC_AlertInfectedDoorPosition(transform.position, infectedAlertDuration);
 
                 float lockout = 0f;
                 if (NetworkedWrongAttempts >= 3)
@@ -830,19 +849,19 @@ namespace OUTBREAK.DCA
                     GenerateNewPasswordCode();
                 }
 
-                RPC_ReplyMorseSubmit(sender, false, NetworkedWrongAttempts, lockout);
+                RPC_ReplyPasswordSubmit(sender, false, NetworkedWrongAttempts, lockout);
                 if (Runner != null && Runner.LocalPlayer == sender)
                 {
-                    OnMorseSubmitResult?.Invoke(false, NetworkedWrongAttempts, lockout);
+                    OnPasswordSubmitResult?.Invoke(false, NetworkedWrongAttempts, lockout);
                 }
             }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_BroadcastMorseDoorUnlocked()
+        private void RPC_BroadcastPasswordDoorUnlocked()
         {
-            _localIsMorseUnlocked = true;
-            OnMorseDoorUnlocked?.Invoke(this);
+            _localIsPasswordUnlocked = true;
+            OnPasswordDoorUnlocked?.Invoke(this);
 
             if (TaskManager.Instance != null)
             {
@@ -852,9 +871,9 @@ namespace OUTBREAK.DCA
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All, InvokeLocal = true)]
-        private void RPC_ReplyMorseSubmit([RpcTarget] PlayerRef target, bool isCorrect, int wrongCount, float lockout)
+        private void RPC_ReplyPasswordSubmit([RpcTarget] PlayerRef target, bool isCorrect, int wrongCount, float lockout)
         {
-            OnMorseSubmitResult?.Invoke(isCorrect, wrongCount, lockout);
+            OnPasswordSubmitResult?.Invoke(isCorrect, wrongCount, lockout);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -867,11 +886,6 @@ namespace OUTBREAK.DCA
             }
         }
 
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_AlertInfectedDoorPosition(Vector3 pos, float duration)
-        {
-            OnMorseAlarmTriggered?.Invoke(pos, duration);
-        }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_SyncCloseSound() => PlaySFX(true);

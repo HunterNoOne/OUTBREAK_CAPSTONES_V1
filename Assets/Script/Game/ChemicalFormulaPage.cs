@@ -19,6 +19,14 @@ namespace Outbreak.Game
         {
             if (PlayerHasFragment3OrComplete(player))
                 return "[E] Đọc lại Phiếu 3/3 (đã có trong túi)";
+
+            var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
+            if (taskObj != null && taskObj.assignedAct != MatchAct.Lobby && taskObj.assignedAct != MatchAct.All)
+            {
+                if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct < taskObj.assignedAct)
+                    return $"[Khoá] Cần tiến vào {TaskManager.Instance.GetActTitle(taskObj.assignedAct)}";
+            }
+
             return "[E] Nhặt Mảnh Phiếu Công Thức 3/3";
         }
 
@@ -28,6 +36,16 @@ namespace Outbreak.Game
             // Đã có trong túi → vẫn đọc lại; chưa nhặt mà station đã lấy hết → khóa.
             if (!PlayerHasFragment3OrComplete(player) && station.HasCollectedMissingPage)
                 return false;
+
+            if (!PlayerHasFragment3OrComplete(player))
+            {
+                var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
+                if (taskObj != null && taskObj.assignedAct != MatchAct.Lobby && taskObj.assignedAct != MatchAct.All)
+                {
+                    if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct < taskObj.assignedAct)
+                        return false;
+                }
+            }
 
             PlayerState state = player.GetComponent<PlayerState>();
             if (state == null || !state.IsNetworkReady
@@ -44,6 +62,12 @@ namespace Outbreak.Game
             if (!CanInteract(player) || !player.HasInputAuthority) return;
             station.RequestCollectFormulaFragment(player, 3);
             station.OpenFormulaLocal(player, 3, pageTexture, canCollectPage: false);
+
+            var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
+            if (taskObj != null && !taskObj.IsCompleted)
+            {
+                taskObj.ReportComplete();
+            }
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { }
@@ -60,6 +84,15 @@ namespace Outbreak.Game
             Collider interactionCollider = GetComponent<Collider>();
             if (interactionCollider != null)
                 interactionCollider.enabled = visible;
+
+            if (!visible)
+            {
+                var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
+                if (taskObj != null && !taskObj.IsCompleted)
+                {
+                    taskObj.ReportComplete();
+                }
+            }
         }
 
         private static bool PlayerHasFragment3OrComplete(PlayerController player)

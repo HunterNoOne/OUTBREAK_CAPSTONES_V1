@@ -23,7 +23,7 @@ namespace OUTBREAK.Dev
     /// GameCheatTool: Bộ công cụ Debug & Cheat tối thượng dành cho Nhà phát triển và Kiểm thử viên.
     /// - Tự động nạp sau khi load scene, không cần kéo thả tay.
     /// - Phím bật/tắt: F1, Dấu huyền (`~`), hoặc Insert.
-    /// - Hỗ trợ đầy đủ: Hoàn thành nhanh Hồi 1-4, Giải mã Morse trực quan, Điện & Cửa, Spawner Item, God Mode, Teleport.
+    /// - Hỗ trợ đầy đủ: Hoàn thành nhanh Hồi 1-4, Mật mã cửa PIN 4 số, Điện & Cửa, Spawner Item, God Mode, Teleport.
     /// </summary>
     public class GameCheatTool : MonoBehaviour
     {
@@ -48,7 +48,7 @@ namespace OUTBREAK.Dev
         private readonly string[] _tabNames = new string[]
         {
             "📋 Hồi & Nhiệm Vụ",
-            "📻 Mã Morse & Kho Mật",
+            "🔢 Mật Mã Cửa Kho Mật",
             "⚡ Lưới Điện & Cửa",
             "🎒 Kho Đồ & Items",
             "👤 Bản Thân & Teleport",
@@ -223,7 +223,7 @@ namespace OUTBREAK.Dev
                     DrawActsAndTasksTab();
                     break;
                 case 1:
-                    DrawMorseAndSecretLabTab();
+                    DrawPasswordDoorTab();
                     break;
                 case 2:
                     DrawDoorsAndPowerTab();
@@ -615,14 +615,13 @@ namespace OUTBREAK.Dev
         }
 
         // ==========================================
-        // TAB 1: MÃ MORSE & KHO MẬT (SECRET LAB)
+        // TAB 1: MẬT MÃ CỬA KHO MẬT (SECRET LAB)
         // ==========================================
-        private void DrawMorseAndSecretLabTab()
+        private void DrawPasswordDoorTab()
         {
-            GUILayout.Label("<b><size=14><color=#00FFA3>--- MẬT MÃ CỬA KHO MẬT & MÃ MORSE (HỒI 2) ---</color></size></b>");
+            GUILayout.Label("<b><size=14><color=#00FFA3>--- MẬT MÃ CỬA KHO MẬT (HỒI 2) ---</color></size></b>");
 
             var passwordDoor = FindPasswordDoor();
-            var morseTransmitter = FindFirstObjectByType<MorseLightTransmitter>();
 
             if (passwordDoor == null)
             {
@@ -632,7 +631,7 @@ namespace OUTBREAK.Dev
 
             int code = passwordDoor.PasswordCode;
             string codeStr = code >= 0 ? code.ToString("D4") : "Chưa sinh mã";
-            bool isUnlocked = passwordDoor.IsPasswordUnlocked || passwordDoor.IsMorseUnlocked;
+            bool isUnlocked = passwordDoor.IsPasswordUnlocked;
 
             GUILayout.BeginVertical("box");
             GUILayout.Label($"Cánh cửa: <b><color=#00D4FF>{passwordDoor.DoorDisplayName}</color></b> ({passwordDoor.name})");
@@ -642,7 +641,7 @@ namespace OUTBREAK.Dev
 
             GUILayout.Space(8);
 
-            // BẢNG HIỂN THỊ MẬT MÃ 4 CHỮ SỐ VÀ MORSE TRỰC QUAN
+            // BẢNG HIỂN THỊ MẬT MÃ 4 CHỮ SỐ TRỰC QUAN
             GUILayout.BeginVertical("box");
             GUILayout.Label("<b><color=#FFCC00>MẬT MÃ 4 CHỮ SỐ HIỆN TẠI (CHÍNH XÁC):</color></b>");
             GUILayout.BeginHorizontal();
@@ -663,49 +662,6 @@ namespace OUTBREAK.Dev
                 GUILayout.Label("<size=18><color=red>Chưa được khởi tạo</color></size>");
             }
             GUILayout.EndHorizontal();
-
-            GUILayout.Space(4);
-            GUILayout.Label("<b><color=#FFAA00>BẢNG TRA CỨU TÍN HIỆU MORSE QUY CHUẨN:</color></b>");
-
-            if (code >= 0)
-            {
-                int d0 = (code / 1000) % 10;
-                int d1 = (code / 100) % 10;
-                int d2 = (code / 10) % 10;
-                int d3 = code % 10;
-
-                string m0 = DoorPasswordBoard.MorseDigits[d0];
-                string m1 = DoorPasswordBoard.MorseDigits[d1];
-                string m2 = DoorPasswordBoard.MorseDigits[d2];
-                string m3 = DoorPasswordBoard.MorseDigits[d3];
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Label($"<size=13><b>{m0}</b>\n(Số {d0})</size>", GUILayout.Width(110));
-                GUILayout.Label($"<size=13><b>{m1}</b>\n(Số {d1})</size>", GUILayout.Width(110));
-                GUILayout.Label($"<size=13><b>{m2}</b>\n(Số {d2})</size>", GUILayout.Width(110));
-                GUILayout.Label($"<size=13><b>{m3}</b>\n(Số {d3})</size>", GUILayout.Width(110));
-                GUILayout.EndHorizontal();
-            }
-
-            GUILayout.Space(4);
-            GUILayout.Label("<size=11><color=#888888>Quy ước:  • = Đèn chớp ngắn (Dot 0.2s)  |  - = Đèn sáng dài (Dash 0.6s)</color></size>");
-            GUILayout.EndVertical();
-
-            GUILayout.Space(6);
-
-            // Thông tin máy phát tín hiệu Morse
-            GUILayout.BeginVertical("box");
-            if (morseTransmitter != null)
-            {
-                string transCode = morseTransmitter.CurrentPassword >= 0 ? morseTransmitter.CurrentPassword.ToString("D4") : "Chưa có";
-                bool match = (morseTransmitter.CurrentPassword == code);
-                GUILayout.Label($"Bảng đèn Morse: <b>{morseTransmitter.name}</b> | Đang phát mã: <b>{transCode}</b>");
-                GUILayout.Label($"Trạng thái khớp mã: {(match ? "<color=#00FFA3>HOÀN TOÀN TRÙNG KHỚP VỚI CỬA ✓</color>" : "<color=#FF5555>⚠ LỆCH MÃ VỚI CỬA KHO MẬT!</color>")}");
-            }
-            else
-            {
-                GUILayout.Label("<color=#AAAAAA>Chưa tìm thấy MorseLightTransmitter trong Scene này.</color>");
-            }
             GUILayout.EndVertical();
 
             GUILayout.Space(10);
@@ -731,7 +687,7 @@ namespace OUTBREAK.Dev
             {
                 if (code >= 0)
                 {
-                    passwordDoor.SubmitMorsePassword(code.ToString("D4"));
+                    passwordDoor.SubmitPassword(code.ToString("D4"));
                     Debug.Log($"<color=#00FFA3>[CheatTool] Đã gửi mã chính xác {code:D4} vào cửa!</color>");
                 }
             }
@@ -743,7 +699,7 @@ namespace OUTBREAK.Dev
             if (GUILayout.Button("🎲 Đổi Mật Mã Ngẫu Nhiên Mới", GUILayout.Height(30)))
             {
                 passwordDoor.GenerateNewPasswordCode();
-                Debug.Log($"<color=#00FFFF>[CheatTool] Đã sinh mật mã Morse mới: {passwordDoor.PasswordCode:D4}</color>");
+                Debug.Log($"<color=#00FFFF>[CheatTool] Đã sinh mật mã mới: {passwordDoor.PasswordCode:D4}</color>");
             }
 
             if (GUILayout.Button("🧼 Xóa Phạt Khóa 15s & Lỗi Sai", GUILayout.Height(30)))
@@ -760,11 +716,6 @@ namespace OUTBREAK.Dev
             if (GUILayout.Button("📍 Dịch Chuyển Đến Cửa Kho Mật", GUILayout.Height(32)))
             {
                 TeleportPlayer(passwordDoor.transform.position + passwordDoor.transform.forward * 1.5f);
-            }
-
-            if (morseTransmitter != null && GUILayout.Button("📍 Dịch Chuyển Đến Đèn Morse", GUILayout.Height(32)))
-            {
-                TeleportPlayer(morseTransmitter.transform.position + morseTransmitter.transform.forward * 1.5f);
             }
             GUI.backgroundColor = Color.white;
             GUILayout.EndHorizontal();

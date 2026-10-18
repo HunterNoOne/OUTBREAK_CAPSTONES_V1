@@ -18,31 +18,9 @@ namespace Outbreak.Game.Items
 
         private void Awake()
         {
-            EnsureScrapFallbackConfigs();
-        }
-
-        private void EnsureScrapFallbackConfigs()
-        {
             if (defaultFallbackConfigs == null)
             {
                 defaultFallbackConfigs = new List<ItemSpawnConfig>();
-            }
-
-            AddFallbackIfMissing("item_gold_coin", 5, 100f);
-            AddFallbackIfMissing("item_scrap_battery", 5, 100f);
-            AddFallbackIfMissing("item_scrap_wires", 5, 100f);
-        }
-
-        private void AddFallbackIfMissing(string id, int maxCount, float rate)
-        {
-            if (!defaultFallbackConfigs.Any(c => c != null && c.itemID == id))
-            {
-                defaultFallbackConfigs.Add(new ItemSpawnConfig
-                {
-                    itemID = id,
-                    maxCount = maxCount,
-                    spawnRate = rate
-                });
             }
         }
 

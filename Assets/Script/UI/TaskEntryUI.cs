@@ -23,17 +23,6 @@ namespace Outbreak.UI
             {
                 originalTextColor = taskNameText.color;
             }
-
-            var btn = GetComponent<Button>() ?? gameObject.AddComponent<Button>();
-            btn.onClick.RemoveListener(OnClickEntry);
-            btn.onClick.AddListener(OnClickEntry);
-
-            TaskNavigationGuide.OnSelectedTaskChanged += HandleSelectedTaskChanged;
-        }
-
-        private void OnDestroy()
-        {
-            TaskNavigationGuide.OnSelectedTaskChanged -= HandleSelectedTaskChanged;
         }
 
         public void Initialize(GameTaskObject task)
@@ -61,43 +50,11 @@ namespace Outbreak.UI
             {
                 checkmarkObject.SetActive(task.IsCompleted);
             }
-
-            // Đồng bộ trạng thái tracked ban đầu
-            bool isCurrent = TaskNavigationGuide.Instance != null && TaskNavigationGuide.Instance.SelectedTask == task;
-            SetTracked(isCurrent);
         }
 
-        private void HandleSelectedTaskChanged(GameTaskObject newSelected)
-        {
-            SetTracked(newSelected == _task);
-        }
+        public void SetTracked(bool isTracked) { }
 
-        public void SetTracked(bool isTracked)
-        {
-            if (_task == null || _task.IsCompleted || taskNameText == null) return;
-
-            if (isTracked)
-            {
-                taskNameText.text = $"> {_task.displayName}";
-                taskNameText.color = new Color(0f, 0.95f, 1f, 1f); // Neon Cyan
-                taskNameText.fontStyle = FontStyles.Bold;
-            }
-            else
-            {
-                taskNameText.text = _task.displayName;
-                taskNameText.color = originalTextColor;
-                taskNameText.fontStyle = FontStyles.Normal;
-            }
-        }
-
-        private void OnClickEntry()
-        {
-            if (_task != null && !_task.IsCompleted && TaskNavigationGuide.Instance != null)
-            {
-                TaskNavigationGuide.Instance.SetTargetTask(_task);
-                Debug.Log($"[TaskListUI] Đã chọn điều hướng tới nhiệm vụ: {_task.displayName}");
-            }
-        }
+        private void OnClickEntry() { }
 
         /// <summary>Dòng nhiệm vụ phát sinh giữa trận (không có GameTaskObject), ví dụ lau camera bị che.</summary>
         public void InitializeCustom(string title, Color color)

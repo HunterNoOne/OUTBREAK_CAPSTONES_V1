@@ -1240,14 +1240,35 @@ namespace Outbreak.Game
             {
                 if (!IsNetworkValid) _offlineFormulaPage3Taken = true;
                 else FormulaPage3Taken = true;
+
+                var page3Task = missingPage != null
+                    ? (missingPage.GetComponent<GameTaskObject>() ?? missingPage.GetComponentInParent<GameTaskObject>() ?? missingPage.GetComponentInChildren<GameTaskObject>())
+                    : null;
+                if (page3Task == null)
+                {
+                    var formulaPage = UnityEngine.Object.FindAnyObjectByType<ChemicalFormulaPage>();
+                    page3Task = formulaPage != null
+                        ? (formulaPage.GetComponent<GameTaskObject>() ?? formulaPage.GetComponentInParent<GameTaskObject>() ?? formulaPage.GetComponentInChildren<GameTaskObject>())
+                        : null;
+                }
+                page3Task?.ReportComplete();
             }
+            else if (pageNumber <= 2 && pageTransform != null)
+            {
+                var pageTask = pageTransform.GetComponent<GameTaskObject>() ?? pageTransform.GetComponentInParent<GameTaskObject>() ?? pageTransform.GetComponentInChildren<GameTaskObject>();
+                pageTask?.ReportComplete();
+            }
+
             if (IsNetworkValid)
                 RPC_NotifyFormulaFragmentCollected(player.Object.Id, pageNumber);
             else
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
                     $"Đã nhặt {Mg4FormulaItems.FragmentDisplayName(pageNumber)} vào túi.");
-            if (pageNumber <= 2 && player.HasInputAuthority)
-                MarkFormulaSheetCollectedLocally(pageNumber);
+            if (player.HasInputAuthority)
+            {
+                if (pageNumber <= 2) MarkFormulaSheetCollectedLocally(pageNumber);
+                else if (pageNumber == 3) MarkFormulaPageCollectedLocally();
+            }
             return true;
         }
 
@@ -1259,6 +1280,7 @@ namespace Outbreak.Game
             PlayerController player = playerObject.GetComponent<PlayerController>();
             if (player == null || !player.HasInputAuthority) return;
             if (pageNumber <= 2) MarkFormulaSheetCollectedLocally(pageNumber);
+            else if (pageNumber == 3) MarkFormulaPageCollectedLocally();
             Outbreak.UI.ItemToastNotificationUI.ShowNotification(
                 $"Đã nhặt {Mg4FormulaItems.FragmentDisplayName(pageNumber)} vào túi.");
         }
@@ -1281,6 +1303,16 @@ namespace Outbreak.Game
             {
                 if (sheet.PageNumber == pageNumber)
                     sheet.MarkCollectedLocally();
+            }
+        }
+
+        private static void MarkFormulaPageCollectedLocally()
+        {
+            foreach (ChemicalFormulaPage page in
+                     UnityEngine.Object.FindObjectsByType<ChemicalFormulaPage>(FindObjectsSortMode.None))
+            {
+                var taskObj = page.GetComponent<GameTaskObject>() ?? page.GetComponentInParent<GameTaskObject>() ?? page.GetComponentInChildren<GameTaskObject>();
+                taskObj?.ReportComplete();
             }
         }
 
