@@ -74,6 +74,64 @@ namespace Outbreak.PasswordDoor
         private bool _isOpen = false;
         private Coroutine _resultRoutine;
 
+        // ── Math Password Mechanism (3 Lượt - 3 Rounds) ───────────────────────────
+        private const int TOTAL_ROUNDS = 3;
+        private int _currentRound = 1;
+        private string _currentMathQuestion = "";
+        private int _currentExpectedAnswer = 0;
+        private int _wrongAttempts = 0;
+        private float _lockoutRemaining = 0f;
+        private float _dangerScanTimer = 0f;
+        private string _statusFeedback = "";
+        private Color _statusColor = Color.white;
+
+        private struct MathProblem
+        {
+            public string QuestionText;
+            public int Answer;
+        }
+
+        private MathProblem GenerateMathProblem()
+        {
+            int op = Random.Range(0, 4); // 0: +, 1: -, 2: x, 3: :
+            int a, b, answer;
+            string text;
+
+            switch (op)
+            {
+                case 0: // Phép cộng (+)
+                    a = Random.Range(3, 50);
+                    b = Random.Range(3, 50);
+                    answer = a + b;
+                    text = $"{a} + {b}";
+                    break;
+
+                case 1: // Phép trừ (-)
+                    a = Random.Range(10, 99);
+                    b = Random.Range(2, a); // Đảm bảo hiệu luôn dương
+                    answer = a - b;
+                    text = $"{a} - {b}";
+                    break;
+
+                case 2: // Phép nhân (x)
+                    a = Random.Range(2, 10);
+                    b = Random.Range(2, 10);
+                    answer = a * b;
+                    text = $"{a} × {b}";
+                    break;
+
+                case 3: // Phép chia (:)
+                default:
+                    b = Random.Range(2, 10); // Số chia
+                    answer = Random.Range(2, 12); // Thương số
+                    a = b * answer; // Số bị chia (đảm bảo chia hết 100%)
+                    text = $"{a} ÷ {b}";
+                    break;
+            }
+
+            return new MathProblem { QuestionText = text, Answer = answer };
+        }
+
         public bool IsOpen => _isOpen;
 
         private void Awake()
@@ -158,6 +216,36 @@ namespace Outbreak.PasswordDoor
                 }
             }
 
+            // Danger Scan (Chuẩn audit TaskManager): Quét Infected áp sát < 7m hoặc người chơi bị hạ gục
+            _dangerScanTimer += Time.unscaledDeltaTime;
+            if (_dangerScanTimer >= 0.2f)
+            {
+                _dangerScanTimer = 0f;
+                if (_activePlayer != null)
+                {
+                    var pState = _activePlayer.GetComponent<PlayerState>();
+                    if (pState != null && pState.IsIncapacitated)
+                    {
+                        Close();
+                        return;
+                    }
+
+                    foreach (var p in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+                    {
+                        if (p == null || p == _activePlayer) continue;
+                        var ps = p.GetComponent<PlayerState>();
+                        if (ps != null && ps.IsInfected)
+                        {
+                            if (Vector3.Distance(_activePlayer.transform.position, p.transform.position) < 7.0f)
+                            {
+                                Close();
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
             // KIỂM TRA MẤT ĐIỆN KHẨN CẤP: Nếu phòng hoặc bảng bị mất điện khi đang mở UI
             if (_activeBoard != null && !_activeBoard.IsPowered)
             {
@@ -168,6 +256,27 @@ namespace Outbreak.PasswordDoor
                     CancelInvoke(nameof(Close));
                     Invoke(nameof(Close), 1.0f);
                 }
+                return;
+            }
+
+            // Xử lý đếm ngược khi bị phạt Delay 10 giây
+            if (_lockoutRemaining > 0f)
+            {
+                _lockoutRemaining -= Time.unscaledDeltaTime;
+                if (_lockoutRemaining <= 0f)
+                {
+                    _lockoutRemaining = 0f;
+                    _isProcessingResult = false;
+                    _currentRound = 1;
+                    _wrongAttempts = 0;
+                    var p = GenerateMathProblem();
+                    _currentMathQuestion = p.QuestionText;
+                    _currentExpectedAnswer = p.Answer;
+                    _currentInput = "";
+                    _statusFeedback = "Bàn phím đã mở khóa! Hãy nhập đáp án:";
+                    _statusColor = normalColor;
+                }
+                UpdateDisplay();
                 return;
             }
 
@@ -278,71 +387,24 @@ namespace Outbreak.PasswordDoor
         {
             if (!_isOpen) return;
 
-            if (_resultRoutine != null)
-            {
-                StopCoroutine(_resultRoutine);
-                _resultRoutine = null;
-            }
-
             if (isCorrect)
             {
-                _resultRoutine = StartCoroutine(CorrectPasswordRoutine());
-            }
-            else
-            {
-                _resultRoutine = StartCoroutine(WrongPasswordRoutine(wrongCount, lockoutDuration));
+                if (_resultRoutine != null) StopCoroutine(_resultRoutine);
+                _resultRoutine = StartCoroutine(CompleteAndCloseRoutine());
             }
         }
 
-        // ── Public API ────────────────────────────────────────────────────────────
-
         /// <summary>
-        /// Mở bảng nhập mã Numpad cho người chơi đang đứng trước cửa Kho Mật.
+        /// Mở bảng nhập mã Numpad cho người chơi đang đứng trước cửa KeyPadTrue.
+        /// (ĐÃ VÔ HIỆU HÓA CANVAS: 100% hiển thị trên mô hình 3D KeyPadTrue, không bao giờ mở Canvas)
         /// </summary>
         public void Open(PlayerController player, DoorPasswordBoard board)
         {
-            if (board == null || board.IsUnlocked) return;
-
-            board.UpdatePasswordFromDoor();
-
-            _activePlayer = player;
-            _activeBoard = board;
-            _currentInput = "";
-            _isProcessingResult = false;
-            _isOpen = true;
-
-            if (morseHintTexts != null && morseHintTexts.Length > 0)
+            Close();
+            if (board != null)
             {
-                for (int i = 0; i < morseHintTexts.Length; i++)
-                {
-                    if (morseHintTexts[i] != null)
-                    {
-                        morseHintTexts[i].gameObject.SetActive(false);
-                    }
-                }
+                board.StartDirectKeypadInput(player);
             }
-
-            UpdateDisplay();
-
-            if (board.IsLockedOut)
-            {
-                if (_resultRoutine != null) StopCoroutine(_resultRoutine);
-                _resultRoutine = StartCoroutine(LockoutCountdownRoutine(board.RemainingLockoutTime));
-            }
-            else if (!board.IsPowered)
-            {
-                SetFeedback("BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX CỦA PHÒNG.", errorColor);
-            }
-            else
-            {
-                SetFeedback("NHẬP 4 CHỮ SỐ MẬT KHẨU RỒI BẤM ENTER.", normalColor);
-            }
-
-            if (rootPanel != null)
-                rootPanel.SetActive(true);
-            gameObject.SetActive(true);
-
-            SetPlayerInputLocked(true);
         }
 
         /// <summary>
@@ -370,17 +432,17 @@ namespace Outbreak.PasswordDoor
             _activeBoard = null;
         }
 
-        // ── Xử Lý Nhập Số ────────────────────────────────────────────────────────
+        // ── Xử Lý Nhập Số & Tính Toán ─────────────────────────────────────────────
 
         private void OnDigitClicked(string digit)
         {
             if (_activeBoard != null && !_activeBoard.IsPowered)
             {
-                SetFeedback("BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX.", errorColor);
+                SetFeedback("⚠️ BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX.", errorColor);
                 return;
             }
 
-            if (_isProcessingResult || _currentInput.Length >= 4) return;
+            if (_lockoutRemaining > 0f || _isProcessingResult || _currentInput.Length >= 4) return;
 
             PlaySound(sfxButtonClick);
             _currentInput += digit;
@@ -389,20 +451,28 @@ namespace Outbreak.PasswordDoor
 
         private void OnSubmitClicked()
         {
-            if (_isProcessingResult) return;
+            if (_lockoutRemaining > 0f || _isProcessingResult) return;
 
-            if (_currentInput.Length < 4)
+            if (_activeBoard != null && !_activeBoard.IsPowered)
             {
-                SetFeedback("VUI LÒNG NHẬP ĐỦ 4 CHỮ SỐ RỒI BẤM ENTER!", errorColor);
+                SetFeedback("⚠️ BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX.", errorColor);
                 return;
             }
 
-            CheckPassword();
+            if (_currentInput.Length == 0)
+            {
+                _statusFeedback = "VUI LÒNG NHẬP ĐÁP ÁN RỒI BẤM ENTER!";
+                _statusColor = errorColor;
+                UpdateDisplay();
+                return;
+            }
+
+            CheckMathAnswer();
         }
 
         private void OnBackspaceClicked()
         {
-            if (_isProcessingResult || _currentInput.Length == 0) return;
+            if (_lockoutRemaining > 0f || _isProcessingResult || _currentInput.Length == 0) return;
 
             PlaySound(sfxButtonClick);
             _currentInput = _currentInput.Substring(0, _currentInput.Length - 1);
@@ -411,126 +481,137 @@ namespace Outbreak.PasswordDoor
 
         private void OnClearClicked()
         {
-            if (_isProcessingResult) return;
+            if (_lockoutRemaining > 0f || _isProcessingResult) return;
 
             PlaySound(sfxButtonClick);
             _currentInput = "";
+            _statusFeedback = "ĐÃ XÓA. HÃY NHẬP LẠI ĐÁP ÁN RỒI BẤM ENTER.";
+            _statusColor = normalColor;
             UpdateDisplay();
-            SetFeedback("ĐÃ XÓA MẬT KHẨU. HÃY NHẬP LẠI VÀ BẤM ENTER.", normalColor);
+        }
+
+        private void CheckMathAnswer()
+        {
+            if (_activeBoard == null) return;
+
+            if (int.TryParse(_currentInput, out int enteredVal) && enteredVal == _currentExpectedAnswer)
+            {
+                // Đúng phép tính!
+                PlaySound(sfxCorrect);
+
+                if (_currentRound < TOTAL_ROUNDS)
+                {
+                    // "nếu bấm đúng thì nhảy qua cái khác"
+                    _currentRound++;
+                    _currentInput = "";
+                    var nextP = GenerateMathProblem();
+                    _currentMathQuestion = nextP.QuestionText;
+                    _currentExpectedAnswer = nextP.Answer;
+
+                    _statusFeedback = $"✓ ĐÚNG! CHUYỂN SANG LƯỢT {_currentRound}/{TOTAL_ROUNDS}...";
+                    _statusColor = successColor;
+                    UpdateDisplay();
+                }
+                else
+                {
+                    // Hoàn thành cả 3 lượt!
+                    _isProcessingResult = true;
+                    _statusFeedback = "🎉 CHÍNH XÁC CẢ 3 LƯỢT! ĐANG MỞ CỬA...";
+                    _statusColor = successColor;
+                    UpdateDisplay();
+
+                    if (_activeBoard != null && !_activeBoard.IsUnlocked)
+                    {
+                        _activeBoard.UnlockDoor();
+                    }
+
+                    if (_resultRoutine != null) StopCoroutine(_resultRoutine);
+                    _resultRoutine = StartCoroutine(CompleteAndCloseRoutine());
+                }
+            }
+            else
+            {
+                // Sai phép tính!
+                PlaySound(sfxWrong);
+                _wrongAttempts++;
+                _currentInput = "";
+
+                if (_wrongAttempts < 3)
+                {
+                    // "nếu bấm sai làm lại phép tính"
+                    _statusFeedback = $"✗ SAI ĐÁP ÁN! Làm lại phép tính (Sai {_wrongAttempts}/3)";
+                    _statusColor = errorColor;
+                    UpdateDisplay();
+                }
+                else
+                {
+                    // "sai 3 lần thì reset lại và hiện phép tính khác", "Delay 10 giây"
+                    _currentRound = 1;
+                    _wrongAttempts = 0;
+                    var resetP = GenerateMathProblem();
+                    _currentMathQuestion = resetP.QuestionText;
+                    _currentExpectedAnswer = resetP.Answer;
+                    _lockoutRemaining = 10.0f; // Delay đúng 10 giây!
+
+                    _statusFeedback = "⚠️ SAI 3 LẦN! RESET VỀ LƯỢT 1 & KHÓA 10 GIÂY!";
+                    _statusColor = errorColor;
+                    UpdateDisplay();
+                }
+            }
+        }
+
+        private IEnumerator CompleteAndCloseRoutine()
+        {
+            yield return new WaitForSecondsRealtime(1.5f);
+            Close();
         }
 
         private void UpdateDisplay()
         {
-            if (inputDigitTexts == null) return;
-
-            for (int i = 0; i < inputDigitTexts.Length; i++)
+            if (_activeBoard != null && !_activeBoard.IsPowered)
             {
-                if (inputDigitTexts[i] == null) continue;
-
-                if (i < _currentInput.Length)
-                {
-                    inputDigitTexts[i].text = $"[ {_currentInput[i]} ]";
-                }
-                else
-                {
-                    inputDigitTexts[i].text = "[   ]";
-                }
-            }
-        }
-
-        private void CheckPassword()
-        {
-            if (_activeBoard == null) return;
-
-            if (!_activeBoard.IsPowered)
-            {
-                SetFeedback("BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX.", errorColor);
+                SetFeedback("⚠️ BÀN PHÍM CHƯA CÓ ĐIỆN!\nCẦN NỐI DÂY Ở HỘP E-BOX CỦA PHÒNG.", errorColor);
+                ClearDigitTexts();
                 return;
             }
 
-            _isProcessingResult = true;
-            SetFeedback("ĐANG XÁC THỰC MẬT KHẨU...", normalColor);
-
-            // Gửi kiểm tra qua Host-authoritative
-            _activeBoard.SubmitPassword(_currentInput);
-        }
-
-        private IEnumerator CorrectPasswordRoutine()
-        {
-            _isProcessingResult = true;
-            PlaySound(sfxCorrect);
-            SetFeedback("MẬT KHẨU CHÍNH XÁC! ĐÃ MỞ CỬA KHO MẬT...", successColor);
-
-            if (_activeBoard != null && !_activeBoard.IsUnlocked)
+            if (_lockoutRemaining > 0f)
             {
-                _activeBoard.UnlockDoor();
+                SetFeedback($"⚠️ SAI 3 LẦN! BÀN PHÍM BỊ KHÓA: {Mathf.CeilToInt(_lockoutRemaining)}s\n(Sẽ đổi phép tính mới ở Lượt 1/3)", errorColor);
+                ClearDigitTexts();
+                return;
             }
 
-            yield return new WaitForSecondsRealtime(1.5f);
+            string header = $"[LƯỢT {_currentRound}/{TOTAL_ROUNDS}]  {_currentMathQuestion} = ?";
+            string msg = string.IsNullOrEmpty(_statusFeedback) ? "Nhập đáp án rồi bấm ENTER" : _statusFeedback;
+            SetFeedback($"{header}\n{msg}", _statusColor);
 
-            Close();
-        }
-
-        private IEnumerator WrongPasswordRoutine(int wrongCount, float lockoutDuration)
-        {
-            _isProcessingResult = true;
-            PlaySound(sfxWrong);
-
-            if (lockoutDuration > 0f)
+            if (inputDigitTexts != null)
             {
-                SetFeedback("SAI 3 LẦN! BÀN PHÍM BỊ KHÓA 15 GIÂY VÀ ĐỔI MÃ MỚI!", errorColor);
-            }
-            else
-            {
-                SetFeedback($"SAI MẬT KHẨU (LẦN {wrongCount}/3)! VUI LÒNG NHẬP LẠI.", errorColor);
-            }
-
-            yield return new WaitForSecondsRealtime(1.0f);
-
-            // Xóa sạch ô nhập để người chơi bấm lại
-            _currentInput = "";
-            UpdateDisplay();
-
-            if (lockoutDuration > 0f)
-            {
-                yield return StartCoroutine(LockoutCountdownRoutine(lockoutDuration));
-            }
-            else
-            {
-                _isProcessingResult = false;
-                SetFeedback("HÃY NHẬP LẠI MẬT KHẨU RỒI BẤM ENTER.", normalColor);
+                for (int i = 0; i < inputDigitTexts.Length; i++)
+                {
+                    if (inputDigitTexts[i] == null) continue;
+                    if (i < _currentInput.Length)
+                    {
+                        inputDigitTexts[i].text = $"[ {_currentInput[i]} ]";
+                    }
+                    else
+                    {
+                        inputDigitTexts[i].text = "[   ]";
+                    }
+                }
             }
         }
 
-        private IEnumerator LockoutCountdownRoutine(float duration)
+        private void ClearDigitTexts()
         {
-            _isProcessingResult = true;
-            float remaining = duration;
-
-            while (remaining > 0f)
+            if (inputDigitTexts != null)
             {
-                if (_activeBoard != null && !_activeBoard.IsPowered)
+                for (int i = 0; i < inputDigitTexts.Length; i++)
                 {
-                    SetFeedback("⚠️ MẤT ĐIỆN PHÒNG! BÀN PHÍM BỊ NGẮT NGUỒN.", errorColor);
-                    yield return null;
-                    continue;
+                    if (inputDigitTexts[i] != null) inputDigitTexts[i].text = "[   ]";
                 }
-
-                if (_activeBoard != null && _activeBoard.RemainingLockoutTime > 0f)
-                {
-                    remaining = _activeBoard.RemainingLockoutTime;
-                }
-                else
-                {
-                    remaining -= Time.unscaledDeltaTime;
-                }
-
-                SetFeedback($"BÀN PHÍM BỊ KHÓA: {Mathf.CeilToInt(remaining)}s (MẬT MÃ MỚI ĐÃ ĐƯỢC TẠO)", errorColor);
-                yield return null;
             }
-
-            _isProcessingResult = false;
-            SetFeedback("BÀN PHÍM ĐÃ MỞ KHÓA! HÃY NHẬP MẬT MÃ MỚI.", normalColor);
         }
 
         private void SetFeedback(string msg, Color col)

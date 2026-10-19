@@ -4633,6 +4633,7 @@ MonoBehaviour:
   requiresSecondaryRegulator: 0
   eBox1: {fileID: 0}
   eBox2: {fileID: 0}
+  additionalEBoxes: []
   randomizeEBoxesOnStart: 1
   roomDoors:
   - {fileID: 5359619947608151320}
@@ -53875,10 +53876,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: KeyPadTrue
       objectReference: {fileID: 0}
-    - target: {fileID: 742276401112105132, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
-      propertyPath: m_StaticEditorFlags
-      value: 86
-      objectReference: {fileID: 0}
     - target: {fileID: 2650921359813368115, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
       propertyPath: targetDoorAnimator
       value: 
@@ -53887,29 +53884,33 @@ PrefabInstance:
       propertyPath: targetDoorController
       value: 
       objectReference: {fileID: 6429530187070022365}
-    - target: {fileID: 4348092712619108431, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 6.924015
-      objectReference: {fileID: 0}
-    - target: {fileID: 4348092712619108431, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 22.30107
-      objectReference: {fileID: 0}
-    - target: {fileID: 4348092712619108431, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 30.892328
-      objectReference: {fileID: 0}
+    - target: {fileID: 2650921359813368115, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
+      propertyPath: 'targetDoors.Array.data[0]'
+      value: 
+      objectReference: {fileID: 6429530187070022365}
+    - target: {fileID: 2650921359813368115, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
+      propertyPath: 'targetDoors.Array.data[1]'
+      value: 
+      objectReference: {fileID: 5517160000960131575}
+    - target: {fileID: 2650921359813368115, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
+      propertyPath: 'requiredEBoxes.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2262304137386408759}
+    - target: {fileID: 2650921359813368115, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
+      propertyPath: 'requiredEBoxes.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2262304137012876438}
     - target: {fileID: 4348092712619108431, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
       propertyPath: m_LocalPosition.x
       value: -7.1265354
       objectReference: {fileID: 0}
     - target: {fileID: 4348092712619108431, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -15.014636
+      value: -15.015
       objectReference: {fileID: 0}
     - target: {fileID: 4348092712619108431, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.39798832
+      value: -0.39798
       objectReference: {fileID: 0}
     - target: {fileID: 4348092712619108431, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
       propertyPath: m_LocalRotation.w
@@ -55877,6 +55878,7 @@ MonoBehaviour:
   requiresSecondaryRegulator: 1
   eBox1: {fileID: 2262304137012876438}
   eBox2: {fileID: 2262304137386408759}
+  additionalEBoxes: []
   randomizeEBoxesOnStart: 1
   roomDoors:
   - {fileID: 5517160000960131575}
@@ -87071,6 +87073,7 @@ MonoBehaviour:
   requiresSecondaryRegulator: 0
   eBox1: {fileID: 0}
   eBox2: {fileID: 0}
+  additionalEBoxes: []
   randomizeEBoxesOnStart: 1
   roomDoors:
   - {fileID: 8960974807240350708}
