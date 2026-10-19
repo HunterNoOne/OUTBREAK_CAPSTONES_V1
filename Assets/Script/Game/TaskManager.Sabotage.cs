@@ -130,7 +130,9 @@ namespace Outbreak.Game
                 CompletedTasks -= 1;
 
             task.Reopen();
+            string roomId = GetRoomIdForTask(task);
             OnTaskReopened?.Invoke(task);
+            OnLocalTaskReopened?.Invoke(task, roomId);
 
             int sortedIndex = SortedTaskIndex(task);
             if (Object != null && Object.IsValid && HasStateAuthority && sortedIndex >= 0)
@@ -145,7 +147,9 @@ namespace Outbreak.Game
             GameTaskObject task = TaskAtSortedIndex(taskIndex);
             if (task == null) return;
             task.Reopen();
+            string roomId = GetRoomIdForTask(task);
             OnTaskReopened?.Invoke(task);
+            OnLocalTaskReopened?.Invoke(task, roomId);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]

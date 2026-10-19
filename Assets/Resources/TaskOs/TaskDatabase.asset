@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b794a35bb63a4eb469e34e4607ce3877, type: 3}
+  m_Name: TaskDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.TaskDatabaseSO
+  tasks:
+  - taskId: 101
+    taskKey: TASK_GEN_MAIN
+    displayName: "M\xE1y c\u1EA5p \u0111i\u1EC7n"
+    roomId: GEN_MAIN
+    assignedAct: 1
+    category: 0
+    isMandatory: 1
+    sortOrder: 1
+    prerequisiteTaskIds: []
+    description: "Kh\u1EDFi \u0111\u1ED9ng m\xE1y ph\xE1t \u0111i\u1EC7n ch\xEDnh t\u1EA1i ph\xF2ng GEN_MAIN."
+  - taskId: 102
+    taskKey: TASK_TRANSFORMER_1
+    displayName: "M\xE1y bi\u1EBFn \xE1p"
+    roomId: WORKSHOP
+    assignedAct: 1
+    category: 0
+    isMandatory: 1
+    sortOrder: 2
+    prerequisiteTaskIds: []
+    description: "Kh\u1EAFc ph\u1EE5c v\xE0 k\xEDch ho\u1EA1t m\xE1y bi\u1EBFn \xE1p 1 t\u1EA1i Workshop."
+  - taskId: 103
+    taskKey: TASK_TRANSFORMER_2
+    displayName: "M\xE1y bi\u1EBFn \xE1p 2"
+    roomId: GEN_AUX
+    assignedAct: 1
+    category: 0
+    isMandatory: 1
+    sortOrder: 3
+    prerequisiteTaskIds: []
+    description: "Kh\u1EDFi \u0111\u1ED9ng m\xE1y bi\u1EBFn \xE1p ph\u1EE5 t\u1EA1i GEN_AUX."
+  - taskId: 201
+    taskKey: TASK_DOC_1
+    displayName: "T\xE0i li\u1EC7u s\u1ED1 1"
+    roomId: MAIN_RESEARCH
+    assignedAct: 2
+    category: 0
+    isMandatory: 1
+    sortOrder: 4
+    prerequisiteTaskIds: []
+    description: "Thu th\u1EADp trang c\xF4ng th\u1EE9c t\xE0i li\u1EC7u 1 t\u1EA1i ph\xF2ng Nghi\xEAn C\u1EE9u Ch\xEDnh."
+  - taskId: 202
+    taskKey: TASK_DOC_2
+    displayName: "T\xE0i li\u1EC7u s\u1ED1 2"
+    roomId: COLD_STORAGE
+    assignedAct: 2
+    category: 0
+    isMandatory: 1
+    sortOrder: 5
+    prerequisiteTaskIds: []
+    description: "Thu th\u1EADp trang c\xF4ng th\u1EE9c t\xE0i li\u1EC7u 2 t\u1EA1i ph\xF2ng \u0110\xF4ng L\u1EA1nh."
+  - taskId: 203
+    taskKey: TASK_DOC_3
+    displayName: "T\xE0i li\u1EC7u s\u1ED1 3"
+    roomId: SECRET_LAB
+    assignedAct: 2
+    category: 0
+    isMandatory: 1
+    sortOrder: 6
+    prerequisiteTaskIds: []
+    description: "Thu th\u1EADp trang c\xF4ng th\u1EE9c t\xE0i li\u1EC7u 3 t\u1EA1i Ph\xF2ng Th\xED Nghi\u1EC7m B\xED M\u1EADt."
+  - taskId: 301
+    taskKey: TASK_VACCINE_SYNTHESIS
+    displayName: "Pha Ch\u1EBF \u1ED0ng Vaccine G\u1ED1c"
+    roomId: CHEMICAL
+    assignedAct: 3
+    category: 0
+    isMandatory: 1
+    sortOrder: 7
+    prerequisiteTaskIds:
+    - 201
+    - 202
+    - 203
+    description: "\u0110i\u1EC1u ch\u1EBF vaccine t\u1EA1i tr\u1EA1m Chemical sau khi \u0111\xE3 thu th\u1EADp \u0111\u1EE7 3 m\u1EA3nh t\xE0i li\u1EC7u c\xF4ng th\u1EE9c."

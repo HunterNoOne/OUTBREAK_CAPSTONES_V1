@@ -69,6 +69,7 @@
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.Slime.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitProceduralTextures.cs" />
+    <Compile Include="Assets\Script\Minimap\MinimapTaskMarker.cs" />
     <Compile Include="Assets\Script\WireTask\WireTaskManager.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
@@ -166,7 +167,6 @@
     <Compile Include="Assets\Script\Lobby\LobbyPlayerRosterModule.cs" />
     <Compile Include="Assets\Script\UI\StatusEffectCatalog.cs" />
     <Compile Include="Assets\Script\Firebase\DarkStylizedLoginEnhancer.cs" />
-    <Compile Include="Assets\Script\UI\MiniMapFollowing.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyRoomActionsModule.cs" />
     <Compile Include="Assets\Script\UI\ChemicalTaskUI.cs" />
     <Compile Include="Assets\Script\UI\FlashlightBatteryUI.cs" />
@@ -232,7 +232,6 @@
     <Compile Include="Assets\Script\Lobby\UIButtonHoverEffect.cs" />
     <Compile Include="Assets\Script\Game\Workflow\PlayerInputLockScope.cs" />
     <Compile Include="Assets\Script\NPC\NPCPatrolPath.cs" />
-    <Compile Include="Assets\Script\UI\MinimapMapConfig.cs" />
     <Compile Include="Assets\Script\UI\ItemRadarScanner.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
     <Compile Include="Assets\Script\NetworkInputData.cs" />
@@ -276,7 +275,6 @@
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.DiseaseLookup.cs" />
     <Compile Include="Assets\Script\Game\VaccineSynthesisPod.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerStamina.cs" />
-    <Compile Include="Assets\Script\UI\LocalPlayerMiniMap.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\ItemBehaviorDispatcher.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\SterileGlovesBehavior.cs" />
     <Compile Include="Assets\Script\Interaction\IInteractable.cs" />
@@ -346,6 +344,7 @@
     <Compile Include="Assets\Script\UI\JaggedHudPanel.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ClassroomConsoleInteractable.cs" />
     <Compile Include="Assets\Script\Game\LoadingScreenManager.cs" />
+    <Compile Include="Assets\Script\Minimap\RoomZone.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitCellUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\DropdownSample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexColorCycler.cs" />
@@ -360,14 +359,17 @@
     <Compile Include="Assets\Script\Game\Mg4FormulaItems.cs" />
     <Compile Include="Assets\Script\WireTask\EBoxInteraction.cs" />
     <Compile Include="Assets\Script\Infected\InfectedSabotage.cs" />
+    <Compile Include="Assets\Script\Game\TaskDatabaseSO.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\ElectricPistolBehavior.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitBoardUI.cs" />
     <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />
+    <Compile Include="Assets\Script\Minimap\MinimapController.cs" />
     <Compile Include="Assets\Script\Inventory\ItemThrowTrail.cs" />
     <Compile Include="Assets\Script\Dev\GameCheatTool.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshProFloatingText.cs" />
+    <Compile Include="Assets\Script\Minimap\MinimapRoomSlot.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\SedativeBehavior.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipe.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingEvents.cs" />

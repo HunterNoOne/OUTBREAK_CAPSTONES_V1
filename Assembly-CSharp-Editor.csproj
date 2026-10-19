@@ -63,12 +63,14 @@
     <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
     <Compile Include="Assets\Editor\SettingsPrefabBuilder.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\Editor\CircuitCanvasBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\MinimapTaskValidatorEditor.cs" />
     <Compile Include="Assets\Editor\InfectedVitalsV2Preview.cs" />
     <Compile Include="Assets\Editor\EvacuationSystemBuilder.cs" />
     <Compile Include="Assets\Editor\ScrapItemsBuilder.cs" />
     <Compile Include="Assets\Script\Editor\StunOverlayUIBuilderEditor.cs" />
     <Compile Include="Assets\Script\Editor\HeldItemCardBuilderEditor.cs" />
     <Compile Include="Assets\Editor\CircuitMinigameTests\CircuitLogicTests.cs" />
+    <Compile Include="Assets\Editor\MinimapCleanupEditor.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackAssetsBuilder.cs" />
     <Compile Include="Assets\Script\Editor\PipeTileEditor.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
@@ -80,6 +82,7 @@
     <Compile Include="Assets\Editor\CraftingSystemTests.cs" />
     <Compile Include="Assets\Editor\InfectedV2AnimationSetup.cs" />
     <Compile Include="Assets\Editor\InfectedGameplayChecks.cs" />
+    <Compile Include="Assets\Editor\MinimapSetupEditor.cs" />
     <Compile Include="Assets\Editor\QTEUISetup.cs" />
     <Compile Include="Assets\Editor\WinScreenPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\SettingsModalBuilderEditor.cs" />
@@ -125,6 +128,7 @@
     <Compile Include="Assets\Editor\CraftingScenePlacement.cs" />
     <Compile Include="Assets\Editor\StandaloneIconConverter.cs" />
     <Compile Include="Assets\Editor\GameTaskObjectEditor.cs" />
+    <Compile Include="Assets\Editor\MinimapInspectorEditor.cs" />
     <Compile Include="Assets\Editor\PhialMg4FlowVerifier.cs" />
     <Compile Include="Assets\Editor\RoomActionsSceneBuilder.cs" />
     <Compile Include="Assets\Editor\PlayerFeedbackPreview.cs" />
