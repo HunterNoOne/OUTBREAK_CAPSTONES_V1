@@ -31,6 +31,8 @@ namespace Outbreak.Game
         [SerializeField] private EBoxInteraction eBox1;
         [Tooltip("Hộp điện E-Box 2 trong phòng")]
         [SerializeField] private EBoxInteraction eBox2;
+        [Tooltip("Các hộp điện E-Box bổ sung trong phòng (ví dụ: phòng có E-Box (4), E-Box (5)...). Chỉ cần 1 trong các E-Box này hoạt động là phòng có điện.")]
+        [SerializeField] private List<EBoxInteraction> additionalEBoxes = new List<EBoxInteraction>();
         [Tooltip("Nếu phòng có 2 E-Box: tự động ngẫu nhiên hộp bị hỏng khi bắt đầu ván (Hộp 1, Hộp 2 hoặc cả hai)")]
         [SerializeField] private bool randomizeEBoxesOnStart = true;
 
@@ -88,16 +90,27 @@ namespace Outbreak.Game
         public bool RequiresSecondaryRegulator => requiresSecondaryRegulator;
         public EBoxInteraction EBox1 => eBox1;
         public EBoxInteraction EBox2 => eBox2;
+        public List<EBoxInteraction> AdditionalEBoxes => additionalEBoxes;
         public bool IsAnyEBoxFixed
         {
             get
             {
-                if (eBox1 == null && eBox2 == null) return true;
+                if (eBox1 == null && eBox2 == null && (additionalEBoxes == null || additionalEBoxes.Count == 0)) return true;
                 bool b1 = (eBox1 != null && (eBox1.IsFixed || (eBox1.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
                        || (Object != null && Object.IsValid && (bool)NetworkedEBox1Fixed);
                 bool b2 = (eBox2 != null && (eBox2.IsFixed || (eBox2.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
                        || (Object != null && Object.IsValid && (bool)NetworkedEBox2Fixed);
-                return b1 || b2;
+                if (b1 || b2) return true;
+
+                if (additionalEBoxes != null)
+                {
+                    foreach (var eb in additionalEBoxes)
+                    {
+                        if (eb != null && (eb.IsFixed || (eb.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
+                            return true;
+                    }
+                }
+                return false;
             }
         }
 
@@ -194,12 +207,26 @@ namespace Outbreak.Game
         {
             if (eBox1 != null) eBox1.OnEBoxFixedStateChanged += HandleEBoxStateChanged;
             if (eBox2 != null) eBox2.OnEBoxFixedStateChanged += HandleEBoxStateChanged;
+            if (additionalEBoxes != null)
+            {
+                foreach (var eb in additionalEBoxes)
+                {
+                    if (eb != null) eb.OnEBoxFixedStateChanged += HandleEBoxStateChanged;
+                }
+            }
         }
 
         private void UnsubscribeEBoxEvents()
         {
             if (eBox1 != null) eBox1.OnEBoxFixedStateChanged -= HandleEBoxStateChanged;
             if (eBox2 != null) eBox2.OnEBoxFixedStateChanged -= HandleEBoxStateChanged;
+            if (additionalEBoxes != null)
+            {
+                foreach (var eb in additionalEBoxes)
+                {
+                    if (eb != null) eb.OnEBoxFixedStateChanged -= HandleEBoxStateChanged;
+                }
+            }
         }
 
         private void HandleEBoxStateChanged(EBoxInteraction box, bool isFixed)

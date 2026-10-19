@@ -4586,6 +4586,7 @@ MonoBehaviour:
   requiresSecondaryRegulator: 0
   eBox1: {fileID: 2262304137449585155}
   eBox2: {fileID: 2262304136374376652}
+  additionalEBoxes: []
   randomizeEBoxesOnStart: 1
   roomDoors:
   - {fileID: 5359619947608151320}
@@ -11304,80 +11305,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 281609336}
   m_CullTransparentMesh: 1
---- !u!1001 &283965813
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1744427384}
-    m_Modifications:
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.49999994
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.49999988
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.49999994
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -24.663437
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -13.609471
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -1.5613022
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.008096825
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0.008096825
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.70706046
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0.70706046
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 180
-      objectReference: {fileID: 0}
-    - target: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5773336532352200130, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-      propertyPath: m_Name
-      value: Morse Transmitter Board
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
---- !u!4 &283965814 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2548288552020410227, guid: 68617734b47b8f4449cb842de81c4c0e, type: 3}
-  m_PrefabInstance: {fileID: 283965813}
-  m_PrefabAsset: {fileID: 0}
 --- !u!21 &284819889
 Material:
   serializedVersion: 8
@@ -13477,9 +13404,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: acd618a0fe827f7408d3c2ab72f834a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.Items.ItemSpawnerSystem
+  itemDatabase: {fileID: 0}
   allItems:
   - {fileID: 11400000, guid: a88bf3c8b8da66844ab57f8d904df3dd, type: 2}
   - {fileID: 11400000, guid: 8631276c4e2e47ff91dffe96b92efd10, type: 2}
+  fillRemainingEmptyPoints: 1
 --- !u!4 &317214535
 Transform:
   m_ObjectHideFlags: 0
@@ -23549,7 +23478,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 20553.385
+  phase: 20590.908
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -44922,6 +44851,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 43733077}
     m_Modifications:
+    - target: {fileID: 428257745736261454, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 838355720025821507, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 838355720025821507, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 3874216383
+      objectReference: {fileID: 0}
+    - target: {fileID: 838355720025821507, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 1277711445915188139, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_Name
       value: PlayerHUDCanvas
@@ -44929,6 +44874,30 @@ PrefabInstance:
     - target: {fileID: 1277711445915188139, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_IsActive
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1610332442746601565, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 1610332442746601565, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4076860672
+      objectReference: {fileID: 0}
+    - target: {fileID: 1610332442746601565, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 2279489716198098096, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2279489716198098096, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4076860672
+      objectReference: {fileID: 0}
+    - target: {fileID: 2279489716198098096, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 2563512064231311306, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_Pivot.x
@@ -45153,6 +45122,34 @@ PrefabInstance:
     - target: {fileID: 3701004991446685369, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4294956636
+      objectReference: {fileID: 0}
+    - target: {fileID: 5651050658053214087, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 3860519423
+      objectReference: {fileID: 0}
+    - target: {fileID: 5651050658053214087, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 8501292823208000923, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 3655788262
+      objectReference: {fileID: 0}
+    - target: {fileID: 8501292823208000923, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 8605235366850567636, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8605235366850567636, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4278232575
+      objectReference: {fileID: 0}
+    - target: {fileID: 8605235366850567636, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -47606,7 +47603,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 20553.385
+  phase: 20590.908
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -53233,6 +53230,7 @@ MonoBehaviour:
   requiresSecondaryRegulator: 1
   eBox1: {fileID: 2262304137012876438}
   eBox2: {fileID: 2262304137386408759}
+  additionalEBoxes: []
   randomizeEBoxesOnStart: 1
   roomDoors:
   - {fileID: 5517160000960131575}
@@ -62835,7 +62833,6 @@ MonoBehaviour:
   textMapName: {fileID: 932339079}
   textRecStatus: {fileID: 2072580600}
   btnReturnFromSingle: {fileID: 0}
-  morseReferenceChartPanel: {fileID: 0}
   tvGridPanel: {fileID: 104179777}
   tvScreensContainer: {fileID: 1441997975}
   tvCameraScreens: []
@@ -67830,7 +67827,6 @@ Transform:
   - {fileID: 4163694485798586266}
   - {fileID: 4163694485785357570}
   - {fileID: 1306919246}
-  - {fileID: 283965814}
   - {fileID: 686865124}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -83953,6 +83949,7 @@ MonoBehaviour:
   requiresSecondaryRegulator: 0
   eBox1: {fileID: 2262304136293401946}
   eBox2: {fileID: 2262304136274931650}
+  additionalEBoxes: []
   randomizeEBoxesOnStart: 1
   roomDoors:
   - {fileID: 8960974807240350708}
@@ -221758,7 +221755,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -221769,7 +221765,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!23 &4812779061122195217
 MeshRenderer:
@@ -226848,7 +226844,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -226859,7 +226854,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &4972823243424488508
 Transform:
@@ -231994,7 +231989,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -232005,7 +231999,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!1 &5171646996097482104
 GameObject:
@@ -237365,7 +237359,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -237376,7 +237369,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &5362290812680663287
 MeshFilter:
@@ -242270,7 +242263,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -242281,7 +242273,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &5517570819371440087
 MeshFilter:
@@ -249971,7 +249963,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -249982,7 +249973,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!1 &5778728169882285752
 GameObject:
@@ -255140,7 +255131,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -255151,7 +255141,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &5961914703337250682
 MeshFilter:
@@ -255941,7 +255931,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -255952,7 +255941,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &5997557427954038028
 Transform:
@@ -257596,7 +257585,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -257607,7 +257595,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!23 &6068004983158609197
 MeshRenderer:
@@ -262111,7 +262099,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -262122,7 +262109,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &6237405144975913996
 Transform:
@@ -262580,7 +262567,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -262591,7 +262577,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!23 &6247971823433268199
 MeshRenderer:
@@ -267501,7 +267487,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -267512,7 +267497,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &6387356448998857902
 MeshFilter:
@@ -268952,7 +268937,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -268963,7 +268947,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &6430863112533210489
 MeshFilter:
@@ -281220,7 +281204,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -281231,7 +281214,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!1 &6834476566444849907
 GameObject:
@@ -281424,7 +281407,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -281435,7 +281417,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &6836371413200405406
 Transform:
@@ -281528,7 +281510,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -281539,7 +281520,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &6839163039093666926
 MeshFilter:
@@ -289256,7 +289237,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -289267,7 +289247,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &7098125986633500712
 Transform:
@@ -292873,7 +292853,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -292884,7 +292863,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!1 &7213412257565814244
 GameObject:
@@ -300255,7 +300234,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -300266,7 +300244,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &7415022302063963776
 Transform:
@@ -308403,7 +308381,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -308414,7 +308391,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!23 &7632151467202960424
 MeshRenderer:
@@ -309386,7 +309363,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -309397,7 +309373,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!1 &7662761405103073866
 GameObject:
@@ -313449,7 +313425,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -313460,7 +313435,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!23 &7781966018941415200
 MeshRenderer:
@@ -313874,7 +313849,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -313885,7 +313859,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &7787025124004717964
 Transform:
@@ -316971,7 +316945,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -316982,7 +316955,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &7871329906492172813
 Transform:
@@ -326919,7 +326892,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -326930,7 +326902,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &8126913133027160331
 Transform:
@@ -329012,7 +328984,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -329023,7 +328994,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &8182873075998580311
 MeshFilter:
@@ -334461,7 +334432,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -334472,7 +334442,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &8324952597040978511
 Transform:
@@ -337778,7 +337748,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -337789,7 +337758,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!23 &8417283768748721206
 MeshRenderer:
@@ -339176,7 +339145,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -339187,7 +339155,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &8456057874666621408
 MeshFilter:
@@ -339378,7 +339346,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -339389,7 +339356,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &8457674277842347282
 MeshFilter:
@@ -342723,7 +342690,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -342734,7 +342700,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!23 &8556726040572366078
 MeshRenderer:
@@ -345466,7 +345432,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -345477,7 +345442,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!23 &8636953993814773755
 MeshRenderer:
@@ -346198,7 +346163,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -346209,7 +346173,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!23 &8654808849711744612
 MeshRenderer:
@@ -347508,7 +347472,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -347519,7 +347482,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!1 &8683962472457351086
 GameObject:
@@ -355200,7 +355163,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -355211,7 +355173,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &8888264718842349210
 MeshFilter:
@@ -357581,7 +357543,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -357592,7 +357553,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &8951394641137494788
 Transform:
@@ -357911,7 +357872,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -357922,7 +357882,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &8961778610528476037
 MeshFilter:
@@ -358056,7 +358016,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -358067,7 +358026,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &8964641120225998302
 MeshFilter:
@@ -363877,7 +363836,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -363888,7 +363846,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &9115362888477229789
 MeshFilter:
@@ -366369,7 +366327,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -366380,7 +366337,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!1 &9183565247413480114
 GameObject:
@@ -366789,7 +366746,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -366800,7 +366756,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!4 &9189900919165822524
 Transform:
@@ -367180,7 +367136,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -367191,7 +367146,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &9199221448798263213
 MeshFilter:
@@ -367930,7 +367885,6 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
-  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -367941,7 +367895,7 @@ MonoBehaviour:
   _NetworkedPasswordCode: -1
   _NetworkedWrongAttempts: 0
   _NetworkedLockoutTimer: 0
-  _NetworkedIsMorseUnlocked:
+  _NetworkedIsPasswordUnlocked:
     _value: 0
 --- !u!33 &9216799988171431057
 MeshFilter:

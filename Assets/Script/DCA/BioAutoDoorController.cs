@@ -842,7 +842,7 @@ namespace OUTBREAK.DCA
                 float lockout = 0f;
                 if (NetworkedWrongAttempts >= 3)
                 {
-                    lockout = 15f;
+                    lockout = 10f;
                     NetworkedLockoutTimer = lockout;
                     NetworkedWrongAttempts = 0;
                     GenerateNewPasswordCode();
