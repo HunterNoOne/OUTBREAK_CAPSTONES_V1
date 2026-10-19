@@ -14,7 +14,7 @@ namespace Outbreak.CleanWallTask
     ///   - Đồng bộ mạng: Khi nhiệm vụ hoàn thành, Dirt Area biến mất trên tất cả các client.
     /// </summary>
     [RequireComponent(typeof(GameTaskObject))]
-    public class DirtAreaInteraction : MonoBehaviour, IInteractable
+    public class DirtAreaInteraction : MonoBehaviour, IInteractable, ILocalClientInteractable
     {
         // ── Inspector Settings ────────────────────────────────────────────
         [Header("Clean Wall UI")]
@@ -120,6 +120,12 @@ namespace Outbreak.CleanWallTask
             }
         }
 
+        // ── ILocalClientInteractable ─────────────────────────────────────
+        public void OnLocalInteract(PlayerController player)
+        {
+            OnInteract(player);
+        }
+
         // ── IInteractable Implementation ──────────────────────────────────
 
         public string GetInteractionPrompt(PlayerController player)
@@ -131,6 +137,13 @@ namespace Outbreak.CleanWallTask
             if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
                 return string.Empty;
 
+            // Kiểm tra Mutex Lock nếu có người chơi khác đang lau
+            Fusion.PlayerRef localRef = (player != null && player.Runner != null) ? player.Runner.LocalPlayer : Fusion.PlayerRef.None;
+            if (_taskObj != null && TaskManager.Instance != null && TaskManager.Instance.IsTaskBeingWorkedByOther(_taskObj, localRef))
+            {
+                return "Đang có đồng đội dọn dẹp...";
+            }
+
             return $"[E] {customPrompt}";
         }
 
@@ -138,6 +151,13 @@ namespace Outbreak.CleanWallTask
         {
             if (player == null) return false;
             if (_taskDone) return false;
+
+            // Kiểm tra xem có người chơi khác đang thực hiện task này không
+            Fusion.PlayerRef localRef = (player.Runner != null) ? player.Runner.LocalPlayer : Fusion.PlayerRef.None;
+            if (_taskObj != null && TaskManager.Instance != null && TaskManager.Instance.IsTaskBeingWorkedByOther(_taskObj, localRef))
+            {
+                return false;
+            }
 
             // Chỉ Survivor và DCA mới được tương tác.
             // Nếu PlayerState chưa sẵn sàng (offline / test scene độc lập không qua Lobby)
@@ -179,8 +199,15 @@ namespace Outbreak.CleanWallTask
                 return;
             }
 
+            // Chiếm giữ Mutex phiên làm việc của task này
+            TaskManager.Instance?.NotifyTaskSession(_taskObj, true);
+
             // 100% Mở CleanWallCanvas
-            cleanWallTaskUI.OpenCleanWallTask(player, OnCleanWallTaskCompleted);
+            cleanWallTaskUI.OpenCleanWallTask(
+                player,
+                OnCleanWallTaskCompleted,
+                () => TaskManager.Instance?.NotifyTaskSession(_taskObj, false)
+            );
 
             Debug.Log("[DirtAreaInteraction] Đã mở CleanWallCanvas cho người chơi.");
         }
@@ -195,6 +222,9 @@ namespace Outbreak.CleanWallTask
         {
             if (_taskDone) return;
             _taskDone = true;
+
+            // Giải phóng Mutex phiên làm việc
+            TaskManager.Instance?.NotifyTaskSession(_taskObj, false);
 
             // Báo cáo hoàn thành nhiệm vụ cho TaskManager
             _taskObj?.ReportComplete();
@@ -211,6 +241,7 @@ namespace Outbreak.CleanWallTask
             if (completedTask != null && completedTask == _taskObj)
             {
                 _taskDone = true;
+                TaskManager.Instance?.NotifyTaskSession(_taskObj, false);
                 gameObject.SetActive(false);
                 Debug.Log($"[DirtAreaInteraction] Task {_taskObj.displayName} đã hoàn thành qua mạng -> Dirt Area ẩn 100%.");
             }

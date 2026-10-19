@@ -52,7 +52,7 @@ namespace Outbreak.UI
             {
                 // Tìm canvas của người chơi (ScreenSpaceOverlay)
                 Canvas screenCanvas = null;
-                var allCanvases = FindObjectsOfType<Canvas>(true);
+                var allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 foreach (var c in allCanvases)
                 {
                     if (c.renderMode == RenderMode.ScreenSpaceOverlay && c.gameObject.name.Contains("PlayerStatusCanvas"))

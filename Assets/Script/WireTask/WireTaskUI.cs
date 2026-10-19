@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Outbreak.Game.Workflow;
 
 namespace Outbreak.WireTask
 {
@@ -15,33 +16,8 @@ namespace Outbreak.WireTask
     ///   - Hiển thị feedback nối đúng / nối sai
     ///   - Hiển thị màn hình hoàn thành
     ///   - Gọi callback hoàn thành để EBoxInteraction báo cáo TaskManager
-    ///
-    /// Cấu trúc UI kỳ vọng bên trong WireCanvas:
-    ///   WireCanvas  ← WireTaskUI gắn ở đây
-    ///     └─ WirePanel                     (Panel chính)
-    ///          ├─ TitleText                (TextMeshProUGUI — tiêu đề)
-    ///          ├─ InstructionText          (TextMeshProUGUI — hướng dẫn)
-    ///          ├─ ProgressText             (TextMeshProUGUI — "2/4 dây đã nối")
-    ///          ├─ FeedbackText             (TextMeshProUGUI — thông báo đúng/sai)
-    ///          ├─ CloseButton              (Button — đóng/thoát)
-    ///          ├─ LeftSide                 (GameObject chứa 4 WireConnector)
-    ///          │    ├─ WireEndpoint_Red    (Image + WireConnector [Red])
-    ///          │    │    └─ DragLine       (Image — đường dây kéo)
-    ///          │    ├─ WireEndpoint_Yellow (Image + WireConnector [Yellow])
-    ///          │    │    └─ DragLine
-    ///          │    ├─ WireEndpoint_Blue   (Image + WireConnector [Blue])
-    ///          │    │    └─ DragLine
-    ///          │    └─ WireEndpoint_Orange (Image + WireConnector [Orange])
-    ///          │         └─ DragLine
-    ///          ├─ RightSide                (GameObject chứa 4 WireSocket)
-    ///          │    ├─ WireSocket_Red      (Image + WireSocket [Red])
-    ///          │    ├─ WireSocket_Yellow   (Image + WireSocket [Yellow])
-    ///          │    ├─ WireSocket_Blue     (Image + WireSocket [Blue])
-    ///          │    └─ WireSocket_Orange   (Image + WireSocket [Orange])
-    ///          └─ CompletedPanel           (GameObject — hiện khi hoàn thành)
-    ///               └─ CompletedText       (TextMeshProUGUI)
     /// </summary>
-    public class WireTaskUI : MonoBehaviour
+    public class WireTaskUI : MonoBehaviour, ITaskMinigame
     {
         // ── Inspector — UI References ─────────────────────────────────────
         [Header("Root Panel (bắt buộc)")]
@@ -115,6 +91,11 @@ namespace Outbreak.WireTask
         public bool IsOpen => _isOpen;
         public EBoxInteraction ActiveBox => _activeBox;
 
+        // ── ITaskMinigame State ───────────────────────────────────────────
+        public string MinigameId => "WireTask";
+        private Action<MinigameResult> _minigameResultCallback;
+        private ThreatSensor _threatSensor;
+
         // Lookup nhanh connector / socket theo WireColor
         private Dictionary<WireTaskManager.WireColor, WireConnector> _connectors;
         private Dictionary<WireTaskManager.WireColor, WireSocket>    _sockets;
@@ -170,10 +151,12 @@ namespace Outbreak.WireTask
             {
                 CloseWireTask();
             }
+            PlayerInputLockScope.ForceUnlockPlayer(_player);
         }
 
         private void OnDestroy()
         {
+            PlayerInputLockScope.ForceUnlockPlayer(_player);
             SetActiveManager(null);
         }
 
@@ -260,6 +243,16 @@ namespace Outbreak.WireTask
             SetActiveManager(manager);
             _activeBox?.NotifyWireSession(true);
 
+            if (_threatSensor == null)
+            {
+                _threatSensor = GetComponent<ThreatSensor>();
+                if (_threatSensor == null)
+                    _threatSensor = gameObject.AddComponent<ThreatSensor>();
+                _threatSensor.OnThreatDetected -= HandleThreatDetected;
+                _threatSensor.OnThreatDetected += HandleThreatDetected;
+            }
+            _threatSensor.StartMonitoring(player);
+
             // 2. Kích hoạt Canvas trước
             gameObject.SetActive(true);
 
@@ -301,10 +294,40 @@ namespace Outbreak.WireTask
             Debug.Log($"[WireTaskUI] Đã mở WireCanvas độc lập cho {(eBox != null ? eBox.gameObject.name : "E-Box")}.");
         }
 
+        public void StartMinigame(PlayerController player, object contextData, Action<MinigameResult> onFinished)
+        {
+            _minigameResultCallback = onFinished;
+            EBoxInteraction box = contextData as EBoxInteraction;
+            OpenWireTask(player, box, () =>
+            {
+                var cb = _minigameResultCallback;
+                _minigameResultCallback = null;
+                cb?.Invoke(MinigameResult.Success);
+            });
+        }
+
+        public void AbortMinigame(string reason = "", bool playAlarmSound = false)
+        {
+            if (!_isOpen) return;
+            Debug.LogWarning($"[WireTaskUI] Buộc dừng WireMinigame: {reason}");
+            var cb = _minigameResultCallback;
+            _minigameResultCallback = null;
+            cb?.Invoke(MinigameResult.AbortedThreat);
+            CloseWireTask();
+        }
+
+        private void HandleThreatDetected(string reason)
+        {
+            AbortMinigame(reason, true);
+        }
+
         /// <summary>Đóng WireCanvas và trả lại input cho người chơi.</summary>
         public void AbortFromSabotage()
         {
             _onCompletedCallback = null;
+            var cb = _minigameResultCallback;
+            _minigameResultCallback = null;
+            cb?.Invoke(MinigameResult.AbortedThreat);
             CloseWireTask();
         }
 
@@ -315,6 +338,9 @@ namespace Outbreak.WireTask
             EBoxInteraction box = _activeBox;
             _activeBox = null;
             box?.NotifyWireSession(false);
+
+            if (_threatSensor != null)
+                _threatSensor.StopMonitoring();
 
             // Huỷ coroutine feedback nếu đang chạy
             if (_feedbackCoroutine != null)
@@ -331,8 +357,9 @@ namespace Outbreak.WireTask
             _tangledRemaining = 0;
             RestorePanelPosition();
 
-            // Mở lại input di chuyển
+            // Mở lại input di chuyển an toàn
             SetPlayerInputLocked(false);
+            PlayerInputLockScope.ForceUnlockPlayer(_player);
 
             // Reset visual để không còn đường dây thừa
             ResetAllVisuals();
@@ -499,6 +526,11 @@ namespace Outbreak.WireTask
             if (feedbackText != null)
                 feedbackText.text = string.Empty;
 
+            // Gọi callback minigame
+            var cb = _minigameResultCallback;
+            _minigameResultCallback = null;
+            cb?.Invoke(MinigameResult.Success);
+
             // Gọi callback báo hoàn thành nhiệm vụ cho EBoxInteraction/TaskManager
             _onCompletedCallback?.Invoke();
             _onCompletedCallback = null;
@@ -530,6 +562,11 @@ namespace Outbreak.WireTask
                 // Tạm dừng detector tương tác khác trong khi làm nhiệm vụ
                 var detector = _player.GetComponent<PlayerInteractionDetector>();
                 if (detector != null) detector.enabled = !locked;
+            }
+
+            if (!locked)
+            {
+                PlayerInputLockScope.ForceUnlockPlayer(_player);
             }
         }
 

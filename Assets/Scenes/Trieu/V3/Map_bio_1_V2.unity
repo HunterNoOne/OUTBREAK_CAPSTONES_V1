@@ -22532,8 +22532,20 @@ MonoBehaviour:
     _value: 0
   _IsVaccineCrafted:
     _value: 0
+  evacChoiceDuration: 30
+  evacDefenseDuration: 120
+  evacBoardingDuration: 15
+  _CurrentEvacState: 0
   _SelectedHelipadIndex: -1
   _EvacDefenseProgress: 0
+  _EvacChoiceTimer: 30
+  _EvacDefenseTimer: 120
+  _EvacBoardingTimer: 15
+  _IsEvacContested:
+    _value: 0
+  _IsVaccineInZone:
+    _value: 0
+  outbreakReturnToLobbyDelay: 15
   act1Deadline: 360
   act2Deadline: 720
   act3Deadline: 1140
@@ -23537,7 +23549,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 20164.166
+  phase: 20553.385
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -32512,6 +32524,8 @@ MonoBehaviour:
   interactionDistance: 3.5
   explosionDamage: 25
   retryDelay: 25
+  thermalSettleSeconds: 2.8
+  completeUiHoldSeconds: 1.4
   vaccinePickupPrefab: {fileID: 0}
   vaccineItemId: item_vaccine_fever
   preparedVialItemId: item_mg4_prepared_vial
@@ -32524,6 +32538,8 @@ MonoBehaviour:
   _IsSabotaged:
     _value: 0
   _IsComplete:
+    _value: 0
+  _ThermalSettling:
     _value: 0
   _PreparedVialExported:
     _value: 0
@@ -47590,7 +47606,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 20164.166
+  phase: 20553.385
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -283843,8 +283859,8 @@ Transform:
   m_GameObject: {fileID: 772434981800780574}
   serializedVersion: 2
   m_LocalRotation: {x: -0.50000006, y: 0.49999994, z: 0.49999997, w: 0.5}
-  m_LocalPosition: {x: 7, y: 1.8, z: -4.8309}
-  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_LocalPosition: {x: 7, y: 1.8, z: -4.344}
+  m_LocalScale: {x: 172.2968, y: 100, z: 100}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 543450653378302826}

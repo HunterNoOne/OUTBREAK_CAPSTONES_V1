@@ -23,7 +23,7 @@ namespace Outbreak.CircuitMinigame
     /// - Infected: Giữ phím [E] để phá hoại, ngắt điện phụ và mở lại nhiệm vụ cho Survivor.
     /// </summary>
     [RequireComponent(typeof(GameTaskObject))]
-    public class SecondaryRegulatorCircuitInteractable : NetworkInteractableObject
+    public class SecondaryRegulatorCircuitInteractable : NetworkInteractableObject, ILocalClientInteractable
     {
         [Header("Minigame References")]
         [Tooltip("Kéo CircuitMinigameCanvas (hoặc component CircuitMinigameManager) vào đây (nếu để trống script tự tìm)")]
@@ -133,6 +133,11 @@ namespace Outbreak.CircuitMinigame
                 return Vector3.Distance(closest, playerPos) <= maxInteractionDistance;
             }
             return Vector3.Distance(transform.position, playerPos) <= maxInteractionDistance;
+        }
+
+        public void OnLocalInteract(PlayerController player)
+        {
+            OnInteract(player);
         }
 
         public override void OnInteract(PlayerController player)

@@ -31,7 +31,7 @@ namespace Outbreak.Editor
 
             var task = (GameTaskObject)target;
             var category = (TaskCategory)_categoryProp.enumValueIndex;
-            var act = (MatchAct)_assignedActProp.enumValueIndex;
+            var act = (MatchAct)_assignedActProp.intValue;
 
             // ── HEADER BANNER ────────────────────────────────────────────────────────
             EditorGUILayout.Space(4);
@@ -74,27 +74,27 @@ namespace Outbreak.Editor
             if (GUILayout.Button("Hồi 1", GUILayout.Height(24)))
             {
                 _categoryProp.enumValueIndex = (int)TaskCategory.MainObjective;
-                _assignedActProp.enumValueIndex = (int)MatchAct.Act1_Power;
+                _assignedActProp.intValue = (int)MatchAct.Act1_Power;
             }
             if (GUILayout.Button("Hồi 2", GUILayout.Height(24)))
             {
                 _categoryProp.enumValueIndex = (int)TaskCategory.MainObjective;
-                _assignedActProp.enumValueIndex = (int)MatchAct.Act2_Labs;
+                _assignedActProp.intValue = (int)MatchAct.Act2_Labs;
             }
             if (GUILayout.Button("Hồi 3", GUILayout.Height(24)))
             {
                 _categoryProp.enumValueIndex = (int)TaskCategory.MainObjective;
-                _assignedActProp.enumValueIndex = (int)MatchAct.Act3_Vaccine;
+                _assignedActProp.intValue = (int)MatchAct.Act3_Vaccine;
             }
             if (GUILayout.Button("Sơ Tán", GUILayout.Height(24)))
             {
                 _categoryProp.enumValueIndex = (int)TaskCategory.MainObjective;
-                _assignedActProp.enumValueIndex = (int)MatchAct.Evacuation;
+                _assignedActProp.intValue = (int)MatchAct.Evacuation;
             }
             if (GUILayout.Button("Hạ Tầng E-Box", GUILayout.Height(24)))
             {
                 _categoryProp.enumValueIndex = (int)TaskCategory.RoomInfrastructure;
-                _assignedActProp.enumValueIndex = (int)MatchAct.All;
+                _assignedActProp.intValue = (int)MatchAct.All;
             }
             EditorGUILayout.EndHorizontal();
 

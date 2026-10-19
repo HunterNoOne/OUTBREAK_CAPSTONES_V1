@@ -146,6 +146,27 @@ namespace Outbreak.Game
 
         private void Update()
         {
+            // Nếu trận đấu đã bước sang Hồi 2 trở đi: Điện tổng Hồi 1 đã hoàn tất và luôn duy trì Online
+            if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct >= MatchAct.Act2_Labs)
+            {
+                if (!IsMainGeneratorOnline) IsMainGeneratorOnline = true;
+                if (!IsMainTransformerOnline) IsMainTransformerOnline = true;
+
+                if (secondaryRegulator == null || !secondaryRegulator.gameObject.activeInHierarchy || !secondaryRegulator.enabled)
+                {
+                    if (!IsSecondaryRegulatorOnline) IsSecondaryRegulatorOnline = true;
+                }
+                else
+                {
+                    bool regDone = IsTaskDeviceRepaired(secondaryRegulator);
+                    if (regDone != IsSecondaryRegulatorOnline)
+                    {
+                        IsSecondaryRegulatorOnline = regDone;
+                    }
+                }
+                return;
+            }
+
             // 1. Kiểm tra máy cấp điện chính (FuelGenerator)
             if (mainGenerator != null && mainGenerator.Object != null && mainGenerator.Object.IsValid)
             {
@@ -257,7 +278,7 @@ namespace Outbreak.Game
                 {
                     if (t == null || !t.gameObject.activeInHierarchy || !t.enabled) continue;
                     string n = (t.displayName + " " + t.gameObject.name).ToLower();
-                    if (n.Contains("điều áp") || n.Contains("regulator") || n.Contains("số 3"))
+                    if (t.GetComponent<Outbreak.CircuitMinigame.SecondaryRegulatorCircuitInteractable>() != null || n.Contains("điều áp") || n.Contains("regulator"))
                     {
                         secondaryRegulator = t;
                         break;

@@ -28,6 +28,13 @@ namespace Outbreak.Game
                     ? "[E] Đọc lại Phiếu 1/3 (đã có trong túi)"
                     : "[E] Đọc lại Phiếu 2/3 (đã có trong túi)";
 
+            var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
+            if (taskObj != null && taskObj.assignedAct != MatchAct.Lobby && taskObj.assignedAct != MatchAct.All)
+            {
+                if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct < taskObj.assignedAct)
+                    return $"[Khoá] Cần tiến vào {TaskManager.Instance.GetActTitle(taskObj.assignedAct)}";
+            }
+
             return pageNumber == 1
                 ? "[E] Nhặt Mảnh Phiếu Công Thức 1/3"
                 : "[E] Nhặt Mảnh Phiếu Công Thức 2/3";
@@ -36,6 +43,17 @@ namespace Outbreak.Game
         public bool CanInteract(PlayerController player)
         {
             if (player == null || station == null) return false;
+
+            if (!PlayerAlreadyHasFragment(player))
+            {
+                var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
+                if (taskObj != null && taskObj.assignedAct != MatchAct.Lobby && taskObj.assignedAct != MatchAct.All)
+                {
+                    if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct < taskObj.assignedAct)
+                        return false;
+                }
+            }
+
             PlayerState state = player.GetComponent<PlayerState>();
             if (state == null || !state.IsNetworkReady
                 || (!state.IsSurvivor && !state.IsDCA) || state.IsIncapacitated) return false;
@@ -60,6 +78,12 @@ namespace Outbreak.Game
                 renderer.enabled = false;
             Collider hitbox = GetComponent<Collider>();
             if (hitbox != null) hitbox.enabled = false;
+
+            var taskObj = GetComponent<GameTaskObject>();
+            if (taskObj != null && !taskObj.IsCompleted)
+            {
+                taskObj.ReportComplete();
+            }
         }
 
         private void Update()

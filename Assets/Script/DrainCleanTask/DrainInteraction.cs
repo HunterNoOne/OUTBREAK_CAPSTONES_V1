@@ -15,7 +15,7 @@ namespace Outbreak.DrainCleanTask
     ///   - Bấm phím E -> 100% mở DrainCleanCanvas.
     ///   - Khi dọn xong rác trong Canvas -> Gọi ReportComplete() báo cáo cho TaskManager và đồng bộ mạng.
     /// </summary>
-    public class DrainInteraction : MonoBehaviour, IInteractable
+    public class DrainInteraction : MonoBehaviour, IInteractable, ILocalClientInteractable
     {
         // ── Inspector Settings ────────────────────────────────────────────
         [Header("Drain Clean Task UI")]
@@ -203,6 +203,12 @@ namespace Outbreak.DrainCleanTask
             }
         }
 
+        // ── ILocalClientInteractable ─────────────────────────────────────
+        public void OnLocalInteract(PlayerController player)
+        {
+            OnInteract(player);
+        }
+
         // ── IInteractable Implementation ──────────────────────────────────
 
         public string GetInteractionPrompt(PlayerController player)
@@ -214,6 +220,13 @@ namespace Outbreak.DrainCleanTask
             if (!isActiveDrain)
                 return string.Empty;
 
+            // Kiểm tra Mutex Lock nếu có người chơi khác đang dọn
+            Fusion.PlayerRef localRef = (player != null && player.Runner != null) ? player.Runner.LocalPlayer : Fusion.PlayerRef.None;
+            if (_taskObj != null && TaskManager.Instance != null && TaskManager.Instance.IsTaskBeingWorkedByOther(_taskObj, localRef))
+            {
+                return "Đang có đồng đội dọn dẹp...";
+            }
+
             return $"[E] {customPrompt}";
         }
 
@@ -222,6 +235,13 @@ namespace Outbreak.DrainCleanTask
             if (player == null) return false;
             if (_taskDone) return false;
             if (!isActiveDrain) return false;
+
+            // Kiểm tra Mutex Lock: có người chơi khác đang thao tác không
+            Fusion.PlayerRef localRef = (player.Runner != null) ? player.Runner.LocalPlayer : Fusion.PlayerRef.None;
+            if (_taskObj != null && TaskManager.Instance != null && TaskManager.Instance.IsTaskBeingWorkedByOther(_taskObj, localRef))
+            {
+                return false;
+            }
 
             // Kiểm tra Role: Chỉ cấm khi người chơi là Infected
             // (Survivor, DCA, hoặc khi test playmode Unassigned đều được tương tác 100%)
@@ -266,8 +286,15 @@ namespace Outbreak.DrainCleanTask
                 return;
             }
 
+            // Chiếm giữ Mutex phiên làm việc của task này
+            TaskManager.Instance?.NotifyTaskSession(_taskObj, true);
+
             // 100% Mở DrainCleanCanvas
-            drainCleanTaskUI.OpenDrainCleanTask(player, OnDrainTaskCompleted);
+            drainCleanTaskUI.OpenDrainCleanTask(
+                player,
+                OnDrainTaskCompleted,
+                () => TaskManager.Instance?.NotifyTaskSession(_taskObj, false)
+            );
 
             Debug.Log($"[DrainInteraction] Đã mở DrainCleanCanvas tại cống: {gameObject.name}");
         }
@@ -281,6 +308,9 @@ namespace Outbreak.DrainCleanTask
         {
             if (_taskDone) return;
             _taskDone = true;
+
+            // Giải phóng Mutex phiên làm việc
+            TaskManager.Instance?.NotifyTaskSession(_taskObj, false);
 
             // 1. Báo cáo qua DrainCleanTaskManager để kích hoạt tăng tiến độ 0/3 -> 1/3
             if (DrainCleanTaskManager.Instance != null)
@@ -333,6 +363,7 @@ namespace Outbreak.DrainCleanTask
             if (isDrain)
             {
                 _taskDone = true;
+                TaskManager.Instance?.NotifyTaskSession(_taskObj, false);
                 if (_taskObj != null) _taskObj.MarkComplete();
                 Debug.Log($"[DrainInteraction] Task {_taskObj?.displayName} đã hoàn thành qua mạng!");
             }

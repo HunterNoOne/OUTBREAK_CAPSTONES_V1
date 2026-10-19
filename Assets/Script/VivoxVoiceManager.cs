@@ -189,6 +189,9 @@ public class VivoxVoiceManager : NetworkBehaviour
                 await VivoxService.Instance.LoginAsync();
             }
 
+            // Cấu hình chống nổ âm, chống clipping, lọc ồn và AGC của Vivox
+            ConfigureGlobalAudioQuality();
+
             // 5. Join kênh Positional 3D
             await JoinChannelSafeAsync(roomName);
 
@@ -207,6 +210,27 @@ public class VivoxVoiceManager : NetworkBehaviour
         finally
         {
             s_isInitializing = false;
+        }
+    }
+
+    private void ConfigureGlobalAudioQuality()
+    {
+        try
+        {
+            if (VivoxService.Instance != null && VivoxService.Instance.VivoxGlobalAudioSettings != null)
+            {
+                var settings = VivoxService.Instance.VivoxGlobalAudioSettings;
+                settings.AudioClippingProtectorEnabled = true;
+                settings.PositionalChannelVolumeProtectionEnabled = true;
+                settings.AutomaticGainControlEnabled = true;
+                settings.NoiseSuppressionEnabled = true;
+                settings.VivoxAcousticEchoCancellationEnabled = true;
+                Debug.Log("[Vivox] Đã kích hoạt bộ bảo vệ âm thanh: AudioClippingProtector, PositionalVolumeProtection, AGC, NoiseSuppression.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[Vivox] Cảnh báo cấu hình âm thanh nâng cao: {ex.Message}");
         }
     }
 
@@ -230,10 +254,10 @@ public class VivoxVoiceManager : NetworkBehaviour
 
         if (!VivoxService.Instance.ActiveChannels.ContainsKey(channelName))
         {
-            // Bán kính 3D: nghe rõ ở 6m, nhỏ dần và tắt hẳn ở 30m
+            // Bán kính 3D: nghe rõ nhất ở 2m (đứng cạnh nhau), giảm dần tự nhiên và tắt hẳn ở 28m
             var props = new Channel3DProperties(
-                30,   // audibleDistance: mét
-                6,    // conversationalDistance: mét
+                28,   // audibleDistance: mét
+                2,    // conversationalDistance: mét (theo chuẩn tầm vóc nhân vật của Vivox, tránh bị hét sát tai khi đứng xa)
                 1.0f,
                 AudioFadeModel.InverseByDistance
             );
@@ -346,7 +370,8 @@ public class VivoxVoiceManager : NetworkBehaviour
         Transform listener = Camera.main != null ? Camera.main.transform : transform;
         if (listener == null) return;
 
-        Vector3 curSpeakerPos = transform.position;
+        // Vị trí miệng người nói: ngang tầm đầu/mặt nhân vật (tránh bị lệch âm từ dưới chân)
+        Vector3 curSpeakerPos = transform.position + Vector3.up * 1.6f;
         Vector3 curListenerPos = listener.position;
         Vector3 curListenerForward = listener.forward;
 
@@ -459,6 +484,21 @@ public class VivoxVoiceManager : NetworkBehaviour
         Debug.Log($"[Vivox] Đã đổi chế độ Mic: {mode}");
     }
 
+    /// <summary>
+    /// Chuyển đổi giá trị thanh trượt 0.0 -> 1.0 sang decibel Vivox (-50 -> 0 dB).
+    /// Mức mặc định chuẩn của Vivox là 0 dB (Nominal Gain, không khuếch đại làm vỡ tiếng/nổ loa).
+    /// </summary>
+    public static int VolumeToVivoxDb(float volume01)
+    {
+        float clamped = Mathf.Clamp01(volume01);
+        if (clamped <= 0.01f) return -50; // Mute hoàn toàn
+
+        // 100% (1.0) -> 0 dB (chuẩn gốc của Vivox, trong trẻo, không vỡ tiếng)
+        // 50%  (0.5) -> ~-15 dB (khoảng 30% âm lượng tai người cảm nhận)
+        // 0%   (0.0) -> -50 dB (tắt âm)
+        return Mathf.RoundToInt(Mathf.Lerp(-50f, 0f, Mathf.Sqrt(clamped)));
+    }
+
     public static void SetMicrophoneVolume(float volume01)
     {
         float clamped = Mathf.Clamp01(volume01);
@@ -467,10 +507,9 @@ public class VivoxVoiceManager : NetworkBehaviour
 
         try
         {
-            if (VivoxService.Instance != null)
+            if (VivoxService.Instance != null && VivoxService.Instance.IsLoggedIn)
             {
-                // Vivox volume: -50 đến +50
-                int vivoxVol = Mathf.RoundToInt(Mathf.Lerp(-50, 50, clamped));
+                int vivoxVol = VolumeToVivoxDb(clamped);
                 VivoxService.Instance.SetInputDeviceVolume(vivoxVol);
             }
         }
@@ -485,9 +524,9 @@ public class VivoxVoiceManager : NetworkBehaviour
 
         try
         {
-            if (VivoxService.Instance != null)
+            if (VivoxService.Instance != null && VivoxService.Instance.IsLoggedIn)
             {
-                int vivoxVol = Mathf.RoundToInt(Mathf.Lerp(-50, 50, clamped));
+                int vivoxVol = VolumeToVivoxDb(clamped);
                 VivoxService.Instance.SetOutputDeviceVolume(vivoxVol);
             }
         }

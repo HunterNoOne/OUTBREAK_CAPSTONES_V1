@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Outbreak.Interaction.GeneratorPuzzle
 {
-    public class GeneratorPuzzleInteractable : NetworkInteractableObject
+    public class GeneratorPuzzleInteractable : NetworkInteractableObject, ILocalClientInteractable
     {
         [Header("UI Reference")]
         [Tooltip("Kéo thả GeneratorPuzzleUI_Canvas hoặc Panel_GeneratorPuzzle vào đây")]
@@ -208,6 +208,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             {
                 PowerGridManager.Instance.EvaluateGrid();
             }
+        }
+
+        public void OnLocalInteract(PlayerController player)
+        {
+            OpenPuzzleLocal(player);
         }
 
         public void OpenPuzzleLocal(PlayerController player)

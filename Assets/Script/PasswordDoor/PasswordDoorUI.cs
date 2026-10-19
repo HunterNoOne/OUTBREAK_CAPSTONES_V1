@@ -5,11 +5,12 @@ using TMPro;
 using UnityEngine.InputSystem;
 using OUTBREAK.Game;
 using OUTBREAK.DCA;
+using Outbreak.Game.Workflow;
 
 namespace Outbreak.PasswordDoor
 {
     /// <summary>
-    /// Điều khiển toàn bộ UI của PasswordDoorCanvas theo thiết kế giao diện mã Morse.
+    /// Điều khiển toàn bộ UI của PasswordDoorCanvas (Bàn phím nhập mật khẩu).
     /// Script này được gắn trực tiếp lên PasswordDoorCanvas.
     /// </summary>
     public class PasswordDoorUI : MonoBehaviour
@@ -20,9 +21,9 @@ namespace Outbreak.PasswordDoor
         [Tooltip("Panel chứa toàn bộ giao diện")]
         [SerializeField] private GameObject rootPanel;
 
-        [Header("Morse Hints (Bảng Gợi Ý Mật Khẩu Đã Nhận)")]
-        [Tooltip("4 TextMeshProUGUI hiển thị 4 mã Morse")]
-        [SerializeField] private TextMeshProUGUI[] morseHintTexts; // 4 phần tử
+        [Header("Hints (Tùy chọn)")]
+        [Tooltip("TextMeshProUGUI hiển thị gợi ý (nếu có)")]
+        [SerializeField] private TextMeshProUGUI[] morseHintTexts;
 
         [Header("Password Input Display (Bảng Vào Mật Khẩu)")]
         [Tooltip("4 TextMeshProUGUI hiển thị 4 chữ số người chơi đã bấm")]
@@ -250,19 +251,19 @@ namespace Outbreak.PasswordDoor
         // ── Public API ────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Mở bảng giải mã Morse cho người chơi đang đứng trước cửa.
+        /// Mở bảng nhập mật khẩu cho người chơi đang đứng trước cửa.
         /// </summary>
         [Tooltip("Nút Xác nhận (Enter/OK) - tùy chọn")]
         [SerializeField] private Button submitButton;
 
         private void OnEnable()
         {
-            BioAutoDoorController.OnMorseSubmitResult += HandleSubmitResult;
+            BioAutoDoorController.OnPasswordSubmitResult += HandleSubmitResult;
         }
 
         private void OnDisable()
         {
-            BioAutoDoorController.OnMorseSubmitResult -= HandleSubmitResult;
+            BioAutoDoorController.OnPasswordSubmitResult -= HandleSubmitResult;
             if (_isOpen)
             {
                 Close();
@@ -296,9 +297,7 @@ namespace Outbreak.PasswordDoor
         // ── Public API ────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Mở bảng nhập mã Numpad cho Survivor đang đứng trước cửa Kho Mật.
-        /// - Nếu có DCA: Che mã Morse, DCA phải xem qua Camera và báo qua voice.
-        /// - Nếu không có DCA (fallback): Hiện trực tiếp chuỗi Morse trên bảng để Survivor tự tra cứu.
+        /// Mở bảng nhập mã Numpad cho người chơi đang đứng trước cửa Kho Mật.
         /// </summary>
         public void Open(PlayerController player, DoorPasswordBoard board)
         {
@@ -312,32 +311,13 @@ namespace Outbreak.PasswordDoor
             _isProcessingResult = false;
             _isOpen = true;
 
-            // Kiểm tra xem có người chơi DCA trong trận không
-            bool hasDCA = false;
-            foreach (var ps in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
-            {
-                if (ps != null && ps.IsDCA) { hasDCA = true; break; }
-            }
-
             if (morseHintTexts != null && morseHintTexts.Length > 0)
             {
                 for (int i = 0; i < morseHintTexts.Length; i++)
                 {
-                    if (morseHintTexts[i] == null) continue;
-                    if (hasDCA)
+                    if (morseHintTexts[i] != null)
                     {
-                        morseHintTexts[i].text = "[ ? ? ? ? ? ]";
-                    }
-                    else
-                    {
-                        if (board.MorseCodes != null && i < board.MorseCodes.Length)
-                        {
-                            morseHintTexts[i].text = board.MorseCodes[i];
-                        }
-                        else
-                        {
-                            morseHintTexts[i].text = "[ ? ? ? ? ? ]";
-                        }
+                        morseHintTexts[i].gameObject.SetActive(false);
                     }
                 }
             }
@@ -353,13 +333,9 @@ namespace Outbreak.PasswordDoor
             {
                 SetFeedback("BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX CỦA PHÒNG.", errorColor);
             }
-            else if (hasDCA)
-            {
-                SetFeedback("HÃY HỎI DCA QUA VOICE CHAT ĐỂ LẤY MÃ MORSE", normalColor);
-            }
             else
             {
-                SetFeedback("KHÔNG CÓ DCA TRONG PHÒNG: MÃ MORSE ĐÃ HIỆN TRÊN BẢNG ĐỂ TỰ TRA CỨU", normalColor);
+                SetFeedback("NHẬP 4 CHỮ SỐ MẬT KHẨU RỒI BẤM ENTER.", normalColor);
             }
 
             if (rootPanel != null)
@@ -502,7 +478,7 @@ namespace Outbreak.PasswordDoor
 
             if (lockoutDuration > 0f)
             {
-                SetFeedback("SAI 3 LẦN! ĐÈN MORSE ĐÃ ĐỔI MÃ MỚI VÀ KHÓA 15 GIÂY!", errorColor);
+                SetFeedback("SAI 3 LẦN! BÀN PHÍM BỊ KHÓA 15 GIÂY VÀ ĐỔI MÃ MỚI!", errorColor);
             }
             else
             {
@@ -522,7 +498,7 @@ namespace Outbreak.PasswordDoor
             else
             {
                 _isProcessingResult = false;
-                SetFeedback("HÃY XEM ĐÈN MORSE VÀ NHẬP LẠI RỒI BẤM ENTER.", normalColor);
+                SetFeedback("HÃY NHẬP LẠI MẬT KHẨU RỒI BẤM ENTER.", normalColor);
             }
         }
 
@@ -549,12 +525,12 @@ namespace Outbreak.PasswordDoor
                     remaining -= Time.unscaledDeltaTime;
                 }
 
-                SetFeedback($"BÀN PHÍM BỊ KHÓA: {Mathf.CeilToInt(remaining)}s (MÃ MORSE MỚI ĐÃ ĐƯỢC PHÁT)", errorColor);
+                SetFeedback($"BÀN PHÍM BỊ KHÓA: {Mathf.CeilToInt(remaining)}s (MẬT MÃ MỚI ĐÃ ĐƯỢC TẠO)", errorColor);
                 yield return null;
             }
 
             _isProcessingResult = false;
-            SetFeedback("BÀN PHÍM ĐÃ MỞ KHÓA! HÃY HỎI DCA MÃ MORSE MỚI.", normalColor);
+            SetFeedback("BÀN PHÍM ĐÃ MỞ KHÓA! HÃY NHẬP MẬT MÃ MỚI.", normalColor);
         }
 
         private void SetFeedback(string msg, Color col)
@@ -598,6 +574,11 @@ namespace Outbreak.PasswordDoor
 
                 var detector = _activePlayer.GetComponent<PlayerInteractionDetector>();
                 if (detector != null) detector.enabled = !locked;
+            }
+
+            if (!locked)
+            {
+                PlayerInputLockScope.ForceUnlockPlayer(_activePlayer);
             }
         }
     }

@@ -12,10 +12,10 @@ namespace Outbreak.PasswordDoor
     /// Kéo prefab này làm con của bất kỳ LAB3_Door... (ví dụ: LAB3_Door_11_HUB.001).
     /// 
     /// - Cả 3 role (Survivor, DCA, Infected) đều có thể tiếp cận và bấm E để nhập mật khẩu.
-    /// - Khi nhập đúng 4 chữ số theo mã Morse gợi ý, cửa tương ứng (Bio_AutoDoor_Open) sẽ mở ngay lập tức.
+    /// - Khi nhập đúng 4 chữ số mật khẩu, cửa tương ứng (Bio_AutoDoor_Open) sẽ mở ngay lập tức.
     /// - Chỉ mở đúng cửa gắn script này, không mở các cửa khác.
     /// </summary>
-    public class DoorPasswordBoard : MonoBehaviour, IInteractable
+    public class DoorPasswordBoard : MonoBehaviour, IInteractable, ILocalClientInteractable
     {
         [Header("Target Door References")]
         [Tooltip("BioAutoDoorController của cửa cần mở. Để trống sẽ tự động tìm trên GameObject cha.")]
@@ -35,23 +35,7 @@ namespace Outbreak.PasswordDoor
         [SerializeField] private AudioClip sfxSuccess;
         [SerializeField] private AudioClip sfxWrong;
 
-        // Mã Morse chuẩn cho các chữ số từ 0 - 9
-        public static readonly string[] MorseDigits = new string[10]
-        {
-            "- - - - -", // 0
-            "• - - - -", // 1
-            "• • - - -", // 2
-            "• • • - -", // 3
-            "• • • • -", // 4
-            "• • • • •", // 5
-            "- • • • •", // 6
-            "- - • • •", // 7
-            "- - - • •", // 8
-            "- - - - •"  // 9
-        };
-
         private string _targetPassword = "";
-        private string[] _morseCodes = new string[4];
         private bool _isUnlocked = false;
         private bool _isPowered = false;
 
@@ -96,8 +80,7 @@ namespace Outbreak.PasswordDoor
 
         public BioAutoDoorController TargetDoorController => targetDoorController;
         public string TargetPassword => _targetPassword;
-        public string[] MorseCodes => _morseCodes;
-        public bool IsUnlocked => _isUnlocked || (targetDoorController != null && targetDoorController.IsMorseUnlocked);
+        public bool IsUnlocked => _isUnlocked || (targetDoorController != null && targetDoorController.IsPasswordUnlocked);
         public float MaxInteractDistance => maxInteractDistance;
 
         public bool IsLockedOut => targetDoorController != null && targetDoorController.IsLockedOut;
@@ -148,12 +131,21 @@ namespace Outbreak.PasswordDoor
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration => 0f;
 
+        public void OnLocalInteract(PlayerController player)
+        {
+            OnInteract(player);
+        }
+
         public string GetInteractionPrompt(PlayerController player)
         {
             if (!IsPowered)
             {
-                if (Zone != null && Zone.HasEBoxes && !Zone.IsRoomPowered)
-                    return "Bảng mật khẩu chưa có điện (Cần nối dây điện ở hộp E-Box của phòng)";
+                if (Zone != null && Zone.HasEBoxes)
+                {
+                    if (!Zone.IsAnyEBoxFixed)
+                        return "Bảng mật khẩu chưa có điện (Cần nối dây điện ở hộp E-Box của phòng)";
+                    return "Bảng mật khẩu chưa có điện (Cần kiểm tra nguồn điện tổng)";
+                }
                 return "Bảng mật khẩu chưa có điện (Cần sửa máy điều áp / biến áp)";
             }
             if (IsUnlocked) return "Cửa đã mở khóa ✓";
@@ -221,7 +213,7 @@ namespace Outbreak.PasswordDoor
             if (!IsPowered)
             {
                 Debug.LogWarning("[DoorPasswordBoard] Cửa chưa có điện (E-Box chưa được nối dây), không thể xác thực mật mã!");
-                BioAutoDoorController.TriggerMorseSubmitResult(false, WrongAttempts, 0f);
+                BioAutoDoorController.TriggerPasswordSubmitResult(false, WrongAttempts, 0f);
                 return;
             }
 
@@ -232,7 +224,7 @@ namespace Outbreak.PasswordDoor
 
             if (targetDoorController != null)
             {
-                targetDoorController.SubmitMorsePassword(inputCode);
+                targetDoorController.SubmitPassword(inputCode);
             }
             else
             {
@@ -241,13 +233,13 @@ namespace Outbreak.PasswordDoor
                 if (correct)
                 {
                     UnlockDoor();
-                    BioAutoDoorController.TriggerMorseSubmitResult(true, 0, 0f);
+                    BioAutoDoorController.TriggerPasswordSubmitResult(true, 0, 0f);
                 }
                 else
                 {
                     if (audioSource != null && sfxWrong != null)
                         audioSource.PlayOneShot(sfxWrong);
-                    BioAutoDoorController.TriggerMorseSubmitResult(false, 1, 0f);
+                    BioAutoDoorController.TriggerPasswordSubmitResult(false, 1, 0f);
                 }
             }
         }
@@ -264,17 +256,17 @@ namespace Outbreak.PasswordDoor
 
         private void OnEnable()
         {
-            BioAutoDoorController.OnMorseCodeChanged += HandleMorseCodeChanged;
-            BioAutoDoorController.OnMorseDoorUnlocked += HandleMorseDoorUnlocked;
+            BioAutoDoorController.OnPasswordCodeChanged += HandlePasswordCodeChanged;
+            BioAutoDoorController.OnPasswordDoorUnlocked += HandlePasswordDoorUnlocked;
         }
 
         private void OnDisable()
         {
-            BioAutoDoorController.OnMorseCodeChanged -= HandleMorseCodeChanged;
-            BioAutoDoorController.OnMorseDoorUnlocked -= HandleMorseDoorUnlocked;
+            BioAutoDoorController.OnPasswordCodeChanged -= HandlePasswordCodeChanged;
+            BioAutoDoorController.OnPasswordDoorUnlocked -= HandlePasswordDoorUnlocked;
         }
 
-        private void HandleMorseCodeChanged(BioAutoDoorController door, int code)
+        private void HandlePasswordCodeChanged(BioAutoDoorController door, int code)
         {
             if (door != null && (targetDoorController == null || door == targetDoorController))
             {
@@ -287,13 +279,7 @@ namespace Outbreak.PasswordDoor
                 if (code >= 0)
                 {
                     _targetPassword = code.ToString("D4");
-                    _morseCodes = new string[4];
-                    for (int i = 0; i < 4; i++)
-                    {
-                        int digit = _targetPassword[i] - '0';
-                        _morseCodes[i] = (digit >= 0 && digit <= 9) ? MorseDigits[digit] : MorseDigits[0];
-                    }
-                    Debug.Log($"[DoorPasswordBoard] Đã đồng bộ mã Morse mới từ {door.DoorDisplayName}: {_targetPassword}");
+                    Debug.Log($"[DoorPasswordBoard] Đã đồng bộ mật mã mới từ {door.DoorDisplayName}: {_targetPassword}");
                     return;
                 }
 
@@ -301,7 +287,7 @@ namespace Outbreak.PasswordDoor
             }
         }
 
-        private void HandleMorseDoorUnlocked(BioAutoDoorController door)
+        private void HandlePasswordDoorUnlocked(BioAutoDoorController door)
         {
             if (targetDoorController == null || door == targetDoorController)
             {
@@ -354,7 +340,7 @@ namespace Outbreak.PasswordDoor
             if (task == null)
             {
                 task = gameObject.AddComponent<GameTaskObject>();
-                task.displayName = "Mở Cửa Kho Mật (Giải Mã Morse)";
+                task.displayName = "Mở Cửa Kho Mật (Nhập Mật Khẩu)";
                 task.isMandatory = true;
                 task.category = TaskCategory.MainObjective;
                 task.assignedAct = MatchAct.Act2_Labs;
@@ -468,13 +454,6 @@ namespace Outbreak.PasswordDoor
 
                 _targetPassword = $"{d0}{d1}{d2}{d3}";
             }
-
-            _morseCodes = new string[4];
-            for (int i = 0; i < 4; i++)
-            {
-                int digit = _targetPassword[i] - '0';
-                _morseCodes[i] = (digit >= 0 && digit <= 9) ? MorseDigits[digit] : MorseDigits[0];
-            }
         }
 
         // ── Trigger Zone Backup (Đảm bảo 100% bấm E là mở UI) ─────────────────────
@@ -543,7 +522,7 @@ namespace Outbreak.PasswordDoor
 
         public void UnlockDoor()
         {
-            if (_isUnlocked || (targetDoorController != null && targetDoorController.IsMorseUnlocked))
+            if (_isUnlocked || (targetDoorController != null && targetDoorController.IsPasswordUnlocked))
                 return;
 
             if (!IsPowered)

@@ -17,7 +17,7 @@ namespace Outbreak.WireTask
     /// CraftingStationInteractable trong PlayerInteractionDetector.TriggerInteract().
     /// </summary>
     [RequireComponent(typeof(GameTaskObject))]
-    public class EBoxInteraction : MonoBehaviour, IInteractable
+    public class EBoxInteraction : MonoBehaviour, IInteractable, ILocalClientInteractable
     {
         // ── Inspector ─────────────────────────────────────────────────────
         [Header("Wire Task UI")]
@@ -177,6 +177,12 @@ namespace Outbreak.WireTask
             }
 
             return true;
+        }
+
+        // ── ILocalClientInteractable ─────────────────────────────────────
+        public void OnLocalInteract(PlayerController player)
+        {
+            OnInteract(player);
         }
 
         public void OnInteract(PlayerController player)

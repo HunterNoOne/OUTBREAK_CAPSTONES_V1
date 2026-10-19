@@ -39,9 +39,6 @@ public partial class SecurityCameraManager : MonoBehaviour
     [Tooltip("Nút [C] Quay về trên giao diện Single CCTV")]
     [SerializeField] private Button btnReturnFromSingle;
 
-    [Header("UI - Morse Reference Chart (MG4)")]
-    [Tooltip("Panel hiển thị Bảng Tra Mã Morse cho DCA. Bấm phím [M] để bật/tắt.")]
-    [SerializeField] private GameObject morseReferenceChartPanel;
 
     [Header("UI - 6-Camera TV Grid (Multi-View)")]
     [Tooltip("Panel màn hình TV hiển thị lưới 6 Camera (2x3)")]
@@ -317,12 +314,6 @@ public partial class SecurityCameraManager : MonoBehaviour
 
         var keyboard = Keyboard.current;
         if (keyboard == null) return;
-
-        // Phím M: Bật/Tắt Bảng tra cứu mã Morse
-        if (keyboard.mKey.wasPressedThisFrame)
-        {
-            ToggleMorseChart();
-        }
 
         // XỬ LÝ PHÍM BẤM KHI ĐANG XEM CAMERA:
         if (currentViewState == CamViewState.SingleCCTV)
@@ -888,7 +879,6 @@ public partial class SecurityCameraManager : MonoBehaviour
         // 2. Tắt toàn bộ UI Camera
         if (tvGridPanel != null) tvGridPanel.SetActive(false);
         if (singleViewPanel != null) singleViewPanel.SetActive(false);
-        if (morseReferenceChartPanel != null) morseReferenceChartPanel.SetActive(false);
         if (cctvCanvas != null) cctvCanvas.SetActive(false);
 
         // 3. Khôi phục lại Camera người chơi
@@ -1224,98 +1214,6 @@ public partial class SecurityCameraManager : MonoBehaviour
 #if UNITY_EDITOR
         UnityEditor.EditorUtility.SetDirty(this);
 #endif
-    }
-
-    #endregion
-
-    #region MG4 Morse Reference Chart Toggle (Phím M)
-
-    /// <summary>
-    /// Bật/Tắt bảng tra cứu mã Morse (0 - 9) cho DCA khi đang xem Camera an ninh.
-    /// </summary>
-    public void ToggleMorseChart()
-    {
-        if (morseReferenceChartPanel == null && cctvCanvas != null)
-        {
-            morseReferenceChartPanel = CreateProceduralMorseChart();
-        }
-
-        if (morseReferenceChartPanel != null)
-        {
-            bool willActive = !morseReferenceChartPanel.activeSelf;
-            morseReferenceChartPanel.SetActive(willActive);
-            Debug.Log($"[SecurityCameraManager] Bảng tra Morse: {(willActive ? "HIỆN [M]" : "ẨN [M]")}");
-        }
-    }
-
-    private GameObject CreateProceduralMorseChart()
-    {
-        if (cctvCanvas == null) return null;
-
-        GameObject panelObj = new GameObject("Panel_MorseReferenceChart");
-        panelObj.transform.SetParent(cctvCanvas.transform, false);
-
-        var rect = panelObj.AddComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0f, 0.5f);
-        rect.anchorMax = new Vector2(0f, 0.5f);
-        rect.pivot = new Vector2(0f, 0.5f);
-        rect.anchoredPosition = new Vector2(25f, 0f);
-        rect.sizeDelta = new Vector2(340f, 420f);
-
-        var bg = panelObj.AddComponent<Image>();
-        bg.color = new Color(0.05f, 0.08f, 0.12f, 0.94f); // Tối bán trong suốt
-
-        // Outline
-        var outline = panelObj.AddComponent<Outline>();
-        outline.effectColor = new Color(0f, 0.8f, 0.9f, 0.8f);
-        outline.effectDistance = new Vector2(2f, -2f);
-
-        // Header Title
-        GameObject titleObj = new GameObject("Txt_Title");
-        titleObj.transform.SetParent(panelObj.transform, false);
-        var titleRect = titleObj.AddComponent<RectTransform>();
-        titleRect.anchorMin = new Vector2(0f, 1f);
-        titleRect.anchorMax = new Vector2(1f, 1f);
-        titleRect.pivot = new Vector2(0.5f, 1f);
-        titleRect.anchoredPosition = new Vector2(0f, -12f);
-        titleRect.sizeDelta = new Vector2(0f, 40f);
-
-        var titleTmp = titleObj.AddComponent<TextMeshProUGUI>();
-        titleTmp.text = "BẢNG TRA CỨU MÃ MORSE\n<size=12><color=#94A3B8>(Phím [M] để Ẩn/Hiện)</color></size>";
-        titleTmp.fontSize = 16;
-        titleTmp.fontStyle = FontStyles.Bold;
-        titleTmp.alignment = TextAlignmentOptions.Center;
-        titleTmp.color = new Color(0f, 0.95f, 1f);
-
-        // Morse Content
-        GameObject contentObj = new GameObject("Txt_MorseList");
-        contentObj.transform.SetParent(panelObj.transform, false);
-        var contentRect = contentObj.AddComponent<RectTransform>();
-        contentRect.anchorMin = new Vector2(0f, 0f);
-        contentRect.anchorMax = new Vector2(1f, 1f);
-        contentRect.pivot = new Vector2(0.5f, 0.5f);
-        contentRect.offsetMin = new Vector2(20f, 20f);
-        contentRect.offsetMax = new Vector2(-20f, -60f);
-
-        var contentTmp = contentObj.AddComponent<TextMeshProUGUI>();
-        contentTmp.text =
-            "<color=#FBBF24><b>0</b></color> :  - - - - -\n" +
-            "<color=#FBBF24><b>1</b></color> :  • - - - -\n" +
-            "<color=#FBBF24><b>2</b></color> :  • • - - -\n" +
-            "<color=#FBBF24><b>3</b></color> :  • • • - -\n" +
-            "<color=#FBBF24><b>4</b></color> :  • • • • -\n" +
-            "<color=#FBBF24><b>5</b></color> :  • • • • •\n" +
-            "<color=#FBBF24><b>6</b></color> :  - • • • •\n" +
-            "<color=#FBBF24><b>7</b></color> :  - - • • •\n" +
-            "<color=#FBBF24><b>8</b></color> :  - - - • •\n" +
-            "<color=#FBBF24><b>9</b></color> :  - - - - •\n\n" +
-            "<size=12><color=#CBD5E1>• Ngắn (0.3s) | - Dài (0.9s)\nNghỉ giữa số: 1.5s</color></size>";
-        contentTmp.fontSize = 16;
-        contentTmp.lineSpacing = 18f;
-        contentTmp.alignment = TextAlignmentOptions.TopLeft;
-        contentTmp.color = Color.white;
-
-        return panelObj;
     }
 
     #endregion
