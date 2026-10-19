@@ -148,7 +148,7 @@ namespace Outbreak.PasswordDoor
                 }
                 return "Bảng mật khẩu chưa có điện (Cần sửa máy điều áp / biến áp)";
             }
-            if (IsUnlocked) return "Cửa đã mở khóa ✓";
+            if (IsUnlocked) return "Cửa đã mở khóa [OK]";
 
             if (IsLockedOut)
             {

@@ -132,7 +132,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle.Editor
             titleRt.anchoredPosition = new Vector2(0f, -40f);
             titleRt.sizeDelta = new Vector2(600f, 50f);
             TextMeshProUGUI titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
-            titleTmp.text = "⚡ CÂN BẰNG ĐIỆN ÁP MÁY PHÁT ⚡";
+            titleTmp.text = "CÂN BẰNG ĐIỆN ÁP MÁY PHÁT";
             titleTmp.fontSize = 26;
             titleTmp.alignment = TextAlignmentOptions.Center;
             titleTmp.fontStyle = FontStyles.Bold;
@@ -188,7 +188,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle.Editor
             actSubRt.anchoredPosition = new Vector2(0f, -8f);
             actSubRt.sizeDelta = new Vector2(0f, 14f);
             TextMeshProUGUI actSubTmp = actSubObj.GetComponent<TextMeshProUGUI>();
-            actSubTmp.text = "⚡ ĐIỆN ÁP HIỆN TẠI (ACTUAL)";
+            actSubTmp.text = "ĐIỆN ÁP HIỆN TẠI (ACTUAL)";
             actSubTmp.fontSize = 9;
             actSubTmp.alignment = TextAlignmentOptions.Center;
             actSubTmp.color = new Color(0.6f, 0.7f, 0.8f, 0.9f);
@@ -245,7 +245,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle.Editor
             tgtSubRt.anchoredPosition = new Vector2(0f, -8f);
             tgtSubRt.sizeDelta = new Vector2(0f, 14f);
             TextMeshProUGUI tgtSubTmp = tgtSubObj.GetComponent<TextMeshProUGUI>();
-            tgtSubTmp.text = "★ CHUẨN LƯỚI ĐIỆN (TARGET)";
+            tgtSubTmp.text = "CHUẨN LƯỚI ĐIỆN (TARGET)";
             tgtSubTmp.fontSize = 9;
             tgtSubTmp.alignment = TextAlignmentOptions.Center;
             tgtSubTmp.color = new Color(0.6f, 0.7f, 0.8f, 0.9f);
@@ -364,7 +364,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle.Editor
             tickRt.anchoredPosition = new Vector2(0f, 14f);
             tickRt.sizeDelta = new Vector2(530f, 18f);
             TextMeshProUGUI tickTmp = tickObj.GetComponent<TextMeshProUGUI>();
-            tickTmp.text = "0V           |  50V          |  100V         |  150V        |  200V      [220★]     |  300V";
+            tickTmp.text = "0V           |  50V          |  100V         |  150V        |  200V      [220V]     |  300V";
             tickTmp.fontSize = 10;
             tickTmp.alignment = TextAlignmentOptions.Center;
             tickTmp.color = new Color(0.45f, 0.55f, 0.65f, 0.8f);
@@ -390,7 +390,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle.Editor
             statusRt.sizeDelta = Vector2.zero;
             statusRt.anchoredPosition = Vector2.zero;
             TextMeshProUGUI statusTmp = statusObj.GetComponent<TextMeshProUGUI>();
-            statusTmp.text = "⚠️ THIẾU ĐIỆN ÁP: CẦN THÊM +220V ĐỂ ĐẠT 220V";
+            statusTmp.text = "THIẾU ĐIỆN ÁP: CẦN THÊM +220V ĐỂ ĐẠT 220V";
             statusTmp.fontSize = 15;
             statusTmp.alignment = TextAlignmentOptions.Center;
             statusTmp.fontStyle = FontStyles.Bold;

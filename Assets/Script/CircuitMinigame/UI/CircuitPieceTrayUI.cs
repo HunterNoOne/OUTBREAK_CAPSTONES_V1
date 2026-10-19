@@ -149,7 +149,7 @@ namespace Outbreak.CircuitMinigame
 
             if (SelectedSlotIndex >= 0 && _counts.ContainsKey(SelectedSlotIndex) && _counts[SelectedSlotIndex] > 0)
             {
-                trayHintText.text = "<color=#00FFA3>▶ ĐÃ CHỌN LINH KIỆN:</color> Click vào ô trống trên bảng để gắn  |  <color=#FFAA00>[Chuột Phải]</color> vào ô để gỡ lại về khay";
+                trayHintText.text = "<color=#00FFA3>[ĐÃ CHỌN LINH KIỆN]:</color> Click vào ô trống trên bảng để gắn  |  <color=#FFAA00>[Chuột Phải]</color> vào ô để gỡ lại về khay";
             }
             else
             {

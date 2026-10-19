@@ -427,12 +427,12 @@ namespace Outbreak.WireTask
                 }
 
                 // Hiện feedback đúng
-                ShowFeedback($"✓ Dây {GetColorName(color)} đã nối đúng!", colorCorrect);
+                ShowFeedback($"[OK] Dây {GetColorName(color)} đã nối đúng!", colorCorrect);
             }
             else
             {
                 // Nối sai — feedback đỏ, rồi reset visual
-                ShowFeedback("✗ Nối sai! Hãy thử lại từ đầu.", colorWrong);
+                ShowFeedback("[!] Nối sai! Hãy thử lại từ đầu.", colorWrong);
             }
 
             UpdateProgressText();
@@ -520,7 +520,7 @@ namespace Outbreak.WireTask
             {
                 completedPanel.SetActive(true);
                 if (completedText != null)
-                    completedText.text = "✓ Hoàn Thành!\nTất cả dây đã được nối đúng.";
+                    completedText.text = "[HOÀN THÀNH]\nTất cả dây đã được nối đúng.";
             }
 
             if (feedbackText != null)

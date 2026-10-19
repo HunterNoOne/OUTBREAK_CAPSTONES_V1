@@ -86,27 +86,38 @@ namespace Outbreak.Game
             }
         }
 
+        private float _searchPlayerTimer;
+
         private void Update()
         {
             if (_collectedLocally) return;
+
             if (_localPlayer == null)
             {
-                foreach (PlayerController candidate in
-                         FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+                _searchPlayerTimer -= Time.deltaTime;
+                if (_searchPlayerTimer <= 0f)
                 {
-                    if (!candidate.HasInputAuthority) continue;
-                    _localPlayer = candidate;
-                    break;
+                    _searchPlayerTimer = 0.5f;
+                    foreach (PlayerController candidate in
+                             FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+                    {
+                        if (candidate == null || candidate.Object == null || !candidate.Object.IsValid) continue;
+                        if (!candidate.HasInputAuthority) continue;
+                        _localPlayer = candidate;
+                        break;
+                    }
                 }
             }
+
             if (_localPlayer != null && PlayerAlreadyHasFragment(_localPlayer))
                 MarkCollectedLocally();
         }
 
         private bool PlayerAlreadyHasFragment(PlayerController player)
         {
-            InventoryManager inventory = player != null ? player.Inventory : null;
-            if (inventory == null) return false;
+            if (player == null || player.Object == null || !player.Object.IsValid) return false;
+            InventoryManager inventory = player.Inventory;
+            if (inventory == null || inventory.Object == null || !inventory.Object.IsValid) return false;
             return inventory.HasItem(Mg4FormulaItems.FragmentId(pageNumber))
                    || inventory.HasItem(Mg4FormulaItems.Complete);
         }

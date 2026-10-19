@@ -42,19 +42,19 @@ public sealed partial class StaminaHUD : MonoBehaviour
     [SerializeField] private TMP_Text badgeRoleText;
 
     [Header("Màu hiển thị")]
-    [SerializeField] private Color normalColor = new Color(0f, 0.96f, 1f, 1f);          // #00F5FF Cyan Neon
-    [SerializeField] private Color runningColor = new Color(0.22f, 1f, 0.52f, 1f);
-    [SerializeField] private Color silentColor = new Color(0.32f, 0.72f, 1f, 1f);
-    [SerializeField] private Color recoveryColor = new Color(0.32f, 0.72f, 1f, 1f);
-    [SerializeField] private Color warningColor = new Color(1f, 0.73f, 0.18f, 1f);
-    [SerializeField] private Color exhaustedColor = new Color(1f, 0.25f, 0.25f, 1f);
-    [SerializeField] private Color sprintBlockedColor = new Color(1f, 0.12f, 0.12f, 1f);
+    [SerializeField] private Color normalColor = new Color(0.145f, 0.851f, 0.804f, 1f);          // #25D9CD Accent Active
+    [SerializeField] private Color runningColor = new Color(0.145f, 0.851f, 0.804f, 1f);         // #25D9CD Accent Active
+    [SerializeField] private Color silentColor = new Color(0.518f, 0.573f, 0.651f, 1f);          // #8492A6 Text Secondary
+    [SerializeField] private Color recoveryColor = new Color(0.145f, 0.851f, 0.804f, 1f);        // #25D9CD Accent Active
+    [SerializeField] private Color warningColor = new Color(0.855f, 0.714f, 0.310f, 1f);         // #DAB64F Warning Amber
+    [SerializeField] private Color exhaustedColor = new Color(0.878f, 0.337f, 0.337f, 1f);       // #E05656 Critical Red
+    [SerializeField] private Color sprintBlockedColor = new Color(0.878f, 0.337f, 0.337f, 1f);
 
     [Header("Cảnh báo theo % sát thương (bị đánh)")]
     [SerializeField, Range(0f, 100f)] private float damageWarningThreshold = 75f;
     [SerializeField, Range(0f, 100f)] private float damageCriticalThreshold = 100f;
-    [SerializeField] private Color damageWarningColor = new Color(1f, 0.82f, 0.2f, 1f);
-    [SerializeField] private Color damageCriticalColor = new Color(1f, 0.15f, 0.15f, 1f);
+    [SerializeField] private Color damageWarningColor = new Color(0.855f, 0.714f, 0.310f, 1f);
+    [SerializeField] private Color damageCriticalColor = new Color(0.878f, 0.337f, 0.337f, 1f);
 
     [Header("Chuyển động UI")]
     [SerializeField, Min(0.1f)] private float fillAnimationSpeed = 3f;
@@ -77,6 +77,16 @@ public sealed partial class StaminaHUD : MonoBehaviour
     private bool _cardLayoutCaptured;
     private RectTransform _voiceRect;
     private float _voiceSearchTimer;
+
+    // Cache FPS & Zero GC Alloc
+    private int _lastStaminaInt = -999;
+    private int _lastMaxStaminaInt = -999;
+    private OUTBREAK.Core.PlayerRole? _lastRole = null;
+    private Outbreak.UI.InventoryUIManager _cachedInventoryUI;
+    private bool _lastInventoryVisibility = false;
+    private bool _hasSetInventoryVisibility = false;
+    private static bool _cachedIsLobby = false;
+    private static bool _lobbyCheckInitialized = false;
 
     private RectTransform VoiceRect()
     {
@@ -161,6 +171,9 @@ public sealed partial class StaminaHUD : MonoBehaviour
         if (controlHintText != null)
             controlHintText.gameObject.SetActive(false);
 
+        if (stateText != null)
+            stateText.gameObject.SetActive(false);
+
         if (accentImage != null)
             accentImage.gameObject.SetActive(false);
 
@@ -225,26 +238,44 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
         if (playerState != null && playerState.IsNetworkReady)
         {
-            string role = playerState.CurrentRole.ToString().ToUpper();
-            badgeRoleText.text = $"ROLE: {role}";
-            if (playerState.CurrentRole == OUTBREAK.Core.PlayerRole.Infected)
-                badgeRoleText.color = new Color(1f, 0.35f, 0.35f, 1f);
-            else if (playerState.CurrentRole == OUTBREAK.Core.PlayerRole.Survivor)
-                badgeRoleText.color = new Color(0.2f, 0.9f, 0.4f, 1f);
-            else
-                badgeRoleText.color = normalColor;
+            var currentRole = playerState.CurrentRole;
+            if (!_lastRole.HasValue || currentRole != _lastRole.Value)
+            {
+                _lastRole = currentRole;
+                string role = currentRole.ToString().ToUpper();
+                badgeRoleText.text = $"ROLE: {role}";
+                if (currentRole == OUTBREAK.Core.PlayerRole.Infected)
+                    badgeRoleText.color = new Color(1f, 0.35f, 0.35f, 1f);
+                else if (currentRole == OUTBREAK.Core.PlayerRole.Survivor)
+                    badgeRoleText.color = new Color(0.2f, 0.9f, 0.4f, 1f);
+                else
+                    badgeRoleText.color = normalColor;
+            }
         }
         else
         {
-            badgeRoleText.text = "ROLE: —";
-            badgeRoleText.color = normalColor;
+            if (_lastRole.HasValue)
+            {
+                _lastRole = null;
+                badgeRoleText.text = "ROLE: —";
+                badgeRoleText.color = normalColor;
+            }
         }
     }
 
     private static bool IsInLobbyScene()
     {
-        string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        return sceneName.Contains("Lobby");
+        if (!_lobbyCheckInitialized)
+        {
+            _lobbyCheckInitialized = true;
+            string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            _cachedIsLobby = sceneName.Contains("Lobby");
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (scene, mode) =>
+            {
+                _cachedIsLobby = scene.name.Contains("Lobby");
+            };
+        }
+        return _cachedIsLobby;
     }
 
     private void TryBindLocalPlayer()
@@ -286,12 +317,19 @@ public sealed partial class StaminaHUD : MonoBehaviour
         if (playerState == null)
             return;
 
-        Outbreak.UI.InventoryUIManager inventory =
-            UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
-        if (inventory == null)
+        bool targetVisibility = playerState.IsSurvivor || playerState.IsDCA;
+        if (_hasSetInventoryVisibility && _lastInventoryVisibility == targetVisibility && _cachedInventoryUI != null)
             return;
 
-        inventory.SetRoleVisibility(playerState.IsSurvivor || playerState.IsDCA);
+        if (_cachedInventoryUI == null)
+            _cachedInventoryUI = UnityEngine.Object.FindFirstObjectByType<Outbreak.UI.InventoryUIManager>();
+
+        if (_cachedInventoryUI == null)
+            return;
+
+        _cachedInventoryUI.SetRoleVisibility(targetVisibility);
+        _lastInventoryVisibility = targetVisibility;
+        _hasSetInventoryVisibility = true;
     }
 
     public void Bind(PlayerStamina stamina)
@@ -338,20 +376,22 @@ public sealed partial class StaminaHUD : MonoBehaviour
                 GetStateLabel(), source.IsExhausted, source.IsRunning);
         }
 
-        Color stateColor = GetStateColor();
-
         if (valueText != null)
         {
-            valueText.text = string.Format(
-                "{0} / {1}",
-                Mathf.CeilToInt(source.CurrentStamina),
-                Mathf.CeilToInt(source.MaxStamina));
+            int curStam = Mathf.CeilToInt(source.CurrentStamina);
+            int maxStam = Mathf.CeilToInt(source.MaxStamina);
+            if (curStam != _lastStaminaInt || maxStam != _lastMaxStaminaInt)
+            {
+                _lastStaminaInt = curStam;
+                _lastMaxStaminaInt = maxStam;
+                valueText.text = $"{curStam}/{maxStam}";
+            }
         }
 
-        if (stateText != null)
+        if (stateText != null && stateText.gameObject.activeSelf)
         {
             stateText.text = GetStateLabel();
-            stateText.color = stateColor;
+            stateText.color = GetStateColor();
         }
     }
 
@@ -372,7 +412,11 @@ public sealed partial class StaminaHUD : MonoBehaviour
         if (canvasGroup == null)
             return;
 
-        canvasGroup.alpha = !visible ? 0f : InfectedSkillPickHUD.IsChoosingSkill ? 0.16f : 1f;
+        float targetAlpha = !visible ? 0f : InfectedSkillPickHUD.IsChoosingSkill ? 0.16f : 1f;
+        if (Mathf.Approximately(canvasGroup.alpha, targetAlpha))
+            return;
+
+        canvasGroup.alpha = targetAlpha;
         canvasGroup.interactable = false;
         canvasGroup.blocksRaycasts = false;
     }

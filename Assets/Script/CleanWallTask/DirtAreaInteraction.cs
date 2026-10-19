@@ -131,7 +131,7 @@ namespace Outbreak.CleanWallTask
         public string GetInteractionPrompt(PlayerController player)
         {
             if (_taskDone)
-                return "Tường đã được lau sạch ✓";
+                return "Tường đã được lau sạch [OK]";
 
             // Bỏ qua check active khi TaskManager chưa có (test offline / độc lập)
             if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)

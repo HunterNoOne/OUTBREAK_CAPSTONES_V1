@@ -38,25 +38,59 @@ namespace OUTBREAK.UI
         [SerializeField] private RectTransform[] waveBars = new RectTransform[5];
 
         [Header("Màu sắc")]
-        [SerializeField] private Color colorActive   = new Color(0.09f, 0.87f, 0.59f, 1f);
-        [SerializeField] private Color colorInactive = new Color(0.6f,  0.6f,  0.6f,  0.5f);
-        [SerializeField] private Color colorInfected = new Color(1.0f,  0.25f, 0.25f, 1f);
-        [SerializeField] private Color bgActive      = new Color(0.05f, 0.08f, 0.18f, 0.92f);
-        [SerializeField] private Color bgInactive    = new Color(0.05f, 0.08f, 0.18f, 0.5f);
+        [SerializeField] private Color colorActive   = new Color(0.145f, 0.851f, 0.804f, 1f);  // #25D9CD Accent Active
+        [SerializeField] private Color colorInactive = new Color(0.518f, 0.573f, 0.651f, 1f);  // #8492A6 Text Secondary
+        [SerializeField] private Color colorInfected = new Color(0.878f, 0.337f, 0.337f, 1f);  // #E05656 Critical Red
+        [SerializeField] private Color bgActive      = new Color(0.043f, 0.067f, 0.094f, 0.80f); // #0B1118 80%
+        [SerializeField] private Color bgInactive    = new Color(0.043f, 0.067f, 0.094f, 0.80f); // #0B1118 80%
+        [SerializeField, Range(0.1f, 1f)] private float idleAlpha = 0.30f;
+        [SerializeField, Range(0.1f, 1f)] private float speakingAlpha = 1.00f;
+
+        private CanvasGroup _canvasGroup;
 
         // ── Active Speakers Container ─────────────────────────────────────────
         private Transform _speakersContainer;
         private readonly Dictionary<VivoxVoiceManager, GameObject> _speakerBadges = new Dictionary<VivoxVoiceManager, GameObject>();
         private readonly Dictionary<VivoxVoiceManager, float> _speakerFadeTimers = new Dictionary<VivoxVoiceManager, float>();
+        private readonly List<VivoxVoiceManager> _cachedSpeakerKeys = new List<VivoxVoiceManager>();
+        private readonly List<VivoxVoiceManager> _cachedToRemoveSpeakers = new List<VivoxVoiceManager>();
 
         // ── State ────────────────────────────────────────────────────────────
         private bool    _isTalking  = false;
         private float   _pulseTimer = 0f;
-        private float[] _barTargets  = { 0.15f, 0.15f, 0.15f, 0.15f, 0.15f };
-        private float[] _barCurrents = { 0.15f, 0.15f, 0.15f, 0.15f, 0.15f };
+        private float[] _barTargets  = { 0.22f, 0.22f, 0.22f, 0.22f, 0.22f };
+        private float[] _barCurrents = { 0.22f, 0.22f, 0.22f, 0.22f, 0.22f };
 
         private void Awake()
         {
+            GameObject root = uiRoot != null ? uiRoot : gameObject;
+            _canvasGroup = root.GetComponent<CanvasGroup>();
+            if (_canvasGroup == null)
+                _canvasGroup = root.AddComponent<CanvasGroup>();
+            _canvasGroup.interactable = false;
+            _canvasGroup.blocksRaycasts = false;
+
+            if (panelBackground != null)
+            {
+                panelBackground.raycastTarget = false;
+                Outline outline = panelBackground.GetComponent<Outline>();
+                if (outline == null) outline = panelBackground.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0.118f, 0.161f, 0.231f, 0.40f); // #1E293B 40%
+                outline.effectDistance = new Vector2(1f, -1f);
+                outline.useGraphicAlpha = false;
+            }
+
+            // Only keep first 3 wave bars active for minimal 3-bar waveform
+            if (waveBars != null)
+            {
+                for (int i = 0; i < waveBars.Length; i++)
+                {
+                    if (waveBars[i] == null) continue;
+                    if (i >= 3)
+                        waveBars[i].gameObject.SetActive(false);
+                }
+            }
+
             VivoxVoiceManager.OnLocalPlayerSpawnStateChanged += SetVisibility;
             VivoxVoiceManager.OnAnyPlayerSpeakingChanged += HandleAnyPlayerSpeakingChanged;
             VivoxVoiceManager.OnMicModeChanged += HandleMicModeChanged;
@@ -110,11 +144,28 @@ namespace OUTBREAK.UI
         {
             _isTalking = talking;
 
+            if (_canvasGroup != null)
+                _canvasGroup.alpha = talking ? speakingAlpha : idleAlpha;
+
+            Color activeTone = talking ? colorActive : colorInactive;
+
             if (micIcon != null)
-                micIcon.color = talking ? colorActive : colorInactive;
+            {
+                micIcon.color = activeTone;
+                micIcon.raycastTarget = false;
+            }
 
             if (panelBackground != null)
+            {
                 panelBackground.color = talking ? bgActive : bgInactive;
+                Outline outline = panelBackground.GetComponent<Outline>();
+                if (outline != null)
+                {
+                    outline.effectColor = talking
+                        ? new Color(colorActive.r, colorActive.g, colorActive.b, 0.85f)
+                        : new Color(0.118f, 0.161f, 0.231f, 0.40f);
+                }
+            }
 
             if (statusText != null)
             {
@@ -135,15 +186,20 @@ namespace OUTBREAK.UI
                 }
             }
 
-            // Reset sóng về thấp khi không nói
-            if (!talking)
+            for (int i = 0; i < waveBars.Length; i++)
             {
-                for (int i = 0; i < waveBars.Length; i++)
+                if (waveBars[i] == null) continue;
+                Graphic barGraphic = waveBars[i].GetComponent<Graphic>();
+                if (barGraphic != null)
                 {
-                    _barTargets[i]  = 0.15f;
-                    _barCurrents[i] = 0.15f;
-                    if (waveBars[i] != null)
-                        waveBars[i].localScale = new Vector3(1f, 0.15f, 1f);
+                    barGraphic.color = activeTone;
+                    barGraphic.raycastTarget = false;
+                }
+                if (!talking)
+                {
+                    _barTargets[i]  = 0.22f;
+                    _barCurrents[i] = 0.22f;
+                    waveBars[i].localScale = new Vector3(1f, 0.22f, 1f);
                 }
             }
         }
@@ -245,17 +301,18 @@ namespace OUTBREAK.UI
 
         private void UpdateActiveSpeakersList()
         {
-            if (_speakersContainer == null) return;
+            if (_speakersContainer == null || _speakerFadeTimers.Count == 0) return;
 
-            List<VivoxVoiceManager> toRemove = null;
+            _cachedSpeakerKeys.Clear();
+            _cachedSpeakerKeys.AddRange(_speakerFadeTimers.Keys);
+            _cachedToRemoveSpeakers.Clear();
 
-            var keys = new List<VivoxVoiceManager>(_speakerFadeTimers.Keys);
-            foreach (var vm in keys)
+            for (int i = 0; i < _cachedSpeakerKeys.Count; i++)
             {
+                var vm = _cachedSpeakerKeys[i];
                 if (vm == null)
                 {
-                    if (toRemove == null) toRemove = new List<VivoxVoiceManager>();
-                    toRemove.Add(vm);
+                    _cachedToRemoveSpeakers.Add(vm);
                     continue;
                 }
 
@@ -268,16 +325,16 @@ namespace OUTBREAK.UI
                     _speakerFadeTimers[vm] -= Time.deltaTime;
                     if (_speakerFadeTimers[vm] <= 0f)
                     {
-                        if (toRemove == null) toRemove = new List<VivoxVoiceManager>();
-                        toRemove.Add(vm);
+                        _cachedToRemoveSpeakers.Add(vm);
                     }
                 }
             }
 
-            if (toRemove != null)
+            if (_cachedToRemoveSpeakers.Count > 0)
             {
-                foreach (var vm in toRemove)
+                for (int i = 0; i < _cachedToRemoveSpeakers.Count; i++)
                 {
+                    var vm = _cachedToRemoveSpeakers[i];
                     _speakerFadeTimers.Remove(vm);
                     if (_speakerBadges.TryGetValue(vm, out var badge))
                     {

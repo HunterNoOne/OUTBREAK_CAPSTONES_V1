@@ -284,10 +284,10 @@ namespace OUTBREAK.DCA
             if (Outbreak.Game.PowerGridManager.Instance != null && !Outbreak.Game.PowerGridManager.Instance.IsMainPowerOnline)
             {
                 if (!Outbreak.Game.PowerGridManager.Instance.IsMainGeneratorOnline)
-                    return "⚠️ HẾT NHIÊN LIỆU PHÁT ĐIỆN";
+                    return "[!] HẾT NHIÊN LIỆU PHÁT ĐIỆN";
                 if (!Outbreak.Game.PowerGridManager.Instance.IsMainTransformerOnline)
-                    return "⚠️ HỎNG BIẾN ÁP CHÍNH";
-                return "⚠️ MẤT ĐIỆN TỔNG";
+                    return "[!] HỎNG BIẾN ÁP CHÍNH";
+                return "[!] MẤT ĐIỆN TỔNG";
             }
 
             if (bioAutoDoors != null)
@@ -298,17 +298,17 @@ namespace OUTBREAK.DCA
                     {
                         if (door.Zone.RequiresSecondaryRegulator && Outbreak.Game.PowerGridManager.Instance != null && !Outbreak.Game.PowerGridManager.Instance.IsSecondaryRegulatorOnline)
                         {
-                            return "⚠️ HỎNG BIẾN ÁP PHỤ (TECH)";
+                            return "[!] HỎNG BIẾN ÁP PHỤ (TECH)";
                         }
                         if (door.Zone.HasEBoxes && !door.Zone.IsRoomPowered)
                         {
-                            return "⚠️ HỎNG HỘP E-BOX PHÒNG";
+                            return "[!] HỎNG HỘP E-BOX PHÒNG";
                         }
                     }
                 }
             }
 
-            return "⚠️ CỬA MẤT ĐIỆN";
+            return "[!] CỬA MẤT ĐIỆN";
         }
     }
 }

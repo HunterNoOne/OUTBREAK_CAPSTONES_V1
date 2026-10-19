@@ -352,13 +352,31 @@ namespace OUTBREAK.Lobby
             // Fallback nếu không tìm thấy qua ScenePath
             if (targetSceneIndex < 0)
             {
+                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1_V3.unity");
+            }
+
+            if (targetSceneIndex < 0)
+            {
+                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/V3/Map_bio_1_V3.unity");
+            }
+
+            if (targetSceneIndex < 0)
+            {
                 targetSceneIndex = (selectedMap == 1) ? sceneIndexMap2 : sceneIndexMap1;
             }
 
-            // Fallback an toàn cho Dat 1/V3 (Index 1 là Map_bio_1_V2)
             if (targetSceneIndex < 0)
             {
-                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1_V2.unity");
+                int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+                for (int i = 0; i < sceneCount; i++)
+                {
+                    string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+                    if (path.Contains("Map_bio_1_V3") || path.Contains("Map_bio"))
+                    {
+                        targetSceneIndex = i;
+                        break;
+                    }
+                }
                 if (targetSceneIndex < 0) targetSceneIndex = 1;
             }
 

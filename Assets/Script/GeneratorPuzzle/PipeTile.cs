@@ -248,12 +248,12 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             {
                 if (isStartPoint)
                 {
-                    markerText.text = "⚡IN";
+                    markerText.text = "IN";
                     markerText.gameObject.SetActive(true);
                 }
                 else if (isEndPoint)
                 {
-                    markerText.text = "★OUT";
+                    markerText.text = "OUT";
                     markerText.gameObject.SetActive(true);
                 }
                 else

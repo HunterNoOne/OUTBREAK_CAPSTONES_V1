@@ -131,7 +131,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle.Editor
             titleRt.anchoredPosition = new Vector2(0f, -35f);
             titleRt.sizeDelta = new Vector2(600f, 45f);
             TextMeshProUGUI titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
-            titleTmp.text = "⚡ ĐỒNG BỘ TẦN SỐ SÓNG MÁY PHÁT ⚡";
+            titleTmp.text = "ĐỒNG BỘ TẦN SỐ SÓNG MÁY PHÁT";
             titleTmp.fontSize = 25;
             titleTmp.alignment = TextAlignmentOptions.Center;
             titleTmp.fontStyle = FontStyles.Bold;

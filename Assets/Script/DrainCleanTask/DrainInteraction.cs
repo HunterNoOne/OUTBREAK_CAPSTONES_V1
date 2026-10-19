@@ -214,7 +214,7 @@ namespace Outbreak.DrainCleanTask
         public string GetInteractionPrompt(PlayerController player)
         {
             if (_taskDone)
-                return "Cống thoát khí đã được dọn sạch ✓";
+                return "Cống thoát khí đã được dọn sạch [OK]";
 
             // Nếu cống này không được chọn trong trận -> không hiện prompt E
             if (!isActiveDrain)

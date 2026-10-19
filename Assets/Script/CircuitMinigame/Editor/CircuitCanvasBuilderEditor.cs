@@ -121,7 +121,7 @@ namespace Outbreak.CircuitMinigame.Editor
             closeBtnRt.sizeDelta = new Vector2(36, 36);
             closeBtnRt.anchoredPosition = new Vector2(-15, -15);
             closeBtnGo.GetComponent<Image>().color = new Color(0.85f, 0.22f, 0.25f, 0.85f);
-            CreateTMPText(closeBtnGo.transform, "Text", "✕", 20, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            CreateTMPText(closeBtnGo.transform, "Text", "X", 20, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
             Button closeBtn = closeBtnGo.GetComponent<Button>();
             manager.closeButton = closeBtn;
 
@@ -141,7 +141,7 @@ namespace Outbreak.CircuitMinigame.Editor
             stageImg.color = new Color(0.08f, 0.22f, 0.32f, 0.95f);
 
             Transform stageTxtTrans = stageGo.transform.Find("StageText");
-            TextMeshProUGUI stageTmp = stageTxtTrans != null ? stageTxtTrans.GetComponent<TextMeshProUGUI>() : CreateTMPText(stageGo.transform, "StageText", "◆ VÒNG 1 / 3 ◆", 12, FontStyles.Bold, new Color(0f, 1f, 0.65f, 1f), TextAlignmentOptions.Center);
+            TextMeshProUGUI stageTmp = stageTxtTrans != null ? stageTxtTrans.GetComponent<TextMeshProUGUI>() : CreateTMPText(stageGo.transform, "StageText", "VÒNG 1 / 3", 12, FontStyles.Bold, new Color(0f, 1f, 0.65f, 1f), TextAlignmentOptions.Center);
             RectTransform stageTxtRt = stageTmp.GetComponent<RectTransform>();
             StretchAll(stageTxtRt);
             manager.stageIndicatorText = stageTmp;
@@ -327,7 +327,7 @@ namespace Outbreak.CircuitMinigame.Editor
             trayUI.slotsContainer = scRt2;
 
             // Hint Text
-            var trayHintTmp = CreateTMPText(trayGo.transform, "TrayHintText", "CHỌN LINH KIỆN ➔ CLICK Ô TRỐNG TRÊN BÀN ĐỂ GẮN  |  [CHUỘT PHẢI] ĐỂ THU HỒI", 11, FontStyles.Bold, new Color(0.45f, 0.75f, 0.85f), TextAlignmentOptions.Center);
+            var trayHintTmp = CreateTMPText(trayGo.transform, "TrayHintText", "CHỌN LINH KIỆN -> CLICK Ô TRỐNG TRÊN BÀN ĐỂ GẮN  |  [CHUỘT PHẢI] ĐỂ THU HỒI", 11, FontStyles.Bold, new Color(0.45f, 0.75f, 0.85f), TextAlignmentOptions.Center);
             RectTransform thRt = trayHintTmp.GetComponent<RectTransform>();
             thRt.anchorMin = new Vector2(0f, 0f);
             thRt.anchorMax = new Vector2(1f, 0f);
@@ -369,7 +369,7 @@ namespace Outbreak.CircuitMinigame.Editor
             resetImg.sprite = CircuitProceduralTextures.GetBracketBox();
             resetImg.type = Image.Type.Sliced;
             resetImg.color = Color.white;
-            CreateTMPText(resetBtnGo.transform, "Text", "↺ RESET CIRCUIT", 13, FontStyles.Bold, new Color(0.7f, 0.9f, 1f), TextAlignmentOptions.Center);
+            CreateTMPText(resetBtnGo.transform, "Text", "RESET CIRCUIT", 13, FontStyles.Bold, new Color(0.7f, 0.9f, 1f), TextAlignmentOptions.Center);
             Button resetBtn = resetBtnGo.GetComponent<Button>();
             manager.resetButton = resetBtn;
 

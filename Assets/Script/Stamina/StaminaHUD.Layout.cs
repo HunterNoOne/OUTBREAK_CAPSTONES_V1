@@ -16,36 +16,67 @@ public sealed partial class StaminaHUD
         cardRect = GetComponent<RectTransform>();
 
         cardBackgroundImage = GetComponent<Image>();
+        if (cardBackgroundImage != null)
+        {
+            cardBackgroundImage.color = new Color(0.043f, 0.067f, 0.094f, 0.80f); // #0B1118 80%
+            cardBackgroundImage.raycastTarget = false;
+            Outline outline = GetComponent<Outline>();
+            if (outline == null) outline = gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.118f, 0.161f, 0.231f, 0.40f); // #1E293B 40%
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.useGraphicAlpha = false;
+        }
 
         if (canvasGroup == null)
             canvasGroup = GetComponent<CanvasGroup>();
 
+        Transform vitalsGroup = transform.Find("VitalsGroup");
+        Transform searchRoot = vitalsGroup != null ? vitalsGroup : transform;
+
         // Header Title
         if (titleText == null)
         {
-            Transform tT = transform.Find("TitleText");
+            Transform tT = searchRoot.Find("TitleText");
+            if (tT == null) tT = transform.Find("TitleText");
             if (tT == null) tT = transform.Find("Txt_Title");
             if (tT != null) titleText = tT.GetComponent<TMP_Text>();
+        }
+        if (titleText != null)
+        {
+            titleText.color = new Color(0.518f, 0.573f, 0.651f, 1f); // #8492A6
+            titleText.raycastTarget = false;
         }
 
         // Header Value
         if (valueText == null)
         {
-            Transform vT = transform.Find("ValueText");
+            Transform vT = searchRoot.Find("ValueText");
+            if (vT == null) vT = transform.Find("ValueText");
             if (vT == null) vT = transform.Find("Txt_Value");
             if (vT != null) valueText = vT.GetComponent<TMP_Text>();
+        }
+        if (valueText != null)
+        {
+            valueText.color = new Color(0.863f, 0.898f, 0.922f, 1f); // #DCE5EB
+            valueText.raycastTarget = false;
         }
 
         // Bar container
         if (barContainerRect == null)
         {
-            Transform barT = transform.Find("Panel_BarContainer");
+            Transform barT = searchRoot.Find("BarBackground");
+            if (barT == null) barT = transform.Find("Panel_BarContainer");
             if (barT == null) barT = transform.Find("BarBackground");
             if (barT != null)
             {
                 barContainerRect = barT.GetComponent<RectTransform>();
                 barBackgroundImage = barT.GetComponent<Image>();
             }
+        }
+        if (barBackgroundImage != null)
+        {
+            barBackgroundImage.color = new Color(0.118f, 0.161f, 0.231f, 0.55f); // #1E293B track
+            barBackgroundImage.raycastTarget = false;
         }
 
         // Fill Image
@@ -66,14 +97,54 @@ public sealed partial class StaminaHUD
             fillImage.type = Image.Type.Filled;
             fillImage.fillMethod = Image.FillMethod.Horizontal;
             fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fillImage.raycastTarget = false;
         }
 
-        // State Text
+        // Health Fill & Labels
+        if (healthFillImage != null)
+        {
+            healthFillImage.color = new Color(0.878f, 0.337f, 0.337f, 1f); // #E05656
+            healthFillImage.raycastTarget = false;
+            if (healthFillImage.transform.parent != null)
+            {
+                Image hBg = healthFillImage.transform.parent.GetComponent<Image>();
+                if (hBg != null)
+                {
+                    hBg.color = new Color(0.118f, 0.161f, 0.231f, 0.55f); // #1E293B track
+                    hBg.raycastTarget = false;
+                }
+            }
+        }
+        if (healthValue != null)
+        {
+            healthValue.color = new Color(0.863f, 0.898f, 0.922f, 1f); // #DCE5EB
+            healthValue.raycastTarget = false;
+        }
+        if (healthRoot != null)
+        {
+            Transform hLabelT = healthRoot.transform.Find("HealthLabel");
+            if (hLabelT != null)
+            {
+                TMP_Text hLabel = hLabelT.GetComponent<TMP_Text>();
+                if (hLabel != null)
+                {
+                    hLabel.color = new Color(0.518f, 0.573f, 0.651f, 1f); // #8492A6
+                    hLabel.raycastTarget = false;
+                }
+            }
+        }
+
+        // State Text (Disabled per minimal design)
         if (stateText == null)
         {
-            Transform sT = transform.Find("StateText");
+            Transform sT = searchRoot.Find("StateText");
+            if (sT == null) sT = transform.Find("StateText");
             if (sT == null) sT = transform.Find("Txt_State");
             if (sT != null) stateText = sT.GetComponent<TMP_Text>();
+        }
+        if (stateText != null)
+        {
+            stateText.gameObject.SetActive(false);
         }
 
         // Badge Role
@@ -111,6 +182,7 @@ public sealed partial class StaminaHUD
     }
 
     private float _displayedHealth = 1f;
+    private int _lastHealthInt = -999;
 
     private void RefreshHealthBar(bool immediate)
     {
@@ -151,8 +223,12 @@ public sealed partial class StaminaHUD
             ? target
             : Mathf.MoveTowards(_displayedHealth, target, Time.unscaledDeltaTime * fillAnimationSpeed);
         healthFillImage.fillAmount = _displayedHealth;
-        if (healthValue != null)
-            healthValue.text = Mathf.CeilToInt(remaining).ToString();
+        int healthInt = Mathf.CeilToInt(remaining);
+        if (healthValue != null && healthInt != _lastHealthInt)
+        {
+            _lastHealthInt = healthInt;
+            healthValue.text = $"{healthInt}/100";
+        }
     }
 
     private void EnsureFrenzyMeterUI()

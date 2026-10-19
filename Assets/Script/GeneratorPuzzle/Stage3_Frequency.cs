@@ -319,7 +319,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             {
                 if (playerWaveRenderer != null) playerWaveRenderer.color = playerSyncColor;
                 if (syncStatusLed != null) syncStatusLed.color = playerSyncColor;
-                SetStatus("⚡ ĐÃ KHỚP PHA (PHASE LOCKED)! ĐANG HÒA MẠNG...", playerSyncColor);
+                SetStatus("ĐÃ KHỚP PHA (PHASE LOCKED)! ĐANG HÒA MẠNG...", playerSyncColor);
             }
             else if (syncPercent >= 80f)
             {

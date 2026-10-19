@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5833493759588028459}
   - component: {fileID: 8051641867362340073}
   - component: {fileID: 510948490091752112}
+  - component: {fileID: 510948490091752113}
   - component: {fileID: 6100122113172409860}
   m_Layer: 5
   m_Name: StaminaHUD
@@ -39,8 +40,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 360, y: 104}
+  m_AnchoredPosition: {x: 24, y: 980}
+  m_SizeDelta: {x: 300, y: 76}
   m_Pivot: {x: 0, y: 0}
 --- !u!225 &5833493759588028459
 CanvasGroup:
@@ -51,8 +52,8 @@ CanvasGroup:
   m_GameObject: {fileID: 2812675530748701986}
   m_Enabled: 1
   m_Alpha: 1
-  m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
 --- !u!222 &8051641867362340073
 CanvasRenderer:
@@ -75,15 +76,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.027, g: 0.082, b: 0.125, a: 0.85}
+  m_Color: {r: 0.043137256, g: 0.06666667, b: 0.09411765, a: 0.8}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 87ac05c1a1154fc0950403e1ebcecd46, type: 3}
-  m_Type: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -92,6 +93,21 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &510948490091752113
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2812675530748701986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 0.4}
+  m_EffectDistance: {x: 1, y: -1}
+  m_UseGraphicAlpha: 0
 --- !u!114 &6100122113172409860
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -116,12 +132,12 @@ MonoBehaviour:
   healthRoot: {fileID: 9100000000000000051}
   healthFillImage: {fileID: 9100000000000000034}
   healthValue: {fileID: 9100000000000000014}
-  normalColor: {r: 0.16, g: 0.9, b: 0.75, a: 1}
-  runningColor: {r: 0.22, g: 1, b: 0.52, a: 1}
-  silentColor: {r: 0.32, g: 0.72, b: 1, a: 1}
-  recoveryColor: {r: 0.32, g: 0.72, b: 1, a: 1}
-  warningColor: {r: 1, g: 0.73, b: 0.18, a: 1}
-  exhaustedColor: {r: 1, g: 0.25, b: 0.25, a: 1}
+  normalColor: {r: 0.14509805, g: 0.8509804, b: 0.8039216, a: 1}
+  runningColor: {r: 0.14509805, g: 0.8509804, b: 0.8039216, a: 1}
+  silentColor: {r: 0.5176471, g: 0.57254905, b: 0.6509804, a: 1}
+  recoveryColor: {r: 0.14509805, g: 0.8509804, b: 0.8039216, a: 1}
+  warningColor: {r: 0.85490197, g: 0.7137255, b: 0.30980393, a: 1}
+  exhaustedColor: {r: 0.8784314, g: 0.3372549, b: 0.3372549, a: 1}
   fillAnimationSpeed: 2.5
   exhaustedPulseSpeed: 8
 --- !u!1 &3317243171337646496
@@ -141,7 +157,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4078850421633909868
 RectTransform:
   m_ObjectHideFlags: 0
@@ -158,7 +174,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 16, y: 8}
+  m_AnchoredPosition: {x: 12, y: 4}
   m_SizeDelta: {x: 200, y: 14}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &7973398649010989334
@@ -191,15 +207,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u0110\u1EE8NG Y\xCAN"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+  m_sharedMaterial: {fileID: 4844875842085686214, guid: b150dc76e6020634f9da477be05c2689, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294956124
-  m_fontColor: {r: 0.36, g: 0.84, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.5176471, g: 0.57254905, b: 0.6509804, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -432,8 +448,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 16, y: 40}
-  m_SizeDelta: {x: 140, y: 18}
+  m_AnchoredPosition: {x: 12, y: 19}
+  m_SizeDelta: {x: 140, y: 15}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &6460426865481118078
 CanvasRenderer:
@@ -465,15 +481,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: "TH\u1EC2 L\u1EF0C"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+  m_sharedMaterial: {fileID: 4844875842085686214, guid: b150dc76e6020634f9da477be05c2689, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.5176471, g: 0.57254905, b: 0.6509804, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -490,8 +506,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13
-  m_fontSizeBase: 13
+  m_fontSize: 11
+  m_fontSizeBase: 11
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -569,8 +585,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 234, y: 40}
-  m_SizeDelta: {x: 110, y: 18}
+  m_AnchoredPosition: {x: 198, y: 19}
+  m_SizeDelta: {x: 90, y: 15}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &2259760451549504357
 CanvasRenderer:
@@ -600,17 +616,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 100 / 100
+  m_text: 100/100
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+  m_sharedMaterial: {fileID: 4844875842085686214, guid: b150dc76e6020634f9da477be05c2689, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4293977809
-  m_fontColor: {r: 0.82, g: 0.9, b: 0.94, a: 1}
+    rgba: 4293649884
+  m_fontColor: {r: 0.8627451, g: 0.8980392, b: 0.92156863, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -627,13 +643,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13
-  m_fontSizeBase: 13
+  m_fontSize: 11
+  m_fontSizeBase: 11
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 4
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -730,7 +746,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.16, g: 0.9, b: 0.75, a: 1}
+  m_Color: {r: 0.14509805, g: 0.8509804, b: 0.8039216, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -805,7 +821,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0.96, b: 1, a: 1}
+  m_Color: {r: 0.14509805, g: 0.8509804, b: 0.8039216, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -857,8 +873,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 16, y: 26}
-  m_SizeDelta: {x: 328, y: 12}
+  m_AnchoredPosition: {x: 12, y: 10}
+  m_SizeDelta: {x: 276, y: 6}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &1686036213794837207
 CanvasRenderer:
@@ -881,7 +897,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.02, g: 0.059, b: 0.09, a: 1}
+  m_Color: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 0.55}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -936,7 +952,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 360, y: 104}
+  m_SizeDelta: {x: 300, y: 76}
   m_Pivot: {x: 0, y: 0}
 --- !u!1 &9100000000000000001
 GameObject:
@@ -964,7 +980,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 16, y: 78}
+  m_AnchoredPosition: {x: 12, y: 51}
   m_SizeDelta: {x: 80, y: 16}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &9100000000000000003
@@ -978,12 +994,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
-  m_Color: {r: 1, g: 0.72, b: 0.68, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4289106564
+  m_fontColor: {r: 0.5176471, g: 0.57254905, b: 0.6509804, a: 1}
   m_RaycastTarget: 0
   m_text: "M\u00C1U"
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_fontSize: 13
+  m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+  m_sharedMaterial: {fileID: 4844875842085686214, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontStyle: 1
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -1013,8 +1034,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 286, y: 78}
-  m_SizeDelta: {x: 58, y: 16}
+  m_AnchoredPosition: {x: 198, y: 51}
+  m_SizeDelta: {x: 90, y: 16}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &9100000000000000013
 CanvasRenderer:
@@ -1027,12 +1048,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
-  m_Color: {r: 1, g: 0.72, b: 0.68, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4293649884
+  m_fontColor: {r: 0.8627451, g: 0.8980392, b: 0.92156863, a: 1}
   m_RaycastTarget: 0
-  m_text: 100
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_fontSize: 13
+  m_text: 100/100
+  m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+  m_sharedMaterial: {fileID: 4844875842085686214, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontStyle: 1
   m_HorizontalAlignment: 4
   m_VerticalAlignment: 512
@@ -1063,8 +1089,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 16, y: 60}
-  m_SizeDelta: {x: 328, y: 12}
+  m_AnchoredPosition: {x: 12, y: 40}
+  m_SizeDelta: {x: 276, y: 8}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &9100000000000000023
 CanvasRenderer:
@@ -1077,7 +1103,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Color: {r: 0.16, g: 0.04, b: 0.04, a: 1}
+  m_Color: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 0.55}
   m_RaycastTarget: 0
   m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
   m_Type: 1
@@ -1122,7 +1148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Color: {r: 0.86, g: 0.18, b: 0.16, a: 1}
+  m_Color: {r: 0.8784314, g: 0.3372549, b: 0.3372549, a: 1}
   m_RaycastTarget: 0
   m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
   m_Type: 3
@@ -1168,5 +1194,5 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 360, y: 104}
+  m_SizeDelta: {x: 300, y: 76}
   m_Pivot: {x: 0, y: 0}

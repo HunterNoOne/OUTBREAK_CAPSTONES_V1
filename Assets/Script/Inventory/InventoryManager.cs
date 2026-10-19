@@ -407,7 +407,7 @@ namespace Outbreak.Inventory
 
         public bool HasItem(string itemId)
         {
-            if (string.IsNullOrEmpty(itemId)) return false;
+            if (string.IsNullOrEmpty(itemId) || Object == null || !Object.IsValid) return false;
             for (int i = 0; i < INVENTORY_SIZE; i++)
             {
                 if (!Items[i].IsEmpty && string.Equals(Items[i].ItemId.ToString(), itemId, StringComparison.OrdinalIgnoreCase))
@@ -556,6 +556,7 @@ namespace Outbreak.Inventory
         private InventoryItem[] CreateSnapshot()
         {
             InventoryItem[] snapshot = new InventoryItem[INVENTORY_SIZE];
+            if (Object == null || !Object.IsValid) return snapshot;
             for (int i = 0; i < INVENTORY_SIZE; i++) snapshot[i] = Items[i];
             return snapshot;
         }

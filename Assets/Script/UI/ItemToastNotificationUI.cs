@@ -222,6 +222,23 @@ namespace Outbreak.UI
             return Instance;
         }
 
+        public static string SanitizeText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            return text
+                .Replace("⚠️", "[!]")
+                .Replace("⚡", "[PWR]")
+                .Replace("✓", "[OK]")
+                .Replace("★", "*")
+                .Replace("◆", ">")
+                .Replace("✕", "X")
+                .Replace("↺", "[R]")
+                .Replace("➔", "->")
+                .Replace("▶", ">")
+                .Replace("👁️", "")
+                .Replace("👁", "");
+        }
+
         public void TriggerToast(string message, Color textColor)
         {
             TriggerToast(message, null, textColor);
@@ -234,7 +251,7 @@ namespace Outbreak.UI
 
             if (messageText != null)
             {
-                messageText.text = message;
+                messageText.text = SanitizeText(message);
                 messageText.color = textColor;
             }
 

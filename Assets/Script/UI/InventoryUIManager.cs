@@ -239,7 +239,7 @@ namespace Outbreak.UI
         }
 
         /// <summary>
-        /// Chuẩn hóa kích thước UI Túi đồ và Hotbar (Slot 82x82 px, Icon 52x52 px lọt lòng, Padding 15px).
+        /// Chuẩn hóa kích thước UI Túi đồ và Hotbar (Slot 80x80 px, Icon 52x52 px lọt lòng, Padding 14px).
         /// </summary>
         public void OptimizeInventoryLayoutSize()
         {
@@ -247,7 +247,7 @@ namespace Outbreak.UI
             if (UnityEditor.BuildPipeline.isBuildingPlayer) return;
             if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return;
 #endif
-            const float SLOT_SIZE = 82f;
+            const float SLOT_SIZE = 80f;
             const float ICON_SIZE = 52f;
             const float SPACING = 8f;
 
@@ -260,7 +260,7 @@ namespace Outbreak.UI
                     tbRT.anchorMin = new Vector2(1f, 0f);
                     tbRT.anchorMax = new Vector2(1f, 0f);
                     tbRT.pivot     = new Vector2(1f, 0f);
-                    tbRT.anchoredPosition = new Vector2(-25f, 25f);
+                    tbRT.anchoredPosition = new Vector2(-24f, 24f);
                     tbRT.sizeDelta = new Vector2(4 * SLOT_SIZE + 3 * SPACING, SLOT_SIZE);
                 }
 
@@ -284,7 +284,7 @@ namespace Outbreak.UI
                 }
             }
 
-            // 2. Căn chỉnh BagPanel (Bảng 12 ô trong túi)
+            // 2. Căn chỉnh BagPanel (Bảng 12 ô 4x3 trong túi, mở bằng phím [B])
             if (inventoryBagPanel != null)
             {
                 RectTransform bagRT = inventoryBagPanel.GetComponent<RectTransform>();
@@ -293,16 +293,31 @@ namespace Outbreak.UI
                     bagRT.anchorMin = new Vector2(1f, 0f);
                     bagRT.anchorMax = new Vector2(1f, 0f);
                     bagRT.pivot     = new Vector2(1f, 0f);
-                    // Đặt ngay trên Toolbar: 25px lề đáy + 82px Hotbar + 13px khoảng cách = 120px
-                    bagRT.anchoredPosition = new Vector2(-25f, 120f);
-                    bagRT.sizeDelta = new Vector2(4 * SLOT_SIZE + 3 * SPACING + 24f, 3 * SLOT_SIZE + 2 * SPACING + 60f);
+                    // Đặt ngay trên Toolbar: 24px lề đáy + 80px Hotbar + 12px khoảng cách = 116px
+                    bagRT.anchoredPosition = new Vector2(-24f, 116f);
+                    bagRT.sizeDelta = new Vector2(4 * SLOT_SIZE + 3 * SPACING + 24f, 3 * SLOT_SIZE + 2 * SPACING + 56f);
+                }
+
+                // Áp dụng màu nền kính mờ #0B1118 (Alpha 80%) & viền 1px #1E293B (Alpha 40%)
+                Image bagBg = inventoryBagPanel.GetComponent<Image>();
+                if (bagBg != null)
+                {
+                    bagBg.color = new Color(0.043f, 0.067f, 0.094f, 0.80f); // #0B1118 (80%)
+                }
+                Outline bagOutline = inventoryBagPanel.GetComponent<Outline>();
+                if (bagOutline == null) bagOutline = inventoryBagPanel.AddComponent<Outline>();
+                if (bagOutline != null)
+                {
+                    bagOutline.enabled = true;
+                    bagOutline.effectColor = new Color(0.118f, 0.161f, 0.231f, 0.40f); // #1E293B (40%)
+                    bagOutline.effectDistance = new Vector2(1f, -1f);
                 }
 
                 GridLayoutGroup glg = inventoryBagPanel.GetComponent<GridLayoutGroup>();
                 if (glg == null) glg = inventoryBagPanel.GetComponentInChildren<GridLayoutGroup>(true);
                 if (glg != null)
                 {
-                    glg.padding.top = 44;
+                    glg.padding.top = 42;
                     glg.padding.bottom = 12;
                     glg.padding.left = 12;
                     glg.padding.right = 12;
@@ -313,15 +328,18 @@ namespace Outbreak.UI
                     glg.childAlignment = TextAnchor.MiddleCenter;
                 }
 
-                // Tiêu đề Header
+                // Tiêu đề Header: KHO TRANG BỊ (#DCE5EB) + [B] (#8492A6)
                 var headerTxt = inventoryBagPanel.transform.Find("Header_Panel/Txt_Title") ?? inventoryBagPanel.transform.Find("Header_Panel");
                 if (headerTxt != null)
                 {
                     var tmp = headerTxt.GetComponent<TextMeshProUGUI>() ?? headerTxt.GetComponentInChildren<TextMeshProUGUI>();
                     if (tmp != null)
                     {
-                        tmp.fontSize = 15f;
+                        tmp.text = "KHO TRANG BỊ  <size=85%><color=#8492A6>[B]</color></size>";
+                        tmp.color = new Color(0.863f, 0.898f, 0.922f, 1.00f); // #DCE5EB
+                        tmp.fontSize = 14f;
                         tmp.fontStyle = FontStyles.Bold;
+                        tmp.raycastTarget = false;
                     }
                 }
 
@@ -344,6 +362,8 @@ namespace Outbreak.UI
                 }
             }
         }
+
+        private float _nextInventorySearchTime = 0f;
 
         public void EnsureInventorySource()
         {
@@ -399,16 +419,18 @@ namespace Outbreak.UI
 
         private void Update()
         {
-            // Tự động tìm nguồn Inventory nếu chưa bind
+            // Tự động tìm nguồn Inventory nếu chưa bind (Throttled 0.5s để tối ưu FPS)
             if (_inventorySource == null || _inventorySource.Object == null || !_inventorySource.Object.IsValid)
             {
-                EnsureInventorySource();
+                if (Time.unscaledTime >= _nextInventorySearchTime)
+                {
+                    _nextInventorySearchTime = Time.unscaledTime + 0.5f;
+                    EnsureInventorySource();
+                }
             }
 
             // Nhận diện phím bấm an toàn qua cả New Input System và Legacy Input Manager
-            bool tabPressed = false;
             bool bPressed = false;
-            bool iPressed = false;
             bool escPressed = false;
             bool d1Pressed = false;
             bool d2Pressed = false;
@@ -418,9 +440,7 @@ namespace Outbreak.UI
             var kb = Keyboard.current;
             if (kb != null)
             {
-                tabPressed = kb.tabKey.wasPressedThisFrame;
                 bPressed = kb.bKey.wasPressedThisFrame;
-                iPressed = kb.iKey.wasPressedThisFrame;
                 escPressed = kb.escapeKey.wasPressedThisFrame;
                 d1Pressed = kb.digit1Key.wasPressedThisFrame;
                 d2Pressed = kb.digit2Key.wasPressedThisFrame;
@@ -430,9 +450,7 @@ namespace Outbreak.UI
 
             try
             {
-                if (Input.GetKeyDown(KeyCode.Tab)) tabPressed = true;
                 if (Input.GetKeyDown(KeyCode.B)) bPressed = true;
-                if (Input.GetKeyDown(KeyCode.I)) iPressed = true;
                 if (Input.GetKeyDown(KeyCode.Escape)) escPressed = true;
                 if (Input.GetKeyDown(KeyCode.Alpha1)) d1Pressed = true;
                 if (Input.GetKeyDown(KeyCode.Alpha2)) d2Pressed = true;
@@ -441,8 +459,8 @@ namespace Outbreak.UI
             }
             catch { }
 
-            // ── Bật/tắt Bag bằng phím Tab, B hoặc I ──────────────────────────
-            if (tabPressed || bPressed || iPressed)
+            // ── Bật/tắt Bag bằng phím B (Tab dành cho Bảng nhiệm vụ, I dành cho Thông tin vật phẩm) ──
+            if (bPressed)
             {
                 ToggleBag();
             }

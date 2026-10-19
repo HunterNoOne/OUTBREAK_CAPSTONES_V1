@@ -125,13 +125,16 @@ namespace Outbreak.UI
             // Lắng nghe phím tắt điều khiển khi giao diện chiến thắng đang mở
             if (canvasGroup != null && canvasGroup.alpha > 0.1f)
             {
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb == null) return;
+
                 // Phím H: Ẩn / Hiện Bảng thông tin
-                if (Input.GetKeyDown(KeyCode.H))
+                if (kb.hKey.wasPressedThisFrame)
                 {
                     OnClickToggleHideUI();
                 }
                 // Phím Space hoặc ESC: Nếu đang ẩn bảng thì bấm để hiện lại ngay
-                else if (_isContentHidden && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape)))
+                else if (_isContentHidden && (kb.spaceKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame))
                 {
                     OnClickToggleHideUI();
                 }
@@ -219,13 +222,13 @@ namespace Outbreak.UI
             ui.backgroundArtImage = bgImg;
 
             // 2. Nút Cố Định Ẩn/Hiện Bảng (Nằm trên Root Canvas - Không bao giờ bị biến mất!)
-            var (btnToggle, txtToggle) = CreateButtonWithLabel("Btn_ToggleHideUI_TopRight", root, font, "👁️ ẨN BẢNG", new Color(0.10f, 0.16f, 0.24f, 0.88f), new Color(0f, 0.95f, 1f, 1f), new Vector2(0.80f, 0.92f), new Vector2(0.97f, 0.97f));
+            var (btnToggle, txtToggle) = CreateButtonWithLabel("Btn_ToggleHideUI_TopRight", root, font, "ẨN BẢNG [H]", new Color(0.10f, 0.16f, 0.24f, 0.88f), new Color(0f, 0.95f, 1f, 1f), new Vector2(0.80f, 0.92f), new Vector2(0.97f, 0.97f));
             ui.btnToggleHideUI = btnToggle;
             ui.textToggleHideUI = txtToggle;
             btnToggle.onClick.AddListener(ui.OnClickToggleHideUI);
 
             // 3. Nút Nổi Hình Viên Thuốc (Xuất hiện ở giữa dưới khi bảng đang ẩn)
-            var (btnUnhide, _) = CreateButtonWithLabel("Btn_UnhideFloating", root, font, "👁️ NHẤP VÀO ĐÂY HOẶC BẤM [H] ĐỂ HIỆN LẠI BẢNG THÀNH TÍCH", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.26f, 0.04f), new Vector2(0.74f, 0.10f));
+            var (btnUnhide, _) = CreateButtonWithLabel("Btn_UnhideFloating", root, font, "NHẤP VÀO ĐÂY HOẶC BẤM [H] ĐỂ HIỆN LẠI BẢNG THÀNH TÍCH", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.26f, 0.04f), new Vector2(0.74f, 0.10f));
             btnUnhide.onClick.AddListener(ui.OnClickToggleHideUI);
             btnUnhide.gameObject.SetActive(false);
             ui.btnUnhideFloating = btnUnhide;
@@ -648,7 +651,7 @@ namespace Outbreak.UI
         {
             if (textToggleHideUI != null)
             {
-                textToggleHideUI.text = _isContentHidden ? "👁️ HIỆN BẢNG" : "👁️ ẨN BẢNG";
+                textToggleHideUI.text = _isContentHidden ? "HIỆN BẢNG [H]" : "ẨN BẢNG [H]";
             }
 
             if (btnToggleHideUI != null)
