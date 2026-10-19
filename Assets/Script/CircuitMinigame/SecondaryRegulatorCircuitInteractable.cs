@@ -90,10 +90,11 @@ namespace Outbreak.CircuitMinigame
                 return $"{gameObject.name} Đã Cân Bằng (100%)";
             }
 
-            // Kiểm tra nguồn điện chính của trạm (nếu được yêu cầu)
-            if (requireMainPowerOnline && PowerGridManager.Instance != null && !PowerGridManager.Instance.IsMainPowerOnline)
+            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt thì báo trạng thái
+            if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
+            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive && !IsRepaired)
             {
-                return "⚠️ Cần khôi phục nguồn điện chính của trạm trước!";
+                return $"⚠️ {gameObject.name} chưa mở khóa";
             }
 
             return $"Nhấn [E] Sửa Mạch Điện {gameObject.name}";
@@ -115,8 +116,9 @@ namespace Outbreak.CircuitMinigame
 
             if (IsRepaired) return false;
 
-            // Kiểm tra điện chính (nếu được yêu cầu)
-            if (requireMainPowerOnline && PowerGridManager.Instance != null && !PowerGridManager.Instance.IsMainPowerOnline)
+            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt (chưa thỏa điều kiện) thì chặn tương tác
+            if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
+            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
             {
                 return false;
             }

@@ -24557,7 +24557,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 24744.174
+  phase: 24933.475
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -49840,7 +49840,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 24744.174
+  phase: 24933.475
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -51440,7 +51440,7 @@ GameObject:
   - component: {fileID: 1207698556}
   - component: {fileID: 1207698555}
   m_Layer: 0
-  m_Name: Zone_CHEMICAL
+  m_Name: Zone_TECHNOLOGY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -51473,8 +51473,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 80b23613b5a548e987425db0750353d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
-  roomId: CHEMICAL
-  roomName: "Ph\xF2ng H\xF3a Ch\u1EA5t (Chemical)"
+  roomId: TECHNOLOGY
+  roomName: "Ph\xF2ng K\u1EF9 Thu\u1EADt"
   targetSlot: {fileID: 1962836680}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -53943,7 +53943,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 742276401112105132, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1306919249}
   m_SourcePrefab: {fileID: 100100000, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
 --- !u!4 &1306919246 stripped
 Transform:
@@ -53955,12 +53958,38 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2650921359813368115, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
   m_PrefabInstance: {fileID: 1306919245}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 1306919248}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0c64c2605ec543e4db30e245413f1a26, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.PasswordDoor.DoorPasswordBoard
+--- !u!1 &1306919248 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 742276401112105132, guid: e13a6461fbde3e840b3ce09762b4cdbb, type: 3}
+  m_PrefabInstance: {fileID: 1306919245}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1306919249
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1306919248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
+  taskIdInt: 204
+  taskId: 
+  displayName: "Nh\u1EADp M\u1EADt Kh\u1EA9u C\u1EEDa Kho K\u1EF9 Thu\u1EADt"
+  taskIcon: {fileID: 21300000, guid: 2c8359ee400e447ca96e36e7ccd35d6b, type: 3}
+  targetRoomId: 
+  isMandatory: 1
+  category: 0
+  assignedAct: 2
+  prerequisiteTaskIds: 
 --- !u!1 &1307594791
 GameObject:
   m_ObjectHideFlags: 0
@@ -353662,6 +353691,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 43733077}
     m_Modifications:
+    - target: {fileID: 442033122102175630, guid: 5a65f12b67c14724db55c7d6d33cc246, type: 3}
+      propertyPath: m_Name
+      value: Slot_TECHNOLOGY
+      objectReference: {fileID: 0}
     - target: {fileID: 549076544061128502, guid: 5a65f12b67c14724db55c7d6d33cc246, type: 3}
       propertyPath: m_fontSize
       value: 8
@@ -353697,6 +353730,10 @@ PrefabInstance:
     - target: {fileID: 1402348266360900405, guid: 5a65f12b67c14724db55c7d6d33cc246, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -66.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1545685782413087536, guid: 5a65f12b67c14724db55c7d6d33cc246, type: 3}
+      propertyPath: roomId
+      value: TECHNOLOGY
       objectReference: {fileID: 0}
     - target: {fileID: 1545685782413087536, guid: 5a65f12b67c14724db55c7d6d33cc246, type: 3}
       propertyPath: roomName

@@ -861,12 +861,6 @@ namespace OUTBREAK.DCA
         {
             _localIsPasswordUnlocked = true;
             OnPasswordDoorUnlocked?.Invoke(this);
-
-            if (TaskManager.Instance != null)
-            {
-                TaskManager.Instance.ReportFinalDocsCollected();
-                TaskManager.Instance.ReportColdStorageAnalyzed();
-            }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All, InvokeLocal = true)]

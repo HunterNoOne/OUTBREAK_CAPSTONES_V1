@@ -77,6 +77,9 @@ namespace Outbreak.PasswordDoor
         private string _statusFeedback = "";
         private string _hoveredButton = null;
 
+        private GameTaskObject _taskObj;
+        public GameTaskObject TaskObject => _taskObj;
+
         private RoomPowerZone _cachedZone;
         private bool _zoneSearched = false;
 
@@ -264,7 +267,8 @@ namespace Outbreak.PasswordDoor
         {
             get
             {
-                return TryGetComponent(out Outbreak.Game.GameTaskObject task) && !task.IsTaskActive;
+                if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
+                return _taskObj != null && !_taskObj.IsTaskActive;
             }
         }
 
@@ -460,6 +464,10 @@ namespace Outbreak.PasswordDoor
             if (!IsPowered)
             {
                 displayString = "[MẤT ĐIỆN]\nCẦN E-BOX";
+            }
+            else if (IsWaitingForPhase)
+            {
+                displayString = "[CHƯA MỞ]\nCHƯA TỚI HỒI";
             }
             else if (IsUnlocked)
             {
@@ -1040,20 +1048,7 @@ namespace Outbreak.PasswordDoor
             EnsureScreenDisplay();
             UpdateScreenDisplay();
 
-            // Đảm bảo có GameTaskObject để hệ thống TaskManager & Navigation Guide theo dõi và hướng dẫn
-            var task = GetComponent<GameTaskObject>();
-            if (task == null)
-            {
-                task = gameObject.AddComponent<GameTaskObject>();
-                task.displayName = "Mở Cửa Kho Mật (Nhập Mật Khẩu)";
-                task.isMandatory = true;
-                task.category = TaskCategory.MainObjective;
-                task.assignedAct = MatchAct.Act2_Labs;
-            }
-            if (TaskManager.Instance != null)
-            {
-                TaskManager.Instance.RegisterTask(task);
-            }
+            _taskObj = GetComponent<GameTaskObject>();
         }
 
         private void Start()
@@ -1259,20 +1254,11 @@ namespace Outbreak.PasswordDoor
                 audioSource.PlayOneShot(sfxSuccess);
             }
 
-            // Nếu cửa này là 1 nhiệm vụ (VD: "Mở Kho Mật" ở Giai đoạn 2) → báo hoàn thành.
-            if (TryGetComponent(out Outbreak.Game.GameTaskObject task))
+            // Báo cáo hoàn thành nhiệm vụ nếu có GameTaskObject gắn trên bảng (tương tự các task khác)
+            if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
+            if (_taskObj != null)
             {
-                task.ReportComplete();
-                if (TaskManager.Instance != null)
-                {
-                    TaskManager.Instance.CompleteTask(task);
-                }
-            }
-
-            if (TaskManager.Instance != null)
-            {
-                TaskManager.Instance.ReportFinalDocsCollected();
-                TaskManager.Instance.ReportColdStorageAnalyzed();
+                _taskObj.ReportComplete();
             }
 
             Debug.Log($"[DoorPasswordBoard] Mật khẩu chính xác! ĐÃ MỞ CỬA: {(targetDoorController != null ? targetDoorController.name : gameObject.name)}");

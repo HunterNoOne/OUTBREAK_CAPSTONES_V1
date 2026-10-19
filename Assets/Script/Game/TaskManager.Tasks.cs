@@ -346,6 +346,10 @@ namespace Outbreak.Game
             {
                 AdvanceToAct(MatchAct.Act2_Labs);
             }
+            else if (CurrentAct == MatchAct.Act2_Labs && AreAllMandatoryTasksDoneForCurrentAct())
+            {
+                AdvanceToAct(MatchAct.Act3_Vaccine);
+            }
 
             if (IsPhaseMode && MatchFlowManager.Instance != null)
             {

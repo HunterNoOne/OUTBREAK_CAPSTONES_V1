@@ -96,16 +96,25 @@ namespace Outbreak.Game
         }
 
         /// <summary>
-        /// Tự động lấy RoomId từ TaskDatabaseSO nếu chưa gán trực tiếp.
+        /// Tự động đồng bộ các thông số (RoomId, TaskId, AssignedAct, Prerequisites) từ TaskDatabaseSO nếu chưa gán trực tiếp.
         /// </summary>
         public void EnsureRoomIdResolved()
         {
-            if (string.IsNullOrEmpty(targetRoomId))
+            var db = TaskDatabaseSO.Instance;
+            if (db == null) return;
+
+            var entry = (taskIdInt > 0) ? db.GetTask(taskIdInt) : db.FindTaskByName(displayName);
+            if (entry != null)
             {
-                string dbRoom = TaskDatabaseSO.Instance?.GetRoomIdForTask(taskIdInt, displayName);
-                if (!string.IsNullOrEmpty(dbRoom))
+                if (taskIdInt <= 0) taskIdInt = entry.taskId;
+                if (string.IsNullOrEmpty(targetRoomId)) targetRoomId = entry.roomId;
+                if (assignedAct == MatchAct.Lobby) assignedAct = entry.assignedAct;
+                if (prerequisiteTaskIds == null || prerequisiteTaskIds.Length == 0)
                 {
-                    targetRoomId = dbRoom;
+                    if (entry.prerequisiteTaskIds != null && entry.prerequisiteTaskIds.Count > 0)
+                    {
+                        prerequisiteTaskIds = entry.prerequisiteTaskIds.ToArray();
+                    }
                 }
             }
         }

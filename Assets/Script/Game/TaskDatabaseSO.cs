@@ -52,13 +52,42 @@ namespace Outbreak.Game
     {
         private static TaskDatabaseSO _cachedInstance;
 
+        public static void InvalidateCache()
+        {
+            _cachedInstance = null;
+        }
+
         public static TaskDatabaseSO Instance
         {
             get
             {
+#if UNITY_EDITOR
+                if (!Application.isPlaying && _cachedInstance == null)
+                {
+                    // Ưu tiên load từ TaskOs nếu người dùng làm việc tại thư mục đó, hoặc Resources
+                    string[] guids = UnityEditor.AssetDatabase.FindAssets("TaskDatabase t:TaskDatabaseSO");
+                    if (guids.Length > 0)
+                    {
+                        for (int i = 0; i < guids.Length; i++)
+                        {
+                            string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guids[i]);
+                            var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<TaskDatabaseSO>(path);
+                            if (asset != null)
+                            {
+                                _cachedInstance = asset;
+                                break;
+                            }
+                        }
+                    }
+                }
+#endif
                 if (_cachedInstance == null)
                 {
                     _cachedInstance = Resources.Load<TaskDatabaseSO>("TaskDatabase");
+                    if (_cachedInstance == null)
+                    {
+                        _cachedInstance = Resources.Load<TaskDatabaseSO>("TaskOs/TaskDatabase");
+                    }
                 }
                 return _cachedInstance;
             }

@@ -43,6 +43,7 @@ namespace Outbreak.Editor
 
         public void RunValidation()
         {
+            TaskDatabaseSO.InvalidateCache();
             _tasksMissingRoom.Clear();
             _tasksWithInvalidRoom.Clear();
             _slotsMissingRoomZones.Clear();
@@ -232,6 +233,8 @@ namespace Outbreak.Editor
 
         public static void AutoFixAllTasks()
         {
+            TaskDatabaseSO.InvalidateCache();
+            var db = TaskDatabaseSO.Instance;
             var allTasks = FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             int fixedCount = 0;
 
@@ -242,74 +245,75 @@ namespace Outbreak.Editor
                 bool changed = false;
                 string lowerName = (task.displayName + " " + task.gameObject.name).ToLower();
 
-                // Gán Task ID và Phòng theo bảng chuẩn
-                if (lowerName.Contains("máy cấp điện") || lowerName.Contains("cấp điện") || lowerName.Contains("phát điện chính"))
+                // 1. Hạ tầng phòng (E-Boxes, cầu dao...): Luôn luôn active trong mọi Hồi
+                if (lowerName.Contains("nối dây") || lowerName.Contains("e-box") || lowerName.Contains("ebox") || task.category == TaskCategory.RoomInfrastructure)
                 {
-                    task.TaskIdInt = 101;
-                    task.TargetRoomId = "GEN_MAIN";
-                    task.assignedAct = MatchAct.Act1_Power;
-                    task.isMandatory = true;
-                    changed = true;
-                }
-                else if (lowerName.Contains("máy biến áp 2") || lowerName.Contains("biến áp 2") || lowerName.Contains("transformer 2"))
-                {
-                    task.TaskIdInt = 103;
-                    task.TargetRoomId = "GEN_AUX";
-                    task.assignedAct = MatchAct.Act1_Power;
-                    task.isMandatory = true;
-                    changed = true;
-                }
-                else if (lowerName.Contains("máy biến áp") || lowerName.Contains("biến áp") || lowerName.Contains("transformer"))
-                {
-                    task.TaskIdInt = 102;
-                    task.TargetRoomId = "WORKSHOP";
-                    task.assignedAct = MatchAct.Act1_Power;
-                    task.isMandatory = true;
-                    changed = true;
-                }
-                else if (lowerName.Contains("tài liệu số 1") || lowerName.Contains("tài liệu 1") || lowerName.Contains("doc 1"))
-                {
-                    task.TaskIdInt = 201;
-                    task.TargetRoomId = "MAIN_RESEARCH";
-                    task.assignedAct = MatchAct.Act2_Labs;
-                    task.isMandatory = true;
-                    changed = true;
-                }
-                else if (lowerName.Contains("tài liệu số 2") || lowerName.Contains("tài liệu 2") || lowerName.Contains("doc 2"))
-                {
-                    task.TaskIdInt = 202;
-                    task.TargetRoomId = "COLD_STORAGE";
-                    task.assignedAct = MatchAct.Act2_Labs;
-                    task.isMandatory = true;
-                    changed = true;
-                }
-                else if (lowerName.Contains("tài liệu số 3") || lowerName.Contains("tài liệu 3") || lowerName.Contains("doc 3"))
-                {
-                    task.TaskIdInt = 203;
-                    task.TargetRoomId = "SECRET_LAB";
-                    task.assignedAct = MatchAct.Act2_Labs;
-                    task.isMandatory = true;
-                    changed = true;
-                }
-                else if (lowerName.Contains("vaccine") || lowerName.Contains("pha chế") || lowerName.Contains("chemical"))
-                {
-                    task.TaskIdInt = 301;
-                    task.TargetRoomId = "CHEMICAL";
-                    task.assignedAct = MatchAct.Act3_Vaccine;
-                    task.isMandatory = true;
-                    task.PrerequisiteTaskIds = new int[] { 201, 202, 203 }; // Cần 3 tài liệu trước
-                    changed = true;
-                }
-                else if (lowerName.Contains("nối dây") || lowerName.Contains("e-box") || lowerName.Contains("ebox") || task.category == TaskCategory.RoomInfrastructure)
-                {
-                    task.category = TaskCategory.RoomInfrastructure;
-                    task.assignedAct = MatchAct.All;
+                    if (task.category != TaskCategory.RoomInfrastructure)
+                    {
+                        task.category = TaskCategory.RoomInfrastructure;
+                        changed = true;
+                    }
+                    if (task.assignedAct != MatchAct.All)
+                    {
+                        task.assignedAct = MatchAct.All;
+                        changed = true;
+                    }
                     if (string.IsNullOrEmpty(task.TargetRoomId) && MinimapController.Instance != null)
                     {
                         string r = MinimapController.Instance.GetRoomIdFromPosition(task.transform.position);
-                        if (!string.IsNullOrEmpty(r)) task.TargetRoomId = r;
+                        if (!string.IsNullOrEmpty(r))
+                        {
+                            task.TargetRoomId = r;
+                            changed = true;
+                        }
                     }
-                    changed = true;
+                }
+                else
+                {
+                    // 2. Tra cứu nguồn chuẩn từ TaskDatabaseSO
+                    TaskDefinitionEntry entry = null;
+                    if (task.TaskIdInt > 0 && db != null)
+                    {
+                        entry = db.GetTask(task.TaskIdInt);
+                    }
+                    if (entry == null && db != null)
+                    {
+                        entry = db.FindTaskByName(task.displayName) ?? db.FindTaskByName(task.gameObject.name);
+                    }
+
+                    if (entry != null)
+                    {
+                        if (task.TaskIdInt <= 0)
+                        {
+                            task.TaskIdInt = entry.taskId;
+                            changed = true;
+                        }
+                        if (string.IsNullOrEmpty(task.TargetRoomId) || task.TargetRoomId != entry.roomId)
+                        {
+                            task.TargetRoomId = entry.roomId;
+                            changed = true;
+                        }
+                        if (task.assignedAct != entry.assignedAct)
+                        {
+                            task.assignedAct = entry.assignedAct;
+                            changed = true;
+                        }
+                        if (task.category != entry.category)
+                        {
+                            task.category = entry.category;
+                            changed = true;
+                        }
+                        if (task.isMandatory != entry.isMandatory)
+                        {
+                            task.isMandatory = entry.isMandatory;
+                            changed = true;
+                        }
+                        if (entry.prerequisiteTaskIds != null && entry.prerequisiteTaskIds.Count > 0)
+                        {
+                            task.PrerequisiteTaskIds = entry.prerequisiteTaskIds.ToArray();
+                            changed = true;
+                        }
+                    }
                 }
 
                 if (changed)
@@ -328,9 +332,26 @@ namespace Outbreak.Editor
 
         public static void CreateOrUpdateTaskDatabase()
         {
-            const string path = "Assets/Resources/TaskDatabase.asset";
-            TaskDatabaseSO db = AssetDatabase.LoadAssetAtPath<TaskDatabaseSO>(path);
+            const string taskOsPath = "Assets/TaskOs/TaskDatabase.asset";
+            const string resourcesPath = "Assets/Resources/TaskDatabase.asset";
 
+            // Nếu người dùng đã có file trong TaskOs, đồng bộ sang Resources
+            TaskDatabaseSO taskOsDb = AssetDatabase.LoadAssetAtPath<TaskDatabaseSO>(taskOsPath);
+            if (taskOsDb != null)
+            {
+                if (!AssetDatabase.IsValidFolder("Assets/Resources"))
+                {
+                    AssetDatabase.CreateFolder("Assets", "Resources");
+                }
+                AssetDatabase.CopyAsset(taskOsPath, resourcesPath);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+                TaskDatabaseSO.InvalidateCache();
+                Debug.Log($"<color=#00FFA3>[MinimapValidator] Đã đồng bộ thành công từ {taskOsPath} sang {resourcesPath}!</color>");
+                return;
+            }
+
+            TaskDatabaseSO db = AssetDatabase.LoadAssetAtPath<TaskDatabaseSO>(resourcesPath);
             if (db == null)
             {
                 if (!AssetDatabase.IsValidFolder("Assets/Resources"))
@@ -338,7 +359,7 @@ namespace Outbreak.Editor
                     AssetDatabase.CreateFolder("Assets", "Resources");
                 }
                 db = ScriptableObject.CreateInstance<TaskDatabaseSO>();
-                AssetDatabase.CreateAsset(db, path);
+                AssetDatabase.CreateAsset(db, resourcesPath);
             }
 
             var defaultList = new List<TaskDefinitionEntry>
@@ -348,83 +369,96 @@ namespace Outbreak.Editor
                     taskId = 101,
                     taskKey = "TASK_GEN_MAIN",
                     displayName = "Máy cấp điện",
-                    roomId = "GEN_MAIN",
+                    roomId = "GEN_AUX",
                     assignedAct = MatchAct.Act1_Power,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 1,
-                    description = "Khởi động máy phát điện chính tại phòng GEN_MAIN."
+                    description = "Khởi động máy phát điện chính tại phòng GEN_AUX."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 102,
                     taskKey = "TASK_TRANSFORMER_1",
                     displayName = "Máy biến áp",
-                    roomId = "WORKSHOP",
+                    roomId = "GEN_MAIN",
                     assignedAct = MatchAct.Act1_Power,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 2,
-                    description = "Khắc phục và kích hoạt máy biến áp 1 tại Workshop."
+                    description = "Khắc phục và kích hoạt máy biến áp 1 tại GEN_MAIN."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 103,
                     taskKey = "TASK_TRANSFORMER_2",
                     displayName = "Máy biến áp 2",
-                    roomId = "GEN_AUX",
+                    roomId = "SECRET_LAB",
                     assignedAct = MatchAct.Act1_Power,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 3,
-                    description = "Khởi động máy biến áp phụ tại GEN_AUX."
+                    description = "Khởi động máy biến áp phụ tại SECRET_LAB."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 201,
                     taskKey = "TASK_DOC_1",
                     displayName = "Tài liệu số 1",
-                    roomId = "MAIN_RESEARCH",
+                    roomId = "HUB",
                     assignedAct = MatchAct.Act2_Labs,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 4,
-                    description = "Thu thập trang công thức tài liệu 1 tại phòng Nghiên Cứu Chính."
+                    description = "Thu thập trang công thức tài liệu 1 tại phòng HUB."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 202,
                     taskKey = "TASK_DOC_2",
                     displayName = "Tài liệu số 2",
-                    roomId = "COLD_STORAGE",
+                    roomId = "MAIN_RESEARCH",
                     assignedAct = MatchAct.Act2_Labs,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 5,
-                    description = "Thu thập trang công thức tài liệu 2 tại phòng Đông Lạnh / Kho Lạnh."
+                    description = "Thu thập trang công thức tài liệu 2 tại phòng Nghiên Cứu Chính."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 203,
                     taskKey = "TASK_DOC_3",
                     displayName = "Tài liệu số 3",
-                    roomId = "SECRET_LAB",
+                    roomId = "TECHNOLOGY",
                     assignedAct = MatchAct.Act2_Labs,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 6,
-                    description = "Thu thập trang công thức tài liệu 3 tại Phòng Thí Nghiệm Bí Mật."
+                    description = "Thu thập trang công thức tài liệu 3 tại Phòng Kỹ Thuật (TECHNOLOGY)."
+                },
+                new TaskDefinitionEntry
+                {
+                    taskId = 204,
+                    taskKey = "TASK_OPEN_PASS",
+                    displayName = "Nhập mã mở kho kỹ thuật",
+                    roomId = "TECHNOLOGY",
+                    assignedAct = MatchAct.Act2_Labs,
+                    category = TaskCategory.MainObjective,
+                    isMandatory = true,
+                    sortOrder = 7,
+                    prerequisiteTaskIds = new List<int> { 101, 102, 103 },
+                    description = "Tương tác với bảng mã số (Keypad) tại phòng Kỹ Thuật, giải đúng 3 lượt phép tính để mở khóa cửa kho."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 301,
                     taskKey = "TASK_VACCINE_SYNTHESIS",
                     displayName = "Pha Chế Ống Vaccine Gốc",
-                    roomId = "CHEMICAL",
+                    roomId = "MAIN_RESEARCH",
                     assignedAct = MatchAct.Act3_Vaccine,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
-                    sortOrder = 7,
+                    sortOrder = 8,
                     prerequisiteTaskIds = new List<int> { 201, 202, 203 },
                     description = "Điều chế vaccine tại trạm Chemical sau khi đã thu thập đủ 3 mảnh tài liệu công thức."
                 }
@@ -434,8 +468,9 @@ namespace Outbreak.Editor
             EditorUtility.SetDirty(db);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            TaskDatabaseSO.InvalidateCache();
 
-            Debug.Log($"<color=#00FFA3>[MinimapValidator] Đã tạo/cập nhật thành công {path} với {defaultList.Count} nhiệm vụ chuẩn!</color>");
+            Debug.Log($"<color=#00FFA3>[MinimapValidator] Đã tạo/cập nhật thành công {resourcesPath} với {defaultList.Count} nhiệm vụ chuẩn!</color>");
         }
     }
 }

@@ -26,10 +26,11 @@ namespace Outbreak.Editor
             "BIOLOGY",
             "SECRET_LAB",
             "POI_ALPHA",
-            "CHEMICAL",
+            "TECHNOLOGY",
             "MEDICAL",
             "QUARANTINE",
-            "WORKSHOP"
+            "WORKSHOP",
+            "CHEMICAL"
         };
 
         private static readonly string[] RoomDisplayNames = new string[]
@@ -46,12 +47,13 @@ namespace Outbreak.Editor
             "MAIN_RESEARCH - Nghiên Cứu Chính",
             "SUPPLY - Kho Tiếp Tế",
             "BIOLOGY - Phòng Sinh Học",
-            "SECRET_LAB - Phòng Thí Nghiệm Bí Mật",
+            "SECRET_LAB - Phòng biến áp phụ",
             "POI_ALPHA - Khu Thử Nghiệm Alpha",
-            "CHEMICAL - Phòng Hóa Chất",
+            "TECHNOLOGY - Phòng Kỹ Thuật",
             "MEDICAL - Phòng Y Tế",
             "QUARANTINE - Khu Cách Ly",
-            "WORKSHOP - Xưởng Kỹ Thuật"
+            "WORKSHOP - Xưởng Kỹ Thuật",
+            "CHEMICAL - Phòng Hóa Chất"
         };
 
         private SerializedProperty _taskIdIntProp;
