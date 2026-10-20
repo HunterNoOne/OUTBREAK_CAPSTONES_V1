@@ -53,6 +53,7 @@ namespace OUTBREAK.DCA
         [SerializeField] private AudioClip sfxClose;
         [SerializeField] private AudioClip sfxOpen;
         [SerializeField] private AudioClip sfxAlarm;
+        [SerializeField] private float infectedAlertDuration = 5f;
 
         [Header("Password Protection (Tùy chọn)")]
         [Tooltip("Bảng nhập mật khẩu gắn trên cửa này (nếu có). Cửa có mật khẩu sẽ luôn đóng khóa và không tự mở khi có điện.")]
@@ -62,6 +63,7 @@ namespace OUTBREAK.DCA
         public static event System.Action<BioAutoDoorController> OnPasswordDoorUnlocked;
         public static event System.Action<BioAutoDoorController, int> OnPasswordCodeChanged;
         public static event System.Action<bool, int, float> OnPasswordSubmitResult;
+        public static event System.Action<Vector3, float> OnMorseAlarmTriggered;
 
         // Aliases cho tương thích ngược
         public static event System.Action<BioAutoDoorController> OnMorseDoorUnlocked
@@ -695,6 +697,8 @@ namespace OUTBREAK.DCA
         {
             if (audioSource != null && sfxAlarm != null)
                 audioSource.PlayOneShot(sfxAlarm);
+
+            OnMorseAlarmTriggered?.Invoke(transform.position, infectedAlertDuration);
         }
 
         public static void TriggerPasswordSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)

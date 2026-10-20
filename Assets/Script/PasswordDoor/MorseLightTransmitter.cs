@@ -125,6 +125,11 @@ namespace Outbreak.PasswordDoor
             SetAllLamps(false);
         }
 
+        private void HandleMorseCodeChanged(BioAutoDoorController door, int newCode)
+        {
+            HandleMorseCodeChanged(newCode);
+        }
+
         private void HandleMorseCodeChanged(int newCode)
         {
             _cachedPassword = newCode;
