@@ -208,7 +208,7 @@ namespace Outbreak.Game.Editor
             text.color = color;
             text.alignment = alignment;
             text.fontStyle = style;
-            text.enableWordWrapping = true;
+            text.textWrappingMode = TextWrappingModes.Normal;
             text.raycastTarget = false;
             return text;
         }

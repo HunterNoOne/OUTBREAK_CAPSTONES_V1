@@ -44,6 +44,12 @@ public static class ChemicalTaskSceneInstaller
         public GameObject Source;
     }
 
+    [MenuItem("Outbreak/Thêm Bàn Pha Vaccine vào Map 1", priority = 0)]
+    public static void MenuAddVaccineLabToMap()
+    {
+        Install();
+    }
+
     [MenuItem("OUTBREAK/NV8/Dựng lại bàn vaccine (giữ chỗ đang chơi)")]
     public static void RebuildMatchingPlaySetup()
     {

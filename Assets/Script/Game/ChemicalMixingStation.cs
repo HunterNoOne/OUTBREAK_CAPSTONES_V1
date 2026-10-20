@@ -49,6 +49,7 @@ namespace Outbreak.Game
         [SerializeField] private string vaccineItemId = "item_vaccine_fever";
         [SerializeField] private string preparedVialItemId = PreparedVialItemId;
         [SerializeField] private string emptyPhialItemId = Mg4EmptyPhialItems.EmptyPhial;
+        public string EmptyPhialItemId => emptyPhialItemId;
 
         // ── Trạng thái tổng thể đồng bộ mạng ──────────────────────────────
         [HideInInspector, Networked] public int SynthesisStage { get; private set; }

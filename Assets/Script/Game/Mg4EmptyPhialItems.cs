@@ -42,5 +42,6 @@ namespace Outbreak.Game
         /// <summary>Giữ id cũ để không gãy inventory / prefab; tên hiển thị = Vaccine gần ổn định.</summary>
         public const string NearStableVaccine = ChemicalMixingStation.PreparedVialItemId;
         public const string NearStableDisplayName = "Vaccine gần ổn định";
+        public const string FinalDisplayName = "Ống Vaccine Gốc";
     }
 }
