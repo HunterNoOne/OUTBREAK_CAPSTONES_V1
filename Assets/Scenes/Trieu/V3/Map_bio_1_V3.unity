@@ -2967,6 +2967,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 78129307}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &78129309 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 78129307}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &80837461
 GameObject:
   m_ObjectHideFlags: 0
@@ -18761,6 +18772,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 407500187}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &407500189 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 407500187}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &408313788
 GameObject:
   m_ObjectHideFlags: 0
@@ -22485,7 +22507,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskIdInt: 0
+  taskIdInt: 102
   taskId: 
   displayName: "M\xE1y bi\u1EBFn \xE1p"
   taskIcon: {fileID: -1699705297, guid: 85896c2dc80d74646a5197c6b8167a32, type: 3}
@@ -24557,7 +24579,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 25248.21
+  phase: 25641.846
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -28591,6 +28613,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 671471312}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &671471314 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 671471312}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &672412475
 GameObject:
   m_ObjectHideFlags: 0
@@ -31481,6 +31514,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6989640312645030905, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
   m_PrefabInstance: {fileID: 744025584}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &744025586 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2443009635877455608, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
+  m_PrefabInstance: {fileID: 744025584}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &748646563
 GameObject:
   m_ObjectHideFlags: 0
@@ -32185,6 +32229,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 758453116}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &758453118 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 758453116}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &760963540
 GameObject:
   m_ObjectHideFlags: 0
@@ -35192,6 +35247,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 831641030}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &831641032 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 831641030}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &832244653
 GameObject:
   m_ObjectHideFlags: 0
@@ -35942,6 +36008,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 852295831}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &852295833 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 852295831}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &852587299
 GameObject:
   m_ObjectHideFlags: 0
@@ -37467,6 +37544,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 884641502}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &884641504 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 884641502}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &888080697
 GameObject:
   m_ObjectHideFlags: 0
@@ -41623,6 +41711,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 969935047}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &969935049 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 969935047}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &970694144
 GameObject:
   m_ObjectHideFlags: 0
@@ -49840,7 +49939,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 25248.21
+  phase: 25641.846
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -51010,6 +51109,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 1197834525}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1197834527 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 1197834525}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &1201099329
 GameObject:
   m_ObjectHideFlags: 0
@@ -67855,7 +67965,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskIdInt: 0
+  taskIdInt: 103
   taskId: 
   displayName: "M\xE1y bi\u1EBFn \xE1p 2"
   taskIcon: {fileID: -1699705297, guid: 85896c2dc80d74646a5197c6b8167a32, type: 3}
@@ -71088,6 +71198,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 1746668209}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1746668211 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 1746668209}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &1746869320
 GameObject:
   m_ObjectHideFlags: 0
@@ -75832,6 +75953,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6989640312645030905, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
   m_PrefabInstance: {fileID: 1844615381}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1844615383 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2443009635877455608, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
+  m_PrefabInstance: {fileID: 1844615381}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &1846384127
 GameObject:
   m_ObjectHideFlags: 0
@@ -75989,6 +76121,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 1848242740}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1848242742 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 1848242740}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &1851682204
 GameObject:
   m_ObjectHideFlags: 0
@@ -82274,6 +82417,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7046647419807690628, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
   m_PrefabInstance: {fileID: 2019906610}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2019906612 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
+  m_PrefabInstance: {fileID: 2019906610}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &2020891850
 GameObject:
   m_ObjectHideFlags: 0
@@ -87589,6 +87743,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8128668236925612103, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2116728189}
+    - targetCorrespondingSourceObject: {fileID: 8128668236925612103, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2116728194}
     - targetCorrespondingSourceObject: {fileID: 1983155395226675226, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2116728193}
@@ -87748,6 +87905,41 @@ MonoBehaviour:
   _originalLocalPos: {x: 0, y: 0, z: 0.00018471453}
   _hasRecordedOriginalPos: 1
   _isEditorPulledOut: 0
+--- !u!114 &2116728194
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2116728185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 2734899179
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects:
+  - {fileID: 744025586}
+  - {fileID: 1844615383}
+  - {fileID: 1197834527}
+  - {fileID: 2019906612}
+  - {fileID: 407500189}
+  - {fileID: 969935049}
+  - {fileID: 831641032}
+  - {fileID: 884641504}
+  - {fileID: 1848242742}
+  - {fileID: 1746668211}
+  - {fileID: 758453118}
+  - {fileID: 852295833}
+  - {fileID: 671471314}
+  - {fileID: 78129309}
+  NetworkedBehaviours:
+  - {fileID: 2116728191}
+  - {fileID: 2116728193}
+  - {fileID: 894837392}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &2119979584
 GameObject:
   m_ObjectHideFlags: 0
@@ -201940,7 +202132,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskIdInt: 0
+  taskIdInt: 101
   taskId: 
   displayName: "M\xE1y c\u1EA5p \u0111i\u1EC7n"
   taskIcon: {fileID: -1699705297, guid: 85896c2dc80d74646a5197c6b8167a32, type: 3}
