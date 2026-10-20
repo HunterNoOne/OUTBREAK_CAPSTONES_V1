@@ -133,6 +133,7 @@ namespace Outbreak.Game
         private bool _offlineThermalSettling;
         private float _offlineThermalSettleEnd = -1f;
         private float _pendingCloseUiAt = -1f;
+        private float _openedAtTime;
 
         public Transform ThermalPod => thermalPod;
         public VaccineSynthesisUiContext OpenUiContext => _openUiContext;

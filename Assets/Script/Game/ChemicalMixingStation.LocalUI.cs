@@ -59,6 +59,7 @@ namespace Outbreak.Game
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             _isOpen = true;
+            _openedAtTime = Time.time;
             _chemicalTaskUI.gameObject.SetActive(true);
             return true;
         }
@@ -231,9 +232,15 @@ namespace Outbreak.Game
                 return;
             }
 
-            if (_localPlayer == null || state == null || state.IsIncapacitated || IsComplete
-                || GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f
-                || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame))
+            bool distanceExceeded = !_isFormulaView && (GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f);
+            bool escPressed = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+            bool ePressedToClose = _isFormulaView && (Time.time - _openedAtTime > 0.4f) && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+
+            if (_localPlayer == null || state == null || state.IsIncapacitated
+                || (!_isFormulaView && IsComplete)
+                || distanceExceeded
+                || escPressed
+                || ePressedToClose)
             {
                 CloseLocal();
             }
