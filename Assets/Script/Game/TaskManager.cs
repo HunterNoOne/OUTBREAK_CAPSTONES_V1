@@ -142,6 +142,9 @@ namespace Outbreak.Game
         public event Action<GameTaskObject> OnTaskReopened;
         public event Action OnAllTasksCompleted;
         public event Action<List<GameTaskObject>> OnTasksActivated;
+        public event Action<List<GameTaskObject>> OnLocalTasksChanged;
+        public event Action<GameTaskObject, string> OnLocalTaskCompleted;
+        public event Action<GameTaskObject, string> OnLocalTaskReopened;
 
         public float ElapsedTime => Mathf.Max(0f, totalMatchTime - MatchTimer);
 

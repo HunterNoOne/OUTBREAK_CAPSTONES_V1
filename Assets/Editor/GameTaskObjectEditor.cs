@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using Outbreak.Game;
@@ -8,21 +10,73 @@ namespace Outbreak.Editor
     [CanEditMultipleObjects]
     public class GameTaskObjectEditor : UnityEditor.Editor
     {
+        private static readonly string[] RoomIdOptions = new string[]
+        {
+            "(Tự Động Nhận Diện / Theo Database)",
+            "HUB",
+            "POI_BETA",
+            "GEN_MAIN",
+            "GEN_AUX",
+            "ARMORY",
+            "EQUIPMENT",
+            "SECURITY",
+            "STORAGE",
+            "MAIN_RESEARCH",
+            "SUPPLY",
+            "BIOLOGY",
+            "SECRET_LAB",
+            "POI_ALPHA",
+            "TECHNOLOGY",
+            "MEDICAL",
+            "QUARANTINE",
+            "WORKSHOP",
+            "CHEMICAL"
+        };
+
+        private static readonly string[] RoomDisplayNames = new string[]
+        {
+            "⚪ (Tự Động Nhận Diện / Theo Database)",
+            "HUB - Phòng Trung Tâm",
+            "POI_BETA - Khu Thử Nghiệm Beta",
+            "GEN_MAIN - Máy Phát Điện Chính",
+            "GEN_AUX - Máy Phát Điện Phụ",
+            "ARMORY - Kho Vũ Khí",
+            "EQUIPMENT - Phòng Thiết Bị",
+            "SECURITY - Phòng An Ninh",
+            "STORAGE - Kho Lưu Trữ",
+            "MAIN_RESEARCH - Nghiên Cứu Chính",
+            "SUPPLY - Kho Tiếp Tế",
+            "BIOLOGY - Phòng Sinh Học",
+            "SECRET_LAB - Phòng biến áp phụ",
+            "POI_ALPHA - Khu Thử Nghiệm Alpha",
+            "TECHNOLOGY - Phòng Kỹ Thuật",
+            "MEDICAL - Phòng Y Tế",
+            "QUARANTINE - Khu Cách Ly",
+            "WORKSHOP - Xưởng Kỹ Thuật",
+            "CHEMICAL - Phòng Hóa Chất"
+        };
+
+        private SerializedProperty _taskIdIntProp;
         private SerializedProperty _taskIdProp;
         private SerializedProperty _displayNameProp;
         private SerializedProperty _taskIconProp;
+        private SerializedProperty _targetRoomIdProp;
         private SerializedProperty _isMandatoryProp;
         private SerializedProperty _categoryProp;
         private SerializedProperty _assignedActProp;
+        private SerializedProperty _prerequisiteTaskIdsProp;
 
         private void OnEnable()
         {
+            _taskIdIntProp = serializedObject.FindProperty("taskIdInt");
             _taskIdProp = serializedObject.FindProperty("taskId");
             _displayNameProp = serializedObject.FindProperty("displayName");
             _taskIconProp = serializedObject.FindProperty("taskIcon");
+            _targetRoomIdProp = serializedObject.FindProperty("targetRoomId");
             _isMandatoryProp = serializedObject.FindProperty("isMandatory");
             _categoryProp = serializedObject.FindProperty("category");
             _assignedActProp = serializedObject.FindProperty("assignedAct");
+            _prerequisiteTaskIdsProp = serializedObject.FindProperty("prerequisiteTaskIds");
         }
 
         public override void OnInspectorGUI()
@@ -114,7 +168,47 @@ namespace Outbreak.Editor
             }
 
             EditorGUILayout.Space(4);
-            EditorGUILayout.PropertyField(_taskIdProp, new GUIContent("Task ID (Tùy Chọn)"));
+
+            // ── ROOM SELECTION POPUP ──────────────────────────────────────────────────
+            EditorGUILayout.LabelField("🗺️ Liên Kết Phòng Trên Minimap", EditorStyles.boldLabel);
+            string currentRoomId = _targetRoomIdProp.stringValue;
+            int selectedIndex = 0;
+            if (!string.IsNullOrEmpty(currentRoomId))
+            {
+                for (int i = 1; i < RoomIdOptions.Length; i++)
+                {
+                    if (string.Equals(RoomIdOptions[i], currentRoomId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            int newIndex = EditorGUILayout.Popup("Phòng Chứa Task", selectedIndex, RoomDisplayNames);
+            if (newIndex != selectedIndex)
+            {
+                _targetRoomIdProp.stringValue = newIndex == 0 ? "" : RoomIdOptions[newIndex];
+            }
+
+            if (string.IsNullOrEmpty(_targetRoomIdProp.stringValue))
+            {
+                string dbRoom = TaskDatabaseSO.Instance?.GetRoomIdForTask(_taskIdIntProp.intValue, _displayNameProp.stringValue);
+                if (!string.IsNullOrEmpty(dbRoom))
+                {
+                    EditorGUILayout.HelpBox($"✓ Tự động nhận diện từ Database: {dbRoom}", MessageType.Info);
+                }
+                else
+                {
+                    EditorGUILayout.HelpBox("Chưa gán phòng cố định. Hệ thống sẽ tự nhận diện theo vị trí 3D hoặc từ khóa.", MessageType.None);
+                }
+            }
+
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("🔗 Định Danh & Điều Kiện Kích Hoạt", EditorStyles.boldLabel);
+            EditorGUILayout.PropertyField(_taskIdIntProp, new GUIContent("Task ID Số (VD: 101, 102...)"));
+            EditorGUILayout.PropertyField(_taskIdProp, new GUIContent("Task ID Chuỗi (Tùy Chọn)"));
+            EditorGUILayout.PropertyField(_prerequisiteTaskIdsProp, new GUIContent("Task Điều Kiện (Cần Xong Trước)", "Danh sách Task ID bắt buộc phải hoàn thành trước thì task này mới mở"));
 
             // ── RUNTIME STATUS ────────────────────────────────────────────────────────
             if (Application.isPlaying)
@@ -124,6 +218,7 @@ namespace Outbreak.Editor
                 EditorGUILayout.BeginVertical(EditorStyles.helpBox);
                 EditorGUILayout.LabelField($"• Đang Active: {(task.IsTaskActive ? "<color=green>ĐANG MỞ TƯƠNG TÁC</color>" : "<color=gray>ĐANG KHÓA</color>")}", new GUIStyle(EditorStyles.label) { richText = true });
                 EditorGUILayout.LabelField($"• Đã Xong: {(task.IsCompleted ? "<color=green>ĐÃ HOÀN THÀNH ✓</color>" : "<color=red>CHƯA XONG</color>")}", new GUIStyle(EditorStyles.label) { richText = true });
+                EditorGUILayout.LabelField($"• Phòng Hiện Tại: {task.TargetRoomId}");
                 EditorGUILayout.EndVertical();
             }
 

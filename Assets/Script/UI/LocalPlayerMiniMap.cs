@@ -118,6 +118,14 @@ namespace OUTBREAK.UI
 
         private void Awake()
         {
+            // Tự động vô hiệu hóa nếu dự án đang dùng MinimapUI mới (MinimapController kiểu Among Us)
+            if (FindFirstObjectByType<Outbreak.Minimap.MinimapController>() != null || Outbreak.Minimap.MinimapController.Instance != null)
+            {
+                gameObject.SetActive(false);
+                enabled = false;
+                return;
+            }
+
             if (mapSize > 100f && mapSize != 500f && mapWidth == 500f && mapHeight == 500f)
             {
                 mapWidth = mapSize;

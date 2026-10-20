@@ -64,7 +64,8 @@ namespace OUTBREAK.Lobby
                 // phòng toàn DCA/Infected mà không ai cứu được ai.
                 dcaCap = totalPlayers >= 2 ? 1 : 0;
                 int slotsAfterDCA = totalPlayers - dcaCap;
-                infectedCap = Mathf.Clamp(slotsAfterDCA - 1, 0, 2); // -1 để luôn chừa 1 slot Survivor
+                // infectedCap = Mathf.Clamp(slotsAfterDCA - 1, 0, 2); // -1 để luôn chừa 1 slot Survivor
+                infectedCap = 1;
                 Debug.Log($"[RoleAssigner] Tổng {totalPlayers} người chơi → Cap: DCA={dcaCap}, Infected={infectedCap}, Survivor phần còn lại.");
             }
 

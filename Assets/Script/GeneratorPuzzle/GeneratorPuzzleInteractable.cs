@@ -115,10 +115,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 return $"Giữ [E] Phá {gameObject.name}";
             }
 
-            // Kiểm tra điều kiện nhiên liệu (Tầng 1 -> Tầng 2)
-            if (!HasFuelSupply())
+            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt thì báo trạng thái
+            var taskObj = GetComponent<GameTaskObject>();
+            if (taskObj != null && TaskManager.Instance != null && !taskObj.IsTaskActive && !IsRepaired)
             {
-                return $"⚠️ Cần cấp nguyên liệu cho máy phát trước!";
+                return $"⚠️ {gameObject.name} chưa mở khóa";
             }
 
             if (IsRepaired)
@@ -144,12 +145,9 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
             if (IsRepaired) return false;
 
-            // Kiểm tra điều kiện nguyên liệu: Nếu có PowerGridManager và MainGenerator trong scene, bắt buộc phải có nhiên liệu
-            if (!HasFuelSupply()) return false;
-
-            // Nếu có GameTaskObject nhưng TaskManager chưa kích hoạt trong ván này thì bỏ qua
-            var taskObj = GetComponent<GameTaskObject>();
-            if (taskObj != null && TaskManager.Instance != null && !taskObj.IsTaskActive)
+            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt (chưa thỏa điều kiện) thì chặn tương tác
+            var task = GetComponent<GameTaskObject>();
+            if (task != null && TaskManager.Instance != null && !task.IsTaskActive)
             {
                 return false;
             }

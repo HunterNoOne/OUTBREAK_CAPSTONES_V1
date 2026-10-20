@@ -23,6 +23,17 @@ namespace OUTBREAK.UI
         [Tooltip("Nếu tích chọn: Bản đồ xoay theo góc nhìn nhân vật. Nếu bỏ tích: Bản đồ cố định hướng Bắc, Marker xoay.")]
         public bool rotateWithPlayer = false;
 
+        private void Awake()
+        {
+            // Tự động vô hiệu hóa Camera Minimap cũ nếu có MinimapController mới (kiểu Among Us)
+            if (FindFirstObjectByType<Outbreak.Minimap.MinimapController>() != null || Outbreak.Minimap.MinimapController.Instance != null)
+            {
+                gameObject.SetActive(false);
+                enabled = false;
+                return;
+            }
+        }
+
         private void LateUpdate()
         {
             // Tự động tìm Local Player nếu chưa gán

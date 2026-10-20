@@ -94,7 +94,7 @@ namespace Outbreak.Game
 
         private void CheckAct2Completion()
         {
-            if (IsColdStorageAnalyzed && IsFinalDocsCollected && CurrentAct == MatchAct.Act2_Labs)
+            if (CurrentAct == MatchAct.Act2_Labs && AreAllMandatoryTasksDoneForCurrentAct())
             {
                 AdvanceToAct(MatchAct.Act3_Vaccine);
             }

@@ -563,7 +563,7 @@ namespace Outbreak.Game
         public static bool IsVaccineItemId(string itemId)
         {
             if (string.IsNullOrEmpty(itemId)) return false;
-            return itemId.IndexOf("vaccine", StringComparison.OrdinalIgnoreCase) >= 0;
+            return string.Equals(itemId, "item_vaccine_fever", StringComparison.OrdinalIgnoreCase);
         }
 
         private void SetVisualsActive(bool active)
