@@ -1,3 +1,5 @@
+using Outbreak.Inventory;
+
 namespace Outbreak.Game
 {
     /// <summary>Item IDs for MG4 formula fragments → assembled document.</summary>
@@ -25,5 +27,15 @@ namespace Outbreak.Game
         };
 
         public const string CompleteDisplayName = "Phiếu Công Thức (Bản Chính Thức)";
+
+        /// <summary>Túi đã có đúng mảnh này, hoặc đã có bản chính thức.</summary>
+        public static bool HoldsFragmentOrComplete(PlayerController player, int pageNumber)
+        {
+            InventoryManager inventory = player != null ? player.Inventory : null;
+            if (inventory == null) return false;
+            string itemId = FragmentId(pageNumber);
+            if (string.IsNullOrEmpty(itemId)) return false;
+            return inventory.HasItem(itemId) || inventory.HasItem(Complete);
+        }
     }
 }

@@ -75,6 +75,28 @@ namespace Outbreak.Game
         public bool IsTaskActive { get; private set; }
         public bool IsCompleted  { get; private set; }
 
+        /// <summary>Chưa tới hồi của nhiệm vụ. Lobby và All không khóa.</summary>
+        public bool IsLockedByCurrentAct()
+        {
+            if (assignedAct == MatchAct.Lobby || assignedAct == MatchAct.All) return false;
+            return TaskManager.Instance != null && TaskManager.Instance.CurrentAct < assignedAct;
+        }
+
+        public string LockedActPrompt()
+        {
+            if (!IsLockedByCurrentAct()) return null;
+            return $"[Khoá] Cần tiến vào {TaskManager.Instance.GetActTitle(assignedAct)}";
+        }
+
+        /// <summary>Task trên chính object, rồi cha, rồi con. Không đổi thứ tự tìm.</summary>
+        public static GameTaskObject FindOn(Component host)
+        {
+            if (host == null) return null;
+            return host.GetComponent<GameTaskObject>()
+                ?? host.GetComponentInParent<GameTaskObject>()
+                ?? host.GetComponentInChildren<GameTaskObject>();
+        }
+
         private void Awake()
         {
             EnsureRoomIdResolved();

@@ -15,9 +15,10 @@ using UnityEngine.SceneManagement;
 public static class ChemicalTaskSceneInstaller
 {
     // Primary scene in Dat01 (unified workspace).
-    private const string ScenePath = "Assets/Scenes/Dat/Dat01/Map_bio_1_V2.unity";
+    private const string ScenePath = "Assets/Scenes/Phuc/Phuc03/Map_bio_1_V3.unity";
     private const string RootName = "NV8_ChemicalMixing";
-    private const string MissingPageName = "NV8_MissingFormulaPage_SECRET_LAB";
+    private const string MissingPageName = "Formula clipboard3_MissingFormulaPage";
+    private const string LegacyMissingPageName = "NV8_MissingFormulaPage_SECRET_LAB";
     private const string PodChildName = "Vaccine thermal pod (picpod2)";
     private const string SecretRoomName = "LAB3_Room_SECRET_LAB.001";
     private const string DisplayModelPath =
@@ -32,6 +33,22 @@ public static class ChemicalTaskSceneInstaller
     private static readonly Vector3 FallbackMissingPageWorldPos = new Vector3(-39.4f, 0.12f, -33.4f);
     /// <summary>Yaw bàn lab (độ) — chỉnh nếu bàn vẫn quay sai tường CHEMICAL.</summary>
     private const float TableYawDegrees = 180f;
+
+    private struct FormulaPlacement
+    {
+        public int Page;
+        public Vector3 Position;
+        public Quaternion Rotation;
+        public Vector3 LocalScale;
+        public Transform Parent;
+        public GameObject Source;
+    }
+
+    [MenuItem("OUTBREAK/NV8/Dựng lại bàn vaccine (giữ chỗ đang chơi)")]
+    public static void RebuildMatchingPlaySetup()
+    {
+        Install();
+    }
 
     public static void ForceRebuild()
     {
@@ -86,6 +103,8 @@ public static class ChemicalTaskSceneInstaller
         else
             EditorSceneManager.SetActiveScene(scene);
 
+        System.Collections.Generic.List<FormulaPlacement> capturedPapers = CaptureFormulaPlacements(scene);
+
         // Giữ vị trí user đã kéo: NV8 root hoặc DisplayTextured Blender đặt tay trong scene.
         Vector3 preservedStation = LockedStationWorldPos;
         Quaternion preservedRotation = Quaternion.Euler(0f, TableYawDegrees, 0f);
@@ -107,12 +126,19 @@ public static class ChemicalTaskSceneInstaller
                 preservedRotation = Quaternion.Euler(0f, go.transform.eulerAngles.y, 0f);
                 Debug.Log($"[NV8] Preserving hand-placed Display → {preservedStation} yaw {preservedRotation.eulerAngles.y}");
             }
-            else if (go.name == MissingPageName)
+            else if (IsMissingPageObjectName(go.name))
             {
                 preservedPage = go.transform.position;
             }
         }
 
+        foreach (FormulaPlacement paper in capturedPapers)
+        {
+            if (paper.Page == 3)
+                preservedPage = paper.Position;
+        }
+
+        DestroyCapturedFormulaPapers(capturedPapers);
         RemoveExistingNv8(scene);
 
         ResolveLabAnchors(preservedStation, preservedPage, out Vector3 stationWorldPos, out Vector3 podWorldPos, out Vector3 missingPageWorldPos);
@@ -163,9 +189,11 @@ public static class ChemicalTaskSceneInstaller
         // 2) PCR + 3 lọ rỗng ngay trước màn hình (cùng máy — nhặt rồi [E] đưa vào game đong)
         PlacePcrPlateAndMeasuringVials(root.transform, displayBounds, station, preservedRotation);
 
-        // 3) Formula papers hai bên máy
+        // 3) Formula papers — nếu scene đang chơi đã đặt sẵn thì giữ nguyên chỗ và cha.
         PlaceFormulaPaperOnTable(root.transform, displayBounds, station, 1, new Vector3(-0.55f, 0.02f, -0.15f), preservedRotation);
         PlaceFormulaPaperOnTable(root.transform, displayBounds, station, 2, new Vector3(0.55f, 0.02f, -0.15f), preservedRotation);
+        ApplyCapturedFormulaPose(scene, root.transform, 1, capturedPapers);
+        ApplyCapturedFormulaPose(scene, root.transform, 2, capturedPapers);
 
         // 4) picpod2 — bên cạnh bàn (local offset), không chồng bàn
         Vector3 podPos = stationWorldPos + preservedRotation * LockedPodLocalOffset;
@@ -215,8 +243,9 @@ public static class ChemicalTaskSceneInstaller
             ApplyPicpodColors(podTransform);
         }
 
-        // 5) Formula page 3/3 in SECRET_LAB — paper + physics, collider sát giấy
+        // 5) Mảnh 3 — cùng script ChemicalFormulaSheet, tên khớp object trong game.
         GameObject clue = PlaceSecretLabFormulaPage(scene, station, missingPageWorldPos);
+        ApplyCapturedFormulaPose(scene, root.transform, 3, capturedPapers);
 
         RepairMaterials(root);
         if (clue != null) RepairMaterials(clue);
@@ -571,6 +600,112 @@ public static class ChemicalTaskSceneInstaller
         if (p != null) p.objectReferenceValue = value;
     }
 
+    private static bool IsMissingPageObjectName(string name)
+    {
+        return name == MissingPageName || name == LegacyMissingPageName;
+    }
+
+    private static System.Collections.Generic.List<FormulaPlacement> CaptureFormulaPlacements(Scene scene)
+    {
+        var list = new System.Collections.Generic.List<FormulaPlacement>();
+        foreach (ChemicalFormulaSheet sheet in UnityEngine.Object.FindObjectsByType<ChemicalFormulaSheet>(FindObjectsSortMode.None))
+        {
+            if (sheet == null || sheet.gameObject.scene != scene) continue;
+            list.Add(new FormulaPlacement
+            {
+                Page = sheet.PageNumber,
+                Position = sheet.transform.position,
+                Rotation = sheet.transform.rotation,
+                LocalScale = sheet.transform.localScale,
+                Parent = sheet.transform.parent,
+                Source = sheet.gameObject
+            });
+        }
+
+        foreach (ChemicalFormulaPage legacy in UnityEngine.Object.FindObjectsByType<ChemicalFormulaPage>(FindObjectsSortMode.None))
+        {
+            if (legacy == null || legacy.gameObject.scene != scene) continue;
+            bool havePage3 = false;
+            foreach (FormulaPlacement existing in list)
+            {
+                if (existing.Page == 3) havePage3 = true;
+            }
+            if (havePage3) continue;
+            list.Add(new FormulaPlacement
+            {
+                Page = 3,
+                Position = legacy.transform.position,
+                Rotation = legacy.transform.rotation,
+                LocalScale = legacy.transform.localScale,
+                Parent = legacy.transform.parent,
+                Source = legacy.gameObject
+            });
+        }
+
+        return list;
+    }
+
+    private static void DestroyCapturedFormulaPapers(System.Collections.Generic.List<FormulaPlacement> captured)
+    {
+        foreach (FormulaPlacement paper in captured)
+        {
+            if (paper.Source == null) continue;
+            UnityEngine.Object.DestroyImmediate(paper.Source);
+        }
+    }
+
+    private static void ApplyCapturedFormulaPose(
+        Scene scene,
+        Transform fallbackParent,
+        int page,
+        System.Collections.Generic.List<FormulaPlacement> captured)
+    {
+        FormulaPlacement pose = default;
+        bool found = false;
+        for (int i = captured.Count - 1; i >= 0; i--)
+        {
+            if (captured[i].Page != page) continue;
+            pose = captured[i];
+            found = true;
+            break;
+        }
+        if (!found) return;
+
+        ChemicalFormulaSheet sheet = null;
+        foreach (ChemicalFormulaSheet candidate in UnityEngine.Object.FindObjectsByType<ChemicalFormulaSheet>(FindObjectsSortMode.None))
+        {
+            if (candidate == null || candidate.gameObject.scene != scene || candidate.PageNumber != page) continue;
+            sheet = candidate;
+            break;
+        }
+        if (sheet == null) return;
+
+        Transform target = sheet.transform;
+        Transform parent = pose.Parent != null ? pose.Parent : fallbackParent;
+        if (parent != null)
+            target.SetParent(parent, true);
+        target.SetPositionAndRotation(pose.Position, pose.Rotation);
+        target.localScale = pose.LocalScale;
+    }
+
+    private static void AddFormulaDocumentTask(GameObject paper, int page)
+    {
+        GameTaskObject task = paper.GetComponent<GameTaskObject>();
+        if (task == null) task = paper.AddComponent<GameTaskObject>();
+        task.displayName = "Tài liệu số " + page;
+        task.isMandatory = true;
+        task.category = TaskCategory.MainObjective;
+        task.assignedAct = MatchAct.Act2_Labs;
+        string guid = page == 1
+            ? "a10f78c1c0e64256b6d983fc93a21302"
+            : page == 2
+                ? "a10f78c1c0e64256b6d983fc93a21303"
+                : "a10f78c1c0e64256b6d983fc93a21304";
+        string iconPath = AssetDatabase.GUIDToAssetPath(guid);
+        if (!string.IsNullOrEmpty(iconPath))
+            task.taskIcon = AssetDatabase.LoadAssetAtPath<Sprite>(iconPath);
+    }
+
     private static bool IsUserPlacedDisplay(GameObject go)
     {
         if (go == null) return false;
@@ -587,7 +722,7 @@ public static class ChemicalTaskSceneInstaller
         foreach (GameObject existing in scene.GetRootGameObjects())
         {
             if (existing == null) continue;
-            if (existing.name == RootName || existing.name == MissingPageName || IsUserPlacedDisplay(existing))
+            if (existing.name == RootName || IsMissingPageObjectName(existing.name) || IsUserPlacedDisplay(existing))
                 toDestroy.Add(existing);
         }
 
@@ -667,6 +802,7 @@ public static class ChemicalTaskSceneInstaller
             AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Laboratory/FormulaPages/Formula_0{pageNumber}.png");
         serialized.FindProperty("station").objectReferenceValue = station;
         serialized.ApplyModifiedPropertiesWithoutUndo();
+        AddFormulaDocumentTask(paper, pageNumber);
     }
 
     private static GameObject PlaceSecretLabFormulaPage(Scene scene, ChemicalMixingStation station, Vector3 worldPos)
@@ -699,12 +835,14 @@ public static class ChemicalTaskSceneInstaller
         rb.useGravity = false;
         rb.mass = 0.05f;
 
-        ChemicalFormulaPage page = clue.AddComponent<ChemicalFormulaPage>();
-        SetObjectReference(page, "station", station);
-        SetObjectReference(
-            page,
-            "pageTexture",
-            AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Laboratory/FormulaPages/Formula_03.png"));
+        ChemicalFormulaSheet page = clue.AddComponent<ChemicalFormulaSheet>();
+        SerializedObject pageSerialized = new SerializedObject(page);
+        pageSerialized.FindProperty("pageNumber").intValue = 3;
+        pageSerialized.FindProperty("pageTexture").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Laboratory/FormulaPages/Formula_03.png");
+        pageSerialized.FindProperty("station").objectReferenceValue = station;
+        pageSerialized.ApplyModifiedPropertiesWithoutUndo();
+        AddFormulaDocumentTask(clue, 3);
         SetObjectReference(station, "missingPage", clue.transform);
 
         return clue;
