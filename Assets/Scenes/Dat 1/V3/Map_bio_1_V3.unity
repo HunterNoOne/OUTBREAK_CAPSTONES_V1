@@ -594,7 +594,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -611,8 +611,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -1202,7 +1202,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3769149218
+  SortKey: 379110310
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -2403,7 +2403,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1577908033
+  SortKey: 2482836421
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -2955,7 +2955,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 2292930089
+      value: 3197858477
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -5157,7 +5157,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5174,8 +5174,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -5336,7 +5336,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 671828524
+  SortKey: 1576756912
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -5904,7 +5904,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3064609268
+  SortKey: 3969537656
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -7029,7 +7029,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1256237758
+  SortKey: 2161166146
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -8031,7 +8031,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8048,8 +8048,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -8912,7 +8912,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1429225402586922263, guid: a0e2bf6bb6b8bc846b6b5ea39496cad4, type: 3}
       propertyPath: SortKey
-      value: 4217158983
+      value: 827120075
       objectReference: {fileID: 0}
     - target: {fileID: 1699364958506849014, guid: a0e2bf6bb6b8bc846b6b5ea39496cad4, type: 3}
       propertyPath: m_LocalPosition.y
@@ -9300,7 +9300,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 814023877
+  SortKey: 1718952265
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -9349,7 +9349,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 140, y: -140}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &215044871
 MonoBehaviour:
@@ -9381,8 +9381,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -9675,7 +9675,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3876956657
+  SortKey: 486917749
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -10869,7 +10869,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &270763696
 MonoBehaviour:
@@ -10901,8 +10901,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -11623,8 +11623,15 @@ MonoBehaviour:
   counterText: {fileID: 1851978848}
   actTitleText: {fileID: 1912940350}
   timerText: {fileID: 485781141}
+  progressBarFill: {fileID: 0}
   taskListContainer: {fileID: 1192699987}
   taskEntryPrefab: {fileID: 2298948689648230779, guid: ae4b9f7191482da4b8121de5f07c35df, type: 3}
+  drawerRectTransform: {fileID: 0}
+  toggleKey: 9
+  expandedPosX: 16
+  collapsedPosX: -325
+  slideSpeed: 12
+  startExpanded: 1
 --- !u!114 &281609339
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12693,7 +12700,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 175431588
+  SortKey: 1080359976
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -13372,8 +13379,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294964480
-  m_fontColor: {r: 0, g: 0.96, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.518, g: 0.573, b: 0.651, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -13390,13 +13397,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -14072,7 +14079,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 674608414
+  SortKey: 1579536802
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -15977,7 +15984,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 230, y: -140}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &355202530
 MonoBehaviour:
@@ -16009,8 +16016,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -16145,7 +16152,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3233078282
+  SortKey: 4138006670
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -16432,7 +16439,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -16449,8 +16456,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -16643,13 +16650,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "KHO TRANG B\u1ECA  <color=#00F5FF>[TAB]</color>"
+  m_text: "KHO TRANG B\u1ECA  <size=85%><color=#8492A6>[B]</color></size>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: b150dc76e6020634f9da477be05c2689, type: 2}
@@ -16659,7 +16666,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.85, g: 0.95, b: 1, a: 0.95}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -16676,8 +16683,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 15
-  m_fontSizeBase: 15
+  m_fontSize: 14
+  m_fontSizeBase: 14
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -17596,7 +17603,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3368026238
+  SortKey: 4272954626
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -18071,7 +18078,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2593902394
+  SortKey: 3498830782
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -18754,7 +18761,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 1141259337
+      value: 2046187725
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -21298,7 +21305,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 735579419
+  SortKey: 1640507807
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -22379,7 +22386,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 94789427
+  SortKey: 999717815
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -22435,7 +22442,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3640623033
+  SortKey: 250584125
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -22562,7 +22569,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4652407429669387629, guid: 95b62d68cda111c4c950ab624e7b63fc, type: 3}
       propertyPath: SortKey
-      value: 1276658415
+      value: 2181586803
       objectReference: {fileID: 0}
     - target: {fileID: 4689821802793364149, guid: 95b62d68cda111c4c950ab624e7b63fc, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -23228,7 +23235,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2476104033
+  SortKey: 3381032421
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -23520,7 +23527,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3325196927
+  SortKey: 4230125315
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -23672,7 +23679,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2024323724
+  SortKey: 2929252112
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -23933,7 +23940,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 230, y: -230}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &539738624
 MonoBehaviour:
@@ -23965,8 +23972,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -24474,8 +24481,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -25, y: 25}
-  m_SizeDelta: {x: 352, y: 82}
+  m_AnchoredPosition: {x: -24, y: 24}
+  m_SizeDelta: {x: 344, y: 80}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &558566112
 MonoBehaviour:
@@ -24562,7 +24569,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 25379.469
+  phase: 25389.594
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -24875,7 +24882,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3123703450
+  SortKey: 4028631838
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -25345,7 +25352,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2442434370
+  SortKey: 3347362758
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -25656,7 +25663,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4142298687
+  SortKey: 752259779
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -26358,7 +26365,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -26375,8 +26382,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -26552,7 +26559,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2712396902
+  SortKey: 3617325290
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -27574,7 +27581,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &648608477
 MonoBehaviour:
@@ -27606,8 +27613,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -27903,7 +27910,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2732306632
+  SortKey: 3637235020
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -27952,7 +27959,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 230, y: -50}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &650431388
 MonoBehaviour:
@@ -27984,8 +27991,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -28584,7 +28591,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 3936044905
+      value: 546005997
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -29373,7 +29380,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1296703545456353999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
       propertyPath: SortKey
-      value: 1958933955
+      value: 2863862343
       objectReference: {fileID: 0}
     - target: {fileID: 4923818849633979999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
       propertyPath: m_Name
@@ -30226,7 +30233,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 320, y: -140}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &714855240
 MonoBehaviour:
@@ -30258,8 +30265,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -30358,7 +30365,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 458225275
+  SortKey: 1363153663
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -31378,7 +31385,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
       propertyPath: SortKey
-      value: 1042063910
+      value: 1946992298
       objectReference: {fileID: 0}
     - target: {fileID: 3060718100142058481, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -32178,7 +32185,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 3683155727
+      value: 293116819
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -33045,7 +33052,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 320, y: -50}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &773364200
 MonoBehaviour:
@@ -33077,8 +33084,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -33940,7 +33947,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4145406350
+  SortKey: 755367442
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -34769,7 +34776,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 800123182
+  SortKey: 1705051570
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -35185,7 +35192,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 2521732591
+      value: 3426660979
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -35745,7 +35752,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2620069617
+  SortKey: 3524998005
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -35935,7 +35942,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 3872975022
+      value: 482936114
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -36821,7 +36828,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1329502414
+  SortKey: 2234430802
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -37460,7 +37467,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 3987821514
+      value: 597782606
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -39262,8 +39269,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294964480
-  m_fontColor: {r: 0, g: 0.96, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.518, g: 0.573, b: 0.651, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -39280,13 +39287,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -40627,7 +40634,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3534136878
+  SortKey: 144097970
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -40720,8 +40727,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -25, y: 120}
-  m_SizeDelta: {x: 376, y: 322}
+  m_AnchoredPosition: {x: -24, y: 116}
+  m_SizeDelta: {x: 368, y: 312}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &955915371
 MonoBehaviour:
@@ -40730,13 +40737,13 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 955915369}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 1}
-  m_EffectDistance: {x: 2, y: -2}
+  m_EffectColor: {r: 0.118, g: 0.161, b: 0.231, a: 0.4}
+  m_EffectDistance: {x: 1, y: -1}
   m_UseGraphicAlpha: 1
 --- !u!114 &955915372
 MonoBehaviour:
@@ -40753,12 +40760,12 @@ MonoBehaviour:
   m_Padding:
     m_Left: 12
     m_Right: 12
-    m_Top: 44
+    m_Top: 42
     m_Bottom: 12
   m_ChildAlignment: 4
   m_StartCorner: 0
   m_StartAxis: 0
-  m_CellSize: {x: 82, y: 82}
+  m_CellSize: {x: 80, y: 80}
   m_Spacing: {x: 8, y: 8}
   m_Constraint: 1
   m_ConstraintCount: 4
@@ -40775,7 +40782,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.03137255, g: 0.0627451, b: 0.101960786, a: 0.94}
+  m_Color: {r: 0.043, g: 0.067, b: 0.094, a: 0.8}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -41617,7 +41624,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 230972138
+      value: 1135900526
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -42801,7 +42808,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -42818,8 +42825,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -44644,7 +44651,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2807846111
+  SortKey: 3712774499
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -44721,7 +44728,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u2605OUT"
+  m_Text: OUT
 --- !u!222 &1046869201
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -45064,7 +45071,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 320, y: -230}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1053468366
 MonoBehaviour:
@@ -45096,8 +45103,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -46254,7 +46261,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 140, y: -230}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1085174785
 MonoBehaviour:
@@ -46286,8 +46293,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -46999,7 +47006,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3200000000000114010, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4292925132
+      value: 4289106564
       objectReference: {fileID: 0}
     - target: {fileID: 3200000000000114011, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -47898,7 +47905,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1289133679
+  SortKey: 2194062067
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -48385,7 +48392,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2668236115
+  SortKey: 3573164503
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -49122,7 +49129,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1066383323
+  SortKey: 1971311711
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -49294,7 +49301,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 50, y: -230}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1155467108
 MonoBehaviour:
@@ -49326,8 +49333,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -49543,7 +49550,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1226969457
+  SortKey: 2131897845
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -49846,7 +49853,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 25379.469
+  phase: 25389.594
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -51004,7 +51011,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 1564299046
+      value: 2469227434
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -51059,7 +51066,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1201099331
 MonoBehaviour:
@@ -51091,8 +51098,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -51427,7 +51434,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 308988970
+  SortKey: 1213917358
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -51921,7 +51928,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3676417348
+  SortKey: 286378440
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -52085,7 +52092,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 755616908
+  SortKey: 1660545296
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -52459,7 +52466,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3330078582
+  SortKey: 4235006970
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -53224,7 +53231,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3963896437
+  SortKey: 573857529
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -53563,7 +53570,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3991503140
+  SortKey: 601464232
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -54778,7 +54785,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3866548455
+  SortKey: 476509547
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -54945,6 +54952,7 @@ GameObject:
   - component: {fileID: 1326555598}
   - component: {fileID: 1326555600}
   - component: {fileID: 1326555599}
+  - component: {fileID: 1326555601}
   m_Layer: 0
   m_Name: PaperVisual
   m_TagString: Untagged
@@ -55024,6 +55032,27 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1326555597}
   m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!65 &1326555601
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1326555597}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.0000008, y: 1.0000005, z: 0.00000009776197}
+  m_Center: {x: -0.00024414062, y: -0.00008773804, z: 0}
 --- !u!1 &1327347244
 GameObject:
   m_ObjectHideFlags: 0
@@ -55669,7 +55698,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 142350068
+  SortKey: 1047278456
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -56369,8 +56398,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294964480
-  m_fontColor: {r: 0, g: 0.96, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.518, g: 0.573, b: 0.651, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -56387,13 +56416,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -56482,7 +56511,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 50, y: -50}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1360560174
 MonoBehaviour:
@@ -56514,8 +56543,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -56645,7 +56674,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 175606995
+  SortKey: 1080535383
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -58150,7 +58179,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -58167,8 +58196,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -58560,7 +58589,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1556624660
+  SortKey: 2461553048
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -59824,7 +59853,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2482425951
+  SortKey: 3387354339
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -61998,7 +62027,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -62015,8 +62044,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -63226,8 +63255,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294964480
-  m_fontColor: {r: 0, g: 0.96, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.518, g: 0.573, b: 0.651, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -63244,13 +63273,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -64802,7 +64831,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -64819,8 +64848,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -66636,7 +66665,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2258152410
+  SortKey: 3163080798
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -67344,7 +67373,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 623671589
+  SortKey: 1528599977
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -67496,7 +67525,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u26A1IN"
+  m_Text: IN
 --- !u!222 &1657825689
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -67898,7 +67927,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3625217021
+  SortKey: 235178113
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -67947,7 +67976,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 140, y: -50}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1671085273
 MonoBehaviour:
@@ -67979,8 +68008,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -68603,7 +68632,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3544588813
+  SortKey: 154549905
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -69119,7 +69148,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4265723602
+  SortKey: 875684694
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -71082,7 +71111,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 1503983397
+      value: 2408911785
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -71417,7 +71446,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2699323245
+  SortKey: 3604251633
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -73271,7 +73300,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -73288,8 +73317,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -73853,7 +73882,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -73870,8 +73899,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -75489,7 +75518,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 755455608
+  SortKey: 1660383996
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -75730,7 +75759,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
       propertyPath: SortKey
-      value: 3276374387
+      value: 4181302775
       objectReference: {fileID: 0}
     - target: {fileID: 3060718100142058481, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -75983,7 +76012,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 2816167491
+      value: 3721095879
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -77141,7 +77170,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3673726028
+  SortKey: 283687120
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -78987,7 +79016,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -79004,8 +79033,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -79257,7 +79286,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3027240038
+  SortKey: 3932168426
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -80417,7 +80446,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2155914776
+  SortKey: 3060843164
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -80467,7 +80496,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1964755177
 MonoBehaviour:
@@ -80499,8 +80528,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -81237,7 +81266,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 50, y: -140}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1980185546
 MonoBehaviour:
@@ -81269,8 +81298,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -81800,7 +81829,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 448615114
+  SortKey: 1353543502
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -82268,7 +82297,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 2565870261
+      value: 3470798649
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -82947,7 +82976,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 249608553
+  SortKey: 1154536941
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -83063,7 +83092,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3945583251
+  SortKey: 555544343
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -83789,7 +83818,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -83806,8 +83835,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -84359,7 +84388,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -84376,8 +84405,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -85062,7 +85091,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3809383609
+  SortKey: 419344701
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -85103,7 +85132,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2092493066
+  SortKey: 2997421454
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -86165,7 +86194,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2928046425
+  SortKey: 3832974813
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -86545,7 +86574,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -86562,8 +86591,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -87342,7 +87371,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -87359,8 +87388,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -87941,7 +87970,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3104006904
+  SortKey: 4008935292
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -88153,7 +88182,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1296703545456353999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
       propertyPath: SortKey
-      value: 3296504528
+      value: 4201432916
       objectReference: {fileID: 0}
     - target: {fileID: 4923818849633979999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
       propertyPath: m_Name
@@ -171806,7 +171835,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 753517321
+  SortKey: 1658445709
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -199870,7 +199899,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 512289829
+  SortKey: 1417218217
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -201865,7 +201894,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1684488495
+  SortKey: 2589416883
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -205732,7 +205761,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2828061846
+  SortKey: 3732990234
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -225584,6 +225613,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -230688,6 +230718,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -235841,6 +235872,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -236661,7 +236693,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2403519826
+  SortKey: 3308448214
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -241237,6 +241269,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -246156,6 +246189,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -253856,6 +253890,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -259024,6 +259059,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -259843,6 +259879,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -261497,6 +261534,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -263887,7 +263925,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3106958327
+  SortKey: 4011886715
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -266034,6 +266072,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -266502,6 +266541,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -271422,6 +271462,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -272872,6 +272913,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -276736,7 +276778,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1032176225
+  SortKey: 1937104613
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -281935,7 +281977,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 626952313
+  SortKey: 1531880701
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -285139,6 +285181,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -285342,6 +285385,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -285445,6 +285489,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -293221,6 +293266,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -294217,7 +294263,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4290433377
+  SortKey: 900394469
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -296837,6 +296883,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -300602,7 +300649,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3154609896
+  SortKey: 4059538284
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -301302,7 +301349,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1926749827
+  SortKey: 2831678215
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -304252,6 +304299,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -306462,7 +306510,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 775833152
+  SortKey: 1680761540
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -312554,6 +312602,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -313544,6 +313593,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -316557,7 +316607,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3430457352
+  SortKey: 40418444
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -317606,6 +317656,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -318030,6 +318081,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -321126,6 +321178,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -328585,7 +328638,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2196434993
+  SortKey: 3101363381
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -331073,6 +331126,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -333183,6 +333237,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -338686,6 +338741,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -342002,6 +342058,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -342567,7 +342624,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 992195954
+  SortKey: 1897124342
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -343399,6 +343456,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -343600,6 +343658,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -346962,6 +347021,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -349303,7 +349363,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1308934694
+  SortKey: 2213863082
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -349712,6 +349772,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -350443,6 +350504,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -351417,7 +351479,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 420880482
+  SortKey: 1325808870
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -351752,6 +351814,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -356178,7 +356241,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3709729184
+  SortKey: 319690276
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -357786,7 +357849,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2867710855
+  SortKey: 3772639243
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -360140,6 +360203,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -361455,7 +361519,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2567204805
+  SortKey: 3472133193
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -362520,6 +362584,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -362849,6 +362914,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -362993,6 +363059,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -368023,7 +368090,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1217117441
+  SortKey: 2122045829
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -368813,6 +368880,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -371304,6 +371372,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -371723,6 +371792,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -372113,6 +372183,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
@@ -372862,6 +372933,7 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
