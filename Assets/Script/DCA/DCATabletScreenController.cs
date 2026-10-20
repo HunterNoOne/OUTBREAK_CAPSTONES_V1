@@ -53,8 +53,6 @@ namespace OUTBREAK.DCA
         [Header("Door Buttons Navigation (Q, E, Space)")]
         private List<Button> doorButtons = new List<Button>();
         private int selectedDoorIndex = 0;
-        private GameObject doorSelectionReticle;
-        private Image reticleImage;
 
         [Header("Evacuation Selection (Bãi Đáp Trực Thăng)")]
         [SerializeField] private GameObject panelEvacChoice;
@@ -401,13 +399,13 @@ namespace OUTBREAK.DCA
             }
             else
             {
-                if (doorSelectionReticle != null)
-                {
-                    doorSelectionReticle.SetActive(false);
-                }
                 foreach (var btn in doorButtons)
                 {
-                    if (btn != null) btn.transform.localScale = Vector3.one;
+                    if (btn != null)
+                    {
+                        var outline = btn.GetComponent<Outline>();
+                        if (outline != null) outline.enabled = false;
+                    }
                 }
             }
 
@@ -496,65 +494,37 @@ namespace OUTBREAK.DCA
             }
         }
 
-        private void EnsureSelectionReticle()
-        {
-            if (doorSelectionReticle != null) return;
-
-            doorSelectionReticle = new GameObject("DoorSelectionReticle");
-            doorSelectionReticle.layer = gameObject.layer;
-
-            reticleImage = doorSelectionReticle.AddComponent<Image>();
-            reticleImage.color = new Color(0f, 1f, 1f, 0.45f); // Neon Cyan
-            reticleImage.raycastTarget = false;
-
-            var outline = doorSelectionReticle.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 1f, 1f, 1f); // Neon Cyan phát sáng
-            outline.effectDistance = new Vector2(3f, 3f);
-
-            doorSelectionReticle.SetActive(false);
-        }
-
         private void UpdateDoorSelectionHighlight()
         {
             if (doorButtons.Count == 0)
             {
                 RefreshDoorButtons();
-                if (doorButtons.Count == 0)
-                {
-                    if (doorSelectionReticle != null) doorSelectionReticle.SetActive(false);
-                    return;
-                }
+                if (doorButtons.Count == 0) return;
             }
-
-            EnsureSelectionReticle();
 
             for (int i = 0; i < doorButtons.Count; i++)
             {
                 var btn = doorButtons[i];
                 if (btn == null) continue;
 
-                if (i == selectedDoorIndex)
+                bool isSelected = (i == selectedDoorIndex);
+
+                // Điều khiển viền xanh hiển thị chính xác theo hình dạng sprite của nút
+                var outline = btn.GetComponent<Outline>();
+                if (outline == null)
                 {
-                    // Phóng to nhẹ để người chơi nhìn rõ từ góc nhìn FPV
-                    btn.transform.localScale = Vector3.one * 1.3f;
+                    outline = btn.gameObject.AddComponent<Outline>();
+                }
+                if (outline != null)
+                {
+                    outline.enabled = isSelected;
+                    outline.effectColor = new Color(0f, 0.95f, 1f, 1f); // Neon Cyan phát sáng
+                    outline.effectDistance = new Vector2(2f, 2f);
+                }
 
-                    if (doorSelectionReticle != null)
-                    {
-                        doorSelectionReticle.transform.SetParent(btn.transform, false);
-                        doorSelectionReticle.transform.SetAsLastSibling();
-                        var rt = doorSelectionReticle.GetComponent<RectTransform>();
-                        if (rt != null)
-                        {
-                            rt.anchorMin = Vector2.zero;
-                            rt.anchorMax = Vector2.one;
-                            rt.sizeDelta = new Vector2(10f, 10f);
-                            rt.anchoredPosition = Vector2.zero;
-                            rt.localScale = Vector3.one;
-                            rt.localRotation = Quaternion.identity;
-                        }
-                        doorSelectionReticle.SetActive(true);
-                    }
-
+                if (isSelected)
+                {
+                    btn.Select();
                     string doorName = GetDoorDisplayName(btn);
                     var bioBtn = btn.GetComponent<BioAutoDoorButton>();
                     if (bioBtn != null)
@@ -577,10 +547,6 @@ namespace OUTBREAK.DCA
                     {
                         LogMessage($"[CỬA {selectedDoorIndex + 1}/{doorButtons.Count}] {doorName} | [Q/E]: Chuyển | [SPACE]: Khóa/Mở");
                     }
-                }
-                else
-                {
-                    btn.transform.localScale = Vector3.one;
                 }
             }
         }
@@ -625,21 +591,30 @@ namespace OUTBREAK.DCA
                 string doorName = GetDoorDisplayName(targetBtn);
                 LogMessage($"► ĐÃ PHÁT LỆNH KHÓA CỬA 45S: {doorName}");
 
-                // Hiệu ứng nháy đổi màu reticle sang xanh lá báo hoàn tất thao tác
-                if (reticleImage != null)
+                // Hiệu ứng nháy đổi màu viền sang xanh lá báo hoàn tất thao tác
+                var outline = targetBtn.GetComponent<Outline>();
+                if (outline != null)
                 {
-                    reticleImage.color = new Color(0.2f, 1f, 0.4f, 0.9f);
-                    CancelInvoke(nameof(ResetReticleColor));
-                    Invoke(nameof(ResetReticleColor), 0.25f);
+                    outline.effectColor = new Color(0.2f, 1f, 0.4f, 1f);
+                    CancelInvoke(nameof(ResetSelectedOutlineColor));
+                    Invoke(nameof(ResetSelectedOutlineColor), 0.25f);
                 }
             }
         }
 
-        private void ResetReticleColor()
+        private void ResetSelectedOutlineColor()
         {
-            if (reticleImage != null)
+            if (doorButtons.Count > 0 && selectedDoorIndex >= 0 && selectedDoorIndex < doorButtons.Count)
             {
-                reticleImage.color = new Color(0f, 1f, 1f, 0.45f);
+                var currentBtn = doorButtons[selectedDoorIndex];
+                if (currentBtn != null)
+                {
+                    var outline = currentBtn.GetComponent<Outline>();
+                    if (outline != null)
+                    {
+                        outline.effectColor = new Color(0f, 0.95f, 1f, 1f);
+                    }
+                }
             }
         }
 

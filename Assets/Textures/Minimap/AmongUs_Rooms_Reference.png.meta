@@ -43,7 +43,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 0
@@ -95,7 +95,403 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
-    sprites: []
+    sprites:
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 658
+        width: 181
+        height: 166
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 865fb17a8db300e42940d276c833434e
+      internalID: 1860792150
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_1
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 674
+        width: 153
+        height: 94
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 49e5b2efb1b29354eb712353e873b4e7
+      internalID: 1767146823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_2
+      rect:
+        serializedVersion: 2
+        x: 441
+        y: 666
+        width: 153
+        height: 108
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb18c2fbd7410914a85e225b97983534
+      internalID: -711632983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_3
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 667
+        width: 144
+        height: 109
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: db805fc7ffe11f8499c5c4521ed33ee0
+      internalID: -1879306838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_4
+      rect:
+        serializedVersion: 2
+        x: 856
+        y: 667
+        width: 165
+        height: 157
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 07fd479f76793534aa9de319f7f8493a
+      internalID: -1287661774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_5
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 456
+        width: 159
+        height: 118
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ad7ae4b77136aba4c978b750d3751c44
+      internalID: -723520252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_6
+      rect:
+        serializedVersion: 2
+        x: 223
+        y: 438
+        width: 204
+        height: 151
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 508811d4570d2c94bb55799a8338a346
+      internalID: 444140203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_7
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 460
+        width: 145
+        height: 114
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 84e73b68c5f1ad0408e3e7863a805cf0
+      internalID: -2005142729
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_8
+      rect:
+        serializedVersion: 2
+        x: 653
+        y: 461
+        width: 145
+        height: 113
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 189ded61fccc26b4c90631f6380c2a50
+      internalID: 1144893709
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_9
+      rect:
+        serializedVersion: 2
+        x: 761
+        y: 572
+        width: 12
+        height: 4
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b3ec484a31bc5b045823ba015c28282d
+      internalID: 834130912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_10
+      rect:
+        serializedVersion: 2
+        x: 853
+        y: 462
+        width: 144
+        height: 110
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a0de6e94370844f44a48860df0c08769
+      internalID: -128010294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_11
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 19
+        width: 166
+        height: 166
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 052cb30935ec9a24991611133219859a
+      internalID: -1375160251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_12
+      rect:
+        serializedVersion: 2
+        x: 26
+        y: 250
+        width: 153
+        height: 118
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e81e4472c544bc7448d3ea4dcba82c5b
+      internalID: 588553746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_13
+      rect:
+        serializedVersion: 2
+        x: 222
+        y: 19
+        width: 171
+        height: 167
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e1b6d1d42f39d3e49a3a2a704afa4677
+      internalID: -1712089395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_14
+      rect:
+        serializedVersion: 2
+        x: 228
+        y: 242
+        width: 161
+        height: 131
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ed64b5683f77bb45a676a5f23db211a
+      internalID: -89451955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_15
+      rect:
+        serializedVersion: 2
+        x: 422
+        y: 229
+        width: 202
+        height: 155
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3670d2fcb7bb95f48b7f6a84fb2e24fc
+      internalID: -1854932133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_16
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 245
+        width: 170
+        height: 120
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 73ca51af897b33142bcce47e7d254a2c
+      internalID: 2127503766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AmongUs_Rooms_Reference_17
+      rect:
+        serializedVersion: 2
+        x: 857
+        y: 0
+        width: 167
+        height: 357
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f0e5b11498655d47ad2196110983a94
+      internalID: 675036691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -108,8 +504,28 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries: []
-    nameFileIdTable: {}
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      AmongUs_Rooms_Reference_0: 1860792150
+      AmongUs_Rooms_Reference_1: 1767146823
+      AmongUs_Rooms_Reference_10: -128010294
+      AmongUs_Rooms_Reference_11: -1375160251
+      AmongUs_Rooms_Reference_12: 588553746
+      AmongUs_Rooms_Reference_13: -1712089395
+      AmongUs_Rooms_Reference_14: -89451955
+      AmongUs_Rooms_Reference_15: -1854932133
+      AmongUs_Rooms_Reference_16: 2127503766
+      AmongUs_Rooms_Reference_17: 675036691
+      AmongUs_Rooms_Reference_2: -711632983
+      AmongUs_Rooms_Reference_3: -1879306838
+      AmongUs_Rooms_Reference_4: -1287661774
+      AmongUs_Rooms_Reference_5: -723520252
+      AmongUs_Rooms_Reference_6: 444140203
+      AmongUs_Rooms_Reference_7: -2005142729
+      AmongUs_Rooms_Reference_8: 1144893709
+      AmongUs_Rooms_Reference_9: 834130912
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
