@@ -172,12 +172,13 @@ namespace Outbreak.UI
             {
                 case EvacSubState.ChoosingHelipad:
                     if (textPhaseTitle != null) textPhaseTitle.text = "GIAI ĐOẠN SƠ TÁN · CHỈ ĐỊNH ĐIỂM ĐÁP";
-                    bool isLocalDCA = (_localPlayer != null && _localPlayer.IsDCA) || (tm.SelectedHelipadIndex == -1);
+                    bool hasDCAInRoom = PlayerState.AllPlayers.Exists(p => p != null && p.IsDCA);
+                    bool isLocalDCA = (_localPlayer != null && _localPlayer.IsDCA) || (!hasDCAInRoom && _localPlayer != null && !_localPlayer.IsInfected);
                     if (textStatusBadge != null)
                     {
                         if (isLocalDCA)
                         {
-                            textStatusBadge.text = "[DCA] BẤM PHÍM [1]: BÃI ALPHA (CỔNG TÂY)  |  PHÍM [2]: BÃI BETA (CỔNG ĐÔNG)";
+                            textStatusBadge.text = "[DCA] BẤM PHÍM [Z]: BÃI ALPHA (CỔNG TÂY)  |  PHÍM [X]: BÃI BETA (CỔNG ĐÔNG)";
                             textStatusBadge.color = colorWaitingVaccine;
                         }
                         else
@@ -193,19 +194,22 @@ namespace Outbreak.UI
                     }
                     if (sliderDefenseProgress != null) sliderDefenseProgress.value = 0f;
 
-                    // Cho phép DCA bấm phím 1 hoặc 2 trực tiếp trên bàn phím
-                    var kb = UnityEngine.InputSystem.Keyboard.current;
-                    if (kb != null)
+                    // Chỉ cho phép DCA (hoặc Survivor khi không có ai là DCA) bấm phím Z hoặc X trực tiếp trên bàn phím
+                    if (isLocalDCA)
                     {
-                        if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)
+                        var kb = UnityEngine.InputSystem.Keyboard.current;
+                        if (kb != null)
                         {
-                            tm.SetSelectedHelipad(0);
-                            Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Alpha (Cổng Tây) bằng phím 1!");
-                        }
-                        else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)
-                        {
-                            tm.SetSelectedHelipad(1);
-                            Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Beta (Cổng Đông) bằng phím 2!");
+                            if (kb.zKey.wasPressedThisFrame)
+                            {
+                                tm.SetSelectedHelipad(0);
+                                Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Alpha (Cổng Tây) bằng phím Z!");
+                            }
+                            else if (kb.xKey.wasPressedThisFrame)
+                            {
+                                tm.SetSelectedHelipad(1);
+                                Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Beta (Cổng Đông) bằng phím X!");
+                            }
                         }
                     }
                     break;
