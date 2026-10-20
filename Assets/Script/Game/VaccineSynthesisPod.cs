@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Outbreak.Game
 {
     /// <summary>
-    /// Máy picpod2: gắn Vaccine gần ổn định (Bước 2) rồi mở UI điều nhiệt (Bước 3).
+    /// Máy picpod2: gắn Vaccine gần hoàn thiện (Bước 2) rồi mở UI điều nhiệt (Bước 3).
     /// State puzzle vẫn nằm trên <see cref="ChemicalMixingStation"/>.
     /// </summary>
     public sealed class VaccineSynthesisPod : MonoBehaviour, IInteractable
@@ -40,7 +40,7 @@ namespace Outbreak.Game
                 return "Giữ [E] Phá máy điều nhiệt (+15 EXP)";
             }
 
-            if (station.IsComplete) return "Ống Vaccine Gốc đã hoàn thành";
+            if (station.IsComplete) return $"{Mg4EmptyPhialItems.FinalDisplayName} đã hoàn thành";
 
             if (station.AreEmptyPhialsPendingLoad())
                 return "[E] Máy picpod2 — Cần lắp 3 lọ rỗng & đong tại bàn pha chế trước";
@@ -57,7 +57,7 @@ namespace Outbreak.Game
                     station.HasFormulaUnlocked
                         ? "[E] Máy picpod2 — Bước 3: Điều nhiệt 3 khoang → 50"
                         : "[E] Máy picpod2 (Cần kết hợp 3 mảnh phiếu trong túi)",
-                _ => "[E] Máy picpod2 — Pha Chế Ống Vaccine Gốc"
+                _ => $"[E] Máy picpod2 — Pha Chế {Mg4EmptyPhialItems.FinalDisplayName}"
             };
         }
 

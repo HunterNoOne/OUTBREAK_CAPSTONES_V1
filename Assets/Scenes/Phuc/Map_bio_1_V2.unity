@@ -13469,7 +13469,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskId: 
-  displayName: "Pha Ch\u1EBF \u1ED0ng Vaccine G\u1ED1c"
+  displayName: "Pha Chế Vaccine hoàn thiện"
   taskIcon: {fileID: 0}
   isMandatory: 1
 --- !u!114 &741554891

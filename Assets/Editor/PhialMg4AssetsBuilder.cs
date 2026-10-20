@@ -42,7 +42,7 @@ public static class PhialMg4AssetsBuilder
             Mg4EmptyPhialItems.NearStableDisplayName);
         UpdatePreparedItemData(nearStable);
         NetworkObject finalVial = BuildPhialVialPrefab(finalMat,
-            FinalPrefabPath, "Mg4StableVaccineVial", "item_vaccine_fever", "Ống Vaccine Gốc");
+            FinalPrefabPath, "Mg4StableVaccineVial", "item_vaccine_fever", Mg4EmptyPhialItems.FinalDisplayName);
         UpdateFinalVaccineItemData(finalVial);
         NetworkObject emptyPickup = BuildEmptyPhialPickupPrefab(phialMat);
         UpdateEmptyPhialItemData(emptyPickup);
@@ -273,7 +273,7 @@ public static class PhialMg4AssetsBuilder
         so.FindProperty("itemId").stringValue = PreparedItemId;
         so.FindProperty("itemName").stringValue = Mg4EmptyPhialItems.NearStableDisplayName;
         so.FindProperty("description").stringValue =
-            "Ống nghiệm số 1 sau khi đong đúng tại bàn pha chế. Mang sang picpod2, gắn vào máy rồi cân nhiệt về 50 để đúc Ống Vaccine Gốc.";
+            "Ống nghiệm số 1 sau khi đong đúng tại bàn pha chế. Mang sang picpod2, gắn vào máy rồi cân nhiệt về 50 để đúc " + Mg4EmptyPhialItems.FinalDisplayName + ".";
         so.FindProperty("maxStack").intValue = 1;
         so.FindProperty("itemType").enumValueIndex = (int)ItemType.Key;
         so.FindProperty("actionType").enumValueIndex = (int)ItemActionType.None;

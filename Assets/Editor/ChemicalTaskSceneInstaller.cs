@@ -143,7 +143,7 @@ public static class ChemicalTaskSceneInstaller
         root.AddComponent<NetworkObject>();
 
         GameTaskObject task = root.AddComponent<GameTaskObject>();
-        task.displayName = "Pha Chế Ống Vaccine Gốc";
+        task.displayName = "Pha Chế " + Mg4EmptyPhialItems.FinalDisplayName;
         task.isMandatory = true;
 
         ChemicalMixingStation station = root.AddComponent<ChemicalMixingStation>();
@@ -328,7 +328,7 @@ public static class ChemicalTaskSceneInstaller
             "[NV8] Rebuilt MG4 vaccine lab at CHEMICAL " + stationWorldPos +
             "; picpod2 at " + podWorldPos +
             "; missing page at SECRET_LAB " + missingPageWorldPos +
-            ". Flow: nhặt 3 lọ rỗng → lắp bàn → đong → Vaccine gần ổn định → gắn picpod2 → Ống Vaccine Gốc.");
+            ". Flow: nhặt 3 lọ rỗng → lắp bàn → đong → " + Mg4EmptyPhialItems.NearStableDisplayName + " → gắn picpod2 → " + Mg4EmptyPhialItems.FinalDisplayName + ".");
         return root;
     }
 

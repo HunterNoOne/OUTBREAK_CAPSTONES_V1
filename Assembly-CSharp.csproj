@@ -238,6 +238,15 @@
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />
     <Compile Include="Assets\Script\Game\ChemicalMixingStation.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.EmptyPhials.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Formula.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Interaction.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.LocalUI.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Sabotage.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Thermal.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Validation.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Vials.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Visuals.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryItem.cs" />
     <Compile Include="Assets\Script\UI\GamePauseUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseAuthManager.cs" />

@@ -1,6 +1,4 @@
 using Outbreak.Interaction;
-using Outbreak.Inventory;
-using Outbreak.UI;
 using OUTBREAK.Game;
 using UnityEngine;
 
@@ -28,6 +26,11 @@ namespace Outbreak.Game
                     ? "[E] Đọc lại Phiếu 1/3 (đã có trong túi)"
                     : "[E] Đọc lại Phiếu 2/3 (đã có trong túi)";
 
+            GameTaskObject taskObj = GameTaskObject.FindOn(this);
+            string lockedPrompt = taskObj != null ? taskObj.LockedActPrompt() : null;
+            if (lockedPrompt != null)
+                return lockedPrompt;
+
             return pageNumber == 1
                 ? "[E] Nhặt Mảnh Phiếu Công Thức 1/3"
                 : "[E] Nhặt Mảnh Phiếu Công Thức 2/3";
@@ -36,6 +39,14 @@ namespace Outbreak.Game
         public bool CanInteract(PlayerController player)
         {
             if (player == null || station == null) return false;
+
+            if (!PlayerAlreadyHasFragment(player))
+            {
+                GameTaskObject taskObj = GameTaskObject.FindOn(this);
+                if (taskObj != null && taskObj.IsLockedByCurrentAct())
+                    return false;
+            }
+
             PlayerState state = player.GetComponent<PlayerState>();
             if (state == null || !state.IsNetworkReady
                 || (!state.IsSurvivor && !state.IsDCA) || state.IsIncapacitated) return false;
@@ -60,6 +71,12 @@ namespace Outbreak.Game
                 renderer.enabled = false;
             Collider hitbox = GetComponent<Collider>();
             if (hitbox != null) hitbox.enabled = false;
+
+            var taskObj = GetComponent<GameTaskObject>();
+            if (taskObj != null && !taskObj.IsCompleted)
+            {
+                taskObj.ReportComplete();
+            }
         }
 
         private void Update()
@@ -80,12 +97,7 @@ namespace Outbreak.Game
         }
 
         private bool PlayerAlreadyHasFragment(PlayerController player)
-        {
-            InventoryManager inventory = player != null ? player.Inventory : null;
-            if (inventory == null) return false;
-            return inventory.HasItem(Mg4FormulaItems.FragmentId(pageNumber))
-                   || inventory.HasItem(Mg4FormulaItems.Complete);
-        }
+            => Mg4FormulaItems.HoldsFragmentOrComplete(player, pageNumber);
 
         public void OnHoldProgress(PlayerController player, float progress) { }
         public void OnCancelInteract(PlayerController player) { }

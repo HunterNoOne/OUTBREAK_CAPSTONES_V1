@@ -717,15 +717,15 @@ namespace Outbreak.Inventory
             if (page == 0 && !assembled) return false;
 
             var player = GetComponent<PlayerController>();
-            var station = UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
-            if (player == null || station == null)
+            if (player == null)
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                    Outbreak.Game.ChemicalMixingStation.MissingFormulaStationMessage);
                 return true;
             }
 
-            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
-            if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
+            if (!Outbreak.Game.ChemicalMixingStation.TryPrepareFormulaRead(out var station))
+                return true;
             if (assembled)
             {
                 if (!station.OpenAssembledFormulaFromInventory(player))

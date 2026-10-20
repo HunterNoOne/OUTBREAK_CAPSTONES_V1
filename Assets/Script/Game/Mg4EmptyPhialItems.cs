@@ -7,8 +7,11 @@ namespace Outbreak.Game
         public const string EmptyPhialDisplayName = "Lọ Rỗng Pha Chế";
         public const int RequiredCount = 3;
 
-        /// <summary>Giữ id cũ để không gãy inventory / prefab; tên hiển thị = Vaccine gần ổn định.</summary>
+        /// <summary>Ống sau khi đong, chưa điều nhiệt. Id vẫn là item_mg4_prepared_vial.</summary>
         public const string NearStableVaccine = ChemicalMixingStation.PreparedVialItemId;
-        public const string NearStableDisplayName = "Vaccine gần ổn định";
+        public const string NearStableDisplayName = "Vaccine gần hoàn thiện";
+
+        /// <summary>Ống sau khi điều nhiệt về 50/50/50. Id vẫn là item_vaccine_fever.</summary>
+        public const string FinalDisplayName = "Vaccine hoàn thiện";
     }
 }

@@ -1,6 +1,4 @@
 using Outbreak.Game;
-using Outbreak.UI;
-using OUTBREAK.Game;
 using UnityEngine;
 
 namespace Outbreak.Inventory.ItemBehaviors
@@ -15,16 +13,8 @@ namespace Outbreak.Inventory.ItemBehaviors
             PlayerController player = user != null ? user.GetComponent<PlayerController>() : null;
             if (player == null || !player.HasInputAuthority) return false;
 
-            ChemicalMixingStation station = Object.FindFirstObjectByType<ChemicalMixingStation>();
-            if (station == null)
-            {
-                ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
+            if (!ChemicalMixingStation.TryPrepareFormulaRead(out ChemicalMixingStation station))
                 return false;
-            }
-
-            Outbreak.UI.InventoryUIManager invUi = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
-            if (invUi != null && Outbreak.UI.InventoryUIManager.IsBagOpen)
-                invUi.CloseBag();
 
             return station.OpenAssembledFormulaFromInventory(player);
         }

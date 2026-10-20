@@ -737,7 +737,7 @@ namespace Outbreak.Game
                             "<color=#B83227><b>🔒 CHƯA CÓ BẢN CHÍNH THỨC</b></color>\n\n" +
                             $"{Mg4EmptyPhialItems.NearStableDisplayName} đã gắn vào picpod2.\n" +
                             "Nhặt đủ <b>3 mảnh phiếu</b> → mở túi (<b>Tab</b>) → bấm <b>KẾT HỢP</b>\n" +
-                            "để mở khóa HIGH / MID / LOW → nhận <b>Ống Vaccine Gốc</b>!";
+                            $"để mở khóa HIGH / MID / LOW → nhận <b>{Mg4EmptyPhialItems.FinalDisplayName}</b>!";
                     }
                 }
             }
