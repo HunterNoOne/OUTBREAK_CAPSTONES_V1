@@ -58,13 +58,12 @@ namespace Outbreak.Game
         {
             if (IsComplete || IsCoolingDown) return;
             if (!TrySurvivorAtStation(playerId, info, out PlayerController player)) return;
-            if (!PlayerHasFormulaAccess(player)) return;
             ApplyThermalPressOnAuthority(player, buttonIndex);
         }
 
         private void ApplyThermalPressOnAuthority(PlayerController player, int buttonIndex)
         {
-            if (SynthesisStage != StageThermalControl || !PlayerHasFormulaAccess(player)) return;
+            if (SynthesisStage != StageThermalControl) return;
             if (IsThermalSettling || IsComplete) return;
             if (buttonIndex < 0 || buttonIndex > 2) return;
 
@@ -103,7 +102,7 @@ namespace Outbreak.Game
         private void BeginThermalSettle(PlayerController player)
         {
             float settle = Mathf.Max(0.5f, thermalSettleSeconds);
-            _feedback = $"Đạt 50/50/50 — mẫu đang ổn định, chuẩn bị xuất {Mg4EmptyPhialItems.FinalDisplayName}…";
+            _feedback = "Đạt 50/50/50 — mẫu đang ổn định, chuẩn bị xuất Ống Vaccine Gốc…";
 
             if (!IsNetworkValid)
             {
@@ -124,14 +123,14 @@ namespace Outbreak.Game
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_NotifyThermalSettling(NetworkId playerId)
         {
-            _feedback = $"Đạt 50/50/50 — mẫu đang ổn định, chuẩn bị xuất {Mg4EmptyPhialItems.FinalDisplayName}…";
+            _feedback = "Đạt 50/50/50 — mẫu đang ổn định, chuẩn bị xuất Ống Vaccine Gốc…";
             RefreshChemicalUI(_chemicalTaskUI);
         }
 
         private void FinishVaccineSynthesisOnAuthority(PlayerController player)
         {
             CompleteVaccineSynthesis(player);
-            _feedback = $"Hoàn thành! {Mg4EmptyPhialItems.FinalDisplayName} đã vào tay — mang đi cứu Survivor.";
+            _feedback = "Hoàn thành! Ống Vaccine Gốc đã vào tay — mang đi cứu Survivor.";
             if (IsNetworkValid)
                 RPC_NotifyVaccineComplete(player != null && player.Object != null ? player.Object.Id : default);
             else
@@ -144,7 +143,7 @@ namespace Outbreak.Game
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_NotifyVaccineComplete(NetworkId playerId)
         {
-            _feedback = $"Hoàn thành! {Mg4EmptyPhialItems.FinalDisplayName} đã vào tay — mang đi cứu Survivor.";
+            _feedback = "Hoàn thành! Ống Vaccine Gốc đã vào tay — mang đi cứu Survivor.";
             if (Runner != null && Runner.TryFindObject(playerId, out NetworkObject po))
             {
                 PlayerController pc = po.GetComponent<PlayerController>();

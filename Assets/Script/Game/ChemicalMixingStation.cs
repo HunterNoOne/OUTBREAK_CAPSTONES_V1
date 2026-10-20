@@ -12,7 +12,7 @@ namespace Outbreak.Game
     /// <summary>
     /// MG4 / NV8 – Máy Tổng Hợp Vaccine (lấy cảm hứng từ Resident Evil 3 Remake):
     /// - Bước 0: Nhặt 3 lọ rỗng → lắp vào bàn pha chế.
-    /// - Bước 1 (bàn lab): Đong 3 lọ A/B/C → xuất "Vaccine gần hoàn thiện" vào inventory.
+    /// - Bước 1 (bàn lab): Đong 3 lọ A/B/C → xuất "Vaccine gần ổn định" vào inventory.
     /// - Bước 2 (picpod2): Gắn ống gần ổn định vào máy điều nhiệt.
     /// - Bước 3 (picpod2): Điều nhiệt HIGH/MID/LOW → (50,50,50); cần bản chính thức (kết hợp 3 mảnh phiếu).
     /// - Infected: Giữ [E] phá máy (+15 EXP) trên bàn lab hoặc picpod2.
@@ -51,53 +51,56 @@ namespace Outbreak.Game
         [SerializeField] private string emptyPhialItemId = Mg4EmptyPhialItems.EmptyPhial;
 
         // ── Trạng thái tổng thể đồng bộ mạng ──────────────────────────────
-        [Networked] public int SynthesisStage { get; private set; }
-        [Networked] public NetworkBool HasMissingPage { get; private set; }
-        /// <summary>True after someone took fragment 3 from SECRET LAB (world prop hides).</summary>
-        [Networked] public NetworkBool FormulaPage3Taken { get; private set; }
-        [Networked] public NetworkBool IsSabotaged { get; private set; }
-        [Networked] public NetworkBool IsComplete { get; private set; }
+        [HideInInspector, Networked] public int SynthesisStage { get; private set; }
+        [HideInInspector, Networked] public NetworkBool HasMissingPage { get; private set; }
+        /// <summary>Mỗi mảnh chỉ có một tờ trên map. Ai nhặt trước thì tờ đó biến mất với cả đội.</summary>
+        [HideInInspector, Networked] public NetworkBool FormulaPage1Taken { get; private set; }
+        [HideInInspector, Networked] public NetworkBool FormulaPage2Taken { get; private set; }
+        [HideInInspector, Networked] public NetworkBool FormulaPage3Taken { get; private set; }
+        [HideInInspector, Networked] public NetworkBool IsSabotaged { get; private set; }
+        [HideInInspector, Networked] public NetworkBool IsComplete { get; private set; }
         /// <summary>Đã đạt 50/50/50 — đang ổn định mẫu trước khi trao vaccine (tránh kết thúc giật).</summary>
-        [Networked] public NetworkBool ThermalSettling { get; private set; }
+        [HideInInspector, Networked] public NetworkBool ThermalSettling { get; private set; }
         [Networked] private TickTimer ThermalSettleTimer { get; set; }
         [Networked] private NetworkId ThermalSettlePlayerId { get; set; }
-        [Networked] public NetworkBool PreparedVialExported { get; private set; }
+        [HideInInspector, Networked] public NetworkBool PreparedVialExported { get; private set; }
         /// <summary>Đã lắp đủ 3 lọ rỗng lên bàn — mới được đong.</summary>
-        [Networked] public NetworkBool EmptyPhialsLoaded { get; private set; }
+        [HideInInspector, Networked] public NetworkBool EmptyPhialsLoaded { get; private set; }
+        /// <summary>Bit 0..2: lọ A/B/C đã đưa từ túi lên bàn.</summary>
+        [HideInInspector, Networked] public int EmptyPhialsInsertedMask { get; private set; }
         /// <summary>Bit 0..2: lọ rỗng còn ngoài map để nhặt.</summary>
-        [Networked] public int EmptyPhialsWorldMask { get; private set; }
+        [HideInInspector, Networked] public int EmptyPhialsWorldMask { get; private set; }
         [Networked] private NetworkBool VaccineAddedToToolbar { get; set; }
-        [Networked] public int AttemptsUsed { get; private set; }
+        [HideInInspector, Networked] public int AttemptsUsed { get; private set; }
         [Networked] private TickTimer RetryTimer { get; set; }
         [Networked] private TickTimer SabotageTimer { get; set; }
 
         // ── Bước 1: Đong dung dịch (3 lọ A, B, C) ─────────────────────────
-        [Networked] public int CapA { get; private set; }
-        [Networked] public int CapB { get; private set; }
-        [Networked] public int CapC { get; private set; }
-        [Networked] public int TargetC { get; private set; }
-        [Networked] public int CurA { get; private set; }
-        [Networked] public int CurB { get; private set; }
-        [Networked] public int CurC { get; private set; }
-        [Networked] public int PoursUsed { get; private set; }
-        [Networked] public int MaxPours { get; private set; }
-        [Networked] public int MinPours { get; private set; }
-        [Networked] public int SpareVialsLeft { get; private set; }
+        [HideInInspector, Networked] public int CapA { get; private set; }
+        [HideInInspector, Networked] public int CapB { get; private set; }
+        [HideInInspector, Networked] public int CapC { get; private set; }
+        [HideInInspector, Networked] public int TargetC { get; private set; }
+        [HideInInspector, Networked] public int CurA { get; private set; }
+        [HideInInspector, Networked] public int CurB { get; private set; }
+        [HideInInspector, Networked] public int CurC { get; private set; }
+        [HideInInspector, Networked] public int PoursUsed { get; private set; }
+        [HideInInspector, Networked] public int MaxPours { get; private set; }
+        [HideInInspector, Networked] public int MinPours { get; private set; }
+        [HideInInspector, Networked] public int SpareVialsLeft { get; private set; }
 
         // ── Bước 3: Điều nhiệt 3 khoang (HIGH / MID / LOW) ────────────────
-        [Networked] public Vector3Int HighVec { get; private set; }
-        [Networked] public Vector3Int MidVec { get; private set; }
-        [Networked] public Vector3Int LowVec { get; private set; }
-        [Networked] public Vector3Int StartTemp { get; private set; }
-        [Networked] public Vector3Int CurrentTemp { get; private set; }
-        [Networked] public int ThermalMovesUsed { get; private set; }
-        [Networked] public int MaxThermalMoves { get; private set; }
-        [Networked] public int MinThermalMoves { get; private set; }
-        [Networked] public int SabotagedChamberIndex { get; private set; }
+        [HideInInspector, Networked] public Vector3Int HighVec { get; private set; }
+        [HideInInspector, Networked] public Vector3Int MidVec { get; private set; }
+        [HideInInspector, Networked] public Vector3Int LowVec { get; private set; }
+        [HideInInspector, Networked] public Vector3Int StartTemp { get; private set; }
+        [HideInInspector, Networked] public Vector3Int CurrentTemp { get; private set; }
+        [HideInInspector, Networked] public int ThermalMovesUsed { get; private set; }
+        [HideInInspector, Networked] public int MaxThermalMoves { get; private set; }
+        [HideInInspector, Networked] public int MinThermalMoves { get; private set; }
+        [HideInInspector, Networked] public int SabotagedChamberIndex { get; private set; }
 
         private GameTaskObject _task;
         private PlayerController _localPlayer;
-        private PlayerState _localPlayerState;
         private PlayerCamera _localCamera;
         private PlayerInteractionDetector _localDetector;
         private ChemicalTaskUI _chemicalTaskUI;
@@ -120,6 +123,8 @@ namespace Outbreak.Game
         private bool _readSecondPage;
         private bool _readThirdPage;
         private bool _offlineCollectedMissingPage;
+        private bool _offlineFormulaPage1Taken;
+        private bool _offlineFormulaPage2Taken;
         private bool _offlineFormulaPage3Taken;
         private string _feedback = string.Empty;
         private bool _offlineInitialized;
@@ -154,7 +159,9 @@ namespace Outbreak.Game
         private void Awake()
         {
             _task = GetComponent<GameTaskObject>();
-            CacheDistanceColliders();
+            if (measuringVialA != null) measuringVialA.gameObject.SetActive(false);
+            if (measuringVialB != null) measuringVialB.gameObject.SetActive(false);
+            if (measuringVialC != null) measuringVialC.gameObject.SetActive(false);
         }
 
         public override void Spawned()
@@ -225,11 +232,16 @@ namespace Outbreak.Game
             ThermalSettling = false;
             ThermalSettleTimer = TickTimer.None;
             HasMissingPage = false;
+            FormulaPage1Taken = false;
+            FormulaPage2Taken = false;
             FormulaPage3Taken = false;
             PreparedVialExported = false;
             EmptyPhialsLoaded = false;
+            EmptyPhialsInsertedMask = 0;
             EmptyPhialsWorldMask = 0b111;
             _offlineCollectedMissingPage = false;
+            _offlineFormulaPage1Taken = false;
+            _offlineFormulaPage2Taken = false;
             _offlineFormulaPage3Taken = false;
             _offlineThermalSettling = false;
             _offlineThermalSettleEnd = -1f;

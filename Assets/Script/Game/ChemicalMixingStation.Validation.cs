@@ -14,28 +14,6 @@ namespace Outbreak.Game
     /// </summary>
     public partial class ChemicalMixingStation
     {
-        private BoxCollider[] _stationColliders;
-        private BoxCollider[] _podColliders;
-
-        private void CacheDistanceColliders()
-        {
-            _stationColliders = GetComponents<BoxCollider>();
-            CachePodColliders();
-        }
-
-        private void CachePodColliders()
-        {
-            _podColliders = thermalPod != null
-                ? thermalPod.GetComponents<BoxCollider>()
-                : Array.Empty<BoxCollider>();
-        }
-
-        private void EnsureDistanceColliders()
-        {
-            if (_stationColliders == null || _podColliders == null)
-                CacheDistanceColliders();
-        }
-
         private bool TrySurvivorAtStation(NetworkId id, RpcInfo info, out PlayerController player)
             => TrySurvivorNearLabOrPod(id, info, out player);
 
@@ -44,7 +22,7 @@ namespace Outbreak.Game
             if (!TryPlayer(id, info, out player) || !InStationRange(player)) return false;
             if (_task != null && !_task.IsTaskActive) return false;
             PlayerState state = player.GetComponent<PlayerState>();
-            return state != null && state.IsSurvivor;
+            return state != null && (state.IsSurvivor || state.IsDCA);
         }
 
         private bool TryPlayer(NetworkId id, RpcInfo info, out PlayerController player)
@@ -66,24 +44,15 @@ namespace Outbreak.Game
 
         private float GetDistanceToPoint(Vector3 point)
         {
-            EnsureDistanceColliders();
             float distance = Vector3.Distance(point, transform.position);
-            for (int i = 0; i < _stationColliders.Length; i++)
-            {
-                BoxCollider collider = _stationColliders[i];
-                if (collider != null && collider.enabled)
-                    distance = Mathf.Min(distance, Vector3.Distance(point, collider.ClosestPoint(point)));
-            }
+            foreach (BoxCollider collider in GetComponents<BoxCollider>())
+                if (collider.enabled) distance = Mathf.Min(distance, Vector3.Distance(point, collider.ClosestPoint(point)));
 
             if (thermalPod != null)
             {
                 distance = Mathf.Min(distance, Vector3.Distance(point, thermalPod.position));
-                for (int i = 0; i < _podColliders.Length; i++)
-                {
-                    BoxCollider collider = _podColliders[i];
-                    if (collider != null && collider.enabled)
-                        distance = Mathf.Min(distance, Vector3.Distance(point, collider.ClosestPoint(point)));
-                }
+                foreach (BoxCollider collider in thermalPod.GetComponents<BoxCollider>())
+                    if (collider.enabled) distance = Mathf.Min(distance, Vector3.Distance(point, collider.ClosestPoint(point)));
             }
 
             return distance;
@@ -94,14 +63,9 @@ namespace Outbreak.Game
             if (player == null) return float.MaxValue;
             if (_openUiContext == VaccineSynthesisUiContext.ThermalPod && thermalPod != null)
             {
-                EnsureDistanceColliders();
                 float d = Vector3.Distance(player.transform.position, thermalPod.position);
-                for (int i = 0; i < _podColliders.Length; i++)
-                {
-                    BoxCollider collider = _podColliders[i];
-                    if (collider != null && collider.enabled)
-                        d = Mathf.Min(d, Vector3.Distance(player.transform.position, collider.ClosestPoint(player.transform.position)));
-                }
+                foreach (BoxCollider collider in thermalPod.GetComponents<BoxCollider>())
+                    if (collider.enabled) d = Mathf.Min(d, Vector3.Distance(player.transform.position, collider.ClosestPoint(player.transform.position)));
                 return d;
             }
 

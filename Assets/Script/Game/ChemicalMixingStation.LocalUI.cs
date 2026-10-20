@@ -14,12 +14,6 @@ namespace Outbreak.Game
     /// </summary>
     public partial class ChemicalMixingStation
     {
-        private const string VialBrokenToast =
-            "Bị tấn công khi đang đong! Lọ C bị vỡ — đã lấy lọ mới trên giá.";
-
-        private static string VialBrokenStatus(int spareLeft) =>
-            $"Lọ C bị vỡ! Đã lấy lọ mới từ giá (còn {spareLeft} lọ).";
-
         public void OpenLocal(PlayerController player)
         {
             OpenWithContext(player, VaccineSynthesisUiContext.LabBench);
@@ -42,7 +36,8 @@ namespace Outbreak.Game
             _lastSeenAttempts = AttemptsUsed;
             _lastSeenStage = SynthesisStage;
             _lastSeenSpareVials = SpareVialsLeft;
-            _playerDamageAtOpen = _localPlayerState != null ? _localPlayerState.DamagePercentage : 0f;
+            PlayerState state = player.GetComponent<PlayerState>();
+            _playerDamageAtOpen = state != null ? state.DamagePercentage : 0f;
             _feedback = string.Empty;
             _isFormulaView = false;
             _chemicalTaskUI.ShowStation(this, context);
@@ -53,7 +48,6 @@ namespace Outbreak.Game
         {
             if (_isOpen || !EnsureChemicalTaskUI()) return false;
             _localPlayer = player;
-            _localPlayerState = player.GetComponent<PlayerState>();
             _localCamera = player.GetComponent<PlayerCamera>();
             _localDetector = player.GetComponent<PlayerInteractionDetector>();
             _previousCameraEnabled = _localCamera != null && _localCamera.enabled;
@@ -97,79 +91,55 @@ namespace Outbreak.Game
             EnsureOfflineInitialized();
             if (ui == null || _localPlayer == null) return;
 
-            PlayerState state = _localPlayerState;
+            PlayerState state = _localPlayer.GetComponent<PlayerState>();
             bool isDca = state != null && state.IsDCA;
-            bool isSurvivor = state == null || state.IsSurvivor;
+            bool canUseBench = state == null || state.IsSurvivor || state.IsDCA;
 
-            bool formulaUnlocked = HasFormulaUnlocked;
-            string status = BuildStatusLine(isDca, formulaUnlocked);
+            string status = BuildStatusLine(isDca);
             string compactHints = BuildCompactHintSummary();
 
             ui.RefreshSynthesisStation(
                 this,
                 SynthesisStage,
-                isSurvivor && !IsCoolingDown && !IsComplete,
-                formulaUnlocked,
+                canUseBench && !IsCoolingDown && !IsComplete,
+                HasFormulaUnlocked,
                 IsSabotaged,
                 compactHints,
                 status,
                 _openUiContext);
         }
 
-        private string BuildStatusLine(bool isDca, bool formulaUnlocked)
+        private string BuildStatusLine(bool isDca)
         {
-            if (IsComplete)
-            {
-                return VaccineAddedToToolbar
-                    ? $"✅ Đã nhận {Mg4EmptyPhialItems.FinalDisplayName} vào thanh công cụ! Hãy tiến ra Điểm Sơ Tán."
-                    : $"✅ {Mg4EmptyPhialItems.FinalDisplayName} đã hoàn thành! Kiểm tra toolbar và ra Điểm Sơ Tán.";
-            }
-
-            if (isDca)
-                return "Chế độ quan sát DCA: Hãy hỗ trợ đọc công thức và khóa cửa phòng đông lạnh bảo vệ Survivor.";
-
+            int cooldownSeconds = 0;
             if (IsCoolingDown)
-            {
-                float left = RetryTimer.RemainingTime(Runner) ?? 0f;
-                return $"⚠ Quá nhiệt phát nổ! Chờ máy ổn định ({Mathf.CeilToInt(left)}s) để thử lại.";
-            }
+                cooldownSeconds = Mathf.CeilToInt(RetryTimer.RemainingTime(Runner) ?? 0f);
 
-            if (IsSabotaged)
+            bool showEmpty = !EmptyPhialsLoaded && SynthesisStage <= StageVialReadyToInsert;
+            return StationStatusBuilder.BuildStatus(new StationStatusBuilder.StatusSnapshot
             {
-                string chamberNote = SabotagedChamberIndex >= 0
-                    ? $" (Khoang {SabotagedChamberIndex + 1} bị lệch nhiệt)"
-                    : string.Empty;
-                return $"⚠ CẢNH BÁO: Máy vừa bị Infected đập phá{chamberNote}! Hãy kiểm tra lại nhiệt độ hoặc bấm Khôi Phục.";
-            }
-
-            if (IsThermalSettling)
-            {
-                int left = Mathf.CeilToInt(ThermalSettleRemainingSeconds);
-                return $"Nhiệt đạt 50/50/50 — đang ổn định mẫu vaccine… ({left}s)";
-            }
-
-            if (!string.IsNullOrEmpty(_feedback))
-                return _feedback;
-
-            if (!EmptyPhialsLoaded && SynthesisStage <= StageVialReadyToInsert)
-            {
-                int have = CountEmptyPhialsInInventory(_localPlayer);
-                return have >= Mg4EmptyPhialItems.RequiredCount
-                    ? "Bước 0: Đã có đủ 3 lọ rỗng — bấm [ĐƯA 3 LỌ RỖNG VÀO BÀN] để bắt đầu đong."
-                    : $"Bước 0: Nhặt 3 lọ rỗng cạnh bàn ({have}/{Mg4EmptyPhialItems.RequiredCount}) rồi lắp vào bàn pha chế.";
-            }
-
-            return SynthesisStage switch
-            {
-                StageVialMeasuring =>
-                    $"Bước 1/3 (Bàn lab): Đong Lọ C đúng {TargetC} ml rồi lấy {Mg4EmptyPhialItems.NearStableDisplayName}. (Lượt rót: {PoursUsed}/{MaxPours} · Lọ dự phòng: {SpareVialsLeft})",
-                StageVialReadyToInsert =>
-                    $"Đã đong đúng {TargetC} ml. Lấy {Mg4EmptyPhialItems.NearStableDisplayName} → mang sang picpod2 để gắn (Bước 2).",
-                StageThermalControl => formulaUnlocked
-                    ? $"Bước 3/3 (picpod2): HIGH / MID / LOW → 50/50/50. (Lượt: {ThermalMovesUsed}/{MaxThermalMoves} · Còn {Mathf.Max(0, 3 - AttemptsUsed)}/3 lần thử)"
-                    : $"Đã gắn {Mg4EmptyPhialItems.NearStableDisplayName} trên picpod2 — cần kết hợp 3 mảnh phiếu để mở khóa điều nhiệt!",
-                _ => string.Empty
-            };
+                IsComplete = IsComplete,
+                VaccineInToolbar = VaccineAddedToToolbar,
+                IsDca = isDca,
+                IsCoolingDown = IsCoolingDown,
+                CooldownSeconds = cooldownSeconds,
+                IsSabotaged = IsSabotaged,
+                SabotagedChamberIndex = SabotagedChamberIndex,
+                IsThermalSettling = IsThermalSettling,
+                SettleSeconds = IsThermalSettling ? Mathf.CeilToInt(ThermalSettleRemainingSeconds) : 0,
+                Feedback = _feedback,
+                EmptyPhialsLoaded = EmptyPhialsLoaded,
+                Stage = SynthesisStage,
+                EmptyPhialsInInventory = showEmpty ? CountEmptyPhialsInInventory(_localPlayer) : 0,
+                TargetC = TargetC,
+                PoursUsed = PoursUsed,
+                MaxPours = MaxPours,
+                SpareVialsLeft = SpareVialsLeft,
+                HasFormulaUnlocked = HasFormulaUnlocked,
+                ThermalMovesUsed = ThermalMovesUsed,
+                MaxThermalMoves = MaxThermalMoves,
+                AttemptsUsed = AttemptsUsed
+            });
         }
 
         // ── Tương thích ngược với các nút UI cũ ──────────────────────────
@@ -206,8 +176,6 @@ namespace Outbreak.Game
         {
             if (!_isOpen) return;
 
-            ShowLocalCursor();
-
             // Offline: hết thời gian ổn định nhiệt → trao vaccine.
             if (!IsNetworkValid && _offlineThermalSettling && Time.time >= _offlineThermalSettleEnd)
             {
@@ -215,23 +183,24 @@ namespace Outbreak.Game
                 FinishVaccineSynthesisOnAuthority(_localPlayer);
             }
 
-            // Xong mẫu: giữ màn hình, hiện chuột, người chơi click để đóng.
-            // Esc để dành cho menu tạm dừng.
             if (_pendingCloseUiAt > 0f)
             {
-                if (DismissClickPressed())
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 {
                     _pendingCloseUiAt = -1f;
                     CloseLocal();
                     return;
                 }
-                // Online: Render đã vẽ lại. Offline không có Render.
-                if (!IsNetworkValid)
-                    RefreshChemicalUI(_chemicalTaskUI);
+                if (Time.time >= _pendingCloseUiAt)
+                {
+                    _pendingCloseUiAt = -1f;
+                    CloseLocal();
+                }
+                RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }
 
-            PlayerState state = _localPlayerState;
+            PlayerState state = _localPlayer != null ? _localPlayer.GetComponent<PlayerState>() : null;
 
             // Luật MG4: Bị Infected cắn khi đang đong -> lọ C vỡ, lấy lọ khác ở giá
             if (!_isFormulaView && SynthesisStage == StageVialMeasuring && state != null)
@@ -244,40 +213,30 @@ namespace Outbreak.Game
                     else
                         ApplyResetVialsOnAuthority();
 
-                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(VialBrokenToast);
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification("Bị tấn công khi đang đong! Lọ C bị vỡ — đã lấy lọ mới trên giá.");
                     CloseLocal();
                     return;
                 }
             }
 
-            // Đang ổn định mẫu: giữ UI mở, thoát khi quá xa hoặc bấm nút đóng.
+            // Đang ổn định mẫu: giữ UI mở, chỉ thoát bằng Esc / quá xa.
             if (IsThermalSettling)
             {
                 if (_localPlayer == null || state == null || state.IsIncapacitated
-                    || GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f)
+                    || GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f
+                    || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame))
                     CloseLocal();
-                else if (!IsNetworkValid)
+                else
                     RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }
 
             if (_localPlayer == null || state == null || state.IsIncapacitated || IsComplete
-                || GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f)
+                || GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f
+                || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame))
             {
                 CloseLocal();
             }
-        }
-
-        private static void ShowLocalCursor()
-        {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
-
-        private static bool DismissClickPressed()
-        {
-            Mouse mouse = Mouse.current;
-            return mouse != null && mouse.leftButton.wasPressedThisFrame;
         }
 
         public override void Render()
@@ -296,7 +255,7 @@ namespace Outbreak.Game
             if (SpareVialsLeft != _lastSeenSpareVials)
             {
                 _lastSeenSpareVials = SpareVialsLeft;
-                _feedback = VialBrokenStatus(SpareVialsLeft);
+                _feedback = $"Lọ C bị vỡ! Đã lấy lọ mới từ giá (còn {SpareVialsLeft} lọ).";
             }
 
             if (SynthesisStage != _lastSeenStage)
@@ -322,8 +281,6 @@ namespace Outbreak.Game
             Cursor.lockState = _previousCursorLockState;
             Cursor.visible = _previousCursorVisible;
             _localPlayer = null;
-            _localPlayerState = null;
-            _formulaTextReady = false;
             if (_chemicalTaskUI != null) _chemicalTaskUI.gameObject.SetActive(false);
         }
 

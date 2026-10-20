@@ -1,4 +1,5 @@
 using Outbreak.Interaction;
+using Outbreak.Inventory;
 using OUTBREAK.Game;
 using UnityEngine;
 
@@ -17,14 +18,9 @@ namespace Outbreak.Game
         public string GetInteractionPrompt(PlayerController player)
         {
             if (PlayerHasFragment3OrComplete(player))
-                return "[E] Đọc lại Phiếu 3/3 (đã có trong túi)";
+                return "[E] Đọc lại ghi chú 3/3";
 
-            GameTaskObject taskObj = GameTaskObject.FindOn(this);
-            string lockedPrompt = taskObj != null ? taskObj.LockedActPrompt() : null;
-            if (lockedPrompt != null)
-                return lockedPrompt;
-
-            return "[E] Nhặt Mảnh Phiếu Công Thức 3/3";
+            return "[E] Nhặt ghi chú 3/3";
         }
 
         public bool CanInteract(PlayerController player)
@@ -33,13 +29,6 @@ namespace Outbreak.Game
             // Đã có trong túi → vẫn đọc lại; chưa nhặt mà station đã lấy hết → khóa.
             if (!PlayerHasFragment3OrComplete(player) && station.HasCollectedMissingPage)
                 return false;
-
-            if (!PlayerHasFragment3OrComplete(player))
-            {
-                GameTaskObject taskObj = GameTaskObject.FindOn(this);
-                if (taskObj != null && taskObj.IsLockedByCurrentAct())
-                    return false;
-            }
 
             PlayerState state = player.GetComponent<PlayerState>();
             if (state == null || !state.IsNetworkReady
@@ -56,6 +45,12 @@ namespace Outbreak.Game
             if (!CanInteract(player) || !player.HasInputAuthority) return;
             station.RequestCollectFormulaFragment(player, 3);
             station.OpenFormulaLocal(player, 3, pageTexture, canCollectPage: false);
+
+            var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
+            if (taskObj != null && !taskObj.IsCompleted)
+            {
+                taskObj.ReportComplete();
+            }
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { }
@@ -75,7 +70,7 @@ namespace Outbreak.Game
 
             if (!visible)
             {
-                GameTaskObject taskObj = GameTaskObject.FindOn(this);
+                var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
                 if (taskObj != null && !taskObj.IsCompleted)
                 {
                     taskObj.ReportComplete();
@@ -84,6 +79,11 @@ namespace Outbreak.Game
         }
 
         private static bool PlayerHasFragment3OrComplete(PlayerController player)
-            => Mg4FormulaItems.HoldsFragmentOrComplete(player, 3);
+        {
+            InventoryManager inventory = player != null ? player.Inventory : null;
+            if (inventory == null) return false;
+            return inventory.HasItem(Mg4FormulaItems.Frag3)
+                   || inventory.HasItem(Mg4FormulaItems.Complete);
+        }
     }
 }

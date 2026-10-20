@@ -22,9 +22,9 @@ namespace OUTBREAK.Lobby
             new MapInfo
             {
                 MapId = 0,
-                MapName = "Map 1: Cơ Sở Y Tế (Medical Facility)",
-                ScenePath = "Assets/Scenes/Trieu/V3/Map_bio_1_V2.unity",
-                Description = "Cơ sở cách ly khẩn cấp với các phòng thí nghiệm, phòng bệnh và máy chủ.",
+                MapName = "Map 1: Cơ Sở Thí Nghiệm & Sơ Tán (Phuc03)",
+                ScenePath = "Assets/Scenes/Phuc/Phuc03/Map_bio_1_V3.unity",
+                Description = "Bản Trieu V3 mới nhất trên máy Phuc: minimap, task, NV8, vaccine lab.",
                 ThemeColor = new Color(0.15f, 0.4f, 0.7f, 1f)
             },
             new MapInfo

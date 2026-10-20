@@ -14,21 +14,13 @@ namespace Outbreak.Game
     /// </summary>
     public partial class ChemicalMixingStation
     {
-        private int _vialVisualKey = int.MinValue;
-
-        public void SetThermalPod(Transform pod)
-        {
-            thermalPod = pod;
-            CachePodColliders();
-            _vialVisualKey = int.MinValue;
-        }
+        public void SetThermalPod(Transform pod) => thermalPod = pod;
 
         public void SetMeasuringVialVisuals(Transform vialA, Transform vialB, Transform vialC)
         {
             measuringVialA = vialA;
             measuringVialB = vialB;
             measuringVialC = vialC;
-            _vialVisualKey = int.MinValue;
             RefreshWorldVialVisuals();
         }
 
@@ -37,57 +29,50 @@ namespace Outbreak.Game
             worldEmptyPhialA = phialA;
             worldEmptyPhialB = phialB;
             worldEmptyPhialC = phialC;
-            _vialVisualKey = int.MinValue;
             RefreshWorldVialVisuals();
         }
 
         public void SetInsertedVialVisual(Transform visual)
         {
             insertedVialVisual = visual;
-            _vialVisualKey = int.MinValue;
             RefreshWorldVialVisuals();
         }
 
         public void RefreshWorldVialVisuals()
         {
             // Editor installer / pre-Spawned: không đọc [Networked] (Fusion sẽ throw).
-            bool exported;
             bool showInserted;
             bool loaded;
             int worldMask;
+            int insertedMask;
+            bool exported;
             if (CanReadNetworkedState())
             {
                 showInserted = SynthesisStage >= StageThermalControl;
                 loaded = EmptyPhialsLoaded;
                 worldMask = EmptyPhialsWorldMask;
-                bool exportedByStage = PreparedVialExported || showInserted;
-                // Túi đồ chỉ cần hỏi khi lọ C vẫn có thể đang nằm trên bàn.
-                exported = exportedByStage || (loaded && LocalPlayerHasPreparedVial());
+                insertedMask = EmptyPhialsInsertedMask;
+                exported = PreparedVialExported || SynthesisStage >= StageThermalControl;
             }
             else
             {
-                exported = false;
                 showInserted = false;
                 loaded = false;
                 worldMask = 0b111;
+                insertedMask = 0;
+                exported = false;
             }
 
-            int key = (exported ? 1 : 0)
-                | (showInserted ? 2 : 0)
-                | (loaded ? 4 : 0)
-                | (worldMask << 3);
-            if (key == _vialVisualKey) return;
-            _vialVisualKey = key;
-
-            // Trên bàn: chỉ hiện sau khi đã lắp 3 lọ rỗng; lọ C ẩn khi đã lấy ống gần ổn định.
-            SetWorldEmptyActive(measuringVialA, loaded);
-            SetWorldEmptyActive(measuringVialB, loaded);
-            SetWorldEmptyActive(measuringVialC, loaded && !exported);
+            if (measuringVialA != null) measuringVialA.gameObject.SetActive(loaded || (insertedMask & 0b001) != 0);
+            if (measuringVialB != null) measuringVialB.gameObject.SetActive(loaded || (insertedMask & 0b010) != 0);
+            if (measuringVialC != null) measuringVialC.gameObject.SetActive((loaded || (insertedMask & 0b100) != 0) && !exported);
 
             SetWorldEmptyActive(worldEmptyPhialA, !loaded && (worldMask & 0b001) != 0);
             SetWorldEmptyActive(worldEmptyPhialB, !loaded && (worldMask & 0b010) != 0);
             SetWorldEmptyActive(worldEmptyPhialC, !loaded && (worldMask & 0b100) != 0);
-            SetWorldEmptyActive(insertedVialVisual, showInserted);
+
+            if (insertedVialVisual != null)
+                insertedVialVisual.gameObject.SetActive(showInserted);
         }
 
         private static void SetWorldEmptyActive(Transform t, bool active)

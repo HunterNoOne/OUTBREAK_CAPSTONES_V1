@@ -5,6 +5,24 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/Phuc/Phuc03/Trieu_Login.unity
+    guid: 46c1c321d6c560e4ea6ed07e72dbdca8
+  - enabled: 1
+    path: Assets/Scenes/Phuc/Phuc03/Trieu_Lobby_V2.unity
+    guid: 010079dfca633d84e9158e45990d67b9
+  - enabled: 1
+    path: Assets/Scenes/Phuc/Phuc03/Map_bio_1_V3.unity
+    guid: f94881a225998c54cb1e972113a8983c
+  - enabled: 0
+    path: Assets/Scenes/Phuc/Phuc02/Trieu_Login.unity
+    guid: 52c96e02966044d697683e2a917929d6
+  - enabled: 0
+    path: Assets/Scenes/Phuc/Phuc02/Trieu_Lobby_V2.unity
+    guid: c4672116b38646c1a5ac228356e9e64c
+  - enabled: 0
+    path: Assets/Scenes/Phuc/Phuc02/Map_bio_1_V3.unity
+    guid: 19f13b50016f45418eda15b9daf7951f
   - enabled: 0
     path: Assets/Scenes/Dat 1/V3/Trieu_Login.unity
     guid: 83efa720ac69baf4a86de8a3c45597ce

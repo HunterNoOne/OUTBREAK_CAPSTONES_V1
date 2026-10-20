@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Outbreak.Game
 {
     /// <summary>
-    /// Máy picpod2: gắn Vaccine gần hoàn thiện (Bước 2) rồi mở UI điều nhiệt (Bước 3).
+    /// Máy picpod2: gắn Vaccine gần ổn định (Bước 2) rồi mở UI điều nhiệt (Bước 3).
     /// State puzzle vẫn nằm trên <see cref="ChemicalMixingStation"/>.
     /// </summary>
     public sealed class VaccineSynthesisPod : MonoBehaviour, IInteractable
@@ -40,7 +40,7 @@ namespace Outbreak.Game
                 return "Giữ [E] Phá máy điều nhiệt (+15 EXP)";
             }
 
-            if (station.IsComplete) return $"{Mg4EmptyPhialItems.FinalDisplayName} đã hoàn thành";
+            if (station.IsComplete) return "Ống Vaccine Gốc đã hoàn thành";
 
             if (station.AreEmptyPhialsPendingLoad())
                 return "[E] Máy picpod2 — Cần lắp 3 lọ rỗng & đong tại bàn pha chế trước";
@@ -51,13 +51,11 @@ namespace Outbreak.Game
                     $"[E] Máy picpod2 — Cần đong & lấy {Mg4EmptyPhialItems.NearStableDisplayName} tại bàn trước",
                 ChemicalMixingStation.StageVialReadyToInsert =>
                     station.PlayerHasPreparedVial(player)
-                        ? $"[E] Gắn {Mg4EmptyPhialItems.NearStableDisplayName} vào máy"
+                        ? $"[E] Mở máy — đặt {Mg4EmptyPhialItems.NearStableDisplayName} vào"
                         : $"[E] Máy picpod2 — Cần mang {Mg4EmptyPhialItems.NearStableDisplayName} từ bàn lab",
                 ChemicalMixingStation.StageThermalControl =>
-                    station.HasFormulaUnlocked
-                        ? "[E] Máy picpod2 — Bước 3: Điều nhiệt 3 khoang → 50"
-                        : "[E] Máy picpod2 (Cần kết hợp 3 mảnh phiếu trong túi)",
-                _ => $"[E] Máy picpod2 — Pha Chế {Mg4EmptyPhialItems.FinalDisplayName}"
+                    $"[E] Máy picpod2 — Bước 3: Điều nhiệt 3 khoang → 50",
+                _ => "[E] Máy picpod2 — Pha Chế Ống Vaccine Gốc"
             };
         }
 
@@ -108,25 +106,6 @@ namespace Outbreak.Game
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
                     $"Hãy đong dung dịch và lấy {Mg4EmptyPhialItems.NearStableDisplayName} tại bàn pha chế trước.");
                 return;
-            }
-
-            if (stage == ChemicalMixingStation.StageVialReadyToInsert)
-            {
-                if (!station.PlayerHasPreparedVial(player))
-                {
-                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                        $"Bạn chưa cầm {Mg4EmptyPhialItems.NearStableDisplayName}. Lấy ở bàn pha chế rồi quay lại.");
-                    return;
-                }
-
-                if (!station.TryInsertPreparedVial(player))
-                {
-                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                        $"Không gắn được {Mg4EmptyPhialItems.NearStableDisplayName}. Thử lại.");
-                    return;
-                }
-
-                station.RefreshWorldVialVisuals();
             }
 
             station.OpenThermalLocal(player);

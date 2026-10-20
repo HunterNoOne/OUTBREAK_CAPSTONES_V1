@@ -355,10 +355,14 @@ namespace OUTBREAK.Lobby
                 targetSceneIndex = (selectedMap == 1) ? sceneIndexMap2 : sceneIndexMap1;
             }
 
-            // Fallback an toàn cho Dat 1/V3 (Index 1 là Map_bio_1_V2)
+            // Fallback an toàn: Phuc03 rồi Phuc02, sau đó Dat 1/V3
             if (targetSceneIndex < 0)
             {
-                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1_V2.unity");
+                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Phuc/Phuc03/Map_bio_1_V3.unity");
+                if (targetSceneIndex < 0)
+                    targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Phuc/Phuc02/Map_bio_1_V3.unity");
+                if (targetSceneIndex < 0)
+                    targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1_V2.unity");
                 if (targetSceneIndex < 0) targetSceneIndex = 1;
             }
 

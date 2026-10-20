@@ -12,6 +12,7 @@ namespace Outbreak.Game
         [SerializeField] private ChemicalMixingStation station;
         [SerializeField] private int phialIndex;
         [SerializeField] private float interactionDistance = 3f;
+        private bool _takenForEveryone;
 
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration => 0f;
@@ -22,10 +23,16 @@ namespace Outbreak.Game
             phialIndex = index;
         }
 
+        public void MarkTakenForEveryone()
+        {
+            _takenForEveryone = true;
+            gameObject.SetActive(false);
+        }
+
         private void LateUpdate()
         {
             if (station == null) return;
-            bool show = station.IsWorldEmptyPhialAvailable(phialIndex);
+            bool show = !_takenForEveryone && station.IsWorldEmptyPhialAvailable(phialIndex);
             if (gameObject.activeSelf != show)
                 gameObject.SetActive(show);
         }
@@ -34,15 +41,16 @@ namespace Outbreak.Game
         {
             if (station == null || !station.IsWorldEmptyPhialAvailable(phialIndex))
                 return string.Empty;
-            return $"Nhặt {Mg4EmptyPhialItems.EmptyPhialDisplayName} [E]";
+            return $"Nhặt {Mg4EmptyPhialItems.DisplayNameForIndex(phialIndex)} [E]";
         }
 
         public bool CanInteract(PlayerController player)
         {
             if (station == null || player == null) return false;
-            if (!station.IsWorldEmptyPhialAvailable(phialIndex)) return false;
+            if (_takenForEveryone || !station.IsWorldEmptyPhialAvailable(phialIndex)) return false;
             PlayerState state = player.GetComponent<PlayerState>();
-            if (state == null || !state.IsNetworkReady || !state.IsSurvivor || state.IsIncapacitated)
+            if (state == null || !state.IsNetworkReady
+                || (!state.IsSurvivor && !state.IsDCA) || state.IsIncapacitated)
                 return false;
             return Vector3.Distance(player.transform.position, transform.position) <= interactionDistance;
         }

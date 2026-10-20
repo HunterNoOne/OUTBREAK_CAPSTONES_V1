@@ -515,10 +515,7 @@ namespace Outbreak.Inventory
 
         public bool CanCombineMg4Formula()
         {
-            return HasItem(Outbreak.Game.Mg4FormulaItems.Frag1)
-                   && HasItem(Outbreak.Game.Mg4FormulaItems.Frag2)
-                   && HasItem(Outbreak.Game.Mg4FormulaItems.Frag3)
-                   && !HasItem(Outbreak.Game.Mg4FormulaItems.Complete);
+            return false;
         }
 
         public void RequestCombineMg4Formula()
@@ -717,15 +714,15 @@ namespace Outbreak.Inventory
             if (page == 0 && !assembled) return false;
 
             var player = GetComponent<PlayerController>();
-            if (player == null)
+            var station = UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
+            if (player == null || station == null)
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                    Outbreak.Game.ChemicalMixingStation.MissingFormulaStationMessage);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
                 return true;
             }
 
-            if (!Outbreak.Game.ChemicalMixingStation.TryPrepareFormulaRead(out var station))
-                return true;
+            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
             if (assembled)
             {
                 if (!station.OpenAssembledFormulaFromInventory(player))

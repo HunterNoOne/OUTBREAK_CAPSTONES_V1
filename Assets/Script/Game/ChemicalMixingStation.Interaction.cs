@@ -29,45 +29,30 @@ namespace Outbreak.Game
         {
             EnsureOfflineInitialized();
 
-            if (IsComplete) return $"{Mg4EmptyPhialItems.FinalDisplayName} đã hoàn thành";
+            bool resolved = PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _);
+            bool isInfected = resolved && state != null && state.IsInfected;
+            int sabotageSeconds = 0;
+            if (isInfected && IsSabotageCoolingDown)
+                sabotageSeconds = Mathf.CeilToInt(SabotageTimer.RemainingTime(Runner) ?? 0f);
 
-            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _)
-                && state != null && state.IsInfected)
+            bool showEmpty = AreEmptyPhialsPendingLoad() && SynthesisStage == StageVialMeasuring;
+            return StationStatusBuilder.BuildPrompt(new StationStatusBuilder.PromptSnapshot
             {
-                if (_task != null && !_task.IsTaskActive) return string.Empty;
-                if (stunned) return string.Empty;
-                if (IsSabotageCoolingDown)
-                {
-                    float left = SabotageTimer.RemainingTime(Runner) ?? 0f;
-                    return $"Phá máy đang hồi ({Mathf.CeilToInt(left)}s)";
-                }
-                return "Giữ [E] Phá máy tổng hợp (+15 EXP)";
-            }
-
-            if (state != null && state.IsDCA)
-                return "[E] Quan sát máy tổng hợp vaccine (DCA)";
-
-            // NV8 chỉ được TaskManager kích hoạt ở Hồi 3 — báo rõ thay vì chỉ hiện X.
-            if (_task != null && !_task.IsTaskActive)
-                return "Bàn pha chế — Chưa tới Hồi 3 (Điều chế Vaccine), chưa dùng được";
-
-            if (AreEmptyPhialsPendingLoad() && SynthesisStage == StageVialMeasuring)
-            {
-                int have = CountEmptyPhialsInInventory(player);
-                return have >= Mg4EmptyPhialItems.RequiredCount
-                    ? "[E] Bàn pha chế — Đưa 3 lọ rỗng vào để bắt đầu đong"
-                    : $"[E] Bàn pha chế — Cần nhặt 3 lọ rỗng ({have}/{Mg4EmptyPhialItems.RequiredCount})";
-            }
-
-            return SynthesisStage switch
-            {
-                StageVialMeasuring => $"[E] Bàn pha chế — Bước 1: Đong dung dịch ({CurC}/{TargetC} ml)",
-                StageVialReadyToInsert => PreparedVialExported
-                    ? $"[E] Bàn pha chế — Đã lấy {Mg4EmptyPhialItems.NearStableDisplayName} (mang sang picpod2)"
-                    : $"[E] Bàn pha chế — Lấy {Mg4EmptyPhialItems.NearStableDisplayName} (mang sang picpod2)",
-                StageThermalControl => "[E] Bàn pha chế (Đã xuất ống — dùng máy picpod2 để điều nhiệt)",
-                _ => $"[E] Bàn pha chế — Pha Chế {Mg4EmptyPhialItems.FinalDisplayName}"
-            };
+                IsComplete = IsComplete,
+                IsInfected = isInfected,
+                IsDca = state != null && state.IsDCA,
+                HasTask = _task != null,
+                TaskActive = _task != null && _task.IsTaskActive,
+                InfectedStunned = stunned,
+                SabotageCoolingDown = IsSabotageCoolingDown,
+                SabotageCooldownSeconds = sabotageSeconds,
+                ShowEmptyPhialPrompt = showEmpty,
+                EmptyPhialsInInventory = showEmpty ? CountEmptyPhialsInInventory(player) : 0,
+                Stage = SynthesisStage,
+                CurC = CurC,
+                TargetC = TargetC,
+                PreparedVialExported = PreparedVialExported
+            });
         }
 
         public bool CanInteract(PlayerController player)

@@ -30,7 +30,7 @@ namespace Outbreak.Game
             if (SynthesisStage != StageVialMeasuring) return;
 
             PlayerState state = _localPlayer != null ? _localPlayer.GetComponent<PlayerState>() : null;
-            if (state != null && !state.IsSurvivor) return;
+            if (state != null && !state.IsSurvivor && !state.IsDCA) return;
 
             if (_selectedSourceVial < 0)
             {
@@ -67,7 +67,7 @@ namespace Outbreak.Game
             RequestResetVials();
         }
 
-        /// <summary>Lab UI: lắp 3 lọ rỗng hoặc xuất Vaccine gần hoàn thiện.</summary>
+        /// <summary>Lab UI: lắp 3 lọ rỗng hoặc xuất Vaccine gần ổn định.</summary>
         public void ConfirmInsertVial()
         {
             if (!_isOpen || _isFormulaView || _openUiContext != VaccineSynthesisUiContext.LabBench) return;
@@ -159,6 +159,21 @@ namespace Outbreak.Game
                 RPC_RequestInsertVial(player.Object.Id);
             RefreshWorldVialVisuals();
             return true;
+        }
+
+        public void TryInsertPreparedVialFromUi()
+        {
+            if (_localPlayer == null) return;
+            if (!TryInsertPreparedVial(_localPlayer))
+            {
+                _feedback = $"Cần cầm {Mg4EmptyPhialItems.NearStableDisplayName} trong túi rồi mới đặt vào máy.";
+            }
+            else
+            {
+                _feedback = $"Đã đặt {Mg4EmptyPhialItems.NearStableDisplayName} vào máy. Lọ đã mất khỏi túi.";
+            }
+            RefreshWorldVialVisuals();
+            RefreshChemicalUI(_chemicalTaskUI);
         }
 
         // ── Gửi yêu cầu qua mạng (Hỗ trợ cả Fusion & Offline) ────────────

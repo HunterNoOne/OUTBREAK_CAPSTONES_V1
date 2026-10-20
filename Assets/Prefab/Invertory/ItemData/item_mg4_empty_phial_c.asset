@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: item_mg4_empty_phial_c
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_mg4_empty_phial_c
+  itemName: "L\u1ECD R\u1ED7ng C"
+  description: "L\u1ECD th\u1EE7y tinh r\u1ED7ng C. C\u1EA7n \u0111\u1EE7 l\u1ECD A, B v\xE0 C r\u1ED3i mang t\u1EDBi b\xE0n pha ch\u1EBF."
+  icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21301, type: 3}
+  maxStack: 1
+  itemType: 4
+  actionType: 0
+  equipSlot: 0
+  equipPrefab: {fileID: 3528251164137455367, guid: bd6bf1e1e1bf77a48aefc0e1cfb7c4f5, type: 3}
+  effects: []
+  dropPrefab: {fileID: 5723477513380791252, guid: bd6bf1e1e1bf77a48aefc0e1cfb7c4f5, type: 3}
+  throwForce: 10
+  throwAngle: 15
+  heldPositionOffset: {x: 0.02, y: 0.05, z: 0.08}
+  heldRotationOffset: {x: 15, y: -10, z: -25}
+  heldScale: 0.85
+  animPose: 1
