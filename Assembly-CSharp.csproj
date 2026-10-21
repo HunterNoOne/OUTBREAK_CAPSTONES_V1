@@ -190,6 +190,7 @@
     <Compile Include="Assets\Script\Inventory\ItemDatabase.cs" />
     <Compile Include="Assets\Script\Game\Items\PropSpawnPoint.cs" />
     <Compile Include="Assets\Script\Firebase\SessionManager.cs" />
+    <Compile Include="Assets\Script\NPC\NPCRobotPath.cs" />
     <Compile Include="Assets\Script\Game\PowerZoneController.cs" />
     <Compile Include="Assets\Script\VivoxVoiceManager.cs" />
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />
@@ -231,6 +232,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\EnvMapAnimator.cs" />
     <Compile Include="Assets\Script\Lobby\UIButtonHoverEffect.cs" />
     <Compile Include="Assets\Script\Game\Workflow\PlayerInputLockScope.cs" />
+    <Compile Include="Assets\Script\NPC\NPCRobot.cs" />
     <Compile Include="Assets\Script\NPC\NPCPatrolPath.cs" />
     <Compile Include="Assets\Script\UI\ItemRadarScanner.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
@@ -239,6 +241,7 @@
     <Compile Include="Assets\Script\Game\Items\SpawnConfigFetcher.cs" />
     <Compile Include="Assets\Script\DCA\DCATabletScreenController.cs" />
     <Compile Include="Assets\Script\UI\ConditionIconView.cs" />
+    <Compile Include="Assets\Script\NPC\NPCFindingPath.cs" />
     <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.VisualState.cs" />
@@ -258,6 +261,7 @@
     <Compile Include="Assets\Script\UI\TaskListUI.cs" />
     <Compile Include="Assets\Script\UI\StunOverlayUI.cs" />
     <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
+    <Compile Include="Assets\Script\NPC\NPCRobotManager.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />

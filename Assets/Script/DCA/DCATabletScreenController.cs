@@ -20,7 +20,8 @@ namespace OUTBREAK.DCA
             MiniMap = 0,
             CCTV = 1,
             BioRadar = 2,
-            GeneratorStatus = 3
+            GeneratorStatus = 3,
+            RobotControl = 4
         }
 
         [Header("Menu Items (Cột bên trái)")]
@@ -28,11 +29,14 @@ namespace OUTBREAK.DCA
         [SerializeField] private Button btnSecurityCamera;
         [SerializeField] private Button btnBioRadar;
         [SerializeField] private Button btnGeneratorStatus;
+        [SerializeField] private Button btnRobotControl;
 
         [Header("Sub-Views (Khung bên phải)")]
         [SerializeField] private GameObject viewMiniMap;
         [SerializeField] private GameObject viewRadar;
         [SerializeField] private GameObject viewGeneratorStatus;
+        [SerializeField] private GameObject viewRobotControl;
+        [SerializeField] private TextMeshProUGUI textRobotControlStatus;
 
         [Header("Visual Selection Colors")]
         [SerializeField] private Color selectedColor = new Color(0f, 0.94f, 1f, 1f); // Neon Cyan
@@ -95,10 +99,15 @@ namespace OUTBREAK.DCA
             if (btnSecurityCamera == null) btnSecurityCamera = FindChildComponent<Button>(root, "Btn_SecurityCamera");
             if (btnBioRadar == null) btnBioRadar = FindChildComponent<Button>(root, "Btn_BioRadar");
             if (btnGeneratorStatus == null) btnGeneratorStatus = FindChildComponent<Button>(root, "Btn_GeneratorStatus");
+            if (btnRobotControl == null) btnRobotControl = FindChildComponent<Button>(root, "Btn_RobotControl") ?? FindChildComponent<Button>(root, "btn_RobotControl");
 
             if (viewMiniMap == null) viewMiniMap = FindChildGameObject(root, "View_Minimap") ?? FindChildGameObject(root, "View_MiniMap");
             if (viewRadar == null) viewRadar = FindChildGameObject(root, "View_Radar");
             if (viewGeneratorStatus == null) viewGeneratorStatus = FindChildGameObject(root, "View_GeneratorStatus");
+            if (viewRobotControl == null) viewRobotControl = FindChildGameObject(root, "View_RobotControl");
+
+            if (textRobotControlStatus == null && viewRobotControl != null)
+                textRobotControlStatus = viewRobotControl.GetComponentInChildren<TextMeshProUGUI>(true);
 
             if (textSystemLog == null) textSystemLog = FindChildComponent<TextMeshProUGUI>(root, "Text_AlertMessage");
             if (textCurrentMode == null) textCurrentMode = FindChildComponent<TextMeshProUGUI>(root, "Text_RoleBadge");
@@ -120,6 +129,7 @@ namespace OUTBREAK.DCA
             AddMenuItem(btnSecurityCamera);
             AddMenuItem(btnBioRadar);
             AddMenuItem(btnGeneratorStatus);
+            AddMenuItem(btnRobotControl);
         }
 
         private void AddMenuItem(Button btn)
@@ -221,6 +231,12 @@ namespace OUTBREAK.DCA
                 {
                     ExecuteSelectedDoor();
                 }
+            }
+
+            // 5. Điều khiển chọn Robot và Path khi ở màn hình RobotControl
+            if (currentView == TabletView.RobotControl)
+            {
+                HandleRobotControlInput(kb);
             }
         }
 
@@ -359,6 +375,11 @@ namespace OUTBREAK.DCA
                     SetView(TabletView.GeneratorStatus);
                     LogMessage("LOGGED: TRẠNG THÁI LƯỚI ĐIỆN & 6 MÁY PHÁT");
                     break;
+
+                case 4: // Điều khiển Robot
+                    SetView(TabletView.RobotControl);
+                    LogMessage("LOGGED: HỆ THỐNG ĐIỀU KHIỂN NPC ROBOT ([Q]/[E]: Đổi Robot | [1]-[4]: Chọn Tuyến | [SPACE]: Xác nhận)");
+                    break;
             }
         }
 
@@ -391,6 +412,12 @@ namespace OUTBREAK.DCA
             if (viewMiniMap != null) viewMiniMap.SetActive(view == TabletView.MiniMap);
             if (viewRadar != null) viewRadar.SetActive(view == TabletView.BioRadar);
             if (viewGeneratorStatus != null) viewGeneratorStatus.SetActive(view == TabletView.GeneratorStatus);
+            if (viewRobotControl != null) viewRobotControl.SetActive(view == TabletView.RobotControl);
+
+            if (view == TabletView.RobotControl)
+            {
+                UpdateRobotControlDisplay();
+            }
 
             if (view == TabletView.MiniMap)
             {
@@ -424,6 +451,9 @@ namespace OUTBREAK.DCA
                         break;
                     case TabletView.GeneratorStatus:
                         textCurrentMode.text = "MODE: TRẠNG THÁI MÁY PHÁT";
+                        break;
+                    case TabletView.RobotControl:
+                        textCurrentMode.text = "MODE: ĐIỀU KHIỂN ROBOT";
                         break;
                 }
             }
@@ -666,9 +696,158 @@ namespace OUTBREAK.DCA
                 case 1: return "CAMERA AN NINH (CCTV)";
                 case 2: return "BIO-RADAR 40M";
                 case 3: return "TRẠNG THÁI MÁY PHÁT";
+                case 4: return "ĐIỀU KHIỂN ROBOT";
                 default: return "MENU";
             }
         }
+
+        #region Robot Control Navigation
+
+        private int _selectedRobotIndex = 0;
+        private int _selectedAvailablePathIndex = 0;
+        private float _nextRobotDisplayRefreshTime = 0f;
+
+        private void HandleRobotControlInput(Keyboard kb)
+        {
+            if (NPCRobotManager.Instance == null) return;
+
+            var robots = NPCRobotManager.Instance.Robots;
+            if (robots == null || robots.Count == 0)
+            {
+                NPCRobotManager.Instance.RefreshAllLists();
+                robots = NPCRobotManager.Instance.Robots;
+                if (robots == null || robots.Count == 0) return;
+            }
+
+            // [Q] / [E]: Chuyển đổi chọn Robot
+            if (kb.qKey.wasPressedThisFrame)
+            {
+                _selectedRobotIndex = (_selectedRobotIndex - 1 + robots.Count) % robots.Count;
+                _selectedAvailablePathIndex = 0;
+                UpdateRobotControlDisplay();
+            }
+            else if (kb.eKey.wasPressedThisFrame)
+            {
+                _selectedRobotIndex = (_selectedRobotIndex + 1) % robots.Count;
+                _selectedAvailablePathIndex = 0;
+                UpdateRobotControlDisplay();
+            }
+
+            var currentRobot = robots[_selectedRobotIndex];
+            var availablePaths = NPCRobotManager.Instance.GetAvailablePathsForRobot(currentRobot);
+
+            // [1], [2], [3], [4]: Chọn trực tiếp tuyến đường khả dụng
+            if (availablePaths.Count > 0)
+            {
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)
+                {
+                    SelectAndDispatchPath(0);
+                }
+                else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)
+                {
+                    SelectAndDispatchPath(1);
+                }
+                else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame)
+                {
+                    SelectAndDispatchPath(2);
+                }
+                else if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame)
+                {
+                    SelectAndDispatchPath(3);
+                }
+                else if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
+                {
+                    SelectAndDispatchPath(_selectedAvailablePathIndex);
+                }
+            }
+
+            if (Time.time >= _nextRobotDisplayRefreshTime)
+            {
+                _nextRobotDisplayRefreshTime = Time.time + 0.5f;
+                UpdateRobotControlDisplay();
+            }
+        }
+
+        private void SelectAndDispatchPath(int candidateIndex)
+        {
+            if (NPCRobotManager.Instance == null) return;
+            var robots = NPCRobotManager.Instance.Robots;
+            if (robots == null || robots.Count == 0) return;
+
+            _selectedRobotIndex = Mathf.Clamp(_selectedRobotIndex, 0, robots.Count - 1);
+            var currentRobot = robots[_selectedRobotIndex];
+            var availablePaths = NPCRobotManager.Instance.GetAvailablePathsForRobot(currentRobot);
+
+            if (candidateIndex < 0 || candidateIndex >= availablePaths.Count) return;
+
+            _selectedAvailablePathIndex = candidateIndex;
+            var targetPath = availablePaths[candidateIndex];
+
+            // Gửi lệnh điều động Robot chuyển sang path mới thông qua NPC_Finding_Path
+            NPCRobotManager.Instance.RequestAssignRobotPath(_selectedRobotIndex, candidateIndex);
+
+            LogMessage($"[DCA] Đã điều động '{currentRobot.RobotName}' đi vào NPC_Finding_Path để đến '{targetPath.PathName}'!");
+            UpdateRobotControlDisplay();
+        }
+
+        public void UpdateRobotControlDisplay()
+        {
+            if (NPCRobotManager.Instance == null) return;
+            var robots = NPCRobotManager.Instance.Robots;
+            if (robots == null || robots.Count == 0)
+            {
+                NPCRobotManager.Instance.RefreshAllLists();
+                robots = NPCRobotManager.Instance.Robots;
+            }
+
+            if (robots == null || robots.Count == 0)
+            {
+                if (textRobotControlStatus != null)
+                {
+                    textRobotControlStatus.text = "<color=#FF5555>[CHƯA CÓ NPC_ROBOT TRONG KHU VỰC]</color>\nKhông phát hiện robot nào đang hoạt động.";
+                }
+                return;
+            }
+
+            _selectedRobotIndex = Mathf.Clamp(_selectedRobotIndex, 0, robots.Count - 1);
+            var robot = robots[_selectedRobotIndex];
+            var availablePaths = NPCRobotManager.Instance.GetAvailablePathsForRobot(robot);
+
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.AppendLine("<size=115%><b><color=#00F0FF>=== BẢNG ĐIỀU ĐỘNG NPC_ROBOT CHIẾN THUẬT ===</color></b></size>");
+            sb.AppendLine($"Robot [{_selectedRobotIndex + 1}/{robots.Count}]: <b><color=#FFFF00>{robot.RobotName}</color></b> (Bấm [Q]/[E] để đổi)");
+            sb.AppendLine($"Trạng thái: <b>{robot.CurrentState}</b> | Hồi chiêu: <b>{(robot.IsInCooldown ? $"{Mathf.CeilToInt(robot.RemainingCooldown)}s" : "<color=#00FF88>SẴN SÀNG</color>")}</b>");
+            sb.AppendLine($"Tuyến hiện tại: <b><color=#FF9900>{(robot.CurrentPath != null ? robot.CurrentPath.PathName : "Chưa có")}</color></b>");
+            sb.AppendLine("──────────────────────────────────────────");
+            sb.AppendLine("<color=#00FFFF>CHỌN TUYẾN ĐƯỜNG ĐIỀU ĐỘNG (ĐÃ LOẠI TRỪ TUYẾN ĐANG ĐỨNG):</color>");
+
+            if (availablePaths.Count == 0)
+            {
+                sb.AppendLine("<color=#AAAAAA>(Không có tuyến đường thay thế khả dụng)</color>");
+            }
+            else
+            {
+                for (int i = 0; i < availablePaths.Count; i++)
+                {
+                    var p = availablePaths[i];
+                    bool isCursor = (i == _selectedAvailablePathIndex);
+                    string prefix = isCursor ? "► <color=#00FF88><b>" : "   <color=#FFFFFF>";
+                    string suffix = isCursor ? "</b></color>" : "</color>";
+                    float dist = Vector3.Distance(robot.transform.position, p.transform.position);
+                    sb.AppendLine($"{prefix}[Phím {i + 1}] {p.PathName} (~{dist:F0}m){suffix}");
+                }
+            }
+
+            sb.AppendLine("──────────────────────────────────────────");
+            sb.AppendLine("<size=85%><color=#88CCFF>Bấm [1]-[4] chọn tuyến đích → Robot sẽ đi vào NPC_Finding_Path để đến tuyến mới.</color></size>");
+
+            if (textRobotControlStatus != null)
+            {
+                textRobotControlStatus.text = sb.ToString();
+            }
+        }
+
+        #endregion
 
         private void LogMessage(string msg)
         {
