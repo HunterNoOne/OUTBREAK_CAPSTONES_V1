@@ -93,7 +93,7 @@ public partial class PlayerController
             fontStyle = FontStyle.Bold,
             normal = { textColor = new Color(1f, 0.4f, 0.25f) }
         };
-        GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "BỊ TRÓI VÀ NHỐT", titleStyle);
+        GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "BỊ TRÓI", titleStyle);
 
         GUIStyle timerStyle = new GUIStyle(GUI.skin.label)
         {

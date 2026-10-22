@@ -57,6 +57,7 @@ namespace OUTBREAK.DCA
         [Header("Door Buttons Navigation (Q, E, Space)")]
         private List<Button> doorButtons = new List<Button>();
         private int selectedDoorIndex = 0;
+        private readonly Dictionary<Button, Vector3> originalDoorScales = new Dictionary<Button, Vector3>();
 
         [Header("Evacuation Selection (Bãi Đáp Trực Thăng)")]
         [SerializeField] private GameObject panelEvacChoice;
@@ -89,6 +90,20 @@ namespace OUTBREAK.DCA
                 btnHelipadAlpha.onClick.AddListener(() => OnSelectHelipadClicked(0));
             if (btnHelipadBeta != null)
                 btnHelipadBeta.onClick.AddListener(() => OnSelectHelipadClicked(1));
+        }
+
+        private void OnDisable()
+        {
+            if (doorButtons != null)
+            {
+                foreach (var btn in doorButtons)
+                {
+                    if (btn != null && originalDoorScales.TryGetValue(btn, out Vector3 baseScale))
+                    {
+                        btn.transform.localScale = baseScale;
+                    }
+                }
+            }
         }
 
         private void AutoBindReferences()
@@ -378,7 +393,7 @@ namespace OUTBREAK.DCA
 
                 case 4: // Điều khiển Robot
                     SetView(TabletView.RobotControl);
-                    LogMessage("LOGGED: HỆ THỐNG ĐIỀU KHIỂN NPC ROBOT ([Q]/[E]: Đổi Robot | [1]-[4]: Chọn Tuyến | [SPACE]: Xác nhận)");
+                    LogMessage("LOGGED: HỆ THỐNG ĐIỀU KHIỂN NPC ROBOT ([Q]/[E]: Đổi Robot | [J]/[L]: Chọn Tuyến | [SPACE]: Xác nhận)");
                     break;
             }
         }
@@ -432,6 +447,11 @@ namespace OUTBREAK.DCA
                     {
                         var outline = btn.GetComponent<Outline>();
                         if (outline != null) outline.enabled = false;
+
+                        if (originalDoorScales.TryGetValue(btn, out Vector3 baseScale))
+                        {
+                            btn.transform.localScale = baseScale;
+                        }
                     }
                 }
             }
@@ -518,6 +538,14 @@ namespace OUTBREAK.DCA
                 }
             }
 
+            foreach (var btn in doorButtons)
+            {
+                if (btn != null && !originalDoorScales.ContainsKey(btn))
+                {
+                    originalDoorScales[btn] = btn.transform.localScale;
+                }
+            }
+
             if (doorButtons.Count > 0)
             {
                 selectedDoorIndex = Mathf.Clamp(selectedDoorIndex, 0, doorButtons.Count - 1);
@@ -538,6 +566,17 @@ namespace OUTBREAK.DCA
                 if (btn == null) continue;
 
                 bool isSelected = (i == selectedDoorIndex);
+
+                if (!originalDoorScales.TryGetValue(btn, out Vector3 baseScale))
+                {
+                    baseScale = btn.transform.localScale;
+                    originalDoorScales[btn] = baseScale;
+                }
+
+                // Tăng nhẹ kích cỡ (+0.08f) khi được chọn để viền xanh nổi bật, dễ nhìn thấy; trả về kích thước gốc khi không chọn
+                btn.transform.localScale = isSelected
+                    ? new Vector3(baseScale.x + 0.08f, baseScale.y + 0.08f, baseScale.z)
+                    : baseScale;
 
                 // Điều khiển viền xanh hiển thị chính xác theo hình dạng sprite của nút
                 var outline = btn.GetComponent<Outline>();
@@ -707,16 +746,70 @@ namespace OUTBREAK.DCA
         private int _selectedAvailablePathIndex = 0;
         private float _nextRobotDisplayRefreshTime = 0f;
 
+        private NPCRobotManager GetRobotManager()
+        {
+            var mgr = NPCRobotManager.Instance;
+            if (mgr == null)
+            {
+                mgr = Object.FindAnyObjectByType<NPCRobotManager>();
+            }
+            return mgr;
+        }
+
+        private List<NPCRobot> GetRobotsList(NPCRobotManager mgr)
+        {
+            if (mgr != null)
+            {
+                if (mgr.Robots == null || mgr.Robots.Count == 0)
+                {
+                    mgr.RefreshAllLists();
+                }
+                if (mgr.Robots != null && mgr.Robots.Count > 0)
+                {
+                    return new List<NPCRobot>(mgr.Robots);
+                }
+            }
+
+            var sceneRobots = Object.FindObjectsByType<NPCRobot>(FindObjectsSortMode.None);
+            return sceneRobots != null ? new List<NPCRobot>(sceneRobots) : new List<NPCRobot>();
+        }
+
+        private List<NPCRobotPath> GetAvailablePaths(NPCRobot robot, NPCRobotManager mgr)
+        {
+            if (robot == null) return new List<NPCRobotPath>();
+            if (mgr != null)
+            {
+                return mgr.GetAvailablePathsForRobot(robot);
+            }
+
+            var allPaths = Object.FindObjectsByType<NPCRobotPath>(FindObjectsSortMode.None);
+            var list = new List<NPCRobotPath>();
+            if (allPaths != null)
+            {
+                foreach (var p in allPaths)
+                {
+                    if (p != null && p != robot.CurrentPath)
+                    {
+                        list.Add(p);
+                    }
+                }
+            }
+            return list;
+        }
+
         private void HandleRobotControlInput(Keyboard kb)
         {
-            if (NPCRobotManager.Instance == null) return;
+            var mgr = GetRobotManager();
+            var robots = GetRobotsList(mgr);
 
-            var robots = NPCRobotManager.Instance.Robots;
             if (robots == null || robots.Count == 0)
             {
-                NPCRobotManager.Instance.RefreshAllLists();
-                robots = NPCRobotManager.Instance.Robots;
-                if (robots == null || robots.Count == 0) return;
+                if (Time.time >= _nextRobotDisplayRefreshTime)
+                {
+                    _nextRobotDisplayRefreshTime = Time.time + 1.0f;
+                    UpdateRobotControlDisplay();
+                }
+                return;
             }
 
             // [Q] / [E]: Chuyển đổi chọn Robot
@@ -733,27 +826,22 @@ namespace OUTBREAK.DCA
                 UpdateRobotControlDisplay();
             }
 
+            _selectedRobotIndex = Mathf.Clamp(_selectedRobotIndex, 0, robots.Count - 1);
             var currentRobot = robots[_selectedRobotIndex];
-            var availablePaths = NPCRobotManager.Instance.GetAvailablePathsForRobot(currentRobot);
+            var availablePaths = GetAvailablePaths(currentRobot, mgr);
 
-            // [1], [2], [3], [4]: Chọn trực tiếp tuyến đường khả dụng
+            // [J] / [L]: Chọn chuyển đổi tuyến đường khả dụng
             if (availablePaths.Count > 0)
             {
-                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)
+                if (kb.jKey.wasPressedThisFrame)
                 {
-                    SelectAndDispatchPath(0);
+                    _selectedAvailablePathIndex = (_selectedAvailablePathIndex - 1 + availablePaths.Count) % availablePaths.Count;
+                    UpdateRobotControlDisplay();
                 }
-                else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)
+                else if (kb.lKey.wasPressedThisFrame)
                 {
-                    SelectAndDispatchPath(1);
-                }
-                else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame)
-                {
-                    SelectAndDispatchPath(2);
-                }
-                else if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame)
-                {
-                    SelectAndDispatchPath(3);
+                    _selectedAvailablePathIndex = (_selectedAvailablePathIndex + 1) % availablePaths.Count;
+                    UpdateRobotControlDisplay();
                 }
                 else if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
                 {
@@ -770,13 +858,13 @@ namespace OUTBREAK.DCA
 
         private void SelectAndDispatchPath(int candidateIndex)
         {
-            if (NPCRobotManager.Instance == null) return;
-            var robots = NPCRobotManager.Instance.Robots;
+            var mgr = GetRobotManager();
+            var robots = GetRobotsList(mgr);
             if (robots == null || robots.Count == 0) return;
 
             _selectedRobotIndex = Mathf.Clamp(_selectedRobotIndex, 0, robots.Count - 1);
             var currentRobot = robots[_selectedRobotIndex];
-            var availablePaths = NPCRobotManager.Instance.GetAvailablePathsForRobot(currentRobot);
+            var availablePaths = GetAvailablePaths(currentRobot, mgr);
 
             if (candidateIndex < 0 || candidateIndex >= availablePaths.Count) return;
 
@@ -784,7 +872,14 @@ namespace OUTBREAK.DCA
             var targetPath = availablePaths[candidateIndex];
 
             // Gửi lệnh điều động Robot chuyển sang path mới thông qua NPC_Finding_Path
-            NPCRobotManager.Instance.RequestAssignRobotPath(_selectedRobotIndex, candidateIndex);
+            if (mgr != null)
+            {
+                mgr.RequestAssignRobotPath(_selectedRobotIndex, candidateIndex);
+            }
+            else
+            {
+                currentRobot.AssignNewPath(targetPath);
+            }
 
             LogMessage($"[DCA] Đã điều động '{currentRobot.RobotName}' đi vào NPC_Finding_Path để đến '{targetPath.PathName}'!");
             UpdateRobotControlDisplay();
@@ -792,29 +887,43 @@ namespace OUTBREAK.DCA
 
         public void UpdateRobotControlDisplay()
         {
-            if (NPCRobotManager.Instance == null) return;
-            var robots = NPCRobotManager.Instance.Robots;
-            if (robots == null || robots.Count == 0)
+            var mgr = GetRobotManager();
+            var robots = GetRobotsList(mgr);
+
+            if (textRobotControlStatus == null && viewRobotControl != null)
             {
-                NPCRobotManager.Instance.RefreshAllLists();
-                robots = NPCRobotManager.Instance.Robots;
+                textRobotControlStatus = viewRobotControl.GetComponentInChildren<TextMeshProUGUI>(true);
             }
+
+            if (textRobotControlStatus == null) return;
 
             if (robots == null || robots.Count == 0)
             {
-                if (textRobotControlStatus != null)
-                {
-                    textRobotControlStatus.text = "<color=#FF5555>[CHƯA CÓ NPC_ROBOT TRONG KHU VỰC]</color>\nKhông phát hiện robot nào đang hoạt động.";
-                }
+                System.Text.StringBuilder sbEmpty = new System.Text.StringBuilder();
+                sbEmpty.AppendLine("<size=120%><b><color=#00F0FF>=== BẢNG ĐIỀU ĐỘNG NPC_ROBOT CHIẾN THUẬT ===</color></b></size>");
+                sbEmpty.AppendLine("<color=#88CCFF>[DCA TACTICAL COMMAND CONSOLE]</color>");
+                sbEmpty.AppendLine("──────────────────────────────────────────");
+                sbEmpty.AppendLine("<color=#FFCC00><b>[TRẠNG THÁI] CHƯA PHÁT HIỆN NPC_ROBOT TRONG KHU VỰC</b></color>");
+                sbEmpty.AppendLine("<color=#D0D7DE>Hiện tại chưa có Robot tuần tra nào đang hoạt động trên bản đồ.</color>");
+                sbEmpty.AppendLine("<color=#888888>(Các Robot tuần tra đang ở trạm sạc hoặc chưa được kích hoạt)</color>");
+                sbEmpty.AppendLine("──────────────────────────────────────────");
+                sbEmpty.AppendLine("<color=#00FF88><b>HƯỚNG DẪN THAO TÁC ĐIỀU KHIỂN:</b></color>");
+                sbEmpty.AppendLine("• <b>[Q] / [E]</b>    : Chuyển đổi chọn Robot mục tiêu");
+                sbEmpty.AppendLine("• <b>[J] / [L]</b>    : Chọn tuyến đường di chuyển đích");
+                sbEmpty.AppendLine("• <b>[SPACE]</b>     : Phát lệnh Robot chuyển tuyến tuần tra");
+                sbEmpty.AppendLine("──────────────────────────────────────────");
+                sbEmpty.AppendLine("<size=80%><color=#6688AA>Hệ thống tự động đồng bộ khi Robot xuất hiện trong cơ sở.</color></size>");
+                textRobotControlStatus.text = sbEmpty.ToString();
                 return;
             }
 
             _selectedRobotIndex = Mathf.Clamp(_selectedRobotIndex, 0, robots.Count - 1);
             var robot = robots[_selectedRobotIndex];
-            var availablePaths = NPCRobotManager.Instance.GetAvailablePathsForRobot(robot);
+            var availablePaths = GetAvailablePaths(robot, mgr);
 
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
-            sb.AppendLine("<size=115%><b><color=#00F0FF>=== BẢNG ĐIỀU ĐỘNG NPC_ROBOT CHIẾN THUẬT ===</color></b></size>");
+            sb.AppendLine("<size=120%><b><color=#00F0FF>=== BẢNG ĐIỀU ĐỘNG NPC_ROBOT CHIẾN THUẬT ===</color></b></size>");
+            sb.AppendLine("<color=#88CCFF>[DCA TACTICAL COMMAND CONSOLE]</color>");
             sb.AppendLine($"Robot [{_selectedRobotIndex + 1}/{robots.Count}]: <b><color=#FFFF00>{robot.RobotName}</color></b> (Bấm [Q]/[E] để đổi)");
             sb.AppendLine($"Trạng thái: <b>{robot.CurrentState}</b> | Hồi chiêu: <b>{(robot.IsInCooldown ? $"{Mathf.CeilToInt(robot.RemainingCooldown)}s" : "<color=#00FF88>SẴN SÀNG</color>")}</b>");
             sb.AppendLine($"Tuyến hiện tại: <b><color=#FF9900>{(robot.CurrentPath != null ? robot.CurrentPath.PathName : "Chưa có")}</color></b>");
@@ -834,17 +943,14 @@ namespace OUTBREAK.DCA
                     string prefix = isCursor ? "► <color=#00FF88><b>" : "   <color=#FFFFFF>";
                     string suffix = isCursor ? "</b></color>" : "</color>";
                     float dist = Vector3.Distance(robot.transform.position, p.transform.position);
-                    sb.AppendLine($"{prefix}[Phím {i + 1}] {p.PathName} (~{dist:F0}m){suffix}");
+                    sb.AppendLine($"{prefix}Tuyến {i + 1}: {p.PathName} (~{dist:F0}m){suffix}");
                 }
             }
 
             sb.AppendLine("──────────────────────────────────────────");
-            sb.AppendLine("<size=85%><color=#88CCFF>Bấm [1]-[4] chọn tuyến đích → Robot sẽ đi vào NPC_Finding_Path để đến tuyến mới.</color></size>");
+            sb.AppendLine("<size=85%><color=#88CCFF>[J]/[L]: Chọn tuyến đích → [SPACE]: Xác nhận điều động.</color></size>");
 
-            if (textRobotControlStatus != null)
-            {
-                textRobotControlStatus.text = sb.ToString();
-            }
+            textRobotControlStatus.text = sb.ToString();
         }
 
         #endregion

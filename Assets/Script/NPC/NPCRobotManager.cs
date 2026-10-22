@@ -9,7 +9,19 @@ using UnityEngine;
 /// </summary>
 public class NPCRobotManager : MonoBehaviour
 {
-    public static NPCRobotManager Instance { get; private set; }
+    private static NPCRobotManager _instance;
+    public static NPCRobotManager Instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                _instance = FindAnyObjectByType<NPCRobotManager>();
+            }
+            return _instance;
+        }
+        private set => _instance = value;
+    }
 
     private readonly List<NPCRobot> _robots = new List<NPCRobot>();
     private readonly List<NPCRobotPath> _robotPaths = new List<NPCRobotPath>();
@@ -21,21 +33,21 @@ public class NPCRobotManager : MonoBehaviour
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
+        if (_instance != null && _instance != this)
         {
             Destroy(gameObject);
             return;
         }
 
-        Instance = this;
+        _instance = this;
         RefreshAllLists();
     }
 
     private void OnDestroy()
     {
-        if (Instance == this)
+        if (_instance == this)
         {
-            Instance = null;
+            _instance = null;
         }
     }
 

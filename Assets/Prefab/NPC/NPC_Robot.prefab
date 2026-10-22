@@ -27,8 +27,8 @@ Transform:
   m_GameObject: {fileID: 7100000001}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.8, z: 0.5}
-  m_LocalScale: {x: 0.2, y: 0.2, z: 0.2}
+  m_LocalPosition: {x: -0.07, y: 0.53, z: 0.5}
+  m_LocalScale: {x: 0.10943001, y: 0.10758, z: 0.2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3688386299826020579}
@@ -41,7 +41,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7100000001}
-  m_Text: 20s
+  m_Text: 45s
   m_OffsetZ: 0
   m_CharacterSize: 1
   m_LineSpacing: 1
@@ -54,7 +54,7 @@ TextMesh:
   m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
   m_Color:
     serializedVersion: 2
-    rgba: 4294902015
+    rgba: 4294267381
 --- !u!23 &7100000004
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -675,7 +675,7 @@ MonoBehaviour:
   targetRefreshInterval: 0.2
   attackRange: 1.8
   bindDuration: 15
-  cooldownDuration: 30
+  cooldownDuration: 45
   tooFarThreshold: 15
   exitFindingDistance: 5
   cooldownTextMesh: {fileID: 7100000003}

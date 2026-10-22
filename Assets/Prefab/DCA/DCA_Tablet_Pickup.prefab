@@ -292,7 +292,7 @@ RectTransform:
   m_AnchorMin: {x: 0.9691877, y: 0.5}
   m_AnchorMax: {x: 0.9691877, y: 0.5}
   m_AnchoredPosition: {x: -700, y: 0}
-  m_SizeDelta: {x: 520, y: 500}
+  m_SizeDelta: {x: 580, y: 520}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &8500000012
 GameObject:
@@ -403,7 +403,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
