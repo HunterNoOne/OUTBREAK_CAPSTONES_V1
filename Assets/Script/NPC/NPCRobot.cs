@@ -11,7 +11,7 @@ using UnityEngine;
 /// - Tuần tra vòng tròn khép kín trên NPC_Robot_Path.
 /// - Phát hiện Infected: Trói trong 15 giây.
 /// - Bỏ qua hoàn toàn Survivor và DCA.
-/// - Sau khi tấn công: Cooldown 20 giây (hiển thị đếm ngược '...s' trên đầu robot),
+/// - Sau khi tấn công: Cooldown 30 giây (hiển thị đếm ngược '...s' trên đầu robot),
 ///   quay về waypoint gần nhất của NPC_Robot_Path cũ hoặc qua NPC_Finding_Path nếu đi quá xa.
 /// - Tiếp nhận lệnh điều khiển từ DCA Tablet để chuyển sang NPC_Robot_Path khác thông qua NPC_Finding_Path.
 /// </summary>
@@ -51,7 +51,7 @@ public class NPCRobot : MonoBehaviour
     [Header("Attack & Bind")]
     [SerializeField, Min(0.5f)] private float attackRange = 1.8f;
     [SerializeField, Min(1f)] private float bindDuration = 15f;
-    [SerializeField, Min(1f)] private float cooldownDuration = 20f;
+    [SerializeField, Min(1f)] private float cooldownDuration = 30f;
 
     [Header("Path Transition")]
     [Tooltip("Ngưỡng khoảng cách (m). Nếu sau khi bắt Infected mà cách path cũ xa hơn ngưỡng này, Robot sẽ đi qua NPC_Finding_Path.")]

@@ -24790,7 +24790,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 26178.79
+  phase: 26296.545
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -50073,7 +50073,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 26178.79
+  phase: 26296.545
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -80247,16 +80247,12 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 7100000005, guid: 3e56be2f509082d48bb92779f0fe74f6, type: 3}
       propertyPath: robotId
-      value: 1
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7100000005, guid: 3e56be2f509082d48bb92779f0fe74f6, type: 3}
       propertyPath: currentPath
       value: 
       objectReference: {fileID: 1865737133}
-    - target: {fileID: 7100000005, guid: 3e56be2f509082d48bb92779f0fe74f6, type: 3}
-      propertyPath: detectionRange
-      value: 8
-      objectReference: {fileID: 0}
     - target: {fileID: 3688386299826020579, guid: 3e56be2f509082d48bb92779f0fe74f6, type: 3}
       propertyPath: m_LocalPosition.x
       value: -43.19
@@ -171324,6 +171320,10 @@ PrefabInstance:
       propertyPath: currentPath
       value: 
       objectReference: {fileID: 1495997709}
+    - target: {fileID: 7100000005, guid: 3e56be2f509082d48bb92779f0fe74f6, type: 3}
+      propertyPath: cooldownDuration
+      value: 30
+      objectReference: {fileID: 0}
     - target: {fileID: 3688386299826020579, guid: 3e56be2f509082d48bb92779f0fe74f6, type: 3}
       propertyPath: m_LocalPosition.x
       value: -120.3

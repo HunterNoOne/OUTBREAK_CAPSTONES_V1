@@ -658,7 +658,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCRobot
   robotName: NPC_Robot
-  robotId: 1
+  robotId: 0
   currentPath: {fileID: 0}
   moveSpeed: 3.5
   rotationSpeed: 360
@@ -675,7 +675,7 @@ MonoBehaviour:
   targetRefreshInterval: 0.2
   attackRange: 1.8
   bindDuration: 15
-  cooldownDuration: 20
+  cooldownDuration: 30
   tooFarThreshold: 15
   exitFindingDistance: 5
   cooldownTextMesh: {fileID: 7100000003}
