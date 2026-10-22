@@ -36,6 +36,7 @@ namespace OUTBREAK.Editor
                 }
 
                 FixSceneHUDCanvas();
+                EnsureDoorButtonsConfigured();
 
                 // Tự động quét Scene hiện tại
                 var scene = SceneManager.GetActiveScene();
@@ -44,6 +45,117 @@ namespace OUTBREAK.Editor
                     CheckAndReplaceRawTabletInScene(scene, false);
                 }
             };
+        }
+
+        [MenuItem("OUTBREAK/DCA/4. Chuan hoa Door Buttons (SpriteSwap & Outline)", false, 4)]
+        public static void EnsureDoorButtonsConfigured()
+        {
+            string tabletPrefabPath = $"{DCAPrefabFolder}/DCA_Tablet_Pickup.prefab";
+            GameObject tabletPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(tabletPrefabPath);
+            if (tabletPrefab != null)
+            {
+                var container = FindDoorContainer(tabletPrefab);
+                if (container != null)
+                {
+                    bool modified = false;
+                    for (int i = 0; i < container.childCount; i++)
+                    {
+                        var child = container.GetChild(i);
+                        var btn = child.GetComponent<Button>();
+                        if (btn != null)
+                        {
+                            if (btn.transition != Selectable.Transition.SpriteSwap)
+                            {
+                                btn.transition = Selectable.Transition.SpriteSwap;
+                                modified = true;
+                            }
+                            var img = child.GetComponent<Image>();
+                            if (img != null && btn.targetGraphic != img)
+                            {
+                                btn.targetGraphic = img;
+                                modified = true;
+                            }
+
+                            var outline = child.GetComponent<Outline>();
+                            if (outline == null)
+                            {
+                                outline = child.gameObject.AddComponent<Outline>();
+                                outline.effectColor = new Color(0f, 0.95f, 1f, 1f);
+                                outline.effectDistance = new Vector2(2f, 2f);
+                                outline.enabled = false;
+                                modified = true;
+                            }
+
+                            var mr = child.GetComponent<MeshRenderer>();
+                            if (mr != null)
+                            {
+                                Object.DestroyImmediate(mr, true);
+                                modified = true;
+                            }
+                        }
+                    }
+
+                    if (modified)
+                    {
+                        EditorUtility.SetDirty(tabletPrefab);
+                        AssetDatabase.SaveAssets();
+                        Debug.Log("[DCATabletItemBuilder] Đã chuẩn hóa SpriteSwap và Outline cho các nút cửa trong DCA_Tablet_Pickup.prefab!");
+                    }
+                }
+            }
+
+            string dashboardPath = "Assets/UI/DCA_Dashboard_Canvas.prefab";
+            GameObject dashboardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(dashboardPath);
+            if (dashboardPrefab != null)
+            {
+                var container = FindDoorContainer(dashboardPrefab);
+                if (container != null)
+                {
+                    bool modified = false;
+                    for (int i = 0; i < container.childCount; i++)
+                    {
+                        var child = container.GetChild(i);
+                        var btn = child.GetComponent<Button>();
+                        if (btn != null)
+                        {
+                            if (btn.transition != Selectable.Transition.SpriteSwap)
+                            {
+                                btn.transition = Selectable.Transition.SpriteSwap;
+                                modified = true;
+                            }
+
+                            var outline = child.GetComponent<Outline>();
+                            if (outline == null)
+                            {
+                                outline = child.gameObject.AddComponent<Outline>();
+                                outline.effectColor = new Color(0f, 0.95f, 1f, 1f);
+                                outline.effectDistance = new Vector2(2f, 2f);
+                                outline.enabled = false;
+                                modified = true;
+                            }
+                        }
+                    }
+
+                    if (modified)
+                    {
+                        EditorUtility.SetDirty(dashboardPrefab);
+                        AssetDatabase.SaveAssets();
+                        Debug.Log("[DCATabletItemBuilder] Đã chuẩn hóa SpriteSwap cho các nút cửa trong DCA_Dashboard_Canvas.prefab!");
+                    }
+                }
+            }
+        }
+
+        private static Transform FindDoorContainer(GameObject root)
+        {
+            if (root == null) return null;
+            var allTrans = root.GetComponentsInChildren<Transform>(true);
+            foreach (var t in allTrans)
+            {
+                if (t.name.Equals("Door_Buttons_Container", System.StringComparison.OrdinalIgnoreCase))
+                    return t;
+            }
+            return null;
         }
 
         [MenuItem("OUTBREAK/DCA/1. Cai dat May Tinh Bang DCA vao Scene (Tu dong)", false, 1)]
@@ -539,3 +651,4 @@ namespace OUTBREAK.Editor
         }
     }
 }
+

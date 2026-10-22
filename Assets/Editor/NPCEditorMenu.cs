@@ -16,6 +16,75 @@ namespace OUTBREAK.Editor
         private const string PREFAB_PATH = "Assets/Prefab/NPC/NPC_CubePatrol.prefab";
         private const string ATTACK_PREFAB_PATH = "Assets/Prefab/NPC/NPC_Attack_Cube.prefab";
         private const string MATERIAL_PATH = "Assets/Materials/NPC/Mat_NPC_Cube.mat";
+        private const string ROBOT_PREFAB_PATH = "Assets/Prefab/NPC/NPC_Robot.prefab";
+        private const string ROBOT_PATH_PREFAB_PATH = "Assets/Prefab/NPC/NPC_Robot_Path.prefab";
+        private const string FINDING_PATH_PREFAB_PATH = "Assets/Prefab/NPC/NPC_Finding_Path.prefab";
+
+        // ══════════════════════════════════════════════════════════════════════
+        // ── MENU ROBOT: SPAWN NPC_ROBOT & PATHS ───────────────────────────────
+        // ══════════════════════════════════════════════════════════════════════
+        [MenuItem("OUTBREAK/NPC/Robot - 1. Spawn NPC_Robot vào Scene", false, 10)]
+        public static void SpawnNPCRobot()
+        {
+            Vector3 pos = GetRecommendedSpawnPosition();
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ROBOT_PREFAB_PATH);
+            if (prefab != null)
+            {
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                instance.transform.position = pos;
+                Undo.RegisterCreatedObjectUndo(instance, "Spawn NPC_Robot");
+                Selection.activeGameObject = instance;
+                Debug.Log("[OUTBREAK] Đã đặt NPC_Robot vào Scene!", instance);
+            }
+        }
+
+        [MenuItem("OUTBREAK/NPC/Robot - 2. Đặt NPC_Robot_Path vào Scene", false, 11)]
+        public static void SpawnNPCRobotPath()
+        {
+            Vector3 pos = GetRecommendedSpawnPosition();
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ROBOT_PATH_PREFAB_PATH);
+            if (prefab != null)
+            {
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                instance.transform.position = pos;
+                Undo.RegisterCreatedObjectUndo(instance, "Spawn NPC_Robot_Path");
+                Selection.activeGameObject = instance;
+                Debug.Log("[OUTBREAK] Đã đặt NPC_Robot_Path vào Scene!", instance);
+            }
+        }
+
+        [MenuItem("OUTBREAK/NPC/Robot - 3. Đặt NPC_Finding_Path vào Scene", false, 12)]
+        public static void SpawnNPCFindingPath()
+        {
+            Vector3 pos = GetRecommendedSpawnPosition();
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FINDING_PATH_PREFAB_PATH);
+            if (prefab != null)
+            {
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                instance.transform.position = pos;
+                Undo.RegisterCreatedObjectUndo(instance, "Spawn NPC_Finding_Path");
+                Selection.activeGameObject = instance;
+                Debug.Log("[OUTBREAK] Đã đặt NPC_Finding_Path vào Scene!", instance);
+            }
+        }
+
+        [MenuItem("OUTBREAK/NPC/Robot - 4. Thêm NPCRobotManager vào Scene nếu chưa có", false, 13)]
+        public static void EnsureNPCRobotManager()
+        {
+            NPCRobotManager mgr = Object.FindAnyObjectByType<NPCRobotManager>();
+            if (mgr == null)
+            {
+                GameObject go = new GameObject("NPC_Robot_Manager");
+                mgr = go.AddComponent<NPCRobotManager>();
+                Undo.RegisterCreatedObjectUndo(go, "Create NPCRobotManager");
+                Selection.activeGameObject = go;
+                Debug.Log("[OUTBREAK] Đã tạo NPC_Robot_Manager trong Scene!", go);
+            }
+            else
+            {
+                Debug.Log("[OUTBREAK] Scene đã có NPC_Robot_Manager.", mgr);
+            }
+        }
 
         // ══════════════════════════════════════════════════════════════════════
         // ── MENU ITEM 1: SPAWN NPC KHỐI VUÔNG ──────────────────────────────

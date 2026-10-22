@@ -20,7 +20,8 @@ namespace OUTBREAK.DCA
             MiniMap = 0,
             CCTV = 1,
             BioRadar = 2,
-            GeneratorStatus = 3
+            GeneratorStatus = 3,
+            RobotControl = 4
         }
 
         [Header("Menu Items (Cột bên trái)")]
@@ -28,11 +29,14 @@ namespace OUTBREAK.DCA
         [SerializeField] private Button btnSecurityCamera;
         [SerializeField] private Button btnBioRadar;
         [SerializeField] private Button btnGeneratorStatus;
+        [SerializeField] private Button btnRobotControl;
 
         [Header("Sub-Views (Khung bên phải)")]
         [SerializeField] private GameObject viewMiniMap;
         [SerializeField] private GameObject viewRadar;
         [SerializeField] private GameObject viewGeneratorStatus;
+        [SerializeField] private GameObject viewRobotControl;
+        [SerializeField] private TextMeshProUGUI textRobotControlStatus;
 
         [Header("Visual Selection Colors")]
         [SerializeField] private Color selectedColor = new Color(0f, 0.94f, 1f, 1f); // Neon Cyan
@@ -53,8 +57,7 @@ namespace OUTBREAK.DCA
         [Header("Door Buttons Navigation (Q, E, Space)")]
         private List<Button> doorButtons = new List<Button>();
         private int selectedDoorIndex = 0;
-        private GameObject doorSelectionReticle;
-        private Image reticleImage;
+        private readonly Dictionary<Button, Vector3> originalDoorScales = new Dictionary<Button, Vector3>();
 
         [Header("Evacuation Selection (Bãi Đáp Trực Thăng)")]
         [SerializeField] private GameObject panelEvacChoice;
@@ -89,6 +92,20 @@ namespace OUTBREAK.DCA
                 btnHelipadBeta.onClick.AddListener(() => OnSelectHelipadClicked(1));
         }
 
+        private void OnDisable()
+        {
+            if (doorButtons != null)
+            {
+                foreach (var btn in doorButtons)
+                {
+                    if (btn != null && originalDoorScales.TryGetValue(btn, out Vector3 baseScale))
+                    {
+                        btn.transform.localScale = baseScale;
+                    }
+                }
+            }
+        }
+
         private void AutoBindReferences()
         {
             Transform root = transform;
@@ -97,10 +114,15 @@ namespace OUTBREAK.DCA
             if (btnSecurityCamera == null) btnSecurityCamera = FindChildComponent<Button>(root, "Btn_SecurityCamera");
             if (btnBioRadar == null) btnBioRadar = FindChildComponent<Button>(root, "Btn_BioRadar");
             if (btnGeneratorStatus == null) btnGeneratorStatus = FindChildComponent<Button>(root, "Btn_GeneratorStatus");
+            if (btnRobotControl == null) btnRobotControl = FindChildComponent<Button>(root, "Btn_RobotControl") ?? FindChildComponent<Button>(root, "btn_RobotControl");
 
             if (viewMiniMap == null) viewMiniMap = FindChildGameObject(root, "View_Minimap") ?? FindChildGameObject(root, "View_MiniMap");
             if (viewRadar == null) viewRadar = FindChildGameObject(root, "View_Radar");
             if (viewGeneratorStatus == null) viewGeneratorStatus = FindChildGameObject(root, "View_GeneratorStatus");
+            if (viewRobotControl == null) viewRobotControl = FindChildGameObject(root, "View_RobotControl");
+
+            if (textRobotControlStatus == null && viewRobotControl != null)
+                textRobotControlStatus = viewRobotControl.GetComponentInChildren<TextMeshProUGUI>(true);
 
             if (textSystemLog == null) textSystemLog = FindChildComponent<TextMeshProUGUI>(root, "Text_AlertMessage");
             if (textCurrentMode == null) textCurrentMode = FindChildComponent<TextMeshProUGUI>(root, "Text_RoleBadge");
@@ -122,6 +144,7 @@ namespace OUTBREAK.DCA
             AddMenuItem(btnSecurityCamera);
             AddMenuItem(btnBioRadar);
             AddMenuItem(btnGeneratorStatus);
+            AddMenuItem(btnRobotControl);
         }
 
         private void AddMenuItem(Button btn)
@@ -223,6 +246,12 @@ namespace OUTBREAK.DCA
                 {
                     ExecuteSelectedDoor();
                 }
+            }
+
+            // 5. Điều khiển chọn Robot và Path khi ở màn hình RobotControl
+            if (currentView == TabletView.RobotControl)
+            {
+                HandleRobotControlInput(kb);
             }
         }
 
@@ -361,6 +390,11 @@ namespace OUTBREAK.DCA
                     SetView(TabletView.GeneratorStatus);
                     LogMessage("LOGGED: TRẠNG THÁI LƯỚI ĐIỆN & 6 MÁY PHÁT");
                     break;
+
+                case 4: // Điều khiển Robot
+                    SetView(TabletView.RobotControl);
+                    LogMessage("LOGGED: HỆ THỐNG ĐIỀU KHIỂN NPC ROBOT ([Q]/[E]: Đổi Robot | [J]/[L]: Chọn Tuyến | [SPACE]: Xác nhận)");
+                    break;
             }
         }
 
@@ -393,6 +427,12 @@ namespace OUTBREAK.DCA
             if (viewMiniMap != null) viewMiniMap.SetActive(view == TabletView.MiniMap);
             if (viewRadar != null) viewRadar.SetActive(view == TabletView.BioRadar);
             if (viewGeneratorStatus != null) viewGeneratorStatus.SetActive(view == TabletView.GeneratorStatus);
+            if (viewRobotControl != null) viewRobotControl.SetActive(view == TabletView.RobotControl);
+
+            if (view == TabletView.RobotControl)
+            {
+                UpdateRobotControlDisplay();
+            }
 
             if (view == TabletView.MiniMap)
             {
@@ -401,13 +441,18 @@ namespace OUTBREAK.DCA
             }
             else
             {
-                if (doorSelectionReticle != null)
-                {
-                    doorSelectionReticle.SetActive(false);
-                }
                 foreach (var btn in doorButtons)
                 {
-                    if (btn != null) btn.transform.localScale = Vector3.one;
+                    if (btn != null)
+                    {
+                        var outline = btn.GetComponent<Outline>();
+                        if (outline != null) outline.enabled = false;
+
+                        if (originalDoorScales.TryGetValue(btn, out Vector3 baseScale))
+                        {
+                            btn.transform.localScale = baseScale;
+                        }
+                    }
                 }
             }
 
@@ -426,6 +471,9 @@ namespace OUTBREAK.DCA
                         break;
                     case TabletView.GeneratorStatus:
                         textCurrentMode.text = "MODE: TRẠNG THÁI MÁY PHÁT";
+                        break;
+                    case TabletView.RobotControl:
+                        textCurrentMode.text = "MODE: ĐIỀU KHIỂN ROBOT";
                         break;
                 }
             }
@@ -490,28 +538,18 @@ namespace OUTBREAK.DCA
                 }
             }
 
+            foreach (var btn in doorButtons)
+            {
+                if (btn != null && !originalDoorScales.ContainsKey(btn))
+                {
+                    originalDoorScales[btn] = btn.transform.localScale;
+                }
+            }
+
             if (doorButtons.Count > 0)
             {
                 selectedDoorIndex = Mathf.Clamp(selectedDoorIndex, 0, doorButtons.Count - 1);
             }
-        }
-
-        private void EnsureSelectionReticle()
-        {
-            if (doorSelectionReticle != null) return;
-
-            doorSelectionReticle = new GameObject("DoorSelectionReticle");
-            doorSelectionReticle.layer = gameObject.layer;
-
-            reticleImage = doorSelectionReticle.AddComponent<Image>();
-            reticleImage.color = new Color(0f, 1f, 1f, 0.45f); // Neon Cyan
-            reticleImage.raycastTarget = false;
-
-            var outline = doorSelectionReticle.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 1f, 1f, 1f); // Neon Cyan phát sáng
-            outline.effectDistance = new Vector2(3f, 3f);
-
-            doorSelectionReticle.SetActive(false);
         }
 
         private void UpdateDoorSelectionHighlight()
@@ -519,42 +557,43 @@ namespace OUTBREAK.DCA
             if (doorButtons.Count == 0)
             {
                 RefreshDoorButtons();
-                if (doorButtons.Count == 0)
-                {
-                    if (doorSelectionReticle != null) doorSelectionReticle.SetActive(false);
-                    return;
-                }
+                if (doorButtons.Count == 0) return;
             }
-
-            EnsureSelectionReticle();
 
             for (int i = 0; i < doorButtons.Count; i++)
             {
                 var btn = doorButtons[i];
                 if (btn == null) continue;
 
-                if (i == selectedDoorIndex)
+                bool isSelected = (i == selectedDoorIndex);
+
+                if (!originalDoorScales.TryGetValue(btn, out Vector3 baseScale))
                 {
-                    // Phóng to nhẹ để người chơi nhìn rõ từ góc nhìn FPV
-                    btn.transform.localScale = Vector3.one * 1.3f;
+                    baseScale = btn.transform.localScale;
+                    originalDoorScales[btn] = baseScale;
+                }
 
-                    if (doorSelectionReticle != null)
-                    {
-                        doorSelectionReticle.transform.SetParent(btn.transform, false);
-                        doorSelectionReticle.transform.SetAsLastSibling();
-                        var rt = doorSelectionReticle.GetComponent<RectTransform>();
-                        if (rt != null)
-                        {
-                            rt.anchorMin = Vector2.zero;
-                            rt.anchorMax = Vector2.one;
-                            rt.sizeDelta = new Vector2(10f, 10f);
-                            rt.anchoredPosition = Vector2.zero;
-                            rt.localScale = Vector3.one;
-                            rt.localRotation = Quaternion.identity;
-                        }
-                        doorSelectionReticle.SetActive(true);
-                    }
+                // Tăng nhẹ kích cỡ (+0.08f) khi được chọn để viền xanh nổi bật, dễ nhìn thấy; trả về kích thước gốc khi không chọn
+                btn.transform.localScale = isSelected
+                    ? new Vector3(baseScale.x + 0.08f, baseScale.y + 0.08f, baseScale.z)
+                    : baseScale;
 
+                // Điều khiển viền xanh hiển thị chính xác theo hình dạng sprite của nút
+                var outline = btn.GetComponent<Outline>();
+                if (outline == null)
+                {
+                    outline = btn.gameObject.AddComponent<Outline>();
+                }
+                if (outline != null)
+                {
+                    outline.enabled = isSelected;
+                    outline.effectColor = new Color(0f, 0.95f, 1f, 1f); // Neon Cyan phát sáng
+                    outline.effectDistance = new Vector2(2f, 2f);
+                }
+
+                if (isSelected)
+                {
+                    btn.Select();
                     string doorName = GetDoorDisplayName(btn);
                     var bioBtn = btn.GetComponent<BioAutoDoorButton>();
                     if (bioBtn != null)
@@ -577,10 +616,6 @@ namespace OUTBREAK.DCA
                     {
                         LogMessage($"[CỬA {selectedDoorIndex + 1}/{doorButtons.Count}] {doorName} | [Q/E]: Chuyển | [SPACE]: Khóa/Mở");
                     }
-                }
-                else
-                {
-                    btn.transform.localScale = Vector3.one;
                 }
             }
         }
@@ -625,21 +660,30 @@ namespace OUTBREAK.DCA
                 string doorName = GetDoorDisplayName(targetBtn);
                 LogMessage($"► ĐÃ PHÁT LỆNH KHÓA CỬA 45S: {doorName}");
 
-                // Hiệu ứng nháy đổi màu reticle sang xanh lá báo hoàn tất thao tác
-                if (reticleImage != null)
+                // Hiệu ứng nháy đổi màu viền sang xanh lá báo hoàn tất thao tác
+                var outline = targetBtn.GetComponent<Outline>();
+                if (outline != null)
                 {
-                    reticleImage.color = new Color(0.2f, 1f, 0.4f, 0.9f);
-                    CancelInvoke(nameof(ResetReticleColor));
-                    Invoke(nameof(ResetReticleColor), 0.25f);
+                    outline.effectColor = new Color(0.2f, 1f, 0.4f, 1f);
+                    CancelInvoke(nameof(ResetSelectedOutlineColor));
+                    Invoke(nameof(ResetSelectedOutlineColor), 0.25f);
                 }
             }
         }
 
-        private void ResetReticleColor()
+        private void ResetSelectedOutlineColor()
         {
-            if (reticleImage != null)
+            if (doorButtons.Count > 0 && selectedDoorIndex >= 0 && selectedDoorIndex < doorButtons.Count)
             {
-                reticleImage.color = new Color(0f, 1f, 1f, 0.45f);
+                var currentBtn = doorButtons[selectedDoorIndex];
+                if (currentBtn != null)
+                {
+                    var outline = currentBtn.GetComponent<Outline>();
+                    if (outline != null)
+                    {
+                        outline.effectColor = new Color(0f, 0.95f, 1f, 1f);
+                    }
+                }
             }
         }
 
@@ -691,9 +735,225 @@ namespace OUTBREAK.DCA
                 case 1: return "CAMERA AN NINH (CCTV)";
                 case 2: return "BIO-RADAR 40M";
                 case 3: return "TRẠNG THÁI MÁY PHÁT";
+                case 4: return "ĐIỀU KHIỂN ROBOT";
                 default: return "MENU";
             }
         }
+
+        #region Robot Control Navigation
+
+        private int _selectedRobotIndex = 0;
+        private int _selectedAvailablePathIndex = 0;
+        private float _nextRobotDisplayRefreshTime = 0f;
+
+        private NPCRobotManager GetRobotManager()
+        {
+            var mgr = NPCRobotManager.Instance;
+            if (mgr == null)
+            {
+                mgr = Object.FindAnyObjectByType<NPCRobotManager>();
+            }
+            return mgr;
+        }
+
+        private List<NPCRobot> GetRobotsList(NPCRobotManager mgr)
+        {
+            if (mgr != null)
+            {
+                if (mgr.Robots == null || mgr.Robots.Count == 0)
+                {
+                    mgr.RefreshAllLists();
+                }
+                if (mgr.Robots != null && mgr.Robots.Count > 0)
+                {
+                    return new List<NPCRobot>(mgr.Robots);
+                }
+            }
+
+            var sceneRobots = Object.FindObjectsByType<NPCRobot>(FindObjectsSortMode.None);
+            return sceneRobots != null ? new List<NPCRobot>(sceneRobots) : new List<NPCRobot>();
+        }
+
+        private List<NPCRobotPath> GetAvailablePaths(NPCRobot robot, NPCRobotManager mgr)
+        {
+            if (robot == null) return new List<NPCRobotPath>();
+            if (mgr != null)
+            {
+                return mgr.GetAvailablePathsForRobot(robot);
+            }
+
+            var allPaths = Object.FindObjectsByType<NPCRobotPath>(FindObjectsSortMode.None);
+            var list = new List<NPCRobotPath>();
+            if (allPaths != null)
+            {
+                foreach (var p in allPaths)
+                {
+                    if (p != null && p != robot.CurrentPath)
+                    {
+                        list.Add(p);
+                    }
+                }
+            }
+            return list;
+        }
+
+        private void HandleRobotControlInput(Keyboard kb)
+        {
+            var mgr = GetRobotManager();
+            var robots = GetRobotsList(mgr);
+
+            if (robots == null || robots.Count == 0)
+            {
+                if (Time.time >= _nextRobotDisplayRefreshTime)
+                {
+                    _nextRobotDisplayRefreshTime = Time.time + 1.0f;
+                    UpdateRobotControlDisplay();
+                }
+                return;
+            }
+
+            // [Q] / [E]: Chuyển đổi chọn Robot
+            if (kb.qKey.wasPressedThisFrame)
+            {
+                _selectedRobotIndex = (_selectedRobotIndex - 1 + robots.Count) % robots.Count;
+                _selectedAvailablePathIndex = 0;
+                UpdateRobotControlDisplay();
+            }
+            else if (kb.eKey.wasPressedThisFrame)
+            {
+                _selectedRobotIndex = (_selectedRobotIndex + 1) % robots.Count;
+                _selectedAvailablePathIndex = 0;
+                UpdateRobotControlDisplay();
+            }
+
+            _selectedRobotIndex = Mathf.Clamp(_selectedRobotIndex, 0, robots.Count - 1);
+            var currentRobot = robots[_selectedRobotIndex];
+            var availablePaths = GetAvailablePaths(currentRobot, mgr);
+
+            // [J] / [L]: Chọn chuyển đổi tuyến đường khả dụng
+            if (availablePaths.Count > 0)
+            {
+                if (kb.jKey.wasPressedThisFrame)
+                {
+                    _selectedAvailablePathIndex = (_selectedAvailablePathIndex - 1 + availablePaths.Count) % availablePaths.Count;
+                    UpdateRobotControlDisplay();
+                }
+                else if (kb.lKey.wasPressedThisFrame)
+                {
+                    _selectedAvailablePathIndex = (_selectedAvailablePathIndex + 1) % availablePaths.Count;
+                    UpdateRobotControlDisplay();
+                }
+                else if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
+                {
+                    SelectAndDispatchPath(_selectedAvailablePathIndex);
+                }
+            }
+
+            if (Time.time >= _nextRobotDisplayRefreshTime)
+            {
+                _nextRobotDisplayRefreshTime = Time.time + 0.5f;
+                UpdateRobotControlDisplay();
+            }
+        }
+
+        private void SelectAndDispatchPath(int candidateIndex)
+        {
+            var mgr = GetRobotManager();
+            var robots = GetRobotsList(mgr);
+            if (robots == null || robots.Count == 0) return;
+
+            _selectedRobotIndex = Mathf.Clamp(_selectedRobotIndex, 0, robots.Count - 1);
+            var currentRobot = robots[_selectedRobotIndex];
+            var availablePaths = GetAvailablePaths(currentRobot, mgr);
+
+            if (candidateIndex < 0 || candidateIndex >= availablePaths.Count) return;
+
+            _selectedAvailablePathIndex = candidateIndex;
+            var targetPath = availablePaths[candidateIndex];
+
+            // Gửi lệnh điều động Robot chuyển sang path mới thông qua NPC_Finding_Path
+            if (mgr != null)
+            {
+                mgr.RequestAssignRobotPath(_selectedRobotIndex, candidateIndex);
+            }
+            else
+            {
+                currentRobot.AssignNewPath(targetPath);
+            }
+
+            LogMessage($"[DCA] Đã điều động '{currentRobot.RobotName}' đi vào NPC_Finding_Path để đến '{targetPath.PathName}'!");
+            UpdateRobotControlDisplay();
+        }
+
+        public void UpdateRobotControlDisplay()
+        {
+            var mgr = GetRobotManager();
+            var robots = GetRobotsList(mgr);
+
+            if (textRobotControlStatus == null && viewRobotControl != null)
+            {
+                textRobotControlStatus = viewRobotControl.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+
+            if (textRobotControlStatus == null) return;
+
+            if (robots == null || robots.Count == 0)
+            {
+                System.Text.StringBuilder sbEmpty = new System.Text.StringBuilder();
+                sbEmpty.AppendLine("<size=120%><b><color=#00F0FF>=== BẢNG ĐIỀU ĐỘNG NPC_ROBOT CHIẾN THUẬT ===</color></b></size>");
+                sbEmpty.AppendLine("<color=#88CCFF>[DCA TACTICAL COMMAND CONSOLE]</color>");
+                sbEmpty.AppendLine("──────────────────────────────────────────");
+                sbEmpty.AppendLine("<color=#FFCC00><b>[TRẠNG THÁI] CHƯA PHÁT HIỆN NPC_ROBOT TRONG KHU VỰC</b></color>");
+                sbEmpty.AppendLine("<color=#D0D7DE>Hiện tại chưa có Robot tuần tra nào đang hoạt động trên bản đồ.</color>");
+                sbEmpty.AppendLine("<color=#888888>(Các Robot tuần tra đang ở trạm sạc hoặc chưa được kích hoạt)</color>");
+                sbEmpty.AppendLine("──────────────────────────────────────────");
+                sbEmpty.AppendLine("<color=#00FF88><b>HƯỚNG DẪN THAO TÁC ĐIỀU KHIỂN:</b></color>");
+                sbEmpty.AppendLine("• <b>[Q] / [E]</b>    : Chuyển đổi chọn Robot mục tiêu");
+                sbEmpty.AppendLine("• <b>[J] / [L]</b>    : Chọn tuyến đường di chuyển đích");
+                sbEmpty.AppendLine("• <b>[SPACE]</b>     : Phát lệnh Robot chuyển tuyến tuần tra");
+                sbEmpty.AppendLine("──────────────────────────────────────────");
+                sbEmpty.AppendLine("<size=80%><color=#6688AA>Hệ thống tự động đồng bộ khi Robot xuất hiện trong cơ sở.</color></size>");
+                textRobotControlStatus.text = sbEmpty.ToString();
+                return;
+            }
+
+            _selectedRobotIndex = Mathf.Clamp(_selectedRobotIndex, 0, robots.Count - 1);
+            var robot = robots[_selectedRobotIndex];
+            var availablePaths = GetAvailablePaths(robot, mgr);
+
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.AppendLine("<size=120%><b><color=#00F0FF>=== BẢNG ĐIỀU ĐỘNG NPC_ROBOT CHIẾN THUẬT ===</color></b></size>");
+            sb.AppendLine("<color=#88CCFF>[DCA TACTICAL COMMAND CONSOLE]</color>");
+            sb.AppendLine($"Robot [{_selectedRobotIndex + 1}/{robots.Count}]: <b><color=#FFFF00>{robot.RobotName}</color></b> (Bấm [Q]/[E] để đổi)");
+            sb.AppendLine($"Trạng thái: <b>{robot.CurrentState}</b> | Hồi chiêu: <b>{(robot.IsInCooldown ? $"{Mathf.CeilToInt(robot.RemainingCooldown)}s" : "<color=#00FF88>SẴN SÀNG</color>")}</b>");
+            sb.AppendLine($"Tuyến hiện tại: <b><color=#FF9900>{(robot.CurrentPath != null ? robot.CurrentPath.PathName : "Chưa có")}</color></b>");
+            sb.AppendLine("──────────────────────────────────────────");
+            sb.AppendLine("<color=#00FFFF>CHỌN TUYẾN ĐƯỜNG ĐIỀU ĐỘNG (ĐÃ LOẠI TRỪ TUYẾN ĐANG ĐỨNG):</color>");
+
+            if (availablePaths.Count == 0)
+            {
+                sb.AppendLine("<color=#AAAAAA>(Không có tuyến đường thay thế khả dụng)</color>");
+            }
+            else
+            {
+                for (int i = 0; i < availablePaths.Count; i++)
+                {
+                    var p = availablePaths[i];
+                    bool isCursor = (i == _selectedAvailablePathIndex);
+                    string prefix = isCursor ? "► <color=#00FF88><b>" : "   <color=#FFFFFF>";
+                    string suffix = isCursor ? "</b></color>" : "</color>";
+                    float dist = Vector3.Distance(robot.transform.position, p.transform.position);
+                    sb.AppendLine($"{prefix}Tuyến {i + 1}: {p.PathName} (~{dist:F0}m){suffix}");
+                }
+            }
+
+            sb.AppendLine("──────────────────────────────────────────");
+            sb.AppendLine("<size=85%><color=#88CCFF>[J]/[L]: Chọn tuyến đích → [SPACE]: Xác nhận điều động.</color></size>");
+
+            textRobotControlStatus.text = sb.ToString();
+        }
+
+        #endregion
 
         private void LogMessage(string msg)
         {

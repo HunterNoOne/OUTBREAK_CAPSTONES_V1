@@ -27,6 +27,8 @@ public partial class PlayerController : NetworkBehaviour
     [Networked] private TickTimer _knockbackImmunityTimer { get; set; }
     [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
 
+    public static PlayerController LocalPlayer { get; private set; }
+
     public bool IsStunned => _stunTimeRemaining > 0f;
     public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
     public float NPCDetentionPanelTimeRemaining => _npcDetentionPanelTimeRemaining;
@@ -121,6 +123,11 @@ public partial class PlayerController : NetworkBehaviour
         BindLocalInventoryUI();
         RefreshRoleVisuals(true);
 
+        if (HasInputAuthority)
+        {
+            LocalPlayer = this;
+        }
+
         if (HasInputAuthority || (HasStateAuthority && Runner != null && Runner.IsServer))
         {
             string myName = PlayerProfileManager.GetNickname();
@@ -138,6 +145,15 @@ public partial class PlayerController : NetworkBehaviour
 
         // ── FPS Opt: Thông báo NPC cập nhật cache player khi có player mới ──
         // NotifyNPCPlayerCacheInvalid();
+    }
+
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        base.Despawned(runner, hasState);
+        if (LocalPlayer == this)
+        {
+            LocalPlayer = null;
+        }
     }
 
     public override void Render()
@@ -245,6 +261,18 @@ public partial class PlayerController : NetworkBehaviour
         SelectedMapIndex = mapIndex;
         var mapMod = FindAnyObjectByType<OUTBREAK.Lobby.LobbyMapModule>();
         if (mapMod != null) mapMod.SetMapIndex(mapIndex);
+    }
+
+    /// <summary>
+    /// DCA client gửi yêu cầu điều động NPC_Robot chuyển sang path mới tới Server.
+    /// </summary>
+    [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
+    public void RPC_RequestChangeRobotPath(int robotIndex, int globalPathIndex)
+    {
+        if (NPCRobotManager.Instance != null)
+        {
+            NPCRobotManager.Instance.ExecuteAssignRobotPathOnServer(robotIndex, globalPathIndex);
+        }
     }
 
     /// <summary>
