@@ -311,11 +311,8 @@ public class NPCRobot : MonoBehaviour
 
         if (HorizontalDistanceTo(targetWpPos) <= arrivalDistance)
         {
-            // Di chuyển sang waypoint tiếp theo
-            if (_findingWaypointIndex < _activeFindingPath.WaypointCount - 1)
-            {
-                _findingWaypointIndex++;
-            }
+            // Di chuyển sang waypoint tiếp theo (tự động quay vòng lặp nếu path bật isClosedLoop)
+            _findingWaypointIndex = _activeFindingPath.GetNextWaypointIndex(_findingWaypointIndex);
 
             // Kiểm tra đã đủ gần path đích chưa
             if (_targetDestinationPath != null)

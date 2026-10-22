@@ -43,6 +43,22 @@ public class NPCRobotPath : MonoBehaviour
         EnsureWaypoints();
     }
 
+    private void Start()
+    {
+        if (NPCRobotManager.Instance != null)
+        {
+            NPCRobotManager.Instance.RegisterPath(this);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (NPCRobotManager.Instance != null)
+        {
+            NPCRobotManager.Instance.UnregisterPath(this);
+        }
+    }
+
     /// <summary>
     /// Đảm bảo danh sách waypoint không bị rỗng bằng cách lấy các Transform con trực tiếp.
     /// </summary>

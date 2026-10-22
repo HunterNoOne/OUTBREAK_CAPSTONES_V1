@@ -86,6 +86,22 @@ public class NPCRobotManager : MonoBehaviour
         }
     }
 
+    public void RegisterFindingPath(NPCFindingPath path)
+    {
+        if (path != null && !_findingPaths.Contains(path))
+        {
+            _findingPaths.Add(path);
+        }
+    }
+
+    public void UnregisterFindingPath(NPCFindingPath path)
+    {
+        if (path != null)
+        {
+            _findingPaths.Remove(path);
+        }
+    }
+
     /// <summary>
     /// Lấy danh sách các NPC_Robot_Path hợp lệ cho Robot cụ thể.
     /// BẮT BUỘC: Loại trừ NPC_Robot_Path mà Robot đó hiện đang đứng!

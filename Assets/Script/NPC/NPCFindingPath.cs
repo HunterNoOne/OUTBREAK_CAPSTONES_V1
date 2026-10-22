@@ -15,10 +15,14 @@ public class NPCFindingPath : MonoBehaviour
     [Tooltip("Danh sách các waypoint trên tuyến tìm đường. Nếu để trống, tự lấy các Transform con.")]
     [SerializeField] private List<Transform> waypoints = new List<Transform>();
 
+    [Tooltip("Bật: Tuyến tìm đường đi vòng lặp khép kín liên tục (Loop).\nTắt: Tuyến thẳng kết thúc ở điểm cuối.")]
+    [SerializeField] private bool isClosedLoop = true;
+
     [Tooltip("Màu Gizmo hiển thị trong Scene View.")]
     [SerializeField] private Color gizmoColor = new Color(1f, 0.7f, 0.1f, 0.9f); // Amber / Orange
 
     public string PathName => string.IsNullOrEmpty(pathName) ? gameObject.name : pathName;
+    public bool IsClosedLoop => isClosedLoop;
 
     public int WaypointCount
     {
@@ -41,6 +45,22 @@ public class NPCFindingPath : MonoBehaviour
     private void Awake()
     {
         EnsureWaypoints();
+    }
+
+    private void Start()
+    {
+        if (NPCRobotManager.Instance != null)
+        {
+            NPCRobotManager.Instance.RegisterFindingPath(this);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (NPCRobotManager.Instance != null)
+        {
+            NPCRobotManager.Instance.UnregisterFindingPath(this);
+        }
     }
 
     /// <summary>
@@ -96,13 +116,26 @@ public class NPCFindingPath : MonoBehaviour
         return nearestIndex;
     }
 
+    public void SetClosedLoop(bool loop)
+    {
+        isClosedLoop = loop;
+    }
+
     /// <summary>
-    /// Lấy waypoint kế tiếp theo chiều tiến hoặc lùi, kẹp trong phạm vi danh sách.
+    /// Lấy waypoint kế tiếp theo chiều tiến hoặc lùi.
+    /// Nếu isClosedLoop = true: tự động quay vòng lặp về 0 (hoặc ngược lại).
+    /// Nếu isClosedLoop = false: kẹp trong phạm vi danh sách.
     /// </summary>
     public int GetNextWaypointIndex(int currentIndex, bool reverse = false)
     {
         EnsureWaypoints();
         if (waypoints.Count == 0) return 0;
+
+        if (isClosedLoop)
+        {
+            int step = reverse ? -1 : 1;
+            return ((currentIndex + step) % waypoints.Count + waypoints.Count) % waypoints.Count;
+        }
 
         int next = reverse ? currentIndex - 1 : currentIndex + 1;
         return Mathf.Clamp(next, 0, waypoints.Count - 1);
@@ -122,16 +155,41 @@ public class NPCFindingPath : MonoBehaviour
             Vector3 currentPos = waypoints[i].position;
             Gizmos.DrawSphere(currentPos, 0.3f);
 
-            if (i < waypoints.Count - 1 && waypoints[i + 1] != null)
+            if (isClosedLoop)
+            {
+                int nextIndex = (i + 1) % waypoints.Count;
+                if (waypoints[nextIndex] != null)
+                {
+                    Vector3 nextPos = waypoints[nextIndex].position;
+                    Gizmos.DrawLine(currentPos, nextPos);
+
+                    // Mũi tên định hướng vòng lặp (Loop indicator)
+                    Vector3 mid = (currentPos + nextPos) * 0.5f;
+                    Vector3 dir = (nextPos - currentPos).normalized;
+                    if (dir != Vector3.zero)
+                    {
+                        Gizmos.DrawRay(mid, (dir - Vector3.up * 0.2f).normalized * 0.4f);
+                    }
+                }
+            }
+            else if (i < waypoints.Count - 1 && waypoints[i + 1] != null)
             {
                 Vector3 nextPos = waypoints[i + 1].position;
                 Gizmos.DrawLine(currentPos, nextPos);
+
+                Vector3 mid = (currentPos + nextPos) * 0.5f;
+                Vector3 dir = (nextPos - currentPos).normalized;
+                if (dir != Vector3.zero)
+                {
+                    Gizmos.DrawRay(mid, (dir - Vector3.up * 0.2f).normalized * 0.4f);
+                }
             }
 
 #if UNITY_EDITOR
             UnityEditor.Handles.color = gizmoColor;
-            UnityEditor.Handles.Label(currentPos + Vector3.up * 0.45f, $"{PathName} (Finding) [{i}]");
+            UnityEditor.Handles.Label(currentPos + Vector3.up * 0.45f, $"{PathName} (Finding Loop) [{i}]");
 #endif
         }
     }
 }
+
