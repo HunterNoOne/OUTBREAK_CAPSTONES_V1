@@ -20,11 +20,6 @@ namespace Outbreak.Game
     }
 
     /// <summary>
-    /// Bộ Điều Khiển Tiến Trình Trận Đấu & Vòng Đời Trận (Match & Act State Machine).
-    /// - Quản lý 4 giai đoạn cốt truyện theo chuẩn GDD 7.0.
-    /// - Đồng hồ trận đấu 25:00 (1500 giây) + Cơ chế phạt trễ hạn EXP cho Infected.
-    /// - Kiểm tra điều kiện Thắng / Thua và chuyển giao kết quả trận đấu.
-    /// - Được tách module theo mô hình OOP Partial Classes:
     ///   + TaskManager.Tasks.cs: Quản lý danh mục nhiệm vụ, OOP ActTaskMatcher & đồng bộ mạng.
     ///   + TaskManager.Acts.cs: Các mục tiêu theo Hồi (Mẫu virus, Tài liệu, Vaccine, Sơ tán).
     ///   + TaskManager.Sabotage.cs: Phân hệ phá hoại E-Box & giật dây điện.

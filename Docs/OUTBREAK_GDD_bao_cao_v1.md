@@ -288,7 +288,7 @@ Người chơi tạo/vào phòng bằng mã, chọn vai ưu tiên nếu có, b�
 | --- | --- | --- | --- |
 | 1\. Khôi phục điện | Tìm nhiên liệu, xử lý bảng máy phát và tủ điện | Phục kích người đi lấy vật phẩm | Đủ số nhiệm vụ điện đã cấu hình |
 | --- | --- | --- | --- |
-| 2\. Mở Kho Mật | Hoàn thành nhiệm vụ khu nghiên cứu, phối hợp DCA để mở cửa mã | Chặn hành lang, gây bệnh và tiếng ồn | Cửa mở và lấy được phần công thức cần thiết |
+| 2\. Mở Kho Mật | Hoàn thành nhiệm vụ khu nghiên cứu, giải toán trên bàn phím số để mở cửa | Chặn hành lang, gây bệnh và áp sát quấy rối | Cửa mở và lấy được phần công thức cần thiết |
 | --- | --- | --- | --- |
 | 3\. Điều chế mẫu | Đọc phiếu, chọn đúng thứ tự **3 mẫu A/B/C** tại trạm | Quấy rối trạm và người cầm phiếu | Tạo được Mẫu Vaccine Gốc |
 | --- | --- | --- | --- |
@@ -297,9 +297,7 @@ Người chơi tạo/vào phòng bằng mã, chọn vai ưu tiên nếu có, b�
 
 **Giai đoạn 1 - Khôi phục điện.** Survivor chia nhau tìm nhiên liệu và xử lý các điểm điện đang mở. Một người thao tác với máy phát, người còn lại có thể xử lý tủ điện hoặc bảo vệ lối tiếp cận. DCA dùng thông tin bản đồ và các camera còn hoạt động nếu scene cho phép; không được nói tất cả camera đều tắt nếu build hiện tại chưa cấu hình như vậy. Infected tận dụng lúc Survivor dừng ở giao diện nhiệm vụ, nhưng phải chọn mục tiêu vì di chuyển giữa các phòng mất thời gian. Khi đủ task, host công bố giai đoạn mới cho mọi máy.
 
-**Giai đoạn 2 - Mở Kho Mật.** Đội đi sâu vào khu nghiên cứu. Cửa mật mã tạo một nút phối hợp: người nhập mã cần được bảo vệ, người có thông tin cần đọc đúng và đủ rõ. Một lần nhập sai phải có phản hồi cụ thể; không được khiến người chơi bấm tiếp mà không biết sai ở đâu. Infected có thể chặn đường tới cửa hoặc tấn công người đi tìm phiếu. Giai đoạn hoàn tất khi cửa và vật phẩm công thức được xác nhận bằng trạng thái host, không chỉ bằng hiệu ứng mở
-
-cửa cục bộ.
+**Giai đoạn 2 - Mở Kho Mật.** Đội đi sâu vào khu nghiên cứu. Cửa mật mã tạo một nút phối hợp: người thao tác giải toán trên bàn phím số cần được đồng đội bảo vệ trước sự áp sát của Infected. Một lần nhập sai đáp án phải có phản hồi cụ thể và số lần sai bị phạt khóa tạm thời (lockout ngắn), không khóa vĩnh viễn. Giai đoạn hoàn tất khi cửa mở và người chơi lấy được mảnh công thức vắc-xin bên trong.
 
 **Giai đoạn 3 - Điều chế mẫu.** Các manh mối về ba mẫu A/B/C được ghép lại ở trạm pha chế. Người thao tác xem thứ tự, chọn mẫu và xác nhận. Nếu sai, trạm báo lượt thử còn lại và thời gian chờ nếu có. Infected nên có cách gây gián đoạn hữu hạn, không xóa vĩnh viễn tiến độ và tạo trận không thể thắng. Hiện quyền phá trạm trong code đang thuộc DCA; đó là lỗi cần sửa trước khi dùng mô tả Infected phá trạm trong demo.
 
@@ -330,7 +328,7 @@ Bộ điều phối trận trong mã hỗ trợ giai đoạn với nhóm task v�
 | --- | --- | --- | --- |
 | Tủ điện | Kéo dây vào đầu đúng màu | Nối đủ các dây yêu cầu | Có mã mini game; cách báo hoàn thành lên host cần kiểm thử |
 | --- | --- | --- | --- |
-| Cửa mã Morse | Một người đọc gợi ý, người ở cửa nhập mã | Mã nhập trùng mã cửa | Có mã cửa; kênh hiển thị riêng cho DCA là việc cần xác nhận |
+| Mở Cửa Kho Mật | Người ở cửa giải phép tính trên bàn phím | Giải đúng đủ các lượt phép tính toán học | Có mã bàn phím số giải phép tính |
 | --- | --- | --- | --- |
 | Trạm pha chế | Đọc ba phiếu, chọn thứ tự A/B/C | Host xác nhận thứ tự đúng và sinh mẫu | Có mã ba mẫu và giới hạn thử |
 | --- | --- | --- | --- |
@@ -354,9 +352,12 @@ Bộ điều phối trận trong mã hỗ trợ giai đoạn với nhóm task v�
 
 ### Cửa Kho Mật
 
-Mã cửa là thông tin cần được chuyển giữa hai vai. Code hiện có bảng mã Morse và giao diện nhập ở cửa, nhưng yêu cầu “chỉ DCA nhìn thấy gợi ý” cần kiểm tra ở đúng scene và phân quyền hiển thị. Bản đầu nên có một mã hợp lệ cho mỗi trận, số lần nhập sai hữu hạn nhưng **không khóa vĩnh viễn**. Nếu sau một khoảng thời gian người chơi không mở được cửa, hệ thống cần gợi ý có kiểm soát để trận không kẹt; thời điểm và hình thức gợi ý phải được chốt sau playtest.
+Cơ chế mở Cửa Kho Mật được thực hiện thông qua bàn phím số trực tiếp trên cửa (hoặc giao diện bàn phím). Người chơi (Survivor) cần giải các phép tính toán học ngẫu nhiên (cộng, trừ, nhân, chia) hiển thị trên màn hình bàn phím để nhập đáp số chính xác:
+- Mỗi lần mở yêu cầu hoàn thành các lượt tính toán (ví dụ: 3 lượt liên tiếp).
+- Số lần nhập sai là hữu hạn trước khi bị khóa tạm thời (phạt thời gian chờ/lockout ngắn), **hoàn toàn không khóa vĩnh viễn** để tránh kẹt tiến trình trận đấu. Hết thời gian phạt, bàn phím mở lại cho phép người chơi tiếp tục thử lại với câu hỏi mới.
+- Nếu sau một khoảng thời gian người chơi chưa mở được cửa, hệ thống có thể cung cấp gợi ý hoặc hỗ trợ có kiểm soát; thời điểm và thông số cân bằng được chốt sau playtest.
 
-Quy trình kiểm tra: host chọn mã → DCA đọc gợi ý → Survivor nhập → host so sánh → cửa mở hoặc trả lỗi. Đúng mã chỉ được tính một lần. Nếu người nhập rời phòng hoặc chuyển hóa giữa lúc nhập, cửa vẫn dùng mã cũ và người khác có thể tiếp tục.
+Quy trình kiểm tra: Bàn phím tạo câu hỏi phép tính → Survivor tính toán và nhập đáp án → Hệ thống xác thực → Đúng đủ các lượt thì cửa mở khóa. Nếu người nhập rời vị trí hoặc bị tấn công giữa chừng, trạng thái được bảo toàn hoặc làm mới an toàn để người khác có thể tiếp tục.
 
 ### Trạm pha chế
 
@@ -518,7 +519,7 @@ Vật phẩm trong nhóm này mở khóa nhiệm vụ hoặc trực tiếp quy�
 | --- | --- | --- | --- | --- |
 | 1.1 | Vắc-xin Đặc Hiệu Siêu Cấp | item_vaccine_ultra | Mẫu mục tiêu duy nhất: chuyển giao tại ExtractionZone trong 20 giây hoặc dùng để thanh lọc Infected ở cự ly ≤ 1,8 m theo luật CureInfected. Không có nút tiêu thụ. | Một lọ sau khi pha đúng công thức tại Trạm pha chế Lab 3 |
 | --- | --- | --- | --- | --- |
-| 1.2 | Tài liệu Mật mã Kho | item_document | Chứa dữ liệu mật mã/Morse để mở Cửa Kho Mật; có thể mở xem trực tiếp. | Phòng Lưu trữ Hồ sơ, tầng 1 |
+| 1.2 | Tài liệu Nghiên cứu Y tế | item_document | Tài liệu hồ sơ phục vụ máy phân tích tài liệu và nhiệm vụ y tế; có thể nhặt và kích hoạt sự kiện phân tích. | Phòng Lưu trữ Hồ sơ, tầng 1 |
 | --- | --- | --- | --- | --- |
 | 1.3 | Mảnh Công thức Vắc-xin 1 | item_mg4_formula_frag_1 | Cung cấp thông tin nồng độ Dung môi A. | Bàn làm việc Khu Y tế |
 | --- | --- | --- | --- | --- |
@@ -908,7 +909,7 @@ Buổi thử cần nêu số người tham gia, số trận hợp lệ, vai đã
 | --- | --- | --- |
 | Trận 15 phút, ba giai đoạn, sơ tán | Có MatchFlowManager và ExtractionZone | Gắn component và task vào scene build; chạy hết trận cả hai kết quả |
 | --- | --- | --- |
-| Máy phát, tủ điện, cửa Morse, hóa chất | Có script từng nhiệm vụ | Kiểm tra quyền vai, host xác nhận, task không kẹt |
+| Máy phát, tủ điện, cửa mật mã phép tính, hóa chất | Có script từng nhiệm vụ | Kiểm tra quyền vai, host xác nhận, task không kẹt |
 | --- | --- | --- |
 | Infected tiến hóa | Có bảng 60/150/260 và skill | Thống nhất khóa cấp theo phút hoặc giai đoạn; playtest EXP |
 | --- | --- | --- |

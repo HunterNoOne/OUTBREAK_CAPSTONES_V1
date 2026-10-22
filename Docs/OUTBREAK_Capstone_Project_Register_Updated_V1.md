@@ -112,7 +112,7 @@ Hệ thống quản lý vật phẩm theo ô chứa (Slot-based Inventory), vớ
 
 2.5. Vật phẩm nhiệm vụ và mục tiêu chiến thắng
 
-- \- Tài liệu mật mã (`item_document`): Chứa tín hiệu và ký tự mã hóa phục vụ giải đố mở Cửa Kho Mật trong giai đoạn 2. - Các mảnh công thức vắc-xin (`item_mg4_formula_frag_1`, `item_mg4_formula_frag_2`, `item_mg4_formula_frag_3`): Ba mảnh tài liệu nghiên cứu được phân bố trong cơ sở. Người chơi phải thu thập đủ các mảnh để mở khóa công thức tổng
+- \- Tài liệu nghiên cứu y tế (item_document): Hồ sơ nghiên cứu y tế phục vụ máy phân tích tài liệu và kích hoạt nhiệm vụ y tế. - Các mảnh công thức vắc-xin (`item_mg4_formula_frag_1`, `item_mg4_formula_frag_2`, `item_mg4_formula_frag_3`): Ba mảnh tài liệu nghiên cứu được phân bố trong cơ sở. Người chơi phải thu thập đủ các mảnh để mở khóa công thức tổng
 
 - hợp. - Ống nghiệm rỗng (`item_mg4_empty_phial`) và lọ hóa chất tiền chất (`item_mg4_prepared_vial`): Dụng cụ và hóa chất trung gian phục vụ quá trình pha chế tại trạm thí nghiệm. - Vắc-xin đặc hiệu hoặc siêu cấp (`item_vaccine_ultra`): Vật phẩm mục tiêu được tạo ra tại trạm pha chế trong giai đoạn 3. Vật phẩm không có hành vi tiêu thụ thông thường. Người chơi có thể mang vắc-xin đến vùng sơ tán (`ExtractionZone`)
 
@@ -151,7 +151,7 @@ Trò chơi cung cấp ba giai đoạn nhiệm vụ cốt lõi, yêu cầu ngư�
 
 - \- Giai đoạn 1 – Sửa chữa máy phát điện và hộp cầu chì: Người chơi thu thập và nạp đủ nhiên liệu (`item_energy`), thực hiện nối dây đúng cực và điều chỉnh thông số điện áp hoặc tần số theo yêu cầu của mini-game để khôi phục nguồn điện cho cơ sở.
 
-- \- Giai đoạn 2 – Giải mã Cửa Kho Mật: DCA Operator sử dụng hệ thống camera để quan sát tín hiệu hoặc mã Morse. Survivor tại hiện trường tiếp nhận thông tin và nhập mã vào bàn phím để mở cửa khu nghiên cứu chuyên sâu.
+- \- Giai đoạn 2 – Giải mã Cửa Kho Mật: Survivor tại hiện trường tương tác với bàn phím số trên cửa, giải các phép tính toán học ngẫu nhiên qua các lượt để mở cửa khu nghiên cứu chuyên sâu.
 
 - \- Giai đoạn 3 – Pha chế hóa chất: Survivor thu thập các mảnh công thức, đối chiếu manh mối và phối trộn ba mẫu dung dịch A, B, C theo đúng thứ tự để tổng hợp vắc-xin đặc hiệu (`item_vaccine_ultra`).
 
