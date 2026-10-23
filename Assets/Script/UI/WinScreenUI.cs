@@ -27,7 +27,7 @@ namespace Outbreak.UI
     public class WinScreenUI : MonoBehaviour
     {
         private const string ResourceFolder = "UI/WinScreen/";
-        private const string FontResourcePath = "Fonts/SVN-Avo Bold SDF";
+        private const string FontResourcePath = "Fonts/SVN-Avo_Bold_SDF";
 
         [Header("Panel Root")]
         [SerializeField] private GameObject winPanel;              // Survivor/DCA thắng (góc nhìn Survivor/DCA)

@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.SceneManagement;
 
 namespace OUTBREAK.DCA
 {
@@ -24,7 +26,19 @@ namespace OUTBREAK.DCA
         [SerializeField] private string labelWhenClosed = "⏳ ĐANG KHÓA...";
         [SerializeField] private string labelCooldown   = "⏳ HỒI CHIÊU...";
 
+        private const float BindingRetryInterval = 1f;
+        private const float StatusRefreshInterval = 0.2f;
+        private static BioAutoDoorController[] _sceneDoorCache;
+        private static BioAutoDoorButton[] _sceneButtonCache;
+        private static int _sceneCacheHandle = int.MinValue;
+        private static float _nextSceneCacheRefreshTime;
+
         private Button _btn;
+        private float _nextBindingAttemptTime;
+        private float _nextStatusRefreshTime;
+        private bool? _lastInteractable;
+        private int _lastCountdownMode = -1;
+        private int _lastCountdownSeconds = int.MinValue;
 
         public BioAutoDoorController[] Doors => bioAutoDoors;
 
@@ -54,12 +68,20 @@ namespace OUTBREAK.DCA
 
         private void Update()
         {
-            if (bioAutoDoors == null || bioAutoDoors.Length == 0 || bioAutoDoors[0] == null)
+            if (!HasAnyBoundDoor())
             {
                 AutoBindDoorsIfEmpty();
-                if (bioAutoDoors == null || bioAutoDoors.Length == 0 || bioAutoDoors[0] == null)
+                if (!HasAnyBoundDoor())
+                {
+                    SetInteractable(false);
                     return;
+                }
             }
+
+            if (Time.unscaledTime < _nextStatusRefreshTime)
+                return;
+
+            _nextStatusRefreshTime = Time.unscaledTime + StatusRefreshInterval;
 
             // Nút chỉ bấm được khi CỬA CÓ ĐIỆN VÀ còn có thể khóa
             bool anyPowered  = AnyIsPowered();
@@ -67,28 +89,29 @@ namespace OUTBREAK.DCA
             bool allClosed   = AllAreClosed();
             bool anyCooldown = AnyOnCooldown();
 
-            _btn.interactable = anyPowered && anyCanLock;
+            SetInteractable(anyPowered && anyCanLock);
 
             if (btnLabel != null)
             {
                 if (!anyPowered)
                 {
-                    btnLabel.text = GetOutageReasonText();
+                    SetLabel(GetOutageReasonText());
+                    _lastCountdownMode = -1;
                 }
                 else if (allClosed)
                 {
-                    // Lấy thời gian còn lại lớn nhất trong nhóm để hiển thị
-                    float maxRemaining = MaxRemainingLockdownTime();
-                    btnLabel.text = $"{labelWhenClosed} ({maxRemaining:F0}s)";
+                    int remainingSeconds = Mathf.RoundToInt(MaxRemainingLockdownTime());
+                    SetCountdownLabel(0, remainingSeconds, labelWhenClosed);
                 }
                 else if (anyCooldown && !anyCanLock)
                 {
-                    float maxCooldown = MaxRemainingCooldown();
-                    btnLabel.text = $"{labelCooldown} ({maxCooldown:F0}s)";
+                    int cooldownSeconds = Mathf.RoundToInt(MaxRemainingCooldown());
+                    SetCountdownLabel(1, cooldownSeconds, labelCooldown);
                 }
                 else
                 {
-                    btnLabel.text = labelWhenOpen;
+                    SetLabel(labelWhenOpen);
+                    _lastCountdownMode = -1;
                 }
             }
         }
@@ -98,19 +121,47 @@ namespace OUTBREAK.DCA
         /// </summary>
         public void AutoBindDoorsIfEmpty()
         {
-            if (bioAutoDoors != null && bioAutoDoors.Length > 0 && bioAutoDoors[0] != null)
+            TryAutoBindDoors(false);
+        }
+
+        private bool HasAnyBoundDoor()
+        {
+            if (bioAutoDoors == null) return false;
+            foreach (BioAutoDoorController door in bioAutoDoors)
+            {
+                if (door != null) return true;
+            }
+            return false;
+        }
+
+        private void TryAutoBindDoors(bool force)
+        {
+            if (HasAnyBoundDoor())
                 return;
 
+            if (force || Time.unscaledTime >= _nextBindingAttemptTime)
+            {
+                _nextBindingAttemptTime = Time.unscaledTime + BindingRetryInterval;
+            }
+            else
+            {
+                return;
+            }
+
+            RefreshSceneCaches(force);
+
             // 1. Tìm từ Canvas HUD gốc trong Scene
-            var allButtons = Object.FindObjectsByType<BioAutoDoorButton>(FindObjectsSortMode.None);
             int myIndex = transform.GetSiblingIndex();
 
             // Ưu tiên 1: Cùng tên và cùng vị trí sibling index trong Door_Buttons_Container
-            foreach (var other in allButtons)
+            foreach (var other in _sceneButtonCache)
             {
-                if (other != this && other.gameObject.name == this.gameObject.name)
+                if (other == null || other == this)
+                    continue;
+
+                if (other.gameObject.name == this.gameObject.name)
                 {
-                    if (other.bioAutoDoors != null && other.bioAutoDoors.Length > 0 && other.bioAutoDoors[0] != null)
+                    if (other.HasAnyBoundDoor())
                     {
                         if (other.transform.GetSiblingIndex() == myIndex)
                         {
@@ -122,11 +173,14 @@ namespace OUTBREAK.DCA
             }
 
             // Ưu tiên 2: Cùng tên GameObject
-            foreach (var other in allButtons)
+            foreach (var other in _sceneButtonCache)
             {
-                if (other != this && other.gameObject.name == this.gameObject.name)
+                if (other == null || other == this)
+                    continue;
+
+                if (other.gameObject.name == this.gameObject.name)
                 {
-                    if (other.bioAutoDoors != null && other.bioAutoDoors.Length > 0 && other.bioAutoDoors[0] != null)
+                    if (other.HasAnyBoundDoor())
                     {
                         this.bioAutoDoors = other.bioAutoDoors;
                         return;
@@ -135,22 +189,39 @@ namespace OUTBREAK.DCA
             }
 
             // Ưu tiên 3: Quét trực tiếp các BioAutoDoorController trong Scene theo từ khóa phòng
-            AutoBindDoorsByKeyword();
+            AutoBindDoorsByKeyword(_sceneDoorCache);
         }
 
-        private void AutoBindDoorsByKeyword()
+        private static void RefreshSceneCaches(bool force)
         {
-            string btnName = gameObject.name.ToUpper();
-            string keyword = btnName.Replace("BTN_BIODOOR_", "").Replace("BTN_", "");
+            int sceneHandle = SceneManager.GetActiveScene().handle;
+            if (sceneHandle != _sceneCacheHandle)
+            {
+                _sceneCacheHandle = sceneHandle;
+                _sceneDoorCache = null;
+                _sceneButtonCache = null;
+                force = true;
+            }
+
+            if (!force && _sceneDoorCache != null && Time.unscaledTime < _nextSceneCacheRefreshTime)
+                return;
+
+            _sceneDoorCache = Object.FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None);
+            _sceneButtonCache = Object.FindObjectsByType<BioAutoDoorButton>(FindObjectsSortMode.None);
+            _nextSceneCacheRefreshTime = Time.unscaledTime + BindingRetryInterval;
+        }
+
+        private void AutoBindDoorsByKeyword(BioAutoDoorController[] allDoors)
+        {
+            string keyword = GetDoorKeyword(gameObject.name);
             if (string.IsNullOrEmpty(keyword)) return;
 
-            var allDoors = Object.FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None);
             var matched = new List<BioAutoDoorController>();
 
             foreach (var door in allDoors)
             {
                 if (door == null) continue;
-                string doorId = (door.DoorDisplayName + " " + door.gameObject.name).ToUpper();
+                string doorId = NormalizeName($"{door.DoorDisplayName} {door.gameObject.name}");
                 if (doorId.Contains(keyword))
                 {
                     matched.Add(door);
@@ -163,16 +234,71 @@ namespace OUTBREAK.DCA
             }
         }
 
+        private static string GetDoorKeyword(string buttonName)
+        {
+            string keyword = NormalizeName(buttonName);
+            if (keyword.StartsWith("BTNBIODOOR"))
+                keyword = keyword.Substring("BTNBIODOOR".Length);
+            else if (keyword.StartsWith("BTN"))
+                keyword = keyword.Substring("BTN".Length);
+
+            switch (keyword)
+            {
+                case "GENAUTX":
+                    return "GENAUX";
+                default:
+                    return keyword;
+            }
+        }
+
+        private static string NormalizeName(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+
+            var normalized = new StringBuilder(value.Length);
+            foreach (char character in value)
+            {
+                if (char.IsLetterOrDigit(character))
+                    normalized.Append(char.ToUpperInvariant(character));
+            }
+            return normalized.ToString();
+        }
+
+        private void SetInteractable(bool interactable)
+        {
+            if (_btn != null && (!_lastInteractable.HasValue || _lastInteractable.Value != interactable))
+            {
+                _btn.interactable = interactable;
+                _lastInteractable = interactable;
+            }
+        }
+
+        private void SetLabel(string value)
+        {
+            if (btnLabel != null && btnLabel.text != value)
+                btnLabel.text = value;
+        }
+
+        private void SetCountdownLabel(int mode, int seconds, string label)
+        {
+            if (_lastCountdownMode == mode && _lastCountdownSeconds == seconds)
+                return;
+
+            _lastCountdownMode = mode;
+            _lastCountdownSeconds = seconds;
+            SetLabel($"{label} ({seconds}s)");
+        }
+
         // ─── Button Click ─────────────────────────────────────────────────────────
 
         public void OnButtonClicked()
         {
-            if (bioAutoDoors == null || bioAutoDoors.Length == 0 || bioAutoDoors[0] == null)
+            if (!HasAnyBoundDoor())
             {
-                AutoBindDoorsIfEmpty();
+                TryAutoBindDoors(true);
             }
 
-            if (bioAutoDoors == null || bioAutoDoors.Length == 0 || bioAutoDoors[0] == null)
+            if (!HasAnyBoundDoor())
             {
                 Debug.LogWarning($"[BioAutoDoorButton] Nút {gameObject.name} chưa tìm thấy BioAutoDoorController tương ứng!");
                 return;

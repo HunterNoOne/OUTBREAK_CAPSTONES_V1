@@ -253,7 +253,7 @@ namespace Outbreak.UI
             tRt.anchorMax = Vector2.one;
             tRt.sizeDelta = Vector2.zero;
             TextMeshProUGUI timerTmp = txtTimerGO.GetComponent<TextMeshProUGUI>();
-            TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo Bold SDF");
+            TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo_Bold_SDF");
             if (font != null) timerTmp.font = font;
             timerTmp.fontSize = 11;
             timerTmp.fontStyle = FontStyles.Bold;

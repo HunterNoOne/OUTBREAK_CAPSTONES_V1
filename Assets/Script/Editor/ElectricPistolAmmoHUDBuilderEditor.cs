@@ -16,7 +16,7 @@ namespace Outbreak.EditorTools
     /// </summary>
     public static class ElectricPistolAmmoHUDBuilderEditor
     {
-        private const string FONT_PATH = "Assets/Fonts/SVN-Avo Bold SDF.asset";
+        private const string FONT_PATH = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
         private const string SPR_PANEL_GLASS = "Assets/Resources/UI/spr_panel_glass_neon.png";
         private const string PREFAB_PATH = "Assets/Prefab/UI/HUD_ElectricPistolAmmo.prefab";
         private const string PLAYER_HUD_CANVAS_PATH = "Assets/UI/Player/Prefabs/PlayerHUDCanvas.prefab";

@@ -7,7 +7,7 @@ namespace Outbreak.UI
 {
     /// <summary>
     /// UI Controller quản lý hiển thị thông báo Toast tập trung khi người chơi dùng vật phẩm.
-    /// Thiết kế chuẩn Dark Glassmorphism Sci-Fi (#0D131D, viền Cyan Neon, font SVN-Avo Bold SDF).
+    /// Thiết kế chuẩn Dark Glassmorphism Sci-Fi (#0D131D, viền Cyan Neon, font SVN-Avo_Bold_SDF).
     /// Đặt ở Top-Center màn hình (cách đỉnh 80px) để không bao giờ bị balo hay hotbar che khuất.
     /// Có cơ chế tự động tìm/gắn lên Canvas đang hoạt động nếu chưa có sẵn.
     /// </summary>
@@ -204,7 +204,7 @@ namespace Outbreak.UI
             txtRt.offsetMin = new Vector2(52f, 0f);
             txtRt.offsetMax = new Vector2(-16f, 0f);
             TextMeshProUGUI tmp = txtGO.GetComponent<TextMeshProUGUI>();
-            TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo Bold SDF");
+            TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo_Bold_SDF");
             if (font != null) tmp.font = font;
             tmp.fontSize = 14;
             tmp.fontStyle = FontStyles.Bold;

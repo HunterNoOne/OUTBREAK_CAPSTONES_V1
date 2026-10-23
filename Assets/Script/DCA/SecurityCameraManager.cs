@@ -441,9 +441,6 @@ public partial class SecurityCameraManager : MonoBehaviour
         camPoint.worldTVTarget.texture = rt;
         camPoint.worldTVTarget.color = Color.white;
 
-        // Render 1 lần ban đầu để màn hình TV có ảnh sẵn, không bị đen
-        cam.Render();
-
         Debug.Log($"[SecurityCamera] WorldTV '{camPoint.cameraCode}' ({camPoint.roomName}) đã khởi động (FarClip: {cam.farClipPlane}m, Res: {rtWidth}x{rtHeight}, Opt: {enableCctvOptimization}).");
     }
 

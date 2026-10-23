@@ -88,6 +88,7 @@ public class NPCRobot : MonoBehaviour
     public RobotState CurrentState => _currentState;
     public bool IsInCooldown => Time.time < _cooldownEndTime;
     public float RemainingCooldown => Mathf.Max(0f, _cooldownEndTime - Time.time);
+    public bool IsHeadingToOldPathDueToFarDistance => _isHeadingToOldPathDueToFarDistance;
 
     private void Awake()
     {

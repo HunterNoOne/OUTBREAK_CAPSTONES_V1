@@ -63,7 +63,7 @@ namespace OUTBREAK.Editor
             // 1. TẢI HOẶC TỰ ĐỘNG TẠO FONT ASSET TIẾNG VIỆT CHUẨN (SVN-Avo)
             //    Hỗ trợ đầy đủ dấu tiếng Việt: CHỌN BẢN ĐỒ, ĐỘI HÌNH ĐẶC NHIỆM, SẴN SÀNG
             // ─────────────────────────────────────────────────────────────────
-            TMP_FontAsset fontHeader = GetOrCreateAvoFontAsset("SVN-Avo bold.ttf", "SVN-Avo Bold SDF");
+            TMP_FontAsset fontHeader = GetOrCreateAvoFontAsset("SVN-Avo bold.ttf", "SVN-Avo_Bold_SDF");
             TMP_FontAsset fontBody   = GetOrCreateAvoFontAsset("SVN-Avo.ttf", "SVN-Avo Regular SDF");
 
             // Đính kèm Nunito làm fallback để đảm bảo 100% không bao giờ thiếu ký tự tiếng Việt
@@ -1658,7 +1658,138 @@ namespace OUTBREAK.Editor
             assetPath = $"Assets/Resources/{resourcePath}.jpg";
             if (File.Exists(assetPath)) return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
 
-            return null;
+            switch (resourcePath)
+            {
+                case "UI/spr_icon_wifi":
+                    return CreateWifiIconSprite();
+                case "UI/spr_icon_lock":
+                    return CreateLockIconSprite();
+                case "UI/spr_icon_mail":
+                    return CreateMailIconSprite();
+                case "UI/spr_icon_coin":
+                    return CreateCoinIconSprite();
+                case "UI/spr_icon_skill":
+                    return CreateSkillIconSprite();
+                case "UI/spr_icon_settings":
+                    return CreateSettingsIconSprite();
+                default:
+                    return null;
+            }
+        }
+
+        private static Sprite CreateWifiIconSprite()
+        {
+            return CreateSimpleIconSprite("Assets/Resources/UI/spr_icon_wifi.png", (x, y, cx, cy) =>
+            {
+                float dist = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                if (dist > 26f) return Color.clear;
+                return new Color(1f, 1f, 1f, 0.9f);
+            });
+        }
+
+        private static Sprite CreateLockIconSprite()
+        {
+            return CreateSimpleIconSprite("Assets/Resources/UI/spr_icon_lock.png", (x, y, cx, cy) =>
+            {
+                float dx = x - cx;
+                float dy = y - cy;
+                bool body = Mathf.Abs(dx) <= 15f && Mathf.Abs(dy) <= 15f;
+                bool shackle = Mathf.Abs(dx) <= 8f && dy <= -10f && Mathf.Sqrt(dx * dx + (dy + 18f) * (dy + 18f)) <= 14f;
+                if (body || shackle) return new Color(1f, 1f, 1f, 1f);
+                return Color.clear;
+            });
+        }
+
+        private static Sprite CreateMailIconSprite()
+        {
+            return CreateSimpleIconSprite("Assets/Resources/UI/spr_icon_mail.png", (x, y, cx, cy) =>
+            {
+                float dx = x - cx;
+                float dy = y - cy;
+                bool envelope = Mathf.Abs(dx) <= 19f && Mathf.Abs(dy) <= 13f;
+                bool fold = dx + dy <= 14f && dx - dy >= -14f;
+                if (envelope && !fold) return new Color(1f, 1f, 1f, 1f);
+                return Color.clear;
+            });
+        }
+
+        private static Sprite CreateCoinIconSprite()
+        {
+            return CreateSimpleIconSprite("Assets/Resources/UI/spr_icon_coin.png", (x, y, cx, cy) =>
+            {
+                float dx = x - cx;
+                float dy = y - cy;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                if (dist <= 16f) return new Color(1f, 0.85f, 0.28f, 1f);
+                return Color.clear;
+            });
+        }
+
+        private static Sprite CreateSkillIconSprite()
+        {
+            return CreateSimpleIconSprite("Assets/Resources/UI/spr_icon_skill.png", (x, y, cx, cy) =>
+            {
+                float dx = x - cx;
+                float dy = y - cy;
+                bool diag = Mathf.Abs(dx - dy) <= 5f || Mathf.Abs(dx + dy) <= 5f;
+                if (Mathf.Abs(dx) <= 13f && Mathf.Abs(dy) <= 13f && diag) return new Color(1f, 1f, 1f, 1f);
+                return Color.clear;
+            });
+        }
+
+        private static Sprite CreateSettingsIconSprite()
+        {
+            return CreateSimpleIconSprite("Assets/Resources/UI/spr_icon_settings.png", (x, y, cx, cy) =>
+            {
+                float dx = x - cx;
+                float dy = y - cy;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                if (dist <= 10f || (Mathf.Abs(dx) <= 2f || Mathf.Abs(dy) <= 2f)) return new Color(1f, 1f, 1f, 0.9f);
+                return Color.clear;
+            });
+        }
+
+        private static Sprite CreateSimpleIconSprite(string savePath, System.Func<int, int, float, float, Color> pixelPicker)
+        {
+            if (File.Exists(savePath))
+            {
+                var existing = AssetDatabase.LoadAssetAtPath<Sprite>(savePath);
+                if (existing != null) return existing;
+            }
+
+            string dir = "Assets/Resources/UI";
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+            int size = 64;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Color[] px = new Color[size * size];
+            float cx = size * 0.5f;
+            float cy = size * 0.5f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    px[y * size + x] = pixelPicker(x, y, cx, cy);
+                }
+            }
+
+            tex.SetPixels(px);
+            tex.Apply();
+            File.WriteAllBytes(savePath, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(savePath, ImportAssetOptions.ForceUpdate);
+
+            TextureImporter importer = AssetImporter.GetAtPath(savePath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Sprite>(savePath);
         }
 
         private static Sprite LoadConceptSprite()

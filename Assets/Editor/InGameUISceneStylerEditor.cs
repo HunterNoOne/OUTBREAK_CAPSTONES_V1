@@ -21,7 +21,7 @@ namespace Outbreak.Editor
         private const string SPR_SLOT_CYAN   = "Assets/Resources/UI/spr_panel_slot_cyan.png";
         private const string SPR_SLOT_ORANGE = "Assets/Resources/UI/spr_panel_slot_orange.png";
         private const string SPR_GLASS_PANEL = "Assets/Resources/UI/spr_panel_glass_neon.png";
-        private const string FONT_PATH       = "Assets/Fonts/SVN-Avo Bold SDF.asset";
+        private const string FONT_PATH       = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
 
         // ═════════════════════════════════════════════════════════════════
         // MENU ITEMS

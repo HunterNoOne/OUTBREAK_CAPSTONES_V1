@@ -72,11 +72,6 @@ namespace OUTBREAK.DCA
         /// </summary>
         public bool IsBrowsingDoors => isHeldByLocalPlayer && currentView == TabletView.MiniMap;
 
-        private void Awake()
-        {
-            Instance = this;
-        }
-
         private void Start()
         {
             AutoBindReferences();
@@ -94,6 +89,9 @@ namespace OUTBREAK.DCA
 
         private void OnDisable()
         {
+            if (Instance == this)
+                Instance = null;
+
             if (doorButtons != null)
             {
                 foreach (var btn in doorButtons)
@@ -185,6 +183,10 @@ namespace OUTBREAK.DCA
         {
             // Kiểm tra xem máy tính bảng này có đang được cầm trên tay người chơi hay không
             CheckIfHeld();
+            if (isHeldByLocalPlayer)
+                Instance = this;
+            else if (Instance == this)
+                Instance = null;
 
             // Cập nhật trạng thái hiển thị Popup chọn bãi đáp sơ tán
             UpdateEvacChoiceState();

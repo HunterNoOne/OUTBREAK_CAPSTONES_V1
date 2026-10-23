@@ -17,7 +17,7 @@ namespace Outbreak.Game.Editor
         public static void EnsurePrefabExists()
         {
             TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
-                "Assets/Fonts/SVN-Avo Bold SDF.asset");
+                "Assets/Fonts/SVN-Avo_Bold_SDF.asset");
             if (font == null)
                 throw new InvalidOperationException("Could not find the project SVN-Avo TextMesh Pro font asset.");
 
@@ -208,7 +208,7 @@ namespace Outbreak.Game.Editor
             text.color = color;
             text.alignment = alignment;
             text.fontStyle = style;
-            text.enableWordWrapping = true;
+            text.textWrappingMode = TextWrappingModes.Normal;
             text.raycastTarget = false;
             return text;
         }

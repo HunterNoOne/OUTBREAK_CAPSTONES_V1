@@ -33,6 +33,9 @@ namespace Outbreak.Inventory
         private GameObject _currentVisual;   // Instance visual đang hiển thị
         private int        _lastSlotIndex = -99;
         private string     _lastItemId    = null;
+        private bool       _warnedMissingLocalPlayerLayer;
+        private bool       _warnedMissingHoldPoint;
+        private string     _lastWarnedMissingItemDataId;
 
         public bool IsLocalPlayer()
         {
@@ -63,27 +66,26 @@ namespace Outbreak.Inventory
             if (!hideVisualForLocalPlayer) return false;
             if (!IsLocalPlayer()) return false;
 
-            // MG4 giấy / ống nghiệm: Survivor cần thấy trên tay (gameplay điều chế).
-            if (inventoryManager != null && inventoryManager.IsNetworkReady)
-            {
-                int slot = inventoryManager.SelectedSlotIndex;
-                if (slot >= 0 && slot < InventoryManager.INVENTORY_SIZE)
-                {
-                    string id = inventoryManager.Items[slot].ItemId.ToString().ToLowerInvariant();
-                    if (id.Contains("formula") || id.Contains("phial") || id.Contains("prepared")
-                        || id.Contains("vaccine") || id.Contains("paper"))
-                        return false;
-                }
-            }
+            OUTBREAK.Game.PlayerState state = GetPlayerState();
+            if (state == null || !state.IsNetworkReady)
+                return true;
 
+            if ((state.IsSurvivor || state.IsDCA) && IsVisibleInFirstPerson(_lastItemId))
+                return false;
+
+            return state.IsSurvivor || state.IsDCA;
+        }
+
+        private static bool IsVisibleInFirstPerson(string itemId)
+        {
+            return string.Equals(itemId, "item_dca_tablet", System.StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(itemId, "item_walking_stick", System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        private OUTBREAK.Game.PlayerState GetPlayerState()
+        {
             var state = GetComponent<OUTBREAK.Game.PlayerState>();
-            if (state == null) state = GetComponentInParent<OUTBREAK.Game.PlayerState>();
-            if (state != null && state.IsNetworkReady)
-            {
-                return state.IsSurvivor || state.IsDCA;
-            }
-
-            return true;
+            return state != null ? state : GetComponentInParent<OUTBREAK.Game.PlayerState>();
         }
 
         // ─────────────────────────────────────────────────────────────────
@@ -138,10 +140,12 @@ namespace Outbreak.Inventory
             if (found != null)
             {
                 itemHoldPoint = found;
+                _warnedMissingHoldPoint = false;
             }
-            else
+            else if (!_warnedMissingHoldPoint)
             {
                 Debug.LogWarning("[HeldItemController] itemHoldPoint chưa được assign trong Inspector!", this);
+                _warnedMissingHoldPoint = true;
             }
         }
 
@@ -151,6 +155,7 @@ namespace Outbreak.Inventory
         /// </summary>
         private void LateUpdate()
         {
+            EnsureHoldPoint();
             UpdateHeldVisual();
             ApplyLocalHiding();
         }
@@ -171,54 +176,19 @@ namespace Outbreak.Inventory
                 {
                     SetLayerRecursive(_currentVisual, localPlayerLayer);
                 }
-
-                var pCam = GetComponent<PlayerCamera>();
-                if (pCam == null) pCam = GetComponentInParent<PlayerCamera>();
-                if (pCam != null && pCam.Camera != null && localPlayerLayer >= 0)
+                else if (!_warnedMissingLocalPlayerLayer)
                 {
-                    pCam.Camera.cullingMask &= ~(1 << localPlayerLayer);
-                }
-
-                // Renderers luôn BẬT để hiển thị trong Scene View và cho các camera khác
-                foreach (Renderer renderer in _currentVisual.GetComponentsInChildren<Renderer>(true))
-                {
-                    renderer.enabled = true;
-                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                }
-
-                foreach (Canvas canvas in _currentVisual.GetComponentsInChildren<Canvas>(true))
-                {
-                    canvas.enabled = true;
-                }
-
-                foreach (UnityEngine.UI.Graphic graphic in _currentVisual.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-                {
-                    graphic.enabled = true;
+                    Debug.LogWarning("[HeldItemController] Layer 'LocalPlayer' không được cấu hình; không thể ẩn held visual trong camera local.", this);
+                    _warnedMissingLocalPlayerLayer = true;
                 }
             }
             else
             {
-                // Remote players (người khác nhìn vào): Đặt layer Default để mọi camera nhìn thấy
+                // Local items allowed in first person and all remote visuals stay visible on Default.
                 int defaultLayer = LayerMask.NameToLayer("Default");
                 if (defaultLayer >= 0)
                 {
                     SetLayerRecursive(_currentVisual, defaultLayer);
-                }
-
-                foreach (Renderer renderer in _currentVisual.GetComponentsInChildren<Renderer>(true))
-                {
-                    renderer.enabled = true;
-                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                }
-
-                foreach (Canvas canvas in _currentVisual.GetComponentsInChildren<Canvas>(true))
-                {
-                    canvas.enabled = true;
-                }
-
-                foreach (UnityEngine.UI.Graphic graphic in _currentVisual.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-                {
-                    graphic.enabled = true;
                 }
             }
         }
@@ -231,7 +201,22 @@ namespace Outbreak.Inventory
         /// </summary>
         private void UpdateHeldVisual()
         {
-            if (inventoryManager == null || !inventoryManager.IsNetworkReady || itemHoldPoint == null) return;
+            OUTBREAK.Game.PlayerState state = GetPlayerState();
+            if (state != null && state.IsNetworkReady && state.IsInfected)
+            {
+                ClearVisual();
+                _lastSlotIndex = -99;
+                _lastItemId = null;
+                return;
+            }
+
+            if (inventoryManager == null || !inventoryManager.IsNetworkReady || itemHoldPoint == null)
+            {
+                ClearVisual();
+                _lastSlotIndex = -99;
+                _lastItemId = null;
+                return;
+            }
 
             int    currentSlot = inventoryManager.SelectedSlotIndex;
             string currentId   = string.Empty;
@@ -245,7 +230,8 @@ namespace Outbreak.Inventory
             }
 
             // Không có gì thay đổi → bỏ qua
-            if (currentSlot == _lastSlotIndex && currentId == _lastItemId)
+            if (currentSlot == _lastSlotIndex
+                && string.Equals(currentId, _lastItemId, System.StringComparison.OrdinalIgnoreCase))
                 return;
 
             _lastSlotIndex = currentSlot;
@@ -262,7 +248,18 @@ namespace Outbreak.Inventory
                     : null;
 
                 if (data != null)
+                {
+                    _lastWarnedMissingItemDataId = null;
                     SpawnVisual(data);
+                }
+                else if (!string.Equals(
+                             currentId,
+                             _lastWarnedMissingItemDataId,
+                             System.StringComparison.OrdinalIgnoreCase))
+                {
+                    Debug.LogWarning($"[HeldItemController] Không tìm thấy ItemData cho ItemId '{currentId}'.", this);
+                    _lastWarnedMissingItemDataId = currentId;
+                }
             }
         }
 
@@ -285,7 +282,7 @@ namespace Outbreak.Inventory
             _currentVisual.name = $"HeldVisual_{data.itemId}";
             StripPhysicsAndNetwork(_currentVisual);
 
-            string id = data.itemId.ToLower();
+            string id = data.itemId.ToLowerInvariant();
             if (id.Contains("plant"))
             {
                 PosePlantInHand(_currentVisual);
@@ -382,7 +379,7 @@ namespace Outbreak.Inventory
             if (data.dropPrefab != null)
                 return data.dropPrefab.gameObject;
 
-            string id = data.itemId.ToLower();
+            string id = data.itemId.ToLowerInvariant();
             if (id.Contains("formula") || id.Contains("paper"))
                 return GetOrCreateFormulaPaperTemplate();
             if (id.Contains("plant_aloe"))
@@ -494,6 +491,9 @@ namespace Outbreak.Inventory
         {
             _lastSlotIndex = -99;
             _lastItemId    = null;
+            EnsureHoldPoint();
+            UpdateHeldVisual();
+            ApplyLocalHiding();
         }
     }
 }

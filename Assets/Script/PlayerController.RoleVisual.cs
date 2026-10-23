@@ -49,6 +49,12 @@ public partial class PlayerController
             _survivorAnimator.enabled = !showInfected;
             if (!showInfected)
             {
+                if (HasInputAuthority)
+                {
+                    // The local camera culls the body, but held-item sockets still need animated transforms.
+                    _survivorAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                }
+
                 // Bắt buộc RigBuilder khởi động lại an toàn (Tắt/Bật lại component để tránh lỗi PlayableGraph của Animator)
                 var rigBuilder = _survivorAnimator.GetComponent<UnityEngine.Animations.Rigging.RigBuilder>();
                 if (rigBuilder != null) 
@@ -138,9 +144,12 @@ public partial class PlayerController
     public void PlayRoleAttackAnimation()
     {
         SetAnimatorTrigger("Attack");
-        PlayerCamera cameraController = GetComponent<PlayerCamera>();
-        if (cameraController != null)
-            cameraController.PlayInfectedAttackFeedback();
+        if (_playerState != null && _playerState.IsInfected)
+        {
+            PlayerCamera cameraController = GetComponent<PlayerCamera>();
+            if (cameraController != null)
+                cameraController.PlayInfectedAttackFeedback();
+        }
     }
 
     public void PlayRoleFeverCastAnimation()

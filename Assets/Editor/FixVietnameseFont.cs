@@ -8,10 +8,11 @@ using TMPro;
 
 namespace Outbreak.EditorTools
 {
-    [InitializeOnLoad]
+    // Không auto-run tự động nữa: script này chỉ nên chạy theo tay khi cần fix font tiếng Việt.
+    // Auto hook đã gây ra hiện tượng font bị mất chữ do biến đổi global TMP asset.
     public static class FixVietnameseFont
     {
-        private const string SVN_AVO_SDF_PATH = "Assets/Fonts/SVN-Avo Bold SDF.asset";
+        private const string SVN_AVO_SDF_PATH = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
         private const string SVN_AVO_TTF_PATH = "Assets/Fonts/SVN-Avo bold.ttf";
         private const string NUNITO_SDF_PATH = "Assets/Fonts/Nunito-VariableFont_wght SDF.asset";
         private const string NUNITO_TTF_PATH = "Assets/Fonts/Nunito-VariableFont_wght.ttf";
@@ -52,16 +53,17 @@ namespace Outbreak.EditorTools
             return sb.ToString();
         }
 
-        static FixVietnameseFont()
-        {
-            // Sẵn sàng trong menu Tools/Fonts/SỬA TRIỆT ĐỂ LỖI Ô VUÔNG TIẾNG VIỆT
-        }
-
         [MenuItem("Tools/Fonts/SỬA TRIỆT ĐỂ LỖI Ô VUÔNG TIẾNG VIỆT", false, 0)]
         public static void ApplyFullVietnameseFix()
         {
             try
             {
+                if (EditorApplication.isPlaying)
+                {
+                    Debug.LogWarning("[OUTBREAK] Không chạy fix font khi đang play mode.");
+                    return;
+                }
+
                 Debug.Log("<color=#00FFA3>[OUTBREAK] Bắt đầu sửa triệt để lỗi ô vuông font tiếng Việt...</color>");
 
                 // 1. Load các font nguồn
@@ -85,7 +87,7 @@ namespace Outbreak.EditorTools
                     EditorUtility.SetDirty(nunitoFont);
                 }
 
-                // 3. Sửa font SVN-Avo Bold SDF:
+                // 3. Sửa font SVN-Avo_Bold_SDF:
                 // Gán lại m_SourceFontFile trỏ về SVN-Avo bold.ttf để TMP có thể đọc glyphs!
                 if (avoFont != null)
                 {
@@ -169,7 +171,7 @@ namespace Outbreak.EditorTools
                     }
                 }
 
-                // 6. Tạo thư mục Assets/Resources/Fonts và copy font sang đó để Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo Bold SDF") hoạt động 100%!
+                // 6. Tạo thư mục Assets/Resources/Fonts và copy font sang đó để Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo_Bold_SDF") hoạt động 100%!
                 string resFontsDir = "Assets/Resources/Fonts";
                 if (!Directory.Exists(resFontsDir))
                 {
@@ -177,7 +179,7 @@ namespace Outbreak.EditorTools
                     AssetDatabase.Refresh();
                 }
 
-                string resAvoPath = resFontsDir + "/SVN-Avo Bold SDF.asset";
+                string resAvoPath = resFontsDir + "/SVN-Avo_Bold_SDF.asset";
                 if (!File.Exists(resAvoPath) && File.Exists(SVN_AVO_SDF_PATH))
                 {
                     AssetDatabase.CopyAsset(SVN_AVO_SDF_PATH, resAvoPath);

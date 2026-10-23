@@ -18,7 +18,7 @@ namespace Outbreak.EditorTools
     {
         private const string EvacHUDPrefabPath = "Assets/Resources/UI/EvacuationHUD.prefab";
         private const string DCADashboardPrefabPath = "Assets/UI/DCA_Dashboard_Canvas.prefab";
-        private const string FontPath = "Assets/Fonts/SVN-Avo Bold SDF.asset";
+        private const string FontPath = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
 
         static EvacuationSystemBuilder()
         {

@@ -10,7 +10,7 @@ namespace Outbreak.EditorTools
     /// <summary>
     /// Công cụ chuyển đổi TMP_FontAsset sang STATIC ATLAS (AtlasPopulationMode = 0)
     /// Triệt tiêu 100% lỗi font corruption:
-    /// "The image data of Texture 'SVN-Avo Bold SDF Atlas' has an unexpected size (expected 1048576, got 1)"
+    /// "The image data of Texture 'SVN-Avo_Bold_SDF Atlas' has an unexpected size (expected 1048576, got 1)"
     /// và ngăn chặn Unity tự ý ghi đè dữ liệu font thô vào file .asset khi chạy test game.
     /// </summary>
     [InitializeOnLoad]
@@ -35,7 +35,7 @@ namespace Outbreak.EditorTools
             "ýỳỷỹỵ" +
             "…–—•°²³±×÷©®™“”‘’";
 
-        private const string SVN_AVO_SDF_PATH = "Assets/Fonts/SVN-Avo Bold SDF.asset";
+        private const string SVN_AVO_SDF_PATH = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
         private const string NUNITO_SDF_PATH = "Assets/Fonts/Nunito-VariableFont_wght SDF.asset";
         private const string LUCKIEST_SDF_PATH = "Assets/Fonts/LuckiestGuy-Regular SDF.asset";
         private const string LIBERATION_SDF_PATH = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset";
@@ -70,7 +70,7 @@ namespace Outbreak.EditorTools
             }
         }
 
-        [MenuItem("Tools/Fonts/1. Chuyển SVN-Avo Bold SDF Sang Static Atlas (Khuyên Dùng)", false, 1)]
+        [MenuItem("Tools/Fonts/1. Chuyển SVN-Avo_Bold_SDF Sang Static Atlas (Khuyên Dùng)", false, 1)]
         public static void ConvertAvoBoldToStatic()
         {
             ConvertFontAssetToStatic(SVN_AVO_SDF_PATH);

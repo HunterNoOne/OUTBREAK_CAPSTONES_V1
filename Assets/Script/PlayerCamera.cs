@@ -398,7 +398,7 @@ public class PlayerCamera : NetworkBehaviour
 
     public void PlayInfectedAttackFeedback()
     {
-        if (!HasInputAuthority || playerCamera == null)
+        if (!HasInputAuthority || playerCamera == null || !IsInfectedCameraView())
             return;
 
         _activeAttackDuration = Mathf.Max(0.1f, infectedAttackCameraDuration);
@@ -409,6 +409,22 @@ public class PlayerCamera : NetworkBehaviour
 
     private void UpdateInfectedAttackFeedback()
     {
+        if (!IsInfectedCameraView())
+        {
+            _infectedAttackTimeRemaining = 0f;
+            _swingBlend = 0f;
+            if (playerCamera != null)
+            {
+                float targetBase = (_playerController != null && _playerController.AnimIsAiming) ? 40f : _baseFieldOfView;
+                playerCamera.fieldOfView = Mathf.Lerp(
+                    playerCamera.fieldOfView,
+                    targetBase + AdditionalFOV,
+                    Time.deltaTime * 10f);
+            }
+            SetLocalModelVisible(false);
+            return;
+        }
+
         if (_infectedAttackTimeRemaining > 0f)
         {
             _infectedAttackTimeRemaining = Mathf.Max(

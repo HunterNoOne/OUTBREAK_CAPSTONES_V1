@@ -202,7 +202,7 @@ namespace Outbreak.UI
             ui.audioSource = audioSrc;
 
             var art = Resources.Load<Sprite>("UI/SurvivorVictoryArt");
-            var font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo Bold SDF");
+            var font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo_Bold_SDF");
             var bgm = Resources.Load<AudioClip>("Audio/Heroes Theme");
             ui.victoryBgm = bgm;
 

@@ -28,7 +28,7 @@ namespace OUTBREAK.Editor
             string prefabPath = $"{prefabDir}/Modal_Nickname.prefab";
 
             // 1. Tải Font tiếng Việt chuẩn OUTBREAK
-            TMP_FontAsset fontTitle = LoadFontAsset("Assets/Fonts/SVN-Avo Bold SDF.asset");
+            TMP_FontAsset fontTitle = LoadFontAsset("Assets/Fonts/SVN-Avo_Bold_SDF.asset");
             TMP_FontAsset fontBody = LoadFontAsset("Assets/Fonts/SVN-Avo SDF.asset");
             if (fontTitle == null) fontTitle = TMP_Settings.defaultFontAsset;
             if (fontBody == null) fontBody = fontTitle;

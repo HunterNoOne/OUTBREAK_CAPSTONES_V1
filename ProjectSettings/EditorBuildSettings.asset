@@ -32,7 +32,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Trieu/V3/Map_bio_1_V3.unity
     guid: 2ba9c326442d27c43932698bc223d45c
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Khoa/Map_bio_1_V3.unity
     guid: df56b3fe817e21440847dbf049c8b8cf
   m_configObjects:

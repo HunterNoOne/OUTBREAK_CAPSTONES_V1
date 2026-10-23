@@ -14,7 +14,7 @@ namespace Outbreak.EditorTools
         public const string PrefabPath = "Assets/Resources/UI/SurvivorVictoryScreen.prefab";
         private const string ArtPath = "Assets/Resources/UI/SurvivorVictoryArt.jpg";
         private const string AudioPath = "Assets/Resources/Audio/Heroes Theme.mp3";
-        private const string FontPath = "Assets/Fonts/SVN-Avo Bold SDF.asset";
+        private const string FontPath = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
 
         static SurvivorVictoryPrefabBuilder()
         {

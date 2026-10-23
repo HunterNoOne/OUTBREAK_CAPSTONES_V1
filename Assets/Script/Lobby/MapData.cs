@@ -23,7 +23,7 @@ namespace OUTBREAK.Lobby
             {
                 MapId = 0,
                 MapName = "Map 1: Cơ Sở Thí Nghiệm & Sơ Tán (Dat01)",
-                ScenePath = "Assets/Scenes/Khoa/Map_bio_1_V3.unity",
+                ScenePath = "Assets/Scenes/Trieu/V3/Map_bio_1_V3.unity",
                 Description = "Bản hợp nhất hoàn thiện nhất: Trạm pha chế Blender NV8, Vaccine Syringe, 2 Bãi đáp Trực thăng Helipad Alpha/Beta & Hệ thống Sơ tán Act 4.",
                 ThemeColor = new Color(0.15f, 0.4f, 0.7f, 1f)
             },

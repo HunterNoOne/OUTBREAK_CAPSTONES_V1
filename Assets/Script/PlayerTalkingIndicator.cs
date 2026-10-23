@@ -259,7 +259,7 @@ public class PlayerTalkingIndicator : MonoBehaviour
         nameLabel.overflowMode = TextOverflowModes.Ellipsis;
 
         #if UNITY_EDITOR
-        var vietFont = UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/SVN-Avo Bold SDF.asset");
+        var vietFont = UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/SVN-Avo_Bold_SDF.asset");
         if (vietFont != null)
         {
             nameLabel.font = vietFont;

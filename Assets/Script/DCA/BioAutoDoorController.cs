@@ -107,6 +107,8 @@ namespace OUTBREAK.DCA
         private bool  _passwordBoardSearched;
         private bool  _zoneSearched;
         private RoomPowerZone _cachedZone;
+        private int _zoneRegistryVersion = -1;
+        private int _zoneSceneHandle = -1;
         private int   _hashTriggerClose;
         private int   _hashTriggerOpen;
         private bool? _lastAppliedClosed = null;
@@ -123,6 +125,7 @@ namespace OUTBREAK.DCA
             {
                 passwordBoard = value;
                 _passwordBoardSearched = true;
+                InvalidateZoneCache();
             }
         }
 
@@ -164,34 +167,58 @@ namespace OUTBREAK.DCA
         {
             get
             {
-                if (!_zoneSearched || _cachedZone == null)
+                int sceneHandle = gameObject.scene.handle;
+                if (!_zoneSearched
+                    || _zoneRegistryVersion != RoomPowerZone.RegistryVersion
+                    || _zoneSceneHandle != sceneHandle)
                 {
-                    _cachedZone = GetComponentInParent<RoomPowerZone>();
-
-                    if (_cachedZone == null && RoomPowerZone.AllRooms != null)
-                    {
-                        foreach (var z in RoomPowerZone.AllRooms)
-                        {
-                            if (z == null) continue;
-                            if (z.RoomDoor == this || (z.RoomDoors != null && z.RoomDoors.Contains(this))) { _cachedZone = z; break; }
-                            if (passwordBoard != null && z.PasswordBoard == passwordBoard) { _cachedZone = z; break; }
-                        }
-                    }
-
-                    if (_cachedZone == null)
-                    {
-                        foreach (var z in FindObjectsByType<RoomPowerZone>(FindObjectsSortMode.None))
-                        {
-                            if (z == null) continue;
-                            if (z.RoomDoor == this || (z.RoomDoors != null && z.RoomDoors.Contains(this))) { _cachedZone = z; break; }
-                            if (passwordBoard != null && z.PasswordBoard == passwordBoard) { _cachedZone = z; break; }
-                        }
-                    }
-
-                    _zoneSearched = true;
+                    ResolveZone();
                 }
                 return _cachedZone;
             }
+        }
+
+        private void ResolveZone()
+        {
+            _cachedZone = GetComponentInParent<RoomPowerZone>();
+
+            if (_cachedZone == null && RoomPowerZone.AllRooms != null)
+            {
+                foreach (var zone in RoomPowerZone.AllRooms)
+                {
+                    if (zone == null) continue;
+                    if (zone.RoomDoor == this || (zone.RoomDoors != null && zone.RoomDoors.Contains(this)))
+                    {
+                        _cachedZone = zone;
+                        break;
+                    }
+                    if (passwordBoard != null && zone.PasswordBoard == passwordBoard)
+                    {
+                        _cachedZone = zone;
+                        break;
+                    }
+                }
+            }
+
+            _zoneSearched = true;
+            _zoneRegistryVersion = RoomPowerZone.RegistryVersion;
+            _zoneSceneHandle = gameObject.scene.handle;
+        }
+
+        public void InvalidateZoneCache()
+        {
+            _zoneSearched = false;
+            _cachedZone = null;
+        }
+
+        private void OnValidate()
+        {
+            InvalidateZoneCache();
+        }
+
+        private void OnTransformParentChanged()
+        {
+            InvalidateZoneCache();
         }
 
         public bool IsPowered
@@ -958,4 +985,3 @@ namespace OUTBREAK.DCA
         }
     }
 }
-

@@ -51,7 +51,7 @@ public class InfectedCameraHintHUD : MonoBehaviour
 
     private void Awake()
     {
-        _font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo Bold SDF");
+        _font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo_Bold_SDF");
 
         GameObject canvasObject = new GameObject("InfectedCameraHintCanvas", typeof(Canvas), typeof(CanvasScaler));
         canvasObject.transform.SetParent(transform, false);

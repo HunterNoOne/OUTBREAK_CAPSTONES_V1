@@ -16,7 +16,7 @@ namespace Outbreak.EditorTools
     /// </summary>
     public static class UIItemInteractionBuilderEditor
     {
-        private const string FONT_PATH = "Assets/Fonts/SVN-Avo Bold SDF.asset";
+        private const string FONT_PATH = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
         private const string SPR_PANEL_GLASS = "Assets/Resources/UI/spr_panel_glass_neon.png";
         private const string SPR_PANEL_SLOT = "Assets/Resources/UI/spr_panel_slot_cyan.png";
 

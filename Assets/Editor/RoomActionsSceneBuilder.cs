@@ -43,7 +43,7 @@ namespace OUTBREAK.Editor
             }
 
             // Tải font dự án nếu có
-            TMP_FontAsset fontBold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/SVN-Avo Bold SDF.asset");
+            TMP_FontAsset fontBold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/SVN-Avo_Bold_SDF.asset");
             if (fontBold == null) fontBold = TMP_Settings.defaultFontAsset;
 
             Transform canvasTr = canvas.transform;

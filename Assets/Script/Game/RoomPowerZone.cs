@@ -17,6 +17,7 @@ namespace Outbreak.Game
     public class RoomPowerZone : NetworkBehaviour
     {
         public static List<RoomPowerZone> AllRooms { get; private set; } = new List<RoomPowerZone>();
+        public static int RegistryVersion { get; private set; }
 
         [Header("Room Identity")]
         [SerializeField] private string roomID = "ColdStorage";
@@ -131,6 +132,7 @@ namespace Outbreak.Game
             if (!AllRooms.Contains(this))
             {
                 AllRooms.Add(this);
+                RegistryVersion++;
             }
 
             _flickerOffset = Random.Range(0f, 100f);
@@ -181,8 +183,21 @@ namespace Outbreak.Game
 
         private void OnDestroy()
         {
-            AllRooms.Remove(this);
+            if (AllRooms.Remove(this))
+            {
+                RegistryVersion++;
+            }
             UnsubscribeEBoxEvents();
+        }
+
+        private void OnValidate()
+        {
+            RegistryVersion++;
+        }
+
+        public static void NotifyZoneConfigurationChanged()
+        {
+            RegistryVersion++;
         }
 
         public void CacheLightSettings()
@@ -605,6 +620,7 @@ namespace Outbreak.Game
                 if (AllRooms[i] == null)
                 {
                     AllRooms.RemoveAt(i);
+                    RegistryVersion++;
                     continue;
                 }
                 AllRooms[i].EvaluatePower(mainPower, techPower);

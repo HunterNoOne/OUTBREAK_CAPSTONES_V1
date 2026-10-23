@@ -142,7 +142,7 @@ namespace Outbreak.UI
             csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo Bold SDF");
+            TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo_Bold_SDF");
 
             // Txt_ItemName (TMP: Font size 15, Bold, Color: #FFFFFF, Auto Wrapping = False)
             TextMeshProUGUI tName = CreateTMP(contentGO.transform, "Txt_ItemName", font, 15, Color.white, FontStyles.Bold, TextAlignmentOptions.Left);

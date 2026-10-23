@@ -73,10 +73,10 @@ namespace OUTBREAK.Editor
             Sprite sprInput     = CreateInputBgSprite();    // Viền xanh ngọc #2DD4BF thanh mảnh, nền #0B131B Alpha 0.9
             Sprite sprBtnGreen  = Resources.Load<Sprite>("UI/spr_btn_ready_green");
             Sprite sprBtnGoogle = Resources.Load<Sprite>("UI/spr_btn_google");
-            Sprite sprIconMail  = Resources.Load<Sprite>("UI/spr_icon_mail");
-            Sprite sprIconLock  = Resources.Load<Sprite>("UI/spr_icon_lock");
+            Sprite sprIconMail  = LoadOrCreateSprite("UI/spr_icon_mail", CreateMailIconSprite);
+            Sprite sprIconLock  = LoadOrCreateSprite("UI/spr_icon_lock", CreateLockIconSprite);
             Sprite sprIconEye   = GetOrCreateCrispEyeIconSprite();
-            Sprite sprIconGoogle= Resources.Load<Sprite>("UI/spr_icon_google");
+            Sprite sprIconGoogle= LoadOrCreateSprite("UI/spr_icon_google", CreateGoogleIconSprite);
             Sprite sprIconUser  = GetOrCreateUserIconSprite();
 
             // ─────────────────────────────────────────────────────────────────
@@ -743,6 +743,133 @@ namespace OUTBREAK.Editor
         // ─────────────────────────────────────────────────────────────────────
         // HÀM TẠO SPRITE PROCEDURAL (CHUẨN CHỈNH MÀU SẮC, ĐỘ DÀY VIỀN & BO GÓC)
         // ─────────────────────────────────────────────────────────────────────
+
+        private static Sprite LoadOrCreateSprite(string resourcePath, System.Func<Sprite> fallbackCreator)
+        {
+            Sprite loaded = Resources.Load<Sprite>(resourcePath);
+            if (loaded != null) return loaded;
+
+            string filePath = "Assets/Resources/" + resourcePath + ".png";
+            if (System.IO.File.Exists(filePath))
+            {
+                loaded = AssetDatabase.LoadAssetAtPath<Sprite>(filePath);
+                if (loaded != null) return loaded;
+            }
+
+            return fallbackCreator != null ? fallbackCreator() : null;
+        }
+
+        private static Sprite CreateMailIconSprite()
+        {
+            string filePath = "Assets/Resources/UI/spr_icon_mail.png";
+            Texture2D tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            Color[] pixels = new Color[64 * 64];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = Color.clear;
+
+            for (int y = 0; y < 64; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                {
+                    bool inBody = x >= 16 && x <= 48 && y >= 18 && y <= 46;
+                    bool inFold = x >= 16 && x <= 48 && y >= 18 && y <= 46 && x + y <= 62;
+                    bool inOutline = x >= 18 && x <= 46 && y >= 20 && y <= 44;
+                    if ((inBody && !inFold) || (inOutline && x >= 20 && x <= 44 && y >= 22 && y <= 42))
+                    {
+                        pixels[y * 64 + x] = new Color(1f, 1f, 1f, 1f);
+                    }
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            System.IO.File.WriteAllBytes(filePath, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(filePath, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(filePath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(filePath);
+        }
+
+        private static Sprite CreateLockIconSprite()
+        {
+            string filePath = "Assets/Resources/UI/spr_icon_lock.png";
+            Texture2D tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            Color[] pixels = new Color[64 * 64];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = Color.clear;
+
+            for (int y = 0; y < 64; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                {
+                    int dx = x - 32;
+                    int dy = y - 32;
+                    bool shackle = dy <= -4 && Mathf.Abs(dx) <= 10 && Mathf.Sqrt(dx * dx + (dy + 18) * (dy + 18)) <= 12f;
+                    bool body = Mathf.Abs(dx) <= 16 && dy >= -10 && dy <= 16;
+                    bool bottom = Mathf.Abs(dx) <= 18 && dy >= 16 && dy <= 18;
+                    if (shackle || body || bottom)
+                    {
+                        pixels[y * 64 + x] = new Color(1f, 1f, 1f, 1f);
+                    }
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            System.IO.File.WriteAllBytes(filePath, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(filePath, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(filePath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(filePath);
+        }
+
+        private static Sprite CreateGoogleIconSprite()
+        {
+            string filePath = "Assets/Resources/UI/spr_icon_google.png";
+            Texture2D tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            Color[] pixels = new Color[64 * 64];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = Color.clear;
+
+            for (int y = 0; y < 64; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                {
+                    float dx = x - 32f;
+                    float dy = y - 32f;
+                    if (dx * dx + dy * dy <= 16f * 16f)
+                    {
+                        pixels[y * 64 + x] = new Color(1f, 1f, 1f, 0.9f);
+                    }
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            System.IO.File.WriteAllBytes(filePath, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(filePath, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(filePath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(filePath);
+        }
 
         private static Sprite GetOrCreateUserIconSprite()
         {
