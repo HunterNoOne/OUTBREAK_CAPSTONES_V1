@@ -160,6 +160,7 @@
     <Compile Include="Assets\Script\Lobby\LobbyMatchStartModule.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Evolution.cs" />
     <Compile Include="Assets\Script\Game\InfectedWorldEffect.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.MachineRepair.cs" />
     <Compile Include="Assets\Script\Infected\InfectedInteractionDetector.cs" />
     <Compile Include="Assets\Script\Inventory\ItemData.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.cs" />
@@ -356,6 +357,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
     <Compile Include="Assets\Script\Game\RoleSpawnPoint.cs" />
+    <Compile Include="Assets\Script\Game\SurvivorRepairXRayOutline.cs" />
     <Compile Include="Assets\Script\Game\Mg4FormulaItems.cs" />
     <Compile Include="Assets\Script\WireTask\EBoxInteraction.cs" />
     <Compile Include="Assets\Script\Infected\InfectedSabotage.cs" />
@@ -444,6 +446,7 @@
     <None Include="Assets\Firebase\Plugins\Google.MiniJson.dll" />
     <None Include="Assets\TextMesh Pro\Fonts\LiberationSans - OFL.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile.shader" />
+    <None Include="Assets\Shaders\ThroughWallRedOutline.shader" />
     <None Include="Assets\Firebase\Plugins\iOS\Firebase.App.dll" />
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\Metro\ARM\libnanosockets.dll" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Sprite.shader" />

@@ -177,6 +177,9 @@ namespace OUTBREAK.Game
                 Debug.Log($"[PlayerState] {Object.InputAuthority} spawned as {CurrentRole}");
             }
 
+            if (IsRepairingMachine)
+                SurvivorRepairXRayOutline.SetShown(gameObject, true);
+
             OnNetworkReady?.Invoke();
         }
 
@@ -201,6 +204,7 @@ namespace OUTBREAK.Game
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             _isNetworkReady = false;
+            SurvivorRepairXRayOutline.SetShown(gameObject, false);
         }
 
         public override void Render()
@@ -227,6 +231,10 @@ namespace OUTBREAK.Game
                         break;
                     case nameof(TemporaryStatuses):
                         OnTemporaryStatusesChanged?.Invoke(TemporaryStatuses);
+                        break;
+                    case nameof(IsRepairingMachine):
+                        SurvivorRepairXRayOutline.SetShown(gameObject, IsRepairingMachine);
+                        OnRepairingMachineStateChanged?.Invoke(IsRepairingMachine);
                         break;
                 }
             }

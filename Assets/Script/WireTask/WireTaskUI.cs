@@ -226,6 +226,7 @@ namespace Outbreak.WireTask
             _activeBox           = eBox;
             _onCompletedCallback = onCompleted;
             _isOpen              = true;
+            _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
 
             // 1. Xác định WireTaskManager độc lập của riêng E-Box này
             WireTaskManager manager = null;
@@ -334,6 +335,7 @@ namespace Outbreak.WireTask
         public void CloseWireTask()
         {
             if (!_isOpen) return;
+            _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             _isOpen = false;
             EBoxInteraction box = _activeBox;
             _activeBox = null;

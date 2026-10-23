@@ -337,6 +337,7 @@ namespace Outbreak.CircuitMinigame
             if (mainCanvas != null) mainCanvas.SetActive(true);
             SetPlayerControlsLocked(true);
             IsOpen = true;
+            ActivePlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
 
             // Ẩn HUD tương tác 3D
             InteractionUI.Instance?.Hide();
@@ -387,6 +388,7 @@ namespace Outbreak.CircuitMinigame
         public void ClosePuzzle(bool forceAbort = false, string reason = "")
         {
             if (!IsOpen) return;
+            ActivePlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             IsOpen = false;
 
             if (mainCanvas != null) mainCanvas.SetActive(false);
