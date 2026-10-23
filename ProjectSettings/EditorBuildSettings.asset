@@ -35,6 +35,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Trieu/V3/Map_bio_1_V3.unity
     guid: 2ba9c326442d27c43932698bc223d45c
+  - enabled: 1
+    path: Assets/Scenes/Khoa/Map_bio_1_V3.unity
+    guid: b3b26b04f789efe45bd2daf1b82a963e
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
   m_UseUCBPForAssetBundles: 0
