@@ -192,8 +192,9 @@ namespace Outbreak.Game
                     EvacChoiceTimer -= dt;
                     if (EvacChoiceTimer <= 0f)
                     {
-                        Debug.LogWarning("[TaskManager] Hết 30s DCA không chọn! Host Failsafe: Tự động kích hoạt Helipad Alpha (Cổng Tây).");
-                        SetSelectedHelipad(0);
+                        int randomHelipad = UnityEngine.Random.Range(0, 2); // Chọn ngẫu nhiên 0 (Alpha - Cổng Tây) hoặc 1 (Beta - Cổng Đông)
+                        Debug.LogWarning($"[TaskManager] Hết 30s DCA không chọn! Host Failsafe: Tự động kích hoạt ngẫu nhiên {(randomHelipad == 0 ? "Helipad Alpha (Cổng Tây)" : "Helipad Beta (Cổng Đông)")}.");
+                        SetSelectedHelipad(randomHelipad);
                     }
                     break;
 

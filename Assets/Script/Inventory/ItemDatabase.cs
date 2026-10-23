@@ -18,7 +18,25 @@ namespace Outbreak.Inventory
         public ItemData GetById(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
-            return items.Find(x => x != null && string.Equals(x.itemId, id, System.StringComparison.OrdinalIgnoreCase));
+            var found = items.Find(x => x != null && string.Equals(x.itemId, id, System.StringComparison.OrdinalIgnoreCase));
+            if (found != null) return found;
+
+#if UNITY_EDITOR
+            // Tự động tìm nạp và đăng ký nếu trong Project có ItemData nhưng chưa gán vào list
+            string[] guids = UnityEditor.AssetDatabase.FindAssets("t:ItemData");
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guids[i]);
+                var item = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemData>(path);
+                if (item != null && string.Equals(item.itemId, id, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    AddItem(item);
+                    UnityEditor.EditorUtility.SetDirty(this);
+                    return item;
+                }
+            }
+#endif
+            return null;
         }
 
         /// <summary>Toàn bộ danh sách item (readonly).</summary>

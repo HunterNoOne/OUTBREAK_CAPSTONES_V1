@@ -145,7 +145,7 @@ namespace Outbreak.WireTask
                 return "[E] Sửa E-Box bị phá hoại";
 
             if (_taskDone || (_taskObj != null && _taskObj.IsCompleted))
-                return "E-Box đã hoàn thành ✓";
+                return "E-Box đã hoàn thành [OK]";
 
             return $"[E] {customPrompt}";
         }

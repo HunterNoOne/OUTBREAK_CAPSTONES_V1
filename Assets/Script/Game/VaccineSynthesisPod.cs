@@ -51,12 +51,10 @@ namespace Outbreak.Game
                     $"[E] Máy picpod2 — Cần đong & lấy {Mg4EmptyPhialItems.NearStableDisplayName} tại bàn trước",
                 ChemicalMixingStation.StageVialReadyToInsert =>
                     station.PlayerHasPreparedVial(player)
-                        ? $"[E] Gắn {Mg4EmptyPhialItems.NearStableDisplayName} vào máy"
+                        ? $"[E] Mở máy — đặt {Mg4EmptyPhialItems.NearStableDisplayName} vào"
                         : $"[E] Máy picpod2 — Cần mang {Mg4EmptyPhialItems.NearStableDisplayName} từ bàn lab",
                 ChemicalMixingStation.StageThermalControl =>
-                    station.HasFormulaUnlocked
-                        ? "[E] Máy picpod2 — Bước 3: Điều nhiệt 3 khoang → 50"
-                        : "[E] Máy picpod2 (Cần kết hợp 3 mảnh phiếu trong túi)",
+                    $"[E] Máy picpod2 — Bước 3: Điều nhiệt 3 khoang → 50",
                 _ => "[E] Máy picpod2 — Pha Chế Ống Vaccine Gốc"
             };
         }
@@ -108,25 +106,6 @@ namespace Outbreak.Game
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
                     $"Hãy đong dung dịch và lấy {Mg4EmptyPhialItems.NearStableDisplayName} tại bàn pha chế trước.");
                 return;
-            }
-
-            if (stage == ChemicalMixingStation.StageVialReadyToInsert)
-            {
-                if (!station.PlayerHasPreparedVial(player))
-                {
-                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                        $"Bạn chưa cầm {Mg4EmptyPhialItems.NearStableDisplayName}. Lấy ở bàn pha chế rồi quay lại.");
-                    return;
-                }
-
-                if (!station.TryInsertPreparedVial(player))
-                {
-                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                        $"Không gắn được {Mg4EmptyPhialItems.NearStableDisplayName}. Thử lại.");
-                    return;
-                }
-
-                station.RefreshWorldVialVisuals();
             }
 
             station.OpenThermalLocal(player);

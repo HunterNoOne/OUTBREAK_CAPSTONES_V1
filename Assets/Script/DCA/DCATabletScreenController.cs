@@ -196,18 +196,18 @@ namespace OUTBREAK.DCA
             var kb = Keyboard.current;
             if (kb == null) return;
 
-            // Xử lý phím tắt chọn bãi đáp sơ tán [1] cho Alpha, [2] cho Beta khi đang mở popup
+            // Xử lý phím tắt chọn bãi đáp sơ tán [Z] cho Alpha, [X] cho Beta khi đang mở popup
             var tm = Outbreak.Game.TaskManager.Instance;
             if (tm != null && tm.CurrentAct == Outbreak.Game.MatchAct.Evacuation &&
                 tm.CurrentEvacState == Outbreak.Game.EvacSubState.ChoosingHelipad &&
                 tm.SelectedHelipadIndex == -1)
             {
-                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)
+                if (kb.zKey.wasPressedThisFrame)
                 {
                     OnSelectHelipadClicked(0);
                     return;
                 }
-                if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)
+                if (kb.xKey.wasPressedThisFrame)
                 {
                     OnSelectHelipadClicked(1);
                     return;
@@ -283,12 +283,12 @@ namespace OUTBREAK.DCA
                 int remaining = Mathf.CeilToInt(tm.EvacChoiceTimer);
                 if (textEvacTimer != null)
                 {
-                    textEvacTimer.text = $"DCA CHỈ ĐỊNH ĐIỂM ĐÁP: {remaining}s\n<size=75%>Phím [1]: Bãi Alpha | Phím [2]: Bãi Beta</size>";
+                    textEvacTimer.text = $"DCA CHỈ ĐỊNH ĐIỂM ĐÁP: {remaining}s\n<size=75%>Phím [Z]: Bãi Alpha | Phím [X]: Bãi Beta</size>";
                 }
                 if (textSystemLog != null && _lastDisplayedEvacTimer != remaining)
                 {
                     _lastDisplayedEvacTimer = remaining;
-                    textSystemLog.text = $"[CHỈ ĐỊNH BÃI ĐÁP] Bấm [1]: BÃI ALPHA (Cổng Tây) | [2]: BÃI BETA (Cổng Đông) ({remaining}s)";
+                    textSystemLog.text = $"[CHỈ ĐỊNH BÃI ĐÁP] Bấm [Z]: BÃI ALPHA (Cổng Tây) | [X]: BÃI BETA (Cổng Đông) ({remaining}s)";
                     textSystemLog.color = new Color(0f, 0.95f, 1f, 1f);
                 }
             }

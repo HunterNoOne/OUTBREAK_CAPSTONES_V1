@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
@@ -13,22 +13,20 @@ MonoBehaviour:
   m_Name: item_vaccine_fever
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_vaccine_fever
-  itemName: "\u1ED0ng Vaccine G\u1ED1c"
-  description: "\u1ED0ng ti\xEAm vaccine g\u1ED1c sau khi \u0111i\u1EC1u nhi\u1EC7t
-    \u0111\u1EA1t 50/50/50. C\u1EA7m tr\xEAn tay \u2014 d\xF9ng \u0111\u1EC3 c\u1EE9u
-    Survivor."
+  itemName: "Vaccine hoàn thiện"
+  description: "Vaccine hoàn thiện sau khi điều nhiệt đạt 50/50/50. Cầm trên tay — dùng để cứu Survivor."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21309, type: 3}
   maxStack: 2
   itemType: 0
   actionType: 1
   equipSlot: 0
-  equipPrefab: {fileID: 2354919152465425669, guid: c7a5f896bbce98646bb3ad07244624e1, type: 3}
+  equipPrefab: {fileID: 2847199581773260894, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
   effects:
   - {fileID: 11400000, guid: 17aaacad48df0c148bd5accfa5013113, type: 2}
-  dropPrefab: {fileID: 4986980078103991627, guid: c7a5f896bbce98646bb3ad07244624e1, type: 3}
+  dropPrefab: {fileID: 2646381364631840645, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
   throwForce: 10
   throwAngle: 15
-  heldPositionOffset: {x: 0.04, y: 0.03, z: 0.1}
-  heldRotationOffset: {x: 10, y: -20, z: -80}
-  heldScale: 0.95
+  heldPositionOffset: {x: 0.03, y: 0.02, z: 0.08}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 0.9
   animPose: 1

@@ -10,14 +10,9 @@ namespace Outbreak.Minimap.Editor
     /// Công cụ dọn dẹp hệ thống minimap cũ an toàn thông qua Unity Editor API.
     /// Không sửa tay file scene .unity dạng text/YAML để đảm bảo an toàn tuyệt đối.
     /// </summary>
-    [InitializeOnLoad]
     public static class MinimapCleanupEditor
     {
-        static MinimapCleanupEditor()
-        {
-            EditorApplication.delayCall += AutoCleanOnceIfFound;
-        }
-
+        // Chỉ chạy khi người dùng chủ động click menu hoặc khi chạy SetupMinimapInCurrentScene
         private static void AutoCleanOnceIfFound()
         {
             Scene scene = SceneManager.GetActiveScene();

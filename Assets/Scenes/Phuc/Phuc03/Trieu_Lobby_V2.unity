@@ -6012,6 +6012,7 @@ MonoBehaviour:
   headerTopRightBar: {fileID: 986609482}
   btnSettings: {fileID: 840342605}
   settingsModal: {fileID: 1435775754}
+  nicknameModal: {fileID: 0}
   panelRoomActions: {fileID: 192000010}
   areaRoomCode: {fileID: 1822771870}
   panelMapSelection: {fileID: 2015442456}
@@ -6021,6 +6022,8 @@ MonoBehaviour:
   txtUsername: {fileID: 986609533}
   imgAvatar: {fileID: 986609513}
   txtAccountName: {fileID: 986609533}
+  btnProfileCard: {fileID: 0}
+  sceneLobbyCamera: {fileID: 0}
 --- !u!65 &541002881
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -13750,6 +13753,8 @@ MonoBehaviour:
   txtUsername: {fileID: 0}
   imgAvatar: {fileID: 0}
   txtAccountName: {fileID: 0}
+  btnEditNickname: {fileID: 0}
+  nicknameModal: {fileID: 0}
 --- !u!213 &1825123938
 Sprite:
   m_ObjectHideFlags: 0

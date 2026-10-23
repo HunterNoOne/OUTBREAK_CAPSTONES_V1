@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: item_mg4_prepared_vial
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_prepared_vial
-  itemName: "Vaccine g\u1EA7n \u1ED5n \u0111\u1ECBnh"
-  description: "\u1ED0ng nghi\u1EC7m s\u1ED1 1 sau khi \u0111ong \u0111\xFAng t\u1EA1i
-    b\xE0n pha ch\u1EBF. Mang sang picpod2, g\u1EAFn v\xE0o m\xE1y r\u1ED3i c\xE2n
-    nhi\u1EC7t v\u1EC1 50 \u0111\u1EC3 \u0111\xFAc \u1ED0ng Vaccine G\u1ED1c."
+  itemName: "Vaccine gần hoàn thiện"
+  description: "Ống nghiệm số 1 sau khi đong đúng tại bàn pha chế. Mang sang picpod2, gắn vào máy rồi cân nhiệt về 50 để đúc Vaccine hoàn thiện."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21308, type: 3}
   maxStack: 1
   itemType: 4

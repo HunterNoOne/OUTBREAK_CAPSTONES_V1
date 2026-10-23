@@ -70,6 +70,7 @@ namespace Outbreak.Game
         private TMP_Text _thermalSubHeaderText;
         private GameObject _thermalLockOverlay;
         private TMP_Text _thermalLockText;
+        private Button _placePreparedVialButton;
         private readonly TMP_Text[] _chamberValueTexts = new TMP_Text[3];
         private readonly RectTransform[] _chamberFillRects = new RectTransform[3];
         private readonly Image[] _chamberFillImages = new Image[3];
@@ -466,12 +467,21 @@ namespace Outbreak.Game
                 new Vector2(125f, -204f), new Vector2(250f, 48f), new Color(0.72f, 0.38f, 0.14f, 1f), out _);
             _repairSabotageButton.onClick.AddListener(() => _station?.UseRoleAction());
 
-            // Lớp phủ khóa Bước 3 khi chưa gắn lọ hoặc chưa nhặt Phiếu 3/3
+            // Lớp phủ chỉ khóa khi chưa đặt Vaccine gần ổn định vào máy.
             _thermalLockOverlay = CreateRect("ThermalLockOverlay", rightCard.transform, new Vector2(0f, -15f), new Vector2(545f, 330f));
             _thermalLockOverlay.AddComponent<Image>().color = new Color(0.95f, 0.94f, 0.90f, 0.88f);
-            _thermalLockText = CreateTmp("ThermalLockText", _thermalLockOverlay.transform, Vector2.zero, new Vector2(480f, 160f),
+            _thermalLockText = CreateTmp("ThermalLockText", _thermalLockOverlay.transform, new Vector2(0f, 40f), new Vector2(480f, 180f),
                 19f, new Color(0.14f, 0.26f, 0.25f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
             _thermalLockText.richText = true;
+            _placePreparedVialButton = CreateStyledButton(
+                "PlacePreparedVialBtn",
+                "ĐẶT VACCINE GẦN ỔN ĐỊNH VÀO",
+                _thermalLockOverlay.transform,
+                new Vector2(0f, -110f),
+                new Vector2(420f, 52f),
+                new Color(0.10f, 0.54f, 0.42f, 1f),
+                out _);
+            _placePreparedVialButton.onClick.AddListener(() => _station?.TryInsertPreparedVialFromUi());
         }
 
         public void ShowFormula(
@@ -603,15 +613,19 @@ namespace Outbreak.Game
             int maxCap = Mathf.Max(caps[0], Mathf.Max(caps[1], caps[2]));
 
             bool emptyLoaded = !station.AreEmptyPhialsPendingLoad();
-            bool hasThreeEmpty = station.LocalPlayerHasEmptyPhialsReady();
 
             if (_vialSubHeaderText != null)
             {
                 if (!emptyLoaded)
                 {
-                    _vialSubHeaderText.text = hasThreeEmpty
-                        ? "Đã nhặt đủ 3 lọ rỗng — bấm nút bên dưới để lắp vào bàn và bắt đầu đong."
-                        : "Bước 0: Nhặt 3 lọ rỗng cạnh bàn lab, rồi đưa vào đây để làm Bước 1.";
+                    int next = station.NextEmptyPhialSlot();
+                    bool holdsNext = next >= 0 && station.LocalPlayerHoldsPhial(next);
+                    string nextName = next >= 0
+                        ? Mg4EmptyPhialItems.DisplayNameForIndex(next)
+                        : "lọ rỗng";
+                    _vialSubHeaderText.text = holdsNext
+                        ? $"Bước 0: Bấm nút để đưa {nextName} vào bàn. Lọ này sẽ mất khỏi túi."
+                        : $"Bước 0: Cần {nextName} trong túi. Đưa lần lượt A, rồi B, rồi C.";
                 }
                 else
                 {
@@ -656,11 +670,15 @@ namespace Outbreak.Game
             {
                 if (!emptyLoaded)
                 {
-                    _insertVialButton.interactable = canAct && hasThreeEmpty;
+                    int next = station.NextEmptyPhialSlot();
+                    bool holdsNext = next >= 0 && station.LocalPlayerHoldsPhial(next);
+                    _insertVialButton.interactable = canAct && holdsNext;
                     if (_insertVialButtonLabel != null)
-                        _insertVialButtonLabel.text = hasThreeEmpty
-                            ? "ĐƯA 3 LỌ RỖNG VÀO BÀN"
-                            : "CẦN NHẶT ĐỦ 3 LỌ RỖNG";
+                        _insertVialButtonLabel.text = holdsNext
+                            ? $"ĐƯA {Mg4EmptyPhialItems.DisplayNameForIndex(next).ToUpperInvariant()} VÀO BÀN"
+                            : next >= 0
+                                ? $"CẦN {Mg4EmptyPhialItems.DisplayNameForIndex(next).ToUpperInvariant()} TRONG TÚI"
+                                : "CẦN NHẶT ĐỦ 3 LỌ RỖNG";
                 }
                 else
                 {
@@ -705,7 +723,7 @@ namespace Outbreak.Game
             string[] btnNames = { "HIGH", "MID", "LOW" };
             bool settling = station.IsThermalSettling;
             bool canPressThermal = canAct && stage == ChemicalMixingStation.StageThermalControl
-                                   && hasMissingPage && !settling && !station.IsComplete;
+                                   && !settling && !station.IsComplete;
 
             for (int i = 0; i < 3; i++)
             {
@@ -733,25 +751,16 @@ namespace Outbreak.Game
 
             if (_thermalLockOverlay != null)
             {
-                bool locked = stage < ChemicalMixingStation.StageThermalControl || !hasMissingPage;
+                bool locked = stage < ChemicalMixingStation.StageThermalControl;
                 _thermalLockOverlay.SetActive(locked);
+                bool holdsPrepared = station.LocalPlayerHasPreparedVial();
+                if (_placePreparedVialButton != null)
+                    _placePreparedVialButton.gameObject.SetActive(locked && holdsPrepared && canAct);
                 if (locked && _thermalLockText != null)
                 {
-                    if (stage < ChemicalMixingStation.StageThermalControl)
-                    {
-                        _thermalLockText.text =
-                            $"<b>CHƯA GẮN {Mg4EmptyPhialItems.NearStableDisplayName.ToUpperInvariant()}</b>\n\n" +
-                            $"Nhặt <b>3 lọ rỗng</b> → lắp bàn lab → đong đúng <b>{station.TargetC} ml</b>\n" +
-                            $"→ lấy <b>{Mg4EmptyPhialItems.NearStableDisplayName}</b> → bấm <b>[E] Gắn vào máy</b>.";
-                    }
-                    else
-                    {
-                        _thermalLockText.text =
-                            "<color=#B83227><b>🔒 CHƯA CÓ BẢN CHÍNH THỨC</b></color>\n\n" +
-                            $"{Mg4EmptyPhialItems.NearStableDisplayName} đã gắn vào picpod2.\n" +
-                            "Nhặt đủ <b>3 mảnh phiếu</b> → mở túi (<b>Tab</b>) → bấm <b>KẾT HỢP</b>\n" +
-                            "để mở khóa HIGH / MID / LOW → nhận <b>Ống Vaccine Gốc</b>!";
-                    }
+                    _thermalLockText.text = holdsPrepared
+                        ? $"<b>ĐÃ CÓ {Mg4EmptyPhialItems.NearStableDisplayName.ToUpperInvariant()}</b>\n\nBấm nút bên dưới để đặt vào máy.\nLọ này sẽ mất khỏi túi, rồi mới điều nhiệt."
+                        : $"<b>CHƯA CÓ {Mg4EmptyPhialItems.NearStableDisplayName.ToUpperInvariant()}</b>\n\nĐong xong tại bàn lab, lấy lọ gần hoàn thiện,\nrồi quay lại đây để đặt vào máy.";
                 }
             }
         }

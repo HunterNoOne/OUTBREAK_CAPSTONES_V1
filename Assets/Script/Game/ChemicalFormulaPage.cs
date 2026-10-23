@@ -18,16 +18,9 @@ namespace Outbreak.Game
         public string GetInteractionPrompt(PlayerController player)
         {
             if (PlayerHasFragment3OrComplete(player))
-                return "[E] Đọc lại Phiếu 3/3 (đã có trong túi)";
+                return "[E] Đọc lại ghi chú 3/3";
 
-            var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
-            if (taskObj != null && taskObj.assignedAct != MatchAct.Lobby && taskObj.assignedAct != MatchAct.All)
-            {
-                if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct < taskObj.assignedAct)
-                    return $"[Khoá] Cần tiến vào {TaskManager.Instance.GetActTitle(taskObj.assignedAct)}";
-            }
-
-            return "[E] Nhặt Mảnh Phiếu Công Thức 3/3";
+            return "[E] Nhặt ghi chú 3/3";
         }
 
         public bool CanInteract(PlayerController player)
@@ -36,16 +29,6 @@ namespace Outbreak.Game
             // Đã có trong túi → vẫn đọc lại; chưa nhặt mà station đã lấy hết → khóa.
             if (!PlayerHasFragment3OrComplete(player) && station.HasCollectedMissingPage)
                 return false;
-
-            if (!PlayerHasFragment3OrComplete(player))
-            {
-                var taskObj = GetComponent<GameTaskObject>() ?? GetComponentInParent<GameTaskObject>() ?? GetComponentInChildren<GameTaskObject>();
-                if (taskObj != null && taskObj.assignedAct != MatchAct.Lobby && taskObj.assignedAct != MatchAct.All)
-                {
-                    if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct < taskObj.assignedAct)
-                        return false;
-                }
-            }
 
             PlayerState state = player.GetComponent<PlayerState>();
             if (state == null || !state.IsNetworkReady

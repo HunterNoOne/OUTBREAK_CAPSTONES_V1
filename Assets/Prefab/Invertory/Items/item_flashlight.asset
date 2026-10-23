@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_flashlight
   itemName: "\u0110\xE8n Pin"
-  description: 
+  description: "\u0110\xE8n pin chi\u1EBFu s\xE1ng t\u1EA7m xa trong khu v\u1EF1c m\u1EA5t \u0111i\u1EC7n. B\u1EA5m [F] \u0111\u1EC3 b\u1EADt ho\u1EB7c t\u1EAFt ngu\u1ED3n s\xE1ng."
   icon: {fileID: 21300000, guid: a8e065fd4bb4ec344955c18c8572c8fa, type: 3}
   maxStack: 1
   itemType: 1

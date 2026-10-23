@@ -115,10 +115,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.4
-  promptMessage: "Nh\u1EB7t \u1ED0ng Vaccine G\u1ED1c [E]"
+  promptMessage: "Nhặt Vaccine hoàn thiện [E]"
   maxInteractionDistance: 3
   itemId: item_vaccine_fever
-  itemName: "\u1ED0ng Vaccine G\u1ED1c"
+  itemName: "Vaccine hoàn thiện"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

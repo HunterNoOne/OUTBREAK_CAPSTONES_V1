@@ -40,6 +40,13 @@ namespace Outbreak.UI
         private ItemData _currentData;
         public ItemData CurrentData => _currentData;
 
+        // Design System Palette Tokens
+        private static readonly Color TokenTextPrimary   = new Color(0.863f, 0.898f, 0.922f, 1.00f); // #DCE5EB
+        private static readonly Color TokenTextSecondary = new Color(0.518f, 0.573f, 0.651f, 1.00f); // #8492A6
+        private static readonly Color TokenAccentActive  = new Color(0.145f, 0.851f, 0.804f, 1.00f); // #25D9CD
+        private static readonly Color TokenBorderDefault = new Color(0.118f, 0.161f, 0.231f, 0.40f); // #1E293B (40%)
+        private static readonly Color TokenBorderEmpty   = new Color(0.118f, 0.161f, 0.231f, 0.15f); // #1E293B (15%)
+
         private bool _isSelected = false;
         private bool _isHovered = false;
 
@@ -52,9 +59,12 @@ namespace Outbreak.UI
             if (sprSelected == null) sprSelected = Resources.Load<Sprite>("UI/spr_panel_slot_cyan");
             if (sprHover == null) sprHover = Resources.Load<Sprite>("UI/spr_panel_slot_orange");
 
-            // Tắt viền outline đen thô cũ nếu có
+            // Chuyển Outline sang viền mảnh 1px chuẩn Design System
             var outline = GetComponent<Outline>();
-            if (outline != null) outline.enabled = false;
+            if (outline == null) outline = gameObject.AddComponent<Outline>();
+            outline.enabled = true;
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectColor = TokenBorderEmpty;
 
             // Ẩn text tên đồ in đè lên icon (tên đồ sẽ hiện rõ ràng ở Tooltip khi hover chuột)
             if (slotNameText != null)
@@ -66,17 +76,17 @@ namespace Outbreak.UI
         }
 
         /// <summary>
-        /// Chuẩn hóa tỷ lệ khung ô 82x82 px, icon 52x52 px lọt lòng (Padding 15px),
+        /// Chuẩn hóa tỷ lệ khung ô 80x80 px, icon 52x52 px lọt lòng (Padding 14px),
         /// phím tắt ở góc trên-trái và số lượng (Stack Count) ở góc dưới-phải.
         /// </summary>
         public void EnsureSlotVisualElements()
         {
             try
             {
-                const float SLOT_SIZE = 82f;
+                const float SLOT_SIZE = 80f;
                 const float ICON_SIZE = 52f;
 
-                // 1. Kích thước Ô Slot (Khung nền): cố định 82x82 px
+                // 1. Kích thước Ô Slot (Khung nền): cố định 80x80 px
                 RectTransform slotRT = GetComponent<RectTransform>();
                 if (slotRT != null)
                 {
@@ -148,7 +158,7 @@ namespace Outbreak.UI
                     slotIcon.raycastTarget = false;
                 }
 
-                // 3. Text số phím tắt Txt_KeyNumber (Góc TRÊN - TRÁI)
+                // 3. Text số phím tắt Txt_KeyNumber (Góc TRÊN - TRÁI, cách lề 6px)
                 if (slotHotkeyText == null)
                 {
                     Transform hkT = transform.Find("Txt_KeyNumber") ?? transform.Find("HotkeyText");
@@ -180,9 +190,9 @@ namespace Outbreak.UI
                             hkRT.anchoredPosition = new Vector2(6f, -6f);
                             hkRT.sizeDelta = new Vector2(24f, 24f);
                         }
-                        slotHotkeyText.fontSize = 14f;
-                        slotHotkeyText.fontStyle = FontStyles.Bold;
-                        slotHotkeyText.color = new Color(0f, 0.96f, 1f, 1f); // Cyan #00F5FF
+                        slotHotkeyText.fontSize = 12f;
+                        slotHotkeyText.fontStyle = _isSelected ? FontStyles.Bold : FontStyles.Normal;
+                        slotHotkeyText.color = _isSelected ? TokenAccentActive : TokenTextSecondary;
                         slotHotkeyText.alignment = TextAlignmentOptions.TopLeft;
                         slotHotkeyText.raycastTarget = false;
                         slotHotkeyText.text = (slotIndex + 1).ToString();
@@ -216,9 +226,9 @@ namespace Outbreak.UI
                         amtRT.anchoredPosition = new Vector2(-6f, 6f);
                         amtRT.sizeDelta = new Vector2(44f, 22f);
                     }
-                    slotAmountText.fontSize = 13.5f;
+                    slotAmountText.fontSize = 12f;
                     slotAmountText.fontStyle = FontStyles.Bold;
-                    slotAmountText.color = Color.white;
+                    slotAmountText.color = TokenTextPrimary;
                     slotAmountText.alignment = TextAlignmentOptions.BottomRight;
                     slotAmountText.raycastTarget = false;
 
@@ -336,12 +346,14 @@ namespace Outbreak.UI
 
         public void UpdateVisualState()
         {
+            bool isEmpty = _currentItem.IsEmpty;
+
             if (slotBgImage != null)
             {
                 slotBgImage.enabled = true;
                 slotBgImage.raycastTarget = true;
 
-                bool canChangeBgSprite = (slotIcon != null && slotIcon != slotBgImage) || _currentItem.IsEmpty;
+                bool canChangeBgSprite = (slotIcon != null && slotIcon != slotBgImage) || isEmpty;
                 if (canChangeBgSprite)
                 {
                     if (_isSelected)
@@ -357,12 +369,41 @@ namespace Outbreak.UI
                         if (sprNormal != null) slotBgImage.sprite = sprNormal;
                     }
                 }
-                slotBgImage.color = Color.white;
+
+                // Áp dụng độ trong suốt theo chuẩn Design System:
+                // - Ô trống: nền Alpha 40% (tránh chói mắt 12 ô)
+                // - Ô có đồ hoặc đang chọn: nền Alpha 75% - 90%
+                float targetAlpha = _isSelected ? 0.92f : (_isHovered ? 0.85f : (isEmpty ? 0.42f : 0.75f));
+                slotBgImage.color = new Color(1f, 1f, 1f, targetAlpha);
+            }
+
+            // Cập nhật viền mảnh 1px chuẩn Design System
+            var outline = GetComponent<Outline>();
+            if (outline != null)
+            {
+                outline.enabled = true;
+                outline.effectDistance = new Vector2(1f, -1f);
+                if (_isSelected)
+                    outline.effectColor = TokenAccentActive; // #25D9CD (100%)
+                else if (_isHovered)
+                    outline.effectColor = new Color(0.145f, 0.851f, 0.804f, 0.65f);
+                else if (!isEmpty)
+                    outline.effectColor = TokenBorderDefault; // #1E293B (40%)
+                else
+                    outline.effectColor = TokenBorderEmpty;   // #1E293B (15%)
+            }
+
+            // Cập nhật màu số phím tắt (1-4) trên Hotbar: #25D9CD khi chọn, #8492A6 khi không chọn
+            if (slotHotkeyText != null && slotIndex >= 0 && slotIndex < InventoryUIManager.TOOLBAR_SLOT_COUNT)
+            {
+                slotHotkeyText.color = _isSelected ? TokenAccentActive : TokenTextSecondary;
+                slotHotkeyText.fontStyle = _isSelected ? FontStyles.Bold : FontStyles.Normal;
             }
 
             if (selectionHighlight != null)
             {
                 selectionHighlight.gameObject.SetActive(_isSelected);
+                selectionHighlight.color = TokenAccentActive;
             }
         }
 

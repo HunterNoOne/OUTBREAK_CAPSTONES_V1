@@ -536,7 +536,7 @@ namespace Outbreak.DrainCleanTask
                 completedPanel.SetActive(true);
 
             if (completedText != null)
-                completedText.text = "ĐÃ DỌN SẠCH CỐNG THOÁT KHÍ! ✓";
+                completedText.text = "ĐÃ DỌN SẠCH CỐNG THOÁT KHÍ! [OK]";
 
             if (instructionText != null)
                 instructionText.text = "Nhiệm vụ hoàn thành!";

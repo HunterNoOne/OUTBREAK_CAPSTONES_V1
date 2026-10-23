@@ -8,6 +8,7 @@ using UnityEngine;
 
 /// <summary>
 /// Builds HDRP phial materials and empty, near-stable, and final vaccine prefabs.
+/// Menu: Outbreak/NV8/Build Phial sample vial assets
 /// </summary>
 public static class PhialMg4AssetsBuilder
 {
@@ -15,15 +16,14 @@ public static class PhialMg4AssetsBuilder
     public const string PhialTexFolder = "Assets/Laboratory/Phials/Textures";
     public const string MatFolder = "Assets/Laboratory/Materials";
     public const string PrefabPath = "Assets/Prefab/Invertory/Items/PreparedSampleVial.prefab";
-    public const string FinalPrefabPath = "Assets/Prefab/Invertory/Items/Mg4SyringeVaccine.prefab";
+    public const string FinalPrefabPath = "Assets/Prefab/Invertory/Items/Mg4StableVaccineVial.prefab";
     public const string EmptyPrefabPath = "Assets/Prefab/Invertory/Items/EmptyPhialPickup.prefab";
     public const string ItemDataPath = "Assets/Prefab/Invertory/ItemData/item_mg4_prepared_vial.asset";
     public const string FinalItemDataPath = "Assets/Prefab/Invertory/ItemData/item_vaccine_fever.asset";
     public const string EmptyItemDataPath = "Assets/Prefab/Invertory/ItemData/item_mg4_empty_phial.asset";
     public const string PreparedItemId = "item_mg4_prepared_vial";
-    public const string SyringeGltf = "Assets/Laboratory/syringe_prop/scene.gltf";
-    public const string SyringeBaseColor = "Assets/Laboratory/syringe_prop/textures/blinn1SG_baseColor.png";
 
+    [MenuItem("Outbreak/NV8/Build Phial sample vial assets", priority = 52)]
     public static void BuildAll()
     {
         AssetDatabase.Refresh();
@@ -33,16 +33,21 @@ public static class PhialMg4AssetsBuilder
             "Phial Near Stable Teal.mat",
             new Color(0.3f, 0.95f, 0.87f, 1f),
             new Color(0.1f, 0.8f, 0.75f, 1f));
+        Material finalMat = EnsureTintedPhialMaterial(phialMat,
+            "Phial Final Amber.mat",
+            new Color(1f, 0.68f, 0.18f, 1f),
+            new Color(1f, 0.48f, 0.05f, 1f));
         NetworkObject nearStable = BuildPhialVialPrefab(nearStableMat,
             PrefabPath, "PreparedSampleVial", PreparedItemId,
             Mg4EmptyPhialItems.NearStableDisplayName);
         UpdatePreparedItemData(nearStable);
-        NetworkObject finalVial = BuildSyringeVaccinePrefab();
+        NetworkObject finalVial = BuildPhialVialPrefab(finalMat,
+            FinalPrefabPath, "Mg4StableVaccineVial", "item_vaccine_fever", Mg4EmptyPhialItems.FinalDisplayName);
         UpdateFinalVaccineItemData(finalVial);
         NetworkObject emptyPickup = BuildEmptyPhialPickupPrefab(phialMat);
         UpdateEmptyPhialItemData(emptyPickup);
         AssetDatabase.SaveAssets();
-        Debug.Log("[NV8] Phial assets ready: empty + near-stable + syringe vaccine gốc.");
+        Debug.Log("[NV8] Phial assets ready: empty + teal near-stable + amber final vaccine.");
     }
 
     public static Material EnsurePhialMaterial()
@@ -268,14 +273,13 @@ public static class PhialMg4AssetsBuilder
         so.FindProperty("itemId").stringValue = PreparedItemId;
         so.FindProperty("itemName").stringValue = Mg4EmptyPhialItems.NearStableDisplayName;
         so.FindProperty("description").stringValue =
-            "Ống nghiệm số 1 sau khi đong đúng tại bàn pha chế. Mang sang picpod2, gắn vào máy rồi cân nhiệt về 50 để đúc Ống Vaccine Gốc.";
+            "Ống nghiệm số 1 sau khi đong đúng tại bàn pha chế. Mang sang picpod2, gắn vào máy rồi cân nhiệt về 50 để đúc " + Mg4EmptyPhialItems.FinalDisplayName + ".";
         so.FindProperty("maxStack").intValue = 1;
         so.FindProperty("itemType").enumValueIndex = (int)ItemType.Key;
         so.FindProperty("actionType").enumValueIndex = (int)ItemActionType.None;
         so.FindProperty("animPose").intValue = 1;
-        const string nearIconPath = "Assets/Prefab/Invertory/Icons/Icon_Mg4NearStable.png";
-        EnsureSpriteSingle(nearIconPath);
-        so.FindProperty("icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(nearIconPath);
+        so.FindProperty("icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Prefab/Invertory/Icons/Icon_Mg4NearStable.png");
         if (dropPrefab != null)
             so.FindProperty("dropPrefab").objectReferenceValue = dropPrefab;
         GameObject prefabGo = dropPrefab != null ? dropPrefab.gameObject : null;
@@ -294,125 +298,16 @@ public static class PhialMg4AssetsBuilder
         if (data == null)
             throw new FileNotFoundException("Missing final vaccine ItemData at " + FinalItemDataPath);
         SerializedObject so = new SerializedObject(data);
-        so.FindProperty("itemName").stringValue = "Ống Vaccine Gốc";
-        so.FindProperty("description").stringValue =
-            "Ống tiêm vaccine gốc sau khi điều nhiệt đạt 50/50/50. Cầm trên tay — dùng để cứu Survivor.";
-        const string finalIcon = "Assets/Prefab/Invertory/Icons/Icon_Mg4FinalVaccine.png";
-        EnsureSpriteSingle(finalIcon);
-        so.FindProperty("icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(finalIcon);
+        so.FindProperty("icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Prefab/Invertory/Icons/Icon_Mg4FinalVaccine.png");
         so.FindProperty("dropPrefab").objectReferenceValue = dropPrefab;
         so.FindProperty("equipPrefab").objectReferenceValue =
             dropPrefab != null ? dropPrefab.gameObject : null;
-        so.FindProperty("heldPositionOffset").vector3Value = new Vector3(0.04f, 0.03f, 0.1f);
-        so.FindProperty("heldRotationOffset").vector3Value = new Vector3(10f, -20f, -80f);
-        so.FindProperty("heldScale").floatValue = 0.95f;
-        so.FindProperty("animPose").intValue = 1;
+        so.FindProperty("heldPositionOffset").vector3Value = new Vector3(0.03f, 0.02f, 0.08f);
+        so.FindProperty("heldScale").floatValue = 0.9f;
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(data);
         RegisterInDatabase(data);
-    }
-
-    /// <summary>Prefab cầm/rớt vaccine gốc từ model syringe_prop (gltf + texture).</summary>
-    private static NetworkObject BuildSyringeVaccinePrefab()
-    {
-        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(SyringeGltf);
-        if (source == null)
-            throw new FileNotFoundException("Missing syringe_prop at " + SyringeGltf);
-
-        string folder = "Assets/Prefab/Invertory/Items";
-        if (!AssetDatabase.IsValidFolder(folder))
-            AssetDatabase.CreateFolder("Assets/Prefab/Invertory", "Items");
-
-        Material syringeMat = EnsureSyringeMaterial();
-        GameObject root = new GameObject("Mg4SyringeVaccine");
-        try
-        {
-            root.AddComponent<NetworkObject>();
-            Rigidbody rb = root.AddComponent<Rigidbody>();
-            rb.mass = 0.18f;
-            rb.linearDamping = 0.9f;
-            rb.angularDamping = 0.9f;
-            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-            root.AddComponent<NetworkTransform>();
-
-            var pickup = root.AddComponent<Outbreak.Interaction.ItemPickupInteractable>();
-            SerializedObject so = new SerializedObject(pickup);
-            SetString(so, "itemId", "item_vaccine_fever");
-            SetString(so, "itemName", "Ống Vaccine Gốc");
-            SetString(so, "promptMessage", "Nhặt Ống Vaccine Gốc [E]");
-            SetInt(so, "amount", 1);
-            SetFloat(so, "holdDuration", 0.4f);
-            SetFloat(so, "maxInteractionDistance", 3f);
-            SetBool(so, "simulatePhysicsOnSpawn", true);
-            so.ApplyModifiedPropertiesWithoutUndo();
-
-            GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(source);
-            visual.name = "Syringe_Visual";
-            visual.transform.SetParent(root.transform, false);
-            visual.transform.localPosition = Vector3.zero;
-            visual.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
-            foreach (Collider c in visual.GetComponentsInChildren<Collider>(true))
-                Object.DestroyImmediate(c);
-            ApplyMaterialToRenderers(visual, syringeMat);
-
-            Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true);
-            Bounds b = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
-            float maxDim = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
-            if (maxDim > 0.001f)
-                visual.transform.localScale *= 0.22f / maxDim;
-
-            renderers = visual.GetComponentsInChildren<Renderer>(true);
-            b = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
-            visual.transform.localPosition -= root.transform.InverseTransformPoint(b.center);
-
-            BoxCollider box = root.AddComponent<BoxCollider>();
-            renderers = visual.GetComponentsInChildren<Renderer>(true);
-            b = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
-            box.center = root.transform.InverseTransformPoint(b.center);
-            Vector3 size = root.transform.InverseTransformVector(b.size);
-            box.size = new Vector3(
-                Mathf.Max(0.02f, Mathf.Abs(size.x)),
-                Mathf.Max(0.02f, Mathf.Abs(size.y)),
-                Mathf.Max(0.02f, Mathf.Abs(size.z)));
-
-            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, FinalPrefabPath);
-            return saved.GetComponent<NetworkObject>();
-        }
-        finally
-        {
-            Object.DestroyImmediate(root);
-        }
-    }
-
-    private static Material EnsureSyringeMaterial()
-    {
-        EnsureFolders();
-        string path = MatFolder + "/Syringe Vaccine Prop.mat";
-        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-        Shader lit = Shader.Find("HDRP/Lit") ?? Shader.Find("Standard");
-        if (mat == null)
-        {
-            mat = new Material(lit) { name = "Syringe Vaccine Prop" };
-            AssetDatabase.CreateAsset(mat, path);
-        }
-
-        mat.shader = lit;
-        Texture2D albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(SyringeBaseColor);
-        Texture2D normal = AssetDatabase.LoadAssetAtPath<Texture2D>(
-            "Assets/Laboratory/syringe_prop/textures/blinn1SG_normal.png");
-        Texture2D mask = AssetDatabase.LoadAssetAtPath<Texture2D>(
-            "Assets/Laboratory/syringe_prop/textures/blinn1SG_metallicRoughness.png");
-        if (mat.HasProperty("_BaseColorMap") && albedo != null) mat.SetTexture("_BaseColorMap", albedo);
-        else if (albedo != null) mat.mainTexture = albedo;
-        if (mat.HasProperty("_NormalMap") && normal != null) mat.SetTexture("_NormalMap", normal);
-        if (mat.HasProperty("_MaskMap") && mask != null) mat.SetTexture("_MaskMap", mask);
-        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
-        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.55f);
-        EditorUtility.SetDirty(mat);
-        return mat;
     }
 
     private static NetworkObject BuildEmptyPhialPickupPrefab(Material phialMat)
@@ -510,9 +405,8 @@ public static class PhialMg4AssetsBuilder
         so.FindProperty("itemType").enumValueIndex = (int)ItemType.Key;
         so.FindProperty("actionType").enumValueIndex = (int)ItemActionType.None;
         so.FindProperty("animPose").intValue = 1;
-        const string emptyIconPath = "Assets/Prefab/Invertory/Icons/Icon_Mg4EmptyPhial.png";
-        EnsureSpriteSingle(emptyIconPath);
-        Sprite emptyIcon = AssetDatabase.LoadAssetAtPath<Sprite>(emptyIconPath);
+        Sprite emptyIcon = AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Prefab/Invertory/Icons/Icon_Mg4EmptyPhial.png");
         so.FindProperty("icon").objectReferenceValue = emptyIcon;
         if (dropPrefab != null)
         {
@@ -550,24 +444,6 @@ public static class PhialMg4AssetsBuilder
             if (found != null) return found;
         }
         return null;
-    }
-
-    private static void EnsureSpriteSingle(string path)
-    {
-        TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
-        if (importer == null) return;
-        bool dirty = false;
-        if (importer.textureType != TextureImporterType.Sprite)
-        {
-            importer.textureType = TextureImporterType.Sprite;
-            dirty = true;
-        }
-        if (importer.spriteImportMode != SpriteImportMode.Single)
-        {
-            importer.spriteImportMode = SpriteImportMode.Single;
-            dirty = true;
-        }
-        if (dirty) importer.SaveAndReimport();
     }
 
     private static void SetString(SerializedObject so, string prop, string value)

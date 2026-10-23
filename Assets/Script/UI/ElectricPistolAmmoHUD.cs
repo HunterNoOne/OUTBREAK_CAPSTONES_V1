@@ -39,20 +39,32 @@ namespace Outbreak.UI
         [Tooltip("Hình ảnh viền sáng Glow (nếu có)")]
         [SerializeField] private Image imgBorderGlow;
 
-        [Header("Color Styling")]
-        [SerializeField] private Color colorReadyCyan = new Color(0.0f, 0.96f, 1.0f, 1.0f);   // #00F5FF
-        [SerializeField] private Color colorEmptyRed  = new Color(1.0f, 0.28f, 0.34f, 1.0f);  // #FF4757
-        [SerializeField] private Color colorReserve   = new Color(0.75f, 0.85f, 0.92f, 0.9f); // #C0D8EB
+        [Tooltip("Viền Outline của khung nền (CardBackground) để đổi màu Xanh (còn pin) / Đỏ (hết pin)")]
+        [SerializeField] private Outline cardOutline;
+
+        [Header("Color Styling (Chỉnh tay trong Inspector)")]
+        [SerializeField] private Color colorReadyCyan   = new Color(0.145f, 0.851f, 0.804f, 1.0f);  // #25D9CD (Accent Active)
+        [SerializeField] private Color colorBorderGreen = new Color(0.145f, 0.851f, 0.804f, 1.0f);  // #25D9CD (Viền Xanh Cyan dịu = Còn pin)
+        [SerializeField] private Color colorEmptyRed    = new Color(0.878f, 0.337f, 0.337f, 1.0f);  // #E05656 (Viền Đỏ thẫm = Hết pin)
+        [SerializeField] private Color colorReserve     = new Color(0.518f, 0.573f, 0.651f, 1.0f);  // #8492A6 (Text Secondary)
 
         private InventoryManager _cachedInventory;
         private int _lastChamber = -1;
         private int _lastReserve = -1;
+        private float _nextInventorySearchTime = 0f;
+        private float _nextBatteryCountTime = 0f;
+        private int _cachedBatteryCount = 0;
 
         private void Awake()
         {
             if (Instance == null) Instance = this;
             AutoBind();
-            if (canvasGroup != null) canvasGroup.alpha = 0f;
+            if (canvasGroup != null)
+            {
+                canvasGroup.alpha = 0f;
+                canvasGroup.blocksRaycasts = false;
+                canvasGroup.interactable = false;
+            }
         }
 
         private void OnDestroy()
@@ -102,6 +114,28 @@ namespace Outbreak.UI
                 var t = transform.Find("BorderGlow");
                 if (t != null) imgBorderGlow = t.GetComponent<Image>();
             }
+
+            if (cardOutline == null)
+            {
+                var bg = transform.Find("CardBackground");
+                if (bg != null) cardOutline = bg.GetComponent<Outline>();
+                if (cardOutline == null) cardOutline = GetComponentInChildren<Outline>(true);
+            }
+
+            // Đồng bộ nền kính mờ #0B1118 (Alpha 80%)
+            var bgImg = transform.Find("CardBackground")?.GetComponent<Image>();
+            if (bgImg != null)
+            {
+                bgImg.color = new Color(0.043f, 0.067f, 0.094f, 0.80f); // #0B1118 (80%)
+                bgImg.raycastTarget = false;
+            }
+
+            // Tắt RaycastTarget trên các thành phần tĩnh để tối ưu FPS
+            if (txtTitle != null) txtTitle.raycastTarget = false;
+            if (txtChamber != null) txtChamber.raycastTarget = false;
+            if (txtReserve != null) txtReserve.raycastTarget = false;
+            if (txtHint != null) txtHint.raycastTarget = false;
+            if (imgBorderGlow != null) imgBorderGlow.raycastTarget = false;
         }
 
         /// <summary>
@@ -119,10 +153,15 @@ namespace Outbreak.UI
 
         private void Update()
         {
-            // Kiểm tra và bảo đảm chỉ đọc từ Local Player có quyền InputAuthority
+            // Kiểm tra và bảo đảm chỉ đọc từ Local Player có quyền InputAuthority (Throttled 0.5s để tối ưu FPS)
             if (_cachedInventory == null || !_cachedInventory.isActiveAndEnabled || (_cachedInventory.Object != null && _cachedInventory.Object.IsValid && !_cachedInventory.HasInputAuthority))
             {
-                _cachedInventory = FindLocalInventory();
+                if (Time.unscaledTime >= _nextInventorySearchTime)
+                {
+                    _nextInventorySearchTime = Time.unscaledTime + 0.5f;
+                    _cachedInventory = FindLocalInventory();
+                }
+
                 if (_cachedInventory == null)
                 {
                     SetVisible(false);
@@ -148,22 +187,46 @@ namespace Outbreak.UI
             SetVisible(true);
 
             int inChamber = item.Durability >= 0.5f ? 1 : 0;
-            int reserveCount = _cachedInventory.CountItem("item_battery");
+            if (Time.unscaledTime >= _nextBatteryCountTime || inChamber != _lastChamber)
+            {
+                _nextBatteryCountTime = Time.unscaledTime + 0.25f;
+                _cachedBatteryCount = _cachedInventory.CountItem("item_battery");
+            }
 
-            if (inChamber != _lastChamber || reserveCount != _lastReserve)
+            if (inChamber != _lastChamber || _cachedBatteryCount != _lastReserve)
             {
                 _lastChamber = inChamber;
-                _lastReserve = reserveCount;
-                UpdateDisplay(inChamber, reserveCount);
+                _lastReserve = _cachedBatteryCount;
+                UpdateDisplay(inChamber, _cachedBatteryCount);
             }
         }
 
         private void UpdateDisplay(int inChamber, int reserveCount)
         {
+            bool hasPower = inChamber > 0;
+            Color statusBorderColor = hasPower ? colorBorderGreen : colorEmptyRed;
+
+            // Đổi màu viền 1px XANH (#25D9CD) / ĐỎ (#E05656) trực quan
+            if (cardOutline != null)
+            {
+                cardOutline.effectColor = statusBorderColor;
+                cardOutline.effectDistance = new Vector2(1f, -1f);
+            }
+
+            if (imgBorderGlow != null)
+            {
+                imgBorderGlow.color = statusBorderColor;
+            }
+
+            if (txtTitle != null)
+            {
+                txtTitle.color = new Color(0.863f, 0.898f, 0.922f, 1.0f); // #DCE5EB
+            }
+
             if (txtChamber != null)
             {
                 txtChamber.text = inChamber.ToString();
-                txtChamber.color = inChamber > 0 ? colorReadyCyan : colorEmptyRed;
+                txtChamber.color = hasPower ? colorBorderGreen : colorEmptyRed;
             }
 
             if (txtReserve != null)
@@ -174,17 +237,17 @@ namespace Outbreak.UI
 
             if (txtHint != null)
             {
-                if (inChamber > 0)
+                if (hasPower)
                 {
-                    txtHint.text = "<color=#00F5FF>[Chuột Trái] Bắn Stun (4s)</color> • <color=#FFA526>[R] Nạp Pin</color>";
+                    txtHint.text = "<color=#25D9CD>[Chuột Trái] Bắn Stun</color>  <color=#8492A6>•  [R] Nạp</color>";
                 }
                 else if (reserveCount > 0)
                 {
-                    txtHint.text = "<color=#FF4757>HẾT PIN</color> • <color=#FFA526>[R] Nạp Pin</color>";
+                    txtHint.text = "<color=#E05656>HẾT PIN</color>  <color=#DAB64F>•  [R] Nạp Pin</color>";
                 }
                 else
                 {
-                    txtHint.text = "<color=#FF4757>HẾT PIN TRONG TÚI ĐỒ</color>";
+                    txtHint.text = "<color=#E05656>HẾT PIN TRONG TÚI ĐỒ</color>";
                 }
             }
         }
@@ -193,7 +256,13 @@ namespace Outbreak.UI
         {
             if (canvasGroup == null) return;
             float targetAlpha = visible ? 1f : 0f;
-            canvasGroup.alpha = Mathf.MoveTowards(canvasGroup.alpha, targetAlpha, Time.deltaTime * 6f);
+            if (Mathf.Approximately(canvasGroup.alpha, targetAlpha)) return;
+
+            canvasGroup.alpha = Mathf.MoveTowards(canvasGroup.alpha, targetAlpha, Time.unscaledDeltaTime * 8f);
+            if (Mathf.Abs(canvasGroup.alpha - targetAlpha) < 0.01f)
+            {
+                canvasGroup.alpha = targetAlpha;
+            }
         }
 
         private InventoryManager FindLocalInventory()

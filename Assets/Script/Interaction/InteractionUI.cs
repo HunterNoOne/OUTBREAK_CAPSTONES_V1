@@ -622,6 +622,20 @@ namespace Outbreak.Interaction
                 text = Regex.Replace(text, @"\((\d+%)\)", "(<color=#00F5FF>$1</color>)");
             }
 
+            // Loại bỏ các ký tự đặc biệt/emoji ngoài Font Atlas để tránh lỗi thiếu ký tự Unicode TMP
+            text = text
+                .Replace("⚠️", "[!]")
+                .Replace("⚡", "[PWR]")
+                .Replace("✓", "[OK]")
+                .Replace("★", "*")
+                .Replace("◆", ">")
+                .Replace("✕", "X")
+                .Replace("↺", "[R]")
+                .Replace("➔", "->")
+                .Replace("▶", ">")
+                .Replace("👁️", "")
+                .Replace("👁", "");
+
             return text;
         }
 
