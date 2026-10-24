@@ -197,11 +197,7 @@ namespace Outbreak.Interaction
                 string currentId = CurrentItemId;
                 if (!inv.CanAddItem(currentId, dAmt))
                 {
-                    if (inv.IsFull())
-                    {
-                        return $"[Túi đồ đầy] Không thể nhặt thêm {dName}";
-                    }
-                    return $"[Không thể nhặt] {dName}";
+                    return $"[Túi đồ đầy] Không thể nhặt thêm {dName}";
                 }
             }
 
@@ -221,7 +217,7 @@ namespace Outbreak.Interaction
 
             if (!inventory.CanAddItem(currentId, currentAmt))
             {
-                Debug.LogWarning($"[ItemPickup] Túi đồ {player.name} đã đầy hoặc không thể thêm {currentName}!");
+                Debug.LogWarning($"[ItemPickup] Túi đồ {player.name} đã đầy, từ chối nhặt {currentName}!");
                 return;
             }
 
@@ -230,14 +226,15 @@ namespace Outbreak.Interaction
             {
                 if (HasStateAuthority)
                 {
-                    ExecutePickup(player, inventory);
-                }
-                else
-                {
-                    var netObj = player.GetComponent<NetworkObject>();
-                    if (netObj != null && netObj.IsValid)
+                    bool added = inventory.AddItem(currentId, currentAmt, NetworkDurability);
+                    if (added)
                     {
-                        RPC_RequestPickup(netObj);
+                        Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt}, Pin: {NetworkDurability})");
+                        Runner.Despawn(Object);
+                    }
+                    else
+                    {
+                        Debug.LogWarning("[ItemPickup] Không thể thêm vào kho đồ!");
                     }
                 }
             }
@@ -254,40 +251,6 @@ namespace Outbreak.Interaction
                 {
                     Debug.LogWarning("[ItemPickup] Không thể thêm vào kho đồ (Offline)!");
                 }
-            }
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_RequestPickup(NetworkObject playerNetObj, RpcInfo info = default)
-        {
-            if (playerNetObj == null || !playerNetObj.IsValid) return;
-            PlayerController player = playerNetObj.GetComponent<PlayerController>();
-            if (player == null) return;
-            var inventory = player.GetComponent<InventoryManager>();
-            if (inventory == null) return;
-
-            string currentId = CurrentItemId;
-            int currentAmt = CurrentAmount;
-            if (!inventory.CanAddItem(currentId, currentAmt)) return;
-
-            ExecutePickup(player, inventory);
-        }
-
-        private void ExecutePickup(PlayerController player, InventoryManager inventory)
-        {
-            string currentId = CurrentItemId;
-            int currentAmt = CurrentAmount;
-            string currentName = CurrentItemName;
-
-            bool added = inventory.AddItem(currentId, currentAmt, NetworkDurability);
-            if (added)
-            {
-                Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt}, Pin: {NetworkDurability})");
-                Runner.Despawn(Object);
-            }
-            else
-            {
-                Debug.LogWarning("[ItemPickup] Không thể thêm vào kho đồ!");
             }
         }
 

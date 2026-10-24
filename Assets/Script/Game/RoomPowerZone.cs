@@ -80,6 +80,8 @@ namespace Outbreak.Game
         private float[] _originalIntensities;
         private Color[] _originalColors;
         private float _flickerOffset;
+        private bool _initialDoorStateApplied;
+        private bool _randomizingEBoxStates;
 
         public string RoomID => roomID;
         public string RoomDisplayName => roomDisplayName;
@@ -179,6 +181,10 @@ namespace Outbreak.Game
                 }
             }
             EvaluatePowerFromGrid();
+            if ((Object == null || !Object.IsValid || HasStateAuthority) && !IsRoomPowered)
+            {
+                InitializeRoomDoorsClosed();
+            }
         }
 
         private void OnDestroy()
@@ -255,15 +261,21 @@ namespace Outbreak.Game
                     if (boxIndex == 1) NetworkedEBox1Fixed = isFixed;
                     else if (boxIndex == 2) NetworkedEBox2Fixed = isFixed;
 
+                    if (_randomizingEBoxStates) return;
+
                     EvaluatePowerFromGrid();
                 }
                 else
                 {
+                    if (_randomizingEBoxStates) return;
+
                     RPC_NotifyEBoxStateChanged(boxIndex, isFixed);
                 }
             }
             else
             {
+                if (_randomizingEBoxStates) return;
+
                 EvaluatePowerFromGrid();
             }
         }
@@ -330,6 +342,14 @@ namespace Outbreak.Game
             }
 
             EvaluatePowerFromGrid();
+            if (HasStateAuthority)
+            {
+                _initialDoorStateApplied = true;
+                if (!IsRoomPowered)
+                {
+                    InitializeRoomDoorsClosed();
+                }
+            }
         }
 
         public override void Render()
@@ -369,17 +389,17 @@ namespace Outbreak.Game
 
         /// <summary>
         /// Ngẫu nhiên hóa trạng thái hỏng của 2 E-Box khi bắt đầu ván/Hồi:
-        /// - 0: E-Box 1 hỏng, E-Box 2 sống (Phòng vẫn có điện dự phòng từ Hộp 2)
-        /// - 1: E-Box 1 sống, E-Box 2 hỏng (Phòng vẫn có điện dự phòng từ Hộp 1)
-        /// - 2: Cả 2 E-Box đều hỏng (Phòng mất điện hoàn toàn, cần sửa ít nhất 1 hộp)
+        /// - 20%: E-Box 1 hỏng, E-Box 2 sống
+        /// - 20%: E-Box 1 sống, E-Box 2 hỏng
+        /// - 60%: Cả 2 E-Box đều hỏng
         /// </summary>
         public void RandomizeEBoxStates()
         {
             if (eBox1 == null || eBox2 == null) return;
 
-            int roll = Random.Range(0, 3);
-            bool fixed1 = (roll == 1);
-            bool fixed2 = (roll == 0);
+            int roll = Random.Range(0, 100);
+            bool fixed1 = roll >= 20 && roll < 40;
+            bool fixed2 = roll < 20;
 
             if (Object != null && Object.IsValid && HasStateAuthority)
             {
@@ -387,23 +407,30 @@ namespace Outbreak.Game
                 NetworkedEBox2Fixed = fixed2;
             }
 
-            if (eBox1 != null)
+            _randomizingEBoxStates = true;
+            try
             {
-                eBox1.SetFixedState(fixed1);
-                eBox1.SetSabotaged(!fixed1);
+                if (eBox1 != null)
+                {
+                    eBox1.SetFixedState(fixed1);
+                    eBox1.SetSabotaged(!fixed1);
+                }
+                if (eBox2 != null)
+                {
+                    eBox2.SetFixedState(fixed2);
+                    eBox2.SetSabotaged(!fixed2);
+                }
             }
-            if (eBox2 != null)
+            finally
             {
-                eBox2.SetFixedState(fixed2);
-                eBox2.SetSabotaged(!fixed2);
+                _randomizingEBoxStates = false;
             }
 
-            string outcomeName = roll switch
-            {
-                0 => "E-Box 1 HỎNG, E-Box 2 SỐNG (Dự phòng hoạt động)",
-                1 => "E-Box 1 SỐNG, E-Box 2 HỎNG (Dự phòng hoạt động)",
-                _ => "CẢ 2 E-BOX ĐỀU HỎNG (Cần sửa điện)",
-            };
+            string outcomeName = roll < 20
+                ? "E-Box 1 HỎNG, E-Box 2 SỐNG (20%)"
+                : roll < 40
+                    ? "E-Box 1 SỐNG, E-Box 2 HỎNG (20%)"
+                    : "CẢ 2 E-BOX ĐỀU HỎNG (60%)";
             Debug.Log($"<color=#FFD700>[RoomPowerZone:{roomDisplayName}] Random E-Box: {outcomeName}</color>");
 
             EvaluatePowerFromGrid();
@@ -447,6 +474,15 @@ namespace Outbreak.Game
             bool eBoxGood = IsAnyEBoxFixed;
 
             bool newPowerState = sourceAvailable && eBoxGood;
+            if (!_initialDoorStateApplied && Object != null && Object.IsValid && HasStateAuthority)
+            {
+                _initialDoorStateApplied = true;
+                if (!newPowerState)
+                {
+                    InitializeRoomDoorsClosed();
+                }
+            }
+
             bool stateChanged = (newPowerState != IsRoomPowered);
             IsRoomPowered = newPowerState;
 
@@ -455,6 +491,24 @@ namespace Outbreak.Game
             if (stateChanged)
             {
                 Debug.Log($"[RoomPowerZone:{roomDisplayName}] Điện phòng: {(IsRoomPowered ? "<color=#00FFA3>CÓ ĐIỆN</color>" : "<color=#FF5555>MẤT ĐIỆN</color>")}");
+            }
+        }
+
+        private void InitializeRoomDoorsClosed()
+        {
+            if ((roomDoors == null || roomDoors.Count == 0) && roomDoor == null) return;
+
+            if (roomDoors != null)
+            {
+                foreach (var door in roomDoors)
+                {
+                    if (door != null) door.InitializeClosedState();
+                }
+            }
+
+            if (roomDoor != null && (roomDoors == null || !roomDoors.Contains(roomDoor)))
+            {
+                roomDoor.InitializeClosedState();
             }
         }
 

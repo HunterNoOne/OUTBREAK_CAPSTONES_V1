@@ -6,8 +6,8 @@ namespace OUTBREAK.Core
     public enum PlayerRole : byte
     {
         Unassigned = 0,
-        DCA = 1,          // Disease Control Agency (Max 1)
-        Infected = 2,     // (Max 2)
+        DCA = 1,          // Disease Control Agency (exactly 1 per match)
+        Infected = 2,     // (exactly 1 per match)
         Survivor = 3      // (Remaining players)
     }
 }

@@ -503,11 +503,18 @@ MonoBehaviour:
   collisionMask:
     serializedVersion: 2
     m_Bits: 55
+  farClipPlane: 80
   infectedCameraOffset: {x: 0, y: -0.18, z: 0.24}
   infectedAttackLocalOffset: {x: 0, y: -0.22, z: 0.18}
   infectedAttackEulerOffset: {x: 5, y: 0, z: 0}
   infectedAttackCameraDuration: 0.95
   infectedAttackFovKick: 0
+  infectedPivotSmoothTime: 0.08
+  infectedHeadBobKeep: 0.35
+  infectedCameraSmoothTime: 0.05
+  infectedSwingBlendTime: 0.15
+  infectedSwingOrbitDistance: 2.4
+  infectedSwingOrbitHeight: 0.35
   collisionRadius: 0.2
   minDistance: 0.5
   zoomInSpeed: 20
@@ -738,7 +745,22 @@ MonoBehaviour:
   itemDatabase: {fileID: 11400000, guid: f301527cadf123e468ca7d30b9ca8b51, type: 2}
   dropOffset: 1.2
   dropImpulse: 2
-  giveTestItemsOnSpawn: 1
+  startingItemsByRole:
+  - role: 1
+    items:
+    - itemId: item_flashlight
+      amount: 1
+      durability: 100
+  - role: 3
+    items:
+    - itemId: item_flashlight
+      amount: 1
+      durability: 100
+  - role: 1
+    items:
+    - itemId: item_dca_tablet
+      amount: 1
+      durability: 100
 --- !u!114 &4316338142673902011
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -754,7 +776,6 @@ MonoBehaviour:
   itemHoldPoint: {fileID: 2845928840596302373}
   inventoryManager: {fileID: 2054045367899075142}
   hideVisualForLocalPlayer: 1
-  useFirstPersonCornerViewmodel: 1
 --- !u!114 &3868689144474330988
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -777,6 +798,11 @@ MonoBehaviour:
   _audioSource: {fileID: 0}
   _lowBatteryClip: {fileID: 0}
   _warningInterval: 5
+  _stabilizeLight: 1
+  _lockRotationToCamera: 1
+  _stabilizePositionForLocal: 1
+  _localCameraOffset: {x: 0.18, y: -0.12, z: 0.2}
+  _smoothRotationSpeed: 0
   _IsOnNetworked:
     _value: 0
 --- !u!114 &-6704271066961780422

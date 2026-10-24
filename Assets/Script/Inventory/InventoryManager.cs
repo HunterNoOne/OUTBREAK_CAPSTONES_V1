@@ -1,12 +1,28 @@
 using Fusion;
 using UnityEngine;
 using System;
+using System.Collections.Generic;
 using Outbreak.Crafting;
 
 namespace Outbreak.Inventory
 {
     public class InventoryManager : NetworkBehaviour
     {
+        [Serializable]
+        private class StartingItem
+        {
+            public string itemId = "item_flashlight";
+            [Min(1)] public int amount = 1;
+            [Range(0f, 100f)] public float durability = 100f;
+        }
+
+        [Serializable]
+        private class RoleStartingItems
+        {
+            public OUTBREAK.Core.PlayerRole role;
+            public List<StartingItem> items = new List<StartingItem>();
+        }
+
         // 0-3: Toolbar, 4+(BAG_COLUMNS*BAG_ROWS): Bag
         public const int TOOLBAR_SIZE = 4; // 4 ô thanh phím tắt (Toolbar)
         public const int INVENTORY_SIZE = 16; // 4 toolbar + 12 bag (4 cột x 3 hàng)
@@ -37,9 +53,34 @@ namespace Outbreak.Inventory
         [Tooltip("Lực đẩy nhỏ khi Drop (không phải throw)")]
         [SerializeField] private float dropImpulse = 2f;
 
-        [Header("Test / Debug")]
-        [Tooltip("Bật cờ này để tự phát đồ vào túi khi spawn phục vụ test")]
-        [SerializeField] private bool giveTestItemsOnSpawn = true;
+        [Header("Starting Items")]
+        [Tooltip("Danh sách vật phẩm cấp theo role khi nhân vật xuất hiện trong map trận đấu. Để trống trên prefab nhân vật lobby.")]
+        [SerializeField] private List<RoleStartingItems> startingItemsByRole = new List<RoleStartingItems>
+        {
+            new RoleStartingItems
+            {
+                role = OUTBREAK.Core.PlayerRole.DCA,
+                items = new List<StartingItem>
+                {
+                    new StartingItem { itemId = "item_flashlight", amount = 1, durability = 100f }
+                }
+            },
+            new RoleStartingItems
+            {
+                role = OUTBREAK.Core.PlayerRole.Survivor,
+                items = new List<StartingItem>
+                {
+                    new StartingItem { itemId = "item_flashlight", amount = 1, durability = 100f }
+                }
+            },
+            new RoleStartingItems
+            {
+                role = OUTBREAK.Core.PlayerRole.Infected,
+                items = new List<StartingItem>()
+            }
+        };
+
+        private bool _startingItemsGranted;
 
         public Action OnInventoryChanged;
         public Action OnNetworkReady;
@@ -47,12 +88,94 @@ namespace Outbreak.Inventory
         public override void Spawned()
         {
             _isNetworkReady = true;
-            if (HasStateAuthority && giveTestItemsOnSpawn)
-            {
-     
-            }
             OnNetworkReady?.Invoke();
             OnInventoryChanged?.Invoke();
+            TryGrantStartingItemsForRole();
+        }
+
+        public void GrantStartingItems(OUTBREAK.Core.PlayerRole role)
+        {
+            if (!_isNetworkReady
+                || !HasStateAuthority
+                || _startingItemsGranted
+                || OUTBREAK.Game.MapSpawnManager.Instance == null)
+            {
+                return;
+            }
+            _startingItemsGranted = true;
+
+            RoleStartingItems roleItems = null;
+            if (startingItemsByRole != null)
+            {
+                foreach (RoleStartingItems configuredRole in startingItemsByRole)
+                {
+                    if (configuredRole == null || configuredRole.role != role) continue;
+                    if (roleItems != null)
+                    {
+                        Debug.LogError($"[InventoryManager] Có nhiều loadout khởi đầu cho role '{role}'.", this);
+                        return;
+                    }
+                    roleItems = configuredRole;
+                }
+            }
+
+            if (roleItems == null || roleItems.items == null || roleItems.items.Count == 0) return;
+            HashSet<string> processedItemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (StartingItem startingItem in roleItems.items)
+            {
+                if (startingItem == null || string.IsNullOrWhiteSpace(startingItem.itemId) || startingItem.amount <= 0)
+                {
+                    Debug.LogWarning("[InventoryManager] Bỏ qua cấu hình vật phẩm khởi đầu không hợp lệ.", this);
+                    continue;
+                }
+
+                string itemId = startingItem.itemId.Trim();
+                if (!processedItemIds.Add(itemId))
+                {
+                    Debug.LogWarning($"[InventoryManager] ID '{itemId}' bị lặp trong danh sách vật phẩm khởi đầu; hãy dùng một dòng và chỉnh Amount.", this);
+                    continue;
+                }
+
+                if (HasItem(itemId)) continue;
+
+                ItemData itemData = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+                if (itemData == null)
+                {
+                    Debug.LogError($"[InventoryManager] Không tìm thấy ItemData cho vật phẩm khởi đầu '{itemId}'.", this);
+                    continue;
+                }
+
+                int maxStack = Mathf.Max(1, itemData.maxStack);
+                int remaining = startingItem.amount;
+                int requestedAmount = remaining;
+                while (remaining > 0)
+                {
+                    int amountToAdd = Mathf.Min(remaining, maxStack);
+                    if (!CanAddItem(itemId, amountToAdd)
+                        || !AddItem(itemId, amountToAdd, startingItem.durability))
+                    {
+                        Debug.LogError($"[InventoryManager] Không thể cấp đủ vật phẩm khởi đầu '{itemId}'.", this);
+                        break;
+                    }
+
+                    remaining -= amountToAdd;
+                }
+
+                if (remaining == 0)
+                {
+                    Debug.Log($"[InventoryManager] Đã cấp {requestedAmount} '{itemId}' khởi đầu cho role '{role}'.", this);
+                }
+            }
+        }
+
+        private void TryGrantStartingItemsForRole()
+        {
+            if (!HasStateAuthority || OUTBREAK.Game.MapSpawnManager.Instance == null) return;
+
+            OUTBREAK.Game.PlayerState playerState = GetComponent<OUTBREAK.Game.PlayerState>();
+            if (playerState == null || !playerState.IsNetworkReady) return;
+
+            GrantStartingItems(playerState.CurrentRole);
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)

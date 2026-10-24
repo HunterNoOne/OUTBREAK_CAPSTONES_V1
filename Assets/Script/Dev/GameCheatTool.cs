@@ -308,6 +308,12 @@ namespace OUTBREAK.Dev
                 return;
             }
 
+            bool canRunTaskCheats = CanRunAuthorityTaskCheats(taskMgr);
+            if (!canRunTaskCheats)
+            {
+                GUILayout.Label("<color=yellow>Các lệnh thay đổi nhiệm vụ chỉ chạy trên Host hoặc khi chơi offline.</color>");
+            }
+
             GUILayout.BeginVertical("box");
             GUILayout.Label($"Hồi Cốt Truyện Hiện Tại: <b><size=14><color=#FFAA00>{GetActTitle(taskMgr.CurrentAct)}</color></size></b>");
             GUILayout.Label($"Nhiệm vụ đã hoàn thành: <b>{taskMgr.CompletedTasks} / {taskMgr.RequiredTotalTasks}</b>");
@@ -317,12 +323,15 @@ namespace OUTBREAK.Dev
             GUILayout.Space(8);
 
             // NÚT THẦN KỲ: HOÀN THÀNH NGAY HỒI HIỆN TẠI
+            bool guiEnabled = GUI.enabled;
+            GUI.enabled = guiEnabled && canRunTaskCheats;
             GUI.backgroundColor = new Color(0.2f, 1f, 0.4f);
             if (GUILayout.Button($"⚡ HOÀN THÀNH TOÀN BỘ MỤC TIÊU {GetActShortName(taskMgr.CurrentAct).ToUpper()} (TỰ ĐỘNG CHUYỂN HỒI)", GUILayout.Height(40)))
             {
                 AutoCompleteCurrentAct(taskMgr);
             }
             GUI.backgroundColor = Color.white;
+            GUI.enabled = guiEnabled;
 
             GUILayout.Space(6);
             GUI.backgroundColor = new Color(0f, 0.95f, 1f);
@@ -338,29 +347,26 @@ namespace OUTBREAK.Dev
 
             GUILayout.Space(8);
             GUILayout.Label("<b>Chuyển Hồi Trực Tiếp (Direct Act Jump):</b>");
+            GUI.enabled = guiEnabled && canRunTaskCheats;
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("⚡ Hồi 1 (Điện)", GUILayout.Height(30)))
             {
-                taskMgr.CurrentAct = MatchAct.Act1_Power;
-                taskMgr.UpdateActTasks(MatchAct.Act1_Power);
+                SetActForDebug(taskMgr, MatchAct.Act1_Power);
             }
             if (GUILayout.Button("🧪 Hồi 2 (Lab/Mật)", GUILayout.Height(30)))
             {
-                taskMgr.CurrentAct = MatchAct.Act1_Power;
-                taskMgr.AdvanceToAct(MatchAct.Act2_Labs);
+                SetActForDebug(taskMgr, MatchAct.Act2_Labs);
             }
             if (GUILayout.Button("💉 Hồi 3 (Vaccine)", GUILayout.Height(30)))
             {
-                taskMgr.CurrentAct = MatchAct.Act2_Labs;
-                taskMgr.AdvanceToAct(MatchAct.Act3_Vaccine);
+                SetActForDebug(taskMgr, MatchAct.Act3_Vaccine);
             }
             if (GUILayout.Button("🚁 Hồi 4 (Sơ Tán)", GUILayout.Height(30)))
             {
-                taskMgr.CurrentAct = MatchAct.Act3_Vaccine;
-                taskMgr.AdvanceToAct(MatchAct.Evacuation);
-                taskMgr.StartEvacuationPhase();
+                SetActForDebug(taskMgr, MatchAct.Evacuation);
             }
             GUILayout.EndHorizontal();
+            GUI.enabled = guiEnabled;
 
             if (taskMgr.CurrentAct == MatchAct.Evacuation)
             {
@@ -398,6 +404,7 @@ namespace OUTBREAK.Dev
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
+                GUI.enabled = guiEnabled && canRunTaskCheats;
                 GUI.backgroundColor = new Color(0.3f, 1f, 0.3f);
                 if (GUILayout.Button("⚡ Giả lập Vaccine vào bãi (Bắt đầu 2p phòng thủ)", GUILayout.Height(30)))
                 {
@@ -418,6 +425,7 @@ namespace OUTBREAK.Dev
                         ui.ShowVictory(taskMgr.SelectedHelipadIndex >= 0 ? taskMgr.SelectedHelipadIndex : 0, taskMgr.ElapsedTime);
                     }
                 }
+                GUI.enabled = guiEnabled;
                 GUI.backgroundColor = Color.white;
                 GUILayout.EndHorizontal();
             }
@@ -434,13 +442,15 @@ namespace OUTBREAK.Dev
             {
                 GUILayout.BeginHorizontal();
                 GUI.backgroundColor = new Color(0.3f, 0.85f, 1f);
+                GUI.enabled = guiEnabled && canRunTaskCheats;
                 if (GUILayout.Button($"✔ HOÀN THÀNH TẤT CẢ {activeTasks.Count} NHIỆM VỤ ĐANG ACTIVE", GUILayout.Height(32)))
                 {
                     foreach (var t in activeTasks.ToList())
                     {
-                        if (t != null) taskMgr.CompleteTask(t);
+                        if (t != null) CompleteTaskForDebug(taskMgr, t);
                     }
                 }
+                GUI.enabled = guiEnabled;
                 GUI.backgroundColor = Color.white;
                 GUILayout.EndHorizontal();
 
@@ -462,10 +472,12 @@ namespace OUTBREAK.Dev
                     GUILayout.Label($"{i + 1}. <b>{t.displayName}</b> {mandBadge} ({dist:F0}m)", GUILayout.Width(300));
 
                     GUI.backgroundColor = new Color(0.4f, 1f, 0.5f);
+                    GUI.enabled = guiEnabled && canRunTaskCheats;
                     if (GUILayout.Button("✔ Xong", GUILayout.Width(80), GUILayout.Height(24)))
                     {
-                        taskMgr.CompleteTask(t);
+                        CompleteTaskForDebug(taskMgr, t);
                     }
+                    GUI.enabled = guiEnabled;
                     GUI.backgroundColor = new Color(1f, 0.85f, 0.3f);
                     if (GUILayout.Button("📍 Bay Đến", GUILayout.Width(90), GUILayout.Height(24)))
                     {
@@ -480,6 +492,8 @@ namespace OUTBREAK.Dev
             GUILayout.Space(14);
             GUILayout.Label("<b><size=14><color=#00FFA3>--- TIỆN ÍCH E-BOX SABOTAGE & MINIGAMES ---</color></size></b>");
 
+            guiEnabled = GUI.enabled;
+            GUI.enabled = guiEnabled && canRunTaskCheats;
             GUILayout.BeginHorizontal();
             GUI.backgroundColor = new Color(0.4f, 1f, 0.6f);
             if (GUILayout.Button("🔧 Sửa Tất Cả Hộp Điện E-Box", GUILayout.Height(30)))
@@ -487,8 +501,12 @@ namespace OUTBREAK.Dev
                 var eboxes = FindObjectsByType<EBoxInteraction>(FindObjectsSortMode.None);
                 foreach (var box in eboxes)
                 {
+                    if (box == null) continue;
+                    box.SetFixedState(true);
+                    box.SetSabotaged(false);
+
                     var t = box.GetComponent<GameTaskObject>();
-                    if (t != null) taskMgr.CompleteTask(t);
+                    if (t != null) CompleteTaskForDebug(taskMgr, t);
                 }
                 Debug.Log($"<color=#00FFA3>[CheatTool] Đã sửa {eboxes.Length} hộp điện E-Box!</color>");
             }
@@ -511,19 +529,32 @@ namespace OUTBREAK.Dev
             }
             GUI.backgroundColor = Color.white;
             GUILayout.EndHorizontal();
+            GUI.enabled = guiEnabled;
 
             GUILayout.Space(6);
+            GUI.enabled = guiEnabled && canRunTaskCheats;
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("🌊 Hoàn Thành Dọn Cống (Drain Clean)", GUILayout.Height(30)))
             {
                 if (DrainCleanTaskManager.Instance != null)
                 {
-                    DrainCleanTaskManager.Instance.ReportDrainTaskComplete();
-                    Debug.Log("<color=#00FFA3>[CheatTool] Đã báo cáo hoàn thành Dọn Cống Thoát Khí!</color>");
+                    var drainManager = DrainCleanTaskManager.Instance;
+                    var drainTask = drainManager.TaskObject;
+                    if (drainTask == null && drainManager.CurrentActiveDrain != null)
+                        drainTask = drainManager.CurrentActiveDrain.GetComponent<GameTaskObject>();
+                    if (drainTask != null)
+                    {
+                        drainManager.ReportDrainTaskComplete();
+                        Debug.Log("<color=#00FFA3>[CheatTool] Đã báo cáo hoàn thành Dọn Cống Thoát Khí!</color>");
+                    }
+                    else
+                    {
+                        Debug.LogWarning("[CheatTool] Không tìm thấy GameTaskObject của cống đang hoạt động; không thể hoàn thành task.");
+                    }
                 }
                 else
                 {
-                    taskMgr.CompleteTask(1);
+                    Debug.LogWarning("[CheatTool] Không tìm thấy DrainCleanTaskManager; không thể xác định cống đang hoạt động.");
                 }
             }
 
@@ -536,82 +567,142 @@ namespace OUTBREAK.Dev
                 }
                 else
                 {
-                    taskMgr.CompleteTask(1);
+                    Debug.LogWarning("[CheatTool] Không tìm thấy CameraRepairTaskManager; không thể hoàn thành task camera.");
                 }
             }
             GUILayout.EndHorizontal();
+            GUI.enabled = guiEnabled;
         }
 
         private void AutoCompleteCurrentAct(TaskManager taskMgr)
         {
-            switch (taskMgr.CurrentAct)
+            if (!CanRunAuthorityTaskCheats(taskMgr))
+            {
+                Debug.LogWarning("[CheatTool] Chỉ Host hoặc chế độ offline mới được hoàn thành nhiệm vụ bằng cheat.");
+                return;
+            }
+
+            MatchAct act = taskMgr.CurrentAct;
+            if ((int)act < (int)MatchAct.Act1_Power || (int)act > (int)MatchAct.Evacuation)
+            {
+                Debug.LogWarning($"[CheatTool] Không thể tự hoàn thành nhiệm vụ ở hồi {act}.");
+                return;
+            }
+
+            var actTasks = FindObjectsByType<GameTaskObject>(FindObjectsSortMode.None)
+                .Where(task => task != null && !task.IsCompleted && ActTaskMatcher.MatchesAct(task, act))
+                .ToArray();
+
+            if (act == MatchAct.Act1_Power)
+            {
+                foreach (var puzzle in FindObjectsByType<GeneratorPuzzleInteractable>(FindObjectsSortMode.None))
+                {
+                    var task = puzzle != null ? puzzle.GetComponent<GameTaskObject>() : null;
+                    if (task != null && actTasks.Contains(task))
+                        puzzle.SetRepaired(true);
+                }
+            }
+            else if (act == MatchAct.Act2_Labs)
+            {
+                FindPasswordDoor()?.ForceUnlockAndOpen();
+            }
+
+            foreach (var task in actTasks)
+            {
+                CompleteTaskForDebug(taskMgr, task);
+            }
+
+            if (act == MatchAct.Act1_Power && PowerGridManager.Instance != null)
+            {
+                PowerGridManager.Instance.IsMainGeneratorOnline = true;
+                PowerGridManager.Instance.IsMainTransformerOnline = true;
+                PowerGridManager.Instance.EvaluateGrid();
+            }
+
+            switch (act)
             {
                 case MatchAct.Act1_Power:
-                    // 1. Nạp máy phát điện chính
-                    var fuelGen = FindFirstObjectByType<FuelGeneratorInteractable>();
-                    if (fuelGen != null)
-                    {
-                        fuelGen.NetworkedTotalFuelAdded = 3;
-                        fuelGen.NetworkedQuestCompleted = true;
-                        fuelGen.NetworkedFuelTimer = TickTimer.CreateFromSeconds(fuelGen.Runner, 9999f);
-                        fuelGen.GetComponent<GameTaskObject>()?.ReportComplete();
-                    }
-                    // 2. Sửa máy biến áp chính
-                    var puzzles = FindObjectsByType<GeneratorPuzzleInteractable>(FindObjectsSortMode.None);
-                    foreach (var p in puzzles)
-                    {
-                        p.SetRepaired(true);
-                        p.GetComponent<GameTaskObject>()?.ReportComplete();
-                    }
-                    // 3. Đánh giá bật điện toàn trạm
-                    if (PowerGridManager.Instance != null)
-                    {
-                        PowerGridManager.Instance.IsMainGeneratorOnline = true;
-                        PowerGridManager.Instance.IsMainTransformerOnline = true;
-                        PowerGridManager.Instance.IsSecondaryRegulatorOnline = true;
-                        PowerGridManager.Instance.EvaluateGrid();
-                    }
-                    // 4. Hoàn tất các task bắt buộc Hồi 1 từ toàn Scene
-                    foreach (var t in FindObjectsByType<GameTaskObject>(FindObjectsSortMode.None))
-                    {
-                        if (t != null && t.isMandatory && ActTaskMatcher.MatchesAct(t, MatchAct.Act1_Power))
-                        {
-                            taskMgr.CompleteTask(t);
-                        }
-                    }
-                    taskMgr.AdvanceToAct(MatchAct.Act2_Labs);
-                    Debug.Log("<color=#00FFA3>[CheatTool] ĐÃ HOÀN TẤT HỒI 1 (CẤP ĐIỆN) -> BƯỚC SANG HỒI 2!</color>");
+                    if (taskMgr.CurrentAct == act) taskMgr.AdvanceToAct(MatchAct.Act2_Labs);
+                    Debug.Log("<color=#00FFA3>[CheatTool] Đã hoàn tất nhiệm vụ Hồi 1 và đồng bộ sang Hồi 2.</color>");
                     break;
 
                 case MatchAct.Act2_Labs:
-                    // 1. Mở cửa kho mật
-                    var pDoor = FindPasswordDoor();
-                    if (pDoor != null) pDoor.ForceUnlockAndOpen();
-                    // 2. Báo cáo phân tích kho lạnh & tài liệu kỹ thuật
                     taskMgr.ReportColdStorageAnalyzed();
                     taskMgr.ReportFinalDocsCollected();
-                    taskMgr.AdvanceToAct(MatchAct.Act3_Vaccine);
-                    Debug.Log("<color=#00FFA3>[CheatTool] ĐÃ HOÀN TẤT HỒI 2 (KHO LẠNH & TÀI LIỆU) -> BƯỚC SANG HỒI 3!</color>");
+                    if (taskMgr.CurrentAct == act) taskMgr.AdvanceToAct(MatchAct.Act3_Vaccine);
+                    Debug.Log("<color=#00FFA3>[CheatTool] Đã hoàn tất nhiệm vụ Hồi 2 và đồng bộ sang Hồi 3.</color>");
                     break;
 
                 case MatchAct.Act3_Vaccine:
-                    // Báo cáo điều chế vaccine thành công
                     taskMgr.ReportVaccineCrafted();
-                    taskMgr.AdvanceToAct(MatchAct.Evacuation);
-                    Debug.Log("<color=#00FFA3>[CheatTool] ĐÃ HOÀN TẤT HỒI 3 (ĐIỀU CHẾ VACCINE) -> BƯỚC SANG HỒI 4 SƠ TÁN!</color>");
+                    Debug.Log("<color=#00FFA3>[CheatTool] Đã hoàn tất nhiệm vụ Hồi 3 và bắt đầu sơ tán.</color>");
                     break;
 
                 case MatchAct.Evacuation:
-                    // Đầy thanh phòng thủ bãi đáp trực thăng 100% -> Kích hoạt Thắng
                     taskMgr.AddEvacDefenseProgress(100f);
-                    taskMgr.TriggerGameWin();
-                    Debug.Log("<color=#00FFA3>[CheatTool] ĐÃ HOÀN TẤT SƠ TÁN TRỰC THĂNG -> CHIẾN THẮNG TRẬN ĐẤU!</color>");
-                    break;
-
-                default:
-                    taskMgr.CompleteTask(taskMgr.RequiredTotalTasks);
+                    Debug.Log("<color=#00FFA3>[CheatTool] Đã hoàn tất sơ tán và kích hoạt điều kiện thắng.</color>");
                     break;
             }
+        }
+
+        private static bool CanRunAuthorityTaskCheats(TaskManager taskMgr)
+        {
+            if (taskMgr == null) return false;
+
+            if (taskMgr.Object != null && taskMgr.Object.IsValid)
+                return taskMgr.HasStateAuthority;
+
+            NetworkRunner runner = taskMgr.Runner;
+            return runner == null || !runner.IsRunning || taskMgr.HasStateAuthority;
+        }
+
+        private static void SetActForDebug(TaskManager taskMgr, MatchAct act)
+        {
+            if (!CanRunAuthorityTaskCheats(taskMgr)) return;
+
+            taskMgr.CurrentAct = act;
+            taskMgr.CompletedTasks = Mathf.Clamp((int)act - 1, 0, taskMgr.RequiredTotalTasks);
+            taskMgr.UpdateActTasks(act);
+
+            if (act == MatchAct.Evacuation)
+                taskMgr.StartEvacuationPhase();
+        }
+
+        private static void CompleteTaskForDebug(TaskManager taskMgr, GameTaskObject task)
+        {
+            if (taskMgr == null || task == null || task.IsCompleted) return;
+            if (!CanRunAuthorityTaskCheats(taskMgr)) return;
+
+            var fuelGenerator = task.GetComponent<FuelGeneratorInteractable>();
+            if (fuelGenerator != null && fuelGenerator.Object != null
+                && fuelGenerator.Object.IsValid && fuelGenerator.HasStateAuthority)
+            {
+                fuelGenerator.NetworkedTotalFuelAdded = 3;
+                fuelGenerator.NetworkedQuestCompleted = true;
+                if (fuelGenerator.Runner != null)
+                    fuelGenerator.NetworkedFuelTimer = TickTimer.CreateFromSeconds(fuelGenerator.Runner, 9999f);
+            }
+
+            var generatorPuzzle = task.GetComponent<GeneratorPuzzleInteractable>();
+            if (generatorPuzzle != null)
+                generatorPuzzle.SetRepaired(true);
+
+            var secondaryRegulator = task.GetComponent<Outbreak.CircuitMinigame.SecondaryRegulatorCircuitInteractable>();
+            if (secondaryRegulator != null)
+            {
+                secondaryRegulator.SetRepaired(true);
+                PowerGridManager.Instance?.SetSecondaryRegulatorRepaired(true);
+                PowerGridManager.Instance?.EvaluateGrid();
+            }
+
+            var ebox = task.GetComponent<EBoxInteraction>();
+            if (ebox != null)
+            {
+                ebox.SetFixedState(true);
+                ebox.SetSabotaged(false);
+            }
+
+            taskMgr.CompleteTask(task);
         }
 
         // ==========================================
@@ -1412,8 +1503,15 @@ namespace OUTBREAK.Dev
                     return pc;
                 }
             }
-            if (pcs.Length > 0) return pcs[0];
-            return null;
+
+            if (pcs.Any(pc => pc != null && pc.Object != null && pc.Object.IsValid))
+                return null;
+
+            var net = NetWorkManager.Instance ?? FindFirstObjectByType<NetWorkManager>();
+            if (net != null && net.runner != null && net.runner.IsRunning)
+                return null;
+
+            return pcs.FirstOrDefault(pc => pc != null);
         }
 
         private string GetActTitle(MatchAct act)

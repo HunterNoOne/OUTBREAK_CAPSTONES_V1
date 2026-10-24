@@ -26,59 +26,16 @@ namespace Outbreak.Inventory
         [SerializeField] private InventoryManager inventoryManager;
 
         [Header("Local Player Visibility")]
-        [Tooltip("Nếu bật, ẩn mesh model 3D của các vật phẩm tiêu hao/sử dụng đối với góc nhìn Main Camera của Local Player (Survivor / DCA) để tránh che tầm nhìn.")]
+        [Tooltip("Nếu bật, ẩn mesh model 3D trên tay đối với góc nhìn Main Camera của Local Player (Survivor / DCA) để tránh che tầm nhìn.")]
         [SerializeField] private bool hideVisualForLocalPlayer = true;
 
-        [Header("First-Person Corner Viewmodel (Tools Only)")]
-        [Tooltip("Bật chế độ giữ cố định các công cụ (Đèn pin, Súng điện, Radar, Gậy, Tablet) khuất thấp ở góc dưới bên phải màn hình Local Player")]
-        [SerializeField] private bool useFirstPersonCornerViewmodel = true;
-
-        [Tooltip("Offset góc dưới phải cho Đèn Pin (so với Main Camera: X=Phải, Y=Lên/Xuống, Z=Tới)")]
-        [SerializeField] private Vector3 fpFlashlightCameraOffset = new Vector3(0.28f, -0.26f, 0.42f);
-        [SerializeField] private Vector3 fpFlashlightRotationEuler = new Vector3(4f, -95f, 2f);
-        [SerializeField] private float fpFlashlightScale = 0.28f;
-
-        [Tooltip("Offset góc dưới phải cho Súng Điện (so với Main Camera)")]
-        [SerializeField] private Vector3 fpPistolCameraOffset = new Vector3(0.26f, -0.24f, 0.40f);
-        [SerializeField] private Vector3 fpPistolRotationEuler = new Vector3(0f, 180f, 0f);
-        [SerializeField] private float fpPistolScale = 0.36f;
-
-        [Tooltip("Offset góc dưới phải cho Radar (nghiêng màn hình hướng về mắt người chơi)")]
-        [SerializeField] private Vector3 fpRadarCameraOffset = new Vector3(0.25f, -0.20f, 0.38f);
-        [SerializeField] private Vector3 fpRadarRotationEuler = new Vector3(-25f, 165f, 0f);
-        [SerializeField] private float fpRadarScale = 0.26f;
-
-        [Tooltip("Offset góc dưới phải cho Gậy Gỗ Phòng Vệ")]
-        [SerializeField] private Vector3 fpStickCameraOffset = new Vector3(0.32f, -0.34f, 0.44f);
-        [SerializeField] private Vector3 fpStickRotationEuler = new Vector3(65f, -15f, -10f);
-        [SerializeField] private float fpStickScale = 0.85f;
-
-        [Tooltip("Offset góc dưới cho Máy Tính Bảng DCA (hạ thấp vừa tầm đọc màn hình)")]
-        [SerializeField] private Vector3 fpTabletCameraOffset = new Vector3(0.18f, -0.18f, 0.42f);
-        [SerializeField] private Vector3 fpTabletRotationEuler = new Vector3(18f, -12f, 0f);
-        [SerializeField] private float fpTabletScale = 0.72f;
-
-        [Tooltip("Offset góc dưới phải mặc định cho các Tool sửa chữa khác")]
-        [SerializeField] private Vector3 fpDefaultToolCameraOffset = new Vector3(0.26f, -0.25f, 0.38f);
-        [SerializeField] private Vector3 fpDefaultToolRotationEuler = new Vector3(10f, -20f, 0f);
-        [SerializeField] private float fpDefaultToolScale = 0.35f;
-
-        // ── Trạng thái nội bộ & Cache FPS ─────────────────────────────────
+        // ── Trạng thái nội bộ ─────────────────────────────────────────────
         private GameObject _currentVisual;   // Instance visual đang hiển thị
         private int        _lastSlotIndex = -99;
         private string     _lastItemId    = null;
-        private bool       _lastAppliedHideState = false;
-        private bool       _hasAppliedHideState  = false;
-        private bool       _currentIsVisibleTool = false;
-
-        private PlayerController            _cachedPlayerController;
-        private NetworkObject               _cachedNetObj;
-        private OUTBREAK.Game.PlayerState   _cachedPlayerState;
-        private PlayerCamera                _cachedPlayerCamera;
-
-        private Renderer[]                  _cachedRenderers;
-        private Canvas[]                    _cachedCanvases;
-        private UnityEngine.UI.Graphic[]    _cachedGraphics;
+        private bool       _warnedMissingLocalPlayerLayer;
+        private bool       _warnedMissingHoldPoint;
+        private string     _lastWarnedMissingItemDataId;
 
         public bool IsLocalPlayer()
         {
@@ -87,50 +44,18 @@ namespace Outbreak.Inventory
                 return inventoryManager.HasInputAuthority;
             }
 
-            if (_cachedPlayerController == null)
-                _cachedPlayerController = GetComponent<PlayerController>() ?? GetComponentInParent<PlayerController>();
-            if (_cachedPlayerController != null && _cachedPlayerController.Object != null && _cachedPlayerController.Object.IsValid)
+            var pc = GetComponent<PlayerController>();
+            if (pc == null) pc = GetComponentInParent<PlayerController>();
+            if (pc != null && pc.Object != null && pc.Object.IsValid)
             {
-                return _cachedPlayerController.HasInputAuthority;
+                return pc.HasInputAuthority;
             }
 
-            if (_cachedNetObj == null)
-                _cachedNetObj = GetComponent<NetworkObject>() ?? GetComponentInParent<NetworkObject>();
-            if (_cachedNetObj != null && _cachedNetObj.IsValid)
+            var netObj = GetComponent<NetworkObject>();
+            if (netObj == null) netObj = GetComponentInParent<NetworkObject>();
+            if (netObj != null && netObj.IsValid)
             {
-                return _cachedNetObj.HasInputAuthority;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// Phân loại xem vật phẩm đang cầm có phải là Tool / Vũ khí được phép hiện ở góc dưới màn hình FPS hay không.
-        /// Các vật phẩm sử dụng / tiêu hao / nguyên liệu (Medkit, Vaccine, Thuốc, Giấy, Hạt giống, Than...) trả về false để ẩn hoàn toàn khỏi Main Camera.
-        /// </summary>
-        public static bool IsFirstPersonVisibleTool(string itemId, ItemData data = null)
-        {
-            if (string.IsNullOrEmpty(itemId)) return false;
-            string id = itemId.ToLowerInvariant();
-
-            if (id.Contains("flashlight") ||
-                id.Contains("electric_pistol") ||
-                id.Contains("taser") ||
-                id.Contains("radar") ||
-                id.Contains("scanner") ||
-                id.Contains("walking_stick") ||
-                id.Contains("stick") ||
-                id.Contains("cane") ||
-                id.Contains("dca_tablet") ||
-                id.Contains("tablet") ||
-                id.Contains("repair_tool"))
-            {
-                return true;
-            }
-
-            if (data != null && data.itemType == ItemType.Weapon)
-            {
-                return true;
+                return netObj.HasInputAuthority;
             }
 
             return false;
@@ -141,29 +66,26 @@ namespace Outbreak.Inventory
             if (!hideVisualForLocalPlayer) return false;
             if (!IsLocalPlayer()) return false;
 
-            if (_cachedPlayerState == null)
-                _cachedPlayerState = GetComponent<OUTBREAK.Game.PlayerState>() ?? GetComponentInParent<OUTBREAK.Game.PlayerState>();
+            OUTBREAK.Game.PlayerState state = GetPlayerState();
+            if (state == null || !state.IsNetworkReady)
+                return true;
 
-            if (_cachedPlayerState != null && _cachedPlayerState.IsNetworkReady && _cachedPlayerState.IsInfected)
-            {
+            if ((state.IsSurvivor || state.IsDCA) && IsVisibleInFirstPerson(_lastItemId))
                 return false;
-            }
 
-            // Nếu đang cầm Tool / Vũ khí -> Hiển thị ở góc dưới màn hình (KHÔNG ẩn)
-            if (!string.IsNullOrEmpty(_lastItemId))
-            {
-                ItemData data = (inventoryManager != null && inventoryManager.itemDatabase != null)
-                    ? inventoryManager.itemDatabase.GetById(_lastItemId)
-                    : null;
-                if (IsFirstPersonVisibleTool(_lastItemId, data))
-                {
-                    return false;
-                }
-            }
+            return state.IsSurvivor || state.IsDCA;
+        }
 
-            // Tất cả các vật phẩm sử dụng (Consumable, Medkit, Vaccine, Thuốc, Nguyên liệu, Giấy, Hạt giống...)
-            // đều KHÔNG cho xuất hiện lên Main Camera của người chơi Local!
-            return true;
+        private static bool IsVisibleInFirstPerson(string itemId)
+        {
+            return string.Equals(itemId, "item_dca_tablet", System.StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(itemId, "item_walking_stick", System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        private OUTBREAK.Game.PlayerState GetPlayerState()
+        {
+            var state = GetComponent<OUTBREAK.Game.PlayerState>();
+            return state != null ? state : GetComponentInParent<OUTBREAK.Game.PlayerState>();
         }
 
         // ─────────────────────────────────────────────────────────────────
@@ -178,11 +100,6 @@ namespace Outbreak.Inventory
 
             if (inventoryManager == null)
                 Debug.LogWarning("[HeldItemController] Không tìm thấy InventoryManager trong parent!", this);
-
-            _cachedPlayerController = GetComponent<PlayerController>() ?? GetComponentInParent<PlayerController>();
-            _cachedNetObj = GetComponent<NetworkObject>() ?? GetComponentInParent<NetworkObject>();
-            _cachedPlayerState = GetComponent<OUTBREAK.Game.PlayerState>() ?? GetComponentInParent<OUTBREAK.Game.PlayerState>();
-            _cachedPlayerCamera = GetComponent<PlayerCamera>() ?? GetComponentInParent<PlayerCamera>();
 
             EnsureHoldPoint();
         }
@@ -223,193 +140,56 @@ namespace Outbreak.Inventory
             if (found != null)
             {
                 itemHoldPoint = found;
+                _warnedMissingHoldPoint = false;
             }
-            else
+            else if (!_warnedMissingHoldPoint)
             {
                 Debug.LogWarning("[HeldItemController] itemHoldPoint chưa được assign trong Inspector!", this);
+                _warnedMissingHoldPoint = true;
             }
         }
 
         /// <summary>
-        /// LateUpdate chạy SAU khi Animator và PlayerCamera cập nhật vị trí,
-        /// đảm bảo item luôn bám đúng theo vị trí tay (cho Remote Player) hoặc góc dưới màn hình (cho Local Player).
+        /// LateUpdate chạy SAU khi Animator cập nhật vị trí bone,
+        /// đảm bảo item luôn bám đúng theo vị trí tay sau animation.
         /// </summary>
         private void LateUpdate()
         {
+            EnsureHoldPoint();
             UpdateHeldVisual();
-            ApplyLocalHiding(force: false);
-            UpdateFirstPersonCornerPose();
+            ApplyLocalHiding();
         }
 
-        private void CacheVisualComponents()
-        {
-            if (_currentVisual == null)
-            {
-                _cachedRenderers = null;
-                _cachedCanvases = null;
-                _cachedGraphics = null;
-                return;
-            }
-
-            _cachedRenderers = _currentVisual.GetComponentsInChildren<Renderer>(true);
-            _cachedCanvases  = _currentVisual.GetComponentsInChildren<Canvas>(true);
-            _cachedGraphics  = _currentVisual.GetComponentsInChildren<UnityEngine.UI.Graphic>(true);
-        }
-
-        private void ApplyLocalHiding(bool force = false)
+        private void ApplyLocalHiding()
         {
             if (_currentVisual == null) return;
 
             bool isLocalToHide = ShouldHideForLocalPlayer();
-            if (!force && _hasAppliedHideState && _lastAppliedHideState == isLocalToHide)
-                return;
-
-            _hasAppliedHideState  = true;
-            _lastAppliedHideState = isLocalToHide;
-
-            if (_cachedRenderers == null)
-                CacheVisualComponents();
 
             if (isLocalToHide)
             {
-                // Local player cầm vật phẩm sử dụng: Đặt sang layer "LocalPlayer" (Layer 8)
-                // Main Camera của Local Player (First-Person) đã culling layer này nên KHÔNG xuất hiện lên màn hình người chơi,
-                // trong khi các người chơi khác (Remote Camera) vẫn thấy trên tay nhân vật bình thường.
+                // Local player (Survivor / DCA): Đặt sang layer "LocalPlayer" (Layer 8)
+                // Main Camera của Local Player (First-Person) đã culling layer này nên KHÔNG bị che tầm nhìn.
+                // Đồng thời Scene View trong Editor và các camera quan sát khác vẫn nhìn thấy bình thường.
                 int localPlayerLayer = LayerMask.NameToLayer("LocalPlayer");
                 if (localPlayerLayer >= 0)
                 {
                     SetLayerRecursive(_currentVisual, localPlayerLayer);
                 }
-
-                if (_cachedPlayerCamera == null)
-                    _cachedPlayerCamera = GetComponent<PlayerCamera>() ?? GetComponentInParent<PlayerCamera>();
-                if (_cachedPlayerCamera != null && _cachedPlayerCamera.Camera != null && localPlayerLayer >= 0)
+                else if (!_warnedMissingLocalPlayerLayer)
                 {
-                    _cachedPlayerCamera.Camera.cullingMask &= ~(1 << localPlayerLayer);
+                    Debug.LogWarning("[HeldItemController] Layer 'LocalPlayer' không được cấu hình; không thể ẩn held visual trong camera local.", this);
+                    _warnedMissingLocalPlayerLayer = true;
                 }
             }
             else
             {
-                // Tool / Súng hoặc Remote players: Đặt layer Default để hiển thị
+                // Local items allowed in first person and all remote visuals stay visible on Default.
                 int defaultLayer = LayerMask.NameToLayer("Default");
                 if (defaultLayer >= 0)
                 {
                     SetLayerRecursive(_currentVisual, defaultLayer);
                 }
-            }
-
-            if (_cachedRenderers != null)
-            {
-                bool castShadow = !IsLocalPlayer();
-                for (int i = 0; i < _cachedRenderers.Length; i++)
-                {
-                    Renderer r = _cachedRenderers[i];
-                    if (r == null) continue;
-                    r.enabled = true;
-                    r.shadowCastingMode = castShadow
-                        ? UnityEngine.Rendering.ShadowCastingMode.On
-                        : UnityEngine.Rendering.ShadowCastingMode.Off;
-                }
-            }
-
-            if (_cachedCanvases != null)
-            {
-                for (int i = 0; i < _cachedCanvases.Length; i++)
-                {
-                    if (_cachedCanvases[i] != null)
-                        _cachedCanvases[i].enabled = !isLocalToHide;
-                }
-            }
-
-            if (_cachedGraphics != null)
-            {
-                for (int i = 0; i < _cachedGraphics.Length; i++)
-                {
-                    if (_cachedGraphics[i] != null)
-                        _cachedGraphics[i].enabled = !isLocalToHide;
-                }
-            }
-        }
-
-        /// <summary>
-        /// Giữ cố định súng / công cụ (Tool) khuất thấp ở góc dưới bên phải màn hình đối với Local Player
-        /// để không bị vung lên che giữa màn hình khi di chuyển.
-        /// </summary>
-        private void UpdateFirstPersonCornerPose()
-        {
-            if (!useFirstPersonCornerViewmodel || _currentVisual == null || !_currentIsVisibleTool)
-                return;
-
-            if (!IsLocalPlayer() || ShouldHideForLocalPlayer())
-                return;
-
-            if (_cachedPlayerCamera == null)
-                _cachedPlayerCamera = GetComponent<PlayerCamera>() ?? GetComponentInParent<PlayerCamera>();
-
-            Camera cam = (_cachedPlayerCamera != null && _cachedPlayerCamera.Camera != null)
-                ? _cachedPlayerCamera.Camera
-                : Camera.main;
-            if (cam == null) return;
-
-            Transform camTr = cam.transform;
-            string id = (_lastItemId ?? string.Empty).ToLowerInvariant();
-
-            Vector3 camOffset;
-            Vector3 rotEuler;
-            float targetWorldScale;
-
-            if (id.Contains("flashlight"))
-            {
-                camOffset = fpFlashlightCameraOffset;
-                rotEuler = fpFlashlightRotationEuler;
-                targetWorldScale = fpFlashlightScale;
-            }
-            else if (id.Contains("electric_pistol") || id.Contains("taser"))
-            {
-                camOffset = fpPistolCameraOffset;
-                rotEuler = fpPistolRotationEuler;
-                targetWorldScale = fpPistolScale;
-            }
-            else if (id.Contains("radar") || id.Contains("scanner"))
-            {
-                camOffset = fpRadarCameraOffset;
-                rotEuler = fpRadarRotationEuler;
-                targetWorldScale = fpRadarScale;
-            }
-            else if (id.Contains("stick") || id.Contains("cane"))
-            {
-                camOffset = fpStickCameraOffset;
-                rotEuler = fpStickRotationEuler;
-                targetWorldScale = fpStickScale;
-            }
-            else if (id.Contains("tablet"))
-            {
-                camOffset = fpTabletCameraOffset;
-                rotEuler = fpTabletRotationEuler;
-                targetWorldScale = fpTabletScale;
-            }
-            else
-            {
-                camOffset = fpDefaultToolCameraOffset;
-                rotEuler = fpDefaultToolRotationEuler;
-                targetWorldScale = fpDefaultToolScale;
-            }
-
-            _currentVisual.transform.position = camTr.position
-                + camTr.right * camOffset.x
-                + camTr.up * camOffset.y
-                + camTr.forward * camOffset.z;
-
-            _currentVisual.transform.rotation = camTr.rotation * Quaternion.Euler(rotEuler);
-
-            Transform parent = _currentVisual.transform.parent;
-            if (parent != null)
-            {
-                Vector3 pScale = parent.lossyScale;
-                float sx = Mathf.Abs(pScale.x) > 0.0001f ? targetWorldScale / pScale.x : targetWorldScale;
-                float sy = Mathf.Abs(pScale.y) > 0.0001f ? targetWorldScale / pScale.y : targetWorldScale;
-                float sz = Mathf.Abs(pScale.z) > 0.0001f ? targetWorldScale / pScale.z : targetWorldScale;
-                _currentVisual.transform.localScale = new Vector3(sx, sy, sz);
             }
         }
 
@@ -421,7 +201,22 @@ namespace Outbreak.Inventory
         /// </summary>
         private void UpdateHeldVisual()
         {
-            if (inventoryManager == null || !inventoryManager.IsNetworkReady || itemHoldPoint == null) return;
+            OUTBREAK.Game.PlayerState state = GetPlayerState();
+            if (state != null && state.IsNetworkReady && state.IsInfected)
+            {
+                ClearVisual();
+                _lastSlotIndex = -99;
+                _lastItemId = null;
+                return;
+            }
+
+            if (inventoryManager == null || !inventoryManager.IsNetworkReady || itemHoldPoint == null)
+            {
+                ClearVisual();
+                _lastSlotIndex = -99;
+                _lastItemId = null;
+                return;
+            }
 
             int    currentSlot = inventoryManager.SelectedSlotIndex;
             string currentId   = string.Empty;
@@ -435,7 +230,8 @@ namespace Outbreak.Inventory
             }
 
             // Không có gì thay đổi → bỏ qua
-            if (currentSlot == _lastSlotIndex && currentId == _lastItemId)
+            if (currentSlot == _lastSlotIndex
+                && string.Equals(currentId, _lastItemId, System.StringComparison.OrdinalIgnoreCase))
                 return;
 
             _lastSlotIndex = currentSlot;
@@ -452,7 +248,18 @@ namespace Outbreak.Inventory
                     : null;
 
                 if (data != null)
+                {
+                    _lastWarnedMissingItemDataId = null;
                     SpawnVisual(data);
+                }
+                else if (!string.Equals(
+                             currentId,
+                             _lastWarnedMissingItemDataId,
+                             System.StringComparison.OrdinalIgnoreCase))
+                {
+                    Debug.LogWarning($"[HeldItemController] Không tìm thấy ItemData cho ItemId '{currentId}'.", this);
+                    _lastWarnedMissingItemDataId = currentId;
+                }
             }
         }
 
@@ -475,7 +282,7 @@ namespace Outbreak.Inventory
             _currentVisual.name = $"HeldVisual_{data.itemId}";
             StripPhysicsAndNetwork(_currentVisual);
 
-            string id = data.itemId.ToLower();
+            string id = data.itemId.ToLowerInvariant();
             if (id.Contains("plant"))
             {
                 PosePlantInHand(_currentVisual);
@@ -496,10 +303,7 @@ namespace Outbreak.Inventory
                 _currentVisual.transform.localScale = Vector3.one * data.heldScale;
             }
 
-            _currentIsVisibleTool = IsFirstPersonVisibleTool(data.itemId, data);
-            _hasAppliedHideState = false;
-            CacheVisualComponents();
-            ApplyLocalHiding(force: true);
+            ApplyLocalHiding();
         }
 
         private void PosePlantInHand(GameObject visual)
@@ -575,7 +379,7 @@ namespace Outbreak.Inventory
             if (data.dropPrefab != null)
                 return data.dropPrefab.gameObject;
 
-            string id = data.itemId.ToLower();
+            string id = data.itemId.ToLowerInvariant();
             if (id.Contains("formula") || id.Contains("paper"))
                 return GetOrCreateFormulaPaperTemplate();
             if (id.Contains("plant_aloe"))
@@ -635,11 +439,6 @@ namespace Outbreak.Inventory
                 Destroy(_currentVisual);
                 _currentVisual = null;
             }
-            _cachedRenderers = null;
-            _cachedCanvases = null;
-            _cachedGraphics = null;
-            _hasAppliedHideState = false;
-            _currentIsVisibleTool = false;
         }
 
         // ─────────────────────────────── Strip Helpers ────────────────────
@@ -692,6 +491,9 @@ namespace Outbreak.Inventory
         {
             _lastSlotIndex = -99;
             _lastItemId    = null;
+            EnsureHoldPoint();
+            UpdateHeldVisual();
+            ApplyLocalHiding();
         }
     }
 }

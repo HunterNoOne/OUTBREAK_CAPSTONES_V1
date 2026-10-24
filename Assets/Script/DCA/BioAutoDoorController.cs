@@ -114,6 +114,7 @@ namespace OUTBREAK.DCA
         private int   _hashTriggerClose;
         private int   _hashTriggerOpen;
         private bool? _lastAppliedClosed = null;
+        private bool _initialClosedStateRequested;
         private Coroutine _freezeCoroutine;
 
         // ─── Properties ──────────────────────────────────────────────────────────
@@ -302,6 +303,25 @@ namespace OUTBREAK.DCA
             }
         }
 
+        private void OnDisable()
+        {
+            if (_freezeCoroutine != null)
+            {
+                StopCoroutine(_freezeCoroutine);
+                _freezeCoroutine = null;
+            }
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            base.Despawned(runner, hasState);
+            if (_freezeCoroutine != null)
+            {
+                StopCoroutine(_freezeCoroutine);
+                _freezeCoroutine = null;
+            }
+        }
+
         private void LateUpdate()
         {
             if (!_originCached) return;
@@ -328,6 +348,12 @@ namespace OUTBREAK.DCA
         {
             if (HasStateAuthority)
             {
+                if (_initialClosedStateRequested)
+                {
+                    NetworkedIsClosed = true;
+                    NetworkedRemainingTimer = 0f;
+                }
+
                 if (IsPasswordProtected && !IsPasswordUnlocked)
                 {
                     NetworkedIsClosed = true;
@@ -345,7 +371,7 @@ namespace OUTBREAK.DCA
                 {
                     NetworkedIsClosed       = true;
                     NetworkedRemainingTimer = float.MaxValue;
-                    ApplyAnimatorState(true);
+                    ApplyAnimatorState(true, instant: true);
                 }
             }
             else
@@ -364,7 +390,7 @@ namespace OUTBREAK.DCA
             }
 
             bool spawnedClosed = (bool)NetworkedIsClosed || (IsPasswordProtected && !IsPasswordUnlocked);
-            ApplyAnimatorState(spawnedClosed);
+            ApplyAnimatorState(spawnedClosed, instant: true);
         }
 
         public override void FixedUpdateNetwork()
@@ -480,6 +506,26 @@ namespace OUTBREAK.DCA
                     RequestOpenDoor();
                 }
             }
+        }
+
+        public void InitializeClosedState()
+        {
+            _initialClosedStateRequested = true;
+
+            if (Object != null && Object.IsValid)
+            {
+                if (!HasStateAuthority) return;
+
+                NetworkedIsClosed = true;
+                NetworkedRemainingTimer = 0f;
+            }
+            else
+            {
+                _localIsClosed = true;
+                _localRemainingTimer = 0f;
+            }
+
+            ApplyAnimatorState(true);
         }
 
         public void RequestLockdownFromDCA()
@@ -919,10 +965,10 @@ namespace OUTBREAK.DCA
 
         // ─── Animator Helpers ─────────────────────────────────────────────────────
 
-        private void ApplyAnimatorState(bool closed)
+        private void ApplyAnimatorState(bool closed, bool instant = false)
         {
             if (doorAnimator == null) return;
-            if (_lastAppliedClosed.HasValue && _lastAppliedClosed.Value == closed) return;
+            if (!instant && _lastAppliedClosed.HasValue && _lastAppliedClosed.Value == closed) return;
 
             _lastAppliedClosed = closed;
 
@@ -933,16 +979,26 @@ namespace OUTBREAK.DCA
             }
 
             doorAnimator.enabled = true;
+            string targetState = closed ? stateNameClosed : stateNameOpen;
 
-            if (closed)
+            if (instant)
             {
-                if (_hashTriggerClose != 0) doorAnimator.SetTrigger(_hashTriggerClose);
-                _freezeCoroutine = StartCoroutine(FreezeAfterClip(stateNameClosed));
+                // Khởi tạo ngay lập tức pose cuối (dùng cho Spawned hoặc Late-join)
+                if (!string.IsNullOrEmpty(targetState))
+                {
+                    doorAnimator.Play(targetState, 0, 1.0f);
+                    doorAnimator.Update(0f);
+                }
+                doorAnimator.enabled = false;
+                return;
             }
-            else
+
+            // Chuyển trạng thái animation thông thường trong gameplay
+            if (!string.IsNullOrEmpty(targetState))
             {
-                if (_hashTriggerOpen != 0) doorAnimator.SetTrigger(_hashTriggerOpen);
-                _freezeCoroutine = StartCoroutine(FreezeAfterClip(stateNameOpen));
+                doorAnimator.Play(targetState, 0, 0f);
+                doorAnimator.Update(0f);
+                _freezeCoroutine = StartCoroutine(FreezeAfterClip(targetState));
             }
         }
 
@@ -950,33 +1006,69 @@ namespace OUTBREAK.DCA
         {
             if (doorAnimator == null) yield break;
 
-            float waitLimit = 5f;
-            float elapsed   = 0f;
+            // Chờ tối thiểu để Mecanim thoát khỏi frame đầu tiên của lệnh Play
+            yield return null;
 
-            while (elapsed < waitLimit)
+            // Bước 1: Chờ Animator chuyển thành công vào đúng State đích (hoặc đang transition vào State đó)
+            float enterLimit = 2f;
+            float elapsed = 0f;
+            bool enteredState = false;
+
+            while (elapsed < enterLimit)
             {
+                if (doorAnimator == null) yield break;
+
+                AnimatorStateInfo currentInfo = doorAnimator.GetCurrentAnimatorStateInfo(0);
+                AnimatorStateInfo nextInfo = doorAnimator.GetNextAnimatorStateInfo(0);
+
+                if (currentInfo.IsName(stateName) || nextInfo.IsName(stateName))
+                {
+                    enteredState = true;
+                    break;
+                }
+
                 yield return null;
                 elapsed += Time.unscaledDeltaTime;
-
-                AnimatorStateInfo info = doorAnimator.GetCurrentAnimatorStateInfo(0);
-                if (info.IsName(stateName))
-                    break;
             }
 
-            float clipWait = 3f;
-            elapsed = 0f;
-            while (elapsed < clipWait)
+            if (!enteredState)
             {
+                Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] FreezeAfterClip: Không tìm thấy hoặc không thể chuyển vào state '{stateName}'!");
+                _freezeCoroutine = null;
+                yield break;
+            }
+
+            // Bước 2: Chờ State transition hoàn tất và Clip đích phát đạt tối thiểu 95%
+            float clipLimit = 3f;
+            elapsed = 0f;
+            bool clipCompleted = false;
+
+            while (elapsed < clipLimit)
+            {
+                if (doorAnimator == null) yield break;
+
+                bool inTransition = doorAnimator.IsInTransition(0);
+                AnimatorStateInfo info = doorAnimator.GetCurrentAnimatorStateInfo(0);
+
+                if (!inTransition && info.IsName(stateName) && info.normalizedTime >= 0.95f)
+                {
+                    clipCompleted = true;
+                    break;
+                }
+
                 yield return null;
                 elapsed += Time.unscaledDeltaTime;
+            }
 
-                AnimatorStateInfo info = doorAnimator.GetCurrentAnimatorStateInfo(0);
-                if (info.IsName(stateName) && info.normalizedTime >= 0.95f)
-                    break;
+            if (!clipCompleted)
+            {
+                Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] FreezeAfterClip: Clip '{stateName}' chưa hoàn tất sau {clipLimit}s hoặc bị gián đoạn.");
             }
 
             if (doorAnimator != null)
+            {
                 doorAnimator.enabled = false;
+            }
 
             _freezeCoroutine = null;
         }

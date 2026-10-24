@@ -594,7 +594,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -611,8 +611,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -4642,8 +4642,8 @@ MonoBehaviour:
   roomID: ColdStorage
   roomDisplayName: "Ph\xF2ng \u0110\xF4ng L\u1EA1nh (Cold Storage)"
   requiresSecondaryRegulator: 0
-  eBox1: {fileID: 0}
-  eBox2: {fileID: 0}
+  eBox1: {fileID: 2262304137449585155}
+  eBox2: {fileID: 2262304136374376652}
   additionalEBoxes: []
   randomizeEBoxesOnStart: 1
   roomDoors:
@@ -5168,7 +5168,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5185,8 +5185,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -8042,7 +8042,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8059,8 +8059,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -9179,6 +9179,10 @@ MonoBehaviour:
   _SynthesisStage: 0
   _HasMissingPage:
     _value: 0
+  _FormulaPage1Taken:
+    _value: 0
+  _FormulaPage2Taken:
+    _value: 0
   _FormulaPage3Taken:
     _value: 0
   _IsSabotaged:
@@ -9191,6 +9195,7 @@ MonoBehaviour:
     _value: 0
   _EmptyPhialsLoaded:
     _value: 0
+  _EmptyPhialsInsertedMask: 0
   _EmptyPhialsWorldMask: 0
   _AttemptsUsed: 0
   _CapA: 0
@@ -9355,7 +9360,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 140, y: -140}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &215044871
 MonoBehaviour:
@@ -9387,8 +9392,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -10875,7 +10880,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &270763696
 MonoBehaviour:
@@ -10907,8 +10912,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -11629,8 +11634,15 @@ MonoBehaviour:
   counterText: {fileID: 1851978848}
   actTitleText: {fileID: 1912940350}
   timerText: {fileID: 485781141}
+  progressBarFill: {fileID: 0}
   taskListContainer: {fileID: 1192699987}
   taskEntryPrefab: {fileID: 2298948689648230779, guid: ae4b9f7191482da4b8121de5f07c35df, type: 3}
+  drawerRectTransform: {fileID: 0}
+  toggleKey: 9
+  expandedPosX: 16
+  collapsedPosX: -325
+  slideSpeed: 12
+  startExpanded: 1
 --- !u!114 &281609339
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13378,8 +13390,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294964480
-  m_fontColor: {r: 0, g: 0.96, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.518, g: 0.573, b: 0.651, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -13396,13 +13408,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -15983,7 +15995,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 230, y: -140}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &355202530
 MonoBehaviour:
@@ -16015,8 +16027,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -16438,7 +16450,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -16455,8 +16467,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -16649,13 +16661,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "KHO TRANG B\u1ECA  <color=#00F5FF>[TAB]</color>"
+  m_text: "KHO TRANG B\u1ECA  <size=85%><color=#8492A6>[B]</color></size>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -16665,7 +16677,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.85, g: 0.95, b: 1, a: 0.95}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -16682,8 +16694,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 15
-  m_fontSizeBase: 15
+  m_fontSize: 14
+  m_fontSizeBase: 14
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -23950,7 +23962,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 230, y: -230}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &539738624
 MonoBehaviour:
@@ -23982,8 +23994,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -24491,8 +24503,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -25, y: 25}
-  m_SizeDelta: {x: 352, y: 82}
+  m_AnchoredPosition: {x: -24, y: 24}
+  m_SizeDelta: {x: 344, y: 80}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &558566112
 MonoBehaviour:
@@ -24579,7 +24591,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 26129.91
+  phase: 27301.385
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -26375,7 +26387,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -26392,8 +26404,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -27591,7 +27603,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &648608477
 MonoBehaviour:
@@ -27623,8 +27635,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -27969,7 +27981,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 230, y: -50}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &650431388
 MonoBehaviour:
@@ -28001,8 +28013,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -29888,6 +29900,72 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 708377090}
   m_CullTransparentMesh: 1
+--- !u!1001 &711117428
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1768421888}
+    m_Modifications:
+    - target: {fileID: 1296703545456353738, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: SortKey
+      value: 3888879823
+      objectReference: {fileID: 0}
+    - target: {fileID: 4923818849633979086, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_Name
+      value: Item_WalkingStick_Pickup (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 534.63995
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.7598462
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 341.6332
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+--- !u!4 &711117429 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+  m_PrefabInstance: {fileID: 711117428}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &711967609
 GameObject:
   m_ObjectHideFlags: 0
@@ -30330,7 +30408,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 320, y: -140}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &714855240
 MonoBehaviour:
@@ -30362,8 +30440,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -33171,7 +33249,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 320, y: -50}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &773364200
 MonoBehaviour:
@@ -33203,8 +33281,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -38847,6 +38925,72 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 20, y: 12, z: 16}
   m_Center: {x: 0, y: 5, z: 0}
+--- !u!1001 &910956943
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1768421888}
+    m_Modifications:
+    - target: {fileID: 2646381364631840645, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: SortKey
+      value: 484954089
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 534.8219
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.5599983
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 342.28458
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847199581773260894, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_Name
+      value: Mg4StableVaccineVial
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+--- !u!4 &910956944 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+  m_PrefabInstance: {fileID: 910956943}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &913499553
 GameObject:
   m_ObjectHideFlags: 0
@@ -39477,8 +39621,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294964480
-  m_fontColor: {r: 0, g: 0.96, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.518, g: 0.573, b: 0.651, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -39495,13 +39639,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -40935,8 +41079,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -25, y: 120}
-  m_SizeDelta: {x: 376, y: 322}
+  m_AnchoredPosition: {x: -24, y: 116}
+  m_SizeDelta: {x: 368, y: 312}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &955915371
 MonoBehaviour:
@@ -40945,13 +41089,13 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 955915369}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 1}
-  m_EffectDistance: {x: 2, y: -2}
+  m_EffectColor: {r: 0.118, g: 0.161, b: 0.231, a: 0.4}
+  m_EffectDistance: {x: 1, y: -1}
   m_UseGraphicAlpha: 1
 --- !u!114 &955915372
 MonoBehaviour:
@@ -40968,12 +41112,12 @@ MonoBehaviour:
   m_Padding:
     m_Left: 12
     m_Right: 12
-    m_Top: 44
+    m_Top: 42
     m_Bottom: 12
   m_ChildAlignment: 4
   m_StartCorner: 0
   m_StartAxis: 0
-  m_CellSize: {x: 82, y: 82}
+  m_CellSize: {x: 80, y: 80}
   m_Spacing: {x: 8, y: 8}
   m_Constraint: 1
   m_ConstraintCount: 4
@@ -40990,7 +41134,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.03137255, g: 0.0627451, b: 0.101960786, a: 0.94}
+  m_Color: {r: 0.043, g: 0.067, b: 0.094, a: 0.8}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -43027,7 +43171,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -43044,8 +43188,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -45016,7 +45160,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u2605OUT"
+  m_Text: OUT
 --- !u!222 &1046869201
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -45359,7 +45503,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 320, y: -230}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1053468366
 MonoBehaviour:
@@ -45391,8 +45535,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -46549,7 +46693,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 140, y: -230}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1085174785
 MonoBehaviour:
@@ -46581,8 +46725,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -47182,7 +47326,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1610332442746601565, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4076860672
+      value: 4119330560
       objectReference: {fileID: 0}
     - target: {fileID: 1610332442746601565, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -47194,7 +47338,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2279489716198098096, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4076860672
+      value: 4119330560
       objectReference: {fileID: 0}
     - target: {fileID: 2279489716198098096, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_TextStyleHashCode
@@ -47294,7 +47438,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3200000000000114010, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_fontColor32.rgba
-      value: 4292925132
+      value: 4289106564
       objectReference: {fileID: 0}
     - target: {fileID: 3200000000000114011, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -47401,6 +47545,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3235657663556603046, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -865201095233347725, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+    - target: {fileID: 3235657663556603046, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
@@ -47413,6 +47561,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3235657663556603052, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -865201095233347725, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+    - target: {fileID: 3235657663556603052, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
@@ -47424,6 +47576,14 @@ PrefabInstance:
       propertyPath: m_fontColor32.rgba
       value: 4294956636
       objectReference: {fileID: 0}
+    - target: {fileID: 4964476704779657984, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -865201095233347725, guid: b150dc76e6020634f9da477be05c2689, type: 2}
+    - target: {fileID: 5180484766997759311, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -865201095233347725, guid: b150dc76e6020634f9da477be05c2689, type: 2}
     - target: {fileID: 5651050658053214087, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 3860519423
@@ -49589,7 +49749,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 50, y: -230}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1155467108
 MonoBehaviour:
@@ -49621,8 +49781,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -50141,7 +50301,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 26129.91
+  phase: 27301.385
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -51365,7 +51525,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1201099331
 MonoBehaviour:
@@ -51397,8 +51557,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -52588,6 +52748,72 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.RoleSpawnPoint
   TargetRole: 3
   Priority: 0
+--- !u!1001 &1239315215
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1768421888}
+    m_Modifications:
+    - target: {fileID: 1296703545456353738, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: SortKey
+      value: 3338962784
+      objectReference: {fileID: 0}
+    - target: {fileID: 4923818849633979086, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_Name
+      value: Item_WalkingStick_Pickup
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 534.98956
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.32104868
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 341.55646
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+--- !u!4 &1239315216 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8465994872976834999, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
+  m_PrefabInstance: {fileID: 1239315215}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1242672291
 GameObject:
   m_ObjectHideFlags: 0
@@ -56675,8 +56901,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294964480
-  m_fontColor: {r: 0, g: 0.96, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.518, g: 0.573, b: 0.651, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -56693,13 +56919,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -56788,7 +57014,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 50, y: -50}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1360560174
 MonoBehaviour:
@@ -56820,8 +57046,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -58456,7 +58682,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -58473,8 +58699,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -62304,7 +62530,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -62321,8 +62547,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -63352,6 +63578,72 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1530176094}
   m_CullTransparentMesh: 1
+--- !u!1001 &1531968848
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1768421888}
+    m_Modifications:
+    - target: {fileID: 2646381364631840645, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: SortKey
+      value: 2964486766
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 532.4298
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.5599983
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 342.33057
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847199581773260894, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_Name
+      value: Mg4StableVaccineVial (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+--- !u!4 &1531968849 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+  m_PrefabInstance: {fileID: 1531968848}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1535196672
 GameObject:
   m_ObjectHideFlags: 0
@@ -63532,8 +63824,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294964480
-  m_fontColor: {r: 0, g: 0.96, b: 1, a: 1}
+    rgba: 4289106564
+  m_fontColor: {r: 0.518, g: 0.573, b: 0.651, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -63550,13 +63842,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
@@ -64705,6 +64997,72 @@ Transform:
   - {fileID: 638616792}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1564404939
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1768421888}
+    m_Modifications:
+    - target: {fileID: 2646381364631840645, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: SortKey
+      value: 4189251253
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 531.4308
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.578467
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 342.27866
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847199581773260894, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+      propertyPath: m_Name
+      value: PreparedSampleVial
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+--- !u!4 &1564404940 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
+  m_PrefabInstance: {fileID: 1564404939}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1569242772
 GameObject:
   m_ObjectHideFlags: 0
@@ -65220,7 +65578,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -65237,8 +65595,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -67914,7 +68272,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u26A1IN"
+  m_Text: IN
 --- !u!222 &1657825689
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -68365,7 +68723,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 140, y: -50}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1671085273
 MonoBehaviour:
@@ -68397,8 +68755,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -70787,6 +71145,72 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1730779110}
   m_CullTransparentMesh: 1
+--- !u!1001 &1732427047
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1768421888}
+    m_Modifications:
+    - target: {fileID: 2646381364631840645, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: SortKey
+      value: 3196949616
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 532.06964
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.578467
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 342.37527
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2847199581773260894, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+      propertyPath: m_Name
+      value: Mg4StableVaccineVial
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+--- !u!4 &1732427048 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
+  m_PrefabInstance: {fileID: 1732427047}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1734480233
 GameObject:
   m_ObjectHideFlags: 0
@@ -73395,6 +73819,12 @@ Transform:
   - {fileID: 616526256}
   - {fileID: 58447451}
   - {fileID: 888080701}
+  - {fileID: 1564404940}
+  - {fileID: 1732427048}
+  - {fileID: 1531968849}
+  - {fileID: 910956944}
+  - {fileID: 1239315216}
+  - {fileID: 711117429}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1769597032
@@ -73769,7 +74199,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -73786,8 +74216,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -74351,7 +74781,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -74368,8 +74798,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -75989,7 +76419,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
   SortKey: 503026386
   ObjectInterest: 1
-  Flags: 262145
+  Flags: 1
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 6429530187070022365}
@@ -79568,7 +79998,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -79585,8 +80015,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -81048,7 +81478,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1964755177
 MonoBehaviour:
@@ -81080,8 +81510,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -81818,7 +82248,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 50, y: -140}
-  m_SizeDelta: {x: 82, y: 82}
+  m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1980185546
 MonoBehaviour:
@@ -81850,8 +82280,8 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 82
-  m_PreferredHeight: 82
+  m_PreferredWidth: 80
+  m_PreferredHeight: 80
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -84381,7 +84811,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -84398,8 +84828,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -84951,7 +85381,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -84968,8 +85398,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -87238,7 +87668,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -87255,8 +87685,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -87942,8 +88372,8 @@ MonoBehaviour:
   roomID: VaccineLab
   roomDisplayName: "Ph\xF2ng Pha Ch\u1EBF (Vaccine Lab)"
   requiresSecondaryRegulator: 0
-  eBox1: {fileID: 0}
-  eBox2: {fileID: 0}
+  eBox1: {fileID: 2262304136293401946}
+  eBox2: {fileID: 2262304136274931650}
   additionalEBoxes: []
   randomizeEBoxesOnStart: 1
   roomDoors:
@@ -88035,7 +88465,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.863, g: 0.898, b: 0.922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -88052,8 +88482,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13.5
-  m_fontSizeBase: 13.5
+  m_fontSize: 12
+  m_fontSizeBase: 12
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -88291,6 +88721,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8128668236925612103, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2116728194}
+    - targetCorrespondingSourceObject: {fileID: 8128668236925612103, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2116728195}
     - targetCorrespondingSourceObject: {fileID: 1983155395226675226, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2116728193}
@@ -88482,9 +88915,27 @@ MonoBehaviour:
   - {fileID: 78129309}
   NetworkedBehaviours:
   - {fileID: 2116728191}
+  - {fileID: 2116728195}
   - {fileID: 2116728193}
   - {fileID: 894837392}
   ForceRemoteRenderTimeframe: 0
+--- !u!114 &2116728195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2116728185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkTransform
+  _stateAuthorityChangeErrorCorrectionDelta: 0
+  SyncScale: 0
+  SyncParent: 0
+  _autoAOIOverride: 1
+  DisableSharedModeInterpolation: 0
 --- !u!1 &2119979584
 GameObject:
   m_ObjectHideFlags: 0
@@ -226315,11 +226766,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -231419,11 +231871,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -236572,11 +237025,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -241968,11 +242422,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -246887,11 +247342,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -254587,11 +255043,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -259755,11 +260212,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -260574,11 +261032,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -262228,11 +262687,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -266765,11 +267225,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -267233,11 +267694,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -272153,11 +272615,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -273603,11 +274066,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -285870,11 +286334,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -286073,11 +286538,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -286176,11 +286642,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -293952,11 +294419,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -297568,11 +298036,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -304983,11 +305452,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -313285,11 +313755,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -314275,11 +314746,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -318337,11 +318809,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -318761,11 +319234,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -321857,11 +322331,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -331804,11 +332279,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -333751,7 +334227,7 @@ MonoBehaviour:
   displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
-  isMandatory: 1
+  isMandatory: 0
   category: 1
   assignedAct: 0
   prerequisiteTaskIds: 
@@ -333772,7 +334248,7 @@ MonoBehaviour:
   displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
-  isMandatory: 1
+  isMandatory: 0
   category: 1
   assignedAct: 0
   prerequisiteTaskIds: 
@@ -333793,7 +334269,7 @@ MonoBehaviour:
   displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
-  isMandatory: 1
+  isMandatory: 0
   category: 1
   assignedAct: 0
   prerequisiteTaskIds: 
@@ -333814,7 +334290,7 @@ MonoBehaviour:
   displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
-  isMandatory: 1
+  isMandatory: 0
   category: 1
   assignedAct: 0
   prerequisiteTaskIds: 
@@ -333835,7 +334311,7 @@ MonoBehaviour:
   displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
-  isMandatory: 1
+  isMandatory: 0
   category: 1
   assignedAct: 0
   prerequisiteTaskIds: 
@@ -333856,7 +334332,7 @@ MonoBehaviour:
   displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
-  isMandatory: 1
+  isMandatory: 0
   category: 1
   assignedAct: 0
   prerequisiteTaskIds: 
@@ -333914,11 +334390,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -339417,11 +339894,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -342733,11 +343211,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -344130,11 +344609,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -344331,11 +344811,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -347693,11 +348174,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -350443,11 +350925,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -351174,11 +351657,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -352483,11 +352967,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -360871,11 +361356,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -363251,11 +363737,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -363580,11 +364067,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -363724,11 +364212,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -369544,11 +370033,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -372035,11 +372525,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -372454,11 +372945,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -372844,11 +373336,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1
@@ -373593,11 +374086,12 @@ MonoBehaviour:
   sfxClose: {fileID: 0}
   sfxOpen: {fileID: 0}
   sfxAlarm: {fileID: 0}
+  infectedAlertDuration: 5
   passwordBoard: {fileID: 0}
   _NetworkedIsClosed:
     _value: 0
   _NetworkedIsPowered:
-    _value: 1
+    _value: 0
   _NetworkedRemainingTimer: 0
   _NetworkedCooldownTimer: 0
   _NetworkedPasswordCode: -1

@@ -336,7 +336,12 @@ namespace OUTBREAK.Lobby
             }
 
             // Tự động gán Role cho các người chơi
-            RoleAssigner.AutoAssignRoles(net.runner);
+            if (!RoleAssigner.AutoAssignRoles(net.runner))
+            {
+                isStarting = false;
+                UpdateVisuals();
+                return;
+            }
 
             // Xác định Scene gameplay cần load từ MapDatabase
             var mapModule = FindAnyObjectByType<LobbyMapModule>();
