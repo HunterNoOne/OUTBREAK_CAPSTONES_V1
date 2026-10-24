@@ -52,7 +52,7 @@ namespace Outbreak.PasswordDoor
 
             NetworkedMatchTime += Runner.DeltaTime;
 
-            if (targetDoor == null || targetDoor.IsMorseUnlocked) return;
+            if (targetDoor == null || targetDoor.IsPasswordUnlocked) return;
 
             // Phút thứ 8 (480s): Gửi mã lên máy tính bảng DCA
             if (NetworkedMatchTime >= minute8Threshold && !NetworkedSentMinute8Hint)
@@ -80,7 +80,7 @@ namespace Outbreak.PasswordDoor
 
             _localMatchTime += Time.deltaTime;
 
-            if (targetDoor == null || targetDoor.IsMorseUnlocked) return;
+            if (targetDoor == null || targetDoor.IsPasswordUnlocked) return;
 
             if (_localMatchTime >= minute8Threshold && !_localSentMinute8)
             {

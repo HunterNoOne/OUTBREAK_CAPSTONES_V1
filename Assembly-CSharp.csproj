@@ -140,7 +140,6 @@
     <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
     <Compile Include="Assets\Script\Game\MatchFlow\ExtractionZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
-    <Compile Include="Assets\Script\PasswordDoor\MorseLightTransmitter.cs" />
     <Compile Include="Assets\Script\Game\TaskManager.Sabotage.cs" />
     <Compile Include="Assets\Script\UI\TaskEntryUI.cs" />
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
@@ -188,6 +187,7 @@
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Script\Game\PlayerEquipmentManager.cs" />
     <Compile Include="Assets\Script\Interaction\PlayerInteractionDetector.cs" />
+    <Compile Include="Assets\Script\DCA\Doors\Services\DoorCodeService.cs" />
     <Compile Include="Assets\Script\DCA\CameraLensSlime.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\IItemBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\PlayerHeldItemVisual.cs" />

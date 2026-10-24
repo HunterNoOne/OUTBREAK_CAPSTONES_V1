@@ -751,14 +751,12 @@ MonoBehaviour:
     - itemId: item_flashlight
       amount: 1
       durability: 100
+    - itemId: item_dca_tablet
+      amount: 1
+      durability: 100
   - role: 3
     items:
     - itemId: item_flashlight
-      amount: 1
-      durability: 100
-  - role: 1
-    items:
-    - itemId: item_dca_tablet
       amount: 1
       durability: 100
 --- !u!114 &4316338142673902011

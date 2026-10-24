@@ -24591,7 +24591,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 27301.385
+  phase: 27345.94
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -50301,7 +50301,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 27301.385
+  phase: 27345.94
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -66357,7 +66357,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1600132269
 RectTransform:
   m_ObjectHideFlags: 0
@@ -81861,7 +81861,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4665814228141469891, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5034965579288037684, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
       propertyPath: m_fontColor32.rgba

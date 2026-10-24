@@ -26,12 +26,12 @@ namespace Outbreak.PasswordDoor
 
         private void OnEnable()
         {
-            BioAutoDoorController.OnMorseAlarmTriggered += HandleDoorAlarm;
+            BioAutoDoorController.OnPasswordAlarmTriggered += HandleDoorAlarm;
         }
 
         private void OnDisable()
         {
-            BioAutoDoorController.OnMorseAlarmTriggered -= HandleDoorAlarm;
+            BioAutoDoorController.OnPasswordAlarmTriggered -= HandleDoorAlarm;
             if (_alertCoroutine != null)
             {
                 StopCoroutine(_alertCoroutine);

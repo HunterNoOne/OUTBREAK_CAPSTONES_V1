@@ -63,24 +63,7 @@ namespace OUTBREAK.DCA
         public static event System.Action<BioAutoDoorController> OnPasswordDoorUnlocked;
         public static event System.Action<BioAutoDoorController, int> OnPasswordCodeChanged;
         public static event System.Action<bool, int, float> OnPasswordSubmitResult;
-        public static event System.Action<Vector3, float> OnMorseAlarmTriggered;
-
-        // Aliases cho tương thích ngược
-        public static event System.Action<BioAutoDoorController> OnMorseDoorUnlocked
-        {
-            add => OnPasswordDoorUnlocked += value;
-            remove => OnPasswordDoorUnlocked -= value;
-        }
-        public static event System.Action<BioAutoDoorController, int> OnMorseCodeChanged
-        {
-            add => OnPasswordCodeChanged += value;
-            remove => OnPasswordCodeChanged -= value;
-        }
-        public static event System.Action<bool, int, float> OnMorseSubmitResult
-        {
-            add => OnPasswordSubmitResult += value;
-            remove => OnPasswordSubmitResult -= value;
-        }
+        public static event System.Action<Vector3, float> OnPasswordAlarmTriggered;
 
         // ─── Networked State (Fusion) ─────────────────────────────────────────────
         [Networked] public NetworkBool NetworkedIsClosed { get; set; }
@@ -163,8 +146,6 @@ namespace OUTBREAK.DCA
 
         public bool IsPasswordUnlocked
             => (Object != null && Object.IsValid) ? (bool)NetworkedIsPasswordUnlocked : _localIsPasswordUnlocked;
-
-        public bool IsMorseUnlocked => IsPasswordUnlocked;
 
         public RoomPowerZone Zone
         {
@@ -634,17 +615,7 @@ namespace OUTBREAK.DCA
         {
             if (PasswordCode >= 0) return PasswordCode;
 
-            int d0 = Random.Range(0, 10);
-            int d1 = Random.Range(0, 10);
-            int d2 = Random.Range(0, 10);
-            int d3 = Random.Range(0, 10);
-
-            while (d0 == d1 && d1 == d2 && d2 == d3)
-            {
-                d3 = Random.Range(0, 10);
-            }
-
-            int code = d0 * 1000 + d1 * 100 + d2 * 10 + d3;
+            int code = DoorCodeService.GeneratePinCode();
             _localPasswordCode = code;
 
             if (Object != null && Object.IsValid && HasStateAuthority)
@@ -661,17 +632,7 @@ namespace OUTBREAK.DCA
         {
             if (IsPasswordUnlocked) return;
 
-            int d0 = Random.Range(0, 10);
-            int d1 = Random.Range(0, 10);
-            int d2 = Random.Range(0, 10);
-            int d3 = Random.Range(0, 10);
-
-            while (d0 == d1 && d1 == d2 && d2 == d3)
-            {
-                d3 = Random.Range(0, 10);
-            }
-
-            int code = d0 * 1000 + d1 * 100 + d2 * 10 + d3;
+            int code = DoorCodeService.GeneratePinCode();
             _localPasswordCode = code;
 
             if (Object != null && Object.IsValid && HasStateAuthority)
@@ -705,7 +666,7 @@ namespace OUTBREAK.DCA
                 return;
             }
 
-            if (string.IsNullOrEmpty(inputCode) || inputCode.Trim().Length != 4 || !int.TryParse(inputCode.Trim(), out int code) || code < 0)
+            if (!DoorCodeService.TryParsePinCode(inputCode, out int code))
             {
                 Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Mật mã không hợp lệ (phải gồm đúng 4 chữ số)! Nhận: '{inputCode}'");
                 OnPasswordSubmitResult?.Invoke(false, WrongAttempts, 0f);
@@ -764,23 +725,18 @@ namespace OUTBREAK.DCA
             }
         }
 
-        public void SubmitMorsePassword(string inputCode) => SubmitPassword(inputCode);
-
         public void PlayAlarmAudio()
         {
             if (audioSource != null && sfxAlarm != null)
                 audioSource.PlayOneShot(sfxAlarm);
 
-            OnMorseAlarmTriggered?.Invoke(transform.position, infectedAlertDuration);
+            OnPasswordAlarmTriggered?.Invoke(transform.position, infectedAlertDuration);
         }
 
         public static void TriggerPasswordSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
         {
             OnPasswordSubmitResult?.Invoke(isCorrect, wrongCount, lockoutDuration);
         }
-
-        public static void TriggerMorseSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
-            => TriggerPasswordSubmitResult(isCorrect, wrongCount, lockoutDuration);
 
         // ─── Networked StateAuthority Execution Helpers ───────────────────────────
 
