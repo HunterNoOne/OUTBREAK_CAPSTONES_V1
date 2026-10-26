@@ -25,7 +25,6 @@ public class QuizUIController : MonoBehaviour
     [SerializeField] private GameObject  panelQuiz;          // Panel chứa câu hỏi
     [SerializeField] private TextMeshProUGUI txtTitle;        // "TRẠM KIẾN THỨC Y TẾ"
     [SerializeField] private TextMeshProUGUI txtQuestionIndex;// "Câu 3 / 10"
-    [SerializeField] private TextMeshProUGUI txtSkillPoints;  // "⭐ Skill Point: 1"
     [SerializeField] private TextMeshProUGUI txtQuestion;     // Nội dung câu hỏi
     [SerializeField] private Button[]        btnOptions;      // 4 nút A, B, C, D (length = 4)
     [SerializeField] private TextMeshProUGUI[] txtOptions;    // Label text của 4 nút
@@ -58,13 +57,13 @@ public class QuizUIController : MonoBehaviour
     private const float TimerPerQuestion = 15f; // Đã chỉnh còn 15 giây/câu
     private const int   PassThreshold  = 8;
 
-    // ── Colors ────────────────────────────────────────────────────────────
-    private static readonly Color32 ColorTimerGreen  = new Color32(16,  185, 129, 255); // #10B981
-    private static readonly Color32 ColorTimerYellow = new Color32(245, 158,  11, 255); // #F59E0B
-    private static readonly Color32 ColorTimerRed    = new Color32(239,  68,  68, 255); // #EF4444
-    private static readonly Color32 ColorBtnDefault  = new Color32(30,  41,  59, 255); // #1E293B
-    private static readonly Color32 ColorBtnCorrect  = new Color32(16,  185, 129, 255); // #10B981
-    private static readonly Color32 ColorBtnWrong    = new Color32(239,  68,  68, 255); // #EF4444
+    // ── Colors (Post-apocalyptic Metro / Survival Vintage Style) ───────────
+    private static readonly Color32 ColorTimerGreen  = new Color32(78,  128,  78, 255); // Vintage Stamp Olive Green #4E804E
+    private static readonly Color32 ColorTimerYellow = new Color32(184, 134,  11, 255); // Aged Amber/Brass #B8860B
+    private static readonly Color32 ColorTimerRed    = new Color32(165,  42,  42, 255); // Rust/Dried Blood Red #A52A2A
+    private static readonly Color32 ColorBtnDefault  = new Color32(52,   43,  35, 230); // Weathered Dark Iron/Leather #342B23
+    private static readonly Color32 ColorBtnCorrect  = new Color32(46,  117,  59, 255); // Verified Military Green #2E753B
+    private static readonly Color32 ColorBtnWrong    = new Color32(153,  27,  27, 255); // Warning Stencil Crimson #991B1B
 
     // ────────────────────────────────────────────────────────────────────────
     // State
@@ -79,6 +78,9 @@ public class QuizUIController : MonoBehaviour
     private float   _timerRemaining;
     private bool    _answerLocked  = false;
     private Coroutine _timerCoroutine;
+
+    // Cờ xác định phiên hiện tại mở từ Tablet nhiệm vụ sơ tán
+    private bool _isTabletSession = false;
 
     // ────────────────────────────────────────────────────────────────────────
     // Singleton Instance
@@ -137,38 +139,39 @@ public class QuizUIController : MonoBehaviour
     /// Gọi từ KnowledgeTerminalInteractable.OnInteract().
     /// Fetch câu hỏi từ API rồi mở UI.
     /// </summary>
+    /// <summary>
+    /// Gọi từ KnowledgeTerminalInteractable.OnInteract() (Bàn học phòng Lab).
+    /// Fetch câu hỏi từ API rồi mở UI.
+    /// </summary>
     public async void OpenQuiz(PlayerController player, string category = "")
     {
+        _isTabletSession = false;
         _player = player;
         onQuizCompleted = null; // Xóa callback cũ
 
-        // Reset state
+        // Reset state cho bàn học
         _currentIndex    = 0;
         _correctCount    = 0;
         _selectedIndexes = new int[QuestionCount];
         for (int i = 0; i < _selectedIndexes.Length; i++) _selectedIndexes[i] = -1;
 
-        // Khoá input di chuyển (nếu có hệ thống input lock)
+        // Khoá input di chuyển
         SetPlayerInputLocked(true);
 
         // Hiện panel quiz, ẩn feedback & result
         gameObject.SetActive(true);
         if (panelQuiz != null && panelQuiz.transform.parent != null)
         {
-            panelQuiz.transform.parent.gameObject.SetActive(true); // Đảm bảo QuizModalPanel (parent) bật
+            panelQuiz.transform.parent.gameObject.SetActive(true);
         }
         
         if (panelQuiz != null) panelQuiz.SetActive(true);
         if (panelFeedback != null) panelFeedback.SetActive(false);
         if (panelResult != null) panelResult.SetActive(false);
 
-        // Đảm bảo events được gán đầy đủ
         BindButtonEvents();
-
-        // Cập nhật Skill Point badge
         UpdateSkillBadge();
 
-        // Fetch câu hỏi từ API
         if (txtQuestion != null) txtQuestion.text = "Đang tải câu hỏi...";
         
         _session = await ApiManager.Instance.GetQuizSessionAsync(category);
@@ -176,6 +179,70 @@ public class QuizUIController : MonoBehaviour
         if (_session == null || _session.questions == null || _session.questions.Length == 0)
         {
             Debug.LogError("[QuizUI] Không lấy được bộ câu hỏi Quiz từ API hoặc Offline.");
+            OnCloseQuiz();
+            return;
+        }
+
+        _questions = _session.questions;
+        _selectedIndexes = new int[_questions.Length];
+        for (int i = 0; i < _selectedIndexes.Length; i++) _selectedIndexes[i] = -1;
+
+        ShowQuestion(_currentIndex);
+    }
+
+    /// <summary>
+    /// Gọi từ EvacQuizTabletBehavior khi người chơi kích hoạt Tablet Sơ Tán.
+    /// Giữ nguyên tiến trình câu hỏi nếu đã mở trước đó, không reset lại từ đầu.
+    /// </summary>
+    public void OpenQuizFromTablet(PlayerController player, string category = "")
+    {
+        _isTabletSession = true;
+        _player = player;
+
+        SetPlayerInputLocked(true);
+
+        gameObject.SetActive(true);
+        if (panelQuiz != null && panelQuiz.transform.parent != null)
+        {
+            panelQuiz.transform.parent.gameObject.SetActive(true);
+        }
+
+        BindButtonEvents();
+        UpdateSkillBadge();
+
+        // Nếu đã có cache câu hỏi trong phiên này, tiếp tục câu đang dở
+        if (_session != null && _questions != null && _questions.Length > 0)
+        {
+            if (_currentIndex < _questions.Length)
+            {
+                if (panelQuiz != null) panelQuiz.SetActive(true);
+                if (panelFeedback != null) panelFeedback.SetActive(false);
+                if (panelResult != null) panelResult.SetActive(false);
+
+                ShowQuestion(_currentIndex);
+                return;
+            }
+            else
+            {
+                // Đã làm xong toàn bộ câu
+                FinishQuiz();
+                return;
+            }
+        }
+
+        // Nếu mở lần đầu -> Nạp trực tiếp bộ 10 câu hỏi chuẩn Authoritative Offline
+        // Tuyệt đối không gọi API online động để tránh lệch bộ câu hỏi hoặc sai lệch đáp án giữa Client và StateAuthority
+        if (panelQuiz != null) panelQuiz.SetActive(true);
+        if (panelFeedback != null) panelFeedback.SetActive(false);
+        if (panelResult != null) panelResult.SetActive(false);
+
+        _currentIndex = 0;
+        _correctCount = 0;
+
+        _session = ApiManager.GetOfflineQuizSession();
+        if (_session == null || _session.questions == null || _session.questions.Length != QuestionCount)
+        {
+            Debug.LogError("[QuizUI] Không thể nạp bộ 10 câu hỏi chuẩn Authoritative Offline cho Quiz Tablet Sơ Tán!");
             OnCloseQuiz();
             return;
         }
@@ -277,6 +344,16 @@ public class QuizUIController : MonoBehaviour
         bool correct = selectedIndex == q.correctIndex;
         if (correct) _correctCount++;
 
+        // Nếu đang trong phiên Quiz Sơ Tán, gửi RPC lên StateAuthority để điều chỉnh timer phòng thủ (+/- 10s)
+        if (_isTabletSession)
+        {
+            var tm = Outbreak.Game.TaskManager.Instance;
+            if (tm != null && tm.Object != null && tm.Object.IsValid)
+            {
+                tm.RPC_SubmitQuizAnswer(qIndex, selectedIndex);
+            }
+        }
+
         // Hiệu ứng màu nút
         for (int i = 0; i < btnOptions.Length; i++)
         {
@@ -371,12 +448,22 @@ public class QuizUIController : MonoBehaviour
 
     private void OnCloseQuiz()
     {
+        // Dừng timer câu hiện tại (được tiếp tục khi mở lại)
+        if (_timerCoroutine != null)
+        {
+            StopCoroutine(_timerCoroutine);
+            _timerCoroutine = null;
+        }
+
         SetPlayerInputLocked(false);
         
         if (_player != null)
         {
-            // Báo cho server rời bàn học (nếu đang ngồi)
-            _player.RPC_LeaveDesk();
+            // Chỉ gọi RPC_LeaveDesk nếu KHÔNG PHẢI phiên mở từ Tablet
+            if (!_isTabletSession)
+            {
+                _player.RPC_LeaveDesk();
+            }
             _player = null;
         }
 
@@ -402,8 +489,6 @@ public class QuizUIController : MonoBehaviour
 
     private void UpdateSkillBadge()
     {
-        if (txtSkillPoints == null || _player == null) return;
-        txtSkillPoints.text = $"Skill Point: {_player.SkillPoints}";
     }
 
     /// <summary>

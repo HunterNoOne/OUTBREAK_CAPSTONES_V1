@@ -35,6 +35,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             Register(new Mg4FormulaFragmentBehavior(2, Outbreak.Game.Mg4FormulaItems.Frag2));
             Register(new Mg4FormulaFragmentBehavior(3, Outbreak.Game.Mg4FormulaItems.Frag3));
             Register(new Mg4FormulaDocumentBehavior());
+            Register(new EvacQuizTabletBehavior());
         }
 
         public static void Register(IItemBehavior behavior)
@@ -58,12 +59,13 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (_registry.TryGetValue(itemId, out var behavior))
             {
-                // Gậy gỗ, Radar, Súng điện và Tài liệu công thức MG4 là công cụ dùng nhiều lần / xem thông tin, không tiêu hao khi kích hoạt
+                // Gậy gỗ, Radar, Súng điện, Tài liệu công thức MG4 và Quiz Tablet là công cụ dùng nhiều lần, không tiêu hao khi kích hoạt
                 if (behavior is WalkingStickBehavior
                     || behavior is RadarBehavior
                     || behavior is ElectricPistolBehavior
                     || behavior is Mg4FormulaFragmentBehavior
-                    || behavior is Mg4FormulaDocumentBehavior)
+                    || behavior is Mg4FormulaDocumentBehavior
+                    || behavior is EvacQuizTabletBehavior)
                 {
                     shouldConsume = false;
                 }

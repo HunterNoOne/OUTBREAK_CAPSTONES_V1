@@ -79,6 +79,7 @@ namespace Outbreak.Inventory
         private static bool IsVisibleInFirstPerson(string itemId)
         {
             return string.Equals(itemId, "item_dca_tablet", System.StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(itemId, "item_evac_quiz_tablet", System.StringComparison.OrdinalIgnoreCase)
                    || string.Equals(itemId, "item_walking_stick", System.StringComparison.OrdinalIgnoreCase);
         }
 

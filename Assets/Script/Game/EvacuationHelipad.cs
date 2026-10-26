@@ -29,6 +29,12 @@ namespace Outbreak.Game
         [SerializeField] private int helipadIndex = 0;
         [SerializeField] private string helipadDisplayName = "Bãi Đáp Alpha (Cổng Tây)";
 
+        [Header("Circular Zone Configuration")]
+        [Tooltip("Bán kính vùng sơ tán hình tròn (m)")]
+        [SerializeField] private float zoneRadius = 7.0f;
+        [Tooltip("Dung sai chiều cao theo trục Y (m)")]
+        [SerializeField] private float zoneHeightTolerance = 3.5f;
+
         [Header("Zone Collider")]
         [SerializeField] private Collider zoneCollider;
 
@@ -443,10 +449,26 @@ namespace Outbreak.Game
             }
         }
 
+        /// <summary>
+        /// Kiểm tra xem một tọa độ thế giới có nằm trong vùng sơ tán hình tròn XZ hay không.
+        /// Sử dụng khoảng cách bình phương XZ và dung sai chiều cao Y để tối ưu hiệu năng.
+        /// </summary>
+        public bool IsPositionInCircularZone(Vector3 worldPos)
+        {
+            Vector3 center = transform.position;
+            // Kiểm tra dung sai chiều cao Y
+            if (Mathf.Abs(worldPos.y - center.y) > zoneHeightTolerance)
+            {
+                return false;
+            }
+
+            float dx = worldPos.x - center.x;
+            float dz = worldPos.z - center.z;
+            return (dx * dx + dz * dz) <= (zoneRadius * zoneRadius);
+        }
+
         private void PerformZoneScan(TaskManager tm)
         {
-            if (zoneCollider == null) return;
-
             bool vaccineFound = false;
             bool infectedFound = false;
 
@@ -456,7 +478,7 @@ namespace Outbreak.Game
             {
                 if (ps == null || ps.gameObject == null || !ps.gameObject.activeInHierarchy) continue;
 
-                if (zoneCollider.bounds.Contains(ps.transform.position))
+                if (IsPositionInCircularZone(ps.transform.position))
                 {
                     // Phát hiện Infected còn sống trong bãi đáp -> Tranh chấp
                     if (ps.IsInfected && !ps.IsIncapacitated)
@@ -479,7 +501,7 @@ namespace Outbreak.Game
                 foreach (var pickup in allPickups)
                 {
                     if (pickup == null || !pickup.gameObject.activeInHierarchy) continue;
-                    if (zoneCollider.bounds.Contains(pickup.transform.position))
+                    if (IsPositionInCircularZone(pickup.transform.position))
                     {
                         if (IsVaccineItemId(pickup.ItemId))
                         {
@@ -497,8 +519,6 @@ namespace Outbreak.Game
 
         public bool HasExtractableSurvivor()
         {
-            if (zoneCollider == null) return false;
-
             bool hasSurvivorWithVaccine = false;
             bool hasGroundVaccine = false;
             bool hasLivingSurvivor = false;
@@ -508,7 +528,7 @@ namespace Outbreak.Game
             {
                 if (ps != null && (ps.IsSurvivor || ps.IsDCA) && !ps.IsIncapacitated)
                 {
-                    if (zoneCollider.bounds.Contains(ps.transform.position))
+                    if (IsPositionInCircularZone(ps.transform.position))
                     {
                         hasLivingSurvivor = true;
                         if (HasVaccineInInventory(ps))
@@ -522,13 +542,13 @@ namespace Outbreak.Game
 
             if (hasSurvivorWithVaccine) return true;
 
-            // Nếu vaccine nằm trên mặt đất của bãi đáp và có ít nhất 1 Survivor sống đứng cạnh bãi đáp
+            // Nếu vaccine nằm trên mặt đất của bãi đáp và có ít nhất 1 Survivor sống đứng trong vùng tròn
             if (hasLivingSurvivor)
             {
                 var allPickups = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
                 foreach (var pickup in allPickups)
                 {
-                    if (pickup != null && zoneCollider.bounds.Contains(pickup.transform.position))
+                    if (pickup != null && IsPositionInCircularZone(pickup.transform.position))
                     {
                         if (IsVaccineItemId(pickup.ItemId))
                         {
@@ -540,6 +560,30 @@ namespace Outbreak.Game
             }
 
             return hasLivingSurvivor && hasGroundVaccine;
+        }
+
+        /// <summary>
+        /// Kiểm tra người chơi cụ thể (theo PlayerRef) có phải là Survivor còn sống và đứng trong vùng tròn hay không.
+        /// </summary>
+        public bool IsPlayerInZone(Fusion.PlayerRef targetPlayerRef)
+        {
+            if (targetPlayerRef == Fusion.PlayerRef.None) return false;
+
+            var allPlayers = FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
+            foreach (var ps in allPlayers)
+            {
+                if (ps != null && ps.Object != null && ps.Object.IsValid)
+                {
+                    if (ps.Object.InputAuthority == targetPlayerRef)
+                    {
+                        if ((ps.IsSurvivor || ps.IsDCA) && !ps.IsIncapacitated && !ps.IsInfected)
+                        {
+                            return IsPositionInCircularZone(ps.transform.position);
+                        }
+                    }
+                }
+            }
+            return false;
         }
 
         public static bool HasVaccineInInventory(PlayerState ps)
@@ -580,10 +624,18 @@ namespace Outbreak.Game
 
         private void OnDrawGizmos()
         {
-            Collider c = zoneCollider != null ? zoneCollider : GetComponent<Collider>();
-            if (c == null) return;
             Gizmos.color = helipadIndex == 0 ? new Color(0f, 0.9f, 1f, 0.35f) : new Color(1f, 0.7f, 0.1f, 0.35f);
-            Gizmos.DrawCube(c.bounds.center, c.bounds.size);
+            Vector3 center = transform.position;
+            // Vẽ vòng tròn đại diện bán kính XZ
+            int segments = 36;
+            Vector3 prevPoint = center + new Vector3(zoneRadius, 0f, 0f);
+            for (int i = 1; i <= segments; i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                Vector3 nextPoint = center + new Vector3(Mathf.Cos(angle) * zoneRadius, 0f, Mathf.Sin(angle) * zoneRadius);
+                Gizmos.DrawLine(prevPoint, nextPoint);
+                prevPoint = nextPoint;
+            }
         }
     }
 }

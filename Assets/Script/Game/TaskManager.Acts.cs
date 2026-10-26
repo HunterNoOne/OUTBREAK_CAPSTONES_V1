@@ -1,6 +1,8 @@
 using System;
 using Fusion;
 using UnityEngine;
+using OUTBREAK.Game;
+using Outbreak.Inventory;
 
 namespace Outbreak.Game
 {
@@ -46,6 +48,13 @@ namespace Outbreak.Game
         [Networked] public float EvacBoardingTimer { get; set; } = 15f;
         [Networked] public NetworkBool IsEvacContested { get; set; }
         [Networked] public NetworkBool IsVaccineInZone { get; set; }
+
+        // ── Quiz Tablet Networked Ownership & State ────────────────────────
+        [Networked] public NetworkBool HasSpawnedEvacTablet { get; set; }
+        [Networked] public NetworkId ActiveEvacTabletNetworkId { get; set; }
+        [Networked] public PlayerRef QuizTabletHolderPlayerRef { get; set; }
+        [Networked] public int QuizAnsweredBitmask { get; set; } // Bitmask lưu các câu đã trả lời (10 câu = bit 0..9)
+        [Networked] public int QuizCorrectBitmask { get; set; }  // Bitmask lưu các câu trả lời đúng
 
         // Static Events để UI / SFX / FX bắt tín hiệu tức thì
         public static event Action<EvacSubState> OnEvacStateChanged;
@@ -136,6 +145,11 @@ namespace Outbreak.Game
             IsEvacContested = false;
             IsVaccineInZone = false;
             SelectedHelipadIndex = -1;
+            HasSpawnedEvacTablet = false;
+            ActiveEvacTabletNetworkId = default;
+            QuizTabletHolderPlayerRef = PlayerRef.None;
+            QuizAnsweredBitmask = 0;
+            QuizCorrectBitmask = 0;
 
             Debug.Log($"<color=#00FFA3>[TaskManager] === BẮT ĐẦU GIAI ĐOẠN SƠ TÁN! === DCA có {evacChoiceDuration}s để chọn bãi đáp Alpha / Beta.</color>");
             OnEvacStateChanged?.Invoke(CurrentEvacState);
@@ -166,6 +180,9 @@ namespace Outbreak.Game
             CurrentEvacState = EvacSubState.InboundToHelipad;
             Debug.Log($"<color=#00FFA3>[TaskManager] BÃI ĐÁP TRỰC THĂNG ĐÃ CHỌN: {(SelectedHelipadIndex == 0 ? "Helipad Alpha (Cổng Tây)" : "Helipad Beta (Cổng Đông)")}!</color>");
             
+            // Spawn Quiz Tablet tại bãi đáp được chọn (chỉ 1 lần duy nhất)
+            SpawnEvacuationQuizTablet(SelectedHelipadIndex);
+
             OnHelipadSelected?.Invoke(SelectedHelipadIndex);
             OnEvacStateChanged?.Invoke(CurrentEvacState);
         }
@@ -176,11 +193,72 @@ namespace Outbreak.Game
             SetSelectedHelipad(index);
         }
 
+        private void SpawnEvacuationQuizTablet(int padIndex)
+        {
+            if (!HasStateAuthority || HasSpawnedEvacTablet || Runner == null || !Runner.IsRunning) return;
+
+            var helipad = EvacuationHelipad.GetHelipad(padIndex);
+            Vector3 spawnPos = helipad != null 
+                ? helipad.transform.position + new Vector3(0f, 0.45f, 0f)
+                : (padIndex == 0 ? new Vector3(-73.98859f, 0.55f, -48.147827f) : new Vector3(-71.75f, 0.55f, 5.61f));
+
+            ItemDatabase itemDb = null;
+            var allInvs = FindObjectsByType<InventoryManager>(FindObjectsSortMode.None);
+            foreach (var inv in allInvs)
+            {
+                if (inv != null && inv.itemDatabase != null)
+                {
+                    itemDb = inv.itemDatabase;
+                    break;
+                }
+            }
+
+            var tabletData = itemDb != null ? itemDb.GetById("item_evac_quiz_tablet") : null;
+            if (tabletData == null || tabletData.dropPrefab == null)
+            {
+                // Fallback nạp qua dropPrefab của item_dca_tablet nếu chưa gán
+                var dcaData = itemDb != null ? itemDb.GetById("item_dca_tablet") : null;
+                if (dcaData != null)
+                {
+                    tabletData = dcaData;
+                }
+            }
+
+            if (tabletData != null && tabletData.dropPrefab != null)
+            {
+                NetworkObject spawnedObj = Runner.Spawn(
+                    tabletData.dropPrefab,
+                    spawnPos,
+                    Quaternion.identity,
+                    inputAuthority: null);
+
+                if (spawnedObj != null)
+                {
+                    HasSpawnedEvacTablet = true;
+                    ActiveEvacTabletNetworkId = spawnedObj.Id;
+
+                    var pickup = spawnedObj.GetComponent<Outbreak.Interaction.ItemPickupInteractable>();
+                    if (pickup != null)
+                    {
+                        pickup.InitFromInventory("item_evac_quiz_tablet", 1, tabletData, 100);
+                    }
+                    Debug.Log($"<color=#00FFA3>[TaskManager] Đã spawn Quiz Tablet sơ tán tại bãi {padIndex} (Pos: {spawnPos})!</color>");
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[TaskManager] Không tìm thấy ItemData hoặc dropPrefab để spawn item_evac_quiz_tablet!");
+            }
+        }
+
         public void TickEvacuationNetwork()
         {
             if (!HasStateAuthority || CurrentAct != MatchAct.Evacuation || IsGameWon || IsGameLost) return;
 
             float dt = Runner.DeltaTime;
+
+            // Định kỳ quét người đang sở hữu Quiz Tablet trong trận
+            UpdateQuizTabletHolder();
 
             switch (CurrentEvacState)
             {
@@ -209,19 +287,16 @@ namespace Outbreak.Game
                     break;
 
                 case EvacSubState.DefendingZone:
-                    // Quy tắc 1 & 2: Nếu Vaccine rơi ra khỏi khu vực -> Dừng đồng hồ
+                    // Quy tắc 1: Nếu Vaccine rời khỏi khu vực -> TẠM DỪNG (Pause) đồng hồ phòng thủ
                     if (!IsVaccineInZone)
                     {
                         break;
                     }
 
-                    // Nếu có Infected trong vùng -> Bị tranh chấp, tạm dừng đồng hồ
-                    if (IsEvacContested)
-                    {
-                        break;
-                    }
+                    // Quy tắc 2: Infected tranh chấp KHÔNG làm dừng đồng hồ phòng thủ nếu Vaccine vẫn trong vùng
+                    // (Loại bỏ `if (IsEvacContested) break;` theo phê duyệt gameplay)
 
-                    // An toàn và có Vaccine -> Đồng hồ chạy
+                    // Có Vaccine trong vùng -> Đồng hồ phòng thủ tiếp tục chạy
                     EvacDefenseTimer -= dt;
                     if (EvacDefenseTimer < 0f) EvacDefenseTimer = 0f;
 
@@ -231,7 +306,7 @@ namespace Outbreak.Game
                     {
                         CurrentEvacState = EvacSubState.BoardingWindow;
                         EvacBoardingTimer = evacBoardingDuration;
-                        Debug.Log("<color=#00FFA3>[TaskManager] === PHÒNG THỦ HOÀN TẤT 120S! === Trực thăng đã hạ cánh! 15s để lên máy bay!</color>");
+                        Debug.Log("<color=#00FFA3>[TaskManager] === PHÒNG THỦ HOÀN TẤT! === Trực thăng đã hạ cánh! 15s để lên máy bay!</color>");
                         OnEvacStateChanged?.Invoke(CurrentEvacState);
                     }
                     break;
@@ -240,7 +315,9 @@ namespace Outbreak.Game
                     EvacBoardingTimer -= dt;
                     if (EvacBoardingTimer < 0f) EvacBoardingTimer = 0f;
 
-                    // Kiểm tra điều kiện thắng: Ít nhất 1 Survivor sống mang Vaccine lên trực thăng
+                    // Kiểm tra điều kiện thắng:
+                    // 1. Vaccine trong vùng tròn
+                    // 2. Người giữ Quiz Tablet là Survivor còn sống và đang đứng trong vùng tròn
                     if (CheckCanExtractSurvivor())
                     {
                         CurrentEvacState = EvacSubState.EvacSuccess;
@@ -249,7 +326,7 @@ namespace Outbreak.Game
                         break;
                     }
 
-                    // Hết 15s mà không ai lên trực thăng -> Thua
+                    // Hết 15s mà không đủ điều kiện lên trực thăng -> Thua
                     if (EvacBoardingTimer <= 0f)
                     {
                         CurrentEvacState = EvacSubState.EvacFailed;
@@ -260,21 +337,152 @@ namespace Outbreak.Game
             }
         }
 
+        /// <summary>
+        /// Cập nhật người chơi hiện đang sở hữu Quiz Tablet trong Inventory.
+        /// </summary>
+        private void UpdateQuizTabletHolder()
+        {
+            var allInvs = FindObjectsByType<Outbreak.Inventory.InventoryManager>(FindObjectsSortMode.None);
+            PlayerRef currentHolder = PlayerRef.None;
+
+            foreach (var inv in allInvs)
+            {
+                if (inv != null && inv.Object != null && inv.Object.IsValid)
+                {
+                    if (inv.HasItem("item_evac_quiz_tablet"))
+                    {
+                        var ps = inv.GetComponent<PlayerState>() ?? inv.GetComponentInChildren<PlayerState>();
+                        // Chỉ Survivor hoặc DCA còn sống mới được tính là người sở hữu hợp lệ
+                        if (ps != null && (ps.IsSurvivor || ps.IsDCA) && !ps.IsInfected && !ps.IsIncapacitated)
+                        {
+                            currentHolder = inv.Object.InputAuthority;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (QuizTabletHolderPlayerRef != currentHolder)
+            {
+                QuizTabletHolderPlayerRef = currentHolder;
+            }
+        }
+
         private bool CheckCanExtractSurvivor()
         {
             // Tìm bãi đáp đang được chọn
             var activeHelipad = EvacuationHelipad.GetHelipad(SelectedHelipadIndex);
-            if (activeHelipad != null)
+            if (activeHelipad == null)
             {
-                return activeHelipad.HasExtractableSurvivor();
+                foreach (var pad in EvacuationHelipad.AllHelipads)
+                {
+                    if (pad != null) { activeHelipad = pad; break; }
+                }
             }
 
-            // Failsafe quét toàn bộ Helipads nếu chưa gán index
-            foreach (var pad in EvacuationHelipad.AllHelipads)
+            if (activeHelipad == null) return false;
+
+            // 1. Bắt buộc có Vaccine hợp lệ trong vùng sơ tán
+            if (!activeHelipad.HasExtractableSurvivor())
             {
-                if (pad != null && pad.HasExtractableSurvivor()) return true;
+                return false;
             }
-            return false;
+
+            // 2. Bắt buộc người đang giữ Quiz Tablet là Survivor còn sống và đang đứng trong vùng sơ tán hình tròn
+            if (QuizTabletHolderPlayerRef == PlayerRef.None)
+            {
+                return false; // Chưa có ai nhặt hoặc người nhặt đã chết/biến đổi
+            }
+
+            return activeHelipad.IsPlayerInZone(QuizTabletHolderPlayerRef);
+        }
+
+        // Đáp án chuẩn cố định của bộ 10 câu hỏi Offline Fallback (khớp 100% với ApiManager.Quiz.cs)
+        private static readonly int[] AuthoritativeOfflineQuizAnswers = new int[10] { 0, 1, 2, 1, 1, 1, 2, 2, 1, 3 };
+
+        /// <summary>
+        /// Xử lý câu trả lời Quiz từ Client trên StateAuthority:
+        /// - Xác minh người gửi là Survivor còn sống và đang sở hữu Quiz Tablet.
+        /// - Chống RPC trùng lặp bằng bitmask.
+        /// - Xác minh đáp án dựa trên nguồn chuẩn của StateAuthority (không tin cậy client).
+        /// - Điều chỉnh EvacDefenseTimer: Đúng -10s, Sai +10s (chặn âm).
+        /// </summary>
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_SubmitQuizAnswer(int questionIndex, int selectedOption, RpcInfo info = default)
+        {
+            if (!HasStateAuthority || CurrentAct != MatchAct.Evacuation) return;
+
+            // 1. Chỉ chấp nhận RPC trong giai đoạn phòng thủ (DefendingZone)
+            if (CurrentEvacState != EvacSubState.DefendingZone)
+            {
+                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC: Giai đoạn hiện tại là {CurrentEvacState}, không phải DefendingZone!");
+                return;
+            }
+
+            // 2. Xác minh quyền sở hữu: Người gửi RPC phải là người đang sở hữu Quiz Tablet
+            if (QuizTabletHolderPlayerRef == PlayerRef.None || info.Source != QuizTabletHolderPlayerRef)
+            {
+                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC: {info.Source} không phải là người sở hữu Quiz Tablet (Holder: {QuizTabletHolderPlayerRef})!");
+                return;
+            }
+
+            // 3. Xác minh index câu hỏi hợp lệ (0..9)
+            if (questionIndex < 0 || questionIndex >= AuthoritativeOfflineQuizAnswers.Length)
+            {
+                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC: questionIndex={questionIndex} nằm ngoài phạm vi 0..9!");
+                return;
+            }
+
+            // 4. Xác minh thứ tự câu hỏi (In-Order Verification):
+            // Chỉ chấp nhận câu hỏi đúng lượt tiếp theo theo trạng thái bitmask của StateAuthority.
+            // Nếu các câu trước chưa hoàn thành hoặc câu này đã hoàn thành -> Từ chối ngay lập tức.
+            int expectedQuestionIndex = 0;
+            while (expectedQuestionIndex < AuthoritativeOfflineQuizAnswers.Length && 
+                   (QuizAnsweredBitmask & (1 << expectedQuestionIndex)) != 0)
+            {
+                expectedQuestionIndex++;
+            }
+
+            // Nếu toàn bộ 10 câu đã được trả lời, từ chối mọi submission tiếp theo
+            if (expectedQuestionIndex >= AuthoritativeOfflineQuizAnswers.Length)
+            {
+                Debug.LogWarning("[TaskManager] Từ chối Quiz RPC: Toàn bộ 10 câu hỏi của phiên Quiz Sơ Tán đã hoàn thành!");
+                return;
+            }
+
+            if (questionIndex != expectedQuestionIndex)
+            {
+                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC sai thứ tự: StateAuthority đang chờ câu {expectedQuestionIndex}, nhưng client gửi câu {questionIndex}!");
+                return;
+            }
+
+            // 5. Xác minh selectedOption hợp lệ (-1 là timeout, 0..3 là 4 đáp án A/B/C/D)
+            if (selectedOption < -1 || selectedOption > 3)
+            {
+                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC: selectedOption={selectedOption} không hợp lệ (-1..3)!");
+                return;
+            }
+
+            int mask = (1 << questionIndex);
+            QuizAnsweredBitmask |= mask;
+
+            // 6. Xác minh đáp án độc lập từ nguồn chuẩn của StateAuthority
+            int authoritativeCorrect = AuthoritativeOfflineQuizAnswers[questionIndex];
+            bool isCorrect = (selectedOption >= 0 && selectedOption == authoritativeCorrect);
+            if (isCorrect)
+            {
+                QuizCorrectBitmask |= mask;
+                EvacDefenseTimer = Mathf.Max(0f, EvacDefenseTimer - 10f);
+                Debug.Log($"<color=#00FFA3>[TaskManager] Quiz Câu {questionIndex + 1} ĐÚNG! Giảm 10s thời gian phòng thủ -> Còn {EvacDefenseTimer:F1}s.</color>");
+            }
+            else
+            {
+                EvacDefenseTimer += 10f;
+                Debug.Log($"<color=#FF5555>[TaskManager] Quiz Câu {questionIndex + 1} SAI (chọn {selectedOption}, chuẩn là {authoritativeCorrect})! Tăng 10s thời gian phòng thủ -> Còn {EvacDefenseTimer:F1}s.</color>");
+            }
+
+            // Cập nhật lại thanh tiến trình phòng thủ
+            EvacDefenseProgress = Mathf.Clamp01(1f - (EvacDefenseTimer / Mathf.Max(1f, evacDefenseDuration))) * 100f;
         }
 
         public void ReportVaccineInZone(bool inZone)

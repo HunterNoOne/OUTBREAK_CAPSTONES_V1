@@ -111,7 +111,7 @@ public partial class ApiManager
     }
 
     // ── Offline fallback: 10 câu hardcoded tiếng Việt ──────────────────────
-    private static QuizSessionData GetOfflineQuizSession()
+    public static QuizSessionData GetOfflineQuizSession()
     {
         return new QuizSessionData
         {

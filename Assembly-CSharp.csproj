@@ -103,6 +103,7 @@
     <Compile Include="Assets\Script\Game\ChemicalFormulaPage.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitBitmask.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\EvacQuizTabletBehavior.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\ItemEffect.cs" />
     <Compile Include="Assets\Script\Inventory\HeldItemController.cs" />
