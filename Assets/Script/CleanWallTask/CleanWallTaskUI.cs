@@ -154,6 +154,7 @@ namespace Outbreak.CleanWallTask
             _onCompletedCallback = onCompleted;
             _onClosedCallback = onClosed;
             _isOpen = true;
+            _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
             _isCompleted = false;
             _isPointerDragging = false;
 
@@ -238,6 +239,7 @@ namespace Outbreak.CleanWallTask
         public void CloseCleanWallTask()
         {
             if (!_isOpen) return;
+            _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             _isOpen = false;
             _isPointerDragging = false;
 

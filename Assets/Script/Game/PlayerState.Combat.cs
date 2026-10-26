@@ -27,6 +27,7 @@ namespace OUTBREAK.Game
 
             if (IsIncapacitated)
             {
+                if (IsRepairingMachine) IsRepairingMachine = false;
                 if (IsInfected)
                 {
                     if (IncapacitationTimer > 0f)

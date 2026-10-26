@@ -200,6 +200,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             }
 
             _isUIOpen = true;
+            ActivePlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
             _openGraceTimer = 1.0f; // Bỏ qua quét nguy hiểm trong 1.0 giây đầu
 
             // Ẩn ngay lập tức HUD nhắc tương tác [E] và viền highlight
@@ -260,6 +261,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             CancelInvoke(nameof(AutoCloseOnComplete));
 
             if (!_isUIOpen && currentStage == PuzzleStage.None) return;
+            ActivePlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             _isUIOpen = false;
 
             // Mở lại camera và interaction detector an toàn

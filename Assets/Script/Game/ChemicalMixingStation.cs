@@ -795,6 +795,7 @@ namespace Outbreak.Game
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             _isOpen = true;
+            _localPlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
             _chemicalTaskUI.gameObject.SetActive(true);
             return true;
         }
@@ -2039,6 +2040,7 @@ namespace Outbreak.Game
         public void CloseLocal()
         {
             if (!_isOpen) return;
+            _localPlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             _isOpen = false;
             _isFormulaView = false;
             _selectedSourceVial = -1;
