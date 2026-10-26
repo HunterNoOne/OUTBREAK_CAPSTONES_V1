@@ -275,7 +275,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     float angle = Vector3.Angle(transform.forward, toCol.normalized);
                     bool isItemNearFeet = interactable is ItemPickupInteractable && toCol.magnitude <= 1.2f;
 
-                    float maxAngle = interactable is Outbreak.WireTask.EBoxInteraction && infectedController != null
+                    float maxAngle = (interactable is Outbreak.WireTask.EBoxInteraction || interactable is FuelGeneratorInteractable) && infectedController != null
                         ? 100f : 65f;
                     if (angle > maxAngle && !isItemNearFeet)
                         continue;
@@ -449,6 +449,10 @@ public class PlayerInteractionDetector : NetworkBehaviour
         }
 
         float maxDist = (interactable is NetworkInteractableObject nio) ? Mathf.Max(nio.MaxInteractionDistance, 3.5f) : 3.5f;
+        if (interactable is FuelGeneratorInteractable && infectedController != null)
+        {
+            maxDist = Mathf.Max(maxDist, 4.5f);
+        }
 
         Collider[] colliders = comp.GetComponentsInChildren<Collider>();
         if (colliders != null && colliders.Length > 0)
@@ -475,7 +479,20 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private bool ShouldIgnoreInteractable(IInteractable interactable)
     {
         PlayerState playerState = GetComponent<PlayerState>();
-        if (playerState != null && playerState.IsInfected) return true;
+        if (playerState == null) playerState = PlayerState.FindLocalPlayer();
+
+        if (playerState != null && playerState.IsInfected)
+        {
+            // Infected CHỈ được tương tác với:
+            // 1. Máy cấp điện (FuelGeneratorInteractable) để phá hoại
+            // 2. Hộp điện E-Box (EBoxInteraction) để phá hoại
+            // 3. Camera (CameraRepairInteraction) để chọi nhờn
+            if (interactable is FuelGeneratorInteractable) return false;
+            if (interactable is Outbreak.WireTask.EBoxInteraction) return false;
+            if (interactable is Outbreak.CameraRepairTask.CameraRepairInteraction) return false;
+
+            return true;
+        }
 
         if (interactable is ItemPickupInteractable
             or Outbreak.Crafting.CraftingStationInteractable
@@ -499,6 +516,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
             && slimeCamera.IsSlimeCleanWithZFor(playerController);
         SlimeCleanKeyActive = cleanWithZ;
 
+        // Survivor/DCA sửa máy cấp điện đang hỏng: giữ [P] trong 10s
+        bool repairWithP = currentInteractable is FuelGeneratorInteractable fuelGenRepair && fuelGenRepair.IsBroken;
+
         if (currentInteractable == null || !currentInteractable.CanInteract(playerController))
         {
             if (isHolding) CancelHold();
@@ -512,8 +532,27 @@ public class PlayerInteractionDetector : NetworkBehaviour
             return;
         }
 
+        // Infected phá hoại máy cấp điện: bấm [Q] một lần (Instant) khi máy đang chạy (đã nạp than)
+        if (currentInteractable is FuelGeneratorInteractable fuelGenTarget)
+        {
+            OUTBREAK.Game.PlayerState pState = GetComponent<OUTBREAK.Game.PlayerState>();
+            if (pState == null) pState = PlayerState.FindLocalPlayer();
+            bool isInfected = infectedController != null || (pState != null && pState.IsInfected);
+            if (isInfected)
+            {
+                if (fuelGenTarget.IsRunning && !fuelGenTarget.IsBroken)
+                {
+                    if (WasSlimeThrowKeyPressed())
+                    {
+                        TriggerInteract(fuelGenTarget);
+                    }
+                }
+                return;
+            }
+        }
+
         // Kiểm tra phím tương tác linh hoạt (hỗ trợ cả New Input System và Legacy Input song song).
-        // Mặc định [E]; DCA lau chất nhờn dùng [Z].
+        // Mặc định [E]; DCA lau chất nhờn dùng [Z]; Sửa máy cấp điện dùng [P].
         bool isKeyDown = false;
         bool wasPressedThisFrame = false;
 
@@ -522,7 +561,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard != null)
             {
-                var key = cleanWithZ ? keyboard.zKey : keyboard.eKey;
+                var key = repairWithP ? keyboard.pKey : (cleanWithZ ? keyboard.zKey : keyboard.eKey);
                 if (key.isPressed) isKeyDown = true;
                 if (key.wasPressedThisFrame) wasPressedThisFrame = true;
             }
@@ -531,7 +570,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
         try
         {
-            KeyCode legacyKey = cleanWithZ ? KeyCode.Z : KeyCode.E;
+            KeyCode legacyKey = repairWithP ? KeyCode.P : (cleanWithZ ? KeyCode.Z : KeyCode.E);
             if (Input.GetKey(legacyKey)) isKeyDown = true;
             if (Input.GetKeyDown(legacyKey)) wasPressedThisFrame = true;
         }
@@ -579,11 +618,6 @@ public class PlayerInteractionDetector : NetworkBehaviour
                             rescue.RPC_StartRescuing(Runner.LocalPlayer);
                         }
                     }
-
-                    // Infected cắt điện máy phát: vung đập trong lúc giữ E
-                    if (currentInteractable is FuelGeneratorInteractable generator
-                        && generator.Object != null && generator.Object.IsValid)
-                        GetInfectedSwinger()?.RequestHoldSwing(generator.Object);
                 }
 
                 currentHoldTimer += dt;
@@ -625,7 +659,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
         return pressed;
     }
 
-    /// <summary>Phím hiện trên keycap: Infected chọi nhờn dùng [Q], còn lại [E].</summary>
+    /// <summary>Phím hiện trên keycap: Infected chọi nhờn/phá máy dùng [Q], Survivor sửa máy dùng [P], còn lại [E].</summary>
     private string PromptKey(IInteractable interactable)
     {
         if (interactable is Outbreak.CameraRepairTask.CameraRepairInteraction camera)
@@ -633,6 +667,22 @@ public class PlayerInteractionDetector : NetworkBehaviour
             if (camera.IsSlimeThrowFor(playerController)) return "Q";
             if (camera.IsSlimeCleanWithZFor(playerController)) return "Z";
         }
+
+        if (interactable is FuelGeneratorInteractable generator)
+        {
+            OUTBREAK.Game.PlayerState state = GetComponent<OUTBREAK.Game.PlayerState>();
+            if (state == null) state = OUTBREAK.Game.PlayerState.FindLocalPlayer();
+            bool isInfected = infectedController != null || (state != null && state.IsInfected);
+            if (isInfected)
+            {
+                if (generator.IsRunning && !generator.IsBroken) return "Q";
+            }
+            else
+            {
+                if (generator.IsBroken) return "P";
+            }
+        }
+
         return "E";
     }
 
