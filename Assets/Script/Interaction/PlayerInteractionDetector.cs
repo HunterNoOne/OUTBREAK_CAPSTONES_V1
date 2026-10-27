@@ -584,6 +584,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     if (currentInteractable is FuelGeneratorInteractable generator
                         && generator.Object != null && generator.Object.IsValid)
                         GetInfectedSwinger()?.RequestHoldSwing(generator.Object);
+
+                    if (currentInteractable is Outbreak.CameraRepairTask.CameraRepairInteraction)
+                        GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
                 }
 
                 currentHoldTimer += dt;
@@ -670,6 +673,10 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 {
                     rescue.RPC_StopRescuing(Runner.LocalPlayer);
                 }
+            }
+            if (currentInteractable is Outbreak.CameraRepairTask.CameraRepairInteraction)
+            {
+                GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             }
             currentInteractable.OnCancelInteract(playerController);
         }

@@ -24795,7 +24795,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 26442.955
+  phase: 26629.344
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -50078,7 +50078,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 26442.955
+  phase: 26629.344
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -202470,6 +202470,8 @@ MonoBehaviour:
   insertFuelAudio: {fileID: 0}
   _NetworkedTotalFuelAdded: 0
   _NetworkedQuestCompleted:
+    _value: 0
+  _NetworkedIsBroken:
     _value: 0
 --- !u!65 &3992526807752897939
 BoxCollider:

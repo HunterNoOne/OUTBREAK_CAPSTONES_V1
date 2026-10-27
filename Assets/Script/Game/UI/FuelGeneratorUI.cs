@@ -66,9 +66,10 @@ namespace Outbreak.Game.UI
 
             bool questDone = generator.QuestCompleted;
             bool running = generator.IsRunning;
+            bool isBroken = generator.IsBroken;
 
             // Ẩn/hiện UI root
-            bool shouldShow = alwaysVisible || questDone;
+            bool shouldShow = alwaysVisible || questDone || isBroken;
             if (uiRoot != null && uiRoot.activeSelf != shouldShow)
                 uiRoot.SetActive(shouldShow);
 
@@ -76,10 +77,17 @@ namespace Outbreak.Game.UI
 
             // Lấy thời gian còn lại
             float remaining = 0f;
-            if (generator.Object != null && generator.Object.IsValid && generator.NetworkedFuelTimer.IsRunning)
+            if (isBroken)
+            {
+                if (generator.Runner != null && generator.NetworkedBrokenTimer.IsRunning)
+                    remaining = generator.NetworkedBrokenTimer.RemainingTime(generator.Runner) ?? 0f;
+            }
+            else if (generator.Object != null && generator.Object.IsValid && generator.NetworkedFuelTimer.IsRunning)
+            {
                 remaining = generator.NetworkedFuelTimer.RemainingTime(generator.Runner) ?? 0f;
+            }
 
-            float ratio = Mathf.Clamp01(remaining / fuelDurationSeconds);
+            float ratio = isBroken ? 0f : Mathf.Clamp01(remaining / fuelDurationSeconds);
 
             // Cập nhật Slider
             if (fuelSlider != null)
@@ -88,7 +96,8 @@ namespace Outbreak.Game.UI
             // Đổi màu fill
             if (sliderFillImage != null)
             {
-                sliderFillImage.color = ratio > 0.5f ? colorFull
+                sliderFillImage.color = isBroken ? colorLow
+                                     : ratio > 0.5f ? colorFull
                                      : ratio > 0.2f ? colorMid
                                      : colorLow;
             }
@@ -96,7 +105,9 @@ namespace Outbreak.Game.UI
             // Text thời gian
             if (txtTimeRemaining != null)
             {
-                if (running)
+                if (isBroken)
+                    txtTimeRemaining.text = FormatTime(remaining);
+                else if (running)
                     txtTimeRemaining.text = FormatTime(remaining);
                 else
                     txtTimeRemaining.text = "—";
@@ -105,7 +116,12 @@ namespace Outbreak.Game.UI
             // Text trạng thái
             if (txtStatus != null)
             {
-                if (!questDone)
+                if (isBroken)
+                {
+                    txtStatus.text = "⚡ MÁY BỊ HỎNG (120s)";
+                    txtStatus.color = colorLow;
+                }
+                else if (!questDone)
                 {
                     txtStatus.text = "CẦN NẠP NHIÊN LIỆU";
                     txtStatus.color = colorLow;

@@ -213,6 +213,7 @@ namespace Outbreak.DrainCleanTask
             _onCompletedCallback = onCompleted;
             _onClosedCallback = onClosed;
             _isOpen = true;
+            _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
             _isCompleted = false;
             _isLidOpened = false;
 
@@ -315,6 +316,7 @@ namespace Outbreak.DrainCleanTask
         public void CloseDrainCleanTask()
         {
             if (!_isOpen) return;
+            _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             _isOpen = false;
 
             if (_threatSensor != null)

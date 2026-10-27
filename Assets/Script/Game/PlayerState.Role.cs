@@ -25,6 +25,8 @@ namespace OUTBREAK.Game
             PlayerRoleRegistry.SetRole(Object.InputAuthority, PlayerRole.Infected);
 
             CurrentRole         = PlayerRole.Infected;
+            IsRepairingMachine  = false;
+            SurvivorRepairXRayOutline.SetShown(gameObject, false);
             IsIncapacitated     = false;
             IncapacitationTimer = 0f;
             CurrentDisease      = DiseaseType.None;
