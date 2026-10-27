@@ -47,6 +47,8 @@ namespace Outbreak.UI
 
         /// <summary>Trạng thái mở của túi đồ để PlayerCamera biết và tự động thả tự do chuột.</summary>
         public static bool IsBagOpen { get; private set; } = false;
+        public static int LastClosedFrame { get; private set; } = -1;
+        public static bool BlocksPause => IsBagOpen || Time.frameCount == LastClosedFrame;
 
         public const int TOOLBAR_SLOT_COUNT = 4;
         public const int BAG_SLOT_COUNT = 12;
@@ -501,6 +503,7 @@ namespace Outbreak.UI
             if (inventoryBagPanel != null) inventoryBagPanel.SetActive(false);
             if (_mg4CombineRoot != null) _mg4CombineRoot.SetActive(false);
             IsBagOpen = false;
+            LastClosedFrame = Time.frameCount;
             EndDrag();
             HideTooltip();
         }

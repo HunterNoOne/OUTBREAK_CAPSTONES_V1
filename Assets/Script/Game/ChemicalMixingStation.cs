@@ -46,7 +46,7 @@ namespace Outbreak.Game
         [SerializeField, Min(0.5f)] private float thermalSettleSeconds = 2.8f;
         [SerializeField, Min(0.2f)] private float completeUiHoldSeconds = 1.4f;
         [SerializeField] private NetworkObject vaccinePickupPrefab;
-        [SerializeField] private string vaccineItemId = "item_vaccine_fever";
+        [SerializeField] private string vaccineItemId = "item_vaccine_ultra";
         [SerializeField] private string preparedVialItemId = PreparedVialItemId;
         [SerializeField] private string emptyPhialItemId = Mg4EmptyPhialItems.EmptyPhial;
         public string EmptyPhialItemId => emptyPhialItemId;

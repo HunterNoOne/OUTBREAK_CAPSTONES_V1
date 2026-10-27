@@ -14,6 +14,9 @@ namespace Outbreak.Game
     /// </summary>
     public partial class ChemicalMixingStation
     {
+        private static int _lastClosedFrame = -1;
+        public static bool IsAnyLocalUIOpen { get; private set; } = false;
+        public static bool BlocksPause => IsAnyLocalUIOpen || Time.frameCount == _lastClosedFrame;
         public void OpenLocal(PlayerController player)
         {
             OpenWithContext(player, VaccineSynthesisUiContext.LabBench);
@@ -59,6 +62,7 @@ namespace Outbreak.Game
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             _isOpen = true;
+            IsAnyLocalUIOpen = true;
             _openedAtTime = Time.time;
             _chemicalTaskUI.gameObject.SetActive(true);
             return true;
@@ -281,6 +285,8 @@ namespace Outbreak.Game
         {
             if (!_isOpen) return;
             _isOpen = false;
+            IsAnyLocalUIOpen = false;
+            _lastClosedFrame = Time.frameCount;
             _isFormulaView = false;
             _selectedSourceVial = -1;
             if (_localCamera != null) _localCamera.enabled = _previousCameraEnabled;

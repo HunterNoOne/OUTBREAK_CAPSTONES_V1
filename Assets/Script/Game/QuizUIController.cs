@@ -87,6 +87,18 @@ public class QuizUIController : MonoBehaviour
     // ────────────────────────────────────────────────────────────────────────
     public static QuizUIController Instance { get; private set; }
 
+    /// <summary>
+    /// Cho biết giao diện Quiz hiện tại có đang mở và hoạt động hay không.
+    /// Dùng cho PlayerCamera nhận biết để giải phóng con trỏ chuột và ngừng xoay cam khi làm Quiz.
+    /// </summary>
+    public static bool IsQuizOpen { get; private set; }
+
+    /// <summary>
+    /// Frame đóng quiz gần nhất, giúp chặn GamePauseUI không bắt trúng phím ESC ở cùng frame.
+    /// </summary>
+    public static int LastClosedFrame { get; private set; } = -1;
+    public static bool BlocksPause => IsQuizOpen || Time.frameCount == LastClosedFrame;
+
     public Action onQuizCompleted; // Callback khi hoàn thành quiz (đỗ)
 
     // ────────────────────────────────────────────────────────────────────────
@@ -99,7 +111,25 @@ public class QuizUIController : MonoBehaviour
             Instance = this;
         }
 
+        SetupWorldSpaceCamera();
         BindButtonEvents();
+    }
+
+    private void OnEnable()
+    {
+        SetupWorldSpaceCamera();
+    }
+
+    private void SetupWorldSpaceCamera()
+    {
+        Canvas canvas = GetComponent<Canvas>();
+        if (canvas != null && canvas.renderMode == RenderMode.WorldSpace)
+        {
+            if (canvas.worldCamera == null)
+            {
+                canvas.worldCamera = Camera.main;
+            }
+        }
     }
 
     private void BindButtonEvents()
@@ -455,6 +485,7 @@ public class QuizUIController : MonoBehaviour
             _timerCoroutine = null;
         }
 
+        LastClosedFrame = Time.frameCount;
         SetPlayerInputLocked(false);
         
         if (_player != null)
@@ -496,19 +527,22 @@ public class QuizUIController : MonoBehaviour
     /// </summary>
     private void SetPlayerInputLocked(bool locked)
     {
+        IsQuizOpen = locked;
+
         // Điều khiển con trỏ chuột
         Cursor.lockState = locked ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible   = locked;
 
         if (_player != null)
         {
-            // Tạm dừng camera xoay theo chuột để tự do click UI
-            var cam = _player.GetComponent<PlayerCamera>();
-            if (cam != null) cam.enabled = !locked;
-
             // Tạm dừng phát hiện tương tác khác trong khi làm quiz
             var detector = _player.GetComponent<PlayerInteractionDetector>();
             if (detector != null) detector.enabled = !locked;
+        }
+
+        if (locked)
+        {
+            SetupWorldSpaceCamera();
         }
     }
 }

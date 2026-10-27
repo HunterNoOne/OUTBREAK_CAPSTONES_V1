@@ -43,12 +43,29 @@ namespace Outbreak.Inventory.ItemBehaviors
             var playerController = user.GetComponent<global::PlayerController>() ?? user.GetComponentInChildren<global::PlayerController>();
             if (playerController == null) return false;
 
-            if (QuizUIController.Instance != null)
+            // Tìm QuizUIController: ưu tiên tìm trên Tablet mà nhân vật đang cầm trước, sau đó fallback sang Instance trong Scene
+            QuizUIController quizUI = user.GetComponentInChildren<QuizUIController>(true);
+            if (quizUI == null)
             {
-                QuizUIController.Instance.OpenQuizFromTablet(playerController);
+                quizUI = QuizUIController.Instance;
+            }
+
+            if (quizUI != null)
+            {
+                Canvas canvas = quizUI.GetComponent<Canvas>();
+                if (canvas != null && canvas.renderMode == RenderMode.WorldSpace)
+                {
+                    if (canvas.worldCamera == null)
+                    {
+                        canvas.worldCamera = Camera.main;
+                    }
+                }
+
+                quizUI.OpenQuizFromTablet(playerController);
                 return true;
             }
 
+            Debug.LogWarning("[EvacQuizTabletBehavior] Không tìm thấy QuizUIController trên tay nhân vật hoặc trong Scene!");
             return false;
         }
     }

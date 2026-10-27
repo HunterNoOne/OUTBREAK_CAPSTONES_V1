@@ -420,9 +420,12 @@ namespace Outbreak.Game
             }
 
             // 2. Xác minh quyền sở hữu: Người gửi RPC phải là người đang sở hữu Quiz Tablet
-            if (QuizTabletHolderPlayerRef == PlayerRef.None || info.Source != QuizTabletHolderPlayerRef)
+            // Lưu ý trong Fusion: Khi Host/Server tự gọi RPC trên chính máy mình, info.Source có thể là PlayerRef.None.
+            // Trong trường hợp info.Source == PlayerRef.None, người gửi chính là LocalPlayer (Host / Single Player).
+            PlayerRef senderPlayer = (info.Source == PlayerRef.None && Runner != null) ? Runner.LocalPlayer : info.Source;
+            if (QuizTabletHolderPlayerRef == PlayerRef.None || (senderPlayer != QuizTabletHolderPlayerRef && info.Source != QuizTabletHolderPlayerRef))
             {
-                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC: {info.Source} không phải là người sở hữu Quiz Tablet (Holder: {QuizTabletHolderPlayerRef})!");
+                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC: {info.Source} (Resolved: {senderPlayer}) không phải là người sở hữu Quiz Tablet (Holder: {QuizTabletHolderPlayerRef})!");
                 return;
             }
 

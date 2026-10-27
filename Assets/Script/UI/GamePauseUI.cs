@@ -84,8 +84,52 @@ namespace OUTBREAK.UI
                     return;
                 }
 
+                // Nếu đang có bất kỳ Popup / Minigame / Quiz / Túi đồ nào đang mở (hoặc vừa đóng cùng frame này),
+                // thì nhường phím ESC cho UI đó đóng, TUYỆT ĐỐI không bật Pause Menu!
+                if (!isPaused && ShouldBlockPauseMenu())
+                {
+                    return;
+                }
+
                 TogglePause();
             }
+        }
+
+        /// <summary>
+        /// Kiểm tra xem có UI tương tác / minigame nào trong gameplay đang mở không.
+        /// Giúp ESC đóng popup gameplay trước thay vì bật Pause Menu đè lên.
+        /// </summary>
+        private bool ShouldBlockPauseMenu()
+        {
+            // 1. Educational Quiz (Trạm kiến thức hoặc Tablet Sơ Tán)
+            if (QuizUIController.BlocksPause)
+                return true;
+
+            // 2. Túi đồ Inventory
+            if (Outbreak.UI.InventoryUIManager.BlocksPause)
+                return true;
+
+            // 3. Bàn chế tạo Crafting
+            if (Outbreak.Crafting.CraftingUI.BlocksPause)
+                return true;
+
+            // 4. Minigame Bảng Mạch / Dây điện / Trạm điện
+            if (Outbreak.CircuitMinigame.CircuitMinigameManager.IsMinigameActive)
+                return true;
+
+            // 5. Trạm pha chế hóa chất
+            if (Outbreak.Game.ChemicalMixingStation.BlocksPause)
+                return true;
+
+            // 6. Cheat Tool cho Dev
+            if (OUTBREAK.Dev.GameCheatTool.IsOpen)
+                return true;
+
+            // 7. Chọn kỹ năng Infected
+            if (InfectedSkillPickHUD.IsChoosingSkill)
+                return true;
+
+            return false;
         }
 
         public void TogglePause()

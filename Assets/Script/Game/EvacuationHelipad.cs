@@ -198,7 +198,7 @@ namespace Outbreak.Game
                 _beaconPointLight = pointTr.GetComponent<Light>();
             }
 
-            // 4. Tạo Vùng Viền Ranh Giới Nhấp Nháy (LandingZonePerimeter - 4 Border Strips & 4 Corner Pylons)
+            // 4. Tạo Vòng Tròn Viền Ranh Giới (LineRenderer Circle Outline)
             Transform perimTr = transform.Find("LandingZonePerimeter");
             if (perimTr == null)
             {
@@ -213,36 +213,40 @@ namespace Outbreak.Game
                 borderMat.SetColor("_EmissionColor", themeColor * 2.0f);
                 borderMat.EnableKeyword("_EMISSION");
 
-                float size = 3.8f;
-                float thickness = 0.18f;
-                float height = 0.04f;
+                // Đường viền tròn bằng LineRenderer vẽ sát mặt sàn
+                GameObject circleGO = new GameObject("LandingCircleLine");
+                circleGO.transform.SetParent(_landingZonePerimeter.transform, false);
+                circleGO.transform.localPosition = new Vector3(0f, 0.05f, 0f);
 
-                CreateBorderStrip("Border_N", new Vector3(0f, 0.03f, size), new Vector3(size * 2f, height, thickness), borderMat);
-                CreateBorderStrip("Border_S", new Vector3(0f, 0.03f, -size), new Vector3(size * 2f, height, thickness), borderMat);
-                CreateBorderStrip("Border_E", new Vector3(size, 0.03f, 0f), new Vector3(thickness, height, size * 2f), borderMat);
-                CreateBorderStrip("Border_W", new Vector3(-size, 0.03f, 0f), new Vector3(thickness, height, size * 2f), borderMat);
+                LineRenderer lr = circleGO.AddComponent<LineRenderer>();
+                lr.useWorldSpace = false;
+                lr.loop = true;
+                lr.alignment = LineAlignment.TransformZ;
+                circleGO.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // Xoay để nét vẽ nằm ngang phẳng mặt sàn
+                lr.startWidth = 0.15f;
+                lr.endWidth = 0.15f;
+                lr.sharedMaterial = borderMat;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lr.receiveShadows = false;
 
-                CreateCornerPylon("Corner_NE", new Vector3(size, 0.15f, size), borderMat);
-                CreateCornerPylon("Corner_NW", new Vector3(-size, 0.15f, size), borderMat);
-                CreateCornerPylon("Corner_SE", new Vector3(size, 0.15f, -size), borderMat);
-                CreateCornerPylon("Corner_SW", new Vector3(-size, 0.15f, -size), borderMat);
+                int segments = 60;
+                lr.positionCount = segments;
+                for (int i = 0; i < segments; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / segments;
+                    float x = Mathf.Cos(angle) * zoneRadius;
+                    float y = Mathf.Sin(angle) * zoneRadius;
+                    lr.SetPosition(i, new Vector3(x, y, 0f));
+                }
 
-                // Tâm bãi đáp Hologram
-                GameObject decalGO = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                decalGO.name = "LandingDecal";
-                decalGO.transform.SetParent(_landingZonePerimeter.transform, false);
-                decalGO.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-                decalGO.transform.localScale = new Vector3(2.4f, 0.02f, 2.4f);
-                var decalCol = decalGO.GetComponent<Collider>();
-                if (decalCol != null) Destroy(decalCol);
-                var decalRend = decalGO.GetComponent<Renderer>();
-                if (decalRend != null) decalRend.sharedMaterial = borderMat;
-                _landingDecal = decalGO.transform;
+                _borderRenderers.Add(lr);
+                _borderMaterials.Add(borderMat);
+                _landingDecal = circleGO.transform;
             }
             else
             {
                 _landingZonePerimeter = perimTr.gameObject;
-                _landingDecal = perimTr.Find("LandingDecal");
+                _landingDecal = perimTr.Find("LandingCircleLine") ?? perimTr.Find("LandingCircle");
                 var renderers = _landingZonePerimeter.GetComponentsInChildren<Renderer>(true);
                 foreach (var r in renderers)
                 {
@@ -253,42 +257,6 @@ namespace Outbreak.Game
                             _borderMaterials.Add(r.material);
                     }
                 }
-            }
-        }
-
-        private void CreateBorderStrip(string stripName, Vector3 pos, Vector3 scale, Material mat)
-        {
-            GameObject strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            strip.name = stripName;
-            strip.transform.SetParent(_landingZonePerimeter.transform, false);
-            strip.transform.localPosition = pos;
-            strip.transform.localScale = scale;
-            var col = strip.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-            var rend = strip.GetComponent<Renderer>();
-            if (rend != null)
-            {
-                rend.sharedMaterial = mat;
-                _borderRenderers.Add(rend);
-                if (!_borderMaterials.Contains(rend.material)) _borderMaterials.Add(rend.material);
-            }
-        }
-
-        private void CreateCornerPylon(string pylonName, Vector3 pos, Material mat)
-        {
-            GameObject pylon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pylon.name = pylonName;
-            pylon.transform.SetParent(_landingZonePerimeter.transform, false);
-            pylon.transform.localPosition = pos;
-            pylon.transform.localScale = new Vector3(0.25f, 0.3f, 0.25f);
-            var col = pylon.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-            var rend = pylon.GetComponent<Renderer>();
-            if (rend != null)
-            {
-                rend.sharedMaterial = mat;
-                _borderRenderers.Add(rend);
-                if (!_borderMaterials.Contains(rend.material)) _borderMaterials.Add(rend.material);
             }
         }
 
@@ -316,11 +284,10 @@ namespace Outbreak.Game
             }
 
             bool isChosen = (tm.SelectedHelipadIndex == helipadIndex);
-            bool isWaitingChoice = (tm.SelectedHelipadIndex == -1);
 
-            if (!isChosen && !isWaitingChoice)
+            if (!isChosen)
             {
-                // Bãi khác đã được chọn -> Bãi này tắt hoàn toàn
+                // Chưa chọn bãi này hoặc đang chờ DCA chọn -> Ẩn hoàn toàn bãi này
                 SetVisualsActive(false);
                 _helicopterSfxPlayed = false;
                 if (warningStrobeLight != null) warningStrobeLight.enabled = false;
@@ -330,7 +297,7 @@ namespace Outbreak.Game
             SetVisualsActive(true);
 
             // Cập nhật hiệu ứng ánh sáng & viền nhấp nháy
-            UpdateVisualEffects(tm, isChosen, isWaitingChoice);
+            UpdateVisualEffects(tm, isChosen, false);
 
             // Xử lý hiệu ứng âm thanh trực thăng hạ cánh khi mở 15s Boarding
             if (isChosen && tm.CurrentEvacState == EvacSubState.BoardingWindow && !_helicopterSfxPlayed)
@@ -607,7 +574,7 @@ namespace Outbreak.Game
         public static bool IsVaccineItemId(string itemId)
         {
             if (string.IsNullOrEmpty(itemId)) return false;
-            return string.Equals(itemId, "item_vaccine_fever", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(itemId, "item_vaccine_ultra", StringComparison.OrdinalIgnoreCase);
         }
 
         private void SetVisualsActive(bool active)
@@ -615,11 +582,23 @@ namespace Outbreak.Game
             if (beaconVisual != null && beaconVisual.activeSelf != active)
                 beaconVisual.SetActive(active);
 
+            if (_beaconPillar != null && _beaconPillar.activeSelf != active)
+                _beaconPillar.SetActive(active);
+
             if (beaconLight != null && beaconLight.enabled != active)
                 beaconLight.enabled = active;
 
+            if (_beaconSpotlight != null && _beaconSpotlight.enabled != active)
+                _beaconSpotlight.enabled = active;
+
+            if (_beaconPointLight != null && _beaconPointLight.enabled != active)
+                _beaconPointLight.enabled = active;
+
             if (landingCircleVisual != null && landingCircleVisual.activeSelf != active)
                 landingCircleVisual.SetActive(active);
+
+            if (_landingZonePerimeter != null && _landingZonePerimeter.activeSelf != active)
+                _landingZonePerimeter.SetActive(active);
         }
 
         private void OnDrawGizmos()

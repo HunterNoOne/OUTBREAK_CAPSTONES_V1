@@ -95,7 +95,7 @@ namespace Outbreak.Game
 
         [Header("Extraction (sau khi pha xong Vaccine)")]
         [SerializeField] private ExtractionZone extractionZone;
-        [SerializeField] private string vaccineItemId = "item_vaccine_fever";
+        [SerializeField] private string vaccineItemId = "item_vaccine_ultra";
         [Tooltip("Bỏ tick nếu muốn chỉ cần Survivor đứng trong vùng (không cần cầm Vaccine).")]
         [SerializeField] private bool extractionRequiresVaccine = true;
         [SerializeField] private float extractionHoldSeconds = 20f;
