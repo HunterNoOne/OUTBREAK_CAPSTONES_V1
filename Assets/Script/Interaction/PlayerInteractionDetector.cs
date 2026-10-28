@@ -630,13 +630,14 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
                 if (currentHoldTimer >= currentInteractable.HoldDuration)
                 {
-                    TriggerInteract(currentInteractable);
-                    CancelHold();
+                    IInteractable target = currentInteractable;
+                    CancelHold(true);
+                    TriggerInteract(target);
                 }
             }
             else if (isHolding)
             {
-                CancelHold();
+                CancelHold(false);
             }
         }
     }
@@ -697,7 +698,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
             InteractionUI.Instance.UpdateProgress(progress);
     }
 
-    private void CancelHold()
+    private void CancelHold(bool isCompleted = false)
     {
         if (currentInteractable != null)
         {
@@ -713,7 +714,10 @@ public class PlayerInteractionDetector : NetworkBehaviour
             {
                 GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             }
-            currentInteractable.OnCancelInteract(playerController);
+            if (!isCompleted)
+            {
+                currentInteractable.OnCancelInteract(playerController);
+            }
         }
         GetInfectedSwinger()?.RequestStopHoldSwing();
         isHolding = false;
@@ -767,13 +771,6 @@ public class PlayerInteractionDetector : NetworkBehaviour
             && interactable.CanInteract(playerController))
         {
             Outbreak.Crafting.CraftingUI.Open(station, playerController);
-        }
-
-        if (interactable is Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable genPuzzle
-            && interactable.CanInteract(playerController))
-        {
-            genPuzzle.OpenPuzzleLocal(playerController);
-            return;
         }
 
         if (interactable is Outbreak.Game.ChemicalMixingStation chemicalStation

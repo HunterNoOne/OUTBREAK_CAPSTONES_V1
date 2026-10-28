@@ -117,9 +117,9 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 return $"Giữ [E] Sửa Rò Rỉ & Quá Áp Sinh Học (8s)";
             }
 
-            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt thì báo trạng thái
+            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt và chưa từng hoàn thành thì báo trạng thái
             var taskObj = GetComponent<GameTaskObject>();
-            if (taskObj != null && TaskManager.Instance != null && !taskObj.IsTaskActive && !IsRepaired)
+            if (taskObj != null && TaskManager.Instance != null && !taskObj.IsTaskActive && !taskObj.IsCompleted && !IsRepaired)
             {
                 return $"⚠️ {gameObject.name} chưa mở khóa";
             }
@@ -148,9 +148,9 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
             if (IsRepaired) return false;
 
-            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt (chưa thỏa điều kiện) thì chặn tương tác
+            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt và chưa từng hoàn thành thì chặn tương tác
             var task = GetComponent<GameTaskObject>();
-            if (task != null && TaskManager.Instance != null && !task.IsTaskActive)
+            if (task != null && TaskManager.Instance != null && !task.IsTaskActive && !task.IsCompleted)
             {
                 return false;
             }
@@ -231,6 +231,10 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         {
             if (!IsBioLeaking) return;
 
+            _localIsBioLeaking = false;
+            _localIsRepaired = false;
+            _localStage = (int)PuzzleStage.Routing;
+
             if (Object != null && Object.IsValid)
             {
                 if (HasStateAuthority)
@@ -241,6 +245,13 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             else
             {
                 ExecuteRepairBioLeak(state);
+            }
+
+            // Mở minigame reset về vòng 1 cho người chơi vừa sửa xong rò rỉ
+            PlayerController pc = state != null ? state.GetComponent<PlayerController>() : null;
+            if (pc != null)
+            {
+                OpenPuzzleLocal(pc);
             }
         }
 
@@ -253,19 +264,13 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         private void ExecuteRepairBioLeak(PlayerState state)
         {
             _localIsBioLeaking = false;
-            _localIsRepaired = true;
+            _localIsRepaired = false;
             _localStage = (int)PuzzleStage.Routing; // Reset chuỗi minigame 3 vòng
             if (Object != null && Object.IsValid)
             {
                 NetworkedIsBioLeaking = false;
-                NetworkedIsRepaired = true;
+                NetworkedIsRepaired = false;
                 NetworkedStage = (int)PuzzleStage.Routing;
-            }
-
-            if (PowerGridManager.Instance != null)
-            {
-                PowerGridManager.Instance.SetTransformerRepaired(true);
-                PowerGridManager.Instance.EvaluateGrid();
             }
 
             RPC_NotifyBioLeakChanged(false);
@@ -281,7 +286,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             }
             else
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ ĐÃ KHẮC PHỤC RÒ RỈ: {gameObject.name} ĐÃ ĐƯỢC SỬA XONG & ĐIỆN ĐÃ ĐƯỢC KHÔI PHỤC!", Color.green);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ ĐÃ KHẮC PHỤC RÒ RỈ: {gameObject.name} ĐÃ HẾT RÒ RỈ! HÃY CĂN CHỈNH LẠI 3 VÒNG MÁY PHÁT!", Color.yellow);
             }
         }
 
@@ -331,7 +336,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
         public void OnLocalInteract(PlayerController player)
         {
-            OpenPuzzleLocal(player);
+            OnInteract(player);
         }
 
         public void OpenPuzzleLocal(PlayerController player)

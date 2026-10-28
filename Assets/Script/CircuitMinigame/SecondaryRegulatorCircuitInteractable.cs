@@ -92,9 +92,9 @@ namespace Outbreak.CircuitMinigame
                 return $"{gameObject.name} Đã Cân Bằng (100%)";
             }
 
-            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt thì báo trạng thái
+            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt và chưa từng hoàn thành thì báo trạng thái
             if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
-            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive && !IsRepaired)
+            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive && !_taskObj.IsCompleted && !IsRepaired)
             {
                 return $"⚠️ {gameObject.name} chưa mở khóa";
             }
@@ -119,9 +119,9 @@ namespace Outbreak.CircuitMinigame
 
             if (IsRepaired) return false;
 
-            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt (chưa thỏa điều kiện) thì chặn tương tác
+            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt và chưa từng hoàn thành thì chặn tương tác
             if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
-            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
+            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive && !_taskObj.IsCompleted)
             {
                 return false;
             }
@@ -200,6 +200,12 @@ namespace Outbreak.CircuitMinigame
         {
             if (!IsBioLeaking) return;
 
+            // Reset chuỗi minigame 3 vòng
+            ResetPuzzleChain();
+
+            _localIsBioLeaking = false;
+            _localIsRepaired = false;
+
             if (Object != null && Object.IsValid)
             {
                 if (HasStateAuthority)
@@ -210,6 +216,13 @@ namespace Outbreak.CircuitMinigame
             else
             {
                 ExecuteRepairBioLeak(state);
+            }
+
+            // Mở minigame 3 vòng ngay lập tức cho người chơi vừa sửa xong rò rỉ
+            PlayerController pc = state != null ? state.GetComponent<PlayerController>() : null;
+            if (pc != null)
+            {
+                OpenPuzzleLocal(pc);
             }
         }
 
@@ -222,17 +235,11 @@ namespace Outbreak.CircuitMinigame
         private void ExecuteRepairBioLeak(PlayerState state)
         {
             _localIsBioLeaking = false;
-            _localIsRepaired = true;
+            _localIsRepaired = false;
             if (Object != null && Object.IsValid)
             {
                 NetworkedIsBioLeaking = false;
-                NetworkedIsRepaired = true;
-            }
-
-            if (PowerGridManager.Instance != null)
-            {
-                PowerGridManager.Instance.SetSecondaryRegulatorRepaired(true);
-                PowerGridManager.Instance.EvaluateGrid();
+                NetworkedIsRepaired = false;
             }
 
             // Reset chuỗi minigame 3 vòng
@@ -266,7 +273,7 @@ namespace Outbreak.CircuitMinigame
             }
             else
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ ĐÃ KHẮC PHỤC RÒ RỈ: {gameObject.name} ĐÃ ĐƯỢC SỬA XONG & ĐIỆN ĐÃ ĐƯỢC KHÔI PHỤC!", Color.green);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ ĐÃ KHẮC PHỤC RÒ RỈ: {gameObject.name} ĐÃ HẾT RÒ RỈ! HÃY CÂN BẰNG LẠI MẠCH ĐIỆN 3 VÒNG!", Color.yellow);
             }
         }
 
