@@ -26,10 +26,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private bool _wasHoldingUseItem = false;
     private float _sabotageRequestedAt;
     private float _slimeThrowRequestedAt = -100f;
+    private float _transformerLeakRequestedAt = -100f;
 
     /// <summary>Máy local đang dùng [Z] để lau camera → máy tính bảng DCA không xử lý [Z] lúc này.</summary>
     public static bool SlimeCleanKeyActive { get; private set; }
     private const float SlimeThrowRequestInterval = 0.5f;
+    private const float TransformerLeakRequestInterval = 0.5f;
 
     private static readonly RaycastHit[] _raycastHitBuffer = new RaycastHit[32];
     private static readonly Collider[] _overlapColliderBuffer = new Collider[32];
@@ -248,8 +250,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
         // 2. Nếu raycast không trúng, quét Sphere quanh nhân vật (hỗ trợ nhặt đồ dưới chân/sau lưng)
         if (found == null)
         {
-            // Infected có sải tay dài hơn khi model được scale; quét đủ rộng để tìm thấy E-Box.
-            float searchRadius = infectedController != null ? Mathf.Max(detectRadius, 3.5f) : detectRadius;
+            // Infected có sải tay dài hơn khi model được scale; quét đủ rộng để tìm thấy E-Box và Biến áp.
+            float searchRadius = infectedController != null ? Mathf.Max(detectRadius, 4.0f) : detectRadius;
             int colCount = Physics.OverlapSphereNonAlloc(transform.position, searchRadius, _overlapColliderBuffer, interactableLayer, QueryTriggerInteraction.Collide);
             float closestDist = float.MaxValue;
 
@@ -275,7 +277,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     float angle = Vector3.Angle(transform.forward, toCol.normalized);
                     bool isItemNearFeet = interactable is ItemPickupInteractable && toCol.magnitude <= 1.2f;
 
-                    float maxAngle = interactable is Outbreak.WireTask.EBoxInteraction && infectedController != null
+                    float maxAngle = (interactable is Outbreak.WireTask.EBoxInteraction || interactable is ITransformerBioLeakInteractable) && infectedController != null
                         ? 100f : 65f;
                     if (angle > maxAngle && !isItemNearFeet)
                         continue;
@@ -475,7 +477,20 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private bool ShouldIgnoreInteractable(IInteractable interactable)
     {
         PlayerState playerState = GetComponent<PlayerState>();
-        if (playerState != null && playerState.IsInfected) return true;
+        if (playerState != null && playerState.IsInfected)
+        {
+            // Infected chỉ tương tác với các mục tiêu phá hoại: biến áp, E-Box, máy phát, camera
+            if (interactable is ITransformerBioLeakInteractable
+                or Outbreak.WireTask.EBoxInteraction
+                or FuelGeneratorInteractable
+                or Outbreak.CameraRepairTask.CameraRepairInteraction
+                or Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable
+                or Outbreak.CircuitMinigame.SecondaryRegulatorCircuitInteractable)
+            {
+                return false;
+            }
+            return true;
+        }
 
         if (interactable is ItemPickupInteractable
             or Outbreak.Crafting.CraftingStationInteractable
@@ -550,6 +565,21 @@ public class PlayerInteractionDetector : NetworkBehaviour
             return;
         }
 
+        // Infected phá hoại máy biến áp (Quá áp sinh học & Rò rỉ): bấm [Q] một lần, không cần giữ
+        if (currentInteractable is ITransformerBioLeakInteractable bioLeakTarget
+            && bioLeakTarget.CanInfectedBioLeak(playerController))
+        {
+            if (WasSlimeThrowKeyPressed() && Time.time - _transformerLeakRequestedAt > TransformerLeakRequestInterval)
+            {
+                _transformerLeakRequestedAt = Time.time;
+                if (TryResolveActor(playerController, out PlayerState actorState, out _, out _, out _))
+                {
+                    bioLeakTarget.SabotageBioLeak(actorState);
+                }
+            }
+            return;
+        }
+
         // Infected đập E-Box: Host đếm nhát (InfectedSabotage), ở đây chỉ báo bắt đầu / huỷ
         if (currentInteractable is Outbreak.WireTask.EBoxInteraction eBox
             && eBox.GetNetworkSabotage(playerController) is Outbreak.Infected.InfectedSabotage sabotage)
@@ -585,7 +615,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         && generator.Object != null && generator.Object.IsValid)
                         GetInfectedSwinger()?.RequestHoldSwing(generator.Object);
 
-                    if (currentInteractable is Outbreak.CameraRepairTask.CameraRepairInteraction)
+                    if (currentInteractable is Outbreak.CameraRepairTask.CameraRepairInteraction
+                        || currentInteractable is ITransformerBioLeakInteractable)
                         GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
                 }
 
@@ -628,9 +659,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
         return pressed;
     }
 
-    /// <summary>Phím hiện trên keycap: Infected chọi nhờn dùng [Q], còn lại [E].</summary>
+    /// <summary>Phím hiện trên keycap: Infected chọi nhờn / làm rò rỉ biến áp dùng [Q], còn lại [E].</summary>
     private string PromptKey(IInteractable interactable)
     {
+        if (interactable is ITransformerBioLeakInteractable transformer && transformer.CanInfectedBioLeak(playerController))
+            return "Q";
+
         if (interactable is Outbreak.CameraRepairTask.CameraRepairInteraction camera)
         {
             if (camera.IsSlimeThrowFor(playerController)) return "Q";
@@ -674,7 +708,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
                     rescue.RPC_StopRescuing(Runner.LocalPlayer);
                 }
             }
-            if (currentInteractable is Outbreak.CameraRepairTask.CameraRepairInteraction)
+            if (currentInteractable is Outbreak.CameraRepairTask.CameraRepairInteraction
+                || currentInteractable is ITransformerBioLeakInteractable)
             {
                 GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             }

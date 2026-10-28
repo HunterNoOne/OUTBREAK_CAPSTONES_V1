@@ -23,7 +23,7 @@ namespace Outbreak.CircuitMinigame
     /// - Infected: Giữ phím [E] để phá hoại, ngắt điện phụ và mở lại nhiệm vụ cho Survivor.
     /// </summary>
     [RequireComponent(typeof(GameTaskObject))]
-    public class SecondaryRegulatorCircuitInteractable : NetworkInteractableObject, ILocalClientInteractable
+    public class SecondaryRegulatorCircuitInteractable : NetworkInteractableObject, ILocalClientInteractable, ITransformerBioLeakInteractable
     {
         [Header("Minigame References")]
         [Tooltip("Kéo CircuitMinigameCanvas (hoặc component CircuitMinigameManager) vào đây (nếu để trống script tự tìm)")]
@@ -50,9 +50,12 @@ namespace Outbreak.CircuitMinigame
 
         [Header("State")]
         [Networked] public NetworkBool NetworkedIsRepaired { get; set; }
+        [Networked] public NetworkBool NetworkedIsBioLeaking { get; set; }
         private bool _localIsRepaired = false;
+        private bool _localIsBioLeaking = false;
 
         public bool IsRepaired => (Object != null && Object.IsValid) ? (bool)NetworkedIsRepaired : _localIsRepaired;
+        public bool IsBioLeaking => (Object != null && Object.IsValid) ? (bool)NetworkedIsBioLeaking : _localIsBioLeaking;
 
         private GameTaskObject _taskObj;
 
@@ -61,16 +64,9 @@ namespace Outbreak.CircuitMinigame
             _taskObj = GetComponent<GameTaskObject>();
         }
 
-        public override InteractType InteractionType
-        {
-            get
-            {
-                PlayerState local = PlayerState.FindLocalPlayer();
-                return local != null && local.IsInfected ? InteractType.Hold : InteractType.Instant;
-            }
-        }
+        public override InteractType InteractionType => IsBioLeaking ? InteractType.Hold : InteractType.Instant;
 
-        public override float HoldDuration => InfectedSabotage.Duration;
+        public override float HoldDuration => 8f; // Bấm và giữ [E] trong 8s để sửa (DCA/Survivor)
 
         public override string GetInteractionPrompt(PlayerController player)
         {
@@ -79,12 +75,18 @@ namespace Outbreak.CircuitMinigame
             // Xử lý quái vật Infected
             if (state != null && state.IsInfected)
             {
-                if (!IsRepaired) return $"{gameObject.name} chưa hoạt động";
                 if (stunned) return string.Empty;
-                return $"Giữ [E] Phá {gameObject.name} (+15 EXP)";
+                if (IsBioLeaking) return $"{gameObject.name} đang bị rò rỉ sinh học";
+                if (!IsRepaired) return $"{gameObject.name} chưa hoạt động";
+                return $"Bấm [Q] Làm Rò Rỉ {gameObject.name} (+15 EXP)";
             }
 
-            // Xử lý Survivor
+            // Xử lý DCA / Survivor
+            if (IsBioLeaking)
+            {
+                return $"Giữ [E] Sửa Rò Rỉ & Quá Áp Sinh Học (8s)";
+            }
+
             if (IsRepaired)
             {
                 return $"{gameObject.name} Đã Cân Bằng (100%)";
@@ -102,16 +104,17 @@ namespace Outbreak.CircuitMinigame
 
         public override bool CanInteract(PlayerController player)
         {
-            if (player == null) return false;
+            if (!PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out Vector3 actorPos))
+                return false;
 
-            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _))
+            if (state != null && state.IsInfected)
             {
-                if (state != null && state.IsInfected)
-                {
-                    if (state.IsIncapacitated || stunned) return false;
-                    if (!IsRepaired) return false;
-                    return IsWithinDistance(player.transform.position);
-                }
+                return CanInfectedBioLeak(player);
+            }
+
+            if (IsBioLeaking)
+            {
+                return CanSurvivorRepairLeak(player);
             }
 
             if (IsRepaired) return false;
@@ -123,18 +126,160 @@ namespace Outbreak.CircuitMinigame
                 return false;
             }
 
-            return IsWithinDistance(player.transform.position);
+            return IsWithinDistance(actorPos);
         }
 
-        private bool IsWithinDistance(Vector3 playerPos)
+        public bool CanInfectedBioLeak(PlayerController player)
+        {
+            if (!PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out Vector3 actorPos))
+                return false;
+
+            if (state == null || !state.IsInfected || state.IsIncapacitated || stunned) return false;
+            if (!IsRepaired || IsBioLeaking) return false;
+            return IsWithinDistance(actorPos);
+        }
+
+        public void SabotageBioLeak(PlayerState state)
+        {
+            if (state == null || state.IsIncapacitated) return;
+            if (!IsRepaired || IsBioLeaking) return;
+
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority)
+                    ExecuteSabotageBioLeak(state);
+                else
+                    RPC_SabotageBioLeak();
+            }
+            else
+            {
+                ExecuteSabotageBioLeak(state);
+            }
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_SabotageBioLeak()
+        {
+            ExecuteSabotageBioLeak(null);
+        }
+
+        private void ExecuteSabotageBioLeak(PlayerState state)
+        {
+            _localIsBioLeaking = true;
+            _localIsRepaired = false;
+            if (Object != null && Object.IsValid)
+            {
+                NetworkedIsBioLeaking = true;
+                NetworkedIsRepaired = false;
+            }
+
+            if (state != null) state.AddEvolutionPoints(15f);
+            NoiseManager.Instance?.MakeNoise(transform.position, 40f, NoiseType.GeneratorFail);
+            Debug.Log($"<color=#FF5555>[SecondaryRegulator] {gameObject.name} đã bị Infected làm QUÁ ÁP SINH HỌC & RÒ RỈ!</color>");
+
+            if (PowerGridManager.Instance != null)
+            {
+                PowerGridManager.Instance.SetSecondaryRegulatorRepaired(false);
+                PowerGridManager.Instance.EvaluateGrid();
+            }
+
+            RPC_NotifyBioLeakChanged(true);
+        }
+
+        public bool CanSurvivorRepairLeak(PlayerController player)
+        {
+            if (!IsBioLeaking) return false;
+            if (!PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out Vector3 actorPos))
+                return false;
+
+            if (state == null || state.IsInfected || state.IsIncapacitated || stunned) return false;
+            return IsWithinDistance(actorPos);
+        }
+
+        public void CompleteRepairBioLeak(PlayerState state)
+        {
+            if (!IsBioLeaking) return;
+
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority)
+                    ExecuteRepairBioLeak(state);
+                else
+                    RPC_RepairBioLeak();
+            }
+            else
+            {
+                ExecuteRepairBioLeak(state);
+            }
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RepairBioLeak()
+        {
+            ExecuteRepairBioLeak(null);
+        }
+
+        private void ExecuteRepairBioLeak(PlayerState state)
+        {
+            _localIsBioLeaking = false;
+            _localIsRepaired = true;
+            if (Object != null && Object.IsValid)
+            {
+                NetworkedIsBioLeaking = false;
+                NetworkedIsRepaired = true;
+            }
+
+            if (PowerGridManager.Instance != null)
+            {
+                PowerGridManager.Instance.SetSecondaryRegulatorRepaired(true);
+                PowerGridManager.Instance.EvaluateGrid();
+            }
+
+            // Reset chuỗi minigame 3 vòng
+            ResetPuzzleChain();
+
+            RPC_NotifyBioLeakChanged(false);
+            Debug.Log($"<color=#00FFA3>[SecondaryRegulator] {gameObject.name} đã được sửa rò rỉ sinh học & reset chuỗi minigame 3 vòng (TaskManager giữ nguyên).</color>");
+        }
+
+        public void ResetPuzzleChain()
+        {
+            roundsPerMatch = 3;
+            if (levelPool != null && levelPool.Count > 1)
+            {
+                for (int i = levelPool.Count - 1; i > 0; i--)
+                {
+                    int rnd = UnityEngine.Random.Range(0, i + 1);
+                    var temp = levelPool[i];
+                    levelPool[i] = levelPool[rnd];
+                    levelPool[rnd] = temp;
+                }
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyBioLeakChanged(NetworkBool isLeaking)
+        {
+            if (isLeaking)
+            {
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ CẢNH BÁO: {gameObject.name} BỊ QUÁ ÁP SINH HỌC & RÒ RỈ! NGUỒN ĐIỆN BỊ CẮT!", Color.red);
+            }
+            else
+            {
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ ĐÃ KHẮC PHỤC RÒ RỈ: {gameObject.name} ĐÃ ĐƯỢC SỬA XONG & ĐIỆN ĐÃ ĐƯỢC KHÔI PHỤC!", Color.green);
+            }
+        }
+
+        private bool IsWithinDistance(Vector3 actorPos)
         {
             Collider col = GetComponent<Collider>();
+            float maxDist = Mathf.Max(maxInteractionDistance, 4.0f);
             if (col != null)
             {
-                Vector3 closest = col.ClosestPoint(playerPos);
-                return Vector3.Distance(closest, playerPos) <= maxInteractionDistance;
+                Vector3 closest = col.ClosestPoint(actorPos);
+                return Vector3.Distance(closest, actorPos) <= maxDist;
             }
-            return Vector3.Distance(transform.position, playerPos) <= maxInteractionDistance;
+            return Vector3.Distance(transform.position, actorPos) <= maxDist;
         }
 
         public void OnLocalInteract(PlayerController player)
@@ -146,11 +291,19 @@ namespace Outbreak.CircuitMinigame
         {
             if (player == null || !CanInteract(player)) return;
 
-            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _)
-                && state != null && state.IsInfected)
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _))
             {
-                SabotageRegulator(state, stunned);
-                return;
+                if (state != null && state.IsInfected)
+                {
+                    return; // Infected dùng phím [Q]
+                }
+
+                // DCA / Survivor hoàn thành 10 giây giữ [E]
+                if (IsBioLeaking)
+                {
+                    CompleteRepairBioLeak(state);
+                    return;
+                }
             }
 
             // Mở minigame bảng mạch
@@ -267,27 +420,10 @@ namespace Outbreak.CircuitMinigame
                 PowerGridManager.Instance.EvaluateGrid();
             }
 
-            if (_taskObj != null)
+            // Báo cáo hoàn thành lên TaskManager lần đầu (không bao giờ gọi Reopen)
+            if (_taskObj != null && repaired)
             {
-                if (repaired) _taskObj.ReportComplete();
-                else _taskObj.Reopen();
-            }
-        }
-
-        private void SabotageRegulator(PlayerState state, bool stunned)
-        {
-            if (state == null || state.IsIncapacitated || stunned) return;
-            if (!IsRepaired) return;
-
-            SetRepaired(false);
-            state.AddEvolutionPoints(15f);
-            NoiseManager.Instance?.MakeNoise(transform.position, 40f, NoiseType.GeneratorFail);
-            Debug.Log($"<color=#FF5555>[SecondaryRegulator] {gameObject.name} đã bị Infected phá hoại!</color>");
-
-            if (PowerGridManager.Instance != null)
-            {
-                PowerGridManager.Instance.SetSecondaryRegulatorRepaired(false);
-                PowerGridManager.Instance.EvaluateGrid();
+                _taskObj.ReportComplete();
             }
         }
 
