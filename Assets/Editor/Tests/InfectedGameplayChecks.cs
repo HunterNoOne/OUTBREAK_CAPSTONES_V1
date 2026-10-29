@@ -18,7 +18,8 @@ namespace OUTBREAK.Editor
             CheckStamina();
             CheckMovementBuff();
             CheckMeleeGeometry();
-            Debug.Log("[Infected QA] PASS: stamina drain/recovery/exhaustion/snapshot, movement buffs, scaled melee reach/cone/wall occlusion.");
+            CheckSabotageCooldownConstants();
+            Debug.Log("[Infected QA] PASS: stamina drain/recovery/exhaustion/snapshot, movement buffs, scaled melee reach/cone/wall occlusion, 60s sabotage cooldowns.");
         }
 
         private static void CheckStamina()
@@ -119,6 +120,18 @@ namespace OUTBREAK.Editor
                 Object.DestroyImmediate(wall);
                 UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+
+        private static void CheckSabotageCooldownConstants()
+        {
+            Require(Mathf.Approximately(Outbreak.Interaction.FuelGeneratorInteractable.SabotageCooldownSeconds, 60f),
+                "FuelGenerator sabotage cooldown must be exactly 60s.");
+            Require(Mathf.Approximately(Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable.SabotageCooldownSeconds, 60f),
+                "GeneratorPuzzle sabotage cooldown must be exactly 60s.");
+            Require(Mathf.Approximately(Outbreak.CircuitMinigame.SecondaryRegulatorCircuitInteractable.SabotageCooldownSeconds, 60f),
+                "SecondaryRegulator sabotage cooldown must be exactly 60s.");
+            Require(Mathf.Approximately(Outbreak.Game.TaskManager.EBoxCutCooldown, 60f),
+                "EBox cut cooldown must be exactly 60s.");
         }
 
         private static void Require(bool condition, string message)

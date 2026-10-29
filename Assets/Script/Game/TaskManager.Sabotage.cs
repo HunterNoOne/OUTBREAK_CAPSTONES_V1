@@ -12,7 +12,7 @@ namespace Outbreak.Game
     /// </summary>
     public partial class TaskManager
     {
-        public const float EBoxCutCooldown = 45f;
+        public const float EBoxCutCooldown = 60f;
         public const float EBoxCutExp = 15f;
 
         private readonly HashSet<int> _boxesBeingWired = new HashSet<int>();

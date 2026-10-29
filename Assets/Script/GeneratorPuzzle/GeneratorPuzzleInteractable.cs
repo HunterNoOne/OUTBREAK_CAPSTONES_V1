@@ -15,9 +15,16 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         [Networked] public NetworkBool NetworkedIsRepaired { get; set; }
         [Networked] public NetworkBool NetworkedIsBioLeaking { get; set; }
         [Networked] public int NetworkedStage { get; set; }
+        [Networked] public TickTimer NetworkedSabotageCooldown { get; set; }
+        public const float SabotageCooldownSeconds = 60f;
         private bool _localIsRepaired = false;
         private bool _localIsBioLeaking = false;
         private int _localStage = (int)PuzzleStage.Routing;
+        private float _localSabotageCooldownEndTime = 0f;
+
+        public float SabotageCooldownRemaining => (Object != null && Object.IsValid && Runner != null && NetworkedSabotageCooldown.IsRunning)
+            ? (NetworkedSabotageCooldown.RemainingTime(Runner) ?? 0f)
+            : Mathf.Max(0f, _localSabotageCooldownEndTime - Time.time);
 
         // Trạng thái sửa riêng của máy phát này
         public bool IsRepaired => (Object != null && Object.IsValid) ? (bool)NetworkedIsRepaired : _localIsRepaired;
@@ -54,12 +61,20 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         public void SetRepaired(bool repaired)
         {
             _localIsRepaired = repaired;
+            if (repaired)
+            {
+                _localSabotageCooldownEndTime = Time.time + SabotageCooldownSeconds;
+            }
             if (Object != null && Object.IsValid)
             {
                 if (HasStateAuthority)
                 {
                     NetworkedIsRepaired = repaired;
-                    if (repaired) NetworkedStage = (int)PuzzleStage.Completed;
+                    if (repaired)
+                    {
+                        NetworkedStage = (int)PuzzleStage.Completed;
+                        NetworkedSabotageCooldown = TickTimer.CreateFromSeconds(Runner, SabotageCooldownSeconds);
+                    }
                 }
                 else
                 {
@@ -85,7 +100,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         private void RPC_SetRepaired(NetworkBool repaired)
         {
             NetworkedIsRepaired = repaired;
-            if (repaired) NetworkedStage = (int)PuzzleStage.Completed;
+            if (repaired)
+            {
+                NetworkedStage = (int)PuzzleStage.Completed;
+                NetworkedSabotageCooldown = TickTimer.CreateFromSeconds(Runner, SabotageCooldownSeconds);
+            }
             else NetworkedStage = (int)PuzzleStage.Routing;
 
             var taskObj = GetComponent<GameTaskObject>();
@@ -108,6 +127,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 if (stunned) return string.Empty;
                 if (IsBioLeaking) return $"{gameObject.name} đang bị rò rỉ sinh học";
                 if (!IsRepaired) return $"{gameObject.name} chưa hoạt động";
+                if (SabotageCooldownRemaining > 0f) return $"⏳ {gameObject.name} đang bảo hộ (đợi {Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
                 return $"Bấm [Q] Làm Rò Rỉ {gameObject.name} (+15 EXP)";
             }
 
@@ -164,14 +184,14 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 return false;
 
             if (state == null || !state.IsInfected || state.IsIncapacitated || stunned) return false;
-            if (!IsRepaired || IsBioLeaking) return false;
+            if (!IsRepaired || IsBioLeaking || SabotageCooldownRemaining > 0f) return false;
             return IsWithinDistance(actorPos);
         }
 
         public void SabotageBioLeak(PlayerState state)
         {
             if (state == null || state.IsIncapacitated) return;
-            if (!IsRepaired || IsBioLeaking) return;
+            if (!IsRepaired || IsBioLeaking || SabotageCooldownRemaining > 0f) return;
 
             if (Object != null && Object.IsValid)
             {

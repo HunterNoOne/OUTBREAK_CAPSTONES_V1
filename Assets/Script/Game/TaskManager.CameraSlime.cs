@@ -6,7 +6,7 @@ namespace Outbreak.Game
 {
     public partial class TaskManager
     {
-        private const float CameraSlimeCooldownSeconds = 35f;
+        private const float CameraSlimeCooldownSeconds = 60f;
         private const float CameraSlimeImpactSeconds = 0.8f;
 
         [Networked] private int SlimedCameraMask { get; set; }

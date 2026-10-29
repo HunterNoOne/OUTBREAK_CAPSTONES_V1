@@ -29,7 +29,9 @@ namespace Outbreak.Interaction
         [Networked] public TickTimer NetworkedFuelTimer { get; set; }     // Bộ đếm hết nhiên liệu
         [Networked] public NetworkBool NetworkedIsBroken { get; set; }    // Máy đang bị Infected phá hoại
         [Networked] public TickTimer NetworkedBrokenTimer { get; set; }   // Bộ đếm 120s hỏng
+        [Networked] public TickTimer NetworkedSabotageCooldown { get; set; } // Cooldown 60s sau khi sửa xong
 
+        public const float SabotageCooldownSeconds = 60f;
         public const float BrokenDurationSeconds = 120f;
         public const float RepairHoldSeconds = 10f;
         public const float PowerCutExp = 15f;
@@ -41,6 +43,10 @@ namespace Outbreak.Interaction
         public bool IsBroken => (Object != null && Object.IsValid) && (bool)NetworkedIsBroken;
 
         public bool QuestCompleted => (Object != null && Object.IsValid) && (bool)NetworkedQuestCompleted;
+
+        public float SabotageCooldownRemaining => (Object != null && Object.IsValid && Runner != null && NetworkedSabotageCooldown.IsRunning)
+            ? (NetworkedSabotageCooldown.RemainingTime(Runner) ?? 0f)
+            : 0f;
 
         private bool _lastRunningState = false;
         private GameObject _brokenVfxInstance;
@@ -100,6 +106,9 @@ namespace Outbreak.Interaction
                 if (!IsSpawnedAndRunning())
                     return string.Empty;
 
+                if (SabotageCooldownRemaining > 0f)
+                    return $"\u23f3 Máy đang bảo hộ (đợi {Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
+
                 return "Giữ [E] Phá hoại máy cấp điện (+15 EXP)";
             }
 
@@ -150,7 +159,7 @@ namespace Outbreak.Interaction
 
             if (state != null && state.IsInfected)
             {
-                return !state.IsIncapacitated && !stunned && IsSpawnedAndRunning() && !IsBroken;
+                return !state.IsIncapacitated && !stunned && IsSpawnedAndRunning() && !IsBroken && SabotageCooldownRemaining <= 0f;
             }
 
             if (player == null)
@@ -194,7 +203,7 @@ namespace Outbreak.Interaction
 
             if (state != null && state.IsInfected)
             {
-                if (!state.IsIncapacitated && !stunned && IsSpawnedAndRunning() && !IsBroken)
+                if (!state.IsIncapacitated && !stunned && IsSpawnedAndRunning() && !IsBroken && SabotageCooldownRemaining <= 0f)
                 {
                     RPC_SabotageByInfected(callerId);
                 }
@@ -265,7 +274,7 @@ namespace Outbreak.Interaction
         public void RPC_SabotageByInfected(NetworkId infectedId)
         {
             if (!HasStateAuthority) return;
-            if (!IsSpawnedAndRunning() || IsBroken) return;
+            if (!IsSpawnedAndRunning() || IsBroken || SabotageCooldownRemaining > 0f) return;
 
             NetworkedIsBroken = true;
             NetworkedBrokenTimer = TickTimer.CreateFromSeconds(Runner, BrokenDurationSeconds);
@@ -293,6 +302,7 @@ namespace Outbreak.Interaction
             NetworkedIsBroken = false;
             NetworkedBrokenTimer = TickTimer.None;
             NetworkedFuelTimer = TickTimer.None; // Sửa xong máy hết hỏng, cần nạp lại Than
+            NetworkedSabotageCooldown = TickTimer.CreateFromSeconds(Runner, SabotageCooldownSeconds);
 
             NoiseManager.Instance?.MakeNoise(transform.position, 35f, NoiseType.GeneratorComplete);
             Debug.Log("[FuelGenerator] Survivor/DCA đã sửa xong máy cấp điện! Cần nạp than để phát điện trở lại.");
@@ -307,6 +317,7 @@ namespace Outbreak.Interaction
                     NetworkedIsBroken = false;
                     NetworkedBrokenTimer = TickTimer.None;
                     NetworkedFuelTimer = TickTimer.None;
+                    NetworkedSabotageCooldown = TickTimer.CreateFromSeconds(Runner, SabotageCooldownSeconds);
                     Debug.Log("[FuelGenerator] Đã hết 120s hỏng hóc! Máy cấp điện kết thúc hỏng và chờ nạp lại Than.");
                 }
             }
