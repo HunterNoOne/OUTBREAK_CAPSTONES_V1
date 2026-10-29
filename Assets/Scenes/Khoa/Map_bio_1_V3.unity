@@ -22710,6 +22710,8 @@ MonoBehaviour:
   generatorPuzzleUIPanel: {fileID: 803670306}
   _NetworkedIsRepaired:
     _value: 0
+  _NetworkedIsBioLeaking:
+    _value: 0
   _NetworkedStage: 0
 --- !u!114 &510176856
 MonoBehaviour:
@@ -24795,7 +24797,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 26629.344
+  phase: 26990.988
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -50078,7 +50080,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 26629.344
+  phase: 26990.988
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -356421,6 +356423,8 @@ MonoBehaviour:
   levelData: {fileID: 11400000, guid: 9f8d844a6abc225478545c00d0d96f3f, type: 2}
   requireMainPowerOnline: 0
   _NetworkedIsRepaired:
+    _value: 0
+  _NetworkedIsBioLeaking:
     _value: 0
 --- !u!4 &8773243337629499789
 Transform:
