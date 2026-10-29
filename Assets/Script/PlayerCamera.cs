@@ -630,6 +630,8 @@ public class PlayerCamera : NetworkBehaviour
         playerCamera.transform.rotation = viewRotation;
     }
 
+    private static RaycastHit[] _sphereCastHitBuffer = new RaycastHit[16];
+
     /// <summary>Kéo camera sau lưng lại gần khi bị tường chắn, bỏ qua collider của chính mình.</summary>
     private Vector3 ClipSwingOrbit(Vector3 center, Vector3 wanted)
     {
@@ -639,10 +641,20 @@ public class PlayerCamera : NetworkBehaviour
         dir /= wantedDistance;
 
         float allowed = wantedDistance;
-        RaycastHit[] hits = Physics.SphereCastAll(center, collisionRadius, dir, wantedDistance,
+        int hitCount = Physics.SphereCastNonAlloc(center, collisionRadius, dir, _sphereCastHitBuffer, wantedDistance,
             collisionMask, QueryTriggerInteraction.Ignore);
-        foreach (RaycastHit hit in hits)
+
+        // Nếu bộ đệm bị đầy, mở rộng gấp đôi kích thước để không bỏ sót collider
+        if (hitCount >= _sphereCastHitBuffer.Length)
         {
+            _sphereCastHitBuffer = new RaycastHit[_sphereCastHitBuffer.Length * 2];
+            hitCount = Physics.SphereCastNonAlloc(center, collisionRadius, dir, _sphereCastHitBuffer, wantedDistance,
+                collisionMask, QueryTriggerInteraction.Ignore);
+        }
+
+        for (int i = 0; i < hitCount; i++)
+        {
+            ref readonly RaycastHit hit = ref _sphereCastHitBuffer[i];
             if (hit.collider == null || hit.collider.transform.IsChildOf(transform)) continue;
             if (hit.distance <= 0f) continue; // Đã chồng sẵn lúc bắt đầu cast
             allowed = Mathf.Min(allowed, hit.distance);

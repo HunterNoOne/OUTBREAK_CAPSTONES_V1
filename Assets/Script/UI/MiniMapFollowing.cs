@@ -34,12 +34,20 @@ namespace OUTBREAK.UI
             }
         }
 
+        private float _searchPlayerTimer = 0f;
+        private const float SearchPlayerInterval = 0.5f;
+
         private void LateUpdate()
         {
-            // Tự động tìm Local Player nếu chưa gán
+            // Tự động tìm Local Player nếu chưa gán (giới hạn tần suất 0.5s/lần để tránh lag CPU)
             if (player == null)
             {
-                FindLocalPlayer();
+                _searchPlayerTimer -= Time.deltaTime;
+                if (_searchPlayerTimer <= 0f)
+                {
+                    _searchPlayerTimer = SearchPlayerInterval;
+                    FindLocalPlayer();
+                }
                 if (player == null) return;
             }
 

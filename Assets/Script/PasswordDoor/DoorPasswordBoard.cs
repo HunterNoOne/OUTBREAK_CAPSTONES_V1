@@ -134,18 +134,16 @@ namespace Outbreak.PasswordDoor
         {
             get
             {
-                // 1. Nếu có cấu hình danh sách E-Box riêng cho KeyPad: chỉ cần 1 trong các E-Box này đã nối dây là hoạt động được
-                if (requiredEBoxes != null && requiredEBoxes.Count > 0)
+                // Cây nguồn điện (Power Hierarchy): Gốc (Nguồn tổng) -> Thân (Biến áp/Điều áp) -> Cành (E-Box phòng) -> Quả (Keypad & Cửa)
+                // 1. Nếu GỐC (Máy phát/Máy cấp điện) hoặc THÂN (Biến áp/Điều áp) chết -> Keypad mất điện ngay lập tức!
+                if (PowerGridManager.Instance != null)
                 {
-                    foreach (var eb in requiredEBoxes)
-                    {
-                        if (eb != null && (eb.IsFixed || (eb.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
-                            return true;
-                    }
-                    return false;
+                    if (!PowerGridManager.Instance.IsMainPowerOnline) return false;
+                    if (Zone != null && Zone.RequiresSecondaryRegulator && !PowerGridManager.Instance.IsSecondaryRegulatorOnline)
+                        return false;
                 }
 
-                // 2. Nếu bảng thuộc về 1 RoomPowerZone cụ thể trong Scene: Tuân thủ điện của phòng đó (ít nhất 1 E-Box của phòng đã nối)
+                // 2. Nếu bảng thuộc về RoomPowerZone trong Scene -> Tuân thủ nghiêm ngặt trạng thái điện của phòng (Gốc + Thân + Cành E-Box)
                 if (Zone != null)
                 {
                     return Zone.IsRoomPowered;
@@ -157,7 +155,18 @@ namespace Outbreak.PasswordDoor
                     return targetDoorController.IsPowered;
                 }
 
-                // 4. Fallback theo biến _isPowered
+                // 4. Nếu có danh sách E-Box riêng
+                if (requiredEBoxes != null && requiredEBoxes.Count > 0)
+                {
+                    foreach (var eb in requiredEBoxes)
+                    {
+                        if (eb != null && (eb.IsFixed || (eb.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
+                            return true;
+                    }
+                    return false;
+                }
+
+                // 5. Fallback theo biến _isPowered
                 return _isPowered;
             }
         }
@@ -165,6 +174,23 @@ namespace Outbreak.PasswordDoor
         public void SetPowered(bool powered)
         {
             _isPowered = powered;
+            if (!powered)
+            {
+                if (_isInteracting)
+                {
+                    StopDirectKeypadInput();
+                }
+                UpdateScreenDisplay();
+            }
+            else
+            {
+                // Khi có điện trở lại: Nếu trước đó đã giải mã xong, tự động mở cửa!
+                if (_isUnlocked)
+                {
+                    ExecuteUnlockDoors();
+                }
+                UpdateScreenDisplay();
+            }
         }
 
         /// <summary>
@@ -1211,14 +1237,31 @@ namespace Outbreak.PasswordDoor
             if (_isUnlocked || (targetDoorController != null && targetDoorController.IsPasswordUnlocked))
                 return;
 
+            _isUnlocked = true;
+
+            // Báo cáo hoàn thành nhiệm vụ nếu có GameTaskObject gắn trên bảng
+            if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
+            if (_taskObj != null)
+            {
+                _taskObj.ReportComplete();
+            }
+
+            if (audioSource != null && sfxSuccess != null)
+            {
+                audioSource.PlayOneShot(sfxSuccess);
+            }
+
             if (!IsPowered)
             {
-                Debug.LogWarning("[DoorPasswordBoard] Cửa chưa có điện (E-Box chưa được nối dây), không thể mở cửa!");
+                Debug.LogWarning("[DoorPasswordBoard] Mật khẩu chính xác nhưng phòng đang MẤT ĐIỆN! Trạng thái mở khóa đã lưu, cửa sẽ tự động trượt mở ngay khi có điện lại.");
                 return;
             }
 
-            _isUnlocked = true;
+            ExecuteUnlockDoors();
+        }
 
+        private void ExecuteUnlockDoors()
+        {
             // 1. Mở danh sách tất cả các cửa được chọn (Tùy chọn theo user, mở cùng lúc nhiều cửa)
             if (targetDoors != null && targetDoors.Count > 0)
             {
@@ -1249,19 +1292,7 @@ namespace Outbreak.PasswordDoor
                 targetDoorAnimator.Play("Bio_AutoDoor_Open");
             }
 
-            if (audioSource != null && sfxSuccess != null)
-            {
-                audioSource.PlayOneShot(sfxSuccess);
-            }
-
-            // Báo cáo hoàn thành nhiệm vụ nếu có GameTaskObject gắn trên bảng (tương tự các task khác)
-            if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
-            if (_taskObj != null)
-            {
-                _taskObj.ReportComplete();
-            }
-
-            Debug.Log($"[DoorPasswordBoard] Mật khẩu chính xác! ĐÃ MỞ CỬA: {(targetDoorController != null ? targetDoorController.name : gameObject.name)}");
+            Debug.Log($"[DoorPasswordBoard] ĐÃ MỞ CỬA THÀNH CÔNG: {(targetDoorController != null ? targetDoorController.name : gameObject.name)}");
         }
     }
 }

@@ -53,16 +53,26 @@ namespace Outbreak.Infected
             }
         }
 
+        private static Collider[] _sniffOverlapBuffer = new Collider[32];
+
         private void Update()
         {
             if (localSniffRemaining > 0f)
             {
                 localSniffRemaining -= Time.deltaTime;
                 
-                // Highlight liên tục những người trong bán kính
-                Collider[] hits = Physics.OverlapSphere(transform.position, sniffRadius, playerLayer);
-                foreach (var hit in hits)
+                // Highlight liên tục những người trong bán kính mà không cấp phát GC mỗi frame
+                int hitCount = Physics.OverlapSphereNonAlloc(transform.position, sniffRadius, _sniffOverlapBuffer, playerLayer);
+                if (hitCount >= _sniffOverlapBuffer.Length)
                 {
+                    _sniffOverlapBuffer = new Collider[_sniffOverlapBuffer.Length * 2];
+                    hitCount = Physics.OverlapSphereNonAlloc(transform.position, sniffRadius, _sniffOverlapBuffer, playerLayer);
+                }
+
+                for (int i = 0; i < hitCount; i++)
+                {
+                    Collider hit = _sniffOverlapBuffer[i];
+                    if (hit == null) continue;
                     if (hit.gameObject == gameObject) continue;
                     if (hit.transform.IsChildOf(transform)) continue;
                     

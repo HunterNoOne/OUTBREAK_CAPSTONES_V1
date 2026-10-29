@@ -58,6 +58,7 @@
     <Compile Include="Assets\Script\Interaction\ILocalClientInteractable.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraPoint.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventHandler.cs" />
+    <Compile Include="Assets\Script\Core\DisplaySettingsController.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\KnowledgeTerminalInteractable.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileData.cs" />
     <Compile Include="Assets\Script\PlayerTalkingIndicator.cs" />
@@ -95,6 +96,7 @@
     <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskUI.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitVoltageGaugeUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Kit.cs" />
+    <Compile Include="Assets\Script\Core\GraphicsSettingsUIBinder.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\Stage1_Routing.cs" />
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
@@ -116,6 +118,7 @@
     <Compile Include="Assets\Script\Lobby\PlayerRole.cs" />
     <Compile Include="Assets\Script\Infected\InfectedSpineAim.cs" />
     <Compile Include="Assets\Script\Game\VaccineSynthesisPuzzle.cs" />
+    <Compile Include="Assets\Script\Core\AudioSettingsController.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\RadarBehavior.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorButton.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SkewTextExample.cs" />
@@ -130,6 +133,7 @@
     <Compile Include="Assets\Script\UI\ElectricPistolAmmoHUD.cs" />
     <Compile Include="Assets\Script\Game\ChemicalMixingStation.Formula.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMapModule.cs" />
+    <Compile Include="Assets\Script\Core\FrameRateManager.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />
     <Compile Include="Assets\Script\Game\ChemicalMixingStation.Visuals.cs" />
     <Compile Include="Assets\Script\Game\CombatProfile.cs" />
@@ -299,6 +303,7 @@
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\SterileGlovesBehavior.cs" />
     <Compile Include="Assets\Script\Interaction\IInteractable.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineBehavior.cs" />
+    <Compile Include="Assets\Script\Core\ControlsSettingsController.cs" />
     <Compile Include="Assets\Script\Game\DiseaseType.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineFeverBehavior.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyNicknameModal.cs" />
@@ -307,6 +312,7 @@
     <Compile Include="Assets\Script\Game\InfectedAbilityController.VisualsAndZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubePatrol.cs" />
+    <Compile Include="Assets\Script\Core\VoiceSettingsController.cs" />
     <Compile Include="Assets\Script\Game\Workflow\ThreatSensor.cs" />
     <Compile Include="Assets\Script\DrainCleanTask\DrainTrashItem.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_B.cs" />
@@ -328,6 +334,7 @@
     <Compile Include="Assets\Script\UI\InfectedCameraHintHUD.cs" />
     <Compile Include="Assets\Script\Game\FootprintPlacement.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\Stage2_Voltage.cs" />
+    <Compile Include="Assets\Script\Core\AccountSettingsController.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileHUD.cs" />
     <Compile Include="Assets\Script\Lobby\MapData.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\SingleDrawerInteractable.cs" />
@@ -367,6 +374,7 @@
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\ParacetamolBehavior.cs" />
     <Compile Include="Assets\Script\UI\JaggedHudPanel.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ClassroomConsoleInteractable.cs" />
+    <Compile Include="Assets\Script\Core\GraphicsQualityManager.cs" />
     <Compile Include="Assets\Script\Game\LoadingScreenManager.cs" />
     <Compile Include="Assets\Script\Minimap\RoomZone.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitCellUI.cs" />

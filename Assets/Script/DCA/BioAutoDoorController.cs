@@ -418,6 +418,10 @@ namespace OUTBREAK.DCA
         public override void Render()
         {
             bool shouldBeClosed = NetworkedIsClosed || NetworkedRemainingTimer > 0f;
+            if (IsPasswordProtected && !IsPasswordUnlocked)
+            {
+                shouldBeClosed = true;
+            }
             ApplyAnimatorState(shouldBeClosed);
         }
 

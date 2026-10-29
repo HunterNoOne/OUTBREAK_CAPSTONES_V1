@@ -45,6 +45,8 @@ namespace Outbreak.Interaction
         private bool _lastRunningState = false;
         private GameObject _brokenVfxInstance;
 
+        public const float SabotageHoldSeconds = Outbreak.Infected.InfectedSabotage.Duration; // 2.7s (3 nhát chém)
+
         public override InteractType InteractionType
         {
             get
@@ -52,8 +54,8 @@ namespace Outbreak.Interaction
                 PlayerState local = PlayerState.FindLocalPlayer();
                 if (local != null && local.IsInfected)
                 {
-                    // Infected phá hoại bằng phím Q (Instant)
-                    return InteractType.Instant;
+                    // Infected giữ E để đập phá (giống E-Box)
+                    return InteractType.Hold;
                 }
                 // Survivor / DCA: Nếu máy đang hỏng thì Giữ P trong 10s (Hold)
                 if (IsBroken)
@@ -64,7 +66,16 @@ namespace Outbreak.Interaction
             }
         }
 
-        public override float HoldDuration => RepairHoldSeconds;
+        public override float HoldDuration
+        {
+            get
+            {
+                PlayerState local = PlayerState.FindLocalPlayer();
+                if (local != null && local.IsInfected)
+                    return SabotageHoldSeconds;
+                return RepairHoldSeconds;
+            }
+        }
 
         private void Awake()
         {
@@ -79,7 +90,7 @@ namespace Outbreak.Interaction
 
             if (state != null && state.IsInfected)
             {
-                // Nếu máy chưa nạp than hoặc đang hỏng thì không xuất hiện nút Q
+                // Nếu máy chưa nạp than hoặc đang hỏng thì không xuất hiện prompt
                 if (stunned || state.IsIncapacitated)
                     return string.Empty;
 
@@ -89,7 +100,7 @@ namespace Outbreak.Interaction
                 if (!IsSpawnedAndRunning())
                     return string.Empty;
 
-                return "Phá hoại máy cấp điện";
+                return "Giữ [E] Phá hoại máy cấp điện (+15 EXP)";
             }
 
             // Survivor / DCA
@@ -203,6 +214,51 @@ namespace Outbreak.Interaction
             if (!player.Inventory.HasItem(requiredItemId, out int _)) return;
 
             RPC_SubmitFuel(player.Object.Id);
+        }
+
+        /// <summary>
+        /// Kích hoạt phá hoại máy cấp điện (dùng cho cả RPC lẫn nút bấm QA Tester)
+        /// </summary>
+        public void TriggerSabotage()
+        {
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority)
+                {
+                    NetworkedIsBroken = true;
+                    NetworkedBrokenTimer = TickTimer.CreateFromSeconds(Runner, BrokenDurationSeconds);
+                    NetworkedFuelTimer = TickTimer.None;
+                }
+                else
+                {
+                    RPC_SabotageByInfected(default);
+                }
+            }
+            NoiseManager.Instance?.MakeNoise(transform.position, 40f, NoiseType.GeneratorFail);
+            Debug.Log("[FuelGenerator] Đã kích hoạt phá hoại máy cấp điện! Máy hỏng trong 120s.");
+        }
+
+        /// <summary>
+        /// Kích hoạt sửa chữa máy cấp điện (dùng cho cả RPC lẫn nút bấm QA Tester)
+        /// </summary>
+        public void TriggerRepair()
+        {
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority)
+                {
+                    NetworkedIsBroken = false;
+                    NetworkedBrokenTimer = TickTimer.None;
+                    // Nạp sẵn 1 lượng than để máy nổ máy chạy lại ngay lập tức
+                    NetworkedFuelTimer = TickTimer.CreateFromSeconds(Runner, fuelDurationSeconds);
+                }
+                else
+                {
+                    RPC_RepairBySurvivor(default);
+                }
+            }
+            NoiseManager.Instance?.MakeNoise(transform.position, 35f, NoiseType.GeneratorComplete);
+            Debug.Log("[FuelGenerator] Đã sửa máy cấp điện thành công và cấp điện trở lại!");
         }
 
         [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]

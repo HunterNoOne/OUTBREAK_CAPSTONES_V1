@@ -146,29 +146,13 @@ namespace Outbreak.Game
 
         private void Update()
         {
-            // Nếu trận đấu đã bước sang Hồi 2 trở đi: Điện tổng Hồi 1 đã hoàn tất và luôn duy trì Online
-            if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct >= MatchAct.Act2_Labs)
+            // 1. Kiểm tra GỐC CÂY: Máy cấp điện chính (FuelGenerator)
+            bool isGenBroken = mainGenerator != null && mainGenerator.IsBroken;
+            if (isGenBroken)
             {
-                if (!IsMainGeneratorOnline) IsMainGeneratorOnline = true;
-                if (!IsMainTransformerOnline) IsMainTransformerOnline = true;
-
-                if (secondaryRegulator == null || !secondaryRegulator.gameObject.activeInHierarchy || !secondaryRegulator.enabled)
-                {
-                    if (!IsSecondaryRegulatorOnline) IsSecondaryRegulatorOnline = true;
-                }
-                else
-                {
-                    bool regDone = IsTaskDeviceRepaired(secondaryRegulator);
-                    if (regDone != IsSecondaryRegulatorOnline)
-                    {
-                        IsSecondaryRegulatorOnline = regDone;
-                    }
-                }
-                return;
+                if (IsMainGeneratorOnline) IsMainGeneratorOnline = false;
             }
-
-            // 1. Kiểm tra máy cấp điện chính (FuelGenerator)
-            if (mainGenerator != null && mainGenerator.Object != null && mainGenerator.Object.IsValid)
+            else if (mainGenerator != null && mainGenerator.Object != null && mainGenerator.Object.IsValid)
             {
                 bool running = mainGenerator.IsRunning;
                 if (running != IsMainGeneratorOnline)
@@ -176,8 +160,16 @@ namespace Outbreak.Game
                     IsMainGeneratorOnline = running;
                 }
             }
+            else
+            {
+                // Fallback nếu ở Hồi 2 trở đi mà không tìm thấy generator
+                if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct >= MatchAct.Act2_Labs)
+                {
+                    if (!IsMainGeneratorOnline) IsMainGeneratorOnline = true;
+                }
+            }
 
-            // 2. Kiểm tra biến áp / máy phát Hồi 1
+            // 2. Kiểm tra THÂN CÂY: 2 Máy biến áp (Transformers) - Cả 2 biến áp phải hoạt động
             bool transDone = false;
             if (mainTransformers != null && mainTransformers.Count > 0)
             {
@@ -194,14 +186,19 @@ namespace Outbreak.Game
             {
                 transDone = IsTaskDeviceRepaired(mainTransformer);
             }
+            else
+            {
+                // Fallback nếu không có biến áp trong scene
+                transDone = true;
+            }
 
             if (transDone != IsMainTransformerOnline)
             {
                 IsMainTransformerOnline = transDone;
             }
 
-            // 3. Kiểm tra điều áp thứ cấp (Hồi 2)
-            if (secondaryRegulator != null && secondaryRegulator.gameObject.activeInHierarchy)
+            // 3. Kiểm tra điều áp thứ cấp (Cần cho Tech Room)
+            if (secondaryRegulator != null && secondaryRegulator.gameObject.activeInHierarchy && secondaryRegulator.enabled)
             {
                 bool regDone = IsTaskDeviceRepaired(secondaryRegulator);
                 if (regDone != IsSecondaryRegulatorOnline)
@@ -211,7 +208,7 @@ namespace Outbreak.Game
             }
             else
             {
-                // Nếu không có máy điều áp thứ cấp riêng -> Dùng theo biến áp chính
+                // Nếu không có máy điều áp thứ cấp riêng -> Đi theo biến áp chính
                 if (IsMainTransformerOnline != IsSecondaryRegulatorOnline)
                 {
                     IsSecondaryRegulatorOnline = IsMainTransformerOnline;

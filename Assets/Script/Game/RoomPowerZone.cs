@@ -450,18 +450,14 @@ namespace Outbreak.Game
         /// </summary>
         public void EvaluatePower(bool mainPowerOnline, bool techRoomPowerAvailable)
         {
-            // Trong Hồi 2 trở đi, nguồn điện chính kế thừa từ Hồi 1 đã hoàn thành
-            if (TaskManager.Instance != null && TaskManager.Instance.CurrentAct >= MatchAct.Act2_Labs)
+            // Lấy trực tiếp từ PowerGridManager (Gốc + Thân 2 Biến áp)
+            if (PowerGridManager.Instance != null)
             {
-                mainPowerOnline = true;
-                if (PowerGridManager.Instance == null || PowerGridManager.Instance.SecondaryRegulator == null || !PowerGridManager.Instance.SecondaryRegulator.gameObject.activeInHierarchy)
-                {
-                    techRoomPowerAvailable = true;
-                }
+                mainPowerOnline = PowerGridManager.Instance.IsMainPowerOnline;
+                techRoomPowerAvailable = PowerGridManager.Instance.IsTechRoomPowerAvailable;
             }
 
             bool secPower = techRoomPowerAvailable;
-            // Nếu không cấu hình máy điều áp thứ cấp riêng trong Scene thì điện thứ cấp có sẵn khi nguồn chính có
             if (PowerGridManager.Instance == null || PowerGridManager.Instance.SecondaryRegulator == null)
             {
                 secPower = mainPowerOnline;

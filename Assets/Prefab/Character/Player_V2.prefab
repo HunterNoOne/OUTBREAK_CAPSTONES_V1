@@ -287,6 +287,7 @@ GameObject:
   - component: {fileID: 5468627113279166608}
   - component: {fileID: 4636938436167332919}
   - component: {fileID: 4984598108375846460}
+  - component: {fileID: 2580580626933176089}
   - component: {fileID: 6967151362102047021}
   - component: {fileID: 3547432029528840407}
   - component: {fileID: 7429018356402183751}
@@ -298,6 +299,7 @@ GameObject:
   - component: {fileID: 4412101380184600066}
   - component: {fileID: 7795678011036755868}
   - component: {fileID: 5212263215951886900}
+  - component: {fileID: 3731441894764281212}
   m_Layer: 3
   m_Name: Player_V2
   m_TagString: Player
@@ -575,6 +577,8 @@ MonoBehaviour:
   _EvolutionHold: 0
   _InfectionLevel: 0
   _InfectionExposure: 0
+  _IsRepairingMachine:
+    _value: 0
   _PrimarySkill: 0
   _SecondarySkill: 0
   _PrimaryBranch: 0
@@ -612,6 +616,66 @@ MonoBehaviour:
   staminaRegenMultiplierStage2: 0.3
   frenzyGainPerSecond: 6
   frenzyDecayPerSecond: 10
+--- !u!137 &2580580626933176089
+SkinnedMeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3885332549029374771}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 3
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 0
+  m_SkinnedMotionVectors: 1
+  m_Mesh: {fileID: 0}
+  m_Bones: []
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 0}
+  m_AABB:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_DirtyAABB: 1
 --- !u!114 &6967151362102047021
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -885,6 +949,23 @@ MonoBehaviour:
   _aimDistance: 50
   _smoothSpeed: 15
   _maxAimWeight: 1
+--- !u!114 &3731441894764281212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3885332549029374771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f2ff63498c5d4346ab54e8c7f3efcbf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.SurvivorRepairXRayOutline
+  outlineMaterial: {fileID: 2100000, guid: 5f1b2a6b9051e674b9f8cac1fa0caecf, type: 2}
+  targetRenderers: []
+  baseScale: 1.035
+  pulseSpeed: 5
+  pulseAmount: 0.012
 --- !u!1 &4762970806289843252
 GameObject:
   m_ObjectHideFlags: 0
