@@ -24,19 +24,19 @@ namespace OUTBREAK.Core
 
         public static readonly string[] DisplayModeLabels = new string[]
         {
-            "Toàn màn hình (Fullscreen)",
+            "Toàn màn hình (Borderless)",
             "Cửa sổ (Windowed)",
-            "Cửa sổ không viền (Borderless)"
+            "Toàn màn hình độc quyền (Exclusive)"
         };
 
-        private Resolution[] _supportedResolutions;
+        private List<Resolution> _uniqueResolutions = new List<Resolution>();
         private Coroutine _revertCountdownCoroutine;
         private Resolution _previousResolution;
         private FullScreenMode _previousDisplayMode;
         private bool _isPendingConfirmation = false;
 
         public bool IsPendingConfirmation => _isPendingConfirmation;
-        public Resolution[] SupportedResolutions => _supportedResolutions;
+        public Resolution[] SupportedResolutions => _uniqueResolutions != null && _uniqueResolutions.Count > 0 ? _uniqueResolutions.ToArray() : Screen.resolutions;
 
         public event Action OnDisplaySettingsChanged;
         public event Action<int> OnCountdownTick;
@@ -79,33 +79,66 @@ namespace OUTBREAK.Core
 
         /// <summary>
         /// Điền danh sách Resolutions vào Dropdown uGUI/TMP.
+        /// Lọc loại bỏ trùng lặp width x height và ưu tiên tần số quét cao nhất.
         /// </summary>
         public void PopulateResolutionDropdown(TMP_Dropdown dropdown)
         {
             if (dropdown == null) return;
 
             dropdown.ClearOptions();
-            _supportedResolutions = Screen.resolutions;
+            _uniqueResolutions.Clear();
+
+            Resolution[] allRes = Screen.resolutions;
             var resOptions = new List<string>();
             int currentResIndex = 0;
 
-            if (_supportedResolutions != null && _supportedResolutions.Length > 0)
+            if (allRes != null && allRes.Length > 0)
             {
-                for (int i = 0; i < _supportedResolutions.Length; i++)
+                // Gom nhóm theo width x height, chọn refresh rate lớn nhất của mỗi size
+                var dict = new Dictionary<string, Resolution>();
+                for (int i = 0; i < allRes.Length; i++)
                 {
-                    var r = _supportedResolutions[i];
-                    string label = $"{r.width} x {r.height} @ {Mathf.RoundToInt((float)r.refreshRateRatio.value)}Hz";
+                    var r = allRes[i];
+                    string key = $"{r.width}x{r.height}";
+                    if (!dict.ContainsKey(key))
+                    {
+                        dict[key] = r;
+                    }
+                    else
+                    {
+                        // Giữ lại option có refresh rate cao hơn
+                        if (r.refreshRateRatio.value > dict[key].refreshRateRatio.value)
+                        {
+                            dict[key] = r;
+                        }
+                    }
+                }
+
+                int idx = 0;
+                int currentW = Screen.width;
+                int currentH = Screen.height;
+
+                foreach (var kvp in dict)
+                {
+                    Resolution r = kvp.Value;
+                    _uniqueResolutions.Add(r);
+
+                    int hz = Mathf.RoundToInt((float)r.refreshRateRatio.value);
+                    string label = hz > 0 ? $"{r.width} x {r.height} ({hz}Hz)" : $"{r.width} x {r.height}";
                     resOptions.Add(label);
 
-                    if (r.width == Screen.width && r.height == Screen.height)
+                    if (r.width == currentW && r.height == currentH)
                     {
-                        currentResIndex = i;
+                        currentResIndex = idx;
                     }
+                    idx++;
                 }
             }
 
             if (resOptions.Count == 0)
             {
+                Resolution current = Screen.currentResolution;
+                _uniqueResolutions.Add(current);
                 resOptions.Add($"{Screen.width} x {Screen.height}");
             }
 
@@ -114,7 +147,7 @@ namespace OUTBREAK.Core
         }
 
         /// <summary>
-        /// Đổi Display Mode qua Dropdown index.
+        /// Đổi Display Mode qua Dropdown index. Áp dụng và lưu ngay lập tức.
         /// </summary>
         public void SetDisplayModeByIndex(int index)
         {
@@ -126,19 +159,49 @@ namespace OUTBREAK.Core
                 case 2: mode = FullScreenMode.ExclusiveFullScreen; break;
                 default: mode = FullScreenMode.FullScreenWindow; break;
             }
-            StartDisplayConfirmationCountdown(Screen.width, Screen.height, mode);
+
+            Screen.fullScreenMode = mode;
+            PlayerPrefs.SetInt(PREF_DISPLAY_MODE, (int)mode);
+            PlayerPrefs.SetInt(PREF_FULLSCREEN, mode != FullScreenMode.Windowed ? 1 : 0);
+            PlayerPrefs.Save();
+
+            OnDisplaySettingsChanged?.Invoke();
         }
 
         /// <summary>
-        /// Đổi Resolution qua Dropdown index.
+        /// Đổi Resolution qua Dropdown index. Áp dụng và lưu ngay lập tức.
         /// </summary>
         public void SetResolutionByIndex(int index)
         {
-            if (_supportedResolutions != null && index >= 0 && index < _supportedResolutions.Length)
+            if (_uniqueResolutions != null && index >= 0 && index < _uniqueResolutions.Count)
             {
-                Resolution res = _supportedResolutions[index];
-                StartDisplayConfirmationCountdown(res.width, res.height, Screen.fullScreenMode);
+                Resolution res = _uniqueResolutions[index];
+                ApplyResolutionDirect(res.width, res.height);
             }
+        }
+
+        /// <summary>
+        /// Áp dụng độ phân giải trực tiếp và lưu PlayerPrefs.
+        /// </summary>
+        public void ApplyResolutionDirect(int width, int height)
+        {
+            Screen.SetResolution(width, height, Screen.fullScreenMode);
+
+            PlayerPrefs.SetInt(PREF_RESOLUTION_WIDTH, width);
+            PlayerPrefs.SetInt(PREF_RESOLUTION_HEIGHT, height);
+            PlayerPrefs.SetInt(PREF_DISPLAY_MODE, (int)Screen.fullScreenMode);
+            PlayerPrefs.SetInt(PREF_FULLSCREEN, Screen.fullScreen ? 1 : 0);
+            PlayerPrefs.Save();
+
+            _isPendingConfirmation = false;
+            if (_revertCountdownCoroutine != null)
+            {
+                StopCoroutine(_revertCountdownCoroutine);
+                _revertCountdownCoroutine = null;
+            }
+
+            OnDisplaySettingsChanged?.Invoke();
+            OnCountdownFinished?.Invoke();
         }
 
         /// <summary>
@@ -230,13 +293,13 @@ namespace OUTBREAK.Core
         }
 
         /// <summary>
-        /// Gọi khi đóng cửa sổ Settings: Tự động khôi phục cấu hình nếu đang chờ xác nhận.
+        /// Gọi khi đóng cửa sổ Settings: Tự động lưu thiết lập nếu người chơi đang chọn.
         /// </summary>
         public void CancelIfPending()
         {
             if (_isPendingConfirmation)
             {
-                CancelDisplayChange();
+                ApplyDisplayChange();
             }
         }
 

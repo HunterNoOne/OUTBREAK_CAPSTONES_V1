@@ -131,6 +131,7 @@ MonoBehaviour:
   playerMarker: {fileID: 4347898931057446443}
   playerMarkerImage: {fileID: 5901610844121186017}
   taskMarker: {fileID: 8872113476742675402}
+  taskMarkerText: {fileID: 1994653936496182517}
   roomLabel: {fileID: 4431692684648020650}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &376809028231145395
@@ -157,8 +158,8 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 376809028231145395}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.022885766, y: 0.01959455, z: 0.084313974, w: 0.99598366}
+  m_LocalPosition: {x: 0, y: 0, z: 0.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -166,7 +167,7 @@ RectTransform:
   - {fileID: 8917627678879726560}
   - {fileID: 1537344642682870472}
   m_Father: {fileID: 7920497102554165941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -2.802, y: 2.018, z: 9.628}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -275, y: -155}
@@ -189,6 +190,7 @@ MonoBehaviour:
   playerMarker: {fileID: 9000276861064948834}
   playerMarkerImage: {fileID: 7445369645192263512}
   taskMarker: {fileID: 1597774288302954636}
+  taskMarkerText: {fileID: 2878597210620886224}
   roomLabel: {fileID: 6460601549999971078}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &418940320249540559
@@ -353,7 +355,7 @@ GameObject:
   - component: {fileID: 6231783487483031543}
   - component: {fileID: 1545685782413087536}
   m_Layer: 0
-  m_Name: Slot_CHEMICAL
+  m_Name: Slot_TECHNOLOGY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -366,8 +368,8 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 442033122102175630}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.0002209443, y: -0.009009422, z: -0.03802616, w: 0.99923617}
+  m_LocalPosition: {x: 0, y: 0, z: 0.0029335022}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -375,10 +377,10 @@ RectTransform:
   - {fileID: 7342568508108779560}
   - {fileID: 5581570871184214876}
   m_Father: {fileID: 7920497102554165941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -0.065, y: -1.031, z: -4.358}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -120, y: -260}
+  m_AnchoredPosition: {x: -114.68805, y: -220.4346}
   m_SizeDelta: {x: 48, y: 48}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1545685782413087536
@@ -393,11 +395,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09e3552e43ce43f4905f1d81d8b78b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
-  roomId: CHEMICAL
-  roomName: "Ph\xF2ng H\xF3a Ch\u1EA5t (Chemical)"
+  roomId: TECHNOLOGY
+  roomName: "Ph\xF2ng K\u1EF9 Thu\u1EADt"
   playerMarker: {fileID: 2815709691029235252}
   playerMarkerImage: {fileID: 2749035959962483300}
   taskMarker: {fileID: 6042785586917095658}
+  taskMarkerText: {fileID: 0}
   roomLabel: {fileID: 2116626841048759481}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &520097945960922466
@@ -563,8 +566,8 @@ RectTransform:
   m_GameObject: {fileID: 755371422243261780}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.9, y: 0.9, z: 0.9}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 764137795971104099}
   - {fileID: 1986924142182749888}
@@ -593,6 +596,7 @@ MonoBehaviour:
   playerMarker: {fileID: 4289396486669498901}
   playerMarkerImage: {fileID: 2530722723885148749}
   taskMarker: {fileID: 2693312891022357787}
+  taskMarkerText: {fileID: 2579152902319309993}
   roomLabel: {fileID: 4876112982197236024}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &892012765323310215
@@ -756,6 +760,7 @@ MonoBehaviour:
   playerMarker: {fileID: 921139400471713596}
   playerMarkerImage: {fileID: 589825645537937289}
   taskMarker: {fileID: 7499047755713272566}
+  taskMarkerText: {fileID: 2525567344115760458}
   roomLabel: {fileID: 2991215244678497195}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &921139400471713596
@@ -1330,6 +1335,7 @@ MonoBehaviour:
   playerMarker: {fileID: 7823625220497294121}
   playerMarkerImage: {fileID: 2337273008259777045}
   taskMarker: {fileID: 8238726067826015718}
+  taskMarkerText: {fileID: 6511732179565065464}
   roomLabel: {fileID: 9172727822352405554}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &1557831168292676669
@@ -1358,8 +1364,8 @@ RectTransform:
   m_GameObject: {fileID: 1557831168292676669}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.9, y: 0.9, z: 0.9}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 9038337813324992953}
   - {fileID: 6518038373211667088}
@@ -1388,6 +1394,7 @@ MonoBehaviour:
   playerMarker: {fileID: 5422886198296390365}
   playerMarkerImage: {fileID: 8393276062177367412}
   taskMarker: {fileID: 3047059412373158361}
+  taskMarkerText: {fileID: 3273433303478571046}
   roomLabel: {fileID: 6996887980232678109}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &1575683001233659857
@@ -2643,8 +2650,8 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2538088297717844342}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.010614628, y: -0.026022628, z: 0.061544847, w: 0.9977086}
+  m_LocalPosition: {x: 0, y: 0, z: -0.29262924}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2652,7 +2659,7 @@ RectTransform:
   - {fileID: 4342724459841232086}
   - {fileID: 8970603504685097317}
   m_Father: {fileID: 7920497102554165941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -1.03, y: -3.052, z: 7.087}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 165, y: -285}
@@ -2675,8 +2682,146 @@ MonoBehaviour:
   playerMarker: {fileID: 7074659029771755507}
   playerMarkerImage: {fileID: 4631655457329827326}
   taskMarker: {fileID: 7799611346823468164}
+  taskMarkerText: {fileID: 3060070878573766566}
   roomLabel: {fileID: 5027406604884132991}
   markerCanvasGroup: {fileID: 0}
+--- !u!1 &2574616681454246383
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1950509316293667800}
+  - component: {fileID: 7208498029529983180}
+  - component: {fileID: 7599165118543091316}
+  m_Layer: 0
+  m_Name: RoomLabel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1950509316293667800
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2574616681454246383}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1289701591551295806}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: -4}
+  m_SizeDelta: {x: 140, y: 20}
+  m_Pivot: {x: 0.5, y: 1}
+--- !u!222 &7208498029529983180
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2574616681454246383}
+  m_CullTransparentMesh: 1
+--- !u!114 &7599165118543091316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2574616681454246383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: "Ph\xF2ng H\xF3a Ch\u1EA5t (Chemical)"
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 3221219007
+  m_fontColor: {r: 0.75, g: 0.9, b: 1, a: 0.75}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: -1183493901
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 10
+  m_fontSizeBase: 10
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 0
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656b
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &2628507552653797466
 GameObject:
   m_ObjectHideFlags: 0
@@ -3095,13 +3240,13 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3028869527167729534}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.0053036576, y: -0.005626973, z: -0.0265757, w: 0.9996169}
+  m_LocalPosition: {x: 0, y: 0, z: 0.10916345}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5333641548452352984}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0.59, y: -0.661, z: -3.049}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
   m_AnchoredPosition: {x: 0, y: -4}
@@ -3438,6 +3583,81 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
+--- !u!1 &3196431474567986141
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 639460230231042250}
+  - component: {fileID: 3671147842685604435}
+  - component: {fileID: 6887011620309653716}
+  m_Layer: 0
+  m_Name: CenterGlow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &639460230231042250
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3196431474567986141}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3297338479262210945}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 10, y: 10}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &3671147842685604435
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3196431474567986141}
+  m_CullTransparentMesh: 1
+--- !u!114 &6887011620309653716
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3196431474567986141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &3271979193318332913
 GameObject:
   m_ObjectHideFlags: 0
@@ -3494,6 +3714,7 @@ MonoBehaviour:
   playerMarker: {fileID: 1633658123677956235}
   playerMarkerImage: {fileID: 2409300721860051275}
   taskMarker: {fileID: 6638959715145428392}
+  taskMarkerText: {fileID: 847202710581501651}
   roomLabel: {fileID: 5933232128110623031}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &3421883388143755726
@@ -3965,6 +4186,7 @@ RectTransform:
   - {fileID: 2972242908909460909}
   - {fileID: 2349769955211770020}
   - {fileID: 8177216256842545066}
+  - {fileID: 1289701591551295806}
   m_Father: {fileID: 177076182589396390}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4640,7 +4862,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "B\u1EA2N \u0110\u1ED2 <color=#00F5FF>[TAB]</color>"
+  m_text: "B\u1EA2N \u0110\u1ED2 <color=#00F5FF>[M]</color>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -4880,6 +5102,7 @@ MonoBehaviour:
   playerMarker: {fileID: 5983023276223001487}
   playerMarkerImage: {fileID: 2074884958428890699}
   taskMarker: {fileID: 8777629759704106232}
+  taskMarkerText: {fileID: 6130620362195071305}
   roomLabel: {fileID: 2555076295661369686}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &4972995146977203769
@@ -5255,6 +5478,7 @@ MonoBehaviour:
   playerMarker: {fileID: 4274606834875732934}
   playerMarkerImage: {fileID: 5325723833914772573}
   taskMarker: {fileID: 7426705882600323773}
+  taskMarkerText: {fileID: 5027745944898856159}
   roomLabel: {fileID: 8051580527379665975}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &5016262166383743863
@@ -5515,6 +5739,111 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &5127361972127041382
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3297338479262210945}
+  - component: {fileID: 9182193630365834569}
+  - component: {fileID: 2471381425148584212}
+  - component: {fileID: 8945889052299956586}
+  - component: {fileID: 6343839104253489241}
+  m_Layer: 0
+  m_Name: PlayerMarker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &3297338479262210945
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5127361972127041382}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 639460230231042250}
+  m_Father: {fileID: 1289701591551295806}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 28, y: 28}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &9182193630365834569
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5127361972127041382}
+  m_CullTransparentMesh: 1
+--- !u!114 &2471381425148584212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5127361972127041382}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.15, g: 0.9, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!225 &8945889052299956586
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5127361972127041382}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
+--- !u!114 &6343839104253489241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5127361972127041382}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.05, g: 0.05, b: 0.05, a: 0.95}
+  m_EffectDistance: {x: 2, y: -2}
+  m_UseGraphicAlpha: 1
 --- !u!1 &5138842516773816353
 GameObject:
   m_ObjectHideFlags: 0
@@ -5725,14 +6054,17 @@ MonoBehaviour:
   - {fileID: 6511289181857843911}
   - {fileID: 3544638204428181599}
   - {fileID: 7014701431522203640}
-  - {fileID: 1545685782413087536}
+  - {fileID: 2416028047891597465}
   - {fileID: 4853836117089693916}
   - {fileID: 9223252759373478922}
   - {fileID: 2889935177231045116}
   keepLastRoomInCorridor: 0
   mapFadeDuration: 0.15
+  toggleKey: 109
   tintByPlayerRole: 1
   defaultPlayerColor: {r: 0.15, g: 0.9, b: 1, a: 1}
+  autoTrackTasks: 1
+  showTasksForInfected: 0
 --- !u!1 &5172111754923518648
 GameObject:
   m_ObjectHideFlags: 0
@@ -5945,6 +6277,143 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &5313947782649714638
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4638720706642840638}
+  - component: {fileID: 7298342874353395373}
+  - component: {fileID: 5379949027958803892}
+  m_Layer: 0
+  m_Name: Text
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &4638720706642840638
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5313947782649714638}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1754086671133467310}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &7298342874353395373
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5313947782649714638}
+  m_CullTransparentMesh: 1
+--- !u!114 &5379949027958803892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5313947782649714638}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: '!'
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: 0
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 16
+  m_fontSizeBase: 16
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656b
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &5320468149188314135
 GameObject:
   m_ObjectHideFlags: 0
@@ -5969,8 +6438,8 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5320468149188314135}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.0072854147, y: 0.0631819, z: -0.071344234, w: 0.995422}
+  m_LocalPosition: {x: 0, y: 0, z: -0.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -5978,7 +6447,7 @@ RectTransform:
   - {fileID: 3306982583630404408}
   - {fileID: 8229259449923352712}
   m_Father: {fileID: 7920497102554165941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -0.314, y: 7.286, z: -8.219}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 340, y: -170}
@@ -6001,6 +6470,7 @@ MonoBehaviour:
   playerMarker: {fileID: 4996061036808948632}
   playerMarkerImage: {fileID: 4976513477229313194}
   taskMarker: {fileID: 429768368250022646}
+  taskMarkerText: {fileID: 2817864520753347443}
   roomLabel: {fileID: 549076544061128502}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &5377834768576092355
@@ -6562,6 +7032,82 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &5625975427028999244
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1754086671133467310}
+  - component: {fileID: 9167201280861143785}
+  - component: {fileID: 2047416693004557971}
+  m_Layer: 0
+  m_Name: TaskMarker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &1754086671133467310
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5625975427028999244}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4638720706642840638}
+  m_Father: {fileID: 1289701591551295806}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 22, y: 22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &9167201280861143785
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5625975427028999244}
+  m_CullTransparentMesh: 1
+--- !u!114 &2047416693004557971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5625975427028999244}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 0.85, b: 0.1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &5847849598072580152
 GameObject:
   m_ObjectHideFlags: 0
@@ -6636,7 +7182,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4278190080
   m_fontColor: {r: 0, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -6649,7 +7195,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -6903,8 +7449,8 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6026778198114043602}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.011570854, y: 0.009906842, z: 0.04262845, w: 0.99897486}
+  m_LocalPosition: {x: 0, y: 0, z: -0.26729202}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -6912,7 +7458,7 @@ RectTransform:
   - {fileID: 6510641361899484747}
   - {fileID: 2431915890167588301}
   m_Father: {fileID: 7920497102554165941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -1.373, y: 1.078, z: 4.874}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -270, y: 165}
@@ -6935,6 +7481,7 @@ MonoBehaviour:
   playerMarker: {fileID: 7487101314218284635}
   playerMarkerImage: {fileID: 9132097577801757623}
   taskMarker: {fileID: 5138842516773816353}
+  taskMarkerText: {fileID: 7041315627032057273}
   roomLabel: {fileID: 4344330597200120992}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &6042785586917095658
@@ -7508,6 +8055,7 @@ MonoBehaviour:
   playerMarker: {fileID: 892012765323310215}
   playerMarkerImage: {fileID: 3628568755602102963}
   taskMarker: {fileID: 6562936727445169296}
+  taskMarkerText: {fileID: 2846024003018209827}
   roomLabel: {fileID: 661719964561334559}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &6638959715145428392
@@ -7651,7 +8199,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ph\xF2ng H\xF3a Ch\u1EA5t (Chemical)"
+  m_text: "Ph\xF2ng K\u1EF9 Thu\u1EADt"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -8314,6 +8862,65 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &7241062373303824990
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1289701591551295806}
+  - component: {fileID: 2416028047891597465}
+  m_Layer: 0
+  m_Name: Slot_CHEMICAL
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1289701591551295806
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7241062373303824990}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3297338479262210945}
+  - {fileID: 1754086671133467310}
+  - {fileID: 1950509316293667800}
+  m_Father: {fileID: 7920497102554165941}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -120, y: -260}
+  m_SizeDelta: {x: 48, y: 48}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2416028047891597465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7241062373303824990}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09e3552e43ce43f4905f1d81d8b78b03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
+  roomId: CHEMICAL
+  roomName: "Ph\xF2ng H\xF3a Ch\u1EA5t (Chemical)"
+  playerMarker: {fileID: 5127361972127041382}
+  playerMarkerImage: {fileID: 2471381425148584212}
+  taskMarker: {fileID: 5625975427028999244}
+  taskMarkerText: {fileID: 5379949027958803892}
+  roomLabel: {fileID: 7599165118543091316}
+  markerCanvasGroup: {fileID: 0}
 --- !u!1 &7373044729223429085
 GameObject:
   m_ObjectHideFlags: 0
@@ -8688,7 +9295,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7453620752344177669}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0.06803787, w: 0.99768275}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -8697,7 +9304,7 @@ RectTransform:
   - {fileID: 8749262943156221010}
   - {fileID: 6422873808433425316}
   m_Father: {fileID: 7920497102554165941}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -7.803}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -345, y: 15}
@@ -8720,6 +9327,7 @@ MonoBehaviour:
   playerMarker: {fileID: 3046393821716086006}
   playerMarkerImage: {fileID: 2681705314269368579}
   taskMarker: {fileID: 4236420148992955202}
+  taskMarkerText: {fileID: 4906547035875429233}
   roomLabel: {fileID: 866101109541572849}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &7487101314218284635
@@ -10625,6 +11233,7 @@ MonoBehaviour:
   playerMarker: {fileID: 5531105305284696172}
   playerMarkerImage: {fileID: 5918084269693610513}
   taskMarker: {fileID: 6070681116936038131}
+  taskMarkerText: {fileID: 9195770034011842543}
   roomLabel: {fileID: 5244125749333983735}
   markerCanvasGroup: {fileID: 0}
 --- !u!1 &9086720741063140392
@@ -10683,5 +11292,6 @@ MonoBehaviour:
   playerMarker: {fileID: 8018979596065190658}
   playerMarkerImage: {fileID: 1941452732382176552}
   taskMarker: {fileID: 1768367278565113851}
+  taskMarkerText: {fileID: 4005192203038732733}
   roomLabel: {fileID: 7530207015592631415}
   markerCanvasGroup: {fileID: 0}

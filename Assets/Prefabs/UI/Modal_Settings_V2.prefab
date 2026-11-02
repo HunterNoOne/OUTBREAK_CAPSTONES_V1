@@ -14317,9 +14317,9 @@ MonoBehaviour:
     <b>W, A, S, D</b> : Di chuy\u1EC3n nh\xE2n v\u1EADt\n\u2022 <b>Left Shift</b>
     : Ch\u1EA1y nhanh (Sprint)\n\u2022 <b>E</b> : T\u01B0\u01A1ng t\xE1c nh\u1EB7t
     \u0111\u1ED3 / m\u1EDF c\u1EEDa / s\u1EEDa \u0111i\u1EC7n\n\u2022 <b>F</b> :
-    B\u1EADt / T\u1EAFt \u0111\xE8n pin\n\u2022 <b>Tab</b> : M\u1EDF t\xFAi \u0111\u1ED3
-    (Inventory)\n\u2022 <b>ESC</b> : C\xE0i \u0111\u1EB7t / T\u1EA1m d\u1EEBng tr\xF2
-    ch\u01A1i"
+    B\u1EADt / T\u1EAFt \u0111\xE8n pin\n\u2022 <b>V</b> : Voice Chat (Đàm thoại đồng
+    đội)\n\u2022 <b>Tab</b> : M\u1EDF t\xFAi \u0111\u1ED3 (Inventory)\n\u2022 <b>ESC</b>
+    : C\xE0i \u0111\u1EB7t / T\u1EA1m d\u1EEBng tr\xF2 ch\u01A1i"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -15307,7 +15307,7 @@ MonoBehaviour:
   m_MinWidth: -1
   m_MinHeight: -1
   m_PreferredWidth: -1
-  m_PreferredHeight: 150
+  m_PreferredHeight: 175
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1

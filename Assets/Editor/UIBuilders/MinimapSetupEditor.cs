@@ -18,7 +18,7 @@ namespace Outbreak.Minimap.Editor
     /// - Gắn RoomZone + BoxCollider trigger
     /// - Xuất Prefab MinimapUI để tái sử dụng
     /// </summary>
-    [InitializeOnLoad]
+    // [InitializeOnLoad]
     public static class MinimapSetupEditor
     {
         private const string MAP_SPRITE_PATH = "Assets/Textures/Minimap/AmongUs_Map_Bio.png";
@@ -26,16 +26,16 @@ namespace Outbreak.Minimap.Editor
 
         static MinimapSetupEditor()
         {
-            EditorApplication.delayCall += AutoSetupIfMissing;
-            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            // EditorApplication.delayCall += AutoSetupIfMissing;
+            // EditorApplication.playModeStateChanged += OnPlayModeChanged;
         }
 
         private static void OnPlayModeChanged(PlayModeStateChange state)
         {
-            if (state == PlayModeStateChange.EnteredEditMode)
-            {
-                EditorApplication.delayCall += AutoSetupIfMissing;
-            }
+            // if (state == PlayModeStateChange.EnteredEditMode)
+            // {
+            //     EditorApplication.delayCall += AutoSetupIfMissing;
+            // }
         }
 
         public static void AutoSetupIfMissing()

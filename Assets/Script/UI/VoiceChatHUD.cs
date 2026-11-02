@@ -94,6 +94,7 @@ namespace OUTBREAK.UI
             VivoxVoiceManager.OnLocalPlayerSpawnStateChanged += SetVisibility;
             VivoxVoiceManager.OnAnyPlayerSpeakingChanged += HandleAnyPlayerSpeakingChanged;
             VivoxVoiceManager.OnMicModeChanged += HandleMicModeChanged;
+            VivoxVoiceManager.OnPushToTalkKeyChanged += HandlePushToTalkKeyChanged;
         }
 
         private void OnDestroy()
@@ -101,6 +102,7 @@ namespace OUTBREAK.UI
             VivoxVoiceManager.OnLocalPlayerSpawnStateChanged -= SetVisibility;
             VivoxVoiceManager.OnAnyPlayerSpeakingChanged -= HandleAnyPlayerSpeakingChanged;
             VivoxVoiceManager.OnMicModeChanged -= HandleMicModeChanged;
+            VivoxVoiceManager.OnPushToTalkKeyChanged -= HandlePushToTalkKeyChanged;
 
             ClearAllSpeakerBadges();
         }
@@ -172,13 +174,14 @@ namespace OUTBREAK.UI
                 var vm = VivoxVoiceManager.LocalInstance;
                 var mode = vm != null ? vm.CurrentMicMode : VivoxVoiceManager.MicMode.PushToTalk;
 
+                Key activeKey = VivoxVoiceManager.CurrentPushToTalkKey != Key.None ? VivoxVoiceManager.CurrentPushToTalkKey : pushToTalkKey;
                 switch (mode)
                 {
                     case VivoxVoiceManager.MicMode.PushToTalk:
-                        statusText.text = talking ? "Đang nói..." : $"Giữ [{pushToTalkKey}] để nói";
+                        statusText.text = talking ? "Đang nói..." : $"Giữ [{activeKey}] để nói";
                         break;
                     case VivoxVoiceManager.MicMode.Toggle:
-                        statusText.text = talking ? $"Mic BẬT [{pushToTalkKey} tắt]" : $"Mic TẮT [{pushToTalkKey} bật]";
+                        statusText.text = talking ? $"Mic BẬT [{activeKey} tắt]" : $"Mic TẮT [{activeKey} bật]";
                         break;
                     case VivoxVoiceManager.MicMode.VoiceActivity:
                         statusText.text = talking ? "Đang nói..." : "Mic Tự Động (Voice)";
@@ -206,6 +209,12 @@ namespace OUTBREAK.UI
 
         private void HandleMicModeChanged(VivoxVoiceManager.MicMode newMode)
         {
+            ApplyState(_isTalking);
+        }
+
+        private void HandlePushToTalkKeyChanged(Key newKey)
+        {
+            pushToTalkKey = newKey;
             ApplyState(_isTalking);
         }
 

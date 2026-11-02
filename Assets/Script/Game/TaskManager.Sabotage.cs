@@ -12,7 +12,7 @@ namespace Outbreak.Game
     /// </summary>
     public partial class TaskManager
     {
-        public const float EBoxCutCooldown = 60f;
+        public const float EBoxCutCooldown = 45f;
         public const float EBoxCutExp = 15f;
 
         private readonly HashSet<int> _boxesBeingWired = new HashSet<int>();
@@ -173,7 +173,7 @@ namespace Outbreak.Game
             else _boxesBeingWired.Remove(taskIndex);
         }
 
-        private float CutReadyAt(int taskIndex)
+        public float CutReadyAt(int taskIndex)
         {
             return _eboxCutReadyAt.TryGetValue(taskIndex, out float readyAt) ? readyAt : 0f;
         }

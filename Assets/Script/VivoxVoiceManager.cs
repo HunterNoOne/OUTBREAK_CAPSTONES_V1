@@ -56,6 +56,7 @@ public class VivoxVoiceManager : NetworkBehaviour
     public static event Action<bool> OnLocalPlayerSpawnStateChanged;
 
     public static event Action<MicMode> OnMicModeChanged;
+    public static event Action<Key> OnPushToTalkKeyChanged;
 
     public static bool IsLocalPlayerSpawned { get; private set; }
     public static float LocalSpeechEnergy { get; private set; }
@@ -64,6 +65,10 @@ public class VivoxVoiceManager : NetworkBehaviour
     public const string PREF_MIC_MODE = "Voice_MicMode";
     public const string PREF_MIC_VOLUME = "Voice_MicVolume";
     public const string PREF_OUTPUT_VOLUME = "Voice_OutputVolume";
+    public const string PREF_PTT_KEY = "Voice_PushToTalkKey";
+    public const Key DEFAULT_PTT_KEY = Key.V;
+
+    public static Key CurrentPushToTalkKey { get; private set; } = DEFAULT_PTT_KEY;
 
     public MicMode CurrentMicMode { get; private set; } = MicMode.PushToTalk;
 
@@ -308,14 +313,19 @@ public class VivoxVoiceManager : NetworkBehaviour
             case MicMode.PushToTalk:
                 if (Keyboard.current != null)
                 {
-                    shouldSpeak = Keyboard.current[pushToTalkKey].isPressed;
+                    Key activeKey = CurrentPushToTalkKey != Key.None ? CurrentPushToTalkKey : pushToTalkKey;
+                    shouldSpeak = Keyboard.current[activeKey].isPressed;
                 }
                 break;
 
             case MicMode.Toggle:
-                if (Keyboard.current != null && Keyboard.current[pushToTalkKey].wasPressedThisFrame)
+                if (Keyboard.current != null)
                 {
-                    _isToggleUnmuted = !_isToggleUnmuted;
+                    Key activeKey = CurrentPushToTalkKey != Key.None ? CurrentPushToTalkKey : pushToTalkKey;
+                    if (Keyboard.current[activeKey].wasPressedThisFrame)
+                    {
+                        _isToggleUnmuted = !_isToggleUnmuted;
+                    }
                 }
                 shouldSpeak = _isToggleUnmuted;
                 break;
@@ -537,6 +547,25 @@ public class VivoxVoiceManager : NetworkBehaviour
     {
         int modeIdx = PlayerPrefs.GetInt(PREF_MIC_MODE, (int)defaultMicMode);
         CurrentMicMode = (MicMode)Mathf.Clamp(modeIdx, 0, 2);
+
+        string savedKeyStr = PlayerPrefs.GetString(PREF_PTT_KEY, DEFAULT_PTT_KEY.ToString());
+        if (Enum.TryParse<Key>(savedKeyStr, out var parsedKey))
+        {
+            CurrentPushToTalkKey = parsedKey;
+        }
+        else
+        {
+            CurrentPushToTalkKey = DEFAULT_PTT_KEY;
+        }
+    }
+
+    public static void SetPushToTalkKey(Key key)
+    {
+        CurrentPushToTalkKey = key;
+        PlayerPrefs.SetString(PREF_PTT_KEY, key.ToString());
+        PlayerPrefs.Save();
+        OnPushToTalkKeyChanged?.Invoke(key);
+        Debug.Log($"[Vivox] Đã cập nhật phím Push-to-Talk: {key}");
     }
 
     private void ApplySavedVolumes()

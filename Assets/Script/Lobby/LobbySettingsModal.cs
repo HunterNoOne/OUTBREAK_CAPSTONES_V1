@@ -479,7 +479,7 @@ namespace OUTBREAK.Lobby
         {
             if (_displayController != null && _displayController.IsPendingConfirmation)
             {
-                _displayController.CancelIfPending();
+                _displayController.ApplyDisplayChange();
             }
 
             PlayerPrefs.Save();
@@ -859,6 +859,11 @@ namespace OUTBREAK.Lobby
                 // Audio
                 if (sliderMasterVolume == null) sliderMasterVolume = dialogCard.GetComponentInChildren<Slider>(true);
                 if (txtMasterVolumeValue == null && sliderMasterVolume != null) txtMasterVolumeValue = sliderMasterVolume.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (sliderVoiceVolume == null) sliderVoiceVolume = dialogCard.Find("Content_Area/Panels_Container/Panel_Audio/Content/Slider_VoiceVolume")?.GetComponent<Slider>();
+                if (txtVoiceVolumeValue == null && sliderVoiceVolume != null) txtVoiceVolumeValue = sliderVoiceVolume.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (sliderMicVolume == null) sliderMicVolume = dialogCard.Find("Content_Area/Panels_Container/Panel_Audio/Content/Slider_MicVolume")?.GetComponent<Slider>();
+                if (txtMicVolumeValue == null && sliderMicVolume != null) txtMicVolumeValue = sliderMicVolume.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (dropdownMicMode == null) dropdownMicMode = dialogCard.Find("Content_Area/Panels_Container/Panel_Audio/Content/Row_MicMode/Dropdown_MicMode")?.GetComponent<TMP_Dropdown>();
 
                 // Display
                 if (toggleFullscreen == null) toggleFullscreen = dialogCard.Find("Content_Area/Panels_Container/Panel_Graphics/Toggle_Fullscreen")?.GetComponent<Toggle>() ?? dialogCard.GetComponentInChildren<Toggle>(true);
