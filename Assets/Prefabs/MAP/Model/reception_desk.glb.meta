@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: e58842da5bdc22447937234aada25109
+guid: 2b01aca270c2e644fb01bb4b2357acc8
 ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -41,7 +41,7 @@ ScriptedImporter:
   _generateMipMaps: 1
   _useSceneNameIdentifier: 1
   _textureCompression: -50
-  _gltfAsset: '<b>Generator: </b>Sketchfab-12.68.0
+  _gltfAsset: '<b>Generator: </b>Sketchfab-16.64.0
 
     <b>Version: </b>2.0
 
@@ -54,7 +54,16 @@ ScriptedImporter:
   optimizeGameObjects: 0
   materials:
   - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
   textures:
+  - {instanceID: 0}
+  - {instanceID: 0}
+  - {instanceID: 0}
   - {instanceID: 0}
   - {instanceID: 0}
   - {instanceID: 0}
@@ -70,13 +79,22 @@ ScriptedImporter:
     shouldBeLinear: 0
     shouldBeNormalMap: 0
   - texture: {instanceID: 0}
-    shouldBeLinear: 1
+    shouldBeLinear: 0
     shouldBeNormalMap: 0
+  - texture: {instanceID: 0}
+    shouldBeLinear: 1
+    shouldBeNormalMap: 1
   - texture: {instanceID: 0}
     shouldBeLinear: 0
     shouldBeNormalMap: 0
   - texture: {instanceID: 0}
     shouldBeLinear: 1
     shouldBeNormalMap: 1
+  - texture: {instanceID: 0}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
+  - texture: {instanceID: 0}
+    shouldBeLinear: 0
+    shouldBeNormalMap: 0
   _mainAssetIdentifier: scenes/Sketchfab_Scene
   _importPlugins: []
