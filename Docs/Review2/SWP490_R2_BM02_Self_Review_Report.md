@@ -16,7 +16,7 @@
 | **Supervisor** | ThS. Đào Quốc Tuấn |
 | **AI tool and model** | Google Antigravity Coding Assistant (Gemini 3.8 Flash High) |
 | **Run date** | 04/11/2026 |
-| **Repository tag / commit** | tag review-2 (Commit: `dba2285d90ea2d5c9a60f437dd6e528b3cd6e43b`) |
+| **Repository tag / commit** | tag review-2 (Commit: `5b36dc9223e057f0d21821f6b74ab9f8c18dddf6`) |
 | **Registration form version used** | Proposed Final Version 2.0 (`Docs/OUTBREAK_Capstone_Project_Register_Updated_V1.md`) |
 | **Version** | 2.0 |
 | **Date** | 04/11/2026 |
