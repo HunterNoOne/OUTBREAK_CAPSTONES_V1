@@ -125,3 +125,8 @@ tailieu/
 ProfilerCaptures/
 *.ps1
 *.ps1.meta
+
+# Test Results & Artifacts
+TestResults/
+Outbreak.Api.Tests/TestResults/
+!TestResults/Evidence/
