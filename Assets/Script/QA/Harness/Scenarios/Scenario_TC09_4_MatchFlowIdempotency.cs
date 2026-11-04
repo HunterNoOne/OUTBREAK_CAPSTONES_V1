@@ -16,12 +16,18 @@ namespace OUTBREAK.QA.Harness.Scenarios
         public IEnumerator Execute(ScenarioExecutionContext context)
         {
             context.LogAssertion("Bước 1: Kiểm tra định nghĩa byte enum MatchResult & MatchEndReason...");
-            if ((byte)MatchResult.ContainmentWin != 1 || (byte)MatchResult.OutbreakWin != 2)
+            byte containmentVal = (byte)MatchResult.ContainmentWin;
+            byte outbreakVal = (byte)MatchResult.OutbreakWin;
+            if (containmentVal != 1 || outbreakVal != 2)
             {
                 context.Fail("Giá trị byte enum MatchResult không đúng chuẩn.");
                 yield break;
             }
-            if ((byte)MatchEndReason.VaccineDelivered != 1 || (byte)MatchEndReason.AllSurvivorsDown != 2 || (byte)MatchEndReason.TimeUp != 3)
+
+            byte vaccineReason = (byte)MatchEndReason.VaccineDelivered;
+            byte survivorsDownReason = (byte)MatchEndReason.AllSurvivorsDown;
+            byte timeUpReason = (byte)MatchEndReason.TimeUp;
+            if (vaccineReason != 1 || survivorsDownReason != 2 || timeUpReason != 3)
             {
                 context.Fail("Giá trị byte enum MatchEndReason không đúng chuẩn.");
                 yield break;

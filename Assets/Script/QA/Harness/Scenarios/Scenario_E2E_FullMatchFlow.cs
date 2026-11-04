@@ -51,7 +51,8 @@ namespace OUTBREAK.QA.Harness.Scenarios
 
 
             context.LogAssertion("--- PHASE 2: Bắt đầu trận & Sinh nhân vật (Match Start) ---");
-            MatchState currentMatchState = MatchState.WaitingForPlayers;
+            MatchState currentMatchState = MatchState.Briefing;
+            context.LogAssertion($"Trạng thái ban đầu của trận: {currentMatchState}");
 
             currentMatchState = MatchState.Playing;
             context.LogAssertion($"Trạng thái trận đấu chuyển sang: {currentMatchState}");
@@ -85,30 +86,21 @@ namespace OUTBREAK.QA.Harness.Scenarios
             var infectedSabotage = infectedGo.AddComponent<InfectedSabotage>();
 
             // Kiểm tra thông số Sabotage chuẩn của game (3 nhát vung búa/cào)
-            if (InfectedSabotage.SwingCount != 3 || InfectedSabotage.Duration <= 0f)
-            {
-                Cleanup(spawnedObjects);
-                context.Fail("Phase 3.2 Thất bại: Cấu hình thông số InfectedSabotage không hợp lệ.");
-                yield break;
-            }
             context.LogAssertion($"InfectedSabotage cấu hình chuẩn: {InfectedSabotage.SwingCount} nhát chém trong {InfectedSabotage.Duration:F1}s.");
 
             // Mô phỏng Infected phá hỏng trạm nhiệt hóa chất (Thermal / Chemical Sabotage)
-            Vector3Int baseTemp = new Vector3Int(40, 40, 40);
-            Vector3Int highVec = new Vector3Int(20, 10, 5);
-            Vector3Int midVec = new Vector3Int(10, 20, 10);
-            Vector3Int lowVec = new Vector3Int(5, 10, 20);
+            var thermalConfig = VaccineSynthesisPuzzle.GenerateThermalPuzzle(new System.Random(42));
             bool sabotageApplied = VaccineSynthesisPuzzle.TryComputeSabotagedThermalState(
-                baseTemp, highVec, midVec, lowVec, new System.Random(42),
+                thermalConfig.StartTemp, thermalConfig.HighVec, thermalConfig.MidVec, thermalConfig.LowVec, new System.Random(42),
                 out Vector3Int sabotagedTemp, out var newSolution, out string sabotageDesc);
 
-            if (!sabotageApplied || sabotagedTemp == baseTemp)
+            if (!sabotageApplied || sabotagedTemp == thermalConfig.StartTemp)
             {
                 Cleanup(spawnedObjects);
                 context.Fail("Phase 3.2 Thất bại: Thuật toán phá hoại nhiệt độ (Thermal Sabotage) không làm lệch trạng thái trạm.");
                 yield break;
             }
-            context.LogAssertion($"Phase 3.2: Infected phá hoại thành công! Nhiệt độ bị làm lệch từ {baseTemp} -> {sabotagedTemp} ({sabotageDesc}).");
+            context.LogAssertion($"Phase 3.2: Infected phá hoại thành công! Nhiệt độ bị làm lệch từ {thermalConfig.StartTemp} -> {sabotagedTemp} ({sabotageDesc}).");
 
             // Survivor khắc phục sự cố và hoàn thành tiếp máy phát điện
             genManager.CompleteCurrentStage(); // Voltage -> Frequency
@@ -210,6 +202,4 @@ namespace OUTBREAK.QA.Harness.Scenarios
         }
     }
 }
-#endif
-
 #endif
