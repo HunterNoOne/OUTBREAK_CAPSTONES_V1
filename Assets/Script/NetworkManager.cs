@@ -141,7 +141,6 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public string ResolveSafeLobbyScene()
     {
-        // 1. Kiểm tra lobbySceneName hiện tại có hợp lệ trong Build Settings không
         if (!string.IsNullOrEmpty(lobbySceneName) && Application.CanStreamedLevelBeLoaded(lobbySceneName))
         {
             return lobbySceneName;

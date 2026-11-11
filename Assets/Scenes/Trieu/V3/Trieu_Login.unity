@@ -2579,7 +2579,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -2634,7 +2634,7 @@ MonoBehaviour:
   loginEmailField: {fileID: 702006506}
   loginPasswordField: {fileID: 1292590384}
   loginSubmitBtn: {fileID: 1202091281}
-  loginSubmitBtnText: {fileID: 0}
+  loginSubmitBtnText: {fileID: 2119341990}
   googleLoginBtn: {fileID: 2048585315}
   togglePasswordBtn: {fileID: 1765266646}
   regEmailField: {fileID: 105699914}
@@ -2645,6 +2645,7 @@ MonoBehaviour:
   sendOtpBtnText: {fileID: 0}
   regSubmitBtn: {fileID: 713464210}
   statusText: {fileID: 1163983400}
+  regStatusText: {fileID: 1308145443}
   nextSceneName: Trieu_Lobby_V2
 --- !u!1 &978848353
 GameObject:
@@ -5927,7 +5928,7 @@ Light:
     serializedVersion: 2
     m_Bits: 4294967295
   m_RenderingLayerMask: 1
-  m_Lightmapping: 4
+  m_Lightmapping: 2
   m_LightShadowCasterMode: 2
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
