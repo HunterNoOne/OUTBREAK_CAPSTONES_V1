@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f805881a549548f47934c079c59e3c99, type: 3}
+  m_Name: Level_02_SpiderMan_Lab
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
+  levelId: Level_02_SpiderMan_Lab
+  levelTitle: "Level 2: Th\xED Nghi\u1EC7m Spider-Man (8V \u2794 5V)"
+  description: "T\u1EF1 tay l\u1EAFp r\xE1p linh ki\u1EC7n t\u1EEB khay v\xE0o c\xE1c
+    \u1ED5 c\u1EAFm m\u1EDD (Ghost Sockets) \u0111\u1EC3 gi\u1EA3m \u0111i\u1EC7n
+    \xE1p t\u1EEB 8V v\u1EC1 5V."
+  rows: 4
+  cols: 4
+  sourceVoltage: 8
+  targetVoltage: 5
+  maxSafeVoltage: 20
+  sourceIndex: 0
+  sourcePortDirection: 1
+  targetIndex: 15
+  targetPortDirection: 0
+  cells:
+  - index: 1
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 2
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 9
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 0
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 11
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 2
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 2
+    type: 3
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 6
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 3
+    isRotatable: 1
+    voltageDelta: 0
+  pieceInventory:
+  - pieceType: 3
+    count: 1
+    voltageDelta: 0
+  - pieceType: 7
+    count: 1
+    voltageDelta: -3
+  - pieceType: 4
+    count: 1
+    voltageDelta: 0

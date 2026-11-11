@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: Item_ElectricPistol
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_electric_pistol
+  itemName: "S\xFAng \u0110i\u1EC7n T\xEA Li\u1EC7t"
+  description: "Bắn tia điện thẳng tâm ngắm, gây tê liệt mục tiêu trong 4 giây."
+  icon: {fileID: 21300000, guid: 9f8e7d6c5b4a392817263544abcdef01, type: 3}
+  maxStack: 1
+  itemType: 1
+  actionType: 2
+  equipSlot: 1
+  equipPrefab: {fileID: 4923818849633979999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
+  effects: []
+  dropPrefab: {fileID: 1296703545456353999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
+  throwForce: 10
+  throwAngle: 15
+  heldPositionOffset: {x: 0.0297, y: 0.008, z: 0.0023}
+  heldRotationOffset: {x: -114.625, y: 90.179, z: -85.339}
+  heldScale: 0.45
+  animPose: 0

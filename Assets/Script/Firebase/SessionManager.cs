@@ -20,7 +20,7 @@ public class SessionManager : MonoBehaviour
     [SerializeField] private float checkInterval = 5f;
 
     [Tooltip("Scene name to load when session is invalidated.")]
-    [SerializeField] private string loginSceneName = "Login";
+    [SerializeField] private string loginSceneName = "Phuc_Login";
 
     /// <summary>
     /// Event triggered when session is invalidated from another device.
@@ -110,9 +110,18 @@ public class SessionManager : MonoBehaviour
                 string uid       = GameSession.CurrentUser.uid;
                 string sessionId = sid;
 
+                // Direct Firebase Auth / dev bypass / offline fallback accounts are local only - skip remote validation to prevent kicking
+                if ((!string.IsNullOrEmpty(uid) && (uid.StartsWith("dev_") || uid.StartsWith("offline_") || uid.StartsWith("fallback_") || uid.StartsWith("direct_")))
+                    || (!string.IsNullOrEmpty(sessionId) && (sessionId.StartsWith("direct_") || sessionId.StartsWith("fallback_") || sessionId.StartsWith("offline_") || sessionId.StartsWith("dev_"))))
+                {
+                    continue;
+                }
+
                 Debug.Log($"[SessionManager] Validating session uid={uid}, sid={sessionId}");
 
-                string baseUrl = string.IsNullOrWhiteSpace(apiBaseUrl) ? "http://localhost:5126" : apiBaseUrl.Trim().TrimEnd('/');
+                string baseUrl = ApiManager.Instance != null 
+                    ? ApiManager.Instance.GetBaseUrl() 
+                    : (string.IsNullOrWhiteSpace(apiBaseUrl) ? "http://localhost:5126" : apiBaseUrl.Trim().TrimEnd('/'));
                 string url     = $"{baseUrl}/api/auth/validate-session";
                 string jsonBody = $"{{\"uid\":\"{EscapeJson(uid)}\",\"sessionId\":\"{EscapeJson(sessionId)}\"}}";
 
@@ -183,10 +192,11 @@ public class SessionManager : MonoBehaviour
         }
 
         // Explicitly reload Login Scene to ensure kicked player is returned immediately
-        if (!string.IsNullOrEmpty(loginSceneName))
-        {
-            Debug.Log($"[SessionManager] Loading {loginSceneName} scene...");
-            SceneManager.LoadScene(loginSceneName);
-        }
+        string targetScene = string.IsNullOrEmpty(loginSceneName) || loginSceneName.Equals("Login", StringComparison.OrdinalIgnoreCase)
+            ? "Phuc_Login"
+            : loginSceneName;
+
+        Debug.Log($"[SessionManager] Loading {targetScene} scene...");
+        SceneManager.LoadScene(targetScene);
     }
 }

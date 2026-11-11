@@ -11,6 +11,17 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public event Action<string> OnRoomCreated;
     public event Action<string> OnRoomJoined;
     public event Action OnDisconnectedFromRoom;
+    public event Action<NetworkRunner, PlayerRef> OnPlayerJoinedEvent;
+    public event Action<NetworkRunner, PlayerRef> OnPlayerLeftEvent;
+
+    [SerializeField]
+    private string lobbySceneName = "Trieu_Lobby_V2";
+
+    public string LobbySceneName
+    {
+        get => lobbySceneName;
+        set => lobbySceneName = value;
+    }
 
     [SerializeField]
     public NetworkRunner runner;
@@ -18,14 +29,261 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     [SerializeField]
     private NetworkPrefabRef playerPrefab;
 
-    public async void Disconnect()
+    [SerializeField]
+    private NetworkPrefabRef infectedPrefab;
+    private int _pendingInfectedButtons;
+    private bool _isStartingSession;
+
+    private float _gKeyHoldTimer = -1f;
+    private bool _pendingDrop = false;
+    private bool _pendingThrow = false;
+
+
+    private void ClearRunnerReference(NetworkRunner shuttingDown)
     {
+        if (runner == null || (shuttingDown != null && runner != shuttingDown))
+            return;
+
+        NetworkRunner old = runner;
+        runner = null;
+        try { old.RemoveCallbacks(this); } catch { /* ignore */ }
+        if (old != null)
+            Destroy(old);
+    }
+
+    private void Update()
+    {
+        // Frame input is buffered until Fusion consumes it; short taps between ticks are not lost.
+        if (runner == null || !runner.IsRunning || Cursor.lockState != CursorLockMode.Locked)
+        {
+            _pendingInfectedButtons = 0;
+            return;
+        }
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null)
+        {
+            bool levelSkill = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            if (keyboard.digit1Key.wasPressedThisFrame)
+                _pendingInfectedButtons |= levelSkill ? 32 : 1;
+            if (keyboard.digit2Key.wasPressedThisFrame) _pendingInfectedButtons |= 16;
+            if (keyboard.digit3Key.wasPressedThisFrame) _pendingInfectedButtons |= 2;
+            if (keyboard.digit4Key.wasPressedThisFrame) _pendingInfectedButtons |= 4;
+            if (keyboard.escapeKey.wasPressedThisFrame) _pendingInfectedButtons |= 8;
+
+            // G Key Logic for Drop/Throw
+            if (keyboard.gKey.wasPressedThisFrame)
+            {
+                _gKeyHoldTimer = 0f;
+            }
+            if (keyboard.gKey.isPressed && _gKeyHoldTimer >= 0f)
+            {
+                _gKeyHoldTimer += Time.deltaTime;
+                if (_gKeyHoldTimer >= 0.5f) // hold for 0.3s to throw
+                {
+                    _pendingThrow = true;
+                    _gKeyHoldTimer = -1f; // Disable further triggering until re-pressed
+                }
+            }
+            if (keyboard.gKey.wasReleasedThisFrame)
+            {
+                if (_gKeyHoldTimer >= 0f && _gKeyHoldTimer < 0.3f)
+                {
+                    _pendingDrop = true;
+                }
+                _gKeyHoldTimer = -1f;
+            }
+        }
+        if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+            _pendingInfectedButtons |= 8;
+    }
+
+    public async System.Threading.Tasks.Task ShutdownRunnerSafe()
+    {
+        _isStartingSession = false;
         if (runner != null)
         {
-            await runner.Shutdown();
-            OnDisconnectedFromRoom?.Invoke();
-            Debug.Log("[NetWorkManager] Disconnected from room.");
+            var oldRunner = runner;
+            runner = null;
+            try { oldRunner.RemoveCallbacks(this); } catch { }
+            try
+            {
+                if (oldRunner.IsRunning)
+                {
+                    await oldRunner.Shutdown();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[NetWorkManager] ShutdownRunnerSafe: {ex.Message}");
+            }
+
+            try
+            {
+                if (oldRunner != null && oldRunner.gameObject != gameObject)
+                    Destroy(oldRunner.gameObject);
+                else if (oldRunner != null)
+                    Destroy(oldRunner);
+            }
+            catch { }
         }
+
+        GameObject[] allObjects = FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var go in allObjects)
+        {
+            if (go != null && go.name == "RunnerSession")
+            {
+                Destroy(go);
+            }
+        }
+
+        await System.Threading.Tasks.Task.Delay(150);
+    }
+
+    public string ResolveSafeLobbyScene()
+    {
+        if (!string.IsNullOrEmpty(lobbySceneName) && Application.CanStreamedLevelBeLoaded(lobbySceneName))
+        {
+            return lobbySceneName;
+        }
+
+        // 2. Kiểm tra tên scene chuẩn của dự án: Trieu_Lobby_V2
+        if (Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2"))
+        {
+            lobbySceneName = "Trieu_Lobby_V2";
+            return lobbySceneName;
+        }
+
+        // 3. Quét toàn bộ Scene trong Build Settings tìm Scene chứa chữ "Lobby"
+        int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+        for (int i = 0; i < sceneCount; i++)
+        {
+            string scenePath = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+            if (!string.IsNullOrEmpty(scenePath) && scenePath.IndexOf("Lobby", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                string sceneName = System.IO.Path.GetFileNameWithoutExtension(scenePath);
+                lobbySceneName = sceneName;
+                return sceneName;
+            }
+        }
+
+        // 4. Fallback: Lấy scene đầu tiên có trong Build Settings
+        if (sceneCount > 0)
+        {
+            string fallbackPath = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(0);
+            return System.IO.Path.GetFileNameWithoutExtension(fallbackPath);
+        }
+
+        return "Trieu_Lobby_V2";
+    }
+
+    public async void Disconnect()
+    {
+        await ShutdownRunnerSafe();
+        OnDisconnectedFromRoom?.Invoke();
+        Debug.Log("[NetWorkManager] Disconnected from room.");
+
+        // Giải phóng con trỏ chuột an toàn
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        string safeLobbyScene = ResolveSafeLobbyScene();
+
+        if (!activeScene.Contains("Lobby", StringComparison.OrdinalIgnoreCase) && !activeScene.Equals(safeLobbyScene, StringComparison.OrdinalIgnoreCase))
+        {
+            Debug.Log($"[NetWorkManager] Đang chuyển về Scene Sảnh an toàn: '{safeLobbyScene}' (từ scene '{activeScene}')...");
+            try
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene(safeLobbyScene);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[NetWorkManager] Lỗi khi LoadScene('{safeLobbyScene}'): {ex.Message}");
+            }
+        }
+    }
+
+    public void ReturnAllToLobby()
+    {
+        if (runner == null || !runner.IsServer)
+        {
+            Debug.LogWarning("[NetWorkManager] ReturnAllToLobby: chỉ Host mới gọi được!");
+            return;
+        }
+
+        // Ưu tiên Dat01 (thư mục làm việc hoàn thiện) trước các bản khác.
+        string[] candidatePaths = new string[]
+        {
+            "Assets/Scenes/Dat/Dat01/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Phuc/Phuc01/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Phuc/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Dat 1/V3/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Dat/" + lobbySceneName + ".unity",
+            "Assets/Scenes/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Lobby/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Menu/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Trieu/V3/" + lobbySceneName + ".unity",
+            "Assets/Scenes/Trieu/" + lobbySceneName + ".unity",
+            "Scenes/Trieu/" + lobbySceneName + ".unity",
+            "Scenes/" + lobbySceneName + ".unity",
+            lobbySceneName + ".unity",
+        };
+
+        int lobbyIndex = -1;
+        foreach (var path in candidatePaths)
+        {
+            int idx = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(path);
+            if (idx != -1)
+            {
+                lobbyIndex = idx;
+                Debug.Log($"[NetWorkManager] ReturnAllToLobby → {path} (build index {idx})");
+                break;
+            }
+        }
+
+        if (lobbyIndex == -1)
+        {
+            // Fallback: ưu tiên path có Dat01 hoặc Phuc01, rồi mới scene khác cùng tên.
+            int count = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+            int fallbackAny = -1;
+            for (int i = 0; i < count; i++)
+            {
+                string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+                if (!path.Contains(lobbySceneName)) continue;
+                if (path.IndexOf("Dat01", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    lobbyIndex = i;
+                    Debug.Log($"[NetWorkManager] Fallback Dat01 '{lobbySceneName}' index {i}: {path}");
+                    break;
+                }
+                if (path.IndexOf("Phuc01", System.StringComparison.OrdinalIgnoreCase) >= 0 && lobbyIndex < 0)
+                {
+                    lobbyIndex = i;
+                    Debug.Log($"[NetWorkManager] Fallback Phuc01 '{lobbySceneName}' index {i}: {path}");
+                }
+                if (fallbackAny < 0) fallbackAny = i;
+            }
+            if (lobbyIndex == -1 && fallbackAny >= 0)
+            {
+                lobbyIndex = fallbackAny;
+                Debug.Log($"[NetWorkManager] Fallback '{lobbySceneName}' index {lobbyIndex}: " +
+                          UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(lobbyIndex));
+            }
+        }
+
+        if (lobbyIndex == -1)
+        {
+            Debug.LogError($"[NetWorkManager] Kh\u00f4ng t\u00ecm th\u1ea5y scene '{lobbySceneName}' trong Build Settings! Ki\u1ec3m tra l\u1ea1i t\u00ean v\u00e0 \u0111\u01b0\u1eddng d\u1eabn.");
+            return;
+        }
+
+        Debug.Log($"[NetWorkManager] Host đang chuyển tất cả players về Lobby (scene index {lobbyIndex})...");
+        
+        // Lưu room code và bật flag để Lobby biết là đang quay về phòng chờ
+        OUTBREAK.Lobby.LobbyUIManager.ReturnedFromGame = true;
+        OUTBREAK.Lobby.LobbyUIManager.LastRoomCode = runner.SessionInfo.Name;
+        
+        runner.LoadScene(SceneRef.FromIndex(lobbyIndex));
     }
 
     public static NetWorkManager Instance { get; private set; }
@@ -50,59 +308,176 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
     }
 
+    private void EnsureFreshRunner()
+    {
+        if (runner != null)
+        {
+            try { runner.RemoveCallbacks(this); } catch { }
+            try { if (runner.IsRunning) runner.Shutdown(); } catch { }
+            try 
+            { 
+                if (runner.gameObject != gameObject) 
+                    Destroy(runner.gameObject); 
+                else 
+                    Destroy(runner); 
+            } 
+            catch { }
+            runner = null;
+        }
+
+        Transform existingChild = transform.Find("RunnerSession");
+        if (existingChild != null)
+        {
+            DestroyImmediate(existingChild.gameObject);
+        }
+
+        GameObject runnerObj = new GameObject("RunnerSession");
+        runnerObj.transform.SetParent(transform);
+        runner = runnerObj.AddComponent<NetworkRunner>();
+        runner.ProvideInput = true;
+        runner.AddCallbacks(this);
+
+        // Gắn NetworkSceneManagerDefault trực tiếp lên RunnerSession để đảm bảo dọn sạch khi kết thúc phiên
+        runnerObj.AddComponent<NetworkSceneManagerDefault>();
+
+        // Xóa component NetworkSceneManagerDefault cũ trên NetWorkManager singleton nếu còn sót
+        var oldSm = GetComponent<NetworkSceneManagerDefault>();
+        if (oldSm != null) Destroy(oldSm);
+    }
+
     public async void StartHostWithCode(string roomCode)
     {
-        var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
-
-        var result = await runner.StartGame(new StartGameArgs()
+        if (_isStartingSession)
         {
-            GameMode = GameMode.Host,
-            SessionName = roomCode,
-            SceneManager = sceneManager
-        });
-
-        if (result.Ok)
-        {
-            Debug.Log($"Room {roomCode} Created");
-            OnRoomCreated?.Invoke(roomCode);
+            Debug.LogWarning("[NetWorkManager] StartHostWithCode đang chạy, bỏ qua lần gọi trùng.");
+            return;
         }
-        else
+
+        _isStartingSession = true;
+        try
         {
-            string reason = result.ShutdownReason.ToString();
-            Debug.LogError($"Host failed: {reason}");
-            OnHostFailed?.Invoke(reason);
+            if (runner != null)
+            {
+                await ShutdownRunnerSafe();
+            }
+
+            EnsureFreshRunner();
+
+            var sceneManager = runner.GetComponent<NetworkSceneManagerDefault>();
+
+            // Hiện Loading Screen khi bắt đầu kết nối
+            OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Đang Tạo Phòng...", $"Đang khởi tạo máy chủ phòng {roomCode}...");
+
+            var result = await runner.StartGame(new StartGameArgs()
+            {
+                GameMode = GameMode.Host,
+                SessionName = roomCode,
+                SceneManager = sceneManager
+            });
+
+            if (result.Ok)
+            {
+                OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+                Debug.Log($"[NetWorkManager] Room {roomCode} Created");
+                OnRoomCreated?.Invoke(roomCode);
+            }
+            else
+            {
+                OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+                string reason = result.ShutdownReason.ToString();
+                Debug.LogError($"[NetWorkManager] Host failed: {reason}");
+                ClearRunnerReference(runner);
+                OnHostFailed?.Invoke(reason);
+            }
+        }
+        catch (Exception ex)
+        {
+            OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+            Debug.LogError($"[NetWorkManager] Host failed exception: {ex.Message}");
+            ClearRunnerReference(runner);
+            OnHostFailed?.Invoke($"Thất bại: {ex.Message}");
+        }
+        finally
+        {
+            _isStartingSession = false;
         }
     }
 
     public async void JoinRoomWithCode(string roomCode)
     {
-        Debug.Log($"Joining {roomCode}...");
+        roomCode = roomCode.Trim().ToUpperInvariant();
 
-        var sceneManager = GetComponent<NetworkSceneManagerDefault>() ?? gameObject.AddComponent<NetworkSceneManagerDefault>();
-
-        var result = await runner.StartGame(new StartGameArgs()
+        if (_isStartingSession)
         {
-            GameMode = GameMode.Client,
-            SessionName = roomCode,
-            SceneManager = sceneManager
-        });
-
-        if (result.Ok)
-        {
-            Debug.Log($"Joined {roomCode} successfully!");
-            OnRoomJoined?.Invoke(roomCode);
+            Debug.LogWarning("[NetWorkManager] JoinRoomWithCode đang chạy, bỏ qua lần gọi trùng.");
+            return;
         }
-        else
+
+        _isStartingSession = true;
+        try
         {
-            string reason = result.ShutdownReason.ToString();
-            Debug.LogError($"Join failed: {reason}");
-            OnJoinFailed?.Invoke(reason == "GameNotFound" ? "Không tìm thấy phòng! Kiểm tra lại mã Code." : $"Thất bại: {reason}");
+            if (runner != null)
+            {
+                await ShutdownRunnerSafe();
+            }
+
+            EnsureFreshRunner();
+
+            Debug.Log($"========== JOIN DEBUG ==========");
+            Debug.Log($"[JOIN] Room Code    = '{roomCode}'");
+            Debug.Log($"[JOIN] GameMode      = Client");
+            Debug.Log($"[JOIN] Runner        = {runner}");
+            Debug.Log($"[JOIN] IsRunning     = {runner.IsRunning}");
+            Debug.Log($"================================");
+
+            var sceneManager = runner.GetComponent<NetworkSceneManagerDefault>();
+
+            // Hiện Loading Screen khi bắt đầu kết nối
+            OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Đang Kết Nối...", $"Đang tìm và tham gia phòng {roomCode}...");
+
+            var result = await runner.StartGame(new StartGameArgs()
+            {
+                GameMode = GameMode.Client,
+                SessionName = roomCode,
+                SceneManager = sceneManager
+            });
+
+            if (result.Ok)
+            {
+                OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+                Debug.Log($"[JOIN SUCCESS] Session = '{roomCode}'");
+                OnRoomJoined?.Invoke(roomCode);
+            }
+            else
+            {
+                OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+                string reason = result.ShutdownReason.ToString();
+                Debug.LogError($"[JOIN FAILED] Session='{roomCode}' Reason={reason}");
+                ClearRunnerReference(runner);
+                OnJoinFailed?.Invoke(
+                    reason == "GameNotFound"
+                        ? "Không tìm thấy phòng! Kiểm tra lại mã Code."
+                        : $"Thất bại: {reason}"
+                );
+            }
+        }
+        catch (Exception ex)
+        {
+            OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
+            Debug.LogError($"[JOIN FAILED] {ex.Message}");
+            ClearRunnerReference(runner);
+            OnJoinFailed?.Invoke($"Thất bại: {ex.Message}");
+        }
+        finally
+        {
+            _isStartingSession = false;
         }
     }
 
     public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
     {
         Debug.Log($"[NetWorkManager] {player} Joined session");
+        OnPlayerJoinedEvent?.Invoke(runner, player);
         if (!runner.IsServer) return;
 
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
@@ -110,13 +485,25 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             ? GetSpawnTransform(player)
             : (new Vector3(0f, 1f, 0f), Quaternion.identity);
 
-        NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, spawnRot, player);
-        Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] tại {spawnPos} (Scene: {currentScene})");
+        OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
+        NetworkPrefabRef prefabToSpawn = (role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)
+            ? infectedPrefab
+            : playerPrefab;
+
+        NetworkObject spawnedPlayer = runner.Spawn(prefabToSpawn, spawnPos, spawnRot, player);
+        Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] (Role: {role}) tại {spawnPos} (Scene: {currentScene})");
     }
 
 
     private (Vector3 pos, Quaternion rot) GetSpawnTransform(PlayerRef player)
     {
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (currentScene.Contains("Lobby"))
+        {
+            // Spawn an toàn tại tâm Lobby
+            return (new Vector3(0f, 1f, 0f), Quaternion.identity);
+        }
+
         OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
 
         // 1. Use MapSpawnManager in the scene if available
@@ -178,15 +565,58 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnPlayerLeft(NetworkRunner runner, PlayerRef player)
     {
+        Debug.Log($"[NetWorkManager] {player} Left session");
+        OnPlayerLeftEvent?.Invoke(runner, player);
     }
 
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
+        Debug.Log($"[NetWorkManager] OnShutdown: {shutdownReason}");
+        ClearRunnerReference(runner);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        PlayerCamera.RestoreSceneCamera();
+        PlayerCamera.ClearRunnerCache(runner);
+        if (OUTBREAK.Lobby.LobbyCoordinator.Instance != null)
+        {
+            OUTBREAK.Lobby.LobbyCoordinator.Instance.EnsureSceneCameraActive();
+            if (OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom && !OUTBREAK.Lobby.LobbyCoordinator.Instance.IsHost)
+            {
+                OUTBREAK.Lobby.LobbyCoordinator.Instance.HandleHostDisconnected();
+                return;
+            }
+        }
+
+        string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (!activeScene.Contains("Lobby") && activeScene != lobbySceneName)
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
+        }
     }
 
     public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
     {
+        Debug.Log($"[NetWorkManager] OnDisconnectedFromServer: {reason}");
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
 
+        PlayerCamera.RestoreSceneCamera();
+        if (OUTBREAK.Lobby.LobbyCoordinator.Instance != null)
+        {
+            OUTBREAK.Lobby.LobbyCoordinator.Instance.EnsureSceneCameraActive();
+            if (OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom && !OUTBREAK.Lobby.LobbyCoordinator.Instance.IsHost)
+            {
+                OUTBREAK.Lobby.LobbyCoordinator.Instance.HandleHostDisconnected();
+                return;
+            }
+        }
+
+        string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (!activeScene.Contains("Lobby") && activeScene != lobbySceneName)
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
+        }
     }
 
     public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token)
@@ -217,6 +647,25 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnInput(NetworkRunner runner, NetworkInput input)
     {
         NetworkInputData data = new NetworkInputData();
+        data.SelectedToolbarSlot = -1;
+
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        bool isLobbyScene = currentScene.Contains("Lobby");
+
+        // Trong Lobby: Chỉ block input di chuyển nếu chưa vào phòng hoặc đang gõ text vào InputField
+        bool isTypingInInput = UnityEngine.EventSystems.EventSystem.current != null && 
+                               UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject != null && 
+                               UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.GetComponent<TMPro.TMP_InputField>() != null;
+
+        // Trong Lobby: Cho phép di chuyển nếu đã vào phòng
+        bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
+        bool isLobbyBlocked = isLobbyScene && (!isInRoomLobby || isTypingInInput);
+        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
+        {
+            _pendingInfectedButtons = 0;
+            input.Set(data);
+            return;
+        }
 
         Vector2 move = Vector2.zero;
 
@@ -235,32 +684,111 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 move.x -= 1f;
 
             bool isQTEActive = Outbreak.Interaction.QTE.QTEManager.Instance != null && Outbreak.Interaction.QTE.QTEManager.Instance.IsActive;
+            bool isControllingTabletDoors = OUTBREAK.DCA.DCATabletScreenController.Instance != null && OUTBREAK.DCA.DCATabletScreenController.Instance.IsBrowsingDoors;
 
-            // Chỉ cho phép Jump khi không mở QTE và không đang giữ phím E
-            if (Keyboard.current.spaceKey.isPressed && !isQTEActive && !Keyboard.current.eKey.isPressed)
+            // Chỉ cho phép Jump khi không mở QTE, không đang giữ phím E, và không đang duyệt nút cửa trên máy tính bảng
+            if (Keyboard.current.spaceKey.isPressed && !isQTEActive && !Keyboard.current.eKey.isPressed && !isControllingTabletDoors)
                 data.Jump = true;
 
-            if (Keyboard.current.eKey.isPressed)
+            // Chỉ cho phép tương tác thế giới khi không đang duyệt nút cửa trên máy tính bảng
+            if (Keyboard.current.eKey.isPressed && !isControllingTabletDoors)
                 data.Interact = true;
 
             if (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed)
+            {
                 data.Sprint = true;
-                data.Cancel = true;
+            }
 
 
             if (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.rightCtrlKey.isPressed)
                 data.SlowWalk = true;
+
+            // Phím G: Drop or Throw item
+            if (_pendingDrop)
+            {
+                data.DropItem = true;
+                _pendingDrop = false;
+            }
+            if (_pendingThrow)
+            {
+                data.ThrowItem = true;
+                _pendingThrow = false;
+            }
+
+            // Giữ F để dùng item; PlayerController cần giữ liên tục 1.3 giây.
+            if (Keyboard.current.fKey.isPressed)
+                data.UseItem = true;
+
+            // HUD tiến hóa ghi "GIỮ T ĐỂ TIẾN HÓA" — giữ 4 giây khi đủ EP.
+            if (Keyboard.current.tKey.isPressed)
+                data.EvolveHold = true;
+
+            // Phím 1-4: chọn ô toolbar
+            data.SelectedToolbarSlot = -1; // không đổi nếu không nhấn
+            if (Keyboard.current.digit1Key.wasPressedThisFrame)
+            {
+                data.SelectedToolbarSlot = 0;
+            }
+            if (Keyboard.current.digit2Key.wasPressedThisFrame) data.SelectedToolbarSlot = 1;
+            if (Keyboard.current.digit3Key.wasPressedThisFrame)
+            {
+                data.SelectedToolbarSlot = 2;
+            }
+            if (Keyboard.current.digit4Key.wasPressedThisFrame)
+            {
+                data.SelectedToolbarSlot = 3;
+            }
+
+            if (Keyboard.current.escapeKey.wasPressedThisFrame)
+                data.CancelAbility = true;
+        }
+
+        // Khi chuột đã khóa để chơi, HUD nằm dưới tâm màn hình không được chặn đòn đánh.
+        bool isPointerOverUI = Cursor.lockState != CursorLockMode.Locked
+            && UnityEngine.EventSystems.EventSystem.current != null
+            && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+
+        if (Mouse.current != null && !isLobbyScene)
+        {
+            if (Mouse.current.leftButton.isPressed && !isPointerOverUI)
+            {
+                data.Attack = true;
+            }
+
+            if (Mouse.current.rightButton.isPressed && !isPointerOverUI)
+            {
+                data.Aim = true;
+            }
+
+            // Chuột phải (1 lần) = Hủy chiêu
+            if (Mouse.current.rightButton.wasPressedThisFrame && !isPointerOverUI)
+            {
+                data.CancelAbility = true;
+            }
         }
 
         data.Move = move;
 
         // Camera Yaw for directional movement relative to view angle
-        Camera cam = Camera.main;
-        if (cam != null)
-        {
-            data.Yaw = cam.transform.eulerAngles.y;
-        }
+        // Dùng PlayerCamera.CurrentYaws thay vì cam.transform.eulerAngles.y
+        // để tránh lag 1 frame (OnInput chạy TRƯỚC LateUpdate nên camera transform chưa được cập nhật)
+        if (PlayerCamera.CurrentYaws.TryGetValue(runner, out float yaw))
+            data.Yaw = yaw;
+        else
+            data.Yaw = PlayerCamera.CurrentYaw;
+            
+        if (PlayerCamera.CurrentPitchs.TryGetValue(runner, out float pitch))
+            data.Pitch = pitch;
+        else
+            data.Pitch = PlayerCamera.CurrentPitch;
 
+        data.Ability1 = (_pendingInfectedButtons & 1) != 0;
+        data.UpgradeFever = (_pendingInfectedButtons & 32) != 0;
+        data.Ability2 = (_pendingInfectedButtons & 16) != 0;
+        data.Ability3 = (_pendingInfectedButtons & 2) != 0;
+        data.Ability4 = (_pendingInfectedButtons & 4) != 0;
+        data.CancelAbility = data.CancelAbility || (_pendingInfectedButtons & 8) != 0;
+        _pendingInfectedButtons = 0;
         input.Set(data);
     }
 
@@ -298,13 +826,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         // Hide loading screen smoothly
         OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.5f);
 
-        // Spawn player characters if we are Server/Host and loaded a gameplay map
-        if (runner.IsServer && (currentScene.Contains("GameScene") || currentScene.Contains("Game") || currentScene.Contains("Map")))
+        // Spawn player characters if we are Server/Host (cho cả Game và Lobby)
+        if (runner.IsServer)
         {
             // Remove any leftover PlayerController objects from previous scenes
-            foreach (var oldPlayer in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+            foreach (var oldPlayer in FindObjectsByType<OUTBREAK.Game.PlayerState>(FindObjectsSortMode.None))
             {
-                if (oldPlayer.Object != null && oldPlayer.Object.IsValid)
+                if (oldPlayer.Object != null && oldPlayer.Object.IsValid && oldPlayer.Runner == runner)
                 {
                     runner.Despawn(oldPlayer.Object);
                 }
@@ -319,7 +847,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             foreach (PlayerRef player in runner.ActivePlayers)
             {
                 var (spawnPos, spawnRot) = GetSpawnTransform(player);
-                NetworkObject spawnedPlayer = runner.Spawn(playerPrefab, spawnPos, spawnRot, player);
+                
+                OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
+                NetworkPrefabRef prefabToSpawn = (role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)
+                    ? infectedPrefab
+                    : playerPrefab;
+
+                NetworkObject spawnedPlayer = runner.Spawn(prefabToSpawn, spawnPos, spawnRot, player);
 
                 // Ensure CharacterController is aligned with the spawn position
                 if (spawnedPlayer != null)

@@ -45,6 +45,7 @@ namespace Outbreak.Interaction.QTE
         private Action<QTEResult> onCompleteCallback;
         private float warningTimer = 0f;
         private bool isSpinning = false;
+        private bool isCalmActive = false;
 
         private void Awake()
         {
@@ -68,12 +69,30 @@ namespace Outbreak.Interaction.QTE
             isActive = true;
             onCompleteCallback = callback;
             currentAngle = 0f;
-            isSpinning = false;
             warningTimer = warningDelay;
+            isSpinning = false;
+            // Kiểm tra trạng thái Bình Tĩnh (uống Thuốc An Thần) của người chơi cục bộ
+            isCalmActive = false;
+            var playerStates = FindObjectsByType<OUTBREAK.Game.PlayerState>(FindObjectsSortMode.None);
+            foreach (var ps in playerStates)
+            {
+                if (ps != null && ps.Object != null && ps.HasInputAuthority && ps.IsCalm)
+                {
+                    isCalmActive = true;
+                    break;
+                }
+            }
 
             // Random vị trí vùng Good & Great (ở khoảng 90 độ đến 270 độ của vòng quay)
             float goodSize = Mathf.Clamp(40f / Mathf.Max(0.5f, difficultyMultiplier), 20f, 60f);
             float greatSize = Mathf.Clamp(12f / Mathf.Max(0.5f, difficultyMultiplier), 6f, 20f);
+
+            // Khi uống Thuốc An Thần: Vùng bấm chuẩn mở rộng thêm 40%
+            if (isCalmActive)
+            {
+                goodSize *= 1.4f;
+                greatSize *= 1.4f;
+            }
 
             goodZoneStart = UnityEngine.Random.Range(100f, 240f);
             goodZoneEnd = goodZoneStart + goodSize;
@@ -125,8 +144,9 @@ namespace Outbreak.Interaction.QTE
                 return;
             }
 
-            // Quay kim
-            currentAngle += rotationSpeed * Time.deltaTime;
+            // Quay kim (giảm 28% tốc độ khi đang có hiệu ứng Thuốc An Thần để dễ căn)
+            float speed = isCalmActive ? rotationSpeed * 0.72f : rotationSpeed;
+            currentAngle += speed * Time.deltaTime;
             if (needleTransform != null)
             {
                 needleTransform.localRotation = Quaternion.Euler(0, 0, -currentAngle);

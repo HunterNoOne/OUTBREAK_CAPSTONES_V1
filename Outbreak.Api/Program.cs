@@ -2,8 +2,15 @@ using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.Firestore;
 using Outbreak.Api.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
+using System.IdentityModel.Tokens.Jwt;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Không cho .NET tự động đổi tên Claim (ví dụ: "role" -> "http://schemas...")
+JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 // =====================================================
 // Firebase Service Account
@@ -42,8 +49,9 @@ if (string.IsNullOrWhiteSpace(firebaseJson))
 // Firebase Admin SDK
 // =====================================================
 
+#pragma warning disable CS0618 // Kệ cái warning obsolete của Google
 var googleCredential = GoogleCredential.FromJson(firebaseJson);
-
+#pragma warning restore CS0618
 FirebaseApp.Create(new AppOptions
 {
     Credential = googleCredential
@@ -79,6 +87,22 @@ builder.Services.AddScoped<EducationalService>();
 builder.Services.AddHttpClient();
 
 builder.Services.AddControllers();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false; // QUAN TRỌNG: Tắt tự động đổi tên Claim trong .NET 8+
+        options.Authority = "https://securetoken.google.com/outbreak-e4215";
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = "https://securetoken.google.com/outbreak-e4215",
+            ValidateAudience = true,
+            ValidAudience = "outbreak-e4215",
+            ValidateLifetime = true,
+            RoleClaimType = "role" // Phân quyền role dựa trên Firebase Custom Claim
+        };
+    });
 
 builder.Services.AddAuthorization();
 
@@ -139,6 +163,7 @@ app.UseSwaggerUI(c =>
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

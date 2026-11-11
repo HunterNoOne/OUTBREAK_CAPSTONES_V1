@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: item_evac_quiz_tablet
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_evac_quiz_tablet
+  itemName: "M\xE1y T\xEDnh B\u1EA3ng S\u01A1 T\xE1n (Quiz)"
+  description: "Thi\u1EBFt b\u1ECB tr\u1EAFc nghi\u1EC7m y t\u1EBF s\u01A1 t\xE1n.
+    Gi\u1EA3i c\xE2u \u0111\u1ED1 \u0111\u1EC3 r\xFAt ng\u1EAFn th\u1EDDi gian tr\u1EF1c
+    th\u0103ng c\u1EE9u vi\u1EC7n. [F]: M\u1EDF Quiz."
+  icon: {fileID: 21300000, guid: a7c14a938b8d4f409540de68912ef101, type: 3}
+  maxStack: 1
+  itemType: 1
+  actionType: 1
+  equipSlot: 0
+  equipPrefab: {fileID: 0}
+  effects: []
+  dropPrefab: {fileID: -3189919966398017286, guid: e2861ab4b47f05a44bf0c19a63fc3809, type: 3}
+  throwForce: 10
+  throwAngle: 15
+  heldPositionOffset: {x: -0.569, y: -0.052, z: -0.509}
+  heldRotationOffset: {x: -0.571, y: 96.4, z: 92.962}
+  heldScale: 0.05
+  animPose: 2

@@ -10,7 +10,29 @@ using UnityEngine;
 /// </summary>
 public class GoogleAuthHelper : MonoBehaviour
 {
-    public static GoogleAuthHelper Instance { get; private set; }
+    private static GoogleAuthHelper _instance;
+    public static GoogleAuthHelper Instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+#if UNITY_2023_1_OR_NEWER
+                _instance = FindFirstObjectByType<GoogleAuthHelper>(FindObjectsInactive.Include);
+#else
+                _instance = FindObjectOfType<GoogleAuthHelper>(true);
+#endif
+                if (_instance == null)
+                {
+                    var go = new GameObject("GoogleAuthHelper (AutoCreated)");
+                    _instance = go.AddComponent<GoogleAuthHelper>();
+                    DontDestroyOnLoad(go);
+                }
+            }
+            return _instance;
+        }
+        private set => _instance = value;
+    }
 
     [Header("OAuth Configuration")]
     [Tooltip("Client ID from google-services.json (Web OAuth client)")]
@@ -24,8 +46,9 @@ public class GoogleAuthHelper : MonoBehaviour
 
     private void Awake()
     {
-        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
-        Instance = this;
+        if (_instance != null && _instance != this) { Destroy(gameObject); return; }
+        _instance = this;
+        transform.SetParent(null); // must be root before DontDestroyOnLoad
         DontDestroyOnLoad(gameObject);
     }
 
@@ -41,8 +64,6 @@ public class GoogleAuthHelper : MonoBehaviour
 
         try
         {
-            StartLocalListener();
-
             // Build Google OAuth2 URL (OpenID Connect id_token flow)
             string authUrl = $"https://accounts.google.com/o/oauth2/v2/auth?" +
                              $"client_id={Uri.EscapeDataString(googleClientId)}" +
@@ -52,6 +73,11 @@ public class GoogleAuthHelper : MonoBehaviour
                              $"&nonce={Guid.NewGuid():N}";
 
             Debug.Log($"[GoogleAuthHelper] Opening browser for Google Sign-In: {authUrl}");
+            
+            // Start listener before or right around browser open
+            StartLocalListener();
+
+            // Open browser
             Application.OpenURL(authUrl);
 
             // Wait for user to complete login in browser (with 2 minute timeout)
@@ -79,12 +105,31 @@ public class GoogleAuthHelper : MonoBehaviour
     {
         StopLocalListener();
 
-        _listener = new HttpListener();
-        _listener.Prefixes.Add($"http://localhost:{CallbackPort}/");
-        _listener.Prefixes.Add($"http://127.0.0.1:{CallbackPort}/");
-        _listener.Start();
-
-        Task.Run(ListenForCallback);
+        try
+        {
+            _listener = new HttpListener();
+            _listener.Prefixes.Add($"http://localhost:{CallbackPort}/");
+            _listener.Start();
+            Task.Run(ListenForCallback);
+            Debug.Log($"[GoogleAuthHelper] LocalListener started on http://localhost:{CallbackPort}/");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[GoogleAuthHelper] Failed localhost prefix: {ex.Message}. Trying 127.0.0.1...");
+            try
+            {
+                StopLocalListener();
+                _listener = new HttpListener();
+                _listener.Prefixes.Add($"http://127.0.0.1:{CallbackPort}/");
+                _listener.Start();
+                Task.Run(ListenForCallback);
+                Debug.Log($"[GoogleAuthHelper] LocalListener started on http://127.0.0.1:{CallbackPort}/");
+            }
+            catch (Exception ex2)
+            {
+                Debug.LogError($"[GoogleAuthHelper] Failed to start HttpListener: {ex2.Message}");
+            }
+        }
     }
 
     private async Task ListenForCallback()

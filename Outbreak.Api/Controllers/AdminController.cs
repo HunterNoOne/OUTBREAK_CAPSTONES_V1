@@ -1,27 +1,40 @@
 using Google.Cloud.Firestore;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Outbreak.Api.DTOs.Educational;
 using Outbreak.Api.Services;
 
 namespace Outbreak.Api.Controllers;
 
-/// <summary>
-/// REST API dành riêng cho Web Admin Dashboard:
-/// - Thống kê Dashboard (Overview stats)
-/// - Quản lý Người dùng & Phân quyền Role (Admin, Manager, Player)
-/// - Cấu hình Hệ thống & Bật/Tắt AI Gemini
-/// - Quản lý Kho câu hỏi Quiz
-/// - Quản lý Item Spawn Rates & Match History
-/// Base route: /api/admin
-/// </summary>
+
 [ApiController]
 [Route("api/admin")]
 [Produces("application/json")]
+[Authorize(Roles = "admin,Admin,manager,Manager")]
 public class AdminController : ControllerBase
 {
     private readonly FirestoreDb _db;
     private readonly IAiQuizService _ai;
     private readonly ILogger<AdminController> _logger;
+
+    [HttpGet("debug-set-admin/{uid}")]
+    [Authorize(Roles = "admin,Admin")]
+    public async Task<IActionResult> DebugSetAdmin(string uid)
+    {
+        if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != "Development")
+            return NotFound(new { error = "Endpoint chỉ khả dụng trong môi trường Development." });
+
+        // Set Role Firestore
+        await _db.Collection("users").Document(uid).SetAsync(
+            new Dictionary<string, object> { ["role"] = "Admin" }, 
+            SetOptions.MergeAll);
+            
+        // Set Custom Claim Firebase
+        var claims = new Dictionary<string, object> { { "role", "admin" } };
+        await FirebaseAdmin.Auth.FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
+        
+        return Ok($"Đã cấp quyền Admin thành công cho UID: {uid}. VUI LÒNG ĐĂNG XUẤT VÀ ĐĂNG NHẬP LẠI TRÊN WEB ĐỂ NHẬN TOKEN MỚI!");
+    }
 
     public AdminController(FirestoreDb db, IAiQuizService ai, ILogger<AdminController> logger)
     {
@@ -129,6 +142,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPut("users/{uid}/role")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> UpdateUserRole(string uid, [FromBody] UpdateRoleRequest request)
     {
         if (request.Role is not ("Admin" or "Manager" or "Player"))
@@ -136,12 +150,22 @@ public class AdminController : ControllerBase
 
         var docRef = _db.Collection("users").Document(uid);
         await docRef.UpdateAsync("role", request.Role);
+        
+        // Set Firebase Custom Claim cho JWT Token (có thể thất bại nếu User chưa đăng nhập bao giờ bên Firebase)
+        try {
+            var claims = new Dictionary<string, object> { { "role", request.Role.ToLower() } };
+            await FirebaseAdmin.Auth.FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
+        } catch (Exception ex) {
+            _logger.LogWarning("Không thể cấp Custom Claim cho user {Uid}. Có thể do user này chưa liên kết với Firebase Auth. Error: {Message}", uid, ex.Message);
+        }
+        
         _logger.LogInformation("[Admin] Updated user {Uid} role to {Role}", uid, request.Role);
 
         return Ok(new { message = $"User role updated to {request.Role} successfully." });
     }
 
     [HttpPut("users/{uid}/ban")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> ToggleUserBan(string uid, [FromBody] ToggleBanRequest request)
     {
         var docRef = _db.Collection("users").Document(uid);
@@ -152,6 +176,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPut("users/{uid}/elo")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> UpdateUserElo(string uid, [FromBody] UpdateEloRequest request)
     {
         var docRef = _db.Collection("users").Document(uid);
@@ -189,6 +214,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPut("config/ai")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> UpdateAiConfig([FromBody] UpdateAiConfigRequest request)
     {
         var docRef = _db.Collection("system_config").Document("ai_settings");
@@ -232,6 +258,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPost("quiz/generate-batch")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> GenerateBatchQuestions([FromQuery] int count = 10, [FromQuery] string? category = null)
     {
         count = Math.Clamp(count, 5, 30);
@@ -268,6 +295,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpDelete("quiz/{contentId}")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> DeleteQuizQuestion(string contentId)
     {
         await _db.Collection("educational_content").Document(contentId).DeleteAsync();
@@ -279,6 +307,28 @@ public class AdminController : ControllerBase
     // 4. ITEMS & SPAWN CONFIG
     // ══════════════════════════════════════════════════════════════════════
 
+    // API dành riêng cho Unity (Trả về format { items: [...] } để JsonUtility đọc được)
+    [HttpGet("game/items")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetGameItems([FromQuery] string? mapId)
+    {
+        Query query = _db.Collection("items_config");
+        if (!string.IsNullOrWhiteSpace(mapId))
+        {
+            query = query.WhereEqualTo("mapId", mapId);
+        }
+
+        var snap = await query.GetSnapshotAsync();
+        var list = snap.Documents.Select(d => new Dictionary<string, object>
+        {
+            ["itemID"]    = d.Id,
+            ["maxCount"]  = d.TryGetValue<int>("maxCount", out var c) ? c : 1,
+            ["spawnRate"] = d.TryGetValue<double>("spawnRate", out var r) ? (float)r : 1.0f
+        });
+
+        return Ok(new Dictionary<string, object> { ["items"] = list });
+    }
+
     [HttpGet("items")]
     public async Task<IActionResult> GetItems()
     {
@@ -287,6 +337,7 @@ public class AdminController : ControllerBase
         {
             itemId    = d.Id,
             itemType  = d.TryGetValue<string>("itemType", out var t) ? t : d.Id,
+            maxCount  = d.TryGetValue<int>("maxCount", out var c) ? c : 1,
             spawnRate = d.TryGetValue<double>("spawnRate", out var r) ? r : 1.0,
             mapId     = d.TryGetValue<string>("mapId", out var m) ? m : "Map1_MedicalFacility"
         });
@@ -294,18 +345,47 @@ public class AdminController : ControllerBase
         return Ok(list);
     }
 
+    [HttpPost("items")]
+    [Authorize(Roles = "admin,Admin,manager,Manager")]
+    public async Task<IActionResult> CreateItem([FromBody] CreateItemRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.ItemId)) return BadRequest(new { error = "ItemId is required." });
+        
+        var docRef = _db.Collection("items_config").Document(request.ItemId);
+        await docRef.SetAsync(new Dictionary<string, object>
+        {
+            ["itemType"]  = request.ItemType ?? request.ItemId,
+            ["maxCount"]  = request.MaxCount,
+            ["spawnRate"] = request.SpawnRate,
+            ["mapId"]     = request.MapId ?? "Map1_MedicalFacility"
+        });
+
+        return Ok(new { message = $"Item {request.ItemId} created." });
+    }
+
     [HttpPut("items/{itemId}")]
+    [Authorize(Roles = "admin,Admin,manager,Manager")]
     public async Task<IActionResult> UpdateItem(string itemId, [FromBody] UpdateItemRequest request)
     {
         var docRef = _db.Collection("items_config").Document(itemId);
         await docRef.SetAsync(new Dictionary<string, object>
         {
             ["itemType"]  = request.ItemType ?? itemId,
+            ["maxCount"]  = request.MaxCount,
             ["spawnRate"] = request.SpawnRate,
             ["mapId"]     = request.MapId ?? "Map1_MedicalFacility"
         }, SetOptions.MergeAll);
 
         return Ok(new { message = $"Item {itemId} spawn config updated." });
+    }
+
+    [HttpDelete("items/{itemId}")]
+    [Authorize(Roles = "admin,Admin,manager,Manager")]
+    public async Task<IActionResult> DeleteItem(string itemId)
+    {
+        var docRef = _db.Collection("items_config").Document(itemId);
+        await docRef.DeleteAsync();
+        return Ok(new { message = $"Item {itemId} deleted." });
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -336,4 +416,5 @@ public record UpdateRoleRequest(string Role);
 public record ToggleBanRequest(bool IsBanned);
 public record UpdateEloRequest(double EloRating);
 public record UpdateAiConfigRequest(bool AiEnabled, int AiChancePercent);
-public record UpdateItemRequest(string? ItemType, double SpawnRate, string? MapId);
+public record CreateItemRequest(string ItemId, string? ItemType, int MaxCount, double SpawnRate, string? MapId);
+public record UpdateItemRequest(string? ItemType, int MaxCount, double SpawnRate, string? MapId);

@@ -8,8 +8,20 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+// Thêm interceptor để nhét token vào header của mọi request
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem('admin_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 // ── Admin API helpers ──────────────────────────────────────────────────
 export const adminApi = {
+  login:        (email, password) => api.post('/api/auth/login', { email, password }).then(r => r.data),
+  loginWithGoogle: (idToken)      => api.post('/api/auth/google', { idToken }).then(r => r.data),
+  
   getStats:     ()            => api.get('/api/admin/stats').then(r => r.data),
   
   getUsers:     (search, role) => api.get('/api/admin/users', { params: { search, role, limit: 100 } }).then(r => r.data),
@@ -25,7 +37,9 @@ export const adminApi = {
   deleteQuestion:   (contentId) => api.delete(`/api/admin/quiz/${contentId}`),
   
   getItems:     ()             => api.get('/api/admin/items').then(r => r.data),
+  createItem:   (data)         => api.post('/api/admin/items', data),
   updateItem:   (itemId, data) => api.put(`/api/admin/items/${itemId}`, data),
+  deleteItem:   (itemId)       => api.delete(`/api/admin/items/${itemId}`),
   
   getMatches:   (limit = 20)   => api.get('/api/admin/matches', { params: { limit } }).then(r => r.data),
 };

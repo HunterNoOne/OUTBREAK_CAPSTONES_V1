@@ -22,7 +22,6 @@ namespace Outbreak.Interaction
         private bool localIsOpen = false;
         private bool localIsLocked = false;
         private float localOpenSign = 1f;
-        private bool isHingeSetup = false;
 
         public bool IsOpen
         {
@@ -147,15 +146,30 @@ namespace Outbreak.Interaction
         public override string GetInteractionPrompt(PlayerController player)
         {
             if (IsLocked)
-                return "Cửa đã bị khóa!";
+            {
+                var inv = player != null ? player.GetComponent<Inventory.InventoryManager>() : null;
+                if (inv != null && (inv.HasItem("Key") || inv.HasItem("item_key")))
+                {
+                    return "[E] Dùng Chìa Khóa mở cửa";
+                }
+                return "Cửa đã bị khóa (Cần Chìa Khóa)!";
+            }
 
             return IsOpen ? "[E] Đóng Cửa" : "[E] Mở Cửa";
         }
 
         public override bool CanInteract(PlayerController player)
         {
-            if (IsLocked) return false;
             if (player == null) return false;
+
+            if (IsLocked)
+            {
+                var inv = player.GetComponent<Inventory.InventoryManager>();
+                if (inv == null || (!inv.HasItem("Key") && !inv.HasItem("item_key")))
+                {
+                    return false;
+                }
+            }
 
             Vector3 playerPos = player.transform.position;
             float minDist = Vector3.Distance(transform.position, playerPos);
@@ -184,6 +198,32 @@ namespace Outbreak.Interaction
 
         public override void OnInteract(PlayerController player)
         {
+            if (IsLocked)
+            {
+                var inv = player != null ? player.GetComponent<Inventory.InventoryManager>() : null;
+                bool hasKey = inv != null && (inv.HasItem("Key") || inv.HasItem("item_key"));
+                if (hasKey)
+                {
+                    if (inv.HasItem("Key")) inv.RemoveItemById("Key", 1);
+                    else inv.RemoveItemById("item_key", 1);
+
+                    IsLocked = false;
+                    IsOpen = true;
+                    Debug.Log("[Door] Đã dùng Chìa Khóa mở cửa thành công!");
+
+                    if (Runner != null && Runner.IsServer)
+                    {
+                        PlayerRef sourcePlayer = player != null && player.Object != null ? player.Object.InputAuthority : default;
+                        Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 100f, Outbreak.Game.NoiseType.DoorInteract, sourcePlayer);
+                    }
+                    return;
+                }
+                else
+                {
+                    return;
+                }
+            }
+
             if (!IsOpen && player != null)
             {
                 Vector3 doorForward = transform.forward;
@@ -196,10 +236,10 @@ namespace Outbreak.Interaction
             IsOpen = !IsOpen;
             Debug.Log($"[Door] Trạng thái cửa thay đổi: {(IsOpen ? "Mở" : "Đóng")}");
 
-            // Cập nhật UI prompt tức thì khi tương tác
-            if (InteractionUI.Instance != null && player != null)
+            if (Runner != null && Runner.IsServer)
             {
-                InteractionUI.Instance.ShowPrompt(GetInteractionPrompt(player), false, 0f);
+                PlayerRef sourcePlayer = player != null && player.Object != null ? player.Object.InputAuthority : default;
+                Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, 100f, Outbreak.Game.NoiseType.DoorInteract, sourcePlayer);
             }
         }
 

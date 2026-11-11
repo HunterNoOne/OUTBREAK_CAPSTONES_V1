@@ -1,0 +1,31 @@
+name: OUTBREAK Test Automation CI
+
+on:
+  push:
+    branches: [ "main", "develop", "Trieu_New_V3" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
+jobs:
+  backend-api-tests:
+    name: Backend API Unit & Integration Tests
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Source Code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Restore Dependencies
+      run: dotnet restore Outbreak.Api.Tests/Outbreak.Api.Tests.csproj
+
+    - name: Build Test Project
+      run: dotnet build Outbreak.Api.Tests/Outbreak.Api.Tests.csproj --no-restore --configuration Release
+
+    - name: Execute Automated Tests in CI
+      run: dotnet test Outbreak.Api.Tests/Outbreak.Api.Tests.csproj --no-build --configuration Release --verbosity normal --logger "trx;LogFileName=test_results.trx"
+

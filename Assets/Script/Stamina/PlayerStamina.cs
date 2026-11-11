@@ -14,9 +14,7 @@ public enum MovementState
 }
 
 /// <summary>
-/// Quản lý thể lực cục bộ của một người chơi.
-/// Component này không chứa logic mạng; hệ thống di chuyển chỉ cần gọi
-/// UpdateStamina mỗi nhịp mô phỏng và dùng giá trị trả về để cho phép chạy.
+/// Mô phỏng thể lực trên StateAuthority. PlayerState đồng bộ kết quả tới HUD client.
 /// </summary>
 public sealed class PlayerStamina : MonoBehaviour
 {
@@ -69,18 +67,26 @@ public sealed class PlayerStamina : MonoBehaviour
     /// <param name="silentRequested">Người chơi đang giữ nút đi chậm/im lặng.</param>
     /// <param name="isMoving">Có input di chuyển hợp lệ.</param>
     /// <param name="deltaTime">Thời gian của nhịp mô phỏng.</param>
+    /// <param name="drainMultiplier">Hệ số nhân tốc độ hao thể lực khi Sprint (1 = bình thường). Dùng cho hiệu ứng "% tổn thương cao → hao nhanh hơn".</param>
+    /// <param name="regenMultiplier">Hệ số nhân tốc độ hồi thể lực khi không Sprint (1 = bình thường). Dùng cho hiệu ứng "% tổn thương cao → hồi chậm hơn".</param>
     public bool UpdateStamina(
         bool runRequested,
         bool silentRequested,
         bool isMoving,
-        float deltaTime)
+        float deltaTime,
+        float drainMultiplier = 1f,
+        float regenMultiplier = 1f,
+        bool ignoreExhaustion = false)
     {
         deltaTime = Mathf.Max(0f, deltaTime);
-float previousStamina = CurrentStamina;
+        drainMultiplier = Mathf.Max(0f, drainMultiplier);
+        regenMultiplier = Mathf.Max(0f, regenMultiplier);
+
+        float previousStamina = CurrentStamina;
         MovementState previousState = State;
         bool wasExhausted = IsExhausted;
 
-        if (IsExhausted && CurrentStamina >= runResumeThreshold)
+        if (IsExhausted && (CurrentStamina >= runResumeThreshold || (ignoreExhaustion && CurrentStamina > 0.01f)))
             IsExhausted = false;
 
         bool wantsRun = runRequested && isMoving && !silentRequested;
@@ -88,7 +94,7 @@ float previousStamina = CurrentStamina;
 
         if (canRun)
         {
-            CurrentStamina = Mathf.Max(0f, CurrentStamina - drainPerSecond * deltaTime);
+            CurrentStamina = Mathf.Max(0f, CurrentStamina - drainPerSecond * drainMultiplier * deltaTime);
 
             if (CurrentStamina <= 0f)
             {
@@ -99,7 +105,7 @@ float previousStamina = CurrentStamina;
         }
         else
         {
-            CurrentStamina = Mathf.Min(maxStamina, CurrentStamina + recoveryPerSecond * deltaTime);
+            CurrentStamina = Mathf.Min(maxStamina, CurrentStamina + recoveryPerSecond * regenMultiplier * deltaTime);
         }
 
         State = !isMoving
@@ -126,5 +132,48 @@ float previousStamina = CurrentStamina;
         State = MovementState.Idle;
         IsExhausted = false;
         Changed?.Invoke(this);
+    }
+
+    public void ApplySnapshot(float stamina, MovementState state, bool exhausted)
+    {
+        stamina = Mathf.Clamp(stamina, 0f, maxStamina);
+        if (Mathf.Approximately(CurrentStamina, stamina) && State == state && IsExhausted == exhausted)
+            return;
+        CurrentStamina = stamina;
+        State = state;
+        IsExhausted = exhausted;
+        Changed?.Invoke(this);
+    }
+
+    /// <summary>
+    /// Hồi một lượng thể lực (ví dụ khi sử dụng vật phẩm tiêu hao).
+    /// </summary>
+    public void RestoreStamina(float amount)
+    {
+        if (amount <= 0f) return;
+        float previousStamina = CurrentStamina;
+        CurrentStamina = Mathf.Min(maxStamina, CurrentStamina + amount);
+
+        if (IsExhausted && CurrentStamina >= runResumeThreshold)
+            IsExhausted = false;
+
+        if (!Mathf.Approximately(previousStamina, CurrentStamina))
+        {
+            Changed?.Invoke(this);
+        }
+    }
+
+    /// <summary>
+    /// Tiêu hao tức thì một lượng thể lực (ví dụ khi vung vũ khí cận chiến).
+    /// </summary>
+    public bool ConsumeStamina(float amount)
+    {
+        if (amount <= 0f) return true;
+        if (CurrentStamina < amount) return false;
+        CurrentStamina = Mathf.Max(0f, CurrentStamina - amount);
+        if (CurrentStamina <= 0f)
+            IsExhausted = true;
+        Changed?.Invoke(this);
+        return true;
     }
 }

@@ -12,27 +12,44 @@ namespace OUTBREAK.Lobby
         /// Auto-assign roles to all players and store in PlayerRoleRegistry for use in GameScene.
         /// Only called by the Host.
         /// </summary>
-        public static void AutoAssignRoles(NetworkRunner runner)
+        public static bool AutoAssignRoles(NetworkRunner runner)
         {
-            if (!runner.IsServer) return;
+            if (runner == null || !runner.IsServer) return false;
 
             PlayerRoleRegistry.Clear();
 
             List<PlayerRef> playersList = new List<PlayerRef>(runner.ActivePlayers);
+            bool allowSinglePlayerTest = playersList.Count == 1
+                && RoleTestOverride.Instance != null
+                && RoleTestOverride.Instance.enableTestMode;
+            if (playersList.Count < 2 && !allowSinglePlayerTest)
+            {
+                Debug.LogError("[RoleAssigner] Không thể bắt đầu trận: cần ít nhất 2 người chơi để có 1 Infected và 1 DCA.");
+                return false;
+            }
+
             Shuffle(playersList);
 
-            int dcaCount = 0;
-            int infectedCount = 0;
-
-            foreach (PlayerRef player in playersList)
+            if (allowSinglePlayerTest)
             {
-                PlayerRole role;
-                if (dcaCount < 1)          { role = PlayerRole.DCA;      dcaCount++; }
-                else if (infectedCount < 2) { role = PlayerRole.Infected; infectedCount++; }
-                else                       { role = PlayerRole.Survivor; }
-
-                PlayerRoleRegistry.SetRole(player, role);
-                Debug.Log($"[RoleAssigner] Đã gán Role cho Player [{player}] → {role}");
+                PlayerRef testPlayer = playersList[0];
+                PlayerRole forcedRole = RoleTestOverride.Instance.forceHostRole;
+                PlayerRoleRegistry.SetRole(testPlayer, forcedRole);
+                Debug.Log($"[RoleAssigner] TEST MODE: Gán role {forcedRole} cho người chơi duy nhất [{testPlayer}].");
+            }
+            else
+            {
+                for (int i = 0; i < playersList.Count; i++)
+                {
+                    PlayerRole role = i == 0
+                        ? PlayerRole.DCA
+                        : i == 1
+                            ? PlayerRole.Infected
+                            : PlayerRole.Survivor;
+                    PlayerRef player = playersList[i];
+                    PlayerRoleRegistry.SetRole(player, role);
+                    Debug.Log($"[RoleAssigner] Đã gán Role cho Player [{player}] → {role}");
+                }
             }
 
             // Sync with any LobbyPlayer3D in the scene for UI if present
@@ -45,6 +62,8 @@ namespace OUTBREAK.Lobby
                     lp.Role = PlayerRoleRegistry.GetRole(pRef);
                 }
             }
+
+            return true;
         }
 
 
@@ -62,5 +81,3 @@ namespace OUTBREAK.Lobby
         }
     }
 }
-
-

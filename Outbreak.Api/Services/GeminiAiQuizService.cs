@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -11,10 +15,41 @@ namespace Outbreak.Api.Services;
 /// </summary>
 public sealed class GeminiAiQuizService : IAiQuizService
 {
+    // ── Topics ────────────────────────────────────────────────────────────────
+    private static readonly string[] Topics = new[]
+    {
+        "Rửa tay đúng cách bằng xà phòng",
+        "Sử dụng dung dịch sát khuẩn tay nhanh",
+        "Cách đeo và tháo khẩu trang y tế an toàn",
+        "Tầm quan trọng của việc tiêm chủng vắc-xin",
+        "Các loại vắc-xin phổ biến cho trẻ em",
+        "Phòng ngừa sốt xuất huyết: Diệt muỗi, lăng quăng",
+        "Phòng ngừa sốt xuất huyết: Ngủ màn",
+        "Dinh dưỡng tăng cường hệ miễn dịch",
+        "Bổ sung Vitamin C và Kẽm đúng cách",
+        "Vệ sinh an toàn thực phẩm: Ăn chín, uống sôi",
+        "Bảo quản thực phẩm trong tủ lạnh an toàn",
+        "Xử lý nguồn nước sinh hoạt khi có dịch",
+        "Sơ cứu cơ bản: Xử lý khi bị sốt cao",
+        "Sơ cứu cơ bản: Xử lý vết thương hở",
+        "Cách ly y tế: Hướng dẫn tại nhà",
+        "Phân biệt cảm cúm thông thường và các bệnh hô hấp nguy hiểm",
+        "Tác hại của việc lạm dụng thuốc kháng sinh",
+        "Quy định khai báo y tế khi có triệu chứng",
+        "Giữ gìn vệ sinh môi trường sống",
+        "Tập thể dục và sức khỏe tâm thần mùa dịch"
+    };
+
+    private static readonly string[] Difficulties = new[] { "Dễ", "Trung bình", "Khó" };
+
     // ── System Prompt ─────────────────────────────────────────────────────────
     private const string SystemPrompt = """
-        You are a medical public health expert. Generate exactly {COUNT} multiple-choice quiz questions in Vietnamese about disease prevention, public health, vaccines, quarantine, and contact tracing.
+        You are a medical public health expert. Generate exactly {COUNT} multiple-choice quiz questions in Vietnamese about disease prevention, public health, vaccines, etc.
         {CATEGORY_HINT}
+        Nonce: {NONCE}
+
+        Topics to cover (generate EXACTLY 1 question per topic listed below):
+        {TOPICS_LIST}
 
         Strict requirements:
         1. Return ONLY a valid, complete JSON array with NO markdown, NO code fences (```), and NO surrounding text.
@@ -22,20 +57,23 @@ public sealed class GeminiAiQuizService : IAiQuizService
         3. Each question must strictly follow this schema:
            - "contentId": string (e.g. "ai_q_001")
            - "question": string (concise question in Vietnamese)
-           - "options": array of exactly 4 strings in Vietnamese
-           - "correctIndex": integer (0, 1, 2, or 3)
+           - "correctAnswer": string (the exact correct answer in Vietnamese)
+           - "distractors": array of exactly 3 strings in Vietnamese (incorrect options)
            - "explanation": string (very short, 1 sentence, under 20 words in Vietnamese)
            - "category": string ("prevention", "vaccination", "quarantine", "contact_tracing", or "epidemiology")
-        4. Do NOT truncate. Ensure the JSON array is completely closed.
+        4. Do NOT use A/B/C/D prefixes in answers.
+        5. Do NOT truncate. Ensure the JSON array is completely closed.
         """;
 
     // ── Retry Prompt ──────────────────────────────────────────────────────────
     private const string RetryPrompt = """
         The previous response was truncated or invalid.
         Return ONLY a complete valid JSON array.
-        Generate exactly {COUNT} questions in Vietnamese.
-        Each explanation MUST be under 15 words.
-        Use schema: [{"contentId":"ai_q_001","question":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","category":"prevention"}]
+        Generate exactly {COUNT} questions in Vietnamese based on these topics:
+        {TOPICS_LIST}
+        Nonce: {NONCE}
+
+        Use schema: [{"contentId":"ai_q_001","question":"...","correctAnswer":"...","distractors":["...","...","..."],"explanation":"...","category":"prevention"}]
         Do NOT use Markdown or code fences. Do NOT add any text outside the JSON array.
         """;
 
@@ -78,37 +116,140 @@ public sealed class GeminiAiQuizService : IAiQuizService
             return null;
         }
 
-        var categoryHint = category is not null
-            ? $"Focus on category: {category}."
-            : string.Empty;
-
-        var primaryPrompt = SystemPrompt
-            .Replace("{COUNT}", count.ToString())
-            .Replace("{CATEGORY_HINT}", categoryHint);
-
-        _logger.LogInformation("[AiQuiz] Gemini request started (Target questions: {Count})", count);
-
-        // Attempt 1: Standard request
-        var result = await CallGeminiAndParseAsync(primaryPrompt, count, ct);
-        if (result is { Length: > 0 })
+        int targetGenCount = (int)Math.Ceiling(count * 1.6); // Generate ~1.6x required questions
+        
+        var generatedQuestions = new List<QuizQuestionDto>();
+        int maxRetries = 2; // Allow up to 2 calls (initial + 1 fallback)
+        
+        for (int attempt = 1; attempt <= maxRetries && generatedQuestions.Count < count; attempt++)
         {
-            _logger.LogInformation("[AiQuiz] Parsed {Count} quiz questions", result.Length);
-            return result;
+            int needed = Math.Max(targetGenCount - generatedQuestions.Count, count - generatedQuestions.Count);
+            if (attempt > 1) needed = count - generatedQuestions.Count; // Retry only asks for exact remaining
+            
+            var selectedTopics = GetRandomTopics(needed);
+            string topicsList = string.Join("\n", selectedTopics.Select(t => $"- {t.Topic} (Độ khó: {t.Difficulty})"));
+            
+            var categoryHint = category is not null
+                ? $"Focus on category: {category}."
+                : string.Empty;
+
+            var nonce = Guid.NewGuid().ToString("N");
+            string promptTemplate = attempt == 1 ? SystemPrompt : RetryPrompt;
+            var prompt = promptTemplate
+                .Replace("{COUNT}", needed.ToString())
+                .Replace("{CATEGORY_HINT}", categoryHint)
+                .Replace("{TOPICS_LIST}", topicsList)
+                .Replace("{NONCE}", nonce);
+
+            _logger.LogInformation("[AiQuiz] Gemini request attempt {Attempt} started (Target: {Count})", attempt, needed);
+
+            var result = await CallGeminiAndParseAsync(prompt, needed, ct);
+            if (result != null && result.Length > 0)
+            {
+                foreach (var item in result)
+                {
+                    if (!IsDuplicate(item, generatedQuestions))
+                    {
+                        generatedQuestions.Add(item);
+                    }
+                }
+            }
+            else
+            {
+                _logger.LogWarning("[AiQuiz] Gemini parse failed on attempt {Attempt}", attempt);
+            }
         }
 
-        // Attempt 2: Retry with concise prompt
-        _logger.LogWarning("[AiQuiz] Gemini JSON parse failed or response invalid, retrying with concise prompt...");
-        var retryPrompt = RetryPrompt.Replace("{COUNT}", count.ToString());
-
-        result = await CallGeminiAndParseAsync(retryPrompt, count, ct);
-        if (result is { Length: > 0 })
+        if (generatedQuestions.Count == 0)
         {
-            _logger.LogInformation("[AiQuiz] Parsed {Count} quiz questions on retry", result.Length);
-            return result;
+             _logger.LogWarning("[AiQuiz] Could not generate any valid questions.");
+             return null;
         }
 
-        _logger.LogWarning("[AiQuiz] Retry failed, using fallback");
-        return null;
+        // Return exactly count if possible, prioritized/shuffled
+        var finalQuestions = generatedQuestions.Take(count).ToArray();
+        _logger.LogInformation("[AiQuiz] Finalized {FinalCount} questions (Requested: {Requested})", finalQuestions.Length, count);
+        return finalQuestions;
+    }
+
+    private (string Topic, string Difficulty)[] GetRandomTopics(int count)
+    {
+        var random = Random.Shared;
+        return Enumerable.Range(0, count).Select(_ => (
+            Topics[random.Next(Topics.Length)],
+            Difficulties[random.Next(Difficulties.Length)]
+        )).ToArray();
+    }
+
+    private bool IsDuplicate(QuizQuestionDto newQ, List<QuizQuestionDto> existingQs)
+    {
+        string newNorm = NormalizeVietnamese(newQ.Question);
+        string newHash = ComputeSha256(newNorm);
+        
+        var newTokens = Tokenize(newNorm);
+
+        foreach (var ex in existingQs)
+        {
+            string exNorm = NormalizeVietnamese(ex.Question);
+            if (newHash == ComputeSha256(exNorm)) return true; // Exact match
+
+            var exTokens = Tokenize(exNorm);
+            if (ComputeJaccard(newTokens, exTokens) >= 0.7) return true; // Too similar
+            
+            // Check if options are exactly the same (to avoid duplicate choices)
+            var exOptions = ex.Options.Select(NormalizeVietnamese).OrderBy(o => o).ToList();
+            var newOptions = newQ.Options.Select(NormalizeVietnamese).OrderBy(o => o).ToList();
+            if (exOptions.SequenceEqual(newOptions)) return true;
+        }
+        return false;
+    }
+
+    public static string NormalizeVietnamese(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        text = text.ToLowerInvariant().Trim();
+        text = text.Replace('đ', 'd').Replace('Đ', 'd');
+        // Remove diacritics
+        var normalizedString = text.Normalize(NormalizationForm.FormD);
+        var stringBuilder = new StringBuilder();
+
+        foreach (var c in normalizedString)
+        {
+            var unicodeCategory = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+            if (unicodeCategory != System.Globalization.UnicodeCategory.NonSpacingMark)
+            {
+                stringBuilder.Append(c);
+            }
+        }
+        // Remove special chars and extra spaces
+        var result = stringBuilder.ToString().Normalize(NormalizationForm.FormC);
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"[^\w\s]", "");
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"\s+", " ");
+        return result.Trim();
+    }
+
+    public static string ComputeSha256(string rawData)
+    {
+        using (SHA256 sha256Hash = SHA256.Create())
+        {
+            byte[] bytes = sha256Hash.ComputeHash(Encoding.UTF8.GetBytes(rawData));
+            var builder = new StringBuilder();
+            foreach (var b in bytes) builder.Append(b.ToString("x2"));
+            return builder.ToString();
+        }
+    }
+
+    public static HashSet<string> Tokenize(string text)
+    {
+        return new HashSet<string>(text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    public static double ComputeJaccard(HashSet<string> set1, HashSet<string> set2)
+    {
+        if (set1.Count == 0 && set2.Count == 0) return 1.0;
+        var intersection = set1.Intersect(set2).Count();
+        var union = set1.Union(set2).Count();
+        return (double)intersection / union;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -125,7 +266,7 @@ public sealed class GeminiAiQuizService : IAiQuizService
             },
             generationConfig = new
             {
-                temperature      = 0.4,
+                temperature      = 0.95,
                 maxOutputTokens  = 8192,
                 responseMimeType = "application/json"
             }
@@ -151,7 +292,7 @@ public sealed class GeminiAiQuizService : IAiQuizService
 
             _logger.LogInformation("[AiQuiz] Gemini response received");
             var rawBody = await resp.Content.ReadAsStringAsync(ct);
-            return ParseGeminiResponse(rawBody, expectedCount);
+            return ParseGeminiResponse(rawBody);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
@@ -166,7 +307,7 @@ public sealed class GeminiAiQuizService : IAiQuizService
     }
 
     // ── Parse Gemini response wrapper ─────────────────────────────────────────
-    private QuizQuestionDto[]? ParseGeminiResponse(string rawBody, int expectedCount)
+    private QuizQuestionDto[]? ParseGeminiResponse(string rawBody)
     {
         try
         {
@@ -180,16 +321,6 @@ public sealed class GeminiAiQuizService : IAiQuizService
             }
 
             var firstCandidate = candidates[0];
-
-            if (firstCandidate.TryGetProperty("finishReason", out var finishReason))
-            {
-                var reasonStr = finishReason.GetString();
-                if (reasonStr == "MAX_TOKENS")
-                {
-                    _logger.LogWarning("[AiQuiz] Gemini response was truncated due to MAX_TOKENS.");
-                }
-            }
-
             if (!firstCandidate.TryGetProperty("content", out var content) ||
                 !content.TryGetProperty("parts", out var parts) ||
                 parts.GetArrayLength() == 0 ||
@@ -200,8 +331,6 @@ public sealed class GeminiAiQuizService : IAiQuizService
             }
 
             var text = textProp.GetString() ?? string.Empty;
-
-            // Strip any accidental markdown code fences
             text = CleanJsonText(text);
 
             var items = JsonSerializer.Deserialize<GeminiQuizItem[]>(text, _jsonOpts);
@@ -216,34 +345,34 @@ public sealed class GeminiAiQuizService : IAiQuizService
             {
                 var item = items[i];
 
-                if (string.IsNullOrWhiteSpace(item.Question))
+                if (string.IsNullOrWhiteSpace(item.Question) || string.IsNullOrWhiteSpace(item.CorrectAnswer))
                     continue;
 
-                if (item.Options is null || item.Options.Length != 4)
+                if (item.Distractors is null || item.Distractors.Length != 3)
                 {
-                    _logger.LogWarning("[AiQuiz] Question {Idx} rejected: options count is not 4.", i + 1);
+                    _logger.LogWarning("[AiQuiz] Question {Idx} rejected: distractors count is not 3.", i + 1);
                     continue;
                 }
+                
+                // Fisher-Yates Shuffle
+                var optionsList = new List<string>(item.Distractors);
+                optionsList.Add(item.CorrectAnswer);
+                ShuffleList(optionsList);
+                
+                int correctIndex = optionsList.IndexOf(item.CorrectAnswer);
 
-                int safeCorrectIndex = Math.Clamp(item.CorrectIndex, 0, 3);
                 string safeExplanation = string.IsNullOrWhiteSpace(item.Explanation)
                     ? string.Empty
                     : item.Explanation.Trim();
 
                 validatedList.Add(new QuizQuestionDto(
-                    ContentId:    $"ai_q_{validatedList.Count + 1:D3}",
+                    ContentId:    $"ai_q_{Guid.NewGuid().ToString("N")[..8]}", // Randomize ID slightly to avoid dupes across batches
                     Question:     item.Question.Trim(),
-                    Options:      item.Options.Select(o => o.Trim()).ToArray(),
-                    CorrectIndex: safeCorrectIndex,
+                    Options:      optionsList.ToArray(),
+                    CorrectIndex: correctIndex,
                     Explanation:  safeExplanation,
                     Category:     string.IsNullOrWhiteSpace(item.Category) ? "general" : item.Category.Trim()
                 ));
-            }
-
-            if (validatedList.Count == 0)
-            {
-                _logger.LogWarning("[AiQuiz] No valid questions after schema validation.");
-                return null;
             }
 
             return validatedList.ToArray();
@@ -257,6 +386,23 @@ public sealed class GeminiAiQuizService : IAiQuizService
         {
             _logger.LogError(ex, "[AiQuiz] Failed to parse Gemini response.");
             return null;
+        }
+    }
+
+    private static void ShuffleList<T>(IList<T> list)
+    {
+        var provider = RandomNumberGenerator.Create();
+        int n = list.Count;
+        while (n > 1)
+        {
+            byte[] box = new byte[1];
+            do provider.GetBytes(box);
+            while (!(box[0] < n * (Byte.MaxValue / n)));
+            int k = (box[0] % n);
+            n--;
+            T value = list[k];
+            list[k] = list[n];
+            list[n] = value;
         }
     }
 
@@ -285,8 +431,8 @@ public sealed class GeminiAiQuizService : IAiQuizService
     {
         [JsonPropertyName("contentId")]    public string?   ContentId    { get; init; }
         [JsonPropertyName("question")]     public string?   Question     { get; init; }
-        [JsonPropertyName("options")]      public string[]? Options      { get; init; }
-        [JsonPropertyName("correctIndex")] public int       CorrectIndex { get; init; }
+        [JsonPropertyName("correctAnswer")]public string?   CorrectAnswer{ get; init; }
+        [JsonPropertyName("distractors")]  public string[]? Distractors  { get; init; }
         [JsonPropertyName("explanation")]  public string?   Explanation  { get; init; }
         [JsonPropertyName("category")]     public string?   Category     { get; init; }
     }

@@ -1,14 +1,19 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Fusion;
 
 namespace OUTBREAK.Lobby
 {
+    /// <summary>
+    /// Quản lý thuần túy các phần tử UI của Menu sảnh (MenuPanel vs RoomPanel).
+    /// Bắt sự kiện bấm nút UI và gửi yêu cầu tới NetWorkManager / LobbyNetworkUIBridge.
+    /// </summary>
     public class LobbyUIManager : MonoBehaviour
     {
         [Header("References")]
         [SerializeField] private NetWorkManager networkManager;
+        [SerializeField] private MapSelectionUI mapSelectionUI;
 
         [Header("Panels")]
         [SerializeField] private GameObject menuPanel;
@@ -24,39 +29,60 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Button btnCopyCode;
         [SerializeField] private Button btnToggleCodeVisibility;
         [SerializeField] private Button btnStartGame;
-        [SerializeField] private Button btnDisconnect;           // Thoát phòng
+        [SerializeField] private Button btnDisconnect;
         [SerializeField] private TextMeshProUGUI txtStatusMessage;
 
         private string currentRoomCode;
         private bool isCodeVisible = true;
 
+        public string CurrentRoomCode => currentRoomCode;
+        public TMP_InputField InputRoomCode => inputRoomCode;
+
+        public static bool ReturnedFromGame = false;
+        public static string LastRoomCode = null;
+
+        private void Awake()
+        {
+            if (roomPanel != null && (roomPanel.name == "[NEW]_Canvas_Lobby" || roomPanel.name.Contains("Canvas")))
+                roomPanel = null;
+
+            if (menuPanel != null && (menuPanel.name == "[NEW]_Canvas_Lobby" || menuPanel.name.Contains("Canvas")))
+                menuPanel = null;
+        }
+
         private void Start()
         {
-            // Ensure cursor is visible and unlocked so we can click buttons
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            if (networkManager == null)
-                networkManager = Object.FindAnyObjectByType<NetWorkManager>();
+            networkManager = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
 
-            // Subscribe to network events
             if (networkManager != null)
             {
                 networkManager.OnJoinFailed          += ShowError;
                 networkManager.OnHostFailed          += ShowError;
-                networkManager.OnRoomCreated         += code => ShowStatus($"Phòng đã tạo! Mã: {code}", Color.green);
-                networkManager.OnRoomJoined          += code => ShowStatus($"Đã vào phòng {code}!", Color.green);
+                networkManager.OnRoomCreated         += OnRoomCreatedHandler;
+                networkManager.OnRoomJoined          += OnRoomJoinedHandler;
                 networkManager.OnDisconnectedFromRoom += OnDisconnected;
             }
 
-            btnCreateRoom.onClick.AddListener(OnCreateRoomClicked);
-            btnJoinRoom.onClick.AddListener(OnJoinRoomClicked);
-            btnCopyCode.onClick.AddListener(OnCopyCodeClicked);
-            btnToggleCodeVisibility.onClick.AddListener(OnToggleVisibilityClicked);
-            btnStartGame.onClick.AddListener(OnStartGameClicked);
+            btnCreateRoom?.onClick.AddListener(OnCreateRoomClicked);
+            btnJoinRoom?.onClick.AddListener(OnJoinRoomClicked);
+            btnCopyCode?.onClick.AddListener(OnCopyCodeClicked);
+            btnToggleCodeVisibility?.onClick.AddListener(OnToggleVisibilityClicked);
+            if (btnStartGame != null && btnStartGame.gameObject.name != "Btn_Ready" && btnStartGame.GetComponent<LobbyMatchStartModule>() == null)
+                btnStartGame.onClick.AddListener(OnStartGameClicked);
             btnDisconnect?.onClick.AddListener(OnDisconnectClicked);
 
-            ShowMenuPanel();
+            if (networkManager != null && networkManager.runner != null && networkManager.runner.IsRunning)
+            {
+                string code = networkManager.runner.SessionInfo.IsValid ? networkManager.runner.SessionInfo.Name : currentRoomCode;
+                ShowRoomPanel(code);
+            }
+            else
+            {
+                ShowMenuPanel();
+            }
         }
 
         private void OnDestroy()
@@ -65,14 +91,27 @@ namespace OUTBREAK.Lobby
             {
                 networkManager.OnJoinFailed          -= ShowError;
                 networkManager.OnHostFailed          -= ShowError;
+                networkManager.OnRoomCreated         -= OnRoomCreatedHandler;
+                networkManager.OnRoomJoined          -= OnRoomJoinedHandler;
                 networkManager.OnDisconnectedFromRoom -= OnDisconnected;
             }
         }
 
-        private void ShowError(string msg)
+        private void OnRoomCreatedHandler(string code)
         {
-            ShowStatus(msg, Color.red);
+            currentRoomCode = code;
+            ShowRoomPanel(code);
+            ShowStatus($"Phòng đã tạo! Mã: {code}", Color.green);
         }
+
+        private void OnRoomJoinedHandler(string code)
+        {
+            currentRoomCode = code;
+            ShowRoomPanel(code);
+            ShowStatus($"Đã vào phòng {code}!", Color.green);
+        }
+
+        private void ShowError(string msg) => ShowStatus(msg, Color.red);
 
         private void ShowStatus(string msg, Color color)
         {
@@ -99,67 +138,45 @@ namespace OUTBREAK.Lobby
 
         private void Update()
         {
-            HandleCursorLock();
+            bool inRoom = (LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom)
+                          || (networkManager != null && networkManager.runner != null && networkManager.runner.IsRunning);
 
-            // Only show Start Game button if we are the Host (Server)
-            if (btnStartGame != null)
+            if (!inRoom)
             {
-                bool isHost = networkManager != null
-                    && networkManager.runner != null
-                    && networkManager.runner.IsServer;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+
+            if (btnStartGame != null && btnStartGame.gameObject.name != "Btn_Ready" && btnStartGame.GetComponent<LobbyMatchStartModule>() == null)
+            {
+                bool isHost = networkManager != null && networkManager.runner != null && networkManager.runner.IsServer;
                 btnStartGame.gameObject.SetActive(isHost);
             }
         }
 
-        private void HandleCursorLock()
+        public void OnCreateRoomClicked()
         {
-            if (menuPanel != null && menuPanel.activeSelf)
+            currentRoomCode = GenerateRandomCode(6);
+            networkManager?.StartHostWithCode(currentRoomCode);
+            ShowRoomPanel(currentRoomCode);
+        }
+
+        public void OnJoinRoomClicked() => OnJoinRoomClicked(null);
+
+        public void OnJoinRoomClicked(string overrideCode)
+        {
+            string code = !string.IsNullOrEmpty(overrideCode) ? overrideCode.Trim().ToUpper() : (inputRoomCode != null ? inputRoomCode.text.Trim().ToUpper() : "");
+            if (string.IsNullOrEmpty(code))
             {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
+                ShowStatus("Vui lòng nhập mã phòng!", Color.yellow);
                 return;
             }
 
-            // If we are in the room, holding LeftAlt unlocks the cursor
-            bool isAltPressed = false;
-            
-            // Fix for Unity's New Input System
-            if (UnityEngine.InputSystem.Keyboard.current != null)
-            {
-                isAltPressed = UnityEngine.InputSystem.Keyboard.current.leftAltKey.isPressed;
-            }
-
-            if (isAltPressed)
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
-            else
-            {
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
-        }
-
-        private void OnCreateRoomClicked()
-        {
-            // Generate random 6-character code
-            currentRoomCode = GenerateRandomCode(6);
-            networkManager.StartHostWithCode(currentRoomCode);
-            ShowRoomPanel(currentRoomCode);
-        }
-
-        private void OnJoinRoomClicked()
-        {
-            string code = inputRoomCode.text.Trim().ToUpper();
-            if (string.IsNullOrEmpty(code)) return;
-
             currentRoomCode = code;
-            networkManager.JoinRoomWithCode(currentRoomCode);
-            ShowRoomPanel(currentRoomCode);
+            networkManager?.JoinRoomWithCode(currentRoomCode);
         }
 
-        private void OnCopyCodeClicked()
+        public void OnCopyCodeClicked()
         {
             if (!string.IsNullOrEmpty(currentRoomCode))
             {
@@ -168,7 +185,7 @@ namespace OUTBREAK.Lobby
             }
         }
 
-        private void OnToggleVisibilityClicked()
+        public void OnToggleVisibilityClicked()
         {
             isCodeVisible = !isCodeVisible;
             UpdateRoomCodeDisplay();
@@ -177,70 +194,129 @@ namespace OUTBREAK.Lobby
         private void UpdateRoomCodeDisplay()
         {
             if (txtRoomCode != null)
-            {
-                txtRoomCode.text = isCodeVisible ? $"Mã Phòng: {currentRoomCode}" : "Mã Phòng: ******";
-            }
+                txtRoomCode.text = isCodeVisible ? $"MÃ PHÒNG: {currentRoomCode}" : "MÃ PHÒNG: ******";
         }
 
-        [Header("Map Selection")]
-        [SerializeField] private MapSelectionUI mapSelectionUI;
-
-        private void OnStartGameClicked()
+        public void OnStartGameClicked()
         {
-            if (networkManager == null || networkManager.runner == null || !networkManager.runner.IsServer)
+            var matchStart = FindAnyObjectByType<LobbyMatchStartModule>();
+            if (matchStart != null)
             {
-                Debug.LogWarning("[LobbyUI] Chỉ Host mới được bắt đầu game!");
+                matchStart.StartGameAsHost();
                 return;
             }
 
-            RoleAssigner.AutoAssignRoles(networkManager.runner);
+            if (networkManager == null || networkManager.runner == null || !networkManager.runner.IsRunning)
+            {
+                string codeToUse = !string.IsNullOrEmpty(currentRoomCode) ? currentRoomCode : GenerateRandomCode(6);
+                networkManager?.StartHostWithCode(codeToUse);
+                return;
+            }
 
+            if (!networkManager.runner.IsServer)
+            {
+                ShowStatus("Chỉ Host mới có quyền bắt đầu!", Color.yellow);
+                return;
+            }
+
+            int sceneIndex = ResolveGameplaySceneIndex();
+
+            if (sceneIndex != -1)
+            {
+                networkManager.runner.LoadScene(Fusion.SceneRef.FromIndex(sceneIndex));
+            }
+        }
+
+
+        private int ResolveGameplaySceneIndex()
+        {
             string scenePath = mapSelectionUI != null && mapSelectionUI.CurrentMap != null
                 ? mapSelectionUI.CurrentMap.ScenePath
-                : "Assets/Scenes/Trieu/GameScene.unity";
+                : MapDatabase.GetMap(0).ScenePath;
 
             int sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
+            if (sceneIndex != -1) return sceneIndex;
 
-            if (sceneIndex == -1)
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1_V3.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/V3/Map_bio_1_V3.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat/Dat01/Map_bio_1_V2.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Phuc/Phuc01/Map_bio_1_V2.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Phuc/Map_bio_1_V2.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Phuc/Map_bio_1.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1_V2.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/V3/Map_bio_1.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/V2/Map_bio_1.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 1: Map 1 in Trieu
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map1_MedicalFacility.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 2: Map 1 in Scenes root
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Map1_MedicalFacility.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 3: Map 2
+            sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/Map2_BioResearch.unity");
+            if (sceneIndex != -1) return sceneIndex;
+
+            // Fallback 4: Iterate scene count in build settings
+            int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+            for (int i = 0; i < sceneCount; i++)
             {
-                // Fallback to GameScene
-                scenePath = "Assets/Scenes/Trieu/GameScene.unity";
-                sceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(scenePath);
+                string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+                if (path.Contains("Map_bio") || path.Contains("Map bio")
+                    || path.Contains("Map1") || path.Contains("Medical")
+                    || path.Contains("GameScene") || path.Contains("BioResearch"))
+                {
+                    return i;
+                }
             }
 
-            if (sceneIndex == -1)
-            {
-                Debug.LogError($"[LobbyUI] KHÔNG TÌM THẤY GameScene trong Build Settings!\n" +
-                               $"Hãy vào File > Build Settings và Add scene: {scenePath}");
-                ShowStatus("Lỗi: GameScene chưa được thêm vào Build Settings!", Color.red);
-                return;
-            }
-
-            Debug.Log($"[LobbyUI] Loading {scenePath} (index={sceneIndex})...");
-            networkManager.runner.LoadScene(SceneRef.FromIndex(sceneIndex));
+            return -1;
         }
 
 
-        private void ShowMenuPanel()
+
+        public void ShowMenuPanel()
         {
-            if (menuPanel == null || roomPanel == null)
-            {
-                Debug.LogWarning("[LobbyUI] menuPanel hoặc roomPanel chưa được assign trong Inspector! Hãy chạy lại OUTBREAK > Setup Lobby UI.");
-                return;
-            }
-            menuPanel.SetActive(true);
-            roomPanel.SetActive(false);
+            if (menuPanel != null && !menuPanel.name.Contains("Canvas"))
+                menuPanel.SetActive(true);
+
+            if (roomPanel != null && roomPanel != menuPanel && !roomPanel.name.Contains("Canvas"))
+                roomPanel.SetActive(false);
         }
 
-        private void ShowRoomPanel(string code)
+        public void ShowRoomPanel(string code)
         {
-            if (menuPanel == null || roomPanel == null)
-            {
-                Debug.LogWarning("[LobbyUI] menuPanel hoặc roomPanel chưa được assign trong Inspector!");
-                return;
-            }
-            menuPanel.SetActive(false);
-            roomPanel.SetActive(true);
+            if (!string.IsNullOrEmpty(code))
+                currentRoomCode = code;
+
+            if (menuPanel != null && !menuPanel.name.Contains("Canvas"))
+                menuPanel.SetActive(false);
+
+            if (roomPanel != null)
+                roomPanel.SetActive(true);
+
             UpdateRoomCodeDisplay();
         }
 
@@ -250,7 +326,7 @@ namespace OUTBREAK.Lobby
             char[] stringChars = new char[length];
             for (int i = 0; i < length; i++)
             {
-                stringChars[i] = chars[Random.Range(0, chars.Length)];
+                stringChars[i] = chars[UnityEngine.Random.Range(0, chars.Length)];
             }
             return new string(stringChars);
         }

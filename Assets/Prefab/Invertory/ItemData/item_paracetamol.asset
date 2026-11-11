@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: item_paracetamol
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_paracetamol
+  itemName: "V\u1EC9 Thu\u1ED1c Paracetamol"
+  description: "V\u1EC9 thu\u1ED1c h\u1EA1 nhi\u1EC7t gi\u1EA3m \u0111au nhanh. U\u1ED1ng
+    1 vi\xEAn l\xE0m h\u1EA1 ngay l\u1EADp t\u1EE9c 2 b\u1EADc C\u01A1n S\u1ED1t
+    (Fever), gi\xFAp \u1ED5n \u0111\u1ECBnh l\u1EA1i th\u1EC3 l\u1EF1c v\xE0 nh\u1ECBp
+    th\u1EDF."
+  icon: {fileID: 21300000, guid: f02b79d42e33c40478b1dd9d13f17a6c, type: 3}
+  maxStack: 5
+  itemType: 0
+  actionType: 1
+  equipSlot: 0
+  equipPrefab: {fileID: 0}
+  effects: []
+  dropPrefab: {fileID: 4627493688636097432, guid: 3eab0c53c4d151c4696c720ca59d3aff, type: 3}
+  throwForce: 10
+  throwAngle: 15
+  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 1
+  animPose: 1

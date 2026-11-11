@@ -11,6 +11,7 @@ import PageAiConfig   from './pages/PageAiConfig';
 import PageQuizPool   from './pages/PageQuizPool';
 import PageItems      from './pages/PageItems';
 import PageMatches    from './pages/PageMatches';
+import PageLogin      from './pages/PageLogin';
 
 const NAV_ITEMS = [
   { id: 'overview',  label: 'Tổng Quan',      icon: LayoutDashboard },
@@ -116,6 +117,16 @@ function Topbar({ activeName, setSidebarOpen }) {
           <span className="text-xs text-slate-300">Admin</span>
         </div>
         <Wifi size={16} className="text-emerald-400" title="API Connected" />
+        <button
+          onClick={() => {
+            localStorage.removeItem('admin_token');
+            window.location.reload();
+          }}
+          className="p-1.5 hover:bg-rose-500/10 rounded-lg text-slate-400 hover:text-rose-400 transition-colors"
+          title="Đăng xuất"
+        >
+          <LogOut size={16} />
+        </button>
       </div>
     </header>
   );
@@ -154,6 +165,7 @@ export default function App() {
   const [active, setActive]         = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [stats, setStats]           = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem('admin_token'));
 
   const loadStats = useCallback(async () => {
     try {
@@ -186,6 +198,10 @@ export default function App() {
       default:          return <PageOverview  stats={stats} onRefresh={loadStats} />;
     }
   };
+
+  if (!isAuthenticated) {
+    return <PageLogin onLoginSuccess={() => setIsAuthenticated(true)} />;
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">

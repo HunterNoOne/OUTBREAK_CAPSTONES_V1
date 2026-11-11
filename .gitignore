@@ -20,6 +20,8 @@
 **/obj/
 firebase-service-account.json
 firebase.env
+.dotnet_tmp/
+.dotnet/
 
 # Rider
 *.DotSettings.user
@@ -119,3 +121,12 @@ InitTestScene*.unity*
 # Documentation & Local config
 tailieu/
 .vsconfig
+
+ProfilerCaptures/
+*.ps1
+*.ps1.meta
+
+# Test Results & Artifacts
+TestResults/
+Outbreak.Api.Tests/TestResults/
+!TestResults/Evidence/

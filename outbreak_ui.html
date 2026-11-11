@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OUTBREAK - Client UI Recreation</title>
+  <!-- Google Fonts: Nunito 700, 800, 900 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       PHẦN I: THIẾT KẾ HỆ THỐNG & DESIGN TOKENS
+       ========================================================================== */
+    :root {
+      /* Sci-Fi Dark Base */
+      --bg-dark-0: #030712;
+      --bg-dark-1: #0a1118;
+      --bg-dark-2: #0f1b26;
+      --bg-dark-3: #162736;
+      --panel-glass-bg: rgba(11, 25, 44, 0.82);
+
+      /* Cyan Tech Accent */
+      --cyan-core: #00f2fe;
+      --cyan-bright: #22d3ee;
+      --cyan-mid: #4facfe;
+      --cyan-glow-border: rgba(34, 211, 238, 0.35);
+      --cyan-glow-inner: rgba(34, 211, 238, 0.2);
+
+      /* Amber / Warning */
+      --amber-core: #f59e0b;
+      --amber-dark: #ea580c;
+      --amber-light: #ffedd5;
+      --amber-glow: rgba(245, 158, 11, 0.7);
+
+      /* Emerald Ready Green */
+      --green-light: #86efac;
+      --green-mid: #4ade80;
+      --green-core: #22c55e;
+      --green-dark: #15803d;
+      --green-border: #bbf7d0;
+
+      /* Red / Cancel State */
+      --red-light: #fca5a5;
+      --red-mid: #f87171;
+      --red-core: #ef4444;
+      --red-dark: #991b1b;
+      --red-border: #fecaca;
+
+      /* Muted Slate */
+      --slate-muted: #64748b;
+      --slate-light: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      width: 100vw;
+      min-height: 100vh;
+      background: var(--bg-dark-0);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      color: #ffffff;
+    }
+
+    /* 1. Viewport & Canvas Layout (16:9 1920x1080 Aspect-Ratio Container) */
+    #app-container {
+      width: 100vw;
+      height: 100vh;
+      max-width: 1920px;
+      max-height: 1080px;
+      aspect-ratio: 16 / 9;
+      margin: auto;
+      overflow: hidden;
+      position: relative;
+      user-select: none;
+      background: var(--bg-dark-1);
+    }
+
+    /* Glassmorphic Panel Spec */
+    .glass-panel {
+      background: var(--panel-glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 2px solid var(--cyan-glow-border);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 15px var(--cyan-glow-inner);
+    }
+
+    /* Typography & Text Glow */
+    .tech-glow-text {
+      text-shadow: 0 2px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0, 242, 254, 0.4);
+    }
+
+    /* Screen Views Transition */
+    .screen-view {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.5s;
+    }
+
+    .screen-view.active {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      z-index: 10;
+    }
+
+    /* Common Full-bleed Background */
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .bg-procedural {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       PHẦN II: MÀN HÌNH 1 - MULTIPLAYER LOBBY
+       ========================================================================== */
+
+    /* 1. Procedural Lab Background Art (Fallback & Depth Enhancer) */
+    .lobby-lab-env {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 30%, #0d283e 0%, #081726 45%, #040a12 85%);
+    }
+
+    .curved-window-frame {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 65%;
+      border-bottom: 8px solid #0f2738;
+      background: radial-gradient(ellipse at 50% 20%, #0b3452 0%, #041421 65%, #01080e 100%);
+      box-shadow: inset 0 -20px 50px rgba(0, 242, 254, 0.15);
+    }
+
+    /* Outside night trees & distant horizon */
+    .horizon-silhouette {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 80px;
+      background: linear-gradient(180deg, transparent, #02070c);
+    }
+
+    /* Side Holographic Radar Consoles */
+    .console-left, .console-right {
+      position: absolute;
+      bottom: 22%;
+      width: 260px;
+      height: 190px;
+      border: 1.5px solid rgba(0, 242, 254, 0.35);
+      border-radius: 16px;
+      background: rgba(8, 26, 43, 0.55);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 25px rgba(0, 242, 254, 0.2), inset 0 0 20px rgba(0, 242, 254, 0.15);
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .console-left {
+      left: 23%;
+      transform: perspective(600px) rotateY(26deg);
+    }
+    .console-right {
+      right: 23%;
+      transform: perspective(600px) rotateY(-26deg);
+    }
+
+    /* Pedestal & Rune Matrix Stage */
+    .pedestal-stage {
+      position: absolute;
+      bottom: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 680px;
+      height: 280px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* 3D Perspective Pedestal */
+    .pedestal-3d {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%) rotateX(68deg);
+      width: 620px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #102d44 0%, #0b1a29 55%, #050d14 100%);
+      border: 7px solid #1a3952;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.95), 0 0 35px rgba(0, 242, 254, 0.3), inset 0 0 30px rgba(0, 242, 254, 0.4);
+    }
+
+    /* 6 Amber / Orange Metallic Prongs */
+    .pedestal-prong {
+      position: absolute;
+      width: 26px;
+      height: 48px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #ffedd5, #f59e0b 60%, #ea580c 100%);
+      box-shadow: 0 0 20px #f59e0b, 0 0 35px #ea580c;
+      transform-origin: center bottom;
+    }
+
+    /* Holographic Beam Column */
+    .hologram-beam {
+      position: absolute;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 380px;
+      height: 440px;
+      background: linear-gradient(to top, rgba(0, 242, 254, 0.42) 0%, rgba(0, 242, 254, 0.16) 45%, rgba(0, 242, 254, 0.02) 85%, transparent 100%);
+      clip-path: polygon(18% 0%, 82% 0%, 100% 100%, 0% 100%);
+      pointer-events: none;
+      animation: holoPulse 3.5s ease-in-out infinite alternate;
+      z-index: 3;
+    }
+    @keyframes holoPulse {
+      0% { opacity: 0.75; }
+      100% { opacity: 1; filter: drop-shadow(0 0 12px rgba(0, 242, 254, 0.6)); }
+    }
+
+    /* Rune Rotating Disc */
+    .rune-disc-wrap {
+      position: absolute;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%) rotateX(68deg);
+      width: 480px;
+      height: 480px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .rune-disc-rotating {
+      width: 100%;
+      height: 100%;
+      animation: spinRune 28s linear infinite;
+    }
+    @keyframes spinRune {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Main Character Slot (Bệ nhân vật trung tâm) */
+    .center-character-slot {
+      position: absolute;
+      bottom: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 340px;
+      height: 500px;
+      z-index: 4;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .character-avatar-anim {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      animation: charIdleFloat 4s ease-in-out infinite;
+      filter: drop-shadow(0 15px 25px rgba(0,0,0,0.85)) drop-shadow(0 0 15px rgba(0, 242, 254, 0.3));
+    }
+    @keyframes charIdleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    /* 2. Top Bar Header */
+    .lobby-header {
+      position: absolute;
+      top: 30px;
+      left: 50px;
+      right: 50px;
+      height: 58px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+    }
+
+    .lobby-header-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #ffffff;
+      text-transform: uppercase;
+      text-shadow: 0 3px 0 #05141f, 0 0 12px rgba(0, 242, 254, 0.5);
+    }
+
+    .lobby-status-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Badge Pills (Coin & Skill) */
+    .status-badge-pill {
+      height: 48px;
+      padding: 4px 8px 4px 6px;
+      border-radius: 9999px;
+      background: rgba(9, 23, 38, 0.92);
+      border: 1.8px solid var(--cyan-bright);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5), 0 0 12px rgba(34, 211, 238, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-icon-box {
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .badge-value-text {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+
+    .badge-plus-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #4ade80, #16a34a);
+      border: 1px solid #bbf7d0;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(22, 163, 74, 0.5);
+      transition: transform 0.15s;
+    }
+    .badge-plus-btn:hover {
+      transform: scale(1.1);
+    }
+
+    /* Settings Button */
+    .settings-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 2px solid #bae6fd;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .settings-btn:hover {
+      transform: rotate(20deg) scale(1.05);
+    }
+
+    /* 3. Left HUD Column */
+    .lobby-left-hud {
+      position: absolute;
+      top: 110px;
+      left: 50px;
+      width: 350px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      z-index: 20;
+    }
+
+    /* Room Code Card */
+    .room-code-card {
+      height: 54px;
+      border-radius: 9999px;
+      background: rgba(9, 22, 36, 0.9);
+      border: 1.8px solid var(--cyan-glow-border);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6), inset 0 0 10px rgba(34, 211, 238, 0.15);
+      padding: 0 18px 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .room-code-label {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+
+    .copy-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      position: relative;
+      transition: transform 0.15s;
+    }
+    .copy-btn:hover {
+      transform: scale(1.15);
+    }
+
+    .copy-toast {
+      position: absolute;
+      top: -32px;
+      right: 0;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.25s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+    .copy-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Map Selection Panel */
+    .map-selection-panel {
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: var(--panel-glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 2px solid var(--cyan-glow-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 15px var(--cyan-glow-inner);
+    }
+
+    .map-panel-title {
+      font-size: 20px;
+      font-weight: 900;
+      text-align: center;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+      margin-bottom: 2px;
+    }
+
+    .map-card-item {
+      position: relative;
+      height: 125px;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid rgba(100, 116, 139, 0.4);
+      background: #081624;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .map-card-item:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Active Map Card: Neon Amber / Yellow highlight */
+    .map-card-item.active {
+      border: 2.8px solid var(--amber-core);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.8), inset 0 0 10px rgba(245, 158, 11, 0.3);
+    }
+
+    .map-thumb-view {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .map-label-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 32px;
+      background: rgba(5, 14, 24, 0.88);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.4px;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    }
+
+    /* SẴN SÀNG Button (Bottom Left) */
+    .ready-button-box {
+      position: absolute;
+      bottom: 45px;
+      left: 50px;
+      width: 320px;
+      height: 84px;
+      z-index: 20;
+    }
+
+    .btn-ready-action {
+      width: 100%;
+      height: 100%;
+      border-radius: 44px;
+      border: 3.5px solid var(--green-border);
+      background: linear-gradient(180deg, #86efac 0%, #22c55e 40%, #15803d 100%);
+      box-shadow: 0 0 28px rgba(34, 197, 94, 0.75), inset 0 3px 6px #ffffff, 0 8px 18px rgba(0,0,0,0.6);
+      color: #ffffff;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      text-shadow: 0 3px 0 #14532d, 0 4px 6px rgba(0,0,0,0.85);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn-ready-action:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 0 36px rgba(34, 197, 94, 0.95), inset 0 3px 8px #ffffff, 0 10px 22px rgba(0,0,0,0.7);
+    }
+
+    .btn-ready-action:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    /* Cancel State (HỦY) */
+    .btn-ready-action.cancel-state {
+      border-color: var(--red-border);
+      background: linear-gradient(180deg, #fca5a5 0%, #ef4444 40%, #991b1b 100%);
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.75), inset 0 3px 6px #ffffff, 0 8px 18px rgba(0,0,0,0.6);
+      text-shadow: 0 3px 0 #7f1d1d, 0 4px 6px rgba(0,0,0,0.85);
+    }
+    .btn-ready-action.cancel-state:hover {
+      box-shadow: 0 0 36px rgba(239, 68, 68, 0.95), inset 0 3px 8px #ffffff, 0 10px 22px rgba(0,0,0,0.7);
+    }
+
+    /* Gloss highlight sweep */
+    .btn-ready-action::before {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 15%;
+      width: 70%;
+      height: 40%;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0.05) 100%);
+      pointer-events: none;
+    }
+
+    /* 4. Right HUD Column: Player List */
+    .lobby-right-hud {
+      position: absolute;
+      top: 110px;
+      right: 50px;
+      width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 20;
+    }
+
+    .player-card {
+      width: 100%;
+      height: 84px;
+      border-radius: 20px;
+      background: rgba(9, 23, 38, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 0 18px 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6), inset 0 0 12px rgba(34, 211, 238, 0.1);
+      transition: transform 0.2s ease;
+    }
+    .player-card:hover {
+      transform: translateX(-4px);
+    }
+
+    /* Card Border Theming */
+    .player-card.border-cyan {
+      border: 2px solid var(--cyan-bright);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+    }
+    .player-card.border-orange {
+      border: 2px solid #f97316;
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.35);
+    }
+    .player-card.border-slate {
+      border: 2px solid #64748b;
+      box-shadow: 0 0 12px rgba(100, 116, 139, 0.25);
+    }
+
+    .player-info-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .player-avatar-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #12283b;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+    .player-avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .player-name-text {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+
+    .player-wifi-box {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       PHẦN III: MÀN HÌNH 2 - MODAL ĐĂNG NHẬP
+       ========================================================================== */
+
+    .login-overlay-env {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 35% 45%, #102538 0%, #081624 50%, #03080e 100%);
+      z-index: 1;
+    }
+
+    /* Broken glass fracture lines overlay */
+    .broken-glass-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Horror 3D Logo OUTBREAK (Top-Left) */
+    .outbreak-logo-wrap {
+      position: absolute;
+      top: 50px;
+      left: 65px;
+      z-index: 20;
+    }
+
+    .outbreak-logo-text {
+      font-size: 58px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      font-family: 'Nunito', sans-serif;
+      color: #b93c3c;
+      background: linear-gradient(180deg, #e25858 0%, #8b1e1e 50%, #450a0a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.75)) drop-shadow(0 4px 6px rgba(0,0,0,0.9));
+      text-stroke: 1.5px #fca5a5;
+      -webkit-text-stroke: 1.5px rgba(254, 202, 202, 0.3);
+    }
+
+    /* Waving Engineer Character on Left */
+    .login-character-slot {
+      position: absolute;
+      bottom: 6%;
+      left: 14%;
+      width: 380px;
+      height: 600px;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    /* Modal Form (Right-Aligned) */
+    .login-modal-container {
+      position: absolute;
+      top: 50%;
+      right: 90px;
+      transform: translateY(-50%);
+      width: 450px;
+      border-radius: 28px;
+      padding: 30px;
+      background: rgba(10, 24, 40, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 2px solid var(--cyan-bright);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(34, 211, 238, 0.25), inset 0 0 20px rgba(34, 211, 238, 0.15);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header Tabs */
+    .modal-tabs-header {
+      display: flex;
+      border-bottom: 2px solid rgba(34, 211, 238, 0.2);
+      padding-bottom: 4px;
+      position: relative;
+    }
+
+    .modal-tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      padding: 10px 0;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      color: var(--slate-muted);
+      transition: all 0.2s ease;
+      text-align: center;
+      position: relative;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    .modal-tab-btn.active {
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+    }
+
+    .modal-tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 15%;
+      width: 70%;
+      height: 3.5px;
+      border-radius: 9999px;
+      background: var(--cyan-bright);
+      box-shadow: 0 0 12px var(--cyan-bright);
+    }
+
+    /* Form Fields */
+    .form-pill-input-box {
+      width: 100%;
+      height: 52px;
+      border-radius: 9999px;
+      background: rgba(5, 15, 25, 0.75);
+      border: 1.6px solid var(--cyan-bright);
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.5), 0 0 10px rgba(34, 211, 238, 0.15);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .form-pill-input-box:focus-within {
+      border-color: var(--cyan-core);
+      box-shadow: 0 0 16px rgba(0, 242, 254, 0.5), inset 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .form-icon-box {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan-bright);
+      flex-shrink: 0;
+    }
+
+    .form-native-input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    .form-native-input::placeholder {
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .eye-toggle-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan-bright);
+      transition: transform 0.15s;
+    }
+    .eye-toggle-btn:hover {
+      transform: scale(1.15);
+    }
+
+    /* Google Sign-in Button */
+    .btn-google-login {
+      width: 100%;
+      height: 52px;
+      border-radius: 9999px;
+      background: rgba(18, 12, 16, 0.85);
+      border: 1.8px solid var(--red-core);
+      box-shadow: 0 0 15px rgba(239, 68, 68, 0.3), inset 0 1px 3px rgba(255,255,255,0.15);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-google-login:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.55);
+      background: rgba(28, 16, 22, 0.95);
+    }
+
+    .btn-google-login span {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.4px;
+    }
+
+    /* OTP Cluster */
+    .otp-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .otp-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--slate-light);
+    }
+
+    .otp-timer {
+      color: var(--cyan-bright);
+    }
+
+    .otp-action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .otp-inputs-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .otp-digit-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.65);
+      border: 1.6px solid #1e3a5f;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--cyan-core);
+      font-family: 'Nunito', sans-serif;
+      outline: none;
+      transition: all 0.2s ease;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.7);
+    }
+
+    .otp-digit-box:focus {
+      border-color: var(--cyan-bright);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.5);
+    }
+
+    .btn-confirm-otp {
+      flex: 1;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(34, 211, 238, 0.18);
+      border: 2px solid var(--cyan-bright);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.4), inset 0 1px 3px rgba(255,255,255,0.2);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 900;
+      font-family: 'Nunito', sans-serif;
+      cursor: pointer;
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-confirm-otp:hover {
+      background: rgba(34, 211, 238, 0.3);
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.65);
+    }
+
+    .otp-footer-help {
+      text-align: center;
+      color: var(--slate-light);
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       TOP SCREEN SWITCHER HUD (Cho phép chuyển đổi linh hoạt cả 2 màn hình)
+       ========================================================================== */
+    .screen-navigator-hud {
+      position: absolute;
+      bottom: 16px;
+      right: 20px;
+      z-index: 100;
+      background: rgba(9, 20, 32, 0.92);
+      border: 1.5px solid var(--cyan-bright);
+      border-radius: 30px;
+      padding: 4px 6px;
+      display: flex;
+      gap: 6px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.8), 0 0 15px rgba(34, 211, 238, 0.3);
+    }
+
+    .nav-tab-switch {
+      background: none;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 900;
+      color: #94a3b8;
+      cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab-switch.active {
+      background: var(--cyan-bright);
+      color: #04101a;
+      box-shadow: 0 0 10px var(--cyan-bright);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app-container">
+
+    <!-- ======================================================================
+         SCREEN 1: MULTIPLAYER LOBBY
+         ====================================================================== -->
+    <section id="screen-lobby" class="screen-view active">
+
+      <!-- Background Image Layer (Original Asset with procedural CSS fallback) -->
+      <img src="Assets/Resources/UI/spr_bg_lobby.jpg" alt="Lobby Background" class="bg-layer"
+           onerror="this.style.display='none'; document.getElementById('lobby-procedural-bg').style.display='block';">
+
+      <!-- Procedural Background (renders if image is loading or offline) -->
+      <div id="lobby-procedural-bg" class="bg-procedural" style="display: none;">
+        <div class="lobby-lab-env"></div>
+        <div class="curved-window-frame"></div>
+        <div class="horizon-silhouette"></div>
+
+        <!-- Left Hologram Console -->
+        <div class="console-left">
+          <svg width="100%" height="100%" viewBox="0 0 260 190">
+            <circle cx="70" cy="95" r="45" fill="none" stroke="rgba(0, 242, 254, 0.4)" stroke-width="1.5" stroke-dasharray="4 4" />
+            <circle cx="70" cy="95" r="28" fill="none" stroke="rgba(0, 242, 254, 0.6)" stroke-width="2" />
+            <line x1="70" y1="50" x2="70" y2="140" stroke="rgba(0, 242, 254, 0.4)" stroke-width="1" />
+            <line x1="25" y1="95" x2="115" y2="95" stroke="rgba(0, 242, 254, 0.4)" stroke-width="1" />
+            <polyline points="135,130 155,100 175,115 195,85 215,95 235,70" fill="none" stroke="#22d3ee" stroke-width="2" />
+            <rect x="135" y="145" width="95" height="6" rx="3" fill="rgba(0, 242, 254, 0.3)" />
+            <rect x="135" y="157" width="60" height="6" rx="3" fill="rgba(0, 242, 254, 0.2)" />
+          </svg>
+        </div>
+
+        <!-- Right Hologram Console -->
+        <div class="console-right">
+          <svg width="100%" height="100%" viewBox="0 0 260 190">
+            <rect x="25" y="25" width="210" height="60" rx="8" fill="rgba(0, 242, 254, 0.08)" stroke="rgba(0, 242, 254, 0.3)" />
+            <path d="M 35,55 Q 55,30 75,55 T 115,55 T 155,55 T 195,55" fill="none" stroke="#00f2fe" stroke-width="2" />
+            <circle cx="60" cy="135" r="32" fill="none" stroke="rgba(0, 242, 254, 0.5)" stroke-width="2" />
+            <polyline points="110,145 130,120 150,135 170,110 190,125 210,95" fill="none" stroke="#f59e0b" stroke-width="1.8" />
+          </svg>
+        </div>
+
+        <!-- 3D Pedestal Stage & Prongs -->
+        <div class="pedestal-stage">
+          <div class="pedestal-3d"></div>
+          <!-- 6 Amber Prongs along the rim -->
+          <div class="pedestal-prong" style="left: 10%; bottom: 65px; transform: rotate(-35deg);"></div>
+          <div class="pedestal-prong" style="left: 28%; bottom: 15px; transform: rotate(-15deg);"></div>
+          <div class="pedestal-prong" style="left: 50%; bottom: 2px; transform: translateX(-50%);"></div>
+          <div class="pedestal-prong" style="right: 28%; bottom: 15px; transform: rotate(15deg);"></div>
+          <div class="pedestal-prong" style="right: 10%; bottom: 65px; transform: rotate(35deg);"></div>
+          <div class="pedestal-prong" style="left: 50%; top: 15px; transform: translateX(-50%) rotate(180deg);"></div>
+
+          <!-- Rotating Holographic Rune Circle -->
+          <div class="rune-disc-wrap">
+            <svg class="rune-disc-rotating" viewBox="0 0 480 480">
+              <circle cx="240" cy="240" r="225" fill="none" stroke="#00f2fe" stroke-width="2.5" stroke-dasharray="12 6" opacity="0.85" />
+              <circle cx="240" cy="240" r="195" fill="none" stroke="#22d3ee" stroke-width="2" opacity="0.9" />
+              <circle cx="240" cy="240" r="150" fill="none" stroke="#00f2fe" stroke-width="1.5" stroke-dasharray="6 8" opacity="0.75" />
+              <!-- Hexagram / Matrix Geometry -->
+              <polygon points="240,45 408,337 72,337" fill="none" stroke="#00f2fe" stroke-width="2.5" opacity="0.8" />
+              <polygon points="240,435 408,143 72,143" fill="none" stroke="#00f2fe" stroke-width="2.5" opacity="0.8" />
+              <!-- Runes & Sacred Tech Glyphs -->
+              <circle cx="240" cy="90" r="10" fill="none" stroke="#00f2fe" stroke-width="2" />
+              <circle cx="370" cy="165" r="10" fill="none" stroke="#00f2fe" stroke-width="2" />
+              <circle cx="370" cy="315" r="10" fill="none" stroke="#00f2fe" stroke-width="2" />
+              <circle cx="240" cy="390" r="10" fill="none" stroke="#00f2fe" stroke-width="2" />
+              <circle cx="110" cy="315" r="10" fill="none" stroke="#00f2fe" stroke-width="2" />
+              <circle cx="110" cy="165" r="10" fill="none" stroke="#00f2fe" stroke-width="2" />
+            </svg>
+          </div>
+
+          <!-- Vertical Hologram Cylinder Beam -->
+          <div class="hologram-beam"></div>
+        </div>
+
+        <!-- Center Stage Chibi Character -->
+        <div class="center-character-slot">
+          <svg class="character-avatar-anim" viewBox="0 0 340 500">
+            <!-- Stylized Explorer 3D Chibi Vector Model -->
+            <g id="char-model">
+              <!-- Shadow -->
+              <ellipse cx="170" cy="485" rx="75" ry="18" fill="rgba(0,0,0,0.6)" filter="blur(6px)" />
+              <!-- Boots -->
+              <rect x="132" y="440" width="34" height="42" rx="8" fill="#1e293b" />
+              <rect x="174" y="440" width="34" height="42" rx="8" fill="#1e293b" />
+              <rect x="128" y="468" width="40" height="16" rx="6" fill="#0f172a" />
+              <rect x="172" y="468" width="40" height="16" rx="6" fill="#0f172a" />
+              <!-- Legs & Shorts -->
+              <rect x="136" y="390" width="28" height="60" rx="4" fill="#d97706" />
+              <rect x="176" y="390" width="28" height="60" rx="4" fill="#d97706" />
+              <path d="M 125,350 L 215,350 L 210,405 L 175,405 L 170,385 L 165,405 L 130,405 Z" fill="#475569" />
+              <!-- Belt with Pouch and Tools -->
+              <rect x="122" y="340" width="96" height="16" rx="4" fill="#334155" />
+              <rect x="160" y="338" width="20" height="20" rx="3" fill="#cbd5e1" stroke="#475569" />
+              <rect x="188" y="342" width="26" height="30" rx="4" fill="#d97706" />
+              <!-- Tactical Explorer Vest Body -->
+              <rect x="126" y="220" width="88" height="126" rx="14" fill="#fcd34d" />
+              <path d="M 140,220 L 140,345 M 200,220 L 200,345" stroke="#b45309" stroke-width="4" />
+              <!-- Vest Pockets -->
+              <rect x="130" y="260" width="28" height="26" rx="4" fill="#d97706" />
+              <rect x="182" y="260" width="28" height="26" rx="4" fill="#d97706" />
+              <!-- Arms & Gloves -->
+              <rect x="95" y="240" width="30" height="85" rx="12" fill="#d97706" transform="rotate(12 110 240)" />
+              <circle cx="95" cy="335" r="16" fill="#78350f" />
+              <rect x="215" y="240" width="30" height="85" rx="12" fill="#d97706" transform="rotate(-12 230 240)" />
+              <circle cx="245" cy="335" r="16" fill="#78350f" />
+              <!-- Neck -->
+              <rect x="156" y="195" width="28" height="28" fill="#fed7aa" rx="4" />
+              <!-- Chibi Head -->
+              <ellipse cx="170" cy="140" rx="58" ry="60" fill="#fed7aa" />
+              <!-- Big Anime Eyes -->
+              <ellipse cx="148" cy="138" rx="8" ry="11" fill="#0f172a" />
+              <ellipse cx="192" cy="138" rx="8" ry="11" fill="#0f172a" />
+              <circle cx="146" cy="134" r="3" fill="#ffffff" />
+              <circle cx="190" cy="134" r="3" fill="#ffffff" />
+              <!-- Eyebrows & Smile -->
+              <path d="M 138,122 Q 150,118 160,123" stroke="#451a03" stroke-width="4" stroke-linecap="round" fill="none" />
+              <path d="M 202,122 Q 190,118 180,123" stroke="#451a03" stroke-width="4" stroke-linecap="round" fill="none" />
+              <path d="M 162,156 Q 170,163 178,156" stroke="#451a03" stroke-width="3" stroke-linecap="round" fill="none" />
+              <!-- Stylized Quiff Hair -->
+              <path d="M 112,130 C 105,75 145,55 170,55 C 205,55 235,80 230,125 C 220,95 200,85 175,85 C 145,85 125,105 112,130 Z" fill="#451a03" />
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Top Bar Header -->
+      <header class="lobby-header">
+        <!-- Title Left -->
+        <h1 class="lobby-header-title tech-glow-text">MULTIPLAYER LOBBY</h1>
+
+        <!-- Status Badges Right -->
+        <div class="lobby-status-group">
+          <!-- Coin Badge -->
+          <div class="status-badge-pill">
+            <div class="badge-icon-box">
+              <!-- Inline SVG: 3D Gold Coin with embossed "C" -->
+              <svg width="34" height="34" viewBox="0 0 36 36">
+                <defs>
+                  <linearGradient id="goldRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fef08a" />
+                    <stop offset="50%" stop-color="#eab308" />
+                    <stop offset="100%" stop-color="#a16207" />
+                  </linearGradient>
+                  <linearGradient id="goldInnerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#fef9c3" />
+                    <stop offset="60%" stop-color="#facc15" />
+                    <stop offset="100%" stop-color="#ca8a04" />
+                  </linearGradient>
+                </defs>
+                <circle cx="18" cy="18" r="17" fill="url(#goldRimGrad)" />
+                <circle cx="18" cy="18" r="13.5" fill="url(#goldInnerGrad)" stroke="#854d0e" stroke-width="1" />
+                <text x="18" y="23.5" text-anchor="middle" font-family="'Nunito', sans-serif" font-weight="900" font-size="16" fill="#713f12" stroke="#fef08a" stroke-width="0.5">C</text>
+              </svg>
+            </div>
+            <span class="badge-value-text">3,750</span>
+            <button class="badge-plus-btn" title="Thêm Coin">+</button>
+          </div>
+
+          <!-- Skill Badge -->
+          <div class="status-badge-pill">
+            <div class="badge-icon-box">
+              <!-- Inline SVG: Cyan Diamond Shield with "S" and Leaf Accent -->
+              <svg width="34" height="34" viewBox="0 0 36 36">
+                <defs>
+                  <linearGradient id="cyanShieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#67e8f9" />
+                    <stop offset="50%" stop-color="#06b6d4" />
+                    <stop offset="100%" stop-color="#0891b2" />
+                  </linearGradient>
+                </defs>
+                <!-- Diamond Shield Outline -->
+                <polygon points="18,3 32,15 18,33 4,15" fill="url(#cyanShieldGrad)" stroke="#cffafe" stroke-width="1.8" />
+                <polygon points="18,7 28,16 18,29 8,16" fill="#0e7490" opacity="0.6" />
+                <!-- Letter "S" -->
+                <text x="18" y="22" text-anchor="middle" font-family="'Nunito', sans-serif" font-weight="900" font-size="15" fill="#ffffff">S</text>
+                <!-- Green leaf accent at top -->
+                <path d="M 23,2 C 26,2 29,5 28,9 C 24,9 23,5 23,2 Z" fill="#4ade80" />
+              </svg>
+            </div>
+            <span class="badge-value-text">3 SKILL</span>
+            <button class="badge-plus-btn" title="Thêm Skill">+</button>
+          </div>
+
+          <!-- Settings Button -->
+          <button class="settings-btn" title="Cài Đặt" id="btn-settings">
+            <!-- Inline SVG: Metallic White Mechanical Cog / Gear -->
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="#ffffff">
+              <path d="M12 15.5C13.933 15.5 15.5 13.933 15.5 12C15.5 10.067 13.933 8.5 12 8.5C10.067 8.5 8.5 10.067 8.5 12C8.5 13.933 10.067 15.5 12 15.5Z" />
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M9.664 2.502a1.5 1.5 0 0 1 1.486-1.002h1.7a1.5 1.5 0 0 1 1.486 1.002l.353 1.09a1.5 1.5 0 0 0 1.258 1.021l1.144.156a1.5 1.5 0 0 1 1.267.975l.65 1.57a1.5 1.5 0 0 1-.295 1.638l-.822.805a1.5 1.5 0 0 0-.435 1.562l.353 1.09a1.5 1.5 0 0 1-.295 1.638l-1.202 1.202a1.5 1.5 0 0 1-1.638.295l-1.09-.353a1.5 1.5 0 0 0-1.562.435l-.805.822a1.5 1.5 0 0 1-1.638.295l-1.57-.65a1.5 1.5 0 0 1-.975-1.267l-.156-1.144a1.5 1.5 0 0 0-1.021-1.258l-1.09-.353a1.5 1.5 0 0 1-1.002-1.486v-1.7a1.5 1.5 0 0 1 1.002-1.486l1.09-.353a1.5 1.5 0 0 0 1.021-1.258l.156-1.144a1.5 1.5 0 0 1 .975-1.267l1.57-.65a1.5 1.5 0 0 1 1.638.295l.805.822a1.5 1.5 0 0 0 1.562-.435l1.09-.353z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Left HUD Column -->
+      <aside class="lobby-left-hud">
+        <!-- Room Code Pill -->
+        <div class="room-code-card">
+          <span class="room-code-label" id="room-code-display">MÃ PHÒNG: OUT-2026</span>
+          <button class="copy-btn" id="btn-copy-room" title="Sao chép mã phòng">
+            <!-- Inline SVG: Copy Clipboard -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <div class="copy-toast" id="copy-toast">Đã sao chép!</div>
+          </button>
+        </div>
+
+        <!-- Map Selection Glass Panel -->
+        <div class="map-selection-panel">
+          <h2 class="map-panel-title">Map Selection</h2>
+
+          <!-- Map 1: Viện Nghiên Cứu (Default Active) -->
+          <div class="map-card-item active" id="map-card-1" onclick="selectMap(1)">
+            <img src="Assets/Resources/UI/spr_map1_thumb.png" alt="Viện Nghiên Cứu" class="map-thumb-view"
+                 onerror="this.style.display='none'; document.getElementById('map1-svg').style.display='block';">
+            <!-- SVG Fallback for Map 1 (Lab) -->
+            <svg id="map1-svg" class="map-thumb-view" viewBox="0 0 320 125" style="display: none;">
+              <rect width="320" height="125" fill="#091b29" />
+              <polygon points="0,0 320,0 270,95 50,95" fill="#040e17" opacity="0.7" />
+              <rect x="110" y="25" width="100" height="60" rx="6" fill="#0f2b42" stroke="#22d3ee" stroke-width="1.5" />
+              <circle cx="160" cy="55" r="16" fill="none" stroke="#00f2fe" stroke-width="2" />
+              <line x1="60" y1="95" x2="260" y2="95" stroke="#00f2fe" stroke-width="3" />
+            </svg>
+            <div class="map-label-bar">Bản đồ 1: Viện Nghiên Cứu</div>
+          </div>
+
+          <!-- Map 2: Trường Học -->
+          <div class="map-card-item" id="map-card-2" onclick="selectMap(2)">
+            <img src="Assets/Resources/UI/spr_map2_thumb.png" alt="Trường Học" class="map-thumb-view"
+                 onerror="this.style.display='none'; document.getElementById('map2-svg').style.display='block';">
+            <!-- SVG Fallback for Map 2 (School) -->
+            <svg id="map2-svg" class="map-thumb-view" viewBox="0 0 320 125" style="display: none;">
+              <rect width="320" height="125" fill="#fed7aa" />
+              <!-- School Building Body -->
+              <rect x="70" y="35" width="180" height="60" rx="4" fill="#fb923c" />
+              <polygon points="160,10 200,35 120,35" fill="#c2410c" />
+              <circle cx="160" cy="27" r="5" fill="#ffffff" />
+              <rect x="145" y="65" width="30" height="30" fill="#7c2d12" />
+              <!-- Windows -->
+              <rect x="90" y="45" width="16" height="16" fill="#fef08a" />
+              <rect x="115" y="45" width="16" height="16" fill="#fef08a" />
+              <rect x="190" y="45" width="16" height="16" fill="#fef08a" />
+              <rect x="215" y="45" width="16" height="16" fill="#fef08a" />
+              <!-- Lawn & Trees -->
+              <rect x="0" y="95" width="320" height="30" fill="#65a30d" />
+              <circle cx="45" cy="80" r="22" fill="#84cc16" />
+              <circle cx="280" cy="80" r="22" fill="#84cc16" />
+            </svg>
+            <div class="map-label-bar">Bản đồ 2: Trường Học</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- SẴN SÀNG Button (Bottom Left) -->
+      <div class="ready-button-box">
+        <button class="btn-ready-action" id="btn-ready-toggle" onclick="toggleReadyState()">
+          <span id="ready-btn-text">SẴN SÀNG</span>
+        </button>
+      </div>
+
+      <!-- Right HUD Column: 4 Player Slots -->
+      <aside class="lobby-right-hud">
+        <!-- Slot 1: nawushoky -->
+        <div class="player-card border-cyan">
+          <div class="player-info-left">
+            <div class="player-avatar-circle">
+              <img src="Assets/Resources/UI/spr_avatar_0.png" alt="nawushoky" class="player-avatar-img"
+                   onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 60 60\'><rect width=\'60\' height=\'60\' fill=\'%230e7490\'/><circle cx=\'30\' cy=\'26\' r=\'14\' fill=\'%23fed7aa\'/><circle cx=\'26\' cy=\'24\' r=\'2\' fill=\'%23000\'/><circle cx=\'34\' cy=\'24\' r=\'2\' fill=\'%23000\'/><path d=\'M18,20 C18,12 42,12 42,20 Z\' fill=\'%231e293b\'/><rect x=\'18\' y=\'40\' width=\'24\' height=\'20\' rx=\'6\' fill=\'%230284c7\'/></svg>'">
+            </div>
+            <span class="player-name-text">nawushoky</span>
+          </div>
+          <div class="player-wifi-box" title="Ping: Tốt (Full)">
+            <!-- Inline SVG: 3-bar green wifi -->
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M5.5 12.5C9.2 9 14.8 9 18.5 12.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M9 16.5C10.8 14.8 13.2 14.8 15 16.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="12" cy="20" r="1.5" fill="#22c55e" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Slot 2: namimana -->
+        <div class="player-card border-orange">
+          <div class="player-info-left">
+            <div class="player-avatar-circle">
+              <img src="Assets/Resources/UI/spr_avatar_1.png" alt="namimana" class="player-avatar-img"
+                   onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 60 60\'><rect width=\'60\' height=\'60\' fill=\'%23c2410c\'/><circle cx=\'30\' cy=\'26\' r=\'14\' fill=\'%23fed7aa\'/><circle cx=\'26\' cy=\'24\' r=\'2\' fill=\'%23000\'/><circle cx=\'34\' cy=\'24\' r=\'2\' fill=\'%23000\'/><path d=\'M15,24 C14,10 46,10 45,24 C45,32 40,32 40,24\' fill=\'%239a3412\'/><rect x=\'18\' y=\'40\' width=\'24\' height=\'20\' rx=\'6\' fill=\'%23ea580c\'/></svg>'">
+            </div>
+            <span class="player-name-text">namimana</span>
+          </div>
+          <div class="player-wifi-box" title="Ping: Tốt (Full)">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M5.5 12.5C9.2 9 14.8 9 18.5 12.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M9 16.5C10.8 14.8 13.2 14.8 15 16.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="12" cy="20" r="1.5" fill="#22c55e" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Slot 3: cutyyy9881 -->
+        <div class="player-card border-cyan">
+          <div class="player-info-left">
+            <div class="player-avatar-circle">
+              <img src="Assets/Resources/UI/spr_avatar_2.png" alt="cutyyy9881" class="player-avatar-img"
+                   onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 60 60\'><rect width=\'60\' height=\'60\' fill=\'%230f766e\'/><circle cx=\'30\' cy=\'26\' r=\'14\' fill=\'%23fed7aa\'/><circle cx=\'26\' cy=\'24\' r=\'2\' fill=\'%23000\'/><circle cx=\'34\' cy=\'24\' r=\'2\' fill=\'%23000\'/><path d=\'M16,22 C16,12 44,12 44,22 Z\' fill=\'%23451a03\'/><rect x=\'18\' y=\'40\' width=\'24\' height=\'20\' rx=\'6\' fill=\'%23d97706\'/></svg>'">
+            </div>
+            <span class="player-name-text">cutyyy9881</span>
+          </div>
+          <div class="player-wifi-box" title="Ping: Tốt (Full)">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M5.5 12.5C9.2 9 14.8 9 18.5 12.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M9 16.5C10.8 14.8 13.2 14.8 15 16.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="12" cy="20" r="1.5" fill="#22c55e" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Slot 4: maromann -->
+        <div class="player-card border-slate">
+          <div class="player-info-left">
+            <div class="player-avatar-circle">
+              <img src="Assets/Resources/UI/spr_avatar_3.png" alt="maromann" class="player-avatar-img"
+                   onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 60 60\'><rect width=\'60\' height=\'60\' fill=\'%23334155\'/><circle cx=\'30\' cy=\'26\' r=\'14\' fill=\'%23fed7aa\'/><circle cx=\'26\' cy=\'24\' r=\'2\' fill=\'%23000\'/><circle cx=\'34\' cy=\'24\' r=\'2\' fill=\'%23000\'/><path d=\'M18,20 C18,14 42,14 42,20 Z\' fill=\'%233f2c22\'/><rect x=\'18\' y=\'40\' width=\'24\' height=\'20\' rx=\'6\' fill=\'%233b82f6\'/></svg>'">
+            </div>
+            <span class="player-name-text">maromann</span>
+          </div>
+          <div class="player-wifi-box" title="Ping: Tốt (Full)">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M5.5 12.5C9.2 9 14.8 9 18.5 12.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M9 16.5C10.8 14.8 13.2 14.8 15 16.5" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="12" cy="20" r="1.5" fill="#22c55e" />
+            </svg>
+          </div>
+        </div>
+      </aside>
+
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 2: LOGIN MODAL
+         ====================================================================== -->
+    <section id="screen-login" class="screen-view">
+
+      <!-- Background Image Layer (Original Asset with procedural CSS fallback) -->
+      <img src="Assets/Resources/UI/spr_bg_login.jpg" alt="Login Background" class="bg-layer"
+           onerror="this.style.display='none'; document.getElementById('login-procedural-bg').style.display='block';">
+
+      <!-- Procedural Background (renders if image is loading or offline) -->
+      <div id="login-procedural-bg" class="bg-procedural" style="display: none;">
+        <div class="login-overlay-env"></div>
+
+        <!-- Broken glass fracture paths SVG -->
+        <svg class="broken-glass-canvas" viewBox="0 0 1920 1080">
+          <g stroke="rgba(255, 255, 255, 0.45)" stroke-width="1.8" fill="none">
+            <line x1="960" y1="0" x2="920" y2="400" />
+            <line x1="920" y1="400" x2="820" y2="520" />
+            <line x1="920" y1="400" x2="1040" y2="480" />
+            <line x1="820" y1="520" x2="750" y2="700" />
+            <line x1="820" y1="520" x2="900" y2="620" />
+            <line x1="900" y1="620" x2="880" y2="850" />
+            <line x1="1040" y1="480" x2="1120" y2="650" />
+            <line x1="1040" y1="480" x2="980" y2="600" />
+            <polygon points="920,400 860,460 930,480" stroke="rgba(255,255,255,0.7)" fill="rgba(255,255,255,0.06)" />
+          </g>
+          <!-- Ambient orange floor light line -->
+          <line x1="0" y1="780" x2="1920" y2="780" stroke="#f59e0b" stroke-width="3" opacity="0.6" />
+        </svg>
+
+        <!-- Waving Engineer Character on the Left -->
+        <div class="login-character-slot">
+          <svg class="character-avatar-anim" viewBox="0 0 380 600">
+            <!-- Full Chibi Engineer waving left hand -->
+            <ellipse cx="190" cy="580" rx="90" ry="20" fill="rgba(0,0,0,0.6)" filter="blur(8px)" />
+            <!-- Boots -->
+            <rect x="145" y="525" width="40" height="50" rx="10" fill="#1e293b" />
+            <rect x="195" y="525" width="40" height="50" rx="10" fill="#1e293b" />
+            <!-- Legs & Cargo Shorts -->
+            <rect x="150" y="465" width="30" height="70" fill="#d97706" />
+            <rect x="200" y="465" width="30" height="70" fill="#d97706" />
+            <path d="M 135,420 L 245,420 L 238,485 L 198,485 L 190,460 L 182,485 L 142,485 Z" fill="#475569" />
+            <rect x="132" y="405" width="116" height="20" rx="4" fill="#334155" />
+            <!-- Vest -->
+            <rect x="140" y="270" width="100" height="145" rx="16" fill="#fcd34d" />
+            <rect x="144" y="315" width="32" height="30" rx="4" fill="#d97706" />
+            <rect x="204" y="315" width="32" height="30" rx="4" fill="#d97706" />
+            <!-- Normal Right Arm -->
+            <rect x="110" y="295" width="34" height="95" rx="14" fill="#d97706" transform="rotate(10 125 295)" />
+            <circle cx="108" cy="405" r="18" fill="#78350f" />
+            <!-- Waving Left Arm (Raised) -->
+            <g transform="rotate(-40 240 290)">
+              <rect x="235" y="280" width="34" height="95" rx="14" fill="#d97706" />
+              <!-- Hand / Glove open waving -->
+              <circle cx="252" cy="385" r="20" fill="#78350f" />
+              <rect x="238" y="395" width="8" height="14" rx="4" fill="#78350f" />
+              <rect x="248" y="398" width="8" height="14" rx="4" fill="#78350f" />
+              <rect x="258" y="395" width="8" height="14" rx="4" fill="#78350f" />
+            </g>
+            <!-- Head & Happy Face -->
+            <rect x="175" y="240" width="30" height="35" fill="#fed7aa" rx="4" />
+            <ellipse cx="190" cy="175" rx="66" ry="70" fill="#fed7aa" />
+            <!-- Wide Friendly Eyes -->
+            <ellipse cx="166" cy="170" rx="10" ry="13" fill="#0f172a" />
+            <ellipse cx="214" cy="170" rx="10" ry="13" fill="#0f172a" />
+            <circle cx="163" cy="166" r="3.5" fill="#ffffff" />
+            <circle cx="211" cy="166" r="3.5" fill="#ffffff" />
+            <path d="M 178,198 Q 190,210 202,198" stroke="#451a03" stroke-width="3.5" stroke-linecap="round" fill="none" />
+            <!-- Hair -->
+            <path d="M 124,165 C 115,100 160,70 190,70 C 230,70 265,100 256,155 C 245,120 225,105 195,105 C 160,105 140,130 124,165 Z" fill="#451a03" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Top Left: 3D Horror Logo OUTBREAK -->
+      <div class="outbreak-logo-wrap">
+        <div class="outbreak-logo-text">OUTBREAK</div>
+      </div>
+
+      <!-- Right Modal Form -->
+      <div class="login-modal-container">
+        <!-- Tab Header -->
+        <div class="modal-tabs-header">
+          <button class="modal-tab-btn active" id="tab-btn-login" onclick="switchLoginTab('login')">ĐĂNG NHẬP</button>
+          <button class="modal-tab-btn" id="tab-btn-register" onclick="switchLoginTab('register')">ĐĂNG KÝ</button>
+        </div>
+
+        <!-- Form Inputs Container -->
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <!-- Email Input -->
+          <div class="form-pill-input-box">
+            <div class="form-icon-box">
+              <!-- Inline SVG: Mail Envelope -->
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+            </div>
+            <input type="email" class="form-native-input" id="input-email" placeholder="Email" value="player@outbreak.game">
+          </div>
+
+          <!-- Password Input -->
+          <div class="form-pill-input-box">
+            <div class="form-icon-box">
+              <!-- Inline SVG: Padlock -->
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <input type="password" class="form-native-input" id="input-password" placeholder="Mật Khẩu" value="password123">
+            <button class="eye-toggle-btn" id="btn-toggle-pass" type="button" onclick="togglePasswordVisibility()" title="Ẩn/Hiện Mật Khẩu">
+              <!-- Inline SVG: Eye Toggle (Visible / Hidden) -->
+              <svg id="eye-icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Google Sign-in Button -->
+          <button class="btn-google-login" type="button" onclick="handleGoogleLogin()">
+            <!-- Inline SVG: Official 4-Color Google "G" Logo -->
+            <svg width="22" height="22" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.27 21.36 7.35 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.26C.46 8.16 0 9.94 0 12s.46 3.84 1.26 5.42l4.02-3.15z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.27 2.64 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+            </svg>
+            <span>Đăng nhập với Google</span>
+          </button>
+
+          <!-- OTP Cluster -->
+          <div class="otp-block">
+            <div class="otp-header-row">
+              <span>Mã OTP</span>
+              <span class="otp-timer" id="otp-timer-display">⏱ 59s</span>
+            </div>
+
+            <div class="otp-action-row">
+              <div class="otp-inputs-group">
+                <input type="text" maxlength="1" class="otp-digit-box" id="otp-1" value="2" oninput="handleOtpInput(this, 'otp-2')">
+                <input type="text" maxlength="1" class="otp-digit-box" id="otp-2" value="0" oninput="handleOtpInput(this, 'otp-3')">
+                <input type="text" maxlength="1" class="otp-digit-box" id="otp-3" value="2" oninput="handleOtpInput(this, 'otp-4')">
+                <input type="text" maxlength="1" class="otp-digit-box" id="otp-4" value="6" oninput="handleOtpInput(this, null)">
+              </div>
+
+              <!-- Nút "Xác nhận" -->
+              <button class="btn-confirm-otp" id="btn-confirm-login" type="button" onclick="handleConfirmLogin()">
+                Xác nhận
+              </button>
+            </div>
+
+            <div class="otp-footer-help">
+              Kiểm tra email của bạn để lấy mã OTP
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Floating HUD Switcher (Allows testing both screens anytime) -->
+    <nav class="screen-navigator-hud" aria-label="Screen Switcher">
+      <button class="nav-tab-switch active" id="nav-btn-lobby" onclick="switchScreen('screen-lobby')">MULTIPLAYER LOBBY</button>
+      <button class="nav-tab-switch" id="nav-btn-login" onclick="switchScreen('screen-login')">LOGIN MODAL</button>
+    </nav>
+
+  </div>
+
+  <!-- ==========================================================================
+       PHẦN IV: STATE LOGIC (VANILLA JAVASCRIPT)
+       ========================================================================== -->
+  <script>
+    /* --------------------------------------------------------------------------
+       1. Screen Switching & Fade Transitions
+       -------------------------------------------------------------------------- */
+    function switchScreen(targetScreenId) {
+      const screens = document.querySelectorAll('.screen-view');
+      screens.forEach(screen => {
+        if (screen.id === targetScreenId) {
+          screen.classList.add('active');
+        } else {
+          screen.classList.remove('active');
+        }
+      });
+
+      // Update Floating Switcher Buttons
+      const btnLobby = document.getElementById('nav-btn-lobby');
+      const btnLogin = document.getElementById('nav-btn-login');
+      if (targetScreenId === 'screen-lobby') {
+        btnLobby.classList.add('active');
+        btnLogin.classList.remove('active');
+      } else {
+        btnLobby.classList.remove('active');
+        btnLogin.classList.add('active');
+      }
+    }
+
+    // Keyboard Shortcuts: '1' -> Lobby, '2' -> Login
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return; // Don't trigger if user is typing
+      if (e.key === '1') switchScreen('screen-lobby');
+      if (e.key === '2') switchScreen('screen-login');
+    });
+
+    /* --------------------------------------------------------------------------
+       2. SẴN SÀNG (Ready) Button Toggle State
+       -------------------------------------------------------------------------- */
+    let isReady = false;
+    function toggleReadyState() {
+      const readyBtn = document.getElementById('btn-ready-toggle');
+      const readyText = document.getElementById('ready-btn-text');
+      isReady = !isReady;
+
+      if (isReady) {
+        readyBtn.classList.add('cancel-state');
+        readyText.textContent = 'HỦY';
+      } else {
+        readyBtn.classList.remove('cancel-state');
+        readyText.textContent = 'SẴN SÀNG';
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       3. Map Selection Active State Toggle
+       -------------------------------------------------------------------------- */
+    function selectMap(mapIndex) {
+      const card1 = document.getElementById('map-card-1');
+      const card2 = document.getElementById('map-card-2');
+      if (mapIndex === 1) {
+        card1.classList.add('active');
+        card2.classList.remove('active');
+      } else {
+        card2.classList.add('active');
+        card1.classList.remove('active');
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       4. Copy Room Code Logic
+       -------------------------------------------------------------------------- */
+    const copyBtn = document.getElementById('btn-copy-room');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const roomCode = 'OUT-2026';
+        navigator.clipboard.writeText(roomCode).then(() => {
+          showCopyToast();
+        }).catch(() => {
+          showCopyToast(); // fallback visual
+        });
+      });
+    }
+
+    function showCopyToast() {
+      const toast = document.getElementById('copy-toast');
+      if (!toast) return;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 1600);
+    }
+
+    /* --------------------------------------------------------------------------
+       5. Login Modal: Tab Switcher (Đăng Nhập / Đăng Ký)
+       -------------------------------------------------------------------------- */
+    function switchLoginTab(tab) {
+      const tabLogin = document.getElementById('tab-btn-login');
+      const tabRegister = document.getElementById('tab-btn-register');
+      if (tab === 'login') {
+        tabLogin.classList.add('active');
+        tabRegister.classList.remove('active');
+      } else {
+        tabRegister.classList.add('active');
+        tabLogin.classList.remove('active');
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       6. Login Modal: Password Visibility Toggle
+       -------------------------------------------------------------------------- */
+    let isPasswordShown = false;
+    function togglePasswordVisibility() {
+      const passInput = document.getElementById('input-password');
+      const eyeSvg = document.getElementById('eye-icon-svg');
+      isPasswordShown = !isPasswordShown;
+
+      if (isPasswordShown) {
+        passInput.type = 'text';
+        // Slashed Eye SVG
+        eyeSvg.innerHTML = `
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+          <line x1="1" y1="1" x2="23" y2="23"></line>
+        `;
+      } else {
+        passInput.type = 'password';
+        // Normal Eye SVG
+        eyeSvg.innerHTML = `
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        `;
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       7. Login Modal: OTP Auto-Focus & Navigation
+       -------------------------------------------------------------------------- */
+    function handleOtpInput(currentInput, nextInputId) {
+      if (currentInput.value.length >= 1 && nextInputId) {
+        const nextInput = document.getElementById(nextInputId);
+        if (nextInput) nextInput.focus();
+      }
+    }
+
+    // Backspace key handler for OTP digits
+    ['otp-1', 'otp-2', 'otp-3', 'otp-4'].forEach((id, idx, arr) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && el.value === '' && idx > 0) {
+            const prev = document.getElementById(arr[idx - 1]);
+            if (prev) {
+              prev.focus();
+              prev.value = '';
+            }
+          }
+        });
+      }
+    });
+
+    /* --------------------------------------------------------------------------
+       8. Login Modal: OTP Countdown Timer
+       -------------------------------------------------------------------------- */
+    let timeLeft = 59;
+    const timerDisplay = document.getElementById('otp-timer-display');
+    const timerInterval = setInterval(() => {
+      if (timeLeft > 0) {
+        timeLeft--;
+        timerDisplay.textContent = `⏱ ${timeLeft}s`;
+      } else {
+        timerDisplay.textContent = 'Gửi lại mã';
+        timerDisplay.style.cursor = 'pointer';
+        timerDisplay.onclick = () => {
+          timeLeft = 59;
+          timerDisplay.style.cursor = 'default';
+          timerDisplay.onclick = null;
+        };
+      }
+    }, 1000);
+
+    /* --------------------------------------------------------------------------
+       9. Click "Xác nhận" -> Transition to Lobby
+       -------------------------------------------------------------------------- */
+    function handleConfirmLogin() {
+      const confirmBtn = document.getElementById('btn-confirm-login');
+      confirmBtn.style.transform = 'scale(0.95)';
+      setTimeout(() => {
+        confirmBtn.style.transform = '';
+        switchScreen('screen-lobby');
+      }, 150);
+    }
+
+    function handleGoogleLogin() {
+      // Simulate quick Google authentication then switch to lobby
+      switchScreen('screen-lobby');
+    }
+  </script>
+</body>
+</html>

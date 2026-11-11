@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f805881a549548f47934c079c59e3c99, type: 3}
+  m_Name: Level_01_Basics
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
+  levelId: Level_01_Basics
+  levelTitle: "Level 1: C\u01A1 B\u1EA3n (24V \u2794 15V)"
+  description: "Xoay c\xE1c \u0111o\u1EA1n m\u1EA1ch tr\xEAn b\xE0n \u0111\u1EC3
+    d\u1EABn ngu\u1ED3n 24V qua c\xE1c b\u1ED9 gi\u1EA3m \xE1p (-5V, -4V) v\u1EC1
+    \u0111\xFAng 15V."
+  rows: 4
+  cols: 4
+  sourceVoltage: 24
+  targetVoltage: 15
+  maxSafeVoltage: 50
+  sourceIndex: 0
+  sourcePortDirection: 1
+  targetIndex: 15
+  targetPortDirection: 3
+  cells:
+  - index: 1
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 5
+    type: 7
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: -5
+  - index: 9
+    type: 7
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: -4
+  - index: 13
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 2
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 14
+    type: 3
+    customBasePorts: 0
+    initialRotationSteps: 0
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 2
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 3
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 6
+    type: 3
+    customBasePorts: 0
+    initialRotationSteps: 0
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 10
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: 0
+  pieceInventory: []

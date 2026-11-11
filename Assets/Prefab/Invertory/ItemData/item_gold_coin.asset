@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: item_gold_coin
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_gold_coin
+  itemName: "\u0110\u1ED3ng Xu C\u1ED5"
+  description: "\u0110\u1ED3ng xu c\u1ED5 gi\xE1 tr\u1ECB cao. Kh\xF4ng th\u1EC3
+    s\u1EED d\u1EE5ng tr\u1EF1c ti\u1EBFp, d\xF9ng \u0111\u1EC3 b\xE1n cho Holo-Shop
+    l\u1EA5y l\u01B0\u1EE3ng l\u1EDBn Coin."
+  icon: {fileID: 21300000, guid: d94065a2a1a04ec4a87265eb453e0001, type: 3}
+  maxStack: 20
+  itemType: 3
+  actionType: 0
+  equipSlot: 0
+  equipPrefab: {fileID: 0}
+  effects: []
+  dropPrefab: {fileID: 3342745233507106068, guid: eb1b298aedfcaed469afea6af247f606, type: 3}
+  throwForce: 7
+  throwAngle: 12
+  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 0.3
+  animPose: 1

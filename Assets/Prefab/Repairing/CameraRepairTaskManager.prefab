@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1590858737521374616
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3875248736639491607}
+  - component: {fileID: 2583396649630106886}
+  - component: {fileID: 4025596831798372151}
+  m_Layer: 0
+  m_Name: CameraRepairTaskManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 7174288486110832750, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3875248736639491607
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1590858737521374616}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -53.35, y: 1.77047, z: -8.04289}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2583396649630106886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1590858737521374616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20acb90ef0c1f3d44bd1186f8f083209, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CameraRepairTask.CameraRepairTaskManager
+  cameraList:
+  - cameraName: LAB3_CCTV_STORAGE.001
+    targetTextureName: RT_WorldTV_CAM 02
+    cameraObject: {fileID: 0}
+    tvRawImage: {fileID: 0}
+    repairInteraction: {fileID: 0}
+  - cameraName: LAB3_CCTV_GEN_AUX.001
+    targetTextureName: RT_WorldTV_CAM 04
+    cameraObject: {fileID: 0}
+    tvRawImage: {fileID: 0}
+    repairInteraction: {fileID: 0}
+  - cameraName: LAB3_CCTV_MEDICAL.001
+    targetTextureName: RT_WorldTV_CAM 06
+    cameraObject: {fileID: 0}
+    tvRawImage: {fileID: 0}
+    repairInteraction: {fileID: 0}
+  - cameraName: LAB3_CCTV_SECRET_LAB.001
+    targetTextureName: RT_WorldTV_CAM 07
+    cameraObject: {fileID: 0}
+    tvRawImage: {fileID: 0}
+    repairInteraction: {fileID: 0}
+  - cameraName: LAB3_CCTV_BIOLOGY.001
+    targetTextureName: RT_WorldTV_CAM 08
+    cameraObject: {fileID: 0}
+    tvRawImage: {fileID: 0}
+    repairInteraction: {fileID: 0}
+  - cameraName: LAB3_CCTV_POI_ALPHA.001
+    targetTextureName: RT_WorldTV_CAM 10
+    cameraObject: {fileID: 0}
+    tvRawImage: {fileID: 0}
+    repairInteraction: {fileID: 0}
+  taskObject: {fileID: 4025596831798372151}
+  brokenCameraIndex: -1
+  isTaskCompleted: 0
+--- !u!114 &4025596831798372151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1590858737521374616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
+  taskId: 
+  displayName: "S\u1EEDa Ch\u1EEFa Camera An Ninh"
+  taskIcon: {fileID: -1699705297, guid: 85896c2dc80d74646a5197c6b8167a32, type: 3}
+  isMandatory: 1
