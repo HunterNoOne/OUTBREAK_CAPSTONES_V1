@@ -14,7 +14,7 @@ using UnityEditor;
 /// 
 /// Attach lên Canvas trong scene. Gọi Bind() từ PlayerController khi spawn xong.
 /// </summary>
-public class PlayerStatusHUD : MonoBehaviour
+public partial class PlayerStatusHUD : MonoBehaviour
 {
     [Header("Damage Ring")]
     public bool showDamagePanel = false;
@@ -122,6 +122,8 @@ public class PlayerStatusHUD : MonoBehaviour
 #if UNITY_EDITOR
     private void OnValidate()
     {
+        if (UnityEditor.BuildPipeline.isBuildingPlayer || Application.isPlaying) return;
+        if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this)) return;
         AutoWireMissingReferences();
         EnsureDiseaseDatabase();
         ApplyStatusIconLayout();
@@ -208,216 +210,6 @@ public class PlayerStatusHUD : MonoBehaviour
             diseaseNameText.text = showDiseaseNameText && shouldShowIcon ? tierLabel : string.Empty;
         }
     }
-
-    private void AutoWireMissingReferences()
-    {
-        if (damagePanel == null)
-        {
-            Transform panel = FindChild("DamagePanel");
-            if (panel != null)
-                damagePanel = panel.gameObject;
-            else if (damageBarFill != null && damageBarFill.transform.parent != null && damageBarFill.transform.parent.parent != null)
-                damagePanel = damageBarFill.transform.parent.parent.gameObject;
-        }
-
-        if (damagePercentageText == null)
-            damagePercentageText = FindChildComponent<TextMeshProUGUI>("DamagePercentageText");
-
-        if (damageBarFill == null)
-            damageBarFill = FindChildComponent<Image>("DamageBarFill");
-
-        if (centerStateIcon == null)
-            centerStateIcon = FindChildComponent<Image>("CenterStateIcon");
-
-        if (diseasePanel == null)
-        {
-            Transform panel = FindChild("DiseasePanel");
-            if (panel != null)
-                diseasePanel = panel.gameObject;
-        }
-
-        if (diseaseIcon == null)
-            diseaseIcon = FindChildComponent<Image>("DiseaseIcon");
-
-        if (diseaseNameText == null)
-            diseaseNameText = FindChildComponent<TextMeshProUGUI>("DiseaseNameText");
-
-        if (incapacitationPanel == null)
-        {
-            Transform panel = FindChild("IncapacitationPanel");
-            if (panel != null)
-                incapacitationPanel = panel.gameObject;
-        }
-
-        if (incapacitatedBanner == null)
-        {
-            Transform banner = FindChild("IncapacitationPanel");
-            if (banner != null)
-                incapacitatedBanner = banner.gameObject;
-        }
-
-        if (incapacitationTimerText == null)
-            incapacitationTimerText = FindChildComponent<TextMeshProUGUI>("IncapTimerText");
-
-        if (incapacitationTimerFill == null)
-            incapacitationTimerFill = FindChildComponent<Image>("IncapTimerFill");
-    }
-
-    private Transform FindChild(string childName)
-    {
-        Transform[] children = GetComponentsInChildren<Transform>(true);
-        foreach (Transform child in children)
-        {
-            if (child.name == childName)
-                return child;
-        }
-
-        return null;
-    }
-
-    private T FindChildComponent<T>(string childName) where T : Component
-    {
-        Transform child = FindChild(childName);
-        return child != null ? child.GetComponent<T>() : null;
-    }
-
-    private void EnsureDiseaseDatabase()
-    {
-        if (diseaseDatabase == null)
-            diseaseDatabase = new System.Collections.Generic.List<DiseaseUIDefinition>();
-
-        if (healthyStatusIcon == null)
-            healthyStatusIcon = LoadDiseaseIcon("None");
-
-        UpsertDiseaseDefinition(DiseaseType.None, "Khỏe mạnh", "None");
-        UpsertDiseaseDefinition(DiseaseType.Weakness, "Suy nhược", "Weakness");
-        UpsertDiseaseDefinition(DiseaseType.Paralysis, "Tê liệt", "Paralysis");
-        UpsertDiseaseDefinition(DiseaseType.Bleeding, "Chảy máu", "Bleeding");
-        UpsertDiseaseDefinition(DiseaseType.Frenzy, "Kích động", "Frenzy");
-
-        BuildDiseaseDictionary();
-    }
-
-    private void UpsertDiseaseDefinition(DiseaseType disease, string displayName, string iconName)
-    {
-        for (int i = 0; i < diseaseDatabase.Count; i++)
-        {
-            DiseaseUIDefinition existing = diseaseDatabase[i];
-            if (existing.disease != disease)
-                continue;
-
-            if (string.IsNullOrWhiteSpace(existing.displayName))
-                existing.displayName = displayName;
-
-            if (existing.icon == null && !string.IsNullOrEmpty(iconName))
-                existing.icon = LoadDiseaseIcon(iconName);
-
-            diseaseDatabase[i] = existing;
-            return;
-        }
-
-        diseaseDatabase.Add(new DiseaseUIDefinition
-        {
-            disease = disease,
-            displayName = displayName,
-            icon = !string.IsNullOrEmpty(iconName) ? LoadDiseaseIcon(iconName) : null
-        });
-    }
-
-    private Sprite LoadDiseaseIcon(string iconName)
-    {
-        if (string.IsNullOrEmpty(iconName))
-            return null;
-
-#if UNITY_EDITOR
-        return AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Prefab/CombatProfile/{iconName}.jpeg");
-#else
-        return null;
-#endif
-    }
-
-    private void BuildDiseaseDictionary()
-    {
-        _diseaseDict = new System.Collections.Generic.Dictionary<DiseaseType, DiseaseUIDefinition>();
-        if (diseaseDatabase == null)
-            return;
-
-        foreach (var def in diseaseDatabase)
-        {
-            _diseaseDict[def.disease] = def;
-        }
-    }
-
-    private void ResetDiseaseDisplay()
-    {
-        _iconFadeCurrent = 0f;
-        _iconFadeTarget = 0f;
-        _lastDisease = DiseaseType.None;
-        _hasRenderedDiseaseStatus = false;
-
-        if (diseaseIcon != null)
-        {
-            diseaseIcon.enabled = false;
-            diseaseIcon.sprite = null;
-            Color c = Color.white;
-            c.a = 0f;
-            diseaseIcon.color = c;
-        }
-
-        if (diseasePanel != null)
-            diseasePanel.SetActive(false);
-
-        if (diseaseNameText != null)
-        {
-            diseaseNameText.gameObject.SetActive(false);
-            diseaseNameText.text = string.Empty;
-        }
-    }
-
-    private void ApplyStatusIconLayout()
-    {
-        if (!autoApplyStatusIconLayout)
-            return;
-
-        if (diseasePanel != null && diseasePanel.TryGetComponent(out RectTransform panelRect))
-        {
-            // Góc trái-dưới màn hình (thay vì trái-trên như trước) — statusIconOffset là khoảng
-            // cách (x, y) tính từ góc trái-dưới, dương = đi vào trong màn hình.
-            panelRect.anchorMin = new Vector2(0f, 0f);
-            panelRect.anchorMax = new Vector2(0f, 0f);
-            panelRect.pivot = new Vector2(0f, 0f);
-            panelRect.anchoredPosition = statusIconOffset;
-            panelRect.sizeDelta = new Vector2(statusIconSize, statusIconSize);
-        }
-
-        if (diseaseIcon != null && diseaseIcon.TryGetComponent(out RectTransform iconRect))
-        {
-            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
-            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
-            iconRect.pivot = new Vector2(0.5f, 0.5f);
-            iconRect.anchoredPosition = Vector2.zero;
-            iconRect.sizeDelta = new Vector2(statusIconSize, statusIconSize);
-            diseaseIcon.preserveAspect = true;
-        }
-
-        // Position DamagePanel ring and ensure deactivated
-        if (damagePanel != null)
-        {
-            damagePanel.SetActive(showDamagePanel);
-            if (damagePanel.TryGetComponent(out RectTransform dmgRect))
-            {
-                dmgRect.anchorMin = new Vector2(0.5f, 0.5f);
-                dmgRect.anchorMax = new Vector2(0.5f, 0.5f);
-                dmgRect.pivot = new Vector2(0.5f, 0.5f);
-                dmgRect.anchoredPosition = new Vector2(0f, -220f);
-            }
-        }
-
-        Canvas canvas = GetComponent<Canvas>();
-        if (canvas != null)
-            canvas.sortingOrder = Mathf.Max(canvas.sortingOrder, 50);
-    }
-
     private void Update()
     {
         // Smooth animation vòng tròn + pulse khi nguy hiểm
@@ -526,84 +318,6 @@ public class PlayerStatusHUD : MonoBehaviour
         }
     }
 
-    private DiseaseType ResolveDisplayedDisease(float damagePercent, DiseaseType disease)
-    {
-        if (!useDamageStatusStages)
-            return disease;
-
-        DiseaseType damageStage = GetDamageStage(damagePercent);
-
-        if (disease == DiseaseType.Frenzy)
-            return DiseaseType.Frenzy;
-
-        return GetStatusSeverity(damageStage) > GetStatusSeverity(disease) ? damageStage : disease;
-    }
-
-    private DiseaseType GetDamageStage(float damagePercent)
-    {
-        if (damagePercent >= paralysisStagePercent)
-            return DiseaseType.Paralysis;
-
-        if (damagePercent >= bleedingStagePercent)
-            return DiseaseType.Bleeding;
-
-        if (damagePercent >= weaknessStagePercent)
-            return DiseaseType.Weakness;
-
-        return DiseaseType.None;
-    }
-
-    private int GetStatusSeverity(DiseaseType disease)
-    {
-        switch (disease)
-        {
-            case DiseaseType.Weakness:
-                return 1;
-            case DiseaseType.Bleeding:
-                return 2;
-            case DiseaseType.Paralysis:
-                return 3;
-            case DiseaseType.Frenzy:
-                return 4;
-            default:
-                return 0;
-        }
-    }
-
-    private void UpdateCenterIcon(DiseaseType disease)
-    {
-        if (centerStateIcon == null) return;
-
-        bool isIncap = _source != null && _source.IsIncapacitated;
-
-        if (isIncap && iconStateIncapacitated != null)
-        {
-            centerStateIcon.sprite = iconStateIncapacitated;
-            centerStateIcon.color  = ColorDanger;
-        }
-        else if (disease != DiseaseType.None && iconStateDiseased != null)
-        {
-            centerStateIcon.sprite = iconStateDiseased;
-            centerStateIcon.color  = ColorWarning;
-        }
-        else if (iconStateHealthy != null)
-        {
-            centerStateIcon.sprite = iconStateHealthy;
-            centerStateIcon.color  = ColorSafe;
-        }
-    }
-
-    // --- Màu theo tỷ lệ fill (0 → 1) ---
-    // 0.0 - 0.5  : Xanh lá → Vàng
-    // 0.5 - 1.0  : Vàng → Đỏ
-    private Color GetRingColor(float fill)
-    {
-        if (fill <= 0.5f)
-            return Color.Lerp(ColorSafe, ColorWarning, fill / 0.5f);
-        else
-            return Color.Lerp(ColorWarning, ColorDanger, (fill - 0.5f) / 0.5f);
-    }
-
     private void HandleIncapacitatedChanged(bool isIncapacitated)
     {
         if (incapacitationPanel != null)
@@ -615,44 +329,5 @@ public class PlayerStatusHUD : MonoBehaviour
         // Cập nhật lại icon trung tâm khi trạng thái thay đổi
         if (_source != null)
             UpdateCenterIcon(_source.CurrentDisease);
-    }
-
-    private Sprite GetDiseaseIcon(DiseaseType disease)
-    {
-        Sprite assignedIcon = GetAssignedStatusIcon(disease);
-        if (assignedIcon != null)
-            return assignedIcon;
-
-        if (_diseaseDict != null && _diseaseDict.TryGetValue(disease, out var def))
-            return def.icon;
-            
-        return null; // Hoặc trả về icon mặc định
-    }
-
-    private Sprite GetAssignedStatusIcon(DiseaseType disease)
-    {
-        switch (disease)
-        {
-            case DiseaseType.None:
-                return healthyStatusIcon;
-            case DiseaseType.Weakness:
-                return weaknessStatusIcon;
-            case DiseaseType.Paralysis:
-                return paralysisStatusIcon;
-            case DiseaseType.Bleeding:
-                return bleedingStatusIcon;
-            case DiseaseType.Frenzy:
-                return frenzyStatusIcon;
-            default:
-                return null;
-        }
-    }
-
-    private string GetDiseaseName(DiseaseType disease)
-    {
-        if (_diseaseDict != null && _diseaseDict.TryGetValue(disease, out var def))
-            return def.displayName;
-            
-        return disease.ToString(); // Trả về tên enum nếu chưa được setup trong database
     }
 }

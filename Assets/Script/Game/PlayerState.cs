@@ -5,6 +5,7 @@ using Fusion;
 using UnityEngine;
 using System;
 using OUTBREAK.Core;
+using Outbreak.Inventory;
 
 namespace OUTBREAK.Game
 {
@@ -15,6 +16,7 @@ namespace OUTBREAK.Game
         [Networked] public DiseaseType  CurrentDisease    { get; set; }
         [Networked] public NetworkBool  IsIncapacitated   { get; set; }
         [Networked] public float        IncapacitationTimer { get; set; }
+        [Networked] public float        InfectedHealth      { get; private set; }
 
         /// <summary>
         /// Thanh đo Kích động (0-100), tự tăng khi DamagePercentage vượt <see cref="staminaStressThreshold2"/>
@@ -36,12 +38,30 @@ namespace OUTBREAK.Game
         private PlayerStamina _stamina;
         [Networked] public NetworkBool IsGrounded { get; private set; }
         public void ReportGroundContact(bool grounded) { if (HasStateAuthority) IsGrounded = grounded; }
+        public bool IsSlowWalking => _stamina != null ? _stamina.State == MovementState.SlowWalking : NetworkMovementState == MovementState.SlowWalking;
+
+        /// <summary>
+        /// Danh sách toàn bộ PlayerState đang active trong scene (Zero-GC registry cho AI/Radar/HUD).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<PlayerState> AllPlayers = new System.Collections.Generic.List<PlayerState>();
+
+        private void OnEnable()
+        {
+            if (!AllPlayers.Contains(this))
+                AllPlayers.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            AllPlayers.Remove(this);
+        }
 
         public static PlayerState FindLocalPlayer(NetworkRunner runner = null)
         {
-            foreach (PlayerState player in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+            for (int i = 0; i < AllPlayers.Count; i++)
             {
-                if (player.Object != null && player.Object.IsValid && player.HasInputAuthority
+                var player = AllPlayers[i];
+                if (player != null && player.Object != null && player.Object.IsValid && player.HasInputAuthority
                     && (runner == null || player.Runner == runner))
                     return player;
             }
@@ -77,13 +97,22 @@ namespace OUTBREAK.Game
         public Action OnNetworkReady;
 
         // ── Helpers ──────────────────────────────────────────────────────
-        public bool IsInfected => CurrentRole == PlayerRole.Infected;
-        public bool IsSurvivor => CurrentRole == PlayerRole.Survivor;
-        public bool IsDCA      => CurrentRole == PlayerRole.DCA;
+        // Phải kiểm tra _isNetworkReady trước — Fusion ném InvalidOperationException
+        // nếu đọc [Networked] CurrentRole trước khi Spawned() chạy.
+        public bool IsInfected => _isNetworkReady && CurrentRole == PlayerRole.Infected;
+        public bool IsSurvivor => _isNetworkReady && CurrentRole == PlayerRole.Survivor;
+        public bool IsDCA      => _isNetworkReady && CurrentRole == PlayerRole.DCA;
+        public float InfectedMaxHealth => infectedMaxHealth;
+        public float InfectedNormalizedHealth => infectedMaxHealth > 0f
+            ? Mathf.Clamp01(InfectedHealth / infectedMaxHealth)
+            : 0f;
 
         // ── Config ───────────────────────────────────────────────────────
         [SerializeField] private float maxIncapacitationTime = 30f;
         [SerializeField] private float baseResistance        = 100f;
+        [Header("Infected Health")]
+        [SerializeField, Min(1f)] private float infectedMaxHealth = 100f;
+        [SerializeField, Min(0.1f)] private float infectedRecoveryDelay = 6f;
         [Tooltip("Còn bao nhiêu giây trước khi biến đổi thì bắn cảnh báo OnConversionWarning.")]
         [SerializeField] private float conversionWarningTime = 5f;
 
@@ -134,9 +163,28 @@ namespace OUTBREAK.Game
             if (HasStateAuthority)
             {
                 CurrentRole = PlayerRoleRegistry.GetRole(Object.InputAuthority);
+                NoteMatchStart();
+                if (IsInfected)
+                {
+                    InfectedHealth = infectedMaxHealth;
+                    BeginOriginalInfected();
+                }
+
+                InventoryManager inventory = GetComponent<InventoryManager>();
+                if (inventory != null)
+                {
+                    inventory.GrantStartingItems(CurrentRole);
+                }
+                else
+                {
+                    Debug.LogError($"[PlayerState] Không tìm thấy InventoryManager để cấp vật phẩm khởi đầu cho {Object.InputAuthority}.", this);
+                }
                 PublishStamina();
                 Debug.Log($"[PlayerState] {Object.InputAuthority} spawned as {CurrentRole}");
             }
+
+            if (IsRepairingMachine)
+                SurvivorRepairXRayOutline.SetShown(gameObject, true);
 
             OnNetworkReady?.Invoke();
         }
@@ -144,6 +192,7 @@ namespace OUTBREAK.Game
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             _isNetworkReady = false;
+            SurvivorRepairXRayOutline.SetShown(gameObject, false);
         }
 
         public override void Render()
@@ -170,6 +219,10 @@ namespace OUTBREAK.Game
                         break;
                     case nameof(TemporaryStatuses):
                         OnTemporaryStatusesChanged?.Invoke(TemporaryStatuses);
+                        break;
+                    case nameof(IsRepairingMachine):
+                        SurvivorRepairXRayOutline.SetShown(gameObject, IsRepairingMachine);
+                        OnRepairingMachineStateChanged?.Invoke(IsRepairingMachine);
                         break;
                 }
             }
@@ -218,7 +271,7 @@ namespace OUTBREAK.Game
         public bool HasTierProfile => tierProfile != null;
 
         public bool CurrentTierBlocksSprint => GetCurrentTierData(out _).blocksSprint;
-        public bool CurrentTierBlocksJump => GetCurrentTierData(out _).blocksJump || HasTemporaryStatus(TemporaryStatusEffect.Paralysis);
+        public bool CurrentTierBlocksJump => GetCurrentTierData(out _).blocksJump;
         public bool CurrentTierBlocksCrawlWhenIncapacitated => GetCurrentTierData(out _).blocksCrawlWhenIncapacitated;
 
         // ── Global Stamina Stress Helper ──────────────────────────────────
@@ -246,15 +299,28 @@ namespace OUTBREAK.Game
 
             if (HasTemporaryStatus(TemporaryStatusEffect.Fever))
             {
-                drainMultiplier *= 1.1f + GetTemporaryLevel(TemporaryStatusEffect.Fever) * 0.1f;
-                regenMultiplier *= 0.8f - GetTemporaryLevel(TemporaryStatusEffect.Fever) * 0.05f;
+                int fever = Mathf.Clamp(GetTemporaryLevel(TemporaryStatusEffect.Fever), 1, 4);
+                regenMultiplier *= fever switch { 1 => 0.90f, 2 => 0.80f, 3 => 0.70f, _ => 0.60f };
+                drainMultiplier *= fever switch { 1 => 1f, 2 => 1.10f, 3 => 1.15f, _ => 1.25f };
             }
 
-            if (HasTemporaryStatus(TemporaryStatusEffect.Exhaustion))
+            if (InfectionLevel >= 2)
+                regenMultiplier *= InfectionLevel switch { 2 => 0.95f, 3 => 0.85f, _ => 0.80f };
+
+            regenMultiplier = Mathf.Max(0.50f, regenMultiplier);
+            drainMultiplier = Mathf.Min(1.35f, drainMultiplier);
+
+            // --- TÍCH HỢP HỆ THỐNG MỚI (ADRENALINE) ---
+            var statusManager = GetComponent<PlayerStatusManager>();
+            if (statusManager != null && statusManager.HasStatusId("adrenaline"))
             {
-                drainMultiplier *= 1.25f + GetTemporaryLevel(TemporaryStatusEffect.Exhaustion) * 0.15f;
-                regenMultiplier *= 0.75f - GetTemporaryLevel(TemporaryStatusEffect.Exhaustion) * 0.05f;
+                drainMultiplier *= 0.1f; // Giảm tiêu hao 90%
+                regenMultiplier *= 3.0f; // Tăng tốc độ hồi 300%
             }
+
+            InfectedAbilityController outbreak = GetComponent<InfectedAbilityController>();
+            if (outbreak != null && outbreak.IsOutbreakActive)
+                drainMultiplier = 0f;
         }
 
         /// <summary>Ngưỡng % để kích hoạt FrenzyMeter tăng dần — dùng lại trong PlayerState.Combat.cs.</summary>

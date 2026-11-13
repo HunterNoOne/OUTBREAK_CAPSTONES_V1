@@ -45,9 +45,9 @@ namespace Outbreak.Interaction.Implementations
             {
                 var localPlayer = GetLocalPlayerController();
                 var inv = localPlayer != null ? localPlayer.GetComponent<InventoryManager>() : null;
-                bool hasVaccine = inv != null && (inv.HasItem("item_vaccine") || inv.HasItem("vaccine") || inv.HasItem("Vaccine"));
+                bool hasVaccine = HasVaccineItem(inv, out _);
 
-                if (_targetState != null && _targetState.IsIncapacitated)
+                if (_targetState != null && _targetState.Object != null && _targetState.Object.IsValid && _targetState.IsIncapacitated)
                 {
                     return hasVaccine ? vaccineReviveHoldDuration : basicReviveHoldDuration;
                 }
@@ -68,20 +68,68 @@ namespace Outbreak.Interaction.Implementations
             return null;
         }
 
+        public override void FixedUpdateNetwork()
+        {
+            if (!HasStateAuthority) return;
+
+            if (IsBeingRescued)
+            {
+                // 1. Nạn nhân không còn trong trạng thái cần cứu/hồi sinh
+                if (_targetState == null || (!_targetState.IsIncapacitated && !_targetState.HasAnyCondition && _targetState.DamagePercentage <= 15f))
+                {
+                    IsBeingRescued = false;
+                    _activeRescuer = default;
+                    return;
+                }
+
+                // 2. Kiểm tra trạng thái người đi cứu
+                PlayerController rescuer = FindPlayerByRef(_activeRescuer);
+                if (rescuer == null || rescuer.Object == null || !rescuer.Object.IsValid)
+                {
+                    // Người cứu đã ngắt kết nối
+                    IsBeingRescued = false;
+                    _activeRescuer = default;
+                    return;
+                }
+
+                PlayerState rescuerState = rescuer.GetComponent<PlayerState>();
+                if (rescuerState != null && (rescuerState.IsIncapacitated || rescuerState.IsInfected))
+                {
+                    // Người cứu bị gục hoặc biến thành quái
+                    IsBeingRescued = false;
+                    _activeRescuer = default;
+                    return;
+                }
+
+                // Người cứu đi quá xa khỏi nạn nhân
+                float dist = Vector3.Distance(transform.position, rescuer.transform.position);
+                if (dist > maxInteractionDistance + 1.2f)
+                {
+                    IsBeingRescued = false;
+                    _activeRescuer = default;
+                    return;
+                }
+            }
+        }
+
         public override bool CanInteract(PlayerController interactor)
         {
             if (!base.CanInteract(interactor)) return false;
-            if (_targetState == null) return false;
+            if (_targetState == null || _targetState.Object == null || !_targetState.Object.IsValid) return false;
 
             // Không tự tương tác với chính mình
             if (interactor.gameObject == this.gameObject) return false;
 
-            // Chỉ Survivor mới được cứu / tiêm thuốc giải
+            // Chỉ Survivor hoặc DCA Officer mới được cứu / tiêm thuốc giải
             PlayerState interactorState = interactor.GetComponent<PlayerState>();
-            if (interactorState == null || !interactorState.IsSurvivor) return false;
+            if (interactorState == null || (!interactorState.IsSurvivor && !interactorState.IsDCA)) return false;
 
-            // Mục tiêu phải là đồng đội Survivor (không cứu Infected/DCA)
-            if (!_targetState.IsSurvivor) return false;
+            // Mục tiêu phải là đồng đội Survivor hoặc DCA (không cứu Infected)
+            if (!_targetState.IsSurvivor && !_targetState.IsDCA) return false;
+
+            // Chống nhiều người cùng giữ E: nếu đang có người khác giữ slot thì khóa
+            if (IsBeingRescued && _activeRescuer != default && interactor.Object != null && _activeRescuer != interactor.Object.InputAuthority)
+                return false;
 
             // Mục tiêu phải đang Gục ngã HOẶC đang bị Bệnh
             bool isDown = _targetState.IsIncapacitated;
@@ -94,7 +142,7 @@ namespace Outbreak.Interaction.Implementations
             var inv = interactor.GetComponent<InventoryManager>();
             if (inv == null) return false;
 
-            bool hasVaccine = inv.HasItem("item_vaccine") || inv.HasItem("vaccine") || inv.HasItem("Vaccine");
+            bool hasVaccine = HasVaccineItem(inv, out _);
             bool hasMedkit = inv.HasItem("item_medkit") || inv.HasItem("medkit") || inv.HasItem("Medkit");
 
             // Nếu đang bị bệnh (chưa gục): có Vaccine chữa được
@@ -108,10 +156,8 @@ namespace Outbreak.Interaction.Implementations
 
         /// <summary>
         /// Rescuer bắt đầu giữ E — khóa slot để không ai khác nhảy vào cứu cùng lúc.
-        /// Dùng RpcSources.All (không phải InputAuthority): RescueInteractable nằm trên object
-        /// của NẠN NHÂN, còn người gọi RPC này là người ĐI CỨU — họ không có InputAuthority trên
-        /// object của nạn nhân nên RpcSources.InputAuthority sẽ bị Fusion chặn âm thầm (đây chính
-        /// là lỗi cũ từng gặp ở RPC_RequestRevive, xem OnInteract() bên dưới).
+        /// Dùng RpcSources.All: RescueInteractable nằm trên object của NẠN NHÂN,
+        /// người đi cứu gọi RPC này từ client nên cần RpcSources.All để không bị Fusion chặn.
         /// </summary>
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_StartRescuing(PlayerRef rescuer)
@@ -135,10 +181,21 @@ namespace Outbreak.Interaction.Implementations
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            if (_targetState == null) return "";
+            if (_targetState == null || _targetState.Object == null || !_targetState.Object.IsValid) return "";
 
-            var inv = player != null ? player.GetComponent<InventoryManager>() : null;
-            bool hasVaccine = inv != null && (inv.HasItem("item_vaccine") || inv.HasItem("vaccine") || inv.HasItem("Vaccine"));
+            // Lọc người xem: Không hiện prompt cho chính mình hoặc Infected
+            if (player == null || player.gameObject == gameObject) return "";
+            PlayerState viewerState = player.GetComponent<PlayerState>();
+            if (viewerState == null || (!viewerState.IsSurvivor && !viewerState.IsDCA) || (!_targetState.IsSurvivor && !_targetState.IsDCA)) return "";
+
+            // Nếu đang có người khác giữ slot cứu
+            if (IsBeingRescued && _activeRescuer != default && player.Object != null && _activeRescuer != player.Object.InputAuthority)
+            {
+                return "Đồng đội đang được cứu...";
+            }
+
+            var inv = player.GetComponent<InventoryManager>();
+            bool hasVaccine = HasVaccineItem(inv, out _);
             bool hasMedkit = inv != null && (inv.HasItem("item_medkit") || inv.HasItem("medkit") || inv.HasItem("Medkit"));
 
             if (_targetState.IsIncapacitated)
@@ -202,8 +259,19 @@ namespace Outbreak.Interaction.Implementations
         public override void OnInteract(PlayerController interactor)
         {
             if (interactor == null) return;
-            if (Object != null && Object.IsValid && Runner != null)
+
+            // Nếu đang đứng trên Host/StateAuthority: Thực thi trực tiếp
+            if (HasStateAuthority)
             {
+                ExecuteReviveOrCureInternal(interactor);
+                if (interactor.Object != null && interactor.Object.IsValid)
+                {
+                    RPC_StopRescuing(interactor.Object.InputAuthority);
+                }
+            }
+            else if (Object != null && Object.IsValid && Runner != null)
+            {
+                // Client gọi RPC lên Host để Host thực thi
                 RPC_RequestReviveOrCure(interactor.Object.InputAuthority);
             }
             else
@@ -212,16 +280,17 @@ namespace Outbreak.Interaction.Implementations
             }
         }
 
-        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_RequestReviveOrCure(PlayerRef rescuerRef)
         {
             if (_targetState == null) return;
 
             PlayerController rescuerPlayer = FindPlayerByRef(rescuerRef);
-            if (rescuerPlayer != null)
+            if (rescuerPlayer != null && CanInteract(rescuerPlayer))
             {
                 ExecuteReviveOrCureInternal(rescuerPlayer);
             }
+            RPC_StopRescuing(rescuerRef);
         }
 
         public void ExecuteReviveOrCureInternal(PlayerController rescuerPlayer)
@@ -229,17 +298,16 @@ namespace Outbreak.Interaction.Implementations
             if (_targetState == null || rescuerPlayer == null) return;
 
             var rescuerInv = rescuerPlayer.GetComponent<InventoryManager>();
-            bool hasVaccine = rescuerInv != null && (rescuerInv.HasItem("item_vaccine") || rescuerInv.HasItem("vaccine") || rescuerInv.HasItem("Vaccine"));
+            bool hasVaccine = HasVaccineItem(rescuerInv, out string vId);
             bool hasMedkit = rescuerInv != null && (rescuerInv.HasItem("item_medkit") || rescuerInv.HasItem("medkit") || rescuerInv.HasItem("Medkit"));
 
             if (_targetState.IsIncapacitated)
             {
                 if (hasVaccine)
                 {
-                    string vId = rescuerInv.HasItem("item_vaccine") ? "item_vaccine" : "Vaccine";
                     rescuerInv.RemoveItemById(vId, 1);
                     _targetState.Revive(percentToReduceOnVaccineRevive);
-                    Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã dùng Vaccine cứu sống và giải độc cho {_targetState.name}!</color>");
+                    Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã dùng Vaccine ({vId}) cứu sống và giải độc cho {_targetState.name}!</color>");
                 }
                 else
                 {
@@ -249,10 +317,9 @@ namespace Outbreak.Interaction.Implementations
             }
             else if (_targetState.HasAnyCondition && hasVaccine)
             {
-                string vId = rescuerInv.HasItem("item_vaccine") ? "item_vaccine" : "Vaccine";
                 rescuerInv.RemoveItemById(vId, 1);
                 _targetState.CureDisease(percentToReduceOnCure);
-                Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã tiêm Vaccine giải độc cho {_targetState.name}!</color>");
+                Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã tiêm Vaccine ({vId}) giải độc cho {_targetState.name}!</color>");
             }
             else if (_targetState.DamagePercentage > 15f && hasMedkit)
             {
@@ -275,6 +342,22 @@ namespace Outbreak.Interaction.Implementations
                     return p;
             }
             return null;
+        }
+
+        private bool HasVaccineItem(InventoryManager inv, out string vId)
+        {
+            vId = null;
+            if (inv == null) return false;
+            string[] candidates = { "item_vaccine", "item_vaccine_fever", "item_vaccine_ultra", "vaccine", "Vaccine" };
+            foreach (var c in candidates)
+            {
+                if (inv.HasItem(c))
+                {
+                    vId = c;
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

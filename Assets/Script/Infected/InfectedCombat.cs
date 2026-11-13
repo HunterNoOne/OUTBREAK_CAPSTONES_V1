@@ -20,6 +20,7 @@ namespace Outbreak.Infected
         private Animator _animator;
         private InfectedController _controller;
         private InfectedAbilityController _abilities;
+        private InfectedSabotage _sabotage;
         private PlayerState _state;
         private PlayerStats _stats;
 
@@ -32,9 +33,10 @@ namespace Outbreak.Infected
 
         private void Awake()
         {
-            _animator = GetComponentInChildren<Animator>();
+            _animator = InfectedAnimatorResolver.Find(gameObject);
             _controller = GetComponent<InfectedController>();
             _abilities = GetComponent<InfectedAbilityController>();
+            _sabotage = GetComponent<InfectedSabotage>();
             _state = GetComponent<PlayerState>();
             _stats = GetComponent<PlayerStats>();
         }
@@ -42,7 +44,7 @@ namespace Outbreak.Infected
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
-            if (_state == null || !_state.IsInfected || _state.IsIncapacitated
+            if (_state == null || !_state.IsNetworkReady || !_state.IsInfected || _state.IsIncapacitated
                 || (_controller != null && _controller.IsStunned))
             {
                 attackQueued = false;
@@ -53,6 +55,9 @@ namespace Outbreak.Infected
                 ResolveQueuedAttack();
 
             if (!GetInput(out NetworkInputData inputData)) return;
+
+            // Đang đập E-Box → không vung đòn thường
+            if (_sabotage != null && _sabotage.IsSwinging) return;
 
             if (_abilities != null && _abilities.ShouldConsumePrimaryAttack(inputData))
                 return;
@@ -99,7 +104,15 @@ namespace Outbreak.Infected
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_PlayAttackAnimation()
         {
-            if (_animator != null) _animator.SetTrigger(AnimAttackHash);
+            if (_animator != null)
+            {
+                _animator.ResetTrigger(AnimAttackHash);
+                _animator.SetTrigger(AnimAttackHash);
+            }
+
+            PlayerCamera cameraController = GetComponent<PlayerCamera>();
+            if (cameraController != null)
+                cameraController.PlayInfectedAttackFeedback();
         }
 
         private void OnDrawGizmosSelected()

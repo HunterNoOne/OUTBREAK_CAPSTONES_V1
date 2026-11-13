@@ -51,8 +51,19 @@ namespace Outbreak.Interaction
 
             // Tìm InteractableOutline trên object hoặc parent
             var outline = target.GetComponentInParent<InteractableOutline>();
+            // Interactable lồng trong interactable khác (vd. phiếu công thức con của trạm NV8):
+            // không mượn outline của cha, nếu không cả nhóm (mọi phiếu + Blender) cùng sáng.
+            if (outline != null && outline.gameObject != target.gameObject
+                && outline.GetComponent<IInteractable>() is Component owner && owner != target)
+                outline = null;
             if (outline == null)
                 outline = target.GetComponentInChildren<InteractableOutline>(true);
+
+            // Nếu đối tượng tương tác chưa có InteractableOutline, tự động thêm vào
+            if (outline == null)
+            {
+                outline = target.gameObject.AddComponent<InteractableOutline>();
+            }
 
             // Không làm gì nếu đây là object đang được highlight rồi
             if (outline == _currentOutlined) return;

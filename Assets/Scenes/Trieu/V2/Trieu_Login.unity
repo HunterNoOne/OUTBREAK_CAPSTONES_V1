@@ -4367,7 +4367,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Email
+  m_text: "T\xEAn t\xE0i kho\u1EA3n ho\u1EB7c Email"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}

@@ -71,6 +71,32 @@ public sealed class PlayerConditionHUD : MonoBehaviour
                 active ? Source.GetTemporaryStatusRemaining(effect) : Source.GetExposureRemaining(effect),
                 active ? Source.GetTemporaryStatusDuration(effect) : Source.ExposureMemorySeconds, hit && Source.LastStatusHit == effect);
         }
+
+        // --- NEW STATUS SYSTEM INTEGRATION ---
+        var statusManager = Source.GetComponent<OUTBREAK.Game.PlayerStatusManager>();
+        if (statusManager != null && statusManager.allStatuses != null)
+        {
+            for (int i = 0; i < statusManager.ActiveStatuses.Length; i++)
+            {
+                if (used >= slots.Length) break; // Hết slot UI để vẽ
+                
+                string sId = statusManager.ActiveStatuses[i].ToString();
+                if (!string.IsNullOrEmpty(sId))
+                {
+                    var data = statusManager.allStatuses.Find(x => x.statusId == sId);
+                    if (data != null)
+                    {
+                        var view = slots[used++];
+                        view.gameObject.SetActive(true);
+                        Color color = data.type == Outbreak.Game.Status.StatusType.Buff ? Color.green : new Color(1f, 0.45f, 0.25f);
+                        // Refresh(id, icon, label, level, color, active, remaining, duration, hit)
+                        view.Refresh(200 + i, data.icon, data.statusName, 1, color, true, 0f, 0f, false);
+                    }
+                }
+            }
+        }
+        // -------------------------------------
+
         for (int i = used; i < slots.Length; i++) slots[i].gameObject.SetActive(false);
     }
 

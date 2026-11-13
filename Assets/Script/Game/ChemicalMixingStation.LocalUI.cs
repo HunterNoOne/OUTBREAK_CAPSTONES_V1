@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using Fusion;
+using Outbreak.Inventory;
+using Outbreak.Interaction;
+using OUTBREAK.Game;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Outbreak.Game
+{
+    /// <summary>
+    /// MG4 — phiên UI cục bộ, trạng thái hiển thị, tương thích nút cũ.
+    /// </summary>
+    public partial class ChemicalMixingStation
+    {
+        private static int _lastClosedFrame = -1;
+        public static bool IsAnyLocalUIOpen { get; private set; } = false;
+        public static bool BlocksPause => IsAnyLocalUIOpen || Time.frameCount == _lastClosedFrame;
+        public void OpenLocal(PlayerController player)
+        {
+            OpenWithContext(player, VaccineSynthesisUiContext.LabBench);
+        }
+
+        public void OpenThermalLocal(PlayerController player)
+        {
+            OpenWithContext(player, VaccineSynthesisUiContext.ThermalPod);
+        }
+
+        private void OpenWithContext(PlayerController player, VaccineSynthesisUiContext context)
+        {
+            EnsureOfflineInitialized();
+            if (player == null || !player.HasInputAuthority) return;
+            if (context == VaccineSynthesisUiContext.LabBench && !CanInteract(player)) return;
+            if (!BeginLocalUI(player)) return;
+
+            _openUiContext = context;
+            _selectedSourceVial = -1;
+            _lastSeenAttempts = AttemptsUsed;
+            _lastSeenStage = SynthesisStage;
+            _lastSeenSpareVials = SpareVialsLeft;
+            PlayerState state = player.GetComponent<PlayerState>();
+            _playerDamageAtOpen = state != null ? state.DamagePercentage : 0f;
+            _feedback = string.Empty;
+            _isFormulaView = false;
+            _chemicalTaskUI.ShowStation(this, context);
+            InteractionUI.Instance?.Hide();
+        }
+
+        private bool BeginLocalUI(PlayerController player)
+        {
+            if (_isOpen || !EnsureChemicalTaskUI()) return false;
+            _localPlayer = player;
+            _localCamera = player.GetComponent<PlayerCamera>();
+            _localDetector = player.GetComponent<PlayerInteractionDetector>();
+            _previousCameraEnabled = _localCamera != null && _localCamera.enabled;
+            _previousDetectorEnabled = _localDetector != null && _localDetector.enabled;
+            _previousCursorLockState = Cursor.lockState;
+            _previousCursorVisible = Cursor.visible;
+            if (_localCamera != null) _localCamera.enabled = false;
+            if (_localDetector != null) _localDetector.enabled = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            _isOpen = true;
+            _localPlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
+            IsAnyLocalUIOpen = true;
+            _openedAtTime = Time.time;
+            _chemicalTaskUI.gameObject.SetActive(true);
+            return true;
+        }
+
+        private bool EnsureChemicalTaskUI()
+        {
+            if (_chemicalTaskUI != null) return true;
+            GameObject prefab = Resources.Load<GameObject>("UI/ChemicalTaskUI");
+            if (prefab == null)
+            {
+                Debug.LogError("[ChemicalMixingStation] Missing Resources/UI/ChemicalTaskUI.prefab. Import the prefab before playing.", this);
+                return false;
+            }
+
+            GameObject instance = Instantiate(prefab);
+            _chemicalTaskUI = instance.GetComponent<ChemicalTaskUI>();
+            if (_chemicalTaskUI == null)
+            {
+                Destroy(instance);
+                Debug.LogError("[ChemicalMixingStation] ChemicalTaskUI.prefab has no ChemicalTaskUI component.", this);
+                return false;
+            }
+
+            instance.SetActive(false);
+            return true;
+        }
+
+        public void RefreshChemicalUI(ChemicalTaskUI ui)
+        {
+            EnsureOfflineInitialized();
+            if (ui == null || _localPlayer == null) return;
+
+            PlayerState state = _localPlayer.GetComponent<PlayerState>();
+            bool isDca = state != null && state.IsDCA;
+            bool canUseBench = state == null || state.IsSurvivor || state.IsDCA;
+
+            string status = BuildStatusLine(isDca);
+            string compactHints = BuildCompactHintSummary();
+
+            ui.RefreshSynthesisStation(
+                this,
+                SynthesisStage,
+                canUseBench && !IsCoolingDown && !IsComplete,
+                HasFormulaUnlocked,
+                IsSabotaged,
+                compactHints,
+                status,
+                _openUiContext);
+        }
+
+        private string BuildStatusLine(bool isDca)
+        {
+            int cooldownSeconds = 0;
+            if (IsCoolingDown)
+                cooldownSeconds = Mathf.CeilToInt(RetryTimer.RemainingTime(Runner) ?? 0f);
+
+            bool showEmpty = !EmptyPhialsLoaded && SynthesisStage <= StageVialReadyToInsert;
+            return StationStatusBuilder.BuildStatus(new StationStatusBuilder.StatusSnapshot
+            {
+                IsComplete = IsComplete,
+                VaccineInToolbar = VaccineAddedToToolbar,
+                IsDca = isDca,
+                IsCoolingDown = IsCoolingDown,
+                CooldownSeconds = cooldownSeconds,
+                IsSabotaged = IsSabotaged,
+                SabotagedChamberIndex = SabotagedChamberIndex,
+                IsThermalSettling = IsThermalSettling,
+                SettleSeconds = IsThermalSettling ? Mathf.CeilToInt(ThermalSettleRemainingSeconds) : 0,
+                Feedback = _feedback,
+                EmptyPhialsLoaded = EmptyPhialsLoaded,
+                Stage = SynthesisStage,
+                EmptyPhialsInInventory = showEmpty ? CountEmptyPhialsInInventory(_localPlayer) : 0,
+                TargetC = TargetC,
+                PoursUsed = PoursUsed,
+                MaxPours = MaxPours,
+                SpareVialsLeft = SpareVialsLeft,
+                HasFormulaUnlocked = HasFormulaUnlocked,
+                ThermalMovesUsed = ThermalMovesUsed,
+                MaxThermalMoves = MaxThermalMoves,
+                AttemptsUsed = AttemptsUsed
+            });
+        }
+
+        // ── Tương thích ngược với các nút UI cũ ──────────────────────────
+
+        public void SelectReagent(int symbol)
+        {
+            if (SynthesisStage == StageVialMeasuring)
+                OnVialClicked(symbol);
+            else if (SynthesisStage == StageThermalControl)
+                PressThermalButton(symbol);
+        }
+
+        public void ClearSelection()
+        {
+            if (SynthesisStage == StageVialMeasuring || SynthesisStage == StageVialReadyToInsert)
+                ResetVials();
+            else if (SynthesisStage == StageThermalControl)
+                ResetThermal();
+        }
+
+        public void SubmitMix()
+        {
+            if (SynthesisStage == StageVialReadyToInsert || (SynthesisStage == StageVialMeasuring && CurC == TargetC))
+                ConfirmInsertVial();
+        }
+
+        public void UseRoleAction()
+        {
+            if (!_isOpen || _isFormulaView || _localPlayer == null) return;
+            RequestClearSabotage(_localPlayer);
+        }
+
+        private void Update()
+        {
+            if (!_isOpen) return;
+
+            // Offline: hết thời gian ổn định nhiệt → trao vaccine.
+            if (!IsNetworkValid && _offlineThermalSettling && Time.time >= _offlineThermalSettleEnd)
+            {
+                _offlineThermalSettling = false;
+                FinishVaccineSynthesisOnAuthority(_localPlayer);
+            }
+
+            if (_pendingCloseUiAt > 0f)
+            {
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                {
+                    _pendingCloseUiAt = -1f;
+                    CloseLocal();
+                    return;
+                }
+                if (Time.time >= _pendingCloseUiAt)
+                {
+                    _pendingCloseUiAt = -1f;
+                    CloseLocal();
+                }
+                RefreshChemicalUI(_chemicalTaskUI);
+                return;
+            }
+
+            PlayerState state = _localPlayer != null ? _localPlayer.GetComponent<PlayerState>() : null;
+
+            // Luật MG4: Bị Infected cắn khi đang đong -> lọ C vỡ, lấy lọ khác ở giá
+            if (!_isFormulaView && SynthesisStage == StageVialMeasuring && state != null)
+            {
+                if (state.IsIncapacitated || state.DamagePercentage > _playerDamageAtOpen + 0.5f)
+                {
+                    _playerDamageAtOpen = state.DamagePercentage;
+                    if (IsNetworkValid && _localPlayer != null && _localPlayer.Object != null)
+                        RPC_RequestBreakVialOnBite(_localPlayer.Object.Id);
+                    else
+                        ApplyResetVialsOnAuthority();
+
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification("Bị tấn công khi đang đong! Lọ C bị vỡ — đã lấy lọ mới trên giá.");
+                    CloseLocal();
+                    return;
+                }
+            }
+
+            // Đang ổn định mẫu: giữ UI mở, chỉ thoát bằng Esc / quá xa.
+            if (IsThermalSettling)
+            {
+                if (_localPlayer == null || state == null || state.IsIncapacitated
+                    || GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f
+                    || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame))
+                    CloseLocal();
+                else
+                    RefreshChemicalUI(_chemicalTaskUI);
+                return;
+            }
+
+            bool distanceExceeded = !_isFormulaView && (GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f);
+            bool escPressed = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+            bool ePressedToClose = _isFormulaView && (Time.time - _openedAtTime > 0.4f) && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+
+            if (_localPlayer == null || state == null || state.IsIncapacitated
+                || (!_isFormulaView && IsComplete)
+                || distanceExceeded
+                || escPressed
+                || ePressedToClose)
+            {
+                CloseLocal();
+            }
+        }
+
+        public override void Render()
+        {
+            RefreshWorldVialVisuals();
+            if (!_isOpen) return;
+
+            if (AttemptsUsed > _lastSeenAttempts)
+            {
+                _feedback = AttemptsUsed >= 3
+                    ? "⚠ Quá nhiệt phát nổ! Survivor bị thương. Thiết bị cần ổn định trước khi thử lại."
+                    : $"⚠ Điều nhiệt vượt ngưỡng [0..80]! Hỏng mẫu, còn {3 - AttemptsUsed} lần thử.";
+            }
+            _lastSeenAttempts = AttemptsUsed;
+
+            if (SpareVialsLeft != _lastSeenSpareVials)
+            {
+                _lastSeenSpareVials = SpareVialsLeft;
+                _feedback = $"Lọ C bị vỡ! Đã lấy lọ mới từ giá (còn {SpareVialsLeft} lọ).";
+            }
+
+            if (SynthesisStage != _lastSeenStage)
+            {
+                _lastSeenStage = SynthesisStage;
+                _selectedSourceVial = -1;
+            }
+
+            if (_isFormulaView)
+                RenderFormulaPageToUI();
+            else
+                RefreshChemicalUI(_chemicalTaskUI);
+        }
+
+        public void CloseLocal()
+        {
+            if (!_isOpen) return;
+            _localPlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
+            _isOpen = false;
+            IsAnyLocalUIOpen = false;
+            _lastClosedFrame = Time.frameCount;
+            _isFormulaView = false;
+            _selectedSourceVial = -1;
+            if (_localCamera != null) _localCamera.enabled = _previousCameraEnabled;
+            if (_localDetector != null) _localDetector.enabled = _previousDetectorEnabled;
+            Cursor.lockState = _previousCursorLockState;
+            Cursor.visible = _previousCursorVisible;
+            _localPlayer = null;
+            if (_chemicalTaskUI != null) _chemicalTaskUI.gameObject.SetActive(false);
+        }
+
+        private void OnDisable() => CloseLocal();
+    }
+}

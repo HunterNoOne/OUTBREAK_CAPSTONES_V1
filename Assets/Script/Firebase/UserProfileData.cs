@@ -14,4 +14,16 @@ public class UserProfileData
     public double eloRating;
     public bool   isNewUser;
     public string sessionId;
+    public string role;
+    public bool isBanned;
+}
+
+/// <summary>
+/// Response payload returned by POST /api/auth/login.
+/// </summary>
+[Serializable]
+public class LoginResponseData
+{
+    public string idToken;
+    public UserProfileData profile;
 }

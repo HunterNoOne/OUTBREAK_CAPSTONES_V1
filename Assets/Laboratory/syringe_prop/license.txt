@@ -1,0 +1,8 @@
+Model Information:
+* title:	Syringe Prop
+* source:	https://sketchfab.com/3d-models/syringe-prop-ab70ecbe4a7246709875e16536ecc7c4
+* author:	medessec (https://sketchfab.com/medessec)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

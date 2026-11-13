@@ -156,22 +156,128 @@ namespace Outbreak.Visual
                 _currentHeldInstance = null;
             }
 
-            if (string.IsNullOrEmpty(itemId) || inventoryManager.itemDatabase == null)
+            EnsureModelReferences();
+            EnsureHandHold();
+            if (string.IsNullOrEmpty(itemId) || inventoryManager.itemDatabase == null || itemHoldPoint == null)
                 return;
 
             ItemData data = inventoryManager.itemDatabase.GetById(itemId);
-            if (data == null || data.dropPrefab == null)
+            string id = itemId.ToLower();
+            GameObject visualSource = null;
+            if (data != null)
+            {
+                if (data.equipPrefab != null)
+                    visualSource = data.equipPrefab;
+                else if (data.dropPrefab != null)
+                    visualSource = data.dropPrefab.gameObject;
+            }
+            if (visualSource == null && (id.Contains("formula") || id.Contains("paper")))
+                visualSource = GetOrCreateFormulaPaperTemplate();
+            if (visualSource == null && id.Contains("plant_"))
+                visualSource = Resources.Load<GameObject>(HeldPlantResource(id));
+            if (visualSource == null && id.Contains("seed"))
+                visualSource = Resources.Load<GameObject>("Crafting/WheatSeed");
+            if (visualSource == null && id.Contains("seed"))
+                visualSource = Resources.Load<GameObject>("Crafting/ExampleSeedPickup");
+            if (visualSource == null)
                 return;
 
-            // Instantiate prefab 3D để làm visual
-            _currentHeldInstance = Instantiate(data.dropPrefab.gameObject, itemHoldPoint);
+            _currentHeldInstance = Instantiate(visualSource, itemHoldPoint);
             _currentHeldInstance.name = $"HeldItem_{itemId}";
-
-            // Vô hiệu hóa toàn bộ logic mạng, vật lý và collider trên bản visual
             CleanVisualObject(_currentHeldInstance);
+            MakeHeldVisible(_currentHeldInstance);
+            ApplyItemTransformConfig(itemId, _currentHeldInstance, data);
+        }
 
-            // Tùy chỉnh vị trí, góc xoay và tỉ lệ cho từng loại item cầm trên tay
-            ApplyItemTransformConfig(itemId, _currentHeldInstance);
+        private void EnsureHandHold()
+        {
+            Transform hand = null;
+            Animator animator = GetComponentInChildren<Animator>();
+            if (animator != null && animator.isHuman)
+                hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (hand == null)
+                hand = FindChildByName(transform, "RightHand");
+            if (hand == null)
+                hand = FindChildByName(transform, "mixamorig:RightHand");
+            if (hand == null) return;
+            if (itemHoldPoint != null && itemHoldPoint.parent == hand) return;
+
+            GameObject hold = new GameObject("ItemHoldPoint");
+            hold.transform.SetParent(hand, false);
+            hold.transform.localPosition = new Vector3(0f, 0.04f, 0.06f);
+            hold.transform.localRotation = Quaternion.identity;
+            itemHoldPoint = hold.transform;
+        }
+
+        private static Transform FindChildByName(Transform root, string boneName)
+        {
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == boneName || child.name.EndsWith(boneName))
+                    return child;
+            }
+            return null;
+        }
+
+        private static string HeldPlantResource(string itemId)
+        {
+            if (itemId.Contains("aloe")) return "Crafting/HeldPlant_Aloe";
+            if (itemId.Contains("herb")) return "Crafting/HeldPlant_Herb";
+            return "Crafting/HeldPlant_Mint";
+        }
+
+        private static GameObject _formulaPaperTemplate;
+
+        private static GameObject GetOrCreateFormulaPaperTemplate()
+        {
+            if (_formulaPaperTemplate != null)
+                return _formulaPaperTemplate;
+
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "FormulaPaperHeldTemplate";
+            Collider col = go.GetComponent<Collider>();
+            if (col != null)
+                Destroy(col);
+
+            go.transform.localScale = new Vector3(0.16f, 0.22f, 1f);
+            Renderer renderer = go.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                Shader shader = Shader.Find("HDRP/Unlit") ?? Shader.Find("HDRP/Lit") ?? Shader.Find("Unlit/Color");
+                if (shader != null)
+                {
+                    Material mat = new Material(shader);
+                    Color paper = new Color(0.96f, 0.93f, 0.84f, 1f);
+                    if (mat.HasProperty("_UnlitColor")) mat.SetColor("_UnlitColor", paper);
+                    else if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", paper);
+                    else mat.color = paper;
+                    renderer.sharedMaterial = mat;
+                }
+            }
+
+            go.SetActive(false);
+            DontDestroyOnLoad(go);
+            _formulaPaperTemplate = go;
+            return _formulaPaperTemplate;
+        }
+
+        private static void MakeHeldVisible(GameObject held)
+        {
+            Shader shader = Shader.Find("HDRP/Lit");
+            Texture2D color = Resources.Load<Texture2D>("Crafting/WheatSeed_D");
+            foreach (Renderer renderer in held.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.enabled = true;
+                if (renderer.sharedMaterial != null && renderer.sharedMaterial.shader != null
+                    && renderer.sharedMaterial.shader.name != "Hidden/InternalErrorShader")
+                    continue;
+                if (shader == null) continue;
+                Material material = new Material(shader);
+                if (color != null && material.HasProperty("_BaseColorMap"))
+                    material.SetTexture("_BaseColorMap", color);
+                material.color = new Color(0.85f, 0.75f, 0.35f);
+                renderer.sharedMaterial = material;
+            }
         }
 
         private void CleanVisualObject(GameObject go)
@@ -209,50 +315,126 @@ namespace Outbreak.Visual
             }
         }
 
-        private void ApplyItemTransformConfig(string itemId, GameObject instance)
+        private void ApplyItemTransformConfig(string itemId, GameObject instance, ItemData data)
         {
+            // 1. Ưu tiên đọc cấu hình tùy biến từ ScriptableObject ItemData nếu được thiết lập
+            if (data != null && (data.heldPositionOffset != Vector3.zero || data.heldRotationOffset != Vector3.zero))
+            {
+                instance.transform.localPosition = data.heldPositionOffset;
+                instance.transform.localRotation = Quaternion.Euler(data.heldRotationOffset);
+                if (data.heldScale > 0.05f && Mathf.Abs(data.heldScale - 1f) > 0.01f)
+                    instance.transform.localScale = Vector3.one * data.heldScale;
+                return;
+            }
+
             string id = itemId.ToLower();
 
-            if (id.Contains("vaccine"))
+            // Cho phép Hộp cứu thương, Hộp y tế rỗng và Vỉ thuốc Paracetamol giữ nguyên 100% vị trí & góc xoay gốc của Model 3D / Prefab
+            if (id.Contains("medkit") || id.Contains("medical_case") || id.Contains("paracetamol"))
+            {
+                if (data != null && data.heldScale > 0.05f && Mathf.Abs(data.heldScale - 1f) > 0.01f)
+                {
+                    instance.transform.localScale = Vector3.one * data.heldScale;
+                }
+                return;
+            }
+
+            if (id.Contains("formula") || id.Contains("paper"))
+            {
+                // Phiếu công thức: tờ giấy nằm ngang trong lòng bàn tay
+                instance.transform.localPosition = new Vector3(0.03f, 0.04f, 0.08f);
+                instance.transform.localRotation = Quaternion.Euler(70f, -15f, 10f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.9f);
+            }
+            else if (id.Contains("stick") || id.Contains("cane"))
+            {
+                // Cây Gậy: Cầm ở đuôi gậy (chuôi cầm), thân gậy vươn tự nhiên về phía trước
+                // Model gậy dài ~1.35m theo trục Y, tâm pivot ở chính giữa (Y=0).
+                // Offset Y dương (+0.48m) đưa điểm cầm về sát đuôi gậy.
+                instance.transform.localPosition = new Vector3(0.04f, 0.48f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(75f, 0f, -15f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.75f);
+            }
+            else if (id.Contains("plant_"))
+            {
+                instance.transform.localPosition = new Vector3(0f, 0.02f, 0.04f);
+                instance.transform.localRotation = Quaternion.Euler(0f, 20f, 0f);
+                instance.transform.localScale = Vector3.one * 0.22f;
+            }
+            else if (id.Contains("seed"))
+            {
+                instance.transform.localPosition = new Vector3(0.02f, 0.04f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(10f, 40f, 0f);
+                instance.transform.localScale = Vector3.one * 0.35f;
+            }
+            else if (id.Contains("vaccine"))
             {
                 // Ống tiêm Vaccine: cầm gọn dọc lòng bàn tay, mũi kim hướng về trước
                 instance.transform.localPosition = new Vector3(0.02f, 0.05f, 0.08f);
                 instance.transform.localRotation = Quaternion.Euler(15f, -10f, -25f);
-                instance.transform.localScale = Vector3.one * 0.75f;
-            }
-            else if (id.Contains("medkit"))
-            {
-                // Hộp cứu thương: cầm quai xách bên hông tay
-                instance.transform.localPosition = new Vector3(0.04f, -0.08f, 0.05f);
-                instance.transform.localRotation = Quaternion.Euler(0f, 90f, -10f);
-                instance.transform.localScale = Vector3.one * 0.55f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.75f);
             }
             else if (id.Contains("adrenaline"))
             {
                 // Ống tiêm Adrenaline: cầm dựng đứng trong tay
                 instance.transform.localPosition = new Vector3(0.02f, 0.06f, 0.06f);
                 instance.transform.localRotation = Quaternion.Euler(20f, 0f, -15f);
-                instance.transform.localScale = Vector3.one * 0.75f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.75f);
+            }
+            else if (id.Contains("gloves"))
+            {
+                // Hộp găng tay tiệt trùng: cầm gọn trong lòng bàn tay
+                instance.transform.localPosition = new Vector3(0.03f, 0.02f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(10f, 45f, 0f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.6f);
+            }
+            else if (id.Contains("electric_pistol") || id.Contains("taser"))
+            {
+                // Súng điện: Cầm giống Đèn Pin (Hold_Pistol), nòng súng hướng thẳng về trước
+                instance.transform.localPosition = new Vector3(0.0298f, 0.008f, 0.0023f);
+                instance.transform.localRotation = Quaternion.Euler(-114.625f, 90.179f, -85.339f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.45f);
             }
             else if (id.Contains("core"))
             {
                 // Lõi năng lượng: cầm trước lòng bàn tay
                 instance.transform.localPosition = new Vector3(0.03f, 0.02f, 0.08f);
                 instance.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-                instance.transform.localScale = Vector3.one * 0.6f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.6f);
             }
             else if (id.Contains("key"))
             {
                 // Chìa khóa: cầm giữa ngón tay
                 instance.transform.localPosition = new Vector3(0.02f, 0.03f, 0.07f);
                 instance.transform.localRotation = Quaternion.Euler(45f, -20f, 30f);
-                instance.transform.localScale = Vector3.one * 0.85f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.85f);
+            }
+            else if (id.Contains("tablet"))
+            {
+                // Máy tính bảng DCA: Cầm trên tay phải, ngửa màn hình 45 độ hướng thẳng vào tầm mắt người chơi
+                instance.transform.localPosition = new Vector3(0.04f, 0.02f, 0.14f);
+                instance.transform.localRotation = Quaternion.Euler(45f, -10f, 0f);
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 1.0f);
+            }
+            else if (id.Contains("tool"))
+            {
+                // Hộp đồ nghề sửa chữa: cầm bên hông tay phải
+                instance.transform.localPosition = new Vector3(0.04f, -0.06f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                instance.transform.localScale = Vector3.one * 0.35f;
+            }
+            else if (id.Contains("glass"))
+            {
+                // Lớp kính camera an ninh: cầm trước bàn tay
+                instance.transform.localPosition = new Vector3(0.02f, 0.03f, 0.06f);
+                instance.transform.localRotation = Quaternion.Euler(30f, 0f, 0f);
+                instance.transform.localScale = Vector3.one * 0.45f;
             }
             else
             {
                 instance.transform.localPosition = new Vector3(0.02f, 0.02f, 0.05f);
                 instance.transform.localRotation = Quaternion.identity;
-                instance.transform.localScale = Vector3.one * 0.7f;
+                instance.transform.localScale = Vector3.one * (data != null && data.heldScale > 0.05f ? data.heldScale : 0.7f);
             }
         }
 

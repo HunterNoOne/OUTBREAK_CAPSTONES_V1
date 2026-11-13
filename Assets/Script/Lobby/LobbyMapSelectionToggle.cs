@@ -65,9 +65,10 @@ namespace OUTBREAK.Lobby
                 mapUI.SelectedMapIndex = index;
             }
 
-            if (LobbyNetworkUIBridge.Instance != null)
+            var mapMod = UnityEngine.Object.FindAnyObjectByType<LobbyMapModule>();
+            if (mapMod != null)
             {
-                LobbyNetworkUIBridge.Instance.SetSelectedMap(index);
+                mapMod.SetMapIndex(index);
             }
         }
 

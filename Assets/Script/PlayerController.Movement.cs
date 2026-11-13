@@ -1,8 +1,13 @@
 using Fusion;
+using OUTBREAK.Game;
 using UnityEngine;
 
 public partial class PlayerController
 {
+    [Networked] private float CurrentAirSpeed { get; set; }
+    private bool _jumpInputHeld;
+    private float _infectedJumpLockUntil = -1f;
+
     public override void FixedUpdateNetwork()
     {
         if (!GetInput(out NetworkInputData inputData))
@@ -33,11 +38,23 @@ public partial class PlayerController
         }
 
         bool crawlBlocked = isIncapacitated && crawlBlockedByTier;
-        Vector2 moveInput = isStunned || crawlBlocked ? Vector2.zero : inputData.Move;
+        bool infectedJumpLocked = _playerState != null
+            && _playerState.IsNetworkReady
+            && _playerState.IsInfected
+            && Runner.SimulationTime < _infectedJumpLockUntil;
+        InfectedAbilityController outbreak = _cachedInfectedAbilityController != null
+            ? _cachedInfectedAbilityController
+            : (_cachedInfectedAbilityController = (_playerState != null ? _playerState.GetComponent<InfectedAbilityController>() : null));
+        bool outbreakWindup = outbreak != null && outbreak.IsOutbreakWindingUp;
+        bool outbreakActive = outbreak != null && outbreak.IsOutbreakActive;
+        Vector2 moveInput = isStunned || crawlBlocked || outbreakWindup || infectedJumpLocked
+            ? Vector2.zero
+            : inputData.Move;
         bool isMoving = moveInput.sqrMagnitude > 0.001f;
         bool slowRequested = (bool)inputData.SlowWalk;
         bool sprintAllowed = !sprintBlockedByTier;
-        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed && !isIncapacitated;
+        // Chỉ cho phép chạy nhanh khi đang nhấn phím tiến tới (W) (moveInput.y > 0.1f)
+        bool runRequested = (bool)inputData.Sprint && !slowRequested && sprintAllowed && !isIncapacitated && moveInput.y > 0.1f;
 
         bool canRun = false;
         if (playerStamina != null)
@@ -45,12 +62,12 @@ public partial class PlayerController
             if (Runner.IsForward)
             {
                 canRun = playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime,
-                    staminaDrainMult, staminaRegenMult);
+                    staminaDrainMult, staminaRegenMult, outbreakActive);
             }
             else
             {
                 bool wantsRun = runRequested && isMoving && !slowRequested;
-                canRun = wantsRun && !playerStamina.IsExhausted && playerStamina.CurrentStamina > 0f;
+                canRun = wantsRun && (!playerStamina.IsExhausted || outbreakActive) && playerStamina.CurrentStamina > 0f;
             }
         }
         else
@@ -79,10 +96,25 @@ public partial class PlayerController
 
         bool isStunned_physics = _stunTimeRemaining > 0f;
 
-        if (inputData.Jump && isGrounded && !IsSeated && !isStunned && !isIncapacitated
-            && !jumpBlockedByTier)
+        bool jumpPressedThisTick = (bool)inputData.Jump && !_jumpInputHeld;
+        _jumpInputHeld = inputData.Jump;
+
+        if (jumpPressedThisTick && isGrounded && !IsSeated && !isStunned && !isIncapacitated
+            && !jumpBlockedByTier && !outbreakWindup)
         {
-            verticalVelocity = jumpForce;
+            bool isInfectedRole = _playerState != null
+                && _playerState.IsNetworkReady
+                && _playerState.IsInfected;
+            if (isInfectedRole)
+            {
+                _infectedJumpLockUntil = Runner.SimulationTime + 1.45f;
+                moveInput = Vector2.zero;
+                isMoving = false;
+                canRun = false;
+                RPC_PlayInfectedJumpAnimation();
+            }
+            else
+                verticalVelocity = jumpForce;
         }
 
         verticalVelocity += gravity * Runner.DeltaTime;
@@ -94,7 +126,13 @@ public partial class PlayerController
 
         float baseMoveSpeed = slowRequested ? slowSpeed : canRun ? effectiveRunSpeed : effectiveMoveSpeed;
         if (_playerState != null && _playerState.IsInfected && _playerStats != null)
+        {
             baseMoveSpeed = _playerStats.GetInfectedMovementSpeed(canRun, slowRequested);
+            float slow = outbreak != null
+                ? outbreak.ResistSlow(_playerState.TemporaryMoveSpeedMultiplier)
+                : _playerState.TemporaryMoveSpeedMultiplier;
+            baseMoveSpeed *= slow;
+        }
 
         if (isIncapacitated)
         {
@@ -106,7 +144,13 @@ public partial class PlayerController
         if (_knockbackVelocity.magnitude < 0.05f)
             _knockbackVelocity = Vector3.zero;
 
-        float currentMoveSpeed = baseMoveSpeed;
+        if (isGrounded || CurrentAirSpeed <= 0f)
+        {
+            CurrentAirSpeed = baseMoveSpeed;
+        }
+        
+        // Chốt tốc độ khi ở trên không trung (tránh việc nhảy lên rồi đè Shift để tăng tốc)
+        float currentMoveSpeed = isGrounded ? baseMoveSpeed : CurrentAirSpeed;
         Vector3 horizontalMove = Vector3.zero;
 
         Quaternion cameraRotation = Quaternion.Euler(0f, inputData.Yaw, 0f);
@@ -149,25 +193,56 @@ public partial class PlayerController
         else
             targetAnimSpeed = 0.5f;
 
-        AnimSpeed = targetAnimSpeed;
+        InfectedAbilityController trail = _playerState != null
+            ? _playerState.GetComponent<InfectedAbilityController>()
+            : null;
+        AnimSpeed = trail != null ? trail.TrailAnimationSpeed(targetAnimSpeed) : targetAnimSpeed;
 
         // ── Handup: giơ tay khi đang cầm item ────────────────────────────
         bool holdingItem = false;
+        int currentPose = 1;
         if (_inventoryManager != null)
         {
             int slot = _inventoryManager.SelectedSlotIndex;
             if (slot >= 0 && slot < Outbreak.Inventory.InventoryManager.INVENTORY_SIZE)
-                holdingItem = !_inventoryManager.Items[slot].IsEmpty;
+            {
+                var item = _inventoryManager.Items[slot];
+                holdingItem = !item.IsEmpty;
+                if (holdingItem && _inventoryManager.itemDatabase != null)
+                {
+                    var data = _inventoryManager.itemDatabase.GetById(item.ItemId.ToString());
+                    if (data != null)
+                    {
+                        currentPose = data.animPose;
+                    }
+                }
+            }
         }
-        AnimHandup = holdingItem;
+
+        // handup trong Animator (UpperBody) chỉ dùng cho các pose có animation đè:
+        // 0 = Hold_Pistol (Đèn pin, súng, radar), 2 = Hold_Rifle (Gậy, vũ khí 2 tay).
+        // Pose 1 = Thuốc / Hộp sơ cứu / Vật phẩm tự do (dùng Empty_NoItem + Procedural Hand Visual).
+        AnimHandup = holdingItem && (currentPose == 0 || currentPose == 2);
+        AnimItemPose = holdingItem ? currentPose : 0;
 
         // Process inventory inputs on server tick
         UpdateInventoryInputs(inputData);
     }
 
-    public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RPC_PlayInfectedJumpAnimation()
     {
-        if (!HasStateAuthority) return;
+        SetAnimatorTrigger("Jump");
+    }
+
+    public void ApplyKnockback(Vector3 force, float stunDuration = 1.0f)
+    {
+        if (Object == null || !Object.IsValid) return;
+        if (!HasStateAuthority)
+        {
+            RPC_ApplyKnockback(force, stunDuration);
+            return;
+        }
 
         if (force.sqrMagnitude < 0.0001f) return;
 
@@ -179,9 +254,39 @@ public partial class PlayerController
             verticalVelocity = force.y;
 
         ApplyStun(stunDuration);
+        _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, stunDuration);
         _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
 
+        RPC_NotifyStunned(stunDuration);
+
         Debug.Log($"[PlayerController] Knockback applied: force={force.magnitude:F1} stun={_stunTimeRemaining:F2}s");
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_ApplyKnockback(Vector3 force, float stunDuration)
+    {
+        ApplyKnockback(force, stunDuration);
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_NotifyStunned(float duration)
+    {
+        if (HasInputAuthority)
+        {
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ BỊ ĐÁNH TRÚNG! Choáng {duration:F1}s!");
+        }
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_NotifyAttackerHit(bool hitInfected)
+    {
+        if (HasInputAuthority)
+        {
+            if (hitInfected)
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("💥 Đã vung Gậy Gỗ trúng đích! Gây CHOÁNG 1.0s!");
+            else
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Vung gậy phòng vệ (-35 Stamina)");
+        }
     }
 
     /// <summary>Khóa điều khiển nhân vật trong thời gian chỉ định (dùng cho NPC Attack Cube).</summary>
@@ -196,10 +301,21 @@ public partial class PlayerController
     /// </summary>
     public void ApplyNPCStun(float duration = 10f)
     {
-        if (!HasStateAuthority) return;
+        if (Object == null || !Object.IsValid) return;
+        if (!HasStateAuthority)
+        {
+            RPC_ApplyNPCStun(duration);
+            return;
+        }
         float clampedDuration = Mathf.Clamp(duration, 0.1f, 60f);
         ApplyStun(clampedDuration);
         _npcStunPanelTimeRemaining = Mathf.Max(_npcStunPanelTimeRemaining, clampedDuration);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_ApplyNPCStun(float duration)
+    {
+        ApplyNPCStun(duration);
     }
 
     /// <summary>Hành động 2 của NPC Attack Cube: khóa người chơi và hiển thị panel bị trói/nhốt.</summary>

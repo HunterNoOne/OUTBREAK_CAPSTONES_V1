@@ -45,7 +45,12 @@ public class AuthService : IAuthService
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             return (false, "Email và mật khẩu không được để trống.", null);
 
-        string apiKey = _config["Firebase:ApiKey"] ?? "AIzaSyCdOQSk1UxFPvoi_IV92Rj6984HUvWthRA";
+        string apiKey = _config["Firebase:ApiKey"] ?? Environment.GetEnvironmentVariable("FIREBASE_API_KEY") ?? "";
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            _logger.LogError("Firebase API Key is missing. Please configure Firebase:ApiKey or FIREBASE_API_KEY environment variable.");
+            return (false, "Lỗi cấu hình hệ thống: Thiếu Firebase API Key.", null);
+        }
         string url    = $"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={apiKey}";
 
         var payload = new
@@ -350,6 +355,19 @@ public class AuthService : IAuthService
             return (false, "Email này đã tồn tại trong hệ thống. Vui lòng sử dụng email khác hoặc đăng nhập.");
         }
 
+        string docId = email.Replace("/", "_");
+        DocumentReference otpDocRef = _firestoreDb.Collection("email_otps").Document(docId);
+        DocumentSnapshot existingSnap = await otpDocRef.GetSnapshotAsync();
+        if (existingSnap.Exists && existingSnap.TryGetValue<Timestamp>("createdAt", out var lastCreated))
+        {
+            var diff = DateTime.UtcNow - lastCreated.ToDateTime();
+            if (diff < TimeSpan.FromSeconds(60))
+            {
+                int waitSec = (int)Math.Ceiling(60 - diff.TotalSeconds);
+                return (false, $"Vui lòng đợi thêm {waitSec} giây trước khi yêu cầu mã OTP mới.");
+            }
+        }
+
         string otpCode = Random.Shared.Next(100000, 999999).ToString();
 
         var otpData = new Dictionary<string, object>
@@ -362,7 +380,6 @@ public class AuthService : IAuthService
             ["isUsed"]    = false
         };
 
-        string docId = email.Replace("/", "_");
         await _firestoreDb.Collection("email_otps").Document(docId).SetAsync(otpData);
 
         await _emailService.SendOtpEmailAsync(email, otpCode, username);

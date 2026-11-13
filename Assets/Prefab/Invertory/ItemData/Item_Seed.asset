@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: Item_Seed
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_seed
+  itemName: "H\u1EA1t gi\u1ED1ng"
+  description: "Gieo v\xE0o ch\u1EADu \u0111\u1EC3 tr\u1ED3ng c\xE2y l\xE0m vaccine."
+  icon: {fileID: 21300000, guid: d6ab050fe8f34db4e9bbfd97ff9dc1bf, type: 3}
+  maxStack: 5
+  itemType: 3
+  dropPrefab: {fileID: 0}
+  throwForce: 6
+  throwAngle: 15
+  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 0.4

@@ -24,7 +24,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <NoWarn>0169;USG0001</NoWarn>
-    <DefineConstants>UNITY_6000_3_22;UNITY_6000_3;UNITY_6000;UNITY_5_3_OR_NEWER;UNITY_5_4_OR_NEWER;UNITY_5_5_OR_NEWER;UNITY_5_6_OR_NEWER;UNITY_2017_1_OR_NEWER;UNITY_2017_2_OR_NEWER;UNITY_2017_3_OR_NEWER;UNITY_2017_4_OR_NEWER;UNITY_2018_1_OR_NEWER;UNITY_2018_2_OR_NEWER;UNITY_2018_3_OR_NEWER;UNITY_2018_4_OR_NEWER;UNITY_2019_1_OR_NEWER;UNITY_2019_2_OR_NEWER;UNITY_2019_3_OR_NEWER;UNITY_2019_4_OR_NEWER;UNITY_2020_1_OR_NEWER;UNITY_2020_2_OR_NEWER;UNITY_2020_3_OR_NEWER;UNITY_2021_1_OR_NEWER;UNITY_2021_2_OR_NEWER;UNITY_2021_3_OR_NEWER;UNITY_2022_1_OR_NEWER;UNITY_2022_2_OR_NEWER;UNITY_2022_3_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_2023_2_OR_NEWER;UNITY_2023_3_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_6000_1_OR_NEWER;UNITY_6000_2_OR_NEWER;UNITY_6000_3_OR_NEWER;PLATFORM_ARCH_64;UNITY_64;UNITY_INCLUDE_TESTS;ENABLE_AR;ENABLE_AUDIO;ENABLE_AUDIO_SCRIPTABLE_PIPELINE;ENABLE_CACHING;ENABLE_CLOTH;ENABLE_EVENT_QUEUE;ENABLE_MICROPHONE;ENABLE_MULTIPLE_DISPLAYS;ENABLE_PHYSICS;ENABLE_TEXTURE_STREAMING;ENABLE_VIRTUALTEXTURING;ENABLE_LZMA;ENABLE_UNITYEVENTS;ENABLE_VR;ENABLE_WEBCAM;ENABLE_UNITYWEBREQUEST;ENABLE_WWW;ENABLE_CLOUD_SERVICES;ENABLE_CLOUD_SERVICES_ADS;ENABLE_CLOUD_SERVICES_USE_WEBREQUEST;ENABLE_UNITY_CONSENT;ENABLE_UNITY_CLOUD_IDENTIFIERS;ENABLE_CLOUD_SERVICES_CRASH_REPORTING;ENABLE_CLOUD_SERVICES_NATIVE_CRASH_REPORTING;ENABLE_CLOUD_SERVICES_PURCHASING;ENABLE_CLOUD_SERVICES_ANALYTICS;ENABLE_CLOUD_SERVICES_BUILD;ENABLE_EDITOR_GAME_SERVICES;ENABLE_UNITY_GAME_SERVICES_ANALYTICS_SUPPORT;ENABLE_CLOUD_LICENSE;ENABLE_EDITOR_HUB_LICENSE;ENABLE_WEBSOCKET_CLIENT;ENABLE_GENERATE_NATIVE_PLUGINS_FOR_ASSEMBLIES_API;ENABLE_DIRECTOR_AUDIO;ENABLE_DIRECTOR_TEXTURE;ENABLE_MANAGED_JOBS;ENABLE_MANAGED_TRANSFORM_JOBS;ENABLE_MANAGED_ANIMATION_JOBS;ENABLE_MANAGED_AUDIO_JOBS;ENABLE_MANAGED_UNITYTLS;INCLUDE_DYNAMIC_GI;ENABLE_SCRIPTING_GC_WBARRIERS;PLATFORM_SUPPORTS_MONO;RENDER_SOFTWARE_CURSOR;ENABLE_MARSHALLING_TESTS;ENABLE_VIDEO;ENABLE_NAVIGATION_OFFMESHLINK_TO_NAVMESHLINK;ENABLE_ACCELERATOR_CLIENT_DEBUGGING;ENABLE_ACCESSIBILITY_SCREEN_READER;TEXTCORE_1_0_OR_NEWER;EDITOR_ONLY_NAVMESH_BUILDER_DEPRECATED;PLATFORM_STANDALONE_WIN;PLATFORM_STANDALONE;UNITY_STANDALONE_WIN;UNITY_STANDALONE;ENABLE_RUNTIME_GI;ENABLE_MOVIES;ENABLE_NETWORK;ENABLE_NVIDIA;ENABLE_AMD;ENABLE_CRUNCH_TEXTURE_COMPRESSION;ENABLE_CLOUD_SERVICES_ENGINE_DIAGNOSTICS;ENABLE_OUT_OF_PROCESS_CRASH_HANDLER;ENABLE_CLUSTER_SYNC;ENABLE_CLUSTERINPUT;PLATFORM_UPDATES_TIME_OUTSIDE_OF_PLAYER_LOOP;GFXDEVICE_WAITFOREVENT_MESSAGEPUMP;PLATFORM_USES_EXPLICIT_MEMORY_MANAGER_INITIALIZER;PLATFORM_SUPPORTS_WAIT_FOR_PRESENTATION;PLATFORM_SUPPORTS_SPLIT_GRAPHICS_JOBS;PLATFORM_USES_VULKAN_OLD_SWAPCHAIN;ENABLE_MONO;NET_STANDARD_2_0;NET_STANDARD;NET_STANDARD_2_1;NETSTANDARD;NETSTANDARD2_1;ENABLE_PROFILER;ENABLE_PROFILER_ASSISTANT_INTEGRATION;DEBUG;TRACE;UNITY_ASSERTIONS;UNITY_EDITOR;UNITY_EDITOR_64;UNITY_EDITOR_WIN;ENABLE_UNITY_COLLECTIONS_CHECKS;ENABLE_BURST_AOT;UNITY_TEAM_LICENSE;ENABLE_CUSTOM_RENDER_TEXTURE;ENABLE_DIRECTOR;ENABLE_LOCALIZATION;ENABLE_SPRITES;ENABLE_TERRAIN;ENABLE_TILEMAP;ENABLE_TIMELINE;ENABLE_INPUT_SYSTEM;TEXTCORE_FONT_ENGINE_1_5_OR_NEWER;TEXTCORE_TEXT_ENGINE_1_5_OR_NEWER;TEXTCORE_FONT_ENGINE_1_6_OR_NEWER;FUSION_LOGLEVEL_INFO;FUSION_WEAVER;FUSION2;FUSION_2;FUSION_2_0;FUSION_2_0_12;FUSION_2_OR_NEWER;FUSION_2_0_OR_NEWER;SENTIS_ANALYTICS_ENABLED;APP_UI_EDITOR_ONLY;CSHARP_7_OR_LATER;CSHARP_7_3_OR_NEWER</DefineConstants>
+    <DefineConstants>UNITY_6000_3_22;UNITY_6000_3;UNITY_6000;UNITY_5_3_OR_NEWER;UNITY_5_4_OR_NEWER;UNITY_5_5_OR_NEWER;UNITY_5_6_OR_NEWER;UNITY_2017_1_OR_NEWER;UNITY_2017_2_OR_NEWER;UNITY_2017_3_OR_NEWER;UNITY_2017_4_OR_NEWER;UNITY_2018_1_OR_NEWER;UNITY_2018_2_OR_NEWER;UNITY_2018_3_OR_NEWER;UNITY_2018_4_OR_NEWER;UNITY_2019_1_OR_NEWER;UNITY_2019_2_OR_NEWER;UNITY_2019_3_OR_NEWER;UNITY_2019_4_OR_NEWER;UNITY_2020_1_OR_NEWER;UNITY_2020_2_OR_NEWER;UNITY_2020_3_OR_NEWER;UNITY_2021_1_OR_NEWER;UNITY_2021_2_OR_NEWER;UNITY_2021_3_OR_NEWER;UNITY_2022_1_OR_NEWER;UNITY_2022_2_OR_NEWER;UNITY_2022_3_OR_NEWER;UNITY_2023_1_OR_NEWER;UNITY_2023_2_OR_NEWER;UNITY_2023_3_OR_NEWER;UNITY_6000_0_OR_NEWER;UNITY_6000_1_OR_NEWER;UNITY_6000_2_OR_NEWER;UNITY_6000_3_OR_NEWER;PLATFORM_ARCH_64;UNITY_64;UNITY_INCLUDE_TESTS;ENABLE_AR;ENABLE_AUDIO;ENABLE_AUDIO_SCRIPTABLE_PIPELINE;ENABLE_CACHING;ENABLE_CLOTH;ENABLE_EVENT_QUEUE;ENABLE_MICROPHONE;ENABLE_MULTIPLE_DISPLAYS;ENABLE_PHYSICS;ENABLE_TEXTURE_STREAMING;ENABLE_VIRTUALTEXTURING;ENABLE_LZMA;ENABLE_UNITYEVENTS;ENABLE_VR;ENABLE_WEBCAM;ENABLE_UNITYWEBREQUEST;ENABLE_WWW;ENABLE_CLOUD_SERVICES;ENABLE_CLOUD_SERVICES_ADS;ENABLE_CLOUD_SERVICES_USE_WEBREQUEST;ENABLE_UNITY_CONSENT;ENABLE_UNITY_CLOUD_IDENTIFIERS;ENABLE_CLOUD_SERVICES_CRASH_REPORTING;ENABLE_CLOUD_SERVICES_NATIVE_CRASH_REPORTING;ENABLE_CLOUD_SERVICES_PURCHASING;ENABLE_CLOUD_SERVICES_ANALYTICS;ENABLE_CLOUD_SERVICES_BUILD;ENABLE_EDITOR_GAME_SERVICES;ENABLE_UNITY_GAME_SERVICES_ANALYTICS_SUPPORT;ENABLE_CLOUD_LICENSE;ENABLE_EDITOR_HUB_LICENSE;ENABLE_WEBSOCKET_CLIENT;ENABLE_GENERATE_NATIVE_PLUGINS_FOR_ASSEMBLIES_API;ENABLE_DIRECTOR_AUDIO;ENABLE_DIRECTOR_TEXTURE;ENABLE_MANAGED_JOBS;ENABLE_MANAGED_TRANSFORM_JOBS;ENABLE_MANAGED_ANIMATION_JOBS;ENABLE_MANAGED_AUDIO_JOBS;ENABLE_MANAGED_UNITYTLS;INCLUDE_DYNAMIC_GI;ENABLE_SCRIPTING_GC_WBARRIERS;PLATFORM_SUPPORTS_MONO;RENDER_SOFTWARE_CURSOR;ENABLE_MARSHALLING_TESTS;ENABLE_VIDEO;ENABLE_NAVIGATION_OFFMESHLINK_TO_NAVMESHLINK;ENABLE_ACCELERATOR_CLIENT_DEBUGGING;ENABLE_ACCESSIBILITY_SCREEN_READER;TEXTCORE_1_0_OR_NEWER;EDITOR_ONLY_NAVMESH_BUILDER_DEPRECATED;PLATFORM_STANDALONE_WIN;PLATFORM_STANDALONE;UNITY_STANDALONE_WIN;UNITY_STANDALONE;ENABLE_RUNTIME_GI;ENABLE_MOVIES;ENABLE_NETWORK;ENABLE_NVIDIA;ENABLE_AMD;ENABLE_CRUNCH_TEXTURE_COMPRESSION;ENABLE_CLOUD_SERVICES_ENGINE_DIAGNOSTICS;ENABLE_OUT_OF_PROCESS_CRASH_HANDLER;ENABLE_CLUSTER_SYNC;ENABLE_CLUSTERINPUT;PLATFORM_UPDATES_TIME_OUTSIDE_OF_PLAYER_LOOP;GFXDEVICE_WAITFOREVENT_MESSAGEPUMP;PLATFORM_USES_EXPLICIT_MEMORY_MANAGER_INITIALIZER;PLATFORM_SUPPORTS_WAIT_FOR_PRESENTATION;PLATFORM_SUPPORTS_SPLIT_GRAPHICS_JOBS;PLATFORM_USES_VULKAN_OLD_SWAPCHAIN;ENABLE_MONO;NET_STANDARD_2_0;NET_STANDARD;NET_STANDARD_2_1;NETSTANDARD;NETSTANDARD2_1;ENABLE_PROFILER;ENABLE_PROFILER_ASSISTANT_INTEGRATION;DEBUG;TRACE;UNITY_ASSERTIONS;UNITY_EDITOR;UNITY_EDITOR_64;UNITY_EDITOR_WIN;ENABLE_UNITY_COLLECTIONS_CHECKS;ENABLE_BURST_AOT;UNITY_TEAM_LICENSE;ENABLE_CUSTOM_RENDER_TEXTURE;ENABLE_DIRECTOR;ENABLE_LOCALIZATION;ENABLE_SPRITES;ENABLE_TERRAIN;ENABLE_TILEMAP;ENABLE_TIMELINE;ENABLE_INPUT_SYSTEM;TEXTCORE_FONT_ENGINE_1_5_OR_NEWER;TEXTCORE_TEXT_ENGINE_1_5_OR_NEWER;TEXTCORE_FONT_ENGINE_1_6_OR_NEWER;FUSION_LOGLEVEL_INFO;FUSION_WEAVER;FUSION2;FUSION_2;FUSION_2_0;FUSION_2_0_12;FUSION_2_OR_NEWER;FUSION_2_0_OR_NEWER;APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED;CSHARP_7_OR_LATER;CSHARP_7_3_OR_NEWER</DefineConstants>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup>
@@ -43,194 +43,393 @@
     <UnityVersion>6000.3.22f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Analyzer Include="C:\Users\Boss\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.1\Analyzers\Microsoft.Unity.Analyzers.dll" />
+    <Analyzer Include="C:\Users\TRIEU\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.2\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
-    <Analyzer Include="C:\Users\Boss\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
-    <Analyzer Include="C:\Users\Boss\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
-    <Analyzer Include="C:\Users\Boss\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
+    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
+    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
+    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Assets\Script\UI\InfectedAbilitySlotUI.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.CameraSlime.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC08_1_ItemPickupAndUsage.cs" />
+    <Compile Include="Assets\Script\Game\InfectedVfxInstance.cs" />
     <Compile Include="Assets\Script\DCA\DCADashboardController.cs" />
+    <Compile Include="Assets\Script\Interaction\ILocalClientInteractable.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraPoint.cs" />
-    <Compile Include="Assets\Script\Interaction\QTE\QTEManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventHandler.cs" />
-    <Compile Include="Assets\Script\Interaction\Implementations\RescueInteractable.cs" />
+    <Compile Include="Assets\Script\Core\DisplaySettingsController.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\KnowledgeTerminalInteractable.cs" />
-    <Compile Include="Assets\Script\NetworkManager.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\EnvMapAnimator.cs" />
     <Compile Include="Assets\Script\Firebase\UserProfileData.cs" />
-    <Compile Include="Assets\Script\Lobby\UIButtonHoverEffect.cs" />
-    <Compile Include="Assets\Script\NPC\NPCPatrolPath.cs" />
-    <Compile Include="Assets\Script\UI\MinimapMapConfig.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
-    <Compile Include="Assets\Script\NetworkInputData.cs" />
-    <Compile Include="Assets\Script\Game\Items\SpawnConfigFetcher.cs" />
-    <Compile Include="Assets\Script\UI\ConditionIconView.cs" />
+    <Compile Include="Assets\Script\PlayerTalkingIndicator.cs" />
+    <Compile Include="Assets\Script\UI\StatusBuffHUD.cs" />
+    <Compile Include="Assets\Script\Game\Mg4EmptyPhialItems.cs" />
+    <Compile Include="Assets\Script\Game\VaccineSynthesisUiContext.cs" />
+    <Compile Include="Assets\Script\Game\Mg4EmptyPhialWorldPickup.cs" />
+    <Compile Include="Assets\Script\Game\PlayerStatusManager.cs" />
     <Compile Include="Assets\Script\UI\WinScreenUI.cs" />
-    <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
-    <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
-    <Compile Include="Assets\Script\Game\Items\ItemSpawnerSystem.cs" />
-    <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
+    <Compile Include="Assets\Script\DCA\SecurityCameraManager.Slime.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC10_1_ClientDisconnectHandling.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitProceduralTextures.cs" />
+    <Compile Include="Assets\Script\Minimap\MinimapTaskMarker.cs" />
+    <Compile Include="Assets\Script\WireTask\WireTaskManager.cs" />
+    <Compile Include="Assets\Script\DCA\BioAutoDoorController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark02.cs" />
+    <Compile Include="Assets\Script\Player\PlayerProfileManager.cs" />
+    <Compile Include="Assets\Script\CleanWallTask\DirtAreaInteraction.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
-    <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
-    <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.Trail.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitEnums.cs" />
+    <Compile Include="Assets\Script\UI\VoiceChatHUD.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Session.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineUltraBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
+    <Compile Include="Assets\Script\PasswordDoor\MG4FailSafeManager.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityVisuals.cs" />
-    <Compile Include="Assets\Script\Firebase\LoginTabSwitcher.cs" />
-    <Compile Include="Assets\Script\Lobby\LobbyPlayerRosterModal.cs" />
     <Compile Include="Assets\Script\Game\GameTaskObject.cs" />
-    <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
     <Compile Include="Assets\Script\Game\PlayerRoleRegistry.cs" />
-    <Compile Include="Assets\Script\Interaction\Implementations\GeneratorInteractable.cs" />
-    <Compile Include="Assets\Script\DCA\DCAGeneratorStatusUI.cs" />
-    <Compile Include="Assets\Script\UI\TaskListUI.cs" />
+    <Compile Include="Assets\Script\CleanWallTask\DirtSpot.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.Abilities.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.cs" />
     <Compile Include="Assets\Script\Game\PlayerStats.cs" />
+    <Compile Include="Assets\Script\UI\FlashlightHeldUI.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
-    <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
-    <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
-    <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
-    <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />
-    <Compile Include="Assets\Script\Lobby\LobbyNetworkUIBridge.ProceduralUI.cs" />
-    <Compile Include="Assets\Script\Inventory\InventoryItem.cs" />
-    <Compile Include="Assets\Script\UI\GamePauseUI.cs" />
-    <Compile Include="Assets\Script\Firebase\FirebaseAuthManager.cs" />
-    <Compile Include="Assets\Script\PlayerCamera.cs" />
-    <Compile Include="Assets\Script\Lobby\CopyRoomCodeButton.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_ExampleScript_01.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMPro_InstructionOverlay.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskUI.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitVoltageGaugeUI.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.Kit.cs" />
+    <Compile Include="Assets\Script\Core\GraphicsSettingsUIBinder.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\Stage1_Routing.cs" />
     <Compile Include="Assets\Script\Firebase\GoogleAuthHelper.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeB.cs" />
-    <Compile Include="Assets\Script\Stamina\PlayerStamina.cs" />
-    <Compile Include="Assets\Script\Interaction\IInteractable.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Outbreak.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleInteractable.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalFormulaPage.cs" />
     <Compile Include="Assets\Script\UI\InfectedAbilityHUD.cs" />
-    <Compile Include="Assets\Script\Game\DiseaseType.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitBitmask.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\EvacQuizTabletBehavior.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />
-    <Compile Include="Assets\Script\NPC\NPCCubePatrol.cs" />
+    <Compile Include="Assets\Script\Inventory\Effects\ItemEffect.cs" />
     <Compile Include="Assets\Script\Inventory\HeldItemController.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyCoordinator.cs" />
+    <Compile Include="Assets\Script\Game\FormulaTextBuilder.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexZoom.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainInteraction.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\MedkitBehavior.cs" />
+    <Compile Include="Assets\Script\Game\InfectedVfxLibrary.cs" />
     <Compile Include="Assets\Script\Lobby\PlayerRole.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_B.cs" />
-    <Compile Include="Assets\Script\Firebase\GameSession.cs" />
+    <Compile Include="Assets\Script\Infected\InfectedSpineAim.cs" />
+    <Compile Include="Assets\Script\Game\VaccineSynthesisPuzzle.cs" />
+    <Compile Include="Assets\Script\Core\AudioSettingsController.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\RadarBehavior.cs" />
+    <Compile Include="Assets\Script\DCA\BioAutoDoorButton.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SkewTextExample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\WarpTextExample.cs" />
-    <Compile Include="Assets\Script\Lobby\LobbyNetworkUIBridge.cs" />
     <Compile Include="Assets\Script\Game\UI\FuelGeneratorUI.cs" />
     <Compile Include="Assets\Script\Lobby\RoleTestOverride.cs" />
-    <Compile Include="Assets\Script\NPC\NPCWatchingPath.cs" />
-    <Compile Include="Assets\Script\Firebase\QuizDTOs.cs" />
+    <Compile Include="Assets\Script\UI\ItemUseToastUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
+    <Compile Include="Assets\Script\Crafting\PlantPotInteractable.cs" />
     <Compile Include="Assets\Script\PlayerController.HUD.cs" />
-    <Compile Include="Assets\Script\Firebase\ApiManager.cs" />
-    <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
-    <Compile Include="Assets\Script\Test\TestTeammateSpawner.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\UIWaveformRenderer.cs" />
+    <Compile Include="Assets\Script\UI\ElectricPistolAmmoHUD.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Formula.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyMapModule.cs" />
+    <Compile Include="Assets\Script\Core\FrameRateManager.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomEventManager.cs" />
-    <Compile Include="Assets\Script\Game\Items\ItemSpawnConfig.cs" />
+    <Compile Include="Assets\Script\QA\Harness\RuntimeTestHarness.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Visuals.cs" />
     <Compile Include="Assets\Script\Game\CombatProfile.cs" />
     <Compile Include="Assets\Script\DCA\AutoDoorController.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
     <Compile Include="Assets\Script\Game\StatusTier.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Interaction.cs" />
     <Compile Include="Assets\Script\Firebase\FirestoreManager.cs" />
-    <Compile Include="Assets\Script\PlayerController.RoleVisual.cs" />
+    <Compile Include="Assets\Script\Game\Workflow\NetworkSessionMutex.cs" />
     <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_Regression_FootprintPlacementPhysics.cs" />
+    <Compile Include="Assets\Script\Game\MatchFlow\ExtractionZone.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Sabotage.cs" />
     <Compile Include="Assets\Script\UI\TaskEntryUI.cs" />
-    <Compile Include="Assets\Script\Game\FootprintPlacement.cs" />
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
-    <Compile Include="Assets\Script\Lobby\DatLobbySceneEnhancer.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />
-    <Compile Include="Assets\Script\Firebase\UserProfileHUD.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskManager.cs" />
     <Compile Include="Assets\Script\Player\FlashlightController.cs" />
-    <Compile Include="Assets\Script\Lobby\MapData.cs" />
     <Compile Include="Assets\Script\Infected\InfectedController.cs" />
+    <Compile Include="Assets\Script\CameraRepairTask\CameraRepairTaskManager.cs" />
     <Compile Include="Assets\Script\PlayerController.Movement.cs" />
-    <Compile Include="Assets\Script\Game\TaskManager.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\PipeTile.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\WalkingStickBehavior.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\VitaminCBehavior.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01_UGUI.cs" />
-    <Compile Include="Assets\Script\Firebase\LoginUIController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SimpleScript.cs" />
-    <Compile Include="Assets\Script\Lobby\LobbySettingsModal.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark04.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ChatController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedCombat.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleManager.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitConnectivitySolver.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
-    <Compile Include="Assets\Script\Interaction\Implementations\DoorInteractable.cs" />
+    <Compile Include="Assets\Script\UI\EvacuationHUD.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyMatchStartModule.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.Evolution.cs" />
     <Compile Include="Assets\Script\Game\InfectedWorldEffect.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshSpawner.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC09_1_ContainmentWinCondition.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.MachineRepair.cs" />
     <Compile Include="Assets\Script\Infected\InfectedInteractionDetector.cs" />
     <Compile Include="Assets\Script\Inventory\ItemData.cs" />
-    <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.cs" />
-    <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
-    <Compile Include="Assets\Script\Crafting\CraftingStationInteractable.cs" />
-    <Compile Include="Assets\Script\Game\PlayerState.Equipment.cs" />
     <Compile Include="Assets\Script\Lobby\RoleAssigner.cs" />
-    <Compile Include="Assets\Script\Crafting\CraftingUI.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyPlayerRosterModule.cs" />
+    <Compile Include="Assets\Script\Game\StationStatusBuilder.cs" />
     <Compile Include="Assets\Script\UI\StatusEffectCatalog.cs" />
     <Compile Include="Assets\Script\Firebase\DarkStylizedLoginEnhancer.cs" />
     <Compile Include="Assets\Script\UI\MiniMapFollowing.cs" />
-    <Compile Include="Assets\Script\Game\PlayerState.Exposure.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\CameraController.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark03.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyRoomActionsModule.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC06_3_PlayerSpawnValidation.cs" />
+    <Compile Include="Assets\Script\UI\ChemicalTaskUI.cs" />
     <Compile Include="Assets\Script\UI\FlashlightBatteryUI.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.TemporaryStatus.cs" />
-    <Compile Include="Assets\Script\Game\DiseaseTierProfile.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMapSelectionToggle.cs" />
     <Compile Include="Assets\Script\Game\PlayerCombat.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemPickupInteractable.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyPlayer3D.cs" />
-    <Compile Include="Assets\Script\UI\JaggedHudPanel.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\VoltageSwitch.cs" />
     <Compile Include="Assets\Script\Lobby\UIReadyPulseEffect.cs" />
-    <Compile Include="Assets\Script\Interaction\Implementations\ClassroomConsoleInteractable.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Readme.cs" />
-    <Compile Include="Assets\Script\Game\LoadingScreenManager.cs" />
+    <Compile Include="Assets\Script\Game\PlayerEquipmentManager.cs" />
     <Compile Include="Assets\Script\Interaction\PlayerInteractionDetector.cs" />
+    <Compile Include="Assets\Script\DCA\Doors\Services\DoorCodeService.cs" />
+    <Compile Include="Assets\Script\DCA\CameraLensSlime.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\IItemBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\PlayerHeldItemVisual.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\DropdownSample.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexColorCycler.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Thermal.cs" />
+    <Compile Include="Assets\Script\WireTask\WireSocket.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.LocalUI.cs" />
     <Compile Include="Assets\Script\PlayerController.cs" />
-    <Compile Include="Assets\Script\NPC\StunVFX.cs" />
-    <Compile Include="Assets\Script\Game\PlayerState.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.Vfx.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomUIController.cs" />
-    <Compile Include="Assets\Script\Interaction\Implementations\ItemDispenserInteractable.cs" />
     <Compile Include="Assets\Script\Inventory\ItemDatabase.cs" />
     <Compile Include="Assets\Script\Game\Items\PropSpawnPoint.cs" />
     <Compile Include="Assets\Script\Firebase\SessionManager.cs" />
+    <Compile Include="Assets\Script\NPC\NPCRobotPath.cs" />
     <Compile Include="Assets\Script\Game\PowerZoneController.cs" />
+    <Compile Include="Assets\Script\VivoxVoiceManager.cs" />
     <Compile Include="Assets\Script\Game\DiseaseEffects.cs" />
-    <Compile Include="Assets\Script\Interaction\Implementations\FuelGeneratorInteractable.cs" />
-    <Compile Include="Assets\Script\Lobby\LobbyNetworkUIBridge.PlayerList.cs" />
+    <Compile Include="Assets\Script\Game\InfectedOutbreakShell.cs" />
+    <Compile Include="Assets\Script\CameraRepairTask\CameraRepairInteraction.cs" />
     <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
-    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitPieceTrayUI.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
-    <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
-    <Compile Include="Assets\Script\Game\RoleSpawnPoint.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Data\CircuitLevelData.cs" />
+    <Compile Include="Assets\Script\PasswordDoor\PasswordDoorUI.cs" />
+    <Compile Include="Assets\Script\UI\VictoryPlaylist.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextConsoleSimulator.cs" />
     <Compile Include="Assets\Script\Firebase\PasswordVisibilityToggle.cs" />
     <Compile Include="Assets\Script\Stamina\InfectedStaminaSkin.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TeleType.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
+    <Compile Include="Assets\Script\QA\Harness\TestResultRecorder.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\Stage3_Frequency.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\Mg4FormulaFragmentBehavior.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\CircuitMinigameManager.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.cs" />
-    <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
-    <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC09_4_MatchFlowIdempotency.cs" />
+    <Compile Include="Assets\Script\PasswordDoor\DoorPasswordBoard.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIInteractivePresenter.cs" />
-    <Compile Include="Assets\Script\Inventory\ItemThrowTrail.cs" />
     <Compile Include="Assets\Script\PlayerController.Inventory.cs" />
+    <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
+    <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Validation.cs" />
+    <Compile Include="Assets\Script\Game\Workflow\ITaskMinigame.cs" />
+    <Compile Include="Assets\Script\UI\InfectedSkillPickHUD.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\SecondaryRegulatorCircuitInteractable.cs" />
+    <Compile Include="Assets\Script\Stamina\StaminaHUD.Layout.cs" />
+    <Compile Include="Assets\Script\Game\RoomPowerZone.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_Regression_InfectedStaminaAndMovement.cs" />
+    <Compile Include="Assets\Script\UI\InfectedAbilitySlotUI.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC07_3_VaccineSynthesisLogic.cs" />
+    <Compile Include="Assets\Script\Interaction\QTE\QTEManager.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\Mg4FormulaDocumentBehavior.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\RescueInteractable.cs" />
+    <Compile Include="Assets\Script\UI\ItemTooltipUI.cs" />
+    <Compile Include="Assets\Script\NetworkManager.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\EnvMapAnimator.cs" />
+    <Compile Include="Assets\Script\Lobby\UIButtonHoverEffect.cs" />
+    <Compile Include="Assets\Script\Game\Workflow\PlayerInputLockScope.cs" />
+    <Compile Include="Assets\Script\NPC\NPCRobot.cs" />
+    <Compile Include="Assets\Script\NPC\NPCPatrolPath.cs" />
+    <Compile Include="Assets\Script\UI\MinimapMapConfig.cs" />
+    <Compile Include="Assets\Script\UI\ItemRadarScanner.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
+    <Compile Include="Assets\Script\NetworkInputData.cs" />
+    <Compile Include="Assets\Script\UI\ItemToastNotificationUI.cs" />
+    <Compile Include="Assets\Script\Game\Items\SpawnConfigFetcher.cs" />
+    <Compile Include="Assets\Script\DCA\DCATabletScreenController.cs" />
+    <Compile Include="Assets\Script\UI\ConditionIconView.cs" />
+    <Compile Include="Assets\Script\NPC\NPCFindingPath.cs" />
+    <Compile Include="Assets\Script\Game\MeleeAttackQuery.cs" />
+    <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
+    <Compile Include="Assets\Script\Stamina\StaminaHUD.VisualState.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalFormulaSheet.cs" />
+    <Compile Include="Assets\Script\WireTask\WireTaskUI.cs" />
+    <Compile Include="Assets\Script\UI\StatusBuffSlotUI.cs" />
+    <Compile Include="Assets\Script\Game\Items\ItemSpawnerSystem.cs" />
+    <Compile Include="Assets\Script\QA\Harness\ITestScenario.cs" />
+    <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleUI.cs" />
+    <Compile Include="Assets\Script\UI\FPSCounter.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC06_2_RoleAssignmentLogic.cs" />
+    <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\AdrenalineBehavior.cs" />
+    <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />
+    <Compile Include="Assets\Script\Firebase\LoginTabSwitcher.cs" />
+    <Compile Include="Assets\Script\Inventory\PlayerDropUtility.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\CabinetDrawerInteractable.cs" />
+    <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
+    <Compile Include="Assets\Script\UI\TaskListUI.cs" />
+    <Compile Include="Assets\Script\Game\TaskNavigationGuide.cs" />
+    <Compile Include="Assets\Script\UI\StunOverlayUI.cs" />
+    <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
+    <Compile Include="Assets\Script\NPC\NPCRobotManager.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
+    <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Multiplayer\FusionMultiplayerTestFixture.cs" />
+    <Compile Include="Assets\Script\Inventory\InventoryItem.cs" />
+    <Compile Include="Assets\Script\UI\GamePauseUI.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitGrid.cs" />
+    <Compile Include="Assets\Script\Firebase\FirebaseAuthManager.cs" />
+    <Compile Include="Assets\Script\PlayerCamera.cs" />
+    <Compile Include="Assets\Script\Lobby\CopyRoomCodeButton.cs" />
+    <Compile Include="Assets\Script\UI\HeldItemCardUI.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_ExampleScript_01.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMPro_InstructionOverlay.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.SkillLoadout.cs" />
+    <Compile Include="Assets\Script\UI\PlayerStatusHUD.DiseaseLookup.cs" />
+    <Compile Include="Assets\Script\Game\VaccineSynthesisPod.cs" />
+    <Compile Include="Assets\Script\Stamina\PlayerStamina.cs" />
+    <Compile Include="Assets\Script\UI\LocalPlayerMiniMap.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\ItemBehaviorDispatcher.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\SterileGlovesBehavior.cs" />
+    <Compile Include="Assets\Script\Interaction\IInteractable.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineBehavior.cs" />
+    <Compile Include="Assets\Script\Core\ControlsSettingsController.cs" />
+    <Compile Include="Assets\Script\Game\DiseaseType.cs" />
+    <Compile Include="Assets\Script\Map\Sign\GlitchyLEDScroller.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineFeverBehavior.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyNicknameModal.cs" />
+    <Compile Include="Assets\Script\Player\IKAimController.cs" />
+    <Compile Include="Assets\Script\Game\PowerGridManager.cs" />
+    <Compile Include="Assets\Script\Game\InfectedAbilityController.VisualsAndZone.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_UiFrameRateCounter.cs" />
+    <Compile Include="Assets\Script\NPC\NPCCubePatrol.cs" />
+    <Compile Include="Assets\Script\Core\VoiceSettingsController.cs" />
+    <Compile Include="Assets\Script\Interaction\ITransformerBioLeakInteractable.cs" />
+    <Compile Include="Assets\Script\Game\Workflow\ThreatSensor.cs" />
+    <Compile Include="Assets\Script\DrainCleanTask\DrainTrashItem.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_B.cs" />
+    <Compile Include="Assets\Script\Firebase\GameSession.cs" />
+    <Compile Include="Assets\Script\Game\MatchFlow\MatchFlowManager.cs" />
+    <Compile Include="Assets\Script\NPC\NPCWatchingPath.cs" />
+    <Compile Include="Assets\Script\Firebase\QuizDTOs.cs" />
+    <Compile Include="Assets\Script\DCA\SecurityCameraManager.Optimization.cs" />
+    <Compile Include="Assets\Script\Game\EvacuationHelipad.cs" />
+    <Compile Include="Assets\Script\Firebase\ApiManager.cs" />
+    <Compile Include="Assets\Script\PasswordDoor\SecretDoorAlarmIndicator.cs" />
+    <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
+    <Compile Include="Assets\Script\Test\TestTeammateSpawner.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Tasks.cs" />
+    <Compile Include="Assets\Script\Game\Items\ItemSpawnConfig.cs" />
+    <Compile Include="Assets\Script\UI\InfectedEvolutionHUD.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
+    <Compile Include="Assets\Script\PlayerController.RoleVisual.cs" />
+    <Compile Include="Assets\Script\UI\InfectedCameraHintHUD.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC07_1_CircuitPuzzleLogic.cs" />
+    <Compile Include="Assets\Script\Game\FootprintPlacement.cs" />
+    <Compile Include="Assets\Script\GeneratorPuzzle\Stage2_Voltage.cs" />
+    <Compile Include="Assets\Script\Core\AccountSettingsController.cs" />
+    <Compile Include="Assets\Script\Firebase\UserProfileHUD.cs" />
+    <Compile Include="Assets\Script\Lobby\MapData.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\SingleDrawerInteractable.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.cs" />
+    <Compile Include="Assets\Script\Firebase\LoginUIController.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbySettingsModal.cs" />
+    <Compile Include="Assets\Script\Firebase\ApiManager.Quiz.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_E2E_FullMatchFlow.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.EmptyPhials.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitCellData.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\DoorInteractable.cs" />
+    <Compile Include="Assets\Script\CleanWallTask\CleanWallTaskUI.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Vials.cs" />
+    <Compile Include="Assets\Script\Inventory\Effects\CureStatusEffect.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshSpawner.cs" />
+    <Compile Include="Assets\Script\Inventory\Effects\AddStatusEffect.cs" />
+    <Compile Include="Assets\Script\WireTask\WireConnector.cs" />
+    <Compile Include="Assets\Script\Infected\Evolution\InfectedEvolutionTable.cs" />
+    <Compile Include="Assets\Script\UI\PlayerStatusHUD.WireUp.cs" />
+    <Compile Include="Assets\Script\Game\ChemicalMixingStation.Sabotage.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitPieceSlotUI.cs" />
+    <Compile Include="Assets\Script\UI\InfectedNoiseHUD.cs" />
+    <Compile Include="Assets\Script\UI\MatchObjectiveHUD.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\StrongHealBehavior.cs" />
+    <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingStationInteractable.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.Equipment.cs" />
+    <Compile Include="Assets\Script\Crafting\CraftingUI.cs" />
+    <Compile Include="Assets\Script\UI\SurvivorVictoryUI.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC07_1_GeneratorProgression.cs" />
+    <Compile Include="Assets\Script\Infected\InfectedAnimatorResolver.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.Exposure.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\CameraController.cs" />
+    <Compile Include="Assets\Script\NPC\AttackCube_FindingRandomPath.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark03.cs" />
+    <Compile Include="Assets\Script\Game\DiseaseTierProfile.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\ParacetamolBehavior.cs" />
+    <Compile Include="Assets\Script\UI\JaggedHudPanel.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\ClassroomConsoleInteractable.cs" />
+    <Compile Include="Assets\Script\Core\GraphicsQualityManager.cs" />
+    <Compile Include="Assets\Script\Game\LoadingScreenManager.cs" />
+    <Compile Include="Assets\Script\Minimap\RoomZone.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitCellUI.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\DropdownSample.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexColorCycler.cs" />
+    <Compile Include="Assets\Script\NPC\StunVFX.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\ItemDispenserInteractable.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\FuelGeneratorInteractable.cs" />
+    <Compile Include="Assets\Script\Game\TaskManager.Acts.cs" />
+    <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
+    <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
+    <Compile Include="Assets\Script\Game\RoleSpawnPoint.cs" />
+    <Compile Include="Assets\Script\QA\Harness\TestCaseRunner.cs" />
+    <Compile Include="Assets\Script\Game\SurvivorRepairXRayOutline.cs" />
+    <Compile Include="Assets\Script\Game\Mg4FormulaItems.cs" />
+    <Compile Include="Assets\Script\WireTask\EBoxInteraction.cs" />
+    <Compile Include="Assets\Script\Infected\InfectedSabotage.cs" />
+    <Compile Include="Assets\Script\Game\TaskDatabaseSO.cs" />
+    <Compile Include="Assets\Script\QA\Harness\ScenarioExecutionResult.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\ElectricPistolBehavior.cs" />
+    <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitBoardUI.cs" />
+    <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />
+    <Compile Include="Assets\Script\Minimap\MinimapController.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemThrowTrail.cs" />
+    <Compile Include="Assets\Script\Dev\GameCheatTool.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshProFloatingText.cs" />
-    <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC08_3_ConcurrentPickupAntiDuplication.cs" />
+    <Compile Include="Assets\Script\Minimap\MinimapRoomSlot.cs" />
+    <Compile Include="Assets\Script\Inventory\ItemBehaviors\SedativeBehavior.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipe.cs" />
-    <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingEvents.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyHeaderModule.cs" />
+    <Compile Include="Assets\Script\Game\Status\StatusData.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\libnanosockets_LICENSE.txt" />
@@ -245,6 +444,7 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Bitmap.shader" />
     <None Include="Assets\TextMesh Pro\Examples &amp; Extras\Fonts\Oswald-Bold - OFL.txt" />
     <None Include="Assets\TextMesh Pro\Examples &amp; Extras\Fonts\Roboto-Bold - AFL.txt" />
+    <None Include="Assets\Laboratory\syringe_prop\license.txt" />
     <None Include="Assets\Firebase\Plugins\Firebase.App.dll" />
     <None Include="Assets\TextMesh Pro\Examples &amp; Extras\Fonts\Anton OFL.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Mobile.cginc" />
@@ -299,6 +499,8 @@
     <None Include="Assets\Firebase\Plugins\Google.MiniJson.dll" />
     <None Include="Assets\TextMesh Pro\Fonts\LiberationSans - OFL.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile.shader" />
+    <None Include="Assets\Shaders\MicrophoneAudioLevelFill.shader" />
+    <None Include="Assets\Shaders\ThroughWallRedOutline.shader" />
     <None Include="Assets\Firebase\Plugins\iOS\Firebase.App.dll" />
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\Metro\ARM\libnanosockets.dll" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_Sprite.shader" />
@@ -1409,12 +1611,12 @@
       <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.ONNX.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.RenderPipelines.Core.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="Unity.AppUI.Navigation">
       <HintPath>Library\ScriptAssemblies\Unity.AppUI.Navigation.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.2D.Sprite.Editor">
@@ -1431,6 +1633,10 @@
     </Reference>
     <Reference Include="Unity.Rendering.LightTransport.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Rendering.LightTransport.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Services.Core">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Core.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.AI.Navigation">
@@ -1471,6 +1677,10 @@
     </Reference>
     <Reference Include="Unity.AI.Navigation.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.AI.Navigation.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Animation.Rigging.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.Animation.Rigging.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="PPv2URPConverters">
@@ -1521,6 +1731,10 @@
       <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Core.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.Services.Core.Components">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Core.Components.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.Mathematics.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Mathematics.Editor.dll</HintPath>
       <Private>False</Private>
@@ -1529,24 +1743,36 @@
       <HintPath>Library\ScriptAssemblies\Unity.UnifiedRayTracing.Runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.Services.Vivox.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Vivox.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.InferenceEngine.MacBLAS">
       <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.MacBLAS.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Services.Authentication">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Authentication.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.Rider.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Rider.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.Services.Core.Analytics">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Core.Analytics.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.AI.Navigation.Editor.ConversionSystem">
       <HintPath>Library\ScriptAssemblies\Unity.AI.Navigation.Editor.ConversionSystem.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.InferenceEngine.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.Editor.dll</HintPath>
+    <Reference Include="Unity.Services.Authentication.Server">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Authentication.Server.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.RenderPipelines.Core.Runtime">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
+    <Reference Include="Unity.InferenceEngine.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualScripting.Flow">
@@ -1565,6 +1791,10 @@
       <HintPath>Library\ScriptAssemblies\Unity.TextMeshPro.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.Services.Authentication.PlayerAccounts">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Authentication.PlayerAccounts.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="UnityGLTF.Interactivity.VisualScripting.Runtime">
       <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.Runtime.dll</HintPath>
       <Private>False</Private>
@@ -1575,6 +1805,10 @@
     </Reference>
     <Reference Include="Unity.VisualScripting.Flow.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Flow.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Animation.Rigging">
+      <HintPath>Library\ScriptAssemblies\Unity.Animation.Rigging.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualStudio.Editor">
@@ -1591,6 +1825,10 @@
     </Reference>
     <Reference Include="Unity.RenderPipelines.GPUDriven.Runtime">
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.GPUDriven.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.RenderPipelines.HighDefinition.Runtime">
@@ -1633,12 +1871,16 @@
       <HintPath>Library\ScriptAssemblies\Unity.Multiplayer.Center.Common.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.RenderPipelines.HighDefinition.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.HighDefinition.Editor.dll</HintPath>
+    <Reference Include="Unity.Services.Core.Environments">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Core.Environments.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.Burst">
       <HintPath>Library\ScriptAssemblies\Unity.Burst.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.HighDefinition.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.HighDefinition.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualScripting.Core.Editor">
@@ -1651,6 +1893,10 @@
     </Reference>
     <Reference Include="Unity.Multiplayer.Center.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Multiplayer.Center.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Services.Vivox">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Vivox.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.InferenceEngine.Tokenization">
@@ -1685,16 +1931,16 @@
       <HintPath>Library\ScriptAssemblies\Unity.AppUI.Navigation.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.RenderPipeline.Universal.ShaderLibrary">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipeline.Universal.ShaderLibrary.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="Unity.Collections.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Collections.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.ShaderGraph.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.ShaderGraph.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipeline.Universal.ShaderLibrary">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipeline.Universal.ShaderLibrary.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.RenderPipelines.HighDefinition.Config.Runtime">
@@ -1715,6 +1961,14 @@
     </Reference>
     <Reference Include="Unity.InputSystem">
       <HintPath>Library\ScriptAssemblies\Unity.InputSystem.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Performance.Profile-Analyzer.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.Performance.Profile-Analyzer.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Settings.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.Settings.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="UnityEditor.UI">

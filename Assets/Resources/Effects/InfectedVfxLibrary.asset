@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b4a6d3204814ce2bc768609f56c4b03, type: 3}
+  m_Name: InfectedVfxLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Game.InfectedVfxLibrary
+  feverCast: {fileID: 873571871193773879, guid: f91a9c9346f1aa94b99ed47396c19727, type: 3}
+  feverProjectile: {fileID: 1303002076737174961, guid: 8aca5f2851abcce4d842b79da95d78d8, type: 3}
+  feverImpact: {fileID: 3425746029355155422, guid: ef6a9dcb05ae5a347a6910e2abf7d184, type: 3}
+  trailCharge: {fileID: 2730850276396516114, guid: 6c5fc6060d4dcdf448c70675115f1a80, type: 3}
+  trailSegment: {fileID: 8450315540106475096, guid: 728146ffa18b90040bc25425e9df5ce0, type: 3}
+  paralysisScream: {fileID: 6458078187688493282, guid: 3d910b79f588e424d95b3a2b2e5545a3, type: 3}
+  paralysisHand: {fileID: 8100685547739533359, guid: 0e4b43bac9f8f684ca458ce34076a6de, type: 3}
+  paralysisImpact: {fileID: 2146375872081462227, guid: b457a5986f5038f46bdfa7fd9787468f, type: 3}
+  outbreakCharge: {fileID: 4461608906935129675, guid: d1fd17930e5d78d42943ebd2bbc4e471, type: 3}
+  outbreakBurst: {fileID: 8313698001223223819, guid: 3d0274e3c6ab56241812867d13362e3a, type: 3}
+  outbreakAura: {fileID: 1234322840732686848, guid: 733c41881b6a5f847b8221854fdea54c, type: 3}

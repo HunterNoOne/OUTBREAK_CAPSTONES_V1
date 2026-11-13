@@ -1,5 +1,7 @@
 using UnityEngine;
 using Fusion;
+using System.Collections.Generic;
+using Outbreak.Inventory.Effects;
 
 namespace Outbreak.Inventory
 {
@@ -32,6 +34,16 @@ namespace Outbreak.Inventory
         [Header("Behaviour")]
         public ItemType itemType = ItemType.Consumable;
 
+        [Header("Usage & Equipment")]
+        public ItemActionType actionType = ItemActionType.Consumable;
+        public EquipSlot equipSlot = EquipSlot.None;
+
+        [Tooltip("Prefab 3D (chỉ cần là model/mesh, không cần script) để gắn lên người nhân vật")]
+        public GameObject equipPrefab;
+
+        [Tooltip("Danh sách các hiệu ứng (dành cho Consumable hoặc Passive Effect cho Equippable)")]
+        public List<ItemEffect> effects = new List<ItemEffect>();
+
         [Header("World Prefab")]
         [Tooltip("Prefab 3D (cần có NetworkObject + Rigidbody) để Spawn khi Drop/Throw ra ngoài map")]
         public NetworkObject dropPrefab;
@@ -52,6 +64,9 @@ namespace Outbreak.Inventory
 
         [Tooltip("Tỉ lệ model khi cầm trên tay (mặc định 0.7 để không quá to)")]
         public float heldScale = 0.7f;
+        [Header("Animation")]
+        [Tooltip("0 = Mặc định (Pistol/One-handed), 1 = Súng trường (Two-handed), 2 = Cận chiến (Melee), 3 = Ném (Grenade)")]
+        public int animPose = 0;
     }
 
     public enum ItemType
@@ -63,5 +78,20 @@ namespace Outbreak.Inventory
         Key,          // Chìa khóa / vật phẩm nhiệm vụ
         Equipment,    // Trang bị bảo hộ
         Misc,         // Khác
+    }
+
+    public enum ItemActionType
+    {
+        None,           // Không thể dùng trực tiếp (nguyên liệu)
+        Consumable,     // Tiêu thụ (Bấm F uống/chích -> mất đi)
+        Equippable      // Trang bị (Bấm F -> chuyển vào slot hoặc cầm lên tay)
+    }
+
+    public enum EquipSlot
+    {
+        None,
+        Hand,           // Cầm trên tay (Gậy, Súng điện, Rada)
+        Face,           // Đeo trên mặt (Khẩu trang, Mặt nạ)
+        Body            // Mặc trên người (Áo giáp)
     }
 }

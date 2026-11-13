@@ -78,7 +78,12 @@ namespace OUTBREAK.UI
         public void SelectRegisterTab()
         {
             if (loginForm != null) loginForm.SetActive(false);
-            if (registerForm != null) registerForm.SetActive(true);
+            if (registerForm != null)
+            {
+                registerForm.SetActive(true);
+                var emailTr = registerForm.transform.Find("Input_RegEmail");
+                if (emailTr != null) emailTr.gameObject.SetActive(false);
+            }
 
             if (tabLoginImg != null) tabLoginImg.color = inactiveBgColor;
             if (tabLoginText != null)

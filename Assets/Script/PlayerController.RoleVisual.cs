@@ -6,7 +6,7 @@ public partial class PlayerController
     [Header("Role Visuals")]
     [SerializeField] private GameObject infectedVisualPrefab;
     [SerializeField] private RuntimeAnimatorController infectedAnimatorController;
-    [SerializeField, Min(0.1f)] private float infectedVisualWorldScale = 4f;
+    [SerializeField, Min(0.1f)] private float infectedVisualWorldScale = 1f;
     [SerializeField] private Vector3 infectedVisualLocalPosition = Vector3.zero;
     [SerializeField] private Vector3 infectedVisualLocalEulerAngles = Vector3.zero;
 
@@ -14,17 +14,19 @@ public partial class PlayerController
     private Animator _survivorAnimator;
     private GameObject _infectedVisualInstance;
     private Animator _infectedAnimator;
+    private OUTBREAK.Game.InfectedAbilityController _infectedAbilities;
     private PlayerRole _renderedVisualRole = PlayerRole.Unassigned;
 
     private void InitializeRoleVisuals()
     {
         _survivorAnimator = _animator;
         _survivorRenderers = GetComponentsInChildren<Renderer>(true);
+        _infectedAbilities = GetComponent<OUTBREAK.Game.InfectedAbilityController>();
     }
 
     private void RefreshRoleVisuals(bool force = false)
     {
-        if (_playerState == null) return;
+        if (_playerState == null || !_playerState.IsNetworkReady) return;
 
         PlayerRole role = _playerState.CurrentRole;
         if (!force && role == _renderedVisualRole) return;
@@ -43,7 +45,25 @@ public partial class PlayerController
         }
 
         if (_survivorAnimator != null)
+        {
             _survivorAnimator.enabled = !showInfected;
+            if (!showInfected)
+            {
+                if (HasInputAuthority)
+                {
+                    // The local camera culls the body, but held-item sockets still need animated transforms.
+                    _survivorAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                }
+
+                // Bắt buộc RigBuilder khởi động lại an toàn (Tắt/Bật lại component để tránh lỗi PlayableGraph của Animator)
+                var rigBuilder = _survivorAnimator.GetComponent<UnityEngine.Animations.Rigging.RigBuilder>();
+                if (rigBuilder != null) 
+                {
+                    rigBuilder.enabled = false;
+                    rigBuilder.enabled = true;
+                }
+            }
+        }
 
         if (_infectedVisualInstance != null)
             _infectedVisualInstance.SetActive(showInfected);
@@ -54,6 +74,15 @@ public partial class PlayerController
         _animator = showInfected && _infectedAnimator != null
             ? _infectedAnimator
             : _survivorAnimator;
+            
+        if (_animator != null)
+        {
+            _animatorHasSpeedParam = HasAnimatorParameterHash(_animator, AnimSpeedHash);
+            _animatorHasHandupParam = HasAnimatorParameterHash(_animator, AnimHandupHash);
+            _animatorHasItemPoseParam = HasAnimatorParameterHash(_animator, AnimItemPoseHash);
+            _animatorHasIsAimingParam = HasAnimatorParameterHash(_animator, AnimIsAimingHash);
+        }
+
         _renderedVisualRole = role;
     }
 
@@ -68,10 +97,19 @@ public partial class PlayerController
         _infectedVisualInstance.transform.localRotation = Quaternion.Euler(infectedVisualLocalEulerAngles);
 
         Vector3 parentScale = transform.lossyScale;
-        _infectedVisualInstance.transform.localScale = new Vector3(
-            SafeScale(infectedVisualWorldScale, parentScale.x),
-            SafeScale(infectedVisualWorldScale, parentScale.y),
-            SafeScale(infectedVisualWorldScale, parentScale.z));
+        float targetScale = Mathf.Approximately(infectedVisualWorldScale, 4f) ? 1f : infectedVisualWorldScale;
+
+        if (Mathf.Approximately(targetScale, 1f))
+        {
+            _infectedVisualInstance.transform.localScale = infectedVisualPrefab.transform.localScale;
+        }
+        else
+        {
+            _infectedVisualInstance.transform.localScale = new Vector3(
+                SafeScale(targetScale, parentScale.x),
+                SafeScale(targetScale, parentScale.y),
+                SafeScale(targetScale, parentScale.z));
+        }
 
         SetLayerRecursively(_infectedVisualInstance.transform, gameObject.layer);
 
@@ -82,9 +120,23 @@ public partial class PlayerController
         foreach (Collider modelCollider in _infectedVisualInstance.GetComponentsInChildren<Collider>(true))
             modelCollider.enabled = false;
 
-        _infectedAnimator = _infectedVisualInstance.GetComponentInChildren<Animator>(true);
-        if (_infectedAnimator != null && infectedAnimatorController != null)
-            _infectedAnimator.runtimeAnimatorController = infectedAnimatorController;
+        _infectedAnimator = Outbreak.Infected.InfectedAnimatorResolver.Find(_infectedVisualInstance, true);
+        if (_infectedAnimator == null)
+            _infectedAnimator = _infectedVisualInstance.GetComponentInChildren<Animator>(true);
+        if (_infectedAnimator != null)
+        {
+            Transform visualRoot = _infectedAnimator.transform;
+            foreach (Renderer renderer in _infectedVisualInstance.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer == null)
+                    continue;
+                renderer.enabled = renderer.transform == visualRoot || renderer.transform.IsChildOf(visualRoot);
+            }
+
+            _infectedAnimator.applyRootMotion = false;
+            if (infectedAnimatorController != null)
+                _infectedAnimator.runtimeAnimatorController = infectedAnimatorController;
+        }
 
         _infectedVisualInstance.SetActive(false);
     }
@@ -92,6 +144,17 @@ public partial class PlayerController
     public void PlayRoleAttackAnimation()
     {
         SetAnimatorTrigger("Attack");
+        if (_playerState != null && _playerState.IsInfected)
+        {
+            PlayerCamera cameraController = GetComponent<PlayerCamera>();
+            if (cameraController != null)
+                cameraController.PlayInfectedAttackFeedback();
+        }
+    }
+
+    public void PlayRoleFeverCastAnimation()
+    {
+        SetAnimatorTrigger("FeverCast");
     }
 
     public void PlayRoleSniffAnimation()
@@ -102,6 +165,18 @@ public partial class PlayerController
     public void PlayRoleOutbreakAnimation()
     {
         SetAnimatorTrigger("Howl");
+    }
+
+    public Animator InfectedVisualAnimator => _infectedAnimator;
+
+    public void PlayRoleParalysisAnimation()
+    {
+        SetAnimatorTrigger("Paralysis");
+    }
+
+    public void PlayRoleTrailAnimation()
+    {
+        SetAnimatorTrigger("Trail");
     }
 
     private void SetAnimatorTrigger(string parameterName)
@@ -120,6 +195,17 @@ public partial class PlayerController
         foreach (AnimatorControllerParameter parameter in animator.parameters)
         {
             if (parameter.type == parameterType && parameter.name == parameterName)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasAnimatorParameterHash(Animator animator, int hash)
+    {
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.nameHash == hash)
                 return true;
         }
 

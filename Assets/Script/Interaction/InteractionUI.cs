@@ -54,6 +54,7 @@ namespace Outbreak.Interaction
         private RectTransform radialRect;
         private LayoutElement radialLayoutElement;
         private RectTransform keycapRect;
+        private TextMeshProUGUI keyLabel;
 
         private static Sprite _cachedCircleSprite;
         private static Sprite _cachedHollowRingSprite;
@@ -72,6 +73,14 @@ namespace Outbreak.Interaction
             EnsureUIStructure();
             EnsureCrosshairConfigured();
             Hide();
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this)
+            {
+                _instance = null;
+            }
         }
 
         public static Sprite GetOrCreateCircleSprite(int size = 32)
@@ -351,6 +360,7 @@ namespace Outbreak.Interaction
                     kTxtRect.offsetMax = Vector2.zero;
 
                     if (bestFont != null) kTmp.font = bestFont;
+                    keyLabel = kTmp;
                     kTmp.text = "E";
                     kTmp.fontSize = 22f; // Cỡ chữ 22 theo yêu cầu
                     kTmp.fontStyle = FontStyles.Bold;
@@ -612,12 +622,27 @@ namespace Outbreak.Interaction
                 text = Regex.Replace(text, @"\((\d+%)\)", "(<color=#00F5FF>$1</color>)");
             }
 
+            // Loại bỏ các ký tự đặc biệt/emoji ngoài Font Atlas để tránh lỗi thiếu ký tự Unicode TMP
+            text = text
+                .Replace("⚠️", "[!]")
+                .Replace("⚡", "[PWR]")
+                .Replace("✓", "[OK]")
+                .Replace("★", "*")
+                .Replace("◆", ">")
+                .Replace("✕", "X")
+                .Replace("↺", "[R]")
+                .Replace("➔", "->")
+                .Replace("▶", ">")
+                .Replace("👁️", "")
+                .Replace("👁", "");
+
             return text;
         }
 
-        public void ShowPrompt(string text, bool showProgress = false, float initialProgress = 0f)
+        public void ShowPrompt(string text, bool showProgress = false, float initialProgress = 0f, bool canPress = true, string key = "E")
         {
             SetCrosshairState(true);
+            SetKeyState(canPress, key);
 
             if (rootContainer != null)
             {
@@ -721,8 +746,18 @@ namespace Outbreak.Interaction
             }
         }
 
+        private void SetKeyState(bool canPress, string key = "E")
+        {
+            if (keyLabel == null && keycapRect != null)
+                keyLabel = keycapRect.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (keyLabel == null) return;
+            keyLabel.text = canPress ? key : "X";
+            keyLabel.color = canPress ? Color.white : new Color(1f, 0.42f, 0.38f, 1f);
+        }
+
         public void Hide()
         {
+            SetKeyState(true);
             if (rootContainer != null)
                 rootContainer.SetActive(false);
 

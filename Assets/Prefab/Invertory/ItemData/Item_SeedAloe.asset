@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e212fe0084ddae34c99f75892f8ef60e, type: 3}
+  m_Name: Item_SeedAloe
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
+  itemId: item_seed_aloe
+  itemName: "H\u1EA1t nha \u0111am"
+  description: "Tr\u1ED3ng ra nha \u0111am \u0111\u1EC3 ch\u1EBF thu\u1ED1c m\u1EA1nh."
+  icon: {fileID: 21300000, guid: a22bb002cc334f6180ab12cd34ef5702, type: 3}
+  maxStack: 5
+  itemType: 3
+  actionType: 1
+  equipSlot: 0
+  equipPrefab: {fileID: 0}
+  effects: []
+  dropPrefab: {fileID: 0}
+  throwForce: 6
+  throwAngle: 15
+  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 0.4

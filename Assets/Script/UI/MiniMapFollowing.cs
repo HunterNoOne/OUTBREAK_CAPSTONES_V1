@@ -23,12 +23,31 @@ namespace OUTBREAK.UI
         [Tooltip("Nếu tích chọn: Bản đồ xoay theo góc nhìn nhân vật. Nếu bỏ tích: Bản đồ cố định hướng Bắc, Marker xoay.")]
         public bool rotateWithPlayer = false;
 
+        private void Awake()
+        {
+            // Tự động vô hiệu hóa Camera Minimap cũ nếu có MinimapController mới (kiểu Among Us)
+            if (FindFirstObjectByType<Outbreak.Minimap.MinimapController>() != null || Outbreak.Minimap.MinimapController.Instance != null)
+            {
+                gameObject.SetActive(false);
+                enabled = false;
+                return;
+            }
+        }
+
+        private float _searchPlayerTimer = 0f;
+        private const float SearchPlayerInterval = 0.5f;
+
         private void LateUpdate()
         {
-            // Tự động tìm Local Player nếu chưa gán
+            // Tự động tìm Local Player nếu chưa gán (giới hạn tần suất 0.5s/lần để tránh lag CPU)
             if (player == null)
             {
-                FindLocalPlayer();
+                _searchPlayerTimer -= Time.deltaTime;
+                if (_searchPlayerTimer <= 0f)
+                {
+                    _searchPlayerTimer = SearchPlayerInterval;
+                    FindLocalPlayer();
+                }
                 if (player == null) return;
             }
 
@@ -67,17 +86,42 @@ namespace OUTBREAK.UI
             var controllers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
             foreach (var pc in controllers)
             {
-                if (pc.HasInputAuthority)
+                // Kiểm tra Object hợp lệ trước khi lấy HasInputAuthority để tránh lỗi NullReference trên client
+                if (pc != null && pc.Object != null && pc.Object.IsValid && pc.HasInputAuthority)
                 {
                     player = pc.transform;
                     break;
                 }
             }
 
-            // Fallback trường hợp test offline / không có Network
+            // Fallback: Tìm InfectedController cho Role Infected
+            if (player == null)
+            {
+                var infectedControllers = FindObjectsByType<Outbreak.Infected.InfectedController>(FindObjectsSortMode.None);
+                foreach (var ic in infectedControllers)
+                {
+                    if (ic.HasInputAuthority)
+                    {
+                        player = ic.transform;
+                        Debug.Log($"[MiniMapFollowing] Đã tìm thấy Infected player: {ic.name}", this);
+                        break;
+                    }
+                }
+            }
+
+            // Fallback trường hợp test offline (không có network thì mới lấy player đầu tiên)
             if (player == null && controllers.Length > 0)
             {
-                player = controllers[0].transform;
+                var runner = FindAnyObjectByType<Fusion.NetworkRunner>();
+                if (runner == null && Fusion.NetworkRunner.Instances.Count > 0)
+                {
+                    runner = Fusion.NetworkRunner.Instances[0];
+                }
+
+                if (runner == null || !runner.IsRunning)
+                {
+                    player = controllers[0].transform;
+                }
             }
         }
     }

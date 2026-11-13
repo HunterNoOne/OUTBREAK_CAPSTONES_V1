@@ -74,7 +74,8 @@ namespace Outbreak.Crafting
             _station = station;
             _player = player;
             _inventory = player.Inventory;
-            _recipe = FirstMedicalRecipe(station.RecipeDatabase);
+            _recipe = null;
+            RebuildRecipeList();
             if (_inventory != null) _inventory.OnInventoryChanged += Refresh;
             _open = true;
             SetVisible(true);
@@ -91,6 +92,11 @@ namespace Outbreak.Crafting
             {
                 Close(true);
                 return;
+            }
+            if (Keyboard.current != null && _station != null)
+            {
+                if (Keyboard.current.qKey.wasPressedThisFrame) CycleRecipe(-1);
+                if (Keyboard.current.eKey.wasPressedThisFrame) CycleRecipe(1);
             }
             PlayerState state = _player != null ? _player.GetComponent<PlayerState>() : null;
             if (_station == null || _player == null || state == null
@@ -137,7 +143,7 @@ namespace Outbreak.Crafting
                 return;
             }
             recipeNameText.text = _recipe.displayName.ToUpperInvariant();
-            descriptionText.text = _recipe.description;
+            descriptionText.text = _recipe.description + "\nQ / E để đổi công thức";
             recipeIcon.sprite = _recipe.icon;
             recipeIcon.enabled = _recipe.icon != null;
             durationText.text = $"{_recipe.craftDuration:0.#} GIÂY";
@@ -147,7 +153,9 @@ namespace Outbreak.Crafting
 
         private void Refresh()
         {
-            if (!_open || _recipe == null || _inventory == null) return;
+            if (!_open || _inventory == null || _station == null) return;
+            RebuildRecipeList();
+            if (_recipe == null) return;
             StringBuilder requirements = new StringBuilder();
             foreach (CraftingIngredient ingredient in _recipe.ingredients)
             {
@@ -162,8 +170,39 @@ namespace Outbreak.Crafting
                     .Append(name).AppendLine();
             }
             ingredientsText.text = requirements.ToString().TrimEnd();
+            ApplyRecipe();
             RefreshProgress();
             RefreshCraftButton();
+        }
+
+        private readonly System.Collections.Generic.List<CraftingRecipe> _medicalRecipes = new();
+        private int _recipeIndex;
+
+        private void CycleRecipe(int direction)
+        {
+            if (_medicalRecipes.Count == 0) return;
+            _recipeIndex = (_recipeIndex + direction + _medicalRecipes.Count) % _medicalRecipes.Count;
+            _recipe = _medicalRecipes[_recipeIndex];
+            ApplyRecipe();
+            Refresh();
+        }
+
+        private void RebuildRecipeList()
+        {
+            _medicalRecipes.Clear();
+            if (_station.RecipeDatabase == null) return;
+            foreach (CraftingRecipe recipe in _station.RecipeDatabase.Recipes)
+            {
+                if (recipe != null && recipe.stationType == CraftingStationType.Medical)
+                    _medicalRecipes.Add(recipe);
+            }
+            if (_medicalRecipes.Count == 0)
+            {
+                _recipe = null;
+                return;
+            }
+            _recipeIndex = Mathf.Clamp(_recipeIndex, 0, _medicalRecipes.Count - 1);
+            _recipe = _medicalRecipes[_recipeIndex];
         }
 
         private void RefreshProgress()
@@ -226,14 +265,6 @@ namespace Outbreak.Crafting
             canvasGroup.alpha = visible ? 1f : 0f;
             canvasGroup.interactable = visible;
             canvasGroup.blocksRaycasts = visible;
-        }
-
-        private static CraftingRecipe FirstMedicalRecipe(CraftingRecipeDatabase database)
-        {
-            if (database == null) return null;
-            foreach (CraftingRecipe recipe in database.Recipes)
-                if (recipe != null && recipe.stationType == CraftingStationType.Medical) return recipe;
-            return null;
         }
 
         private static string ResultLabel(CraftingResult result) => result switch

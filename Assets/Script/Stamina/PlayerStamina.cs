@@ -75,7 +75,8 @@ public sealed class PlayerStamina : MonoBehaviour
         bool isMoving,
         float deltaTime,
         float drainMultiplier = 1f,
-        float regenMultiplier = 1f)
+        float regenMultiplier = 1f,
+        bool ignoreExhaustion = false)
     {
         deltaTime = Mathf.Max(0f, deltaTime);
         drainMultiplier = Mathf.Max(0f, drainMultiplier);
@@ -85,7 +86,7 @@ public sealed class PlayerStamina : MonoBehaviour
         MovementState previousState = State;
         bool wasExhausted = IsExhausted;
 
-        if (IsExhausted && CurrentStamina >= runResumeThreshold)
+        if (IsExhausted && (CurrentStamina >= runResumeThreshold || (ignoreExhaustion && CurrentStamina > 0.01f)))
             IsExhausted = false;
 
         bool wantsRun = runRequested && isMoving && !silentRequested;
@@ -160,5 +161,19 @@ public sealed class PlayerStamina : MonoBehaviour
         {
             Changed?.Invoke(this);
         }
+    }
+
+    /// <summary>
+    /// Tiêu hao tức thì một lượng thể lực (ví dụ khi vung vũ khí cận chiến).
+    /// </summary>
+    public bool ConsumeStamina(float amount)
+    {
+        if (amount <= 0f) return true;
+        if (CurrentStamina < amount) return false;
+        CurrentStamina = Mathf.Max(0f, CurrentStamina - amount);
+        if (CurrentStamina <= 0f)
+            IsExhausted = true;
+        Changed?.Invoke(this);
+        return true;
     }
 }

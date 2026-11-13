@@ -17,10 +17,22 @@ namespace OUTBREAK.Lobby
 
         [Header("Spawn Layout")]
         [SerializeField] private Vector3 startPosition = new Vector3(-2.5f, 0.4f, 3.5f);
+#pragma warning disable CS0414
         [SerializeField] private float itemSpacing = 1.0f;
+#pragma warning restore CS0414
 
         private bool _hasSpawned = false;
         private NetworkRunner _runner;
+
+        private void Awake()
+        {
+            if (itemDatabase == null)
+            {
+#if UNITY_EDITOR
+                itemDatabase = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemDatabase>("Assets/Prefab/Invertory/ItemDatabase.asset");
+#endif
+            }
+        }
 
         private void Start()
         {
@@ -51,12 +63,28 @@ namespace OUTBREAK.Lobby
             SpawnTestItems();
         }
 
+        private void Update()
+        {
+            if (_runner != null && _runner.IsServer && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f9Key.wasPressedThisFrame)
+            {
+                SpawnTestItems();
+            }
+        }
+
         private void SpawnTestItems()
         {
             if (_runner == null || !_runner.IsServer) return;
 
+            var player = FindFirstObjectByType<PlayerController>();
+            Vector3 basePos = player != null 
+                ? player.transform.position + player.transform.forward * 1.5f + Vector3.up * 0.3f
+                : startPosition;
+
             string[] itemIds = new string[]
             {
+                "item_gold_coin",
+                "item_scrap_battery",
+                "item_scrap_wires",
                 "Mask",
                 "item_gloves",
                 "item_sedative",
@@ -75,8 +103,8 @@ namespace OUTBREAK.Lobby
                     continue;
                 }
 
-                Vector3 spawnPos = startPosition + new Vector3(i * itemSpacing, 0f, 0f);
-                Quaternion spawnRot = Quaternion.Euler(0f, 45f * i, 0f);
+                Vector3 spawnPos = basePos + new Vector3((i - 1) * itemSpacing, 0f, 0f);
+                Quaternion spawnRot = Quaternion.Euler(0f, 25f * i, 0f);
 
                 NetworkObject spawnedObj = _runner.Spawn(data.dropPrefab, spawnPos, spawnRot, inputAuthority: null);
                 if (spawnedObj != null)

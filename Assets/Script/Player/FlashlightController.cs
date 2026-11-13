@@ -1,4 +1,5 @@
 using UnityEngine;
+using Fusion;
 using Outbreak.Inventory;
 
 namespace Outbreak.Player
@@ -13,25 +14,42 @@ namespace Outbreak.Player
     /// 2. Đảm bảo ItemData của đèn pin có dropPrefab có chứa Light (Spotlight) bên trong.
     /// 3. Không cần gán gì thêm, script tự tìm HeldItemController và Light.
     /// </summary>
-    public class FlashlightController : MonoBehaviour
+    public class FlashlightController : NetworkBehaviour
     {
         [Header("Settings")]
         [SerializeField] private string flashlightItemId = "item_flashlight";
 
         [Header("Battery & Light Settings")]
         [SerializeField] private float _maxBattery = 100f;
-        [SerializeField] private float _drainRate = 2f; // Pin giảm mỗi giây
+#pragma warning disable CS0414
+        [SerializeField] private float _drainRate = 0f; // Pin vô hạn
         [SerializeField] private float _lowBatteryThreshold = 20f;
+#pragma warning restore CS0414
         [SerializeField] private float _spotAngle = 55f; // Góc chiếu hình phễu
         [SerializeField] private float _range = 25f; // Tầm chiếu xa
         [SerializeField] private float _defaultIntensity = 2f; // Độ sáng tối đa
 
         [Header("Audio Settings")]
+#pragma warning disable CS0414
         [SerializeField] private AudioSource _audioSource;
         [SerializeField] private AudioClip _lowBatteryClip;
         [SerializeField] private float _warningInterval = 5f;
+#pragma warning restore CS0414
+
+        [Header("Light Stabilization (Chống rung lắc khi chạy)")]
+        [Tooltip("Ổn định hướng chiếu sáng để không bị rung lắc theo animation vung tay")]
+        [SerializeField] private bool _stabilizeLight = true;
+        [Tooltip("Khóa góc xoay của ánh sáng theo hướng nhìn Camera (Local Player)")]
+        [SerializeField] private bool _lockRotationToCamera = true;
+        [Tooltip("Đưa vị trí nguồn sáng lên gần tầm nhìn camera (Local Player) để không bị thụt lùi ra sau thân khi chạy")]
+        [SerializeField] private bool _stabilizePositionForLocal = true;
+        [Tooltip("Offset vị trí nguồn sáng so với camera của Local Player (X: phải, Y: lên, Z: tới)")]
+        [SerializeField] private Vector3 _localCameraOffset = new Vector3(0.18f, -0.12f, 0.2f);
+        [Tooltip("Tốc độ xoay mượt theo camera. Đặt 0 để khóa cứng 100% không trễ (tâm sáng cố định giữa màn hình)")]
+        [SerializeField] private float _smoothRotationSpeed = 0f;
 
         private PlayerController _player;
+        private PlayerCamera _playerCamera;
         private InventoryManager _inventory;
         private HeldItemController _heldItem;
 
@@ -40,22 +58,47 @@ namespace Outbreak.Player
         private Light _currentLight = null;
 
         private float _currentBattery;
-        private float _lastWarningTime;
         
         private int _activeSlot = -1;
-        private float _lastSyncTime = 0f;
         // ── FPS Opt: cache holdPoint để không GetComponentInChildren mỗi frame ──
         private Transform _cachedHoldPoint = null;
+
+        [Networked, OnChangedRender(nameof(OnFlashlightStateChanged))]
+        public NetworkBool IsOnNetworked { get; set; }
+
+        private void OnFlashlightStateChanged()
+        {
+            _isOn = IsOnNetworked;
+            if (_currentLight != null)
+                _currentLight.enabled = _isOn;
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        public void Rpc_ToggleFlashlight(NetworkBool on)
+        {
+            IsOnNetworked = on;
+        }
 
         private void Awake()
         {
             _player = GetComponentInParent<PlayerController>();
             _inventory = GetComponentInParent<InventoryManager>();
             _heldItem = GetComponentInParent<HeldItemController>();
+            _playerCamera = GetComponentInParent<PlayerCamera>();
+            if (_playerCamera == null)
+                _playerCamera = GetComponent<PlayerCamera>();
+        }
+
+        private void LateUpdate()
+        {
+            StabilizeFlashlightBeam();
         }
 
         private void Update()
         {
+            // Luôn cập nhật tham chiếu Light từ model đang cầm trên tay cho cả Proxy và InputAuthority
+            RefreshLightReference();
+
             if (_player == null || !_player.HasInputAuthority) return;
 
             bool hadFlashlight = _hasFlashlight;
@@ -98,17 +141,14 @@ namespace Outbreak.Player
             if (UnityEngine.InputSystem.Keyboard.current != null &&
                 UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame)
             {
-                // Chỉ bật được nếu có đèn pin và còn pin
-                if (_hasFlashlight && _currentBattery > 0)
+                // Bật/tắt nếu nhân vật có đèn pin trong túi hoặc đang cầm trên tay
+                if (_hasFlashlight)
                 {
                     SetFlashlight(!_isOn);
                 }
             }
 
-            // Luôn cập nhật tham chiếu Light từ model đang cầm trên tay
-            RefreshLightReference();
-            
-            // Xử lý giảm pin, cảnh báo và nhấp nháy
+            // Đèn pin pin vô hạn
             HandleBattery();
         }
 
@@ -116,51 +156,12 @@ namespace Outbreak.Player
         {
             if (!_isOn || !_hasFlashlight) return;
 
-            // Trừ pin dần theo thời gian
-            _currentBattery -= _drainRate * Time.deltaTime;
-            _currentBattery = Mathf.Clamp(_currentBattery, 0, _maxBattery);
+            // Cơ chế pin vô hạn: luôn giữ mức pin tối đa và độ sáng ổn định không nhấp nháy
+            _currentBattery = _maxBattery;
 
-            // Đồng bộ pin lên Server/Túi đồ mỗi 1 giây (để đỡ lag mạng)
-            if (Time.time - _lastSyncTime > 1f && _inventory != null && _activeSlot != -1)
+            if (_currentLight != null && Mathf.Abs(_currentLight.intensity - _defaultIntensity) > 0.01f)
             {
-                _inventory.UpdateItemDurability(_activeSlot, _currentBattery);
-                _lastSyncTime = Time.time;
-            }
-
-            // Tắt đèn nếu hết pin
-            if (_currentBattery <= 0)
-            {
-                SetFlashlight(false);
-                return;
-            }
-
-            // Xử lý hiệu ứng pin yếu
-            if (_currentLight != null)
-            {
-                if (_currentBattery <= _lowBatteryThreshold)
-                {
-                    // Tỉ lệ pin còn lại (0 đến 1 trong vùng pin yếu)
-                    float lowRatio = _currentBattery / _lowBatteryThreshold;
-                    float baseIntensity = _defaultIntensity * lowRatio;
-                    
-                    // Nhấp nháy ngẫu nhiên
-                    float flicker = Random.Range(0.6f, 1f); 
-                    _currentLight.intensity = baseIntensity * flicker;
-
-                    // Âm thanh cảnh báo
-                    if (_audioSource != null && _lowBatteryClip != null)
-                    {
-                        if (Time.time - _lastWarningTime >= _warningInterval)
-                        {
-                            _audioSource.PlayOneShot(_lowBatteryClip);
-                            _lastWarningTime = Time.time;
-                        }
-                    }
-                }
-                else
-                {
-                    _currentLight.intensity = _defaultIntensity;
-                }
+                _currentLight.intensity = _defaultIntensity;
             }
         }
 
@@ -193,12 +194,65 @@ namespace Outbreak.Player
                     _currentLight.type = LightType.Spot;
                     _currentLight.spotAngle = _spotAngle;
                     _currentLight.range = _range;
-                    
-                    if (_currentBattery > _lowBatteryThreshold)
-                        _currentLight.intensity = _defaultIntensity;
-                        
+                    _currentLight.intensity = _defaultIntensity;
                     _currentLight.enabled = _isOn;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Ổn định hướng chiếu sáng của đèn pin để giữ ánh sáng đứng yên trước mặt,
+        /// triệt tiêu hoàn toàn rung lắc từ animation vung tay của nhân vật khi di chuyển hoặc chạy.
+        /// Chạy trong LateUpdate() để ghi đè transform sau khi Animator đã xử lý xong các bone.
+        /// </summary>
+        private void StabilizeFlashlightBeam()
+        {
+            if (!_stabilizeLight || _currentLight == null || !_isOn) return;
+
+            // ── Local Player (Người chơi đang trực tiếp điều khiển) ──
+            if (_player != null && _player.HasInputAuthority)
+            {
+                if (_playerCamera == null)
+                {
+                    _playerCamera = _player.GetComponent<PlayerCamera>();
+                    if (_playerCamera == null)
+                        _playerCamera = _player.GetComponentInChildren<PlayerCamera>(true);
+                }
+
+                Camera cam = (_playerCamera != null && _playerCamera.Camera != null) ? _playerCamera.Camera : Camera.main;
+                if (cam != null)
+                {
+                    // 1. Khóa hoặc làm mượt góc xoay theo Camera (rọi thẳng vào tâm màn hình)
+                    if (_lockRotationToCamera)
+                    {
+                        Quaternion targetRot = cam.transform.rotation;
+                        if (_smoothRotationSpeed > 0f)
+                        {
+                            _currentLight.transform.rotation = Quaternion.Slerp(_currentLight.transform.rotation, targetRot, Time.deltaTime * _smoothRotationSpeed);
+                        }
+                        else
+                        {
+                            _currentLight.transform.rotation = targetRot;
+                        }
+                    }
+
+                    // 2. Ổn định vị trí phát sáng (ngang ngực/vai người chơi)
+                    if (_stabilizePositionForLocal)
+                    {
+                        Vector3 targetPos = cam.transform.position +
+                                            cam.transform.right * _localCameraOffset.x +
+                                            cam.transform.up * _localCameraOffset.y +
+                                            cam.transform.forward * _localCameraOffset.z;
+                        _currentLight.transform.position = targetPos;
+                    }
+                }
+            }
+            // ── Remote Player (Đồng đội nhìn thấy nhân vật này) ──
+            else
+            {
+                // Giữ nguồn sáng trên tay model, nhưng hướng rọi thẳng về trước mặt thân nhân vật
+                Transform rootT = _player != null ? _player.transform : transform;
+                _currentLight.transform.rotation = rootT.rotation;
             }
         }
 
@@ -207,6 +261,14 @@ namespace Outbreak.Player
             _isOn = on;
             if (_currentLight != null)
                 _currentLight.enabled = on;
+
+            if (Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority)
+                    IsOnNetworked = on;
+                else if (HasInputAuthority)
+                    Rpc_ToggleFlashlight(on);
+            }
         }
 
         // ---- API cho việc sạc pin ---- //

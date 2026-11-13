@@ -18,7 +18,8 @@ namespace Outbreak.UI
 
         private void Update()
         {
-            if (interactable != null && batterySlider != null)
+            // Phải kiểm tra interactable.Object.IsValid để đảm bảo mạng (Fusion) đã spawn object này xong
+            if (interactable != null && batterySlider != null && interactable.Object != null && interactable.Object.IsValid)
             {
                 // Cập nhật thanh pin dựa trên dữ liệu mạng (NetworkDurability)
                 batterySlider.value = interactable.NetworkDurability;

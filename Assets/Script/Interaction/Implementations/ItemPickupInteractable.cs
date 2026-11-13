@@ -1,4 +1,5 @@
 using Fusion;
+using Outbreak.Crafting;
 using UnityEngine;
 using Outbreak.Inventory;
 using OUTBREAK.Game;
@@ -31,9 +32,27 @@ namespace Outbreak.Interaction
         private string _currentItemName;
         private int _currentAmount;
 
+        public string ItemId => CurrentItemId;
+        public string ItemName => CurrentItemName;
         private string CurrentItemId => !string.IsNullOrEmpty(_currentItemId) ? _currentItemId : itemId;
         private string CurrentItemName => !string.IsNullOrEmpty(_currentItemName) ? _currentItemName : itemName;
         private int CurrentAmount => _currentAmount > 0 ? _currentAmount : amount;
+
+        /// <summary>
+        /// Danh sách toàn bộ ItemPickupInteractable đang active trong scene (Zero-GC registry cho Radar/UI).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<ItemPickupInteractable> AllPickups = new System.Collections.Generic.List<ItemPickupInteractable>();
+
+        private void OnEnable()
+        {
+            if (!AllPickups.Contains(this))
+                AllPickups.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            AllPickups.Remove(this);
+        }
 
         private void Awake()
         {
@@ -41,6 +60,10 @@ namespace Outbreak.Interaction
             _currentItemId = itemId;
             _currentItemName = itemName;
             _currentAmount = amount;
+            if (GetComponent<InteractableOutline>() == null)
+            {
+                gameObject.AddComponent<InteractableOutline>();
+            }
         }
 
         public override void Spawned()
@@ -56,14 +79,41 @@ namespace Outbreak.Interaction
             }
 
             // Nếu đặt sẵn ngoài map (không qua Drop/Throw), khởi tạo Networked properties từ Inspector
-            if (HasStateAuthority && string.IsNullOrEmpty(NetworkItemId.ToString()))
+            if (HasStateAuthority)
             {
-                NetworkItemId = itemId;
-                NetworkItemName = itemName;
-                NetworkAmount = amount;
-                NetworkDurability = 100f; // Mặc định đầy pin
+                ClassifySeedBag();
+                if (string.IsNullOrEmpty(NetworkItemId.ToString()))
+                {
+                    NetworkItemId = itemId;
+                    NetworkItemName = itemName;
+                    NetworkAmount = amount;
+                    NetworkDurability = 100f;
+                }
             }
             SyncRuntimeCache();
+        }
+
+        private void ClassifySeedBag()
+        {
+            if (itemId != PlantPotInteractable.SeedItemId && itemId != "item_seed") return;
+            int kind = Mathf.Abs(Mathf.RoundToInt(transform.position.x + transform.position.z * 2f)) % 3;
+            switch (kind)
+            {
+                case 0:
+                    itemId = "item_seed_mint";
+                    itemName = "Hạt bạc hà";
+                    break;
+                case 1:
+                    itemId = "item_seed_aloe";
+                    itemName = "Hạt nha đam";
+                    break;
+                default:
+                    itemId = "item_seed_herb";
+                    itemName = "Hạt thảo dược";
+                    break;
+            }
+            _currentItemId = itemId;
+            _currentItemName = itemName;
         }
 
         public override void Render()
@@ -158,22 +208,24 @@ namespace Outbreak.Interaction
         {
             if (!CanPickUpItems(player)) return;
 
-            // Inventory chỉ ghi trên máy mô phỏng. Quyền nhặt là Survivor hoặc DCA, không phải Host.
-            if (Runner != null && Object != null && Object.IsValid && HasStateAuthority)
+            string currentId = CurrentItemId;
+            int currentAmt = CurrentAmount;
+            string currentName = CurrentItemName;
+
+            var inventory = player != null ? player.GetComponent<InventoryManager>() : null;
+            if (inventory == null) return;
+
+            if (!inventory.CanAddItem(currentId, currentAmt))
             {
-                string currentId = CurrentItemId;
-                int currentAmt = CurrentAmount;
-                string currentName = CurrentItemName;
+                Debug.LogWarning($"[ItemPickup] Túi đồ {player.name} đã đầy, từ chối nhặt {currentName}!");
+                return;
+            }
 
-                var inventory = player.GetComponent<InventoryManager>();
-                if (inventory != null)
+            // 1. Chạy trên mạng Photon Fusion (Host/Server giữ StateAuthority)
+            if (Runner != null && Object != null && Object.IsValid)
+            {
+                if (HasStateAuthority)
                 {
-                    if (!inventory.CanAddItem(currentId, currentAmt))
-                    {
-                        Debug.LogWarning($"[ItemPickup] Túi đồ {player.name} đã đầy, từ chối nhặt {currentName}!");
-                        return;
-                    }
-
                     bool added = inventory.AddItem(currentId, currentAmt, NetworkDurability);
                     if (added)
                     {
@@ -186,12 +238,29 @@ namespace Outbreak.Interaction
                     }
                 }
             }
+            else
+            {
+                // 2. Chạy Offline / Singleplayer / Test scene trong Editor
+                bool added = inventory.AddItem(currentId, currentAmt, 100f);
+                if (added)
+                {
+                    Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt}) [Offline Mode]");
+                    Destroy(gameObject);
+                }
+                else
+                {
+                    Debug.LogWarning("[ItemPickup] Không thể thêm vào kho đồ (Offline)!");
+                }
+            }
         }
 
         private static bool CanPickUpItems(PlayerController player)
         {
-            PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
-            return state != null && (state.IsSurvivor || state.IsDCA);
+            if (player == null) return false;
+            PlayerState state = player.GetComponent<PlayerState>();
+            // Chỉ chặn nhặt nếu người chơi đã bị biến đổi thành quái vật Infected
+            if (state != null && state.IsInfected) return false;
+            return true;
         }
 
         public override void FixedUpdateNetwork()
@@ -200,17 +269,17 @@ namespace Outbreak.Interaction
 
             if (!HasStateAuthority) return;
 
-            // Bảo vệ chống rơi xuyên sàn hoặc văng ra ngoài không gian (Anti-fall through floor)
-            if (transform.position.y < -0.5f)
+            // Bảo vệ chống rơi xuyên map vào void (Void recovery an toàn)
+            if (transform.position.y < -15f)
             {
-                Vector3 rayOrigin = new Vector3(transform.position.x, 5f, transform.position.z);
-                if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 25f, ~0, QueryTriggerInteraction.Ignore))
+                Vector3 rayOrigin = new Vector3(transform.position.x, 15f, transform.position.z);
+                if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 50f, ~0, QueryTriggerInteraction.Ignore))
                 {
-                    transform.position = hit.point + Vector3.up * 0.15f;
+                    transform.position = hit.point + Vector3.up * 0.2f;
                 }
                 else
                 {
-                    transform.position = new Vector3(transform.position.x, 0.15f, transform.position.z);
+                    transform.position = new Vector3(transform.position.x, 0.5f, transform.position.z);
                 }
 
                 var rb = GetComponent<Rigidbody>();

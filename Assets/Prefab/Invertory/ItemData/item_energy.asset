@@ -18,6 +18,14 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: f8aac7c4211764f40959574f582e471d, type: 3}
   maxStack: 5
   itemType: 3
+  actionType: 1
+  equipSlot: 0
+  equipPrefab: {fileID: 0}
+  effects: []
   dropPrefab: {fileID: 1793236600707123802, guid: b1cacb8ef0ade8e4f875d2d1fedce78a, type: 3}
   throwForce: 10
   throwAngle: 15
+  heldPositionOffset: {x: 0, y: 0, z: 0}
+  heldRotationOffset: {x: 0, y: 0, z: 0}
+  heldScale: 0.8
+  animPose: 1

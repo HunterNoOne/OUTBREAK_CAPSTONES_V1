@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { BookOpen, RefreshCw, Trash2, Sparkles, Filter, CheckCircle, Circle } from 'lucide-react';
 import { adminApi } from '../api';
 
-const CATEGORIES = ['All', 'Biology', 'Chemistry', 'Physics', 'Environment', 'Health'];
+const CATEGORIES = ['All', 'prevention', 'vaccination', 'quarantine', 'contact_tracing', 'epidemiology', 'general'];
 
 export default function PageQuizPool() {
   const [questions, setQuestions] = useState([]);
@@ -10,7 +10,7 @@ export default function PageQuizPool() {
   const [category, setCategory]   = useState('All');
   const [generating, setGenerating] = useState(false);
   const [genCount, setGenCount]   = useState(5);
-  const [genCategory, setGenCategory] = useState('Biology');
+  const [genCategory, setGenCategory] = useState('prevention');
   const [deleting, setDeleting]   = useState(null);
 
   const loadPool = useCallback(async () => {

@@ -16,6 +16,14 @@ namespace Outbreak.Game.Items
         [Tooltip("Tỉ lệ rớt mặc định nếu gọi API thất bại, rớt mạng hoặc backend sập.")]
         public List<ItemSpawnConfig> defaultFallbackConfigs = new List<ItemSpawnConfig>();
 
+        private void Awake()
+        {
+            if (defaultFallbackConfigs == null)
+            {
+                defaultFallbackConfigs = new List<ItemSpawnConfig>();
+            }
+        }
+
         // Hàm này có thể được gọi từ Game Manager khi Host/Server bắt đầu map
         public void FetchAndSpawn()
         {

@@ -84,8 +84,52 @@ namespace OUTBREAK.UI
                     return;
                 }
 
+                // Nếu đang có bất kỳ Popup / Minigame / Quiz / Túi đồ nào đang mở (hoặc vừa đóng cùng frame này),
+                // thì nhường phím ESC cho UI đó đóng, TUYỆT ĐỐI không bật Pause Menu!
+                if (!isPaused && ShouldBlockPauseMenu())
+                {
+                    return;
+                }
+
                 TogglePause();
             }
+        }
+
+        /// <summary>
+        /// Kiểm tra xem có UI tương tác / minigame nào trong gameplay đang mở không.
+        /// Giúp ESC đóng popup gameplay trước thay vì bật Pause Menu đè lên.
+        /// </summary>
+        private bool ShouldBlockPauseMenu()
+        {
+            // 1. Educational Quiz (Trạm kiến thức hoặc Tablet Sơ Tán)
+            if (QuizUIController.BlocksPause)
+                return true;
+
+            // 2. Túi đồ Inventory
+            if (Outbreak.UI.InventoryUIManager.BlocksPause)
+                return true;
+
+            // 3. Bàn chế tạo Crafting
+            if (Outbreak.Crafting.CraftingUI.BlocksPause)
+                return true;
+
+            // 4. Minigame Bảng Mạch / Dây điện / Trạm điện
+            if (Outbreak.CircuitMinigame.CircuitMinigameManager.IsMinigameActive)
+                return true;
+
+            // 5. Trạm pha chế hóa chất
+            if (Outbreak.Game.ChemicalMixingStation.BlocksPause)
+                return true;
+
+            // 6. Cheat Tool cho Dev
+            if (OUTBREAK.Dev.GameCheatTool.IsOpen)
+                return true;
+
+            // 7. Chọn kỹ năng Infected
+            if (InfectedSkillPickHUD.IsChoosingSkill)
+                return true;
+
+            return false;
         }
 
         public void TogglePause()
@@ -166,22 +210,42 @@ namespace OUTBREAK.UI
 
         private void OnLeaveMatchClicked()
         {
-            Debug.Log("<color=#FF5555>[GamePauseUI] Người chơi bấm 'RỜI TRẬN' -> Thoát về sảnh Dat_Lobby...</color>");
+            Debug.Log("<color=#FF5555>[GamePauseUI] Người chơi bấm 'RỜI TRẬN' -> Thoát về sảnh an toàn...</color>");
 
             isPaused = false;
             IsGamePaused = false;
 
+            // 1. Chống spam click và cập nhật trạng thái UI
+            if (btnLeaveMatch != null)
+            {
+                btnLeaveMatch.interactable = false;
+                var txt = btnLeaveMatch.GetComponentInChildren<TextMeshProUGUI>();
+                if (txt != null) txt.text = "ĐANG RỜI TRẬN...";
+            }
+            if (btnResume != null) btnResume.interactable = false;
+            if (btnSettings != null) btnSettings.interactable = false;
+
+            // 2. Ẩn menu Pause và giải phóng chuột
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (dimBackground != null) dimBackground.SetActive(false);
+
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
+            // 3. Khóa input gameplay và ẩn crosshair
+            SetCrosshairVisible(false);
+            SetPlayerInputLocked(true);
+
+            // 4. Ngắt kết nối mạng an toàn qua NetworkManager
             if (NetWorkManager.Instance != null)
             {
-                NetWorkManager.Instance.LobbySceneName = "Dat_Lobby";
+                NetWorkManager.Instance.LobbySceneName = "Trieu_Lobby_V2";
                 NetWorkManager.Instance.Disconnect();
             }
             else
             {
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Dat_Lobby");
+                string targetScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2") ? "Trieu_Lobby_V2" : "Dat_Lobby";
+                UnityEngine.SceneManagement.SceneManager.LoadScene(targetScene);
             }
         }
 

@@ -10,6 +10,7 @@ namespace Outbreak.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Produces("application/json")]
+[Authorize(Roles = "admin,Admin,manager,Manager")]
 public class AdminController : ControllerBase
 {
     private readonly FirestoreDb _db;
@@ -17,8 +18,12 @@ public class AdminController : ControllerBase
     private readonly ILogger<AdminController> _logger;
 
     [HttpGet("debug-set-admin/{uid}")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> DebugSetAdmin(string uid)
     {
+        if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != "Development")
+            return NotFound(new { error = "Endpoint chỉ khả dụng trong môi trường Development." });
+
         // Set Role Firestore
         await _db.Collection("users").Document(uid).SetAsync(
             new Dictionary<string, object> { ["role"] = "Admin" }, 
@@ -160,6 +165,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPut("users/{uid}/ban")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> ToggleUserBan(string uid, [FromBody] ToggleBanRequest request)
     {
         var docRef = _db.Collection("users").Document(uid);
@@ -170,6 +176,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPut("users/{uid}/elo")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> UpdateUserElo(string uid, [FromBody] UpdateEloRequest request)
     {
         var docRef = _db.Collection("users").Document(uid);
@@ -207,6 +214,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPut("config/ai")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> UpdateAiConfig([FromBody] UpdateAiConfigRequest request)
     {
         var docRef = _db.Collection("system_config").Document("ai_settings");
@@ -250,6 +258,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpPost("quiz/generate-batch")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> GenerateBatchQuestions([FromQuery] int count = 10, [FromQuery] string? category = null)
     {
         count = Math.Clamp(count, 5, 30);
@@ -286,6 +295,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpDelete("quiz/{contentId}")]
+    [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> DeleteQuizQuestion(string contentId)
     {
         await _db.Collection("educational_content").Document(contentId).DeleteAsync();
