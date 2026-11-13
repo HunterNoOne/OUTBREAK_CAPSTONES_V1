@@ -19,6 +19,8 @@ namespace OUTBREAK.Core
         public const string PREF_DISPLAY_MODE      = "Settings_DisplayMode";
         public const string PREF_RESOLUTION_WIDTH  = "Settings_ResolutionWidth";
         public const string PREF_RESOLUTION_HEIGHT = "Settings_ResolutionHeight";
+        public const string PREF_REFRESH_RATE_NUM  = "Settings_RefreshRateNum";
+        public const string PREF_REFRESH_RATE_DEN  = "Settings_RefreshRateDen";
         public const string PREF_REFRESH_RATE      = "Settings_RefreshRate";
         public const string PREF_FULLSCREEN        = "Settings_FullScreen";
 
@@ -54,7 +56,28 @@ namespace OUTBREAK.Core
                 int height = PlayerPrefs.GetInt(PREF_RESOLUTION_HEIGHT, Screen.currentResolution.height);
                 FullScreenMode mode = (FullScreenMode)modeInt;
 
-                Screen.SetResolution(width, height, mode);
+                RefreshRate refreshRate = Screen.currentResolution.refreshRateRatio;
+                if (PlayerPrefs.HasKey(PREF_REFRESH_RATE_NUM) && PlayerPrefs.HasKey(PREF_REFRESH_RATE_DEN))
+                {
+                    uint num = (uint)PlayerPrefs.GetInt(PREF_REFRESH_RATE_NUM, (int)refreshRate.numerator);
+                    uint den = (uint)PlayerPrefs.GetInt(PREF_REFRESH_RATE_DEN, (int)refreshRate.denominator);
+                    if (den > 0)
+                    {
+                        refreshRate = new RefreshRate { numerator = num, denominator = den };
+                    }
+                }
+                else if (PlayerPrefs.HasKey(PREF_REFRESH_RATE))
+                {
+                    int legacyHz = PlayerPrefs.GetInt(PREF_REFRESH_RATE, 0);
+                    if (legacyHz > 0)
+                    {
+                        refreshRate = new RefreshRate { numerator = (uint)legacyHz, denominator = 1 };
+                    }
+                }
+
+                // Kiểm tra xem mode này có trong danh sách hỗ trợ không; nếu không, fallback an toàn về mode gần nhất
+                Resolution targetRes = FindClosestSupportedResolution(width, height, refreshRate);
+                Screen.SetResolution(targetRes.width, targetRes.height, mode, targetRes.refreshRateRatio);
             }
             else
             {
@@ -62,6 +85,48 @@ namespace OUTBREAK.Core
                 bool isFull = PlayerPrefs.GetInt(PREF_FULLSCREEN, Screen.fullScreen ? 1 : 0) == 1;
                 Screen.fullScreenMode = isFull ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
             }
+        }
+
+        private Resolution FindClosestSupportedResolution(int width, int height, RefreshRate targetRate)
+        {
+            Resolution[] all = Screen.resolutions;
+            if (all == null || all.Length == 0)
+            {
+                Resolution cur = Screen.currentResolution;
+                cur.width = width;
+                cur.height = height;
+                cur.refreshRateRatio = targetRate;
+                return cur;
+            }
+
+            Resolution bestMatch = all[0];
+            double targetHz = targetRate.denominator > 0 ? (double)targetRate.numerator / targetRate.denominator : 60.0;
+            double minDiff = double.MaxValue;
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                Resolution r = all[i];
+                if (r.width == width && r.height == height)
+                {
+                    double hz = r.refreshRateRatio.value;
+                    double diff = Math.Abs(hz - targetHz);
+                    if (diff < minDiff)
+                    {
+                        minDiff = diff;
+                        bestMatch = r;
+                        if (diff < 0.01) break; // Khớp chính xác
+                    }
+                }
+            }
+
+            // Nếu tìm thấy đúng width x height
+            if (minDiff < double.MaxValue)
+            {
+                return bestMatch;
+            }
+
+            // Nếu độ phân giải cũ không còn tồn tại trên màn hình mới, tìm theo tỷ lệ gần nhất hoặc fallback về currentResolution
+            return Screen.currentResolution;
         }
 
         /// <summary>
@@ -79,7 +144,8 @@ namespace OUTBREAK.Core
 
         /// <summary>
         /// Điền danh sách Resolutions vào Dropdown uGUI/TMP.
-        /// Lọc loại bỏ trùng lặp width x height và ưu tiên tần số quét cao nhất.
+        /// Hiển thị đầy đủ tất cả các cặp Width x Height @ RefreshRate hỗ trợ.
+        /// Sắp xếp tăng dần theo Width, Height, Refresh Rate và loại bỏ trùng lặp.
         /// </summary>
         public void PopulateResolutionDropdown(TMP_Dropdown dropdown)
         {
@@ -94,44 +160,52 @@ namespace OUTBREAK.Core
 
             if (allRes != null && allRes.Length > 0)
             {
-                // Gom nhóm theo width x height, chọn refresh rate lớn nhất của mỗi size
-                var dict = new Dictionary<string, Resolution>();
+                var list = new List<Resolution>();
+                var seenKeys = new HashSet<string>();
+
                 for (int i = 0; i < allRes.Length; i++)
                 {
-                    var r = allRes[i];
-                    string key = $"{r.width}x{r.height}";
-                    if (!dict.ContainsKey(key))
+                    Resolution r = allRes[i];
+                    int hz = Mathf.RoundToInt((float)r.refreshRateRatio.value);
+                    string key = $"{r.width}x{r.height}@{hz}Hz";
+                    if (!seenKeys.Contains(key))
                     {
-                        dict[key] = r;
-                    }
-                    else
-                    {
-                        // Giữ lại option có refresh rate cao hơn
-                        if (r.refreshRateRatio.value > dict[key].refreshRateRatio.value)
-                        {
-                            dict[key] = r;
-                        }
+                        seenKeys.Add(key);
+                        list.Add(r);
                     }
                 }
 
-                int idx = 0;
+                // Sắp xếp tăng dần theo width, height, sau đó theo refreshRateRatio.value
+                list.Sort((a, b) =>
+                {
+                    if (a.width != b.width) return a.width.CompareTo(b.width);
+                    if (a.height != b.height) return a.height.CompareTo(b.height);
+                    return a.refreshRateRatio.value.CompareTo(b.refreshRateRatio.value);
+                });
+
+                _uniqueResolutions.AddRange(list);
+
                 int currentW = Screen.width;
                 int currentH = Screen.height;
+                double currentHz = Screen.currentResolution.refreshRateRatio.value;
+                double bestMatchDiff = double.MaxValue;
 
-                foreach (var kvp in dict)
+                for (int i = 0; i < _uniqueResolutions.Count; i++)
                 {
-                    Resolution r = kvp.Value;
-                    _uniqueResolutions.Add(r);
-
+                    Resolution r = _uniqueResolutions[i];
                     int hz = Mathf.RoundToInt((float)r.refreshRateRatio.value);
-                    string label = hz > 0 ? $"{r.width} x {r.height} ({hz}Hz)" : $"{r.width} x {r.height}";
+                    string label = hz > 0 ? $"{r.width} x {r.height} @ {hz}Hz" : $"{r.width} x {r.height}";
                     resOptions.Add(label);
 
                     if (r.width == currentW && r.height == currentH)
                     {
-                        currentResIndex = idx;
+                        double diff = Math.Abs(r.refreshRateRatio.value - currentHz);
+                        if (diff < bestMatchDiff)
+                        {
+                            bestMatchDiff = diff;
+                            currentResIndex = i;
+                        }
                     }
-                    idx++;
                 }
             }
 
@@ -139,7 +213,9 @@ namespace OUTBREAK.Core
             {
                 Resolution current = Screen.currentResolution;
                 _uniqueResolutions.Add(current);
-                resOptions.Add($"{Screen.width} x {Screen.height}");
+                int hz = Mathf.RoundToInt((float)current.refreshRateRatio.value);
+                string label = hz > 0 ? $"{current.width} x {current.height} @ {hz}Hz" : $"{current.width} x {current.height}";
+                resOptions.Add(label);
             }
 
             dropdown.AddOptions(resOptions);
@@ -147,7 +223,7 @@ namespace OUTBREAK.Core
         }
 
         /// <summary>
-        /// Đổi Display Mode qua Dropdown index. Áp dụng và lưu ngay lập tức.
+        /// Đổi Display Mode qua Dropdown index. Bắt đầu đếm ngược xác nhận 15s.
         /// </summary>
         public void SetDisplayModeByIndex(int index)
         {
@@ -160,38 +236,31 @@ namespace OUTBREAK.Core
                 default: mode = FullScreenMode.FullScreenWindow; break;
             }
 
-            Screen.fullScreenMode = mode;
-            PlayerPrefs.SetInt(PREF_DISPLAY_MODE, (int)mode);
-            PlayerPrefs.SetInt(PREF_FULLSCREEN, mode != FullScreenMode.Windowed ? 1 : 0);
-            PlayerPrefs.Save();
+            if (mode == Screen.fullScreenMode) return;
 
-            OnDisplaySettingsChanged?.Invoke();
+            StartDisplayConfirmationCountdown(Screen.width, Screen.height, mode, Screen.currentResolution.refreshRateRatio);
         }
 
         /// <summary>
-        /// Đổi Resolution qua Dropdown index. Áp dụng và lưu ngay lập tức.
+        /// Đổi Resolution qua Dropdown index. Bắt đầu đếm ngược xác nhận 15s.
         /// </summary>
         public void SetResolutionByIndex(int index)
         {
             if (_uniqueResolutions != null && index >= 0 && index < _uniqueResolutions.Count)
             {
                 Resolution res = _uniqueResolutions[index];
-                ApplyResolutionDirect(res.width, res.height);
+                StartDisplayConfirmationCountdown(res.width, res.height, Screen.fullScreenMode, res.refreshRateRatio);
             }
         }
 
         /// <summary>
         /// Áp dụng độ phân giải trực tiếp và lưu PlayerPrefs.
         /// </summary>
-        public void ApplyResolutionDirect(int width, int height)
+        public void ApplyResolutionDirect(int width, int height, RefreshRate refreshRate)
         {
-            Screen.SetResolution(width, height, Screen.fullScreenMode);
+            Screen.SetResolution(width, height, Screen.fullScreenMode, refreshRate);
 
-            PlayerPrefs.SetInt(PREF_RESOLUTION_WIDTH, width);
-            PlayerPrefs.SetInt(PREF_RESOLUTION_HEIGHT, height);
-            PlayerPrefs.SetInt(PREF_DISPLAY_MODE, (int)Screen.fullScreenMode);
-            PlayerPrefs.SetInt(PREF_FULLSCREEN, Screen.fullScreen ? 1 : 0);
-            PlayerPrefs.Save();
+            SaveDisplayPrefs(width, height, Screen.fullScreenMode, refreshRate);
 
             _isPendingConfirmation = false;
             if (_revertCountdownCoroutine != null)
@@ -204,36 +273,47 @@ namespace OUTBREAK.Core
             OnCountdownFinished?.Invoke();
         }
 
+        public void ApplyResolutionDirect(int width, int height)
+        {
+            Resolution target = FindClosestSupportedResolution(width, height, Screen.currentResolution.refreshRateRatio);
+            ApplyResolutionDirect(target.width, target.height, target.refreshRateRatio);
+        }
+
         /// <summary>
         /// Bật/Tắt Fullscreen trực tiếp từ Toggle.
         /// </summary>
         public void SetFullscreenToggle(bool isFull)
         {
             FullScreenMode mode = isFull ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-            Screen.fullScreenMode = mode;
-            PlayerPrefs.SetInt(PREF_FULLSCREEN, isFull ? 1 : 0);
-            PlayerPrefs.SetInt(PREF_DISPLAY_MODE, (int)mode);
-            PlayerPrefs.Save();
+            if (mode == Screen.fullScreenMode) return;
 
-            OnDisplaySettingsChanged?.Invoke();
+            StartDisplayConfirmationCountdown(Screen.width, Screen.height, mode, Screen.currentResolution.refreshRateRatio);
         }
 
-        public void StartDisplayConfirmationCountdown(int newWidth, int newHeight, FullScreenMode newMode)
+        public void StartDisplayConfirmationCountdown(int newWidth, int newHeight, FullScreenMode newMode, RefreshRate newRate)
         {
             if (!_isPendingConfirmation)
             {
                 _previousResolution = Screen.currentResolution;
+                _previousResolution.width = Screen.width;
+                _previousResolution.height = Screen.height;
                 _previousDisplayMode = Screen.fullScreenMode;
             }
 
             _isPendingConfirmation = true;
-            Screen.SetResolution(newWidth, newHeight, newMode);
+            Screen.SetResolution(newWidth, newHeight, newMode, newRate);
 
             if (_revertCountdownCoroutine != null)
                 StopCoroutine(_revertCountdownCoroutine);
 
             _revertCountdownCoroutine = StartCoroutine(DisplayRevertCountdownRoutine(15));
             OnDisplaySettingsChanged?.Invoke();
+        }
+
+        public void StartDisplayConfirmationCountdown(int newWidth, int newHeight, FullScreenMode newMode)
+        {
+            Resolution target = FindClosestSupportedResolution(newWidth, newHeight, Screen.currentResolution.refreshRateRatio);
+            StartDisplayConfirmationCountdown(target.width, target.height, newMode, target.refreshRateRatio);
         }
 
         private IEnumerator DisplayRevertCountdownRoutine(int seconds)
@@ -261,11 +341,7 @@ namespace OUTBREAK.Core
 
             _isPendingConfirmation = false;
 
-            PlayerPrefs.SetInt(PREF_DISPLAY_MODE, (int)Screen.fullScreenMode);
-            PlayerPrefs.SetInt(PREF_RESOLUTION_WIDTH, Screen.width);
-            PlayerPrefs.SetInt(PREF_RESOLUTION_HEIGHT, Screen.height);
-            PlayerPrefs.SetInt(PREF_FULLSCREEN, Screen.fullScreen ? 1 : 0);
-            PlayerPrefs.Save();
+            SaveDisplayPrefs(Screen.width, Screen.height, Screen.fullScreenMode, Screen.currentResolution.refreshRateRatio);
 
             OnDisplaySettingsChanged?.Invoke();
             OnCountdownFinished?.Invoke();
@@ -285,11 +361,23 @@ namespace OUTBREAK.Core
             if (_isPendingConfirmation)
             {
                 _isPendingConfirmation = false;
-                Screen.SetResolution(_previousResolution.width, _previousResolution.height, _previousDisplayMode);
+                Screen.SetResolution(_previousResolution.width, _previousResolution.height, _previousDisplayMode, _previousResolution.refreshRateRatio);
             }
 
             OnDisplaySettingsChanged?.Invoke();
             OnCountdownFinished?.Invoke();
+        }
+
+        private void SaveDisplayPrefs(int width, int height, FullScreenMode mode, RefreshRate refreshRate)
+        {
+            PlayerPrefs.SetInt(PREF_DISPLAY_MODE, (int)mode);
+            PlayerPrefs.SetInt(PREF_RESOLUTION_WIDTH, width);
+            PlayerPrefs.SetInt(PREF_RESOLUTION_HEIGHT, height);
+            PlayerPrefs.SetInt(PREF_FULLSCREEN, mode != FullScreenMode.Windowed ? 1 : 0);
+            PlayerPrefs.SetInt(PREF_REFRESH_RATE_NUM, (int)refreshRate.numerator);
+            PlayerPrefs.SetInt(PREF_REFRESH_RATE_DEN, (int)refreshRate.denominator);
+            PlayerPrefs.SetInt(PREF_REFRESH_RATE, Mathf.RoundToInt((float)refreshRate.value));
+            PlayerPrefs.Save();
         }
 
         /// <summary>
@@ -311,9 +399,14 @@ namespace OUTBREAK.Core
             PlayerPrefs.DeleteKey(PREF_DISPLAY_MODE);
             PlayerPrefs.DeleteKey(PREF_RESOLUTION_WIDTH);
             PlayerPrefs.DeleteKey(PREF_RESOLUTION_HEIGHT);
+            PlayerPrefs.DeleteKey(PREF_REFRESH_RATE_NUM);
+            PlayerPrefs.DeleteKey(PREF_REFRESH_RATE_DEN);
+            PlayerPrefs.DeleteKey(PREF_REFRESH_RATE);
             PlayerPrefs.DeleteKey(PREF_FULLSCREEN);
 
             Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+            Resolution native = Screen.currentResolution;
+            Screen.SetResolution(native.width, native.height, FullScreenMode.FullScreenWindow, native.refreshRateRatio);
             OnDisplaySettingsChanged?.Invoke();
         }
     }

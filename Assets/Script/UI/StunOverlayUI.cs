@@ -196,15 +196,18 @@ namespace Outbreak.UI
 
         private PlayerController FindLocalPlayer()
         {
-            var runner = Object.FindFirstObjectByType<NetworkRunner>();
-            foreach (var pc in Object.FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+            if (PlayerController.LocalPlayer != null) return PlayerController.LocalPlayer;
+
+            var players = PlayerController.AllPlayers;
+            for (int i = 0; i < players.Count; i++)
             {
+                var pc = players[i];
                 if (pc == null || !pc.isActiveAndEnabled) continue;
                 if (pc.Object != null && pc.Object.IsValid)
                 {
                     if (pc.HasInputAuthority) return pc;
                 }
-                else if (runner == null || !runner.IsRunning)
+                else
                 {
                     return pc;
                 }
@@ -214,15 +217,16 @@ namespace Outbreak.UI
 
         private InfectedController FindLocalInfected()
         {
-            var runner = Object.FindFirstObjectByType<NetworkRunner>();
-            foreach (var ic in Object.FindObjectsByType<InfectedController>(FindObjectsSortMode.None))
+            var infectedList = InfectedController.AllInfected;
+            for (int i = 0; i < infectedList.Count; i++)
             {
+                var ic = infectedList[i];
                 if (ic == null || !ic.isActiveAndEnabled) continue;
                 if (ic.Object != null && ic.Object.IsValid)
                 {
                     if (ic.HasInputAuthority) return ic;
                 }
-                else if (runner == null || !runner.IsRunning)
+                else
                 {
                     return ic;
                 }

@@ -70,6 +70,7 @@
     <Compile Include="Assets\Editor\GameplayBuilders\ArmorySliderAnimatorBuilder.cs" />
     <Compile Include="Assets\Editor\Utilities\ConvertFontsToStaticAtlas.cs" />
     <Compile Include="Assets\Editor\UIBuilders\LoadingScreenSetupEditor.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\SyncInfectedHitboxEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\MinimapSetupEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\PhialMg4FlowVerifier.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\GameSceneSetup.cs" />

@@ -595,6 +595,10 @@ namespace OUTBREAK.Lobby
         {
             PlayerPrefs.SetInt(PREF_SHOW_FPS, isOn ? 1 : 0);
             UpdateToggleVisual(toggleShowFPS, isOn);
+            if (OUTBREAK.UI.FPSCounter.Instance != null)
+            {
+                OUTBREAK.UI.FPSCounter.Instance.SetVisibility(isOn);
+            }
         }
 
         private void OnDisplayModeDropdownChanged(int index) => _displayController?.SetDisplayModeByIndex(index);

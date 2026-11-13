@@ -396,9 +396,16 @@ namespace OUTBREAK.UI
 
         private void FindLocalPlayer()
         {
-            var players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-            foreach (var p in players)
+            if (PlayerController.LocalPlayer != null)
             {
+                BindLocalPlayer(PlayerController.LocalPlayer);
+                return;
+            }
+
+            var players = PlayerController.AllPlayers;
+            for (int i = 0; i < players.Count; i++)
+            {
+                var p = players[i];
                 if (p != null)
                 {
                     if (p.Object != null && p.Object.IsValid)
@@ -420,9 +427,10 @@ namespace OUTBREAK.UI
             // Fallback: Tìm InfectedController cho Role Infected
             if (owner == null)
             {
-                var infectedPlayers = FindObjectsByType<Outbreak.Infected.InfectedController>(FindObjectsSortMode.None);
-                foreach (var inf in infectedPlayers)
+                var infectedPlayers = Outbreak.Infected.InfectedController.AllInfected;
+                for (int i = 0; i < infectedPlayers.Count; i++)
                 {
+                    var inf = infectedPlayers[i];
                     if (inf != null && inf.Object != null && inf.Object.IsValid && inf.HasInputAuthority)
                     {
                         // Bind transform của Infected player
@@ -950,17 +958,6 @@ namespace OUTBREAK.UI
                         miniMapCanvas = match.gameObject;
                         return miniMapCanvas;
                     }
-                }
-            }
-
-            // 3. Fallback: tìm qua Resources.FindObjectsOfTypeAll
-            var allTransforms = Resources.FindObjectsOfTypeAll<Transform>();
-            foreach (var t in allTransforms)
-            {
-                if (t.gameObject.scene == gameObject.scene && t.gameObject.name == "MiniMapCanvas")
-                {
-                    miniMapCanvas = t.gameObject;
-                    return miniMapCanvas;
                 }
             }
 

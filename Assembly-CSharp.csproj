@@ -280,6 +280,7 @@
     <Compile Include="Assets\Script\QA\Harness\ITestScenario.cs" />
     <Compile Include="Assets\Script\UI\InventoryUIManager.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleUI.cs" />
+    <Compile Include="Assets\Script\UI\FPSCounter.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC06_2_RoleAssignmentLogic.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\AdrenalineBehavior.cs" />
@@ -498,6 +499,7 @@
     <None Include="Assets\Firebase\Plugins\Google.MiniJson.dll" />
     <None Include="Assets\TextMesh Pro\Fonts\LiberationSans - OFL.txt" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile.shader" />
+    <None Include="Assets\Shaders\MicrophoneAudioLevelFill.shader" />
     <None Include="Assets\Shaders\ThroughWallRedOutline.shader" />
     <None Include="Assets\Firebase\Plugins\iOS\Firebase.App.dll" />
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\Metro\ARM\libnanosockets.dll" />

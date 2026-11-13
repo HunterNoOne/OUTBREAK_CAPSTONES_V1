@@ -75,6 +75,8 @@ public class VivoxVoiceManager : NetworkBehaviour
     // ── Internal State ───────────────────────────────────────────────────────
     private bool isLocalPlayer => HasInputAuthority;
     private static bool s_vivoxReady = false;
+    public static bool IsVivoxReady => s_vivoxReady;
+    public static bool IsChannelConnected => s_vivoxReady && !string.IsNullOrEmpty(s_currentChannel) && VivoxService.Instance != null && VivoxService.Instance.ActiveChannels != null && VivoxService.Instance.ActiveChannels.ContainsKey(s_currentChannel);
     private static bool s_isInitializing = false;
     private static string s_currentChannel = null;
 

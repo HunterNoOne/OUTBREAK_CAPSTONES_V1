@@ -127,6 +127,12 @@ public partial class PlayerController
         // Gọi feedback hoặc hiệu ứng riêng nếu có
     }
 
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_PlayElectricShotFX(Vector3 muzzlePoint, Vector3 impactPoint, Vector3 impactNormal)
+    {
+        Outbreak.Inventory.ItemBehaviors.ElectricPistolBehavior.PlayFXOnClient(this.gameObject, muzzlePoint, impactPoint, impactNormal);
+    }
+
     /// <summary>
     /// Xử lý phím R để nạp pin cho Súng Điện (item_electric_pistol).
     /// Tiêu hao 1 cục Pin (item_battery) trong kho đồ để nạp 1 phát bắn cho súng.

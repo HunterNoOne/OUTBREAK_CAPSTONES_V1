@@ -28,6 +28,7 @@ public partial class PlayerController : NetworkBehaviour
     [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
 
     public static PlayerController LocalPlayer { get; private set; }
+    public static readonly System.Collections.Generic.List<PlayerController> AllPlayers = new System.Collections.Generic.List<PlayerController>();
 
     public bool IsStunned => _stunTimeRemaining > 0f;
     public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
@@ -92,6 +93,17 @@ public partial class PlayerController : NetworkBehaviour
     public Outbreak.Inventory.InventoryManager Inventory => _inventoryManager;
 
     // ─────────────────────────────────────────────────────────────────
+    private void OnEnable()
+    {
+        if (!AllPlayers.Contains(this))
+            AllPlayers.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        AllPlayers.Remove(this);
+    }
+
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
