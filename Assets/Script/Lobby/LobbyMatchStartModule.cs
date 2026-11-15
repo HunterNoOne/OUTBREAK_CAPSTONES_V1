@@ -26,6 +26,15 @@ namespace OUTBREAK.Lobby
         public bool IsClientReady { get; private set; } = false;
         private bool isHost = true;
         private bool isStarting = false;
+        private Coroutine warningFeedbackCoroutine;
+
+        public void RefreshMatchButtonState()
+        {
+            if (gameObject != null && gameObject.activeInHierarchy)
+            {
+                UpdateVisuals();
+            }
+        }
 
         private void Reset() => AutoBind();
         private void Awake() => AutoBind();
@@ -162,14 +171,99 @@ namespace OUTBREAK.Lobby
             return true;
         }
 
+        public bool CheckAllPlayersPurchasedMap2(out string unownedPlayerName)
+        {
+            unownedPlayerName = string.Empty;
+
+            // Kiểm tra Host trước
+            if (!LobbyShopManager.IsMapPurchased(1))
+            {
+                unownedPlayerName = "BẠN";
+                return false;
+            }
+
+            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+            if (net == null || net.runner == null || !net.runner.IsRunning)
+            {
+                return true;
+            }
+
+            var activePlayers = new System.Collections.Generic.List<PlayerRef>(net.runner.ActivePlayers);
+            PlayerRef localHost = net.runner.LocalPlayer;
+
+            var lobby3DList = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
+            foreach (var player in activePlayers)
+            {
+                if (player == localHost) continue;
+
+                bool purchased = false;
+                string pName = $"Người chơi #{player.PlayerId}";
+
+                if (lobby3DList != null)
+                {
+                    foreach (var lp in lobby3DList)
+                    {
+                        if (lp != null && lp.Object != null && lp.Object.IsValid && lp.Object.InputAuthority == player)
+                        {
+                            if (!string.IsNullOrEmpty(lp.PlayerName)) pName = lp.PlayerName;
+                            if (lp.HasPurchasedMap2)
+                            {
+                                purchased = true;
+                            }
+                            break;
+                        }
+                    }
+                }
+
+                if (!purchased)
+                {
+                    unownedPlayerName = pName;
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        public void ShowWarningFeedback(string message)
+        {
+            isStarting = false;
+            if (warningFeedbackCoroutine != null) StopCoroutine(warningFeedbackCoroutine);
+            warningFeedbackCoroutine = StartCoroutine(RoutineShowWarning(message));
+        }
+
+        private IEnumerator RoutineShowWarning(string message)
+        {
+            if (txtActionLabel != null)
+            {
+                txtActionLabel.text = message;
+            }
+
+            if (imgBackground != null)
+            {
+                imgBackground.color = new Color(0.9f, 0.15f, 0.15f, 1f); // Đỏ còi báo động khẩn cấp
+            }
+
+            yield return new WaitForSeconds(3.5f);
+
+            warningFeedbackCoroutine = null;
+            UpdateVisuals();
+        }
+
         private void UpdateVisuals()
         {
+            if (warningFeedbackCoroutine != null) return;
+
             if (btnAction != null && !btnAction.gameObject.activeSelf)
             {
                 btnAction.gameObject.SetActive(true);
             }
 
             bool allClientsReady = isHost ? AreAllClientsReady() : true;
+
+            var mapModule = FindAnyObjectByType<LobbyMapModule>();
+            int selectedMap = mapModule != null ? mapModule.SelectedMapIndex : 0;
+            bool isMap2 = selectedMap == 1;
 
             if (btnAction != null)
             {
@@ -184,7 +278,18 @@ namespace OUTBREAK.Lobby
                 }
                 else if (isHost)
                 {
-                    txtActionLabel.text = allClientsReady ? "BẮT ĐẦU TRẬN" : "CHỜ NGƯỜI CHƠI SẴN SÀNG...";
+                    if (isMap2 && !LobbyShopManager.IsMapPurchased(1))
+                    {
+                        txtActionLabel.text = "MAP 2 ĐANG KHÓA (CHƯA MUA)";
+                    }
+                    else if (isMap2 && !CheckAllPlayersPurchasedMap2(out string _))
+                    {
+                        txtActionLabel.text = "CÓ NGƯỜI CHƯA MUA MAP 2";
+                    }
+                    else
+                    {
+                        txtActionLabel.text = allClientsReady ? "BẮT ĐẦU TRẬN" : "CHỜ NGƯỜI CHƠI SẴN SÀNG...";
+                    }
                 }
                 else
                 {
@@ -200,16 +305,22 @@ namespace OUTBREAK.Lobby
                 }
                 else if (isHost)
                 {
-                    // Chủ phòng: Đỏ rực chiến thuật nếu client đã sẵn sàng, đỏ thẫm/tối nếu đang chờ
-                    imgBackground.color = allClientsReady
-                        ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Tactical Crimson
-                        : new Color(0.45f, 0.18f, 0.18f, 0.9f);  // Muted Dark Red
+                    if (isMap2 && !LobbyShopManager.IsMapPurchased(1))
+                    {
+                        // Chưa mua Map 2 -> Đỏ đậm cảnh báo
+                        imgBackground.color = new Color(0.55f, 0.15f, 0.15f, 0.95f);
+                    }
+                    else
+                    {
+                        // Chủ phòng: Đỏ rực chiến thuật nếu client đã sẵn sàng, đỏ thẫm/tối nếu đang chờ
+                        imgBackground.color = allClientsReady
+                            ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Tactical Crimson
+                            : new Color(0.45f, 0.18f, 0.18f, 0.9f);  // Muted Dark Red
+                    }
                 }
                 else
                 {
                     // Client vào phòng cùng phong cách:
-                    // Chưa sẵn sàng -> Màu xanh Cyber Teal/Emerald bắt mắt (#0FB9B1)
-                    // Đã sẵn sàng -> Màu đỏ cam cảnh báo (#D63031) để người chơi có thể bấm hủy sẵn sàng
                     imgBackground.color = IsClientReady
                         ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Đỏ để Hủy sẵn sàng
                         : new Color(0.06f, 0.73f, 0.69f, 1f);    // #0FB9B1 Xanh Teal nổi bật để Sẵn sàng
@@ -294,6 +405,27 @@ namespace OUTBREAK.Lobby
         {
             Debug.Log("<color=#00FF88>[MatchStart] Host bấm BẮT ĐẦU TRẬN!</color>");
 
+            // Kiểm tra quyền sở hữu bản đồ nếu chọn Map 2: Khu Rừng
+            var mapModule = FindAnyObjectByType<LobbyMapModule>();
+            int selectedMap = mapModule != null ? mapModule.SelectedMapIndex : 0;
+
+            if (selectedMap == 1) // Map 2: Khu Rừng
+            {
+                if (!LobbyShopManager.IsMapPurchased(1))
+                {
+                    Debug.LogWarning("<color=#FF4444>[MatchStart] Host chưa mua Map 2 (Khu Rừng)!</color>");
+                    ShowWarningFeedback("BẠN CHƯA MUA MAP 2 (KHU RỪNG)!");
+                    return;
+                }
+
+                if (!CheckAllPlayersPurchasedMap2(out string unownedPlayerName))
+                {
+                    Debug.LogWarning($"<color=#FF4444>[MatchStart] Người chơi {unownedPlayerName} chưa mua Map 2!</color>");
+                    ShowWarningFeedback($"CHƯA MUA MAP 2: {unownedPlayerName.ToUpper()}");
+                    return;
+                }
+            }
+
             if (!AreAllClientsReady())
             {
                 Debug.LogWarning("<color=#FFD700>[MatchStart] Không thể bắt đầu trận: Vẫn còn người chơi chưa sẵn sàng!</color>");
@@ -344,8 +476,7 @@ namespace OUTBREAK.Lobby
             }
 
             // Xác định Scene gameplay cần load từ MapDatabase
-            var mapModule = FindAnyObjectByType<LobbyMapModule>();
-            int selectedMap = mapModule != null ? mapModule.SelectedMapIndex : 0;
+            if (mapModule != null) selectedMap = mapModule.SelectedMapIndex;
             var mapInfo = MapDatabase.GetMap(selectedMap);
 
             int targetSceneIndex = -1;

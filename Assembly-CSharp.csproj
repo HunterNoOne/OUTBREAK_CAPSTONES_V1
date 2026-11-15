@@ -165,6 +165,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01_UGUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SimpleScript.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark04.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyShopManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ChatController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedCombat.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleManager.cs" />
@@ -341,6 +342,7 @@
     <Compile Include="Assets\Script\Game\EvacuationHelipad.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.cs" />
     <Compile Include="Assets\Script\PasswordDoor\SecretDoorAlarmIndicator.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyShopMapCard.cs" />
     <Compile Include="Assets\Polytope Studio\Lowpoly_Demos\Environment_Free\Helpers\PT_MouseLook.cs" />
     <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
     <Compile Include="Assets\Script\Test\TestTeammateSpawner.cs" />
