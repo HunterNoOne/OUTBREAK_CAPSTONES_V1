@@ -175,51 +175,11 @@ namespace OUTBREAK.Lobby
         {
             unownedPlayerName = string.Empty;
 
-            // Kiểm tra Host trước
+            // Theo luật mới: Chỉ cần Chủ phòng (Host) đã mua Map 2 là đủ điều kiện cho cả phòng
             if (!LobbyShopManager.IsMapPurchased(1))
             {
                 unownedPlayerName = "BẠN";
                 return false;
-            }
-
-            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
-            if (net == null || net.runner == null || !net.runner.IsRunning)
-            {
-                return true;
-            }
-
-            var activePlayers = new System.Collections.Generic.List<PlayerRef>(net.runner.ActivePlayers);
-            PlayerRef localHost = net.runner.LocalPlayer;
-
-            var lobby3DList = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
-            foreach (var player in activePlayers)
-            {
-                if (player == localHost) continue;
-
-                bool purchased = false;
-                string pName = $"Người chơi #{player.PlayerId}";
-
-                if (lobby3DList != null)
-                {
-                    foreach (var lp in lobby3DList)
-                    {
-                        if (lp != null && lp.Object != null && lp.Object.IsValid && lp.Object.InputAuthority == player)
-                        {
-                            if (!string.IsNullOrEmpty(lp.PlayerName)) pName = lp.PlayerName;
-                            if (lp.HasPurchasedMap2)
-                            {
-                                purchased = true;
-                            }
-                            break;
-                        }
-                    }
-                }
-
-                if (!purchased)
-                {
-                    unownedPlayerName = pName;
-                    return false;
-                }
             }
 
             return true;
@@ -281,10 +241,6 @@ namespace OUTBREAK.Lobby
                     if (isMap2 && !LobbyShopManager.IsMapPurchased(1))
                     {
                         txtActionLabel.text = "MAP 2 ĐANG KHÓA (CHƯA MUA)";
-                    }
-                    else if (isMap2 && !CheckAllPlayersPurchasedMap2(out string _))
-                    {
-                        txtActionLabel.text = "CÓ NGƯỜI CHƯA MUA MAP 2";
                     }
                     else
                     {
@@ -415,13 +371,6 @@ namespace OUTBREAK.Lobby
                 {
                     Debug.LogWarning("<color=#FF4444>[MatchStart] Host chưa mua Map 2 (Khu Rừng)!</color>");
                     ShowWarningFeedback("BẠN CHƯA MUA MAP 2 (KHU RỪNG)!");
-                    return;
-                }
-
-                if (!CheckAllPlayersPurchasedMap2(out string unownedPlayerName))
-                {
-                    Debug.LogWarning($"<color=#FF4444>[MatchStart] Người chơi {unownedPlayerName} chưa mua Map 2!</color>");
-                    ShowWarningFeedback($"CHƯA MUA MAP 2: {unownedPlayerName.ToUpper()}");
                     return;
                 }
             }
