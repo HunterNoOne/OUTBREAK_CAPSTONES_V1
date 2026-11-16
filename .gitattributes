@@ -150,5 +150,7 @@ Packages/packages-lock.json linguist-generated
 LightingData.asset     binary
 Assets/Fonts/*.asset   binary
 Assets/Resources/Fonts/*.asset binary
+*Terrain*.asset        binary -eol -unity-yaml
+"Assets/Polytope Studio/**/*.asset" binary -eol -unity-yaml
 *.bundle filter=lfs diff=lfs merge=lfs -text
 Assets/Firebase/Plugins/x86_64/*.bundle filter=lfs diff=lfs merge=lfs -text
