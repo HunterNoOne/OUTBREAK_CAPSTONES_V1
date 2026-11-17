@@ -48,9 +48,9 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         public TextMeshProUGUI stabilizeCountdownTmp;
 
         [Header("Visual Colors")]
-        public Color normalUnderColor = new Color(0.96f, 0.62f, 0.04f, 1f); // Vàng hổ phách (< 220V)
-        public Color balancedGreenColor = new Color(0.1f, 0.95f, 0.45f, 1f); // Xanh neon chuẩn (= 220V)
-        public Color overloadRedColor = new Color(0.95f, 0.2f, 0.2f, 1f);     // Đỏ cảnh báo (> 220V)
+        public Color normalUnderColor = new Color(0.961f, 0.620f, 0.043f, 1f);   // #F59E0B Amber (< 220V)
+        public Color balancedGreenColor = new Color(0.063f, 0.725f, 0.506f, 1f); // #10B981 Emerald (= 220V)
+        public Color overloadRedColor = new Color(0.937f, 0.267f, 0.267f, 1f);   // #EF4444 Danger Red (> 220V)
 
         [Header("Audio")]
         public AudioSource audioSource;

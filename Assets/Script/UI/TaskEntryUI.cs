@@ -10,20 +10,21 @@ namespace Outbreak.UI
         [SerializeField] private Image iconImage;
         [SerializeField] private TextMeshProUGUI taskNameText;
         [SerializeField] private GameObject checkmarkObject;
-        [SerializeField] private Color completedColor = new Color(0.518f, 0.573f, 0.651f, 0.55f); // #8492A6 dimmed
+        [SerializeField] private Color completedColor = new Color(0.40f, 0.47f, 0.55f, 0.65f); // #64748B dimmed
 
-        // Design System Palette Tokens
-        private static readonly Color TokenTextSecondary = new Color(0.518f, 0.573f, 0.651f, 1f); // #8492A6
-        private static readonly Color TokenAccentActive  = new Color(0.145f, 0.851f, 0.804f, 1f); // #25D9CD
+        // Design System Palette Tokens (Option A: Tactical Sci-Fi Glass)
+        private static readonly Color TokenTextSecondary = new Color(0.796f, 0.835f, 0.882f, 0.95f); // #CBD5E1 Slate
+        private static readonly Color TokenTacticalCyan  = new Color(0.220f, 0.741f, 0.973f, 1f); // #38BDF8
+        private static readonly Color TokenEmeraldMint   = new Color(0.063f, 0.725f, 0.506f, 1f); // #10B981
 
-        private Color originalTextColor = new Color(0.518f, 0.573f, 0.651f, 1f);
+        private Color originalTextColor = new Color(0.796f, 0.835f, 0.882f, 0.95f);
         private GameTaskObject _task;
 
         public GameTaskObject Task => _task;
 
         private void Awake()
         {
-            // Xóa bỏ dải nền đen riêng lẻ phía sau từng dòng mục tiêu nếu Prefab cũ còn bật
+            // Tối ưu padding và viền hàng
             var rowBg = GetComponent<Image>();
             if (rowBg != null)
             {
@@ -38,10 +39,8 @@ namespace Outbreak.UI
                 originalTextColor = TokenTextSecondary;
             }
 
-            // Biến icon đầu dòng thành dấu chấm tròn (Bullet dot 4px)
             ConfigureBulletDot(false);
 
-            // Ẩn ô vuông xanh checkmark cũ ở cuối dòng
             if (checkmarkObject != null)
             {
                 checkmarkObject.SetActive(false);
@@ -52,24 +51,25 @@ namespace Outbreak.UI
         {
             if (iconImage == null) return;
 
-            iconImage.sprite = null; // Dùng khối vuông/tròn tối giản 4x4px, bỏ khung cờ lê cũ
+            iconImage.sprite = null;
             iconImage.raycastTarget = false;
-            iconImage.color = isCompleted ? TokenAccentActive : TokenTextSecondary;
+            iconImage.color = isCompleted ? TokenEmeraldMint : TokenTacticalCyan;
             iconImage.gameObject.SetActive(true);
 
             var rect = iconImage.rectTransform;
             if (rect != null)
             {
-                rect.sizeDelta = new Vector2(4f, 4f);
+                rect.sizeDelta = isCompleted ? new Vector2(7f, 7f) : new Vector2(6f, 6f);
             }
 
             var le = iconImage.GetComponent<LayoutElement>();
             if (le != null)
             {
-                le.minWidth = 4f;
-                le.minHeight = 4f;
-                le.preferredWidth = 4f;
-                le.preferredHeight = 4f;
+                float s = isCompleted ? 7f : 6f;
+                le.minWidth = s;
+                le.minHeight = s;
+                le.preferredWidth = s;
+                le.preferredHeight = s;
             }
         }
 
@@ -90,7 +90,13 @@ namespace Outbreak.UI
 
             if (checkmarkObject != null)
             {
-                checkmarkObject.SetActive(false);
+                checkmarkObject.SetActive(done);
+                var checkImg = checkmarkObject.GetComponent<Image>();
+                if (checkImg != null)
+                {
+                    checkImg.color = TokenEmeraldMint;
+                    checkImg.raycastTarget = false;
+                }
             }
         }
 
@@ -119,7 +125,13 @@ namespace Outbreak.UI
 
             if (checkmarkObject != null)
             {
-                checkmarkObject.SetActive(false);
+                checkmarkObject.SetActive(true);
+                var checkImg = checkmarkObject.GetComponent<Image>();
+                if (checkImg != null)
+                {
+                    checkImg.color = TokenEmeraldMint;
+                    checkImg.raycastTarget = false;
+                }
             }
 
             if (taskNameText != null)

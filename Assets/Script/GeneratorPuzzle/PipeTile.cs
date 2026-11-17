@@ -12,10 +12,10 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         public bool exitLeft;
 
         [Header("Colors")]
-        public Color defaultColor = new Color(0.9f, 0.9f, 0.95f, 1f); // Trắng sáng khi chưa có điện
-        public Color poweredColor = new Color(0.15f, 1f, 0.35f, 1f);  // Xanh neon sáng rực khi có điện
-        public Color startColor = new Color(0.15f, 0.85f, 0.3f, 1f);   // Xanh nguồn
-        public Color endColor = new Color(1f, 0.75f, 0.1f, 1f);        // Vàng đích đến
+        public Color defaultColor = new Color(0.278f, 0.416f, 0.510f, 1f); // #476A82 Dim Tactical Cyan khi chưa có điện
+        public Color poweredColor = new Color(0.063f, 0.725f, 0.506f, 1f); // #10B981 Emerald/Mint khi có điện
+        public Color startColor = new Color(0.063f, 0.725f, 0.506f, 1f);   // #10B981 Emerald nguồn IN
+        public Color endColor = new Color(0.961f, 0.620f, 0.043f, 1f);     // #F59E0B Amber đích đến OUT
 
         [Header("Visual Elements")]
         public Image pipeImage; // Khung nút bấm ngoài
@@ -112,7 +112,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 if (markerText.font == null) markerText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
                 markerText.fontSize = 13;
                 markerText.fontStyle = FontStyle.Bold;
-                markerText.color = Color.black;
+                markerText.color = new Color(0.027f, 0.082f, 0.133f, 1f); // #071522 Deep Tactical Navy
                 markerText.raycastTarget = false;
             }
         }
@@ -234,18 +234,19 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 centerNode.color = mainColor;
             }
 
-            // Đổi màu khung viền ngoài của nút
+            // Đổi màu khung viền ngoài của nút theo bảng màu Tactical Sci-Fi
             if (pipeImage != null)
             {
-                if (isStartPoint) pipeImage.color = new Color(0.1f, 0.8f, 0.3f, 0.85f);
-                else if (isEndPoint) pipeImage.color = new Color(1f, 0.7f, 0.1f, 0.85f);
-                else if (isPowered) pipeImage.color = new Color(0.1f, 0.7f, 0.3f, 0.5f);
-                else pipeImage.color = new Color(0.1f, 0.15f, 0.25f, 0.7f);
+                if (isStartPoint) pipeImage.color = new Color(0.039f, 0.235f, 0.192f, 0.95f);      // #0A3C31 Deep Emerald Node
+                else if (isEndPoint) pipeImage.color = new Color(0.235f, 0.157f, 0.039f, 0.95f);   // #3C280A Deep Amber Node
+                else if (isPowered) pipeImage.color = new Color(0.024f, 0.196f, 0.161f, 0.85f);    // #063229 Powered Tile Bg
+                else pipeImage.color = new Color(0.043f, 0.098f, 0.173f, 0.90f);                   // #0B192C Unpowered Tile Bg
             }
 
             // Ký hiệu chữ
             if (markerText != null)
             {
+                markerText.color = new Color(0.027f, 0.082f, 0.133f, 1f);
                 if (isStartPoint)
                 {
                     markerText.text = "IN";

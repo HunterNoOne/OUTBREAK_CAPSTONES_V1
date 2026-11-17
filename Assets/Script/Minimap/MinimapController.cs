@@ -79,6 +79,8 @@ namespace Outbreak.Minimap
         public bool IsMapOpen => _isMapOpen;
         public bool KeepLastRoomInCorridor { get => keepLastRoomInCorridor; set => keepLastRoomInCorridor = value; }
 
+        public static System.Action<bool> OnMapToggleStateChanged;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -809,6 +811,7 @@ namespace Outbreak.Minimap
         public void SetMapOpen(bool open, bool instant = false)
         {
             _isMapOpen = open;
+            OnMapToggleStateChanged?.Invoke(open);
 
             if (mapRootPanel == null) return;
 

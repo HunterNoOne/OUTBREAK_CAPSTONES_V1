@@ -723,7 +723,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (Keyboard.current.tKey.isPressed)
                 data.EvolveHold = true;
 
-            // Phím 1-4: chọn ô toolbar
+            // Phím 1-5: chọn ô toolbar
             data.SelectedToolbarSlot = -1; // không đổi nếu không nhấn
             if (Keyboard.current.digit1Key.wasPressedThisFrame)
             {
@@ -737,6 +737,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (Keyboard.current.digit4Key.wasPressedThisFrame)
             {
                 data.SelectedToolbarSlot = 3;
+            }
+            if (Keyboard.current.digit5Key.wasPressedThisFrame)
+            {
+                data.SelectedToolbarSlot = 4;
             }
 
             if (Keyboard.current.escapeKey.wasPressedThisFrame)

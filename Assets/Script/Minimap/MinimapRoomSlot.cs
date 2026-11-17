@@ -42,6 +42,8 @@ namespace Outbreak.Minimap
         public bool HasActiveTask => taskMarker != null && taskMarker.activeSelf;
         public bool IsPlayerPresent { get; private set; }
 
+        public static System.Action<string, bool> OnPlayerRoomChanged;
+
         private static Sprite _circleSprite;
 
         private void Awake()
@@ -86,7 +88,11 @@ namespace Outbreak.Minimap
         /// </summary>
         public void SetPlayerPresent(bool isPresent, Color markerColor)
         {
-            IsPlayerPresent = isPresent;
+            if (IsPlayerPresent != isPresent)
+            {
+                IsPlayerPresent = isPresent;
+                OnPlayerRoomChanged?.Invoke(roomId, isPresent);
+            }
 
             if (playerMarker == null) return;
 

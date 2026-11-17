@@ -120,6 +120,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ed5b24c54d2426aa6abc4268ca32026, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StaminaHUD
+  useTacticalLayout: 1
   source: {fileID: 0}
   infectedSkinPrefab: {fileID: 5511462716040745390, guid: 79e5ef2345eef634ca8d5c4bfa59f63f, type: 3}
   canvasGroup: {fileID: 5833493759588028459}
@@ -431,7 +432,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8090439747407487002
 RectTransform:
   m_ObjectHideFlags: 0
@@ -821,14 +822,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.14509805, g: 0.8509804, b: 0.8039216, a: 1}
+  m_Color: {r: 0.220, g: 0.741, b: 0.973, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 98ef07631cd04c158ce99b4b21e48682, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -897,14 +898,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 0.55}
+  m_Color: {r: 0.04, g: 0.09, b: 0.16, a: 0.88}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 34d6fd4b2a14424394c1e3fb5e4bb371, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -967,7 +968,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9100000000000000002
 RectTransform:
   m_GameObject: {fileID: 9100000000000000001}
@@ -1103,9 +1104,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Color: {r: 0.11764706, g: 0.16078432, b: 0.23137255, a: 0.55}
+  m_Color: {r: 0.04, g: 0.09, b: 0.16, a: 0.88}
   m_RaycastTarget: 0
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 34d6fd4b2a14424394c1e3fb5e4bb371, type: 3}
   m_Type: 1
   m_FillCenter: 1
 --- !u!1 &9100000000000000031
@@ -1148,9 +1149,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Color: {r: 0.8784314, g: 0.3372549, b: 0.3372549, a: 1}
+  m_Color: {r: 0.063, g: 0.725, b: 0.506, a: 1}
   m_RaycastTarget: 0
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 98ef07631cd04c158ce99b4b21e48682, type: 3}
   m_Type: 3
   m_FillCenter: 1
   m_FillMethod: 0
