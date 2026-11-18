@@ -16,11 +16,12 @@ namespace OUTBREAK.Lobby
     {
         public static LobbyShopManager Instance { get; private set; }
 
-        public const int DEFAULT_STARTING_COINS = 3750;
+        public const int DEFAULT_STARTING_COINS = 1000;
         public const int MAP2_DEFAULT_PRICE = 1000;
         public const int MAP2_INDEX = 1; // Map 2: Khu Rừng có index là 1 trong MapDatabase
 
         public static event Action<int> OnCoinsChanged;
+        public static event Action<int> OnMapPurchased;
         public static event Action<int> OnMapPurchasedEvent;
 
         [Header("Modal Windows & Panels")]
@@ -397,30 +398,111 @@ namespace OUTBREAK.Lobby
 
         public static int GetCoins()
         {
-            string key = "OUTBREAK_COINS_" + GetCurrentAccountKey();
-            if (!PlayerPrefs.HasKey(key))
+            // 1. Nếu đã đăng nhập tài khoản Backend/Firebase, ELO của tài khoản chính là số tiền
+            if (GameSession.CurrentUser != null && GameSession.CurrentUser.eloRating >= 0)
             {
-                // Khởi tạo số dư ban đầu mặc định 3,750 xu khớp chuẩn với Currency_Badge
-                PlayerPrefs.SetInt(key, DEFAULT_STARTING_COINS);
+                int eloAmount = Mathf.RoundToInt((float)GameSession.CurrentUser.eloRating);
+                string key = "OUTBREAK_COINS_" + GetCurrentAccountKey();
+                PlayerPrefs.SetInt(key, eloAmount);
                 PlayerPrefs.Save();
+                return eloAmount;
             }
-            return PlayerPrefs.GetInt(key, DEFAULT_STARTING_COINS);
+
+            // 2. Dự phòng đọc từ PlayerPrefs theo khóa tài khoản an toàn
+            string accKey = "OUTBREAK_COINS_" + GetCurrentAccountKey();
+            if (PlayerPrefs.HasKey(accKey))
+            {
+                return PlayerPrefs.GetInt(accKey);
+            }
+
+            // 3. Fallback mặc định 1000 Elo
+            int defaultCoins = DEFAULT_STARTING_COINS;
+            PlayerPrefs.SetInt(accKey, defaultCoins);
+            PlayerPrefs.Save();
+            return defaultCoins;
         }
 
         public static void SetCoins(int amount)
         {
+            int safeAmount = Mathf.Max(0, amount);
+
+            // 1. Đồng bộ trực tiếp vào GameSession.CurrentUser.eloRating nếu có
+            if (GameSession.CurrentUser != null)
+            {
+                GameSession.CurrentUser.eloRating = safeAmount;
+            }
+
+            // 2. Lưu bền vững vào PlayerPrefs
             string key = "OUTBREAK_COINS_" + GetCurrentAccountKey();
-            PlayerPrefs.SetInt(key, Mathf.Max(0, amount));
+            PlayerPrefs.SetInt(key, safeAmount);
             PlayerPrefs.Save();
 
-            OnCoinsChanged?.Invoke(amount);
+            // 3. Kích hoạt sự kiện toàn cục
+            OnCoinsChanged?.Invoke(safeAmount);
 
+            // 4. Cập nhật UI ngay lập tức
             if (Instance != null)
             {
                 Instance.UpdateBalanceUI();
             }
+            RefreshCurrencyBadgeDirectly();
 
-            SyncCoinsToFirestoreAsync(amount);
+            // 5. Đồng bộ Firebase Firestore
+            SyncCoinsToFirestoreAsync(safeAmount);
+        }
+
+        public static void RefreshCurrencyBadgeDirectly(TextMeshProUGUI targetBadge = null)
+        {
+            int coins = GetCoins();
+            string formattedCoins = coins.ToString("N0");
+
+            if (targetBadge != null)
+            {
+                targetBadge.text = formattedCoins;
+                return;
+            }
+
+            if (Instance != null && Instance.txtCurrencyBadge != null)
+            {
+                Instance.txtCurrencyBadge.text = formattedCoins;
+                return;
+            }
+
+            // Tìm Currency_Badge trong các Canvas hiện có của Scene
+            var allCanvases = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (allCanvases != null)
+            {
+                foreach (var canvas in allCanvases)
+                {
+                    if (canvas == null) continue;
+                    var badgeTr = canvas.transform.Find("Header_TopBar/Header_TopRight_Bar/Currency_Badge")
+                               ?? canvas.transform.Find("Header_TopRight_Bar/Currency_Badge")
+                               ?? canvas.transform.Find("Currency_Badge");
+
+                    if (badgeTr == null)
+                    {
+                        foreach (var t in canvas.GetComponentsInChildren<Transform>(true))
+                        {
+                            if (t != null && t.gameObject.name == "Currency_Badge")
+                            {
+                                badgeTr = t;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (badgeTr != null)
+                    {
+                        var tmp = badgeTr.GetComponentInChildren<TextMeshProUGUI>(true);
+                        if (tmp != null)
+                        {
+                            tmp.text = formattedCoins;
+                            if (Instance != null) Instance.txtCurrencyBadge = tmp;
+                            break;
+                        }
+                    }
+                }
+            }
         }
 
         public static bool IsMapPurchased(int mapIndex)
@@ -443,11 +525,11 @@ namespace OUTBREAK.Lobby
             int currentCoins = GetCoins();
             if (currentCoins < price)
             {
-                Debug.LogWarning($"[LobbyShopManager] Không đủ xu! Hiện có: {currentCoins}, Cần: {price}");
+                Debug.LogWarning($"[LobbyShopManager] Không đủ xu (ELO)! Hiện có: {currentCoins}, Cần: {price}");
                 return false;
             }
 
-            // 1. Trừ tiền
+            // 1. Trừ tiền (ELO)
             int remainingCoins = currentCoins - price;
             SetCoins(remainingCoins);
 
@@ -456,22 +538,23 @@ namespace OUTBREAK.Lobby
             PlayerPrefs.SetInt(key, 1);
             PlayerPrefs.Save();
 
-            Debug.Log($"<color=#00FF88>[LobbyShopManager] Mua thành công Map {mapIndex}! Số dư còn lại: {remainingCoins:N0} Xu.</color>");
+            Debug.Log($"<color=#00FF88>[LobbyShopManager] Mua thành công Map {mapIndex}! Số dư ELO còn lại: {remainingCoins:N0}.</color>");
 
             // 3. Đồng bộ Firebase Firestore nếu online
             SyncMapPurchaseToFirestoreAsync(mapIndex);
 
             // 4. Kích hoạt sự kiện nội bộ
+            OnMapPurchased?.Invoke(mapIndex);
             OnMapPurchasedEvent?.Invoke(mapIndex);
 
             // 5. Đồng bộ qua mạng Fusion để Host và các Client khác nhận biết ngay tức thì
             LobbyPlayer3D.SyncLocalMap2OwnershipToNetwork();
 
             // 6. Cập nhật lại giao diện nút Bắt Đầu Trận và Map Selection
-            var matchStart = FindFirstObjectByType<LobbyMatchStartModule>();
+            var matchStart = UnityEngine.Object.FindFirstObjectByType<LobbyMatchStartModule>();
             if (matchStart != null) matchStart.RefreshMatchButtonState();
 
-            var mapModule = FindFirstObjectByType<LobbyMapModule>();
+            var mapModule = UnityEngine.Object.FindFirstObjectByType<LobbyMapModule>();
             if (mapModule != null) mapModule.UpdateVisuals();
 
             if (Instance != null && Instance.map2Card != null)
@@ -485,12 +568,12 @@ namespace OUTBREAK.Lobby
         public void UpdateBalanceUI()
         {
             int coins = GetCoins();
-            string formattedCoins = coins.ToString("N0"); // Ví dụ: 3,750
+            string formattedCoins = coins.ToString("N0"); // Ví dụ: 9,005 hoặc 1,000
 
             // Cập nhật text trong cửa hàng
             if (txtBalance != null)
             {
-                txtBalance.text = $"Số dư: <color=#FFD700>{formattedCoins}</color> Xu";
+                txtBalance.text = $"Số dư: <color=#FFD700>{formattedCoins}</color> Xu (ELO)";
             }
 
             // Đồng bộ trực tiếp lên Currency_Badge ngoài Header
@@ -505,6 +588,10 @@ namespace OUTBREAK.Lobby
                 if (txtCurrencyBadge != null)
                 {
                     txtCurrencyBadge.text = formattedCoins;
+                }
+                else
+                {
+                    RefreshCurrencyBadgeDirectly();
                 }
             }
         }
@@ -532,9 +619,11 @@ namespace OUTBREAK.Lobby
                         var data = new System.Collections.Generic.Dictionary<string, object>
                         {
                             { "coins", coins },
+                            { "eloRating", (double)coins },
                             { "lastUpdated", Firebase.Firestore.FieldValue.ServerTimestamp }
                         };
                         await userDoc.SetAsync(data, Firebase.Firestore.SetOptions.MergeAll);
+                        Debug.Log($"<color=#00FFA3>[LobbyShopManager] Đã đồng bộ số dư ELO {coins} lên Firestore cho UID: {uid}</color>");
                     }
                 }
             }

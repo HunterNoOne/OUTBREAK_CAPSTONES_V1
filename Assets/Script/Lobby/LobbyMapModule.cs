@@ -94,6 +94,8 @@ namespace OUTBREAK.Lobby
             AutoBind();
             if (btnMapResearchLab != null) btnMapResearchLab.onClick.AddListener(() => OnMapButtonClicked(0));
             if (btnMapSchool != null) btnMapSchool.onClick.AddListener(() => OnMapButtonClicked(1));
+            LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
+            LobbyShopManager.OnMapPurchased += HandleMapPurchased;
             UpdateVisuals();
         }
 
@@ -101,6 +103,12 @@ namespace OUTBREAK.Lobby
         {
             if (btnMapResearchLab != null) btnMapResearchLab.onClick.RemoveAllListeners();
             if (btnMapSchool != null) btnMapSchool.onClick.RemoveAllListeners();
+            LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
+        }
+
+        private void HandleMapPurchased(int mapIdx)
+        {
+            UpdateVisuals();
         }
 
         public void SetHostState(bool host)

@@ -27,6 +27,7 @@ namespace OUTBREAK.Lobby
         [SerializeField] private LobbyNicknameModal nicknameModal;
         [SerializeField] private UnityEngine.UI.Button btnShop;
         [SerializeField] private LobbyShopManager shopModal;
+        [SerializeField] private TMPro.TextMeshProUGUI txtCurrencyBadge;
 
         [Header("Root Panels to Toggle (Legacy Compatibility)")]
         [SerializeField] private GameObject panelRoomActions;
@@ -70,6 +71,7 @@ namespace OUTBREAK.Lobby
             Instance = this;
             AutoSetupAll();
             UpdateAccountProfile();
+            UpdateCurrencyBadge();
             // Đảm bảo ban đầu ẩn toàn bộ UI trong phòng (Map, Roster, Header Đội hình, Ready, Mã phòng)
             SetLobbyState(false, "OUT-2026", true);
         }
@@ -77,6 +79,11 @@ namespace OUTBREAK.Lobby
         private void HandleNicknameChanged(string newName)
         {
             UpdateAccountProfile();
+        }
+
+        private void HandleCoinsChanged(int newCoins)
+        {
+            UpdateCurrencyBadge();
         }
 
         [ContextMenu("⚡ Auto Setup All Modules")]
@@ -225,6 +232,30 @@ namespace OUTBREAK.Lobby
 
             EnsureShopModal();
 
+            if (txtCurrencyBadge == null)
+            {
+                var tr = transform.Find("Header_TopBar/Header_TopRight_Bar/Currency_Badge") ??
+                         transform.Find("Header_TopRight_Bar/Currency_Badge") ??
+                         (headerTopRightBar != null ? headerTopRightBar.transform.Find("Currency_Badge") : null);
+
+                if (tr == null)
+                {
+                    foreach (var t in GetComponentsInChildren<Transform>(true))
+                    {
+                        if (t != null && t.gameObject.name == "Currency_Badge")
+                        {
+                            tr = t;
+                            break;
+                        }
+                    }
+                }
+
+                if (tr != null)
+                {
+                    txtCurrencyBadge = tr.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+                }
+            }
+
             // 2. Kết nối roomActionsModule vào panelPreRoom
             if (panelPreRoom != null && roomActionsModule == null)
             {
@@ -277,6 +308,8 @@ namespace OUTBREAK.Lobby
         private void Start()
         {
             AutoSetupAll();
+            UpdateAccountProfile();
+            UpdateCurrencyBadge();
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             bool alreadyConnected = net != null && net.runner != null && net.runner.IsRunning && !string.IsNullOrEmpty(net.runner.SessionInfo.Name);
@@ -374,8 +407,11 @@ namespace OUTBREAK.Lobby
         {
             PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
             PlayerProfileManager.OnNicknameChanged += HandleNicknameChanged;
+            LobbyShopManager.OnCoinsChanged -= HandleCoinsChanged;
+            LobbyShopManager.OnCoinsChanged += HandleCoinsChanged;
             BindUserProfileClick();
             UpdateAccountProfile();
+            UpdateCurrencyBadge();
 
             if (roomActionsModule == null)
             {
@@ -398,6 +434,7 @@ namespace OUTBREAK.Lobby
         private void OnDisable()
         {
             PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
+            LobbyShopManager.OnCoinsChanged -= HandleCoinsChanged;
             if (btnProfileCard != null)
             {
                 btnProfileCard.onClick.RemoveListener(HandleNicknameClicked);
@@ -968,6 +1005,42 @@ namespace OUTBREAK.Lobby
                 txtAccountName.text = username;
                 txtAccountName.overflowMode = TMPro.TextOverflowModes.Ellipsis;
                 txtAccountName.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            }
+
+            UpdateCurrencyBadge();
+        }
+
+        public void UpdateCurrencyBadge()
+        {
+            if (txtCurrencyBadge == null)
+            {
+                var tr = transform.Find("Header_TopBar/Header_TopRight_Bar/Currency_Badge")
+                      ?? transform.Find("Header_TopRight_Bar/Currency_Badge")
+                      ?? (headerTopRightBar != null ? headerTopRightBar.transform.Find("Currency_Badge") : null);
+
+                if (tr == null)
+                {
+                    foreach (var t in GetComponentsInChildren<Transform>(true))
+                    {
+                        if (t != null && t.gameObject.name == "Currency_Badge")
+                        {
+                            tr = t;
+                            break;
+                        }
+                    }
+                }
+
+                if (tr != null) txtCurrencyBadge = tr.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+            }
+
+            int coins = LobbyShopManager.GetCoins();
+            if (txtCurrencyBadge != null)
+            {
+                txtCurrencyBadge.text = coins.ToString("N0");
+            }
+            else
+            {
+                LobbyShopManager.RefreshCurrencyBadgeDirectly();
             }
         }
     }

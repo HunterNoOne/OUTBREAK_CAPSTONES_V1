@@ -54,13 +54,21 @@ namespace OUTBREAK.Lobby
                 btnAction.onClick.RemoveListener(HandleActionClicked);
                 btnAction.onClick.AddListener(HandleActionClicked);
             }
+            LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
+            LobbyShopManager.OnMapPurchased += HandleMapPurchased;
             UpdateVisuals();
         }
 
         private void OnDisable()
         {
             if (btnAction != null) btnAction.onClick.RemoveListener(HandleActionClicked);
+            LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
             StopAllCoroutines();
+        }
+
+        private void HandleMapPurchased(int mapIdx)
+        {
+            UpdateVisuals();
         }
 
         public void SetHostState(bool host)
