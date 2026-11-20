@@ -7,9 +7,32 @@ using Microsoft.IdentityModel.Tokens;
 
 using System.IdentityModel.Tokens.Jwt;
 
+var envFilePath = Path.Combine(Directory.GetCurrentDirectory(), ".env");
+if (File.Exists(envFilePath))
+{
+    foreach (var line in File.ReadAllLines(envFilePath))
+    {
+        var trimmed = line.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed) || trimmed.StartsWith("#")) continue;
+        var separatorIdx = trimmed.IndexOf('=');
+        if (separatorIdx > 0)
+        {
+            var key = trimmed[..separatorIdx].Trim();
+            var val = trimmed[(separatorIdx + 1)..].Trim();
+            if ((val.StartsWith('"') && val.EndsWith('"')) || (val.StartsWith('\'') && val.EndsWith('\'')))
+            {
+                val = val[1..^1];
+            }
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+            {
+                Environment.SetEnvironmentVariable(key, val);
+            }
+        }
+    }
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Không cho .NET tự động đổi tên Claim (ví dụ: "role" -> "http://schemas...")
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 // =====================================================
