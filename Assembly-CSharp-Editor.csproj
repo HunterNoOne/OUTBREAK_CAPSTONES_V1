@@ -53,6 +53,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Script\Editor\Stage3_FrequencyEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\TacticalGeneratorPuzzleBuilderEditor.cs" />
     <Compile Include="Assets\Script\Editor\Stage2_VoltageEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\PhialMg4AssetsBuilder.cs" />
     <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
@@ -66,6 +67,7 @@
     <Compile Include="Assets\Editor\CustomInspectors\PlayerTalkingIndicatorEditor.cs" />
     <Compile Include="Assets\Script\Editor\StunOverlayUIBuilderEditor.cs" />
     <Compile Include="Assets\Script\Editor\HeldItemCardBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\TacticalPlayerHUDBuilderEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskSceneInstaller.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ArmorySliderAnimatorBuilder.cs" />
     <Compile Include="Assets\Editor\Utilities\ConvertFontsToStaticAtlas.cs" />
@@ -91,6 +93,7 @@
     <Compile Include="Assets\Editor\UIBuilders\WinScreenPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\Utilities\FixVietnameseFont.cs" />
     <Compile Include="Assets\Editor\UIBuilders\LoginUIAlignmentFixer.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\TacticalMinimapBuilderEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\DCATabletItemBuilder.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\GameTaskObjectEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\CreateCleanLoginUI.cs" />

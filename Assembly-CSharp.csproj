@@ -95,6 +95,7 @@
     <Compile Include="Assets\Script\Game\PlayerStats.cs" />
     <Compile Include="Assets\Script\UI\FlashlightHeldUI.cs" />
     <Compile Include="Assets\Script\UI\InventorySlotUI.cs" />
+    <Compile Include="Assets\Script\UI\MinimapVisibilitySync.cs" />
     <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskUI.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitVoltageGaugeUI.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Kit.cs" />
@@ -168,6 +169,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ChatController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedCombat.cs" />
     <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleManager.cs" />
+    <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitDynamicBackgroundEffect.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\Core\CircuitConnectivitySolver.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
     <Compile Include="Assets\Script\UI\EvacuationHUD.cs" />
@@ -343,6 +345,7 @@
     <Compile Include="Assets\Script\NPC\NPCDetentionPoint.cs" />
     <Compile Include="Assets\Script\Test\TestTeammateSpawner.cs" />
     <Compile Include="Assets\Script\Game\TaskManager.Tasks.cs" />
+    <Compile Include="Assets\Script\UI\TacticalCornerPulseAnimator.cs" />
     <Compile Include="Assets\Script\Game\Items\ItemSpawnConfig.cs" />
     <Compile Include="Assets\Script\UI\InfectedEvolutionHUD.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
@@ -430,6 +433,7 @@
     <Compile Include="Assets\Script\Crafting\CraftingEvents.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyHeaderModule.cs" />
     <Compile Include="Assets\Script\Game\Status\StatusData.cs" />
+    <Compile Include="Assets\Script\UI\MinimapTacticalSidebar.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Photon\Fusion\Plugins\NanoSockets\libnanosockets_LICENSE.txt" />

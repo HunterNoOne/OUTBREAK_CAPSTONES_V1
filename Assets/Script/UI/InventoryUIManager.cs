@@ -50,9 +50,9 @@ namespace Outbreak.UI
         public static int LastClosedFrame { get; private set; } = -1;
         public static bool BlocksPause => IsBagOpen || Time.frameCount == LastClosedFrame;
 
-        public const int TOOLBAR_SLOT_COUNT = 4;
+        public const int TOOLBAR_SLOT_COUNT = 5;
         public const int BAG_SLOT_COUNT = 12;
-        public const int TOTAL_SLOTS = TOOLBAR_SLOT_COUNT + BAG_SLOT_COUNT; // 16 ô
+        public const int TOTAL_SLOTS = TOOLBAR_SLOT_COUNT + BAG_SLOT_COUNT; // 17 ô
 
         /// <summary>
         /// Tìm Instance đã có sẵn trong Scene (tuyệt đối không tự động sinh GameObject bằng code).

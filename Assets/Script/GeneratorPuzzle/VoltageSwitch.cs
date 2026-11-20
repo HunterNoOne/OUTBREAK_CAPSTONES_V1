@@ -27,10 +27,10 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         public TextMeshProUGUI labelTmp;
 
         [Header("Colors")]
-        public Color onLedColor = new Color(0.15f, 1f, 0.35f, 1f);     // Xanh neon ON
-        public Color offLedColor = new Color(0.35f, 0.2f, 0.2f, 1f);    // Đỏ tối OFF
-        public Color onBgColor = new Color(0.12f, 0.24f, 0.18f, 1f);     // Nền hơi xanh
-        public Color offBgColor = new Color(0.12f, 0.15f, 0.18f, 1f);    // Nền xám kim loại
+        public Color onLedColor = new Color(0.063f, 0.725f, 0.506f, 1f);  // #10B981 Emerald ON
+        public Color offLedColor = new Color(0.200f, 0.255f, 0.333f, 1f); // #334155 Slate OFF
+        public Color onBgColor = new Color(0.039f, 0.180f, 0.165f, 0.95f);  // #0A2E2A Tactical Emerald Dark ON
+        public Color offBgColor = new Color(0.043f, 0.098f, 0.173f, 0.92f); // #0B192C Tactical Navy OFF
 
         public System.Action<VoltageSwitch> OnToggled;
 
@@ -133,10 +133,12 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (labelTmp != null) labelTmp.text = nameStr;
             else if (labelText != null) labelText.text = nameStr;
 
-            // Cập nhật giá trị volt (+50V hoặc -20V)
+            // Cập nhật giá trị volt (+50V hoặc -20V) theo bảng màu Tactical Sci-Fi (#38BDF8 / #F59E0B)
             string sign = voltageValue >= 0 ? "+" : "";
             string valStr = $"{sign}{voltageValue}V";
-            Color valColor = voltageValue >= 0 ? new Color(0.4f, 0.9f, 1f, 1f) : new Color(1f, 0.6f, 0.2f, 1f);
+            Color valColor = voltageValue >= 0
+                ? new Color(0.220f, 0.741f, 0.973f, 1f)  // #38BDF8 Primary Cyan
+                : new Color(0.961f, 0.620f, 0.043f, 1f); // #F59E0B Amber Warning
 
             if (valueTmp != null)
             {

@@ -23,9 +23,9 @@ namespace Outbreak.Inventory
             public List<StartingItem> items = new List<StartingItem>();
         }
 
-        // 0-3: Toolbar, 4+(BAG_COLUMNS*BAG_ROWS): Bag
-        public const int TOOLBAR_SIZE = 4; // 4 ô thanh phím tắt (Toolbar)
-        public const int INVENTORY_SIZE = 16; // 4 toolbar + 12 bag (4 cột x 3 hàng)
+        // 0-4: Toolbar, 5+(BAG_COLUMNS*BAG_ROWS): Bag
+        public const int TOOLBAR_SIZE = 5; // 5 ô thanh phím tắt (Toolbar)
+        public const int INVENTORY_SIZE = 17; // 5 toolbar + 12 bag (4 cột x 3 hàng)
 
         [Networked, Capacity(INVENTORY_SIZE)]
         public NetworkArray<InventoryItem> Items { get; }

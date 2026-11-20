@@ -3,20 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using OUTBREAK.Game;
 
-/// <summary>
-/// Panel_StaminaHUD - Thiết kế Card Kính Mờ Độc Lập Cho HUD Thể Lực & Trạng Thái:
-/// - Kích thước tổng thể: Width = 380, Height = 95. Anchor: Top - Left (PosX = 30, PosY = -30).
-/// - Nền Card: Kính mờ đen xanh bo góc 12px #071520 (Alpha = 0.85), viền mỏng neon #00F5FF (Alpha = 0.35).
-/// - Hàng 1 (Header):
-///   * Bên trái: TMP_Text "THỂ LỰC" (fontSize = 16, Bold, màu trắng).
-///   * Bên phải: TMP_Text giá trị "100 / 100" (fontSize = 14, màu xám nhạt #A0C0D0).
-/// - Hàng 2 (Thanh tiến trình Stamina Bar):
-///   * Khung thanh: Chiều cao = 12px, bo tròn 6px, nền đen tối #0B202E.
-///   * RectMask2D chống tràn viền tuyệt đối, Fill Bar màu Cyan Neon #00F5FF.
-/// - Hàng 3 (Sub-info):
-///   * Bên trái: TMP_Text trạng thái ("ĐỨNG YÊN" / "ĐANG HỒI PHỤC", fontSize = 12, light cyan #80F0FF).
-///   * Bên phải: Badge_Role dạng viên thuốc viền neon chứa text "ROLE: DCA" (fontSize = 11, bold, #00F5FF).
-/// </summary>
+
 public sealed partial class StaminaHUD : MonoBehaviour
 {
     [Header("Nguồn dữ liệu")]
@@ -166,7 +153,6 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
     private void Awake()
     {
-        EnsureCardLayout();
 
         if (controlHintText != null)
             controlHintText.gameObject.SetActive(false);
@@ -184,7 +170,6 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
     private void OnEnable()
     {
-        EnsureCardLayout();
         TryBindLocalPlayer();
         displayedFill = source != null ? source.NormalizedStamina : 1f;
         Refresh(true);

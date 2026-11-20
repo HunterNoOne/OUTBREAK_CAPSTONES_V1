@@ -27,7 +27,7 @@ namespace Outbreak.UI
         [SerializeField] private KeyCode toggleKey = KeyCode.Tab;
 
         [Tooltip("Vị trí X (AnchoredPosition.x) khi bảng nhiệm vụ đang mở")]
-        [SerializeField] private float expandedPosX = 16f;
+        [SerializeField] private float expandedPosX = 28f;
 
         [Tooltip("Vị trí X (AnchoredPosition.x) khi bảng nhiệm vụ thụt vào lề trái (để lộ nhẹ mép gợi ý [Tab])")]
         [SerializeField] private float collapsedPosX = -325f;
@@ -38,12 +38,12 @@ namespace Outbreak.UI
         [Tooltip("Mặc định mở sẵn bảng nhiệm vụ khi bắt đầu trận đấu")]
         [SerializeField] private bool startExpanded = true;
 
-        // Design System Palette Tokens
-        private static readonly Color TokenPanelBg       = new Color(0.043f, 0.067f, 0.094f, 0.75f); // #0B1118 (Alpha 75%)
-        private static readonly Color TokenBorderDefault = new Color(0.118f, 0.161f, 0.231f, 0.40f); // #1E293B (Alpha 40%)
-        private static readonly Color TokenTextPrimary   = new Color(0.863f, 0.898f, 0.922f, 1.00f); // #DCE5EB
-        private static readonly Color TokenTextSecondary = new Color(0.518f, 0.573f, 0.651f, 1.00f); // #8492A6
-        private static readonly Color TokenWarningAmber  = new Color(0.855f, 0.714f, 0.310f, 1.00f); // #DAB64F
+        // Design System Palette Tokens (Option A: Tactical Sci-Fi Glass)
+        private static readonly Color TokenPanelBg       = new Color(0.027f, 0.082f, 0.133f, 0.88f); // #071522 (Alpha 88%)
+        private static readonly Color TokenBorderDefault = new Color(0.220f, 0.741f, 0.973f, 0.45f); // #38BDF8 Neon Cyan (Alpha 45%)
+        private static readonly Color TokenTextPrimary   = new Color(0.941f, 0.961f, 0.980f, 1.00f); // Crisp Ice White #F1F5F9
+        private static readonly Color TokenTextSecondary = new Color(0.580f, 0.639f, 0.722f, 1.00f); // Slate Subdued #94A3B8
+        private static readonly Color TokenTacticalCyan  = new Color(0.220f, 0.741f, 0.973f, 1.00f); // #38BDF8 Neon Cyan
 
         private Dictionary<GameTaskObject, TaskEntryUI> _entries = new Dictionary<GameTaskObject, TaskEntryUI>();
         private CanvasGroup _visibility;
@@ -90,9 +90,9 @@ namespace Outbreak.UI
             if (outline == null)
                 outline = gameObject.AddComponent<Outline>();
             outline.effectColor = TokenBorderDefault;
-            outline.effectDistance = new Vector2(1f, -1f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
 
-            // Tự động liên kết thanh tiến độ 3px (Header_Divider) nếu chưa gán trên Inspector
+            // Tự động liên kết thanh tiến độ (Header_Divider) nếu chưa gán trên Inspector
             if (progressBarFill == null && counterText != null)
             {
                 var divider = counterText.transform.Find("Header_Divider");
@@ -102,7 +102,7 @@ namespace Outbreak.UI
 
             if (progressBarFill != null)
             {
-                progressBarFill.color = TokenWarningAmber;
+                progressBarFill.color = TokenTacticalCyan;
                 progressBarFill.raycastTarget = false;
                 if (progressBarFill.sprite != null)
                 {
@@ -120,7 +120,7 @@ namespace Outbreak.UI
             }
             if (counterText != null)
             {
-                counterText.color = TokenWarningAmber;
+                counterText.color = TokenTacticalCyan;
                 counterText.raycastTarget = false;
             }
             if (timerText != null)
@@ -394,7 +394,7 @@ namespace Outbreak.UI
 
             if (timerText != null)
             {
-                timerText.text = $"{timeStr}  <size=85%><color=#8492A6>[Tab] {(_isExpanded ? "Ẩn" : "Hiện")}</color></size>";
+                timerText.text = $"{timeStr}  <size=80%><color=#38BDF8>[Tab] {(_isExpanded ? "Ẩn" : "Hiện")}</color></size>";
             }
 
             if (counterText != null)
@@ -405,7 +405,7 @@ namespace Outbreak.UI
                 }
                 else
                 {
-                    counterText.text = $"{completed}/{total} Mục tiêu đã hoàn thành";
+                    counterText.text = $"DIRECTIVE  <color=#38BDF8>[ {completed}/{total} ]</color>";
                 }
             }
 

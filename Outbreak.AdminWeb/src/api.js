@@ -42,6 +42,10 @@ export const adminApi = {
   deleteItem:   (itemId)       => api.delete(`/api/admin/items/${itemId}`),
   
   getMatches:   (limit = 20)   => api.get('/api/admin/matches', { params: { limit } }).then(r => r.data),
+  
+  // Sentry Crash & Error Logs
+  getSentryLogs: (limit = 30)  => api.get('/api/admin/logs', { params: { limit } }).then(r => r.data),
+  getSentryIssueDetail: (issueId) => api.get(`/api/admin/logs/${issueId}/latest`).then(r => r.data),
 };
 
 export default api;

@@ -51,10 +51,10 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         public Image syncStatusLed;
 
         [Header("Colors")]
-        public Color targetWaveColor = new Color(0.2f, 0.75f, 1f, 0.65f); // Xanh cyan mờ
-        public Color playerOffColor = new Color(0.95f, 0.3f, 0.2f, 0.95f);  // Đỏ lệch sóng
-        public Color playerNearColor = new Color(0.96f, 0.75f, 0.1f, 0.95f); // Vàng tiệm cận
-        public Color playerSyncColor = new Color(0.1f, 1f, 0.45f, 1f);     // Xanh neon chuẩn khớp
+        public Color targetWaveColor = new Color(0.220f, 0.741f, 0.973f, 0.70f); // #38BDF8 Primary Cyan
+        public Color playerOffColor = new Color(0.937f, 0.267f, 0.267f, 0.95f);  // #EF4444 Danger Red
+        public Color playerNearColor = new Color(0.961f, 0.620f, 0.043f, 0.95f); // #F59E0B Amber
+        public Color playerSyncColor = new Color(0.063f, 0.725f, 0.506f, 1f);    // #10B981 Emerald
 
         [Header("Audio")]
         public AudioSource audioSource;

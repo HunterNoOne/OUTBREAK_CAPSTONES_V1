@@ -122,6 +122,14 @@ InitTestScene*.unity*
 tailieu/
 .vsconfig
 
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+firebase-service-account.json
+firebase.env
+
 ProfilerCaptures/
 *.ps1
 *.ps1.meta
