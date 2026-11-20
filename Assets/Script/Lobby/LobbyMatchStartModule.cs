@@ -26,6 +26,15 @@ namespace OUTBREAK.Lobby
         public bool IsClientReady { get; private set; } = false;
         private bool isHost = true;
         private bool isStarting = false;
+        private Coroutine warningFeedbackCoroutine;
+
+        public void RefreshMatchButtonState()
+        {
+            if (gameObject != null && gameObject.activeInHierarchy)
+            {
+                UpdateVisuals();
+            }
+        }
 
         private void Reset() => AutoBind();
         private void Awake() => AutoBind();
@@ -45,13 +54,21 @@ namespace OUTBREAK.Lobby
                 btnAction.onClick.RemoveListener(HandleActionClicked);
                 btnAction.onClick.AddListener(HandleActionClicked);
             }
+            LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
+            LobbyShopManager.OnMapPurchased += HandleMapPurchased;
             UpdateVisuals();
         }
 
         private void OnDisable()
         {
             if (btnAction != null) btnAction.onClick.RemoveListener(HandleActionClicked);
+            LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
             StopAllCoroutines();
+        }
+
+        private void HandleMapPurchased(int mapIdx)
+        {
+            UpdateVisuals();
         }
 
         public void SetHostState(bool host)
@@ -162,14 +179,59 @@ namespace OUTBREAK.Lobby
             return true;
         }
 
+        public bool CheckAllPlayersPurchasedMap2(out string unownedPlayerName)
+        {
+            unownedPlayerName = string.Empty;
+
+            // Theo luật mới: Chỉ cần Chủ phòng (Host) đã mua Map 2 là đủ điều kiện cho cả phòng
+            if (!LobbyShopManager.IsMapPurchased(1))
+            {
+                unownedPlayerName = "BẠN";
+                return false;
+            }
+
+            return true;
+        }
+
+        public void ShowWarningFeedback(string message)
+        {
+            isStarting = false;
+            if (warningFeedbackCoroutine != null) StopCoroutine(warningFeedbackCoroutine);
+            warningFeedbackCoroutine = StartCoroutine(RoutineShowWarning(message));
+        }
+
+        private IEnumerator RoutineShowWarning(string message)
+        {
+            if (txtActionLabel != null)
+            {
+                txtActionLabel.text = message;
+            }
+
+            if (imgBackground != null)
+            {
+                imgBackground.color = new Color(0.9f, 0.15f, 0.15f, 1f); // Đỏ còi báo động khẩn cấp
+            }
+
+            yield return new WaitForSeconds(3.5f);
+
+            warningFeedbackCoroutine = null;
+            UpdateVisuals();
+        }
+
         private void UpdateVisuals()
         {
+            if (warningFeedbackCoroutine != null) return;
+
             if (btnAction != null && !btnAction.gameObject.activeSelf)
             {
                 btnAction.gameObject.SetActive(true);
             }
 
             bool allClientsReady = isHost ? AreAllClientsReady() : true;
+
+            var mapModule = FindAnyObjectByType<LobbyMapModule>();
+            int selectedMap = mapModule != null ? mapModule.SelectedMapIndex : 0;
+            bool isMap2 = selectedMap == 1;
 
             if (btnAction != null)
             {
@@ -184,7 +246,14 @@ namespace OUTBREAK.Lobby
                 }
                 else if (isHost)
                 {
-                    txtActionLabel.text = allClientsReady ? "BẮT ĐẦU TRẬN" : "CHỜ NGƯỜI CHƠI SẴN SÀNG...";
+                    if (isMap2 && !LobbyShopManager.IsMapPurchased(1))
+                    {
+                        txtActionLabel.text = "MAP 2 ĐANG KHÓA (CHƯA MUA)";
+                    }
+                    else
+                    {
+                        txtActionLabel.text = allClientsReady ? "BẮT ĐẦU TRẬN" : "CHỜ NGƯỜI CHƠI SẴN SÀNG...";
+                    }
                 }
                 else
                 {
@@ -200,16 +269,22 @@ namespace OUTBREAK.Lobby
                 }
                 else if (isHost)
                 {
-                    // Chủ phòng: Đỏ rực chiến thuật nếu client đã sẵn sàng, đỏ thẫm/tối nếu đang chờ
-                    imgBackground.color = allClientsReady
-                        ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Tactical Crimson
-                        : new Color(0.45f, 0.18f, 0.18f, 0.9f);  // Muted Dark Red
+                    if (isMap2 && !LobbyShopManager.IsMapPurchased(1))
+                    {
+                        // Chưa mua Map 2 -> Đỏ đậm cảnh báo
+                        imgBackground.color = new Color(0.55f, 0.15f, 0.15f, 0.95f);
+                    }
+                    else
+                    {
+                        // Chủ phòng: Đỏ rực chiến thuật nếu client đã sẵn sàng, đỏ thẫm/tối nếu đang chờ
+                        imgBackground.color = allClientsReady
+                            ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Tactical Crimson
+                            : new Color(0.45f, 0.18f, 0.18f, 0.9f);  // Muted Dark Red
+                    }
                 }
                 else
                 {
                     // Client vào phòng cùng phong cách:
-                    // Chưa sẵn sàng -> Màu xanh Cyber Teal/Emerald bắt mắt (#0FB9B1)
-                    // Đã sẵn sàng -> Màu đỏ cam cảnh báo (#D63031) để người chơi có thể bấm hủy sẵn sàng
                     imgBackground.color = IsClientReady
                         ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Đỏ để Hủy sẵn sàng
                         : new Color(0.06f, 0.73f, 0.69f, 1f);    // #0FB9B1 Xanh Teal nổi bật để Sẵn sàng
@@ -294,6 +369,20 @@ namespace OUTBREAK.Lobby
         {
             Debug.Log("<color=#00FF88>[MatchStart] Host bấm BẮT ĐẦU TRẬN!</color>");
 
+            // Kiểm tra quyền sở hữu bản đồ nếu chọn Map 2: Khu Rừng
+            var mapModule = FindAnyObjectByType<LobbyMapModule>();
+            int selectedMap = mapModule != null ? mapModule.SelectedMapIndex : 0;
+
+            if (selectedMap == 1) // Map 2: Khu Rừng
+            {
+                if (!LobbyShopManager.IsMapPurchased(1))
+                {
+                    Debug.LogWarning("<color=#FF4444>[MatchStart] Host chưa mua Map 2 (Khu Rừng)!</color>");
+                    ShowWarningFeedback("BẠN CHƯA MUA MAP 2 (KHU RỪNG)!");
+                    return;
+                }
+            }
+
             if (!AreAllClientsReady())
             {
                 Debug.LogWarning("<color=#FFD700>[MatchStart] Không thể bắt đầu trận: Vẫn còn người chơi chưa sẵn sàng!</color>");
@@ -344,8 +433,7 @@ namespace OUTBREAK.Lobby
             }
 
             // Xác định Scene gameplay cần load từ MapDatabase
-            var mapModule = FindAnyObjectByType<LobbyMapModule>();
-            int selectedMap = mapModule != null ? mapModule.SelectedMapIndex : 0;
+            if (mapModule != null) selectedMap = mapModule.SelectedMapIndex;
             var mapInfo = MapDatabase.GetMap(selectedMap);
 
             int targetSceneIndex = -1;

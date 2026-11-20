@@ -22,6 +22,9 @@ namespace OUTBREAK.Lobby
         [Networked, OnChangedRender(nameof(OnSelectedMapChanged))]
         public int SelectedMapIndex { get; set; }
 
+        [Networked, OnChangedRender(nameof(OnMap2OwnershipChanged))]
+        public NetworkBool HasPurchasedMap2 { get; set; }
+
         [Header("UI")]
         [SerializeField] private TextMeshProUGUI nameText;
         [SerializeField] private TextMeshProUGUI roleText;
@@ -58,14 +61,17 @@ namespace OUTBREAK.Lobby
             {
                 // I am the local player
                 string myName = PlayerProfileManager.GetNickname();
+                bool hasMap2 = LobbyShopManager.IsMapPurchased(1);
 
                 if (Object.HasStateAuthority)
                 {
                     PlayerName = myName;
+                    HasPurchasedMap2 = hasMap2;
                 }
                 else
                 {
                     RpcSetPlayerInfo(myName);
+                    RpcSetMap2Purchased(hasMap2);
                 }
             }
 
@@ -105,6 +111,12 @@ namespace OUTBREAK.Lobby
             IsReady = ready;
         }
 
+        [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
+        public void RpcSetMap2Purchased(NetworkBool purchased)
+        {
+            HasPurchasedMap2 = purchased;
+        }
+
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         public void RpcSetRole(PlayerRole newRole)
         {
@@ -130,6 +142,39 @@ namespace OUTBREAK.Lobby
         {
             var mapModule = FindAnyObjectByType<LobbyMapModule>();
             if (mapModule != null) mapModule.SetMapIndex(SelectedMapIndex);
+        }
+
+        private void OnMap2OwnershipChanged()
+        {
+            var matchStart = FindAnyObjectByType<LobbyMatchStartModule>();
+            if (matchStart != null) matchStart.RefreshMatchButtonState();
+        }
+
+        public static void SyncLocalMap2OwnershipToNetwork()
+        {
+            bool hasMap2 = LobbyShopManager.IsMapPurchased(1);
+            var players = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
+            if (players != null)
+            {
+                foreach (var p in players)
+                {
+                    if (p != null && p.Object != null && p.Object.IsValid)
+                    {
+                        if (p.Object.HasInputAuthority || (p.Object.HasStateAuthority && p.Runner != null && p.Runner.IsServer))
+                        {
+                            if (p.Object.HasStateAuthority)
+                            {
+                                p.HasPurchasedMap2 = hasMap2;
+                            }
+                            else
+                            {
+                                p.RpcSetMap2Purchased(hasMap2);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
         }
 
         public static LobbyPlayer3D GetHostPlayer()
