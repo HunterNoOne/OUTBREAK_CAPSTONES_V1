@@ -5,6 +5,7 @@ using Firebase.Auth;
 using Firebase.Extensions;
 using UnityEngine;
 using OUTBREAK;
+using OUTBREAK.Core;
 
 /// <summary>
 /// Manages Firebase Authentication, OTP registration, and Google Sign-In for OUTBREAK.
@@ -29,6 +30,31 @@ public class FirebaseAuthManager : MonoBehaviour
 
     private FirebaseAuth _auth;
     private bool         _firebaseReady;
+
+    private void OnEnable()
+    {
+        OnLoginSuccess += HandleOutbreakLogLogin;
+        OnLogout += HandleOutbreakLogLogout;
+    }
+
+    private void OnDisable()
+    {
+        OnLoginSuccess -= HandleOutbreakLogLogin;
+        OnLogout -= HandleOutbreakLogLogout;
+    }
+
+    private void HandleOutbreakLogLogin(UserProfileData profile)
+    {
+        if (profile != null)
+        {
+            OutbreakLog.TrackUserLogin(profile.uid, profile.username, profile.email);
+        }
+    }
+
+    private void HandleOutbreakLogLogout()
+    {
+        OutbreakLog.TrackUserLogout();
+    }
 
     private void Awake()
     {
@@ -506,6 +532,7 @@ public class FirebaseAuthManager : MonoBehaviour
     /// </summary>
     public void Logout()
     {
+        OutbreakLog.TrackUserLogout();
         if (_auth != null) _auth.SignOut();
         GameSession.Clear();
         Debug.Log("[FirebaseAuthManager] Signed out.");

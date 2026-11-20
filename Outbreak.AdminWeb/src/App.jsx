@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   LayoutDashboard, Users, Package, Trophy, History,
   Bot, BookOpen, ChevronDown, Menu, X, AlertTriangle,
-  Shield, LogOut, Wifi, WifiOff,
+  Shield, LogOut, Wifi, WifiOff, Activity,
 } from 'lucide-react';
 import { adminApi } from './api';
 import PageOverview   from './pages/PageOverview';
@@ -12,9 +12,11 @@ import PageQuizPool   from './pages/PageQuizPool';
 import PageItems      from './pages/PageItems';
 import PageMatches    from './pages/PageMatches';
 import PageLogin      from './pages/PageLogin';
+import PageLogs       from './pages/PageLogs';
 
 const NAV_ITEMS = [
   { id: 'overview',  label: 'Tổng Quan',      icon: LayoutDashboard },
+  { id: 'logs',      label: 'Crash & Logs',   icon: Activity },
   { id: 'users',     label: 'Người Dùng',      icon: Users },
   { id: 'items',     label: 'Vật Phẩm & Spawn',icon: Package },
   { id: 'matches',   label: 'Lịch Sử Trận',    icon: History },
@@ -181,7 +183,7 @@ export default function App() {
   }, [loadStats]);
 
   const NAV_LABELS = {
-    'overview': 'Tổng Quan', 'users': 'Người Dùng',
+    'overview': 'Tổng Quan', 'logs': 'Crash & Logs', 'users': 'Người Dùng',
     'items': 'Vật Phẩm & Spawn', 'matches': 'Lịch Sử Trận',
     'rankings': 'Xếp Hạng', 'ai-config': 'Cấu Hình AI', 'quiz-pool': 'Kho Câu Hỏi',
   };
@@ -189,6 +191,7 @@ export default function App() {
   const renderPage = () => {
     switch (active) {
       case 'overview':  return <PageOverview  stats={stats} onRefresh={loadStats} />;
+      case 'logs':      return <PageLogs />;
       case 'users':     return <PageUsers />;
       case 'ai-config': return <PageAiConfig  onRefresh={loadStats} />;
       case 'quiz-pool': return <PageQuizPool />;

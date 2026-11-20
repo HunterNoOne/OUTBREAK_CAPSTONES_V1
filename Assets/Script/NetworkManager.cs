@@ -477,6 +477,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
     {
         Debug.Log($"[NetWorkManager] {player} Joined session");
+        bool isLocal = runner != null && runner.LocalPlayer == player;
+        OUTBREAK.Core.OutbreakLog.NetworkPlayerJoined(player.ToString(), isLocal);
         OnPlayerJoinedEvent?.Invoke(runner, player);
         if (!runner.IsServer) return;
 
@@ -566,6 +568,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnPlayerLeft(NetworkRunner runner, PlayerRef player)
     {
         Debug.Log($"[NetWorkManager] {player} Left session");
+        bool isLocal = runner != null && runner.LocalPlayer == player;
+        OUTBREAK.Core.OutbreakLog.NetworkPlayerLeft(player.ToString(), isLocal);
         OnPlayerLeftEvent?.Invoke(runner, player);
     }
 
@@ -598,6 +602,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
     {
         Debug.Log($"[NetWorkManager] OnDisconnectedFromServer: {reason}");
+        OUTBREAK.Core.OutbreakLog.NetworkDisconnected(reason.ToString());
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
@@ -626,7 +631,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public void OnConnectFailed(NetworkRunner runner, NetAddress remoteAddress, NetConnectFailedReason reason)
     {
-
+        Debug.LogWarning($"[NetWorkManager] OnConnectFailed to {remoteAddress}: {reason}");
+        OUTBREAK.Core.OutbreakLog.NetworkConnectFailed(remoteAddress.ToString(), reason.ToString());
     }
 
     public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message)
@@ -804,7 +810,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnConnectedToServer(NetworkRunner runner)
     {
         Debug.Log("CONNECTED TO SERVER");
-
+        string mode = runner != null ? runner.Mode.ToString() : "Unknown";
+        string session = runner != null && runner.SessionInfo != null ? runner.SessionInfo.Name : string.Empty;
+        OUTBREAK.Core.OutbreakLog.NetworkConnectSuccess(mode, session);
     }
 
     public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList)
@@ -826,6 +834,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         Debug.Log($"[NetWorkManager] OnSceneLoadDone: {currentScene} (IsServer: {runner.IsServer})");
+        OUTBREAK.Core.OutbreakLog.NetworkSceneLoadDone(currentScene, runner != null && runner.IsServer);
 
         // Hide loading screen smoothly
         OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.5f);
@@ -880,6 +889,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnSceneLoadStart(NetworkRunner runner)
     {
         Debug.Log($"[NetWorkManager] OnSceneLoadStart");
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        OUTBREAK.Core.OutbreakLog.NetworkSceneLoadStart(currentScene);
 
         // Auto-create a minimal LoadingScreen if none was setup in the Lobby scene
         if (OUTBREAK.Game.LoadingScreenManager.Instance == null)
