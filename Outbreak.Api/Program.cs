@@ -7,7 +7,6 @@ using Microsoft.IdentityModel.Tokens;
 
 using System.IdentityModel.Tokens.Jwt;
 
-// Load file .env nếu có (dành cho môi trường local dev hoặc container)
 var envFilePath = Path.Combine(Directory.GetCurrentDirectory(), ".env");
 if (File.Exists(envFilePath))
 {
@@ -34,7 +33,6 @@ if (File.Exists(envFilePath))
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Không cho .NET tự động đổi tên Claim (ví dụ: "role" -> "http://schemas...")
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 // =====================================================
