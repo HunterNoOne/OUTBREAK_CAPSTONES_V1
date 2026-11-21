@@ -65,6 +65,20 @@ namespace OUTBREAK.Lobby
             return !IsInRoom || IsSettingsModalOpen || (nicknameModal != null && nicknameModal.gameObject.activeSelf) || IsShopModalOpen;
         }
 
+        public void SetPanelsHiddenForModal(bool hidden)
+        {
+            if (hidden)
+            {
+                if (panelPreRoom != null) panelPreRoom.SetActive(false);
+                if (panelInRoom != null) panelInRoom.SetActive(false);
+            }
+            else
+            {
+                if (panelPreRoom != null) panelPreRoom.SetActive(!IsInRoom);
+                if (panelInRoom != null) panelInRoom.SetActive(IsInRoom);
+            }
+        }
+
         private void Reset() => AutoSetupAll();
         private void Awake()
         {

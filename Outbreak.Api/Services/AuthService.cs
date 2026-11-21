@@ -129,7 +129,8 @@ public class AuthService : IAuthService
                 ["username"]        = displayName,
                 ["email"]           = email,
                 ["avatarUrl"]       = string.IsNullOrEmpty(photoUrl) ? $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}" : photoUrl,
-                ["eloRating"]       = 1000.0,
+                ["coins"]           = 1000,
+                ["unlockedMaps"]    = new List<int> { 0 },
                 ["role"]            = "Player",
                 ["isBanned"]        = false,
                 ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
@@ -159,6 +160,12 @@ public class AuthService : IAuthService
         DocumentSnapshot finalSnap = await docRef.GetSnapshotAsync();
         string role = finalSnap.TryGetValue<string>("role", out var r) ? r : "Player";
         bool isBanned = finalSnap.TryGetValue<bool>("isBanned", out var b) && b;
+        int coins = finalSnap.TryGetValue<int>("coins", out var c) ? c : 1000;
+        List<int> unlockedMaps = finalSnap.TryGetValue<List<int>>("unlockedMaps", out var um) && um != null
+            ? um
+            : new List<int> { 0 };
+
+        double eloRating = finalSnap.TryGetValue<double>("eloRating", out var elo) ? elo : 1000.0;
 
         // Auto-sync Custom Claim to Firebase Auth
         try {
@@ -171,11 +178,12 @@ public class AuthService : IAuthService
             finalSnap.GetValue<string>("username"),
             finalSnap.GetValue<string>("email"),
             finalSnap.GetValue<string>("avatarUrl"),
-            finalSnap.GetValue<double>("eloRating"),
             isNewUser,
             newSessionId,
             role,
-            isBanned
+            isBanned,
+            coins,
+            unlockedMaps
         );
     }
 
@@ -265,7 +273,8 @@ public class AuthService : IAuthService
                     ["username"]        = displayName,
                     ["email"]           = email,
                     ["avatarUrl"]       = string.IsNullOrEmpty(photoUrl) ? $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}" : photoUrl,
-                    ["eloRating"]       = 1000.0,
+                    ["coins"]           = 1000,
+                    ["unlockedMaps"]    = new List<int> { 0 },
                     ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
                     ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
                     ["activeSessionId"] = newSessionId,
@@ -296,6 +305,12 @@ public class AuthService : IAuthService
         DocumentSnapshot finalSnap = await targetDocRef.GetSnapshotAsync();
         string role = finalSnap.TryGetValue<string>("role", out var r) ? r : "Player";
         bool isBanned = finalSnap.TryGetValue<bool>("isBanned", out var b) && b;
+        int coins = finalSnap.TryGetValue<int>("coins", out var c) ? c : 1000;
+        List<int> unlockedMaps = finalSnap.TryGetValue<List<int>>("unlockedMaps", out var um) && um != null
+            ? um
+            : new List<int> { 0 };
+
+        double eloRating = finalSnap.TryGetValue<double>("eloRating", out var elo) ? elo : 1000.0;
 
         // Auto-sync Custom Claim to Firebase Auth
         try {
@@ -308,11 +323,12 @@ public class AuthService : IAuthService
             finalSnap.GetValue<string>("username"),
             finalSnap.GetValue<string>("email"),
             finalSnap.GetValue<string>("avatarUrl"),
-            finalSnap.GetValue<double>("eloRating"),
             isNewUser,
             newSessionId,
             role,
-            isBanned
+            isBanned,
+            coins,
+            unlockedMaps
         );
     }
 
@@ -456,7 +472,8 @@ public class AuthService : IAuthService
             ["username"]        = displayName,
             ["email"]           = email,
             ["avatarUrl"]       = avatarUrl,
-            ["eloRating"]       = 1000.0,
+            ["coins"]           = 1000,
+            ["unlockedMaps"]    = new List<int> { 0 },
             ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
             ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
             ["activeSessionId"] = newSessionId,
@@ -471,9 +488,12 @@ public class AuthService : IAuthService
             displayName,
             email,
             avatarUrl,
-            1000.0,
             true,
-            newSessionId
+            newSessionId,
+            "Player",
+            false,
+            1000,
+            new List<int> { 0 }
         );
 
         return (true, "Đăng ký tài khoản thành công!", profile);

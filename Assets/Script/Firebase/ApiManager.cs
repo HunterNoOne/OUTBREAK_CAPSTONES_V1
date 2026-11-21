@@ -289,6 +289,53 @@ public partial class ApiManager : MonoBehaviour
         }
     }
 
+    // ── Shop Endpoints ─────────────────────────────────────────────────────
+
+    public async Task<PurchaseMapResponseData> PurchaseMapAsync(int mapId)
+    {
+        string url = $"{apiBaseUrl}/api/shop/purchase-map";
+        string idToken = GameSession.FirebaseIdToken;
+        if (string.IsNullOrEmpty(idToken))
+        {
+            return new PurchaseMapResponseData { success = false, error = "Chưa đăng nhập hoặc thiếu token xác thực." };
+        }
+
+        string body = JsonUtility.ToJson(new PurchaseMapRequestData { mapId = mapId });
+        using UnityWebRequest req = new UnityWebRequest(url, "POST");
+        req.uploadHandler   = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
+        req.downloadHandler = new DownloadHandlerBuffer();
+        req.SetRequestHeader("Content-Type", "application/json");
+        req.SetRequestHeader("Authorization", $"Bearer {idToken}");
+        if (GameSession.CurrentUser != null)
+        {
+            if (!string.IsNullOrEmpty(GameSession.CurrentUser.uid))
+                req.SetRequestHeader("X-User-Uid", GameSession.CurrentUser.uid);
+            if (!string.IsNullOrEmpty(GameSession.CurrentUser.sessionId))
+                req.SetRequestHeader("X-Session-Id", GameSession.CurrentUser.sessionId);
+        }
+        req.certificateHandler = new AcceptAllCertificates();
+
+        var op = req.SendWebRequest();
+        while (!op.isDone) await Task.Yield();
+
+        string responseText = req.downloadHandler?.text ?? "";
+        if (req.result != UnityWebRequest.Result.Success)
+        {
+            string errMsg = ExtractErrorMessage(responseText, req.error);
+            Debug.LogWarning($"[ApiManager] PurchaseMapAsync({mapId}) failed: {errMsg}");
+            return new PurchaseMapResponseData { success = false, error = errMsg };
+        }
+
+        var data = JsonUtility.FromJson<PurchaseMapResponseData>(responseText);
+        if (data != null && data.success && GameSession.CurrentUser != null)
+        {
+            GameSession.CurrentUser.coins = data.coins;
+            if (data.unlockedMaps != null)
+                GameSession.CurrentUser.unlockedMaps = data.unlockedMaps;
+        }
+        return data;
+    }
+
     // ── Internal Helpers ───────────────────────────────────────────────────
 
     private async Task<UserProfileData> SendAuthRequestAsync(string url, string body, string idToken)

@@ -20,11 +20,14 @@ namespace OUTBREAK.Lobby
         [SerializeField] private TextMeshProUGUI txtMapName;
         [SerializeField] private TextMeshProUGUI txtPrice;
         [SerializeField] private Button btnBuy;
+        [SerializeField] private Button btnPreview;
         [SerializeField] private TextMeshProUGUI txtBuyStatus;
         [SerializeField] private Image imgButtonBg;
         [SerializeField] private GameObject badgeOwned;
 
-        private void Reset() => AutoBind();
+        private bool isBound = false;
+
+        private void Reset() => AutoBind(true);
         private void Awake() => AutoBind();
 
         private void OnEnable()
@@ -35,6 +38,11 @@ namespace OUTBREAK.Lobby
                 btnBuy.onClick.RemoveListener(HandleBuyClicked);
                 btnBuy.onClick.AddListener(HandleBuyClicked);
             }
+            if (btnPreview != null)
+            {
+                btnPreview.onClick.RemoveListener(HandlePreviewClicked);
+                btnPreview.onClick.AddListener(HandlePreviewClicked);
+            }
             RefreshCardState();
         }
 
@@ -44,11 +52,18 @@ namespace OUTBREAK.Lobby
             {
                 btnBuy.onClick.RemoveListener(HandleBuyClicked);
             }
+            if (btnPreview != null)
+            {
+                btnPreview.onClick.RemoveListener(HandlePreviewClicked);
+            }
         }
 
         [ContextMenu("⚡ Auto Bind Card UI")]
-        public void AutoBind()
+        public void AutoBindContext() => AutoBind(true);
+
+        public void AutoBind(bool force = false)
         {
+            if (isBound && !force && Application.isPlaying) return;
             if (imgThumbnail == null)
             {
                 var tr = transform.Find("Img_Thumbnail") ?? transform.Find("Thumbnail") ?? transform.Find("Image");
@@ -85,6 +100,15 @@ namespace OUTBREAK.Lobby
                 }
             }
 
+            if (btnPreview == null)
+            {
+                var tr = transform.Find("Btn_Preview");
+                if (tr != null)
+                {
+                    btnPreview = tr.GetComponent<Button>();
+                }
+            }
+
             if (badgeOwned == null)
             {
                 var tr = transform.Find("Badge_Owned") ?? transform.Find("Owned_Badge");
@@ -96,6 +120,21 @@ namespace OUTBREAK.Lobby
             {
                 Sprite spr = Resources.Load<Sprite>("UI/spr_map2_thumb 1");
                 if (spr != null) imgThumbnail.sprite = spr;
+            }
+
+            isBound = true;
+        }
+
+        public void SetPurchasingState(bool purchasing)
+        {
+            if (btnBuy != null) btnBuy.interactable = !purchasing;
+            if (txtBuyStatus != null && purchasing)
+            {
+                txtBuyStatus.text = "ĐANG XỬ LÝ...";
+            }
+            if (!purchasing)
+            {
+                RefreshCardState();
             }
         }
 
@@ -173,6 +212,12 @@ namespace OUTBREAK.Lobby
                         : new Color(0.35f, 0.35f, 0.35f, 0.85f); // Gray disabled
                 }
             }
+        }
+
+        private void HandlePreviewClicked()
+        {
+            Debug.Log($"<color=#00C8FF>[LobbyShopMapCard] Mở chế độ Xem trước 3D cho {defaultMapTitle}...</color>");
+            MapPreviewManager.StartPreview(mapIndex, defaultMapTitle);
         }
 
         private void HandleBuyClicked()

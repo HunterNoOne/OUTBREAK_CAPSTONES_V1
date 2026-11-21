@@ -37,15 +37,21 @@ namespace OUTBREAK.Lobby
         [Header("Card Container")]
         [SerializeField] private Transform cardContainer;
         [SerializeField] private LobbyShopMapCard map2Card;
+        [SerializeField] private TextMeshProUGUI txtShopStatus;
 
         [Header("External TopBar References")]
         [SerializeField] private Button btnShop;
         [SerializeField] private TextMeshProUGUI txtCurrencyBadge;
 
+        private readonly System.Collections.Generic.List<LobbyShopMapCard> shopCards = new System.Collections.Generic.List<LobbyShopMapCard>();
         private Coroutine activeAnimation;
+        private Coroutine feedbackCoroutine;
         private bool isExplicitlyOpened = false;
+        private bool isBound = false;
+        private bool isPurchasing = false;
 
         public bool IsShopOpen => gameObject.activeSelf && (shopCard != null && shopCard.gameObject.activeSelf);
+        public bool IsPurchasing => isPurchasing;
 
         private void Awake()
         {
@@ -67,7 +73,7 @@ namespace OUTBREAK.Lobby
         {
             BindListeners();
             UpdateBalanceUI();
-            if (map2Card != null) map2Card.RefreshCardState();
+            RefreshAllCards();
         }
 
         private void OnDisable()
@@ -75,11 +81,29 @@ namespace OUTBREAK.Lobby
             UnbindListeners();
         }
 
-        private void Reset() => AutoBind();
+        private void Update()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (IsShopOpen && !isPurchasing && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                CloseShop();
+            }
+#else
+            if (IsShopOpen && !isPurchasing && Input.GetKeyDown(KeyCode.Escape))
+            {
+                CloseShop();
+            }
+#endif
+        }
+
+        private void Reset() => AutoBind(true);
 
         [ContextMenu("⚡ Auto Bind Components")]
-        public void AutoBind()
+        public void AutoBindContext() => AutoBind(true);
+
+        public void AutoBind(bool force = false)
         {
+            if (isBound && !force && Application.isPlaying) return;
             if (shopCard == null)
             {
                 var tr = transform.Find("Shop_Card") ?? transform.Find("Dialog_Card") ?? transform.Find("Card");
@@ -142,6 +166,23 @@ namespace OUTBREAK.Lobby
                 {
                     map2Card = GetComponentInChildren<LobbyShopMapCard>(true);
                 }
+
+                if (txtShopStatus == null)
+                {
+                    var tr = shopCard.Find("Txt_ShopStatus") ?? shopCard.Find("Txt_Status") ?? shopCard.Find("Status");
+                    if (tr != null) txtShopStatus = tr.GetComponent<TextMeshProUGUI>();
+                }
+            }
+
+            shopCards.Clear();
+            var foundCards = GetComponentsInChildren<LobbyShopMapCard>(true);
+            if (foundCards != null)
+            {
+                shopCards.AddRange(foundCards);
+            }
+            if (map2Card != null && !shopCards.Contains(map2Card))
+            {
+                shopCards.Add(map2Card);
             }
 
             // Tự động tìm Btn_Shop và Currency_Badge trên [NEW]_Canvas_Lobby
@@ -189,6 +230,8 @@ namespace OUTBREAK.Lobby
                     }
                 }
             }
+
+            isBound = true;
         }
 
         private void EnsureCanvasGroup()
@@ -215,7 +258,7 @@ namespace OUTBREAK.Lobby
                 if (dimBtn != null) dimBtn.onClick.AddListener(CloseShop);
             }
 
-            if (btnShop != null)
+            if (btnShop != null && LobbyCoordinator.Instance == null)
             {
                 btnShop.onClick.RemoveListener(ToggleShop);
                 btnShop.onClick.AddListener(ToggleShop);
@@ -262,8 +305,9 @@ namespace OUTBREAK.Lobby
             EnsureCanvasGroup();
             BindListeners();
             UpdateBalanceUI();
+            RefreshAllCards();
 
-            if (map2Card != null) map2Card.RefreshCardState();
+            if (txtShopStatus != null) txtShopStatus.gameObject.SetActive(false);
 
             if (dimBackground != null)
             {
@@ -295,6 +339,11 @@ namespace OUTBREAK.Lobby
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
+            if (LobbyCoordinator.Instance != null)
+            {
+                LobbyCoordinator.Instance.SetPanelsHiddenForModal(true);
+            }
+
             if (shopCard != null)
             {
                 if (activeAnimation != null) StopCoroutine(activeAnimation);
@@ -306,6 +355,8 @@ namespace OUTBREAK.Lobby
 
         public void CloseShop()
         {
+            if (isPurchasing) return;
+
             if (activeAnimation != null)
             {
                 StopCoroutine(activeAnimation);
@@ -314,6 +365,18 @@ namespace OUTBREAK.Lobby
 
             UnbindListeners();
 
+            if (gameObject.activeInHierarchy && shopCard != null && shopCard.gameObject.activeInHierarchy)
+            {
+                activeAnimation = StartCoroutine(AnimateClose());
+            }
+            else
+            {
+                FinalizeCloseShop();
+            }
+        }
+
+        private void FinalizeCloseShop()
+        {
             if (shopCard != null)
             {
                 shopCard.localScale = Vector3.one;
@@ -324,6 +387,11 @@ namespace OUTBREAK.Lobby
 
             gameObject.SetActive(false);
             isExplicitlyOpened = false;
+
+            if (LobbyCoordinator.Instance != null)
+            {
+                LobbyCoordinator.Instance.SetPanelsHiddenForModal(false);
+            }
 
             // Khôi phục trạng thái chuột: Nếu đang ở trong phòng thì khóa lại cho gameplay 3D Lobby
             if (LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom)
@@ -338,6 +406,59 @@ namespace OUTBREAK.Lobby
             }
 
             Debug.Log("<color=#FFD700>[LobbyShopManager] Đã đóng Cửa Hàng (Shop Modal)!</color>");
+        }
+
+        private IEnumerator AnimateClose()
+        {
+            EnsureCanvasGroup();
+
+            float duration = 0.12f;
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float ease = t * t; // Quadratic Ease In
+
+                if (shopCard != null)
+                {
+                    shopCard.localScale = Vector3.LerpUnclamped(Vector3.one, Vector3.one * 0.95f, ease);
+                }
+                if (shopCanvasGroup != null)
+                {
+                    shopCanvasGroup.alpha = Mathf.Lerp(1f, 0f, ease);
+                }
+                yield return null;
+            }
+
+            activeAnimation = null;
+            FinalizeCloseShop();
+        }
+
+        public void RefreshAllCards()
+        {
+            for (int i = 0; i < shopCards.Count; i++)
+            {
+                if (shopCards[i] != null) shopCards[i].RefreshCardState();
+            }
+        }
+
+        public void ShowFeedback(string message, Color color, float duration = 2.5f)
+        {
+            if (txtShopStatus == null) return;
+            if (feedbackCoroutine != null) StopCoroutine(feedbackCoroutine);
+            feedbackCoroutine = StartCoroutine(ShowFeedbackRoutine(message, color, duration));
+        }
+
+        private IEnumerator ShowFeedbackRoutine(string message, Color color, float duration)
+        {
+            txtShopStatus.text = message;
+            txtShopStatus.color = color;
+            txtShopStatus.gameObject.SetActive(true);
+            yield return new WaitForSecondsRealtime(duration);
+            if (txtShopStatus != null) txtShopStatus.gameObject.SetActive(false);
+            feedbackCoroutine = null;
         }
 
         private IEnumerator AnimateOpen()
@@ -398,57 +519,43 @@ namespace OUTBREAK.Lobby
 
         public static int GetCoins()
         {
-            // 1. Nếu đã đăng nhập tài khoản Backend/Firebase, ELO của tài khoản chính là số tiền
-            if (GameSession.CurrentUser != null && GameSession.CurrentUser.eloRating >= 0)
+            // 1. Nếu đã đăng nhập tài khoản Backend/Firebase, đọc trực tiếp trường coins từ Server
+            if (GameSession.CurrentUser != null && GameSession.CurrentUser.coins >= 0)
             {
-                int eloAmount = Mathf.RoundToInt((float)GameSession.CurrentUser.eloRating);
-                string key = "OUTBREAK_COINS_" + GetCurrentAccountKey();
-                PlayerPrefs.SetInt(key, eloAmount);
-                PlayerPrefs.Save();
-                return eloAmount;
+                return GameSession.CurrentUser.coins;
             }
 
-            // 2. Dự phòng đọc từ PlayerPrefs theo khóa tài khoản an toàn
+            // 2. Dự phòng đọc từ PlayerPrefs theo khóa tài khoản an toàn (chế độ offline)
             string accKey = "OUTBREAK_COINS_" + GetCurrentAccountKey();
             if (PlayerPrefs.HasKey(accKey))
             {
                 return PlayerPrefs.GetInt(accKey);
             }
 
-            // 3. Fallback mặc định 1000 Elo
-            int defaultCoins = DEFAULT_STARTING_COINS;
-            PlayerPrefs.SetInt(accKey, defaultCoins);
-            PlayerPrefs.Save();
-            return defaultCoins;
+            // 3. Fallback mặc định 1000 Xu
+            return DEFAULT_STARTING_COINS;
         }
 
         public static void SetCoins(int amount)
         {
             int safeAmount = Mathf.Max(0, amount);
 
-            // 1. Đồng bộ trực tiếp vào GameSession.CurrentUser.eloRating nếu có
             if (GameSession.CurrentUser != null)
             {
-                GameSession.CurrentUser.eloRating = safeAmount;
+                GameSession.CurrentUser.coins = safeAmount;
             }
 
-            // 2. Lưu bền vững vào PlayerPrefs
             string key = "OUTBREAK_COINS_" + GetCurrentAccountKey();
             PlayerPrefs.SetInt(key, safeAmount);
             PlayerPrefs.Save();
 
-            // 3. Kích hoạt sự kiện toàn cục
             OnCoinsChanged?.Invoke(safeAmount);
 
-            // 4. Cập nhật UI ngay lập tức
             if (Instance != null)
             {
                 Instance.UpdateBalanceUI();
             }
             RefreshCurrencyBadgeDirectly();
-
-            // 5. Đồng bộ Firebase Firestore
-            SyncCoinsToFirestoreAsync(safeAmount);
         }
 
         public static void RefreshCurrencyBadgeDirectly(TextMeshProUGUI targetBadge = null)
@@ -510,12 +617,22 @@ namespace OUTBREAK.Lobby
             // Map 0 (Cơ Sở Thí Nghiệm) là map mặc định miễn phí, luôn mở khóa
             if (mapIndex == 0) return true;
 
+            if (GameSession.CurrentUser != null && GameSession.CurrentUser.unlockedMaps != null)
+            {
+                return GameSession.CurrentUser.unlockedMaps.Contains(mapIndex);
+            }
+
             string key = $"OUTBREAK_MAP_PURCHASED_{mapIndex}_" + GetCurrentAccountKey();
             return PlayerPrefs.GetInt(key, 0) == 1;
         }
 
         public static bool TryPurchaseMap(int mapIndex, int price)
         {
+            if (Instance != null && Instance.isPurchasing)
+            {
+                return false;
+            }
+
             if (IsMapPurchased(mapIndex))
             {
                 Debug.LogWarning($"[LobbyShopManager] Map index {mapIndex} đã được sở hữu từ trước!");
@@ -525,44 +642,89 @@ namespace OUTBREAK.Lobby
             int currentCoins = GetCoins();
             if (currentCoins < price)
             {
-                Debug.LogWarning($"[LobbyShopManager] Không đủ xu (ELO)! Hiện có: {currentCoins}, Cần: {price}");
+                Debug.LogWarning($"[LobbyShopManager] Không đủ xu! Hiện có: {currentCoins}, Cần: {price}");
+                Instance?.ShowFeedback($"Không đủ Xu! Cần {price:N0} Xu.", new Color(1f, 0.35f, 0.35f));
                 return false;
             }
 
-            // 1. Trừ tiền (ELO)
+            if (ApiManager.Instance != null && !string.IsNullOrEmpty(GameSession.FirebaseIdToken))
+            {
+                PurchaseMapViaServerAsync(mapIndex);
+                return true;
+            }
+
+            // Fallback offline nếu chưa kết nối Backend
             int remainingCoins = currentCoins - price;
             SetCoins(remainingCoins);
 
-            // 2. Lưu trạng thái sở hữu Map bền vững theo tài khoản
             string key = $"OUTBREAK_MAP_PURCHASED_{mapIndex}_" + GetCurrentAccountKey();
             PlayerPrefs.SetInt(key, 1);
             PlayerPrefs.Save();
 
-            Debug.Log($"<color=#00FF88>[LobbyShopManager] Mua thành công Map {mapIndex}! Số dư ELO còn lại: {remainingCoins:N0}.</color>");
+            NotifyMapPurchaseSuccess(mapIndex);
+            Instance?.ShowFeedback("Mở khóa bản đồ thành công!", new Color(0f, 1f, 0.64f));
+            return true;
+        }
 
-            // 3. Đồng bộ Firebase Firestore nếu online
-            SyncMapPurchaseToFirestoreAsync(mapIndex);
+        private static async void PurchaseMapViaServerAsync(int mapIndex)
+        {
+            if (Instance != null)
+            {
+                Instance.isPurchasing = true;
+                Instance.SetAllCardsPurchasing(true);
+                Instance.ShowFeedback("Đang xử lý giao dịch...", new Color(1f, 0.84f, 0f), 10f);
+            }
 
-            // 4. Kích hoạt sự kiện nội bộ
+            var res = await ApiManager.Instance.PurchaseMapAsync(mapIndex);
+
+            if (Instance != null)
+            {
+                Instance.isPurchasing = false;
+                Instance.SetAllCardsPurchasing(false);
+            }
+
+            if (res != null && res.success)
+            {
+                string key = $"OUTBREAK_MAP_PURCHASED_{mapIndex}_" + GetCurrentAccountKey();
+                PlayerPrefs.SetInt(key, 1);
+                PlayerPrefs.Save();
+
+                SetCoins(res.coins);
+                NotifyMapPurchaseSuccess(mapIndex);
+                Instance?.ShowFeedback("Mở khóa bản đồ thành công!", new Color(0f, 1f, 0.64f));
+                Debug.Log($"<color=#00FF88>[LobbyShopManager] Server xác nhận mua thành công Map {mapIndex}! Số dư Xu còn lại: {res.coins:N0}.</color>");
+            }
+            else
+            {
+                string errMsg = string.IsNullOrEmpty(res?.error) ? "Giao dịch thất bại!" : res.error;
+                Debug.LogWarning($"[LobbyShopManager] Mua Map {mapIndex} thất bại trên Server: {errMsg}");
+                Instance?.ShowFeedback(errMsg, new Color(1f, 0.35f, 0.35f));
+                Instance?.RefreshAllCards();
+            }
+        }
+
+        private void SetAllCardsPurchasing(bool purchasing)
+        {
+            for (int i = 0; i < shopCards.Count; i++)
+            {
+                if (shopCards[i] != null) shopCards[i].SetPurchasingState(purchasing);
+            }
+        }
+
+        private static void NotifyMapPurchaseSuccess(int mapIndex)
+        {
             OnMapPurchased?.Invoke(mapIndex);
             OnMapPurchasedEvent?.Invoke(mapIndex);
 
-            // 5. Đồng bộ qua mạng Fusion để Host và các Client khác nhận biết ngay tức thì
             LobbyPlayer3D.SyncLocalMap2OwnershipToNetwork();
 
-            // 6. Cập nhật lại giao diện nút Bắt Đầu Trận và Map Selection
             var matchStart = UnityEngine.Object.FindFirstObjectByType<LobbyMatchStartModule>();
             if (matchStart != null) matchStart.RefreshMatchButtonState();
 
             var mapModule = UnityEngine.Object.FindFirstObjectByType<LobbyMapModule>();
             if (mapModule != null) mapModule.UpdateVisuals();
 
-            if (Instance != null && Instance.map2Card != null)
-            {
-                Instance.map2Card.RefreshCardState();
-            }
-
-            return true;
+            Instance?.RefreshAllCards();
         }
 
         public void UpdateBalanceUI()
@@ -597,72 +759,7 @@ namespace OUTBREAK.Lobby
         }
 
         // ══════════════════════════════════════════════════════════════════════
-        // ASYNC FIRESTORE CLOUD PERSISTENCE (FALLBACK SAFE)
+        // SERVER PERSISTENCE HANDLED VIA ApiManager (/api/shop/purchase-map)
         // ══════════════════════════════════════════════════════════════════════
-
-        private static async void SyncCoinsToFirestoreAsync(int coins)
-        {
-            try
-            {
-                string uid = GameSession.CurrentUser?.uid;
-                if (string.IsNullOrEmpty(uid) && FirebaseAuthManager.Instance != null && FirebaseAuthManager.Instance.CurrentUser != null)
-                {
-                    uid = FirebaseAuthManager.Instance.CurrentUser.UserId;
-                }
-
-                if (!string.IsNullOrEmpty(uid))
-                {
-                    var db = Firebase.Firestore.FirebaseFirestore.DefaultInstance;
-                    if (db != null)
-                    {
-                        var userDoc = db.Collection("users").Document(uid);
-                        var data = new System.Collections.Generic.Dictionary<string, object>
-                        {
-                            { "coins", coins },
-                            { "eloRating", (double)coins },
-                            { "lastUpdated", Firebase.Firestore.FieldValue.ServerTimestamp }
-                        };
-                        await userDoc.SetAsync(data, Firebase.Firestore.SetOptions.MergeAll);
-                        Debug.Log($"<color=#00FFA3>[LobbyShopManager] Đã đồng bộ số dư ELO {coins} lên Firestore cho UID: {uid}</color>");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                // Fallback im lặng khi không có internet/chưa login Firebase, PlayerPrefs đã bảo đảm lưu an toàn
-                Debug.Log($"[LobbyShopManager] Firestore coin sync offline note: {ex.Message}");
-            }
-        }
-
-        private static async void SyncMapPurchaseToFirestoreAsync(int mapIndex)
-        {
-            try
-            {
-                string uid = GameSession.CurrentUser?.uid;
-                if (string.IsNullOrEmpty(uid) && FirebaseAuthManager.Instance != null && FirebaseAuthManager.Instance.CurrentUser != null)
-                {
-                    uid = FirebaseAuthManager.Instance.CurrentUser.UserId;
-                }
-
-                if (!string.IsNullOrEmpty(uid))
-                {
-                    var db = Firebase.Firestore.FirebaseFirestore.DefaultInstance;
-                    if (db != null)
-                    {
-                        var userDoc = db.Collection("users").Document(uid);
-                        var data = new System.Collections.Generic.Dictionary<string, object>
-                        {
-                            { $"unlocked_map_{mapIndex}", true },
-                            { "lastUpdated", Firebase.Firestore.FieldValue.ServerTimestamp }
-                        };
-                        await userDoc.SetAsync(data, Firebase.Firestore.SetOptions.MergeAll);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.Log($"[LobbyShopManager] Firestore map sync offline note: {ex.Message}");
-            }
-        }
     }
 }
