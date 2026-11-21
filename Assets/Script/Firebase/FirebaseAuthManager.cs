@@ -64,11 +64,17 @@ public class FirebaseAuthManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
+    private static bool _isCheckingDependencies = false;
+
     private void Start()
     {
+        if (_firebaseReady || _isCheckingDependencies) return;
+        _isCheckingDependencies = true;
+
         FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
         {
-            if (task.Result == DependencyStatus.Available)
+            _isCheckingDependencies = false;
+            if (task.IsCompletedSuccessfully && task.Result == DependencyStatus.Available)
             {
                 _auth          = FirebaseAuth.DefaultInstance;
                 _firebaseReady = true;
@@ -76,7 +82,7 @@ public class FirebaseAuthManager : MonoBehaviour
             }
             else
             {
-                Debug.LogError($"[FirebaseAuthManager] Firebase dependency error: {task.Result}");
+                Debug.LogError($"[FirebaseAuthManager] Firebase dependency error: {(task.IsFaulted ? task.Exception?.Message : task.Result.ToString())}");
             }
         });
     }
@@ -164,7 +170,6 @@ public class FirebaseAuthManager : MonoBehaviour
                     username = displayName,
                     email = result.User.Email ?? email,
                     avatarUrl = result.User.PhotoUrl != null ? result.User.PhotoUrl.ToString() : "",
-                    eloRating = 1000,
                     isNewUser = false,
                     sessionId = "fallback_" + Guid.NewGuid().ToString("N").Substring(0, 8)
                 };
@@ -278,7 +283,6 @@ public class FirebaseAuthManager : MonoBehaviour
             username = finalUsername,
             email = finalEmail,
             avatarUrl = finalAvatar,
-            eloRating = 1000,
             isNewUser = false,
             sessionId = "fallback_gg_" + Guid.NewGuid().ToString("N").Substring(0, 8)
         };
@@ -441,7 +445,6 @@ public class FirebaseAuthManager : MonoBehaviour
                     username = username,
                     email = email,
                     avatarUrl = "",
-                    eloRating = 1000,
                     isNewUser = true,
                     sessionId = "direct_" + Guid.NewGuid().ToString("N").Substring(0, 8)
                 };

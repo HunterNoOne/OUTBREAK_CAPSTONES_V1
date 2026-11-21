@@ -92,7 +92,7 @@ public class UserProfileHUD : MonoBehaviour
         if (user != null)
         {
             if (eloRatingText != null)
-                eloRatingText.text = $"ELO: {user.eloRating:F0}";
+                eloRatingText.text = $"Coins: {user.coins:N0}";
 
             // Load Avatar from URL if available
             if (!string.IsNullOrEmpty(user.avatarUrl) && avatarImage != null)
@@ -103,7 +103,7 @@ public class UserProfileHUD : MonoBehaviour
         else
         {
             if (eloRatingText != null)
-                eloRatingText.text = "ELO: 1000";
+                eloRatingText.text = "Coins: 1,000";
         }
     }
 

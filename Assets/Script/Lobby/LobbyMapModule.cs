@@ -94,6 +94,8 @@ namespace OUTBREAK.Lobby
             AutoBind();
             if (btnMapResearchLab != null) btnMapResearchLab.onClick.AddListener(() => OnMapButtonClicked(0));
             if (btnMapSchool != null) btnMapSchool.onClick.AddListener(() => OnMapButtonClicked(1));
+            LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
+            LobbyShopManager.OnMapPurchased += HandleMapPurchased;
             UpdateVisuals();
         }
 
@@ -101,6 +103,12 @@ namespace OUTBREAK.Lobby
         {
             if (btnMapResearchLab != null) btnMapResearchLab.onClick.RemoveAllListeners();
             if (btnMapSchool != null) btnMapSchool.onClick.RemoveAllListeners();
+            LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
+        }
+
+        private void HandleMapPurchased(int mapIdx)
+        {
+            UpdateVisuals();
         }
 
         public void SetHostState(bool host)
@@ -115,6 +123,8 @@ namespace OUTBREAK.Lobby
             SelectedMapIndex = Mathf.Clamp(index, 0, 1);
             UpdateVisuals();
             OnMapChanged?.Invoke(SelectedMapIndex);
+            var matchStart = FindAnyObjectByType<LobbyMatchStartModule>();
+            if (matchStart != null) matchStart.RefreshMatchButtonState();
         }
 
         private void OnMapButtonClicked(int index)
@@ -178,15 +188,35 @@ namespace OUTBREAK.Lobby
                 txtBadgeLab.color = isMap0 ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
             }
 
+            bool map2Purchased = LobbyShopManager.IsMapPurchased(1);
+
             if (badgeSchool != null)
             {
                 var img = badgeSchool.GetComponent<Image>();
-                if (img != null) img.color = !isMap0 ? new Color(0.85f, 0.65f, 0.05f, 0.95f) : new Color(0.15f, 0.2f, 0.25f, 0.85f);
+                if (img != null)
+                {
+                    if (!map2Purchased)
+                    {
+                        img.color = new Color(0.6f, 0.15f, 0.15f, 0.95f); // Đỏ cảnh báo chưa mua
+                    }
+                    else
+                    {
+                        img.color = !isMap0 ? new Color(0.85f, 0.65f, 0.05f, 0.95f) : new Color(0.15f, 0.2f, 0.25f, 0.85f);
+                    }
+                }
             }
             if (txtBadgeSchool != null)
             {
-                txtBadgeSchool.text = !isMap0 ? "ĐÃ CHỌN" : "THỬ THÁCH";
-                txtBadgeSchool.color = !isMap0 ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
+                if (!map2Purchased)
+                {
+                    txtBadgeSchool.text = "CHƯA MUA";
+                    txtBadgeSchool.color = new Color(1f, 0.7f, 0.7f, 1f);
+                }
+                else
+                {
+                    txtBadgeSchool.text = !isMap0 ? "ĐÃ CHỌN" : "ĐÃ SỞ HỮU";
+                    txtBadgeSchool.color = !isMap0 ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
+                }
             }
         }
     }

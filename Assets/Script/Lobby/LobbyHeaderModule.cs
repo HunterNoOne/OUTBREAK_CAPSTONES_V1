@@ -28,6 +28,9 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Button btnEditNickname;
         [SerializeField] private LobbyNicknameModal nicknameModal;
 
+        [Header("Currency Badge")]
+        [SerializeField] private TextMeshProUGUI txtCurrencyBadge;
+
         private string currentCode = "OUT-2026";
         private Coroutine feedbackCoroutine;
 
@@ -60,6 +63,30 @@ namespace OUTBREAK.Lobby
                 if (settingsTr != null) btnSettings = settingsTr.GetComponent<Button>();
             }
 
+            if (txtCurrencyBadge == null)
+            {
+                var tr = transform.Find("Currency_Badge") ??
+                         transform.Find("Header_TopRight_Bar/Currency_Badge") ??
+                         (transform.parent != null ? transform.parent.Find("Header_TopRight_Bar/Currency_Badge") ?? transform.parent.Find("Header_TopBar/Header_TopRight_Bar/Currency_Badge") : null);
+
+                if (tr == null && transform.root != null)
+                {
+                    foreach (var t in transform.root.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (t != null && t.gameObject.name == "Currency_Badge")
+                        {
+                            tr = t;
+                            break;
+                        }
+                    }
+                }
+
+                if (tr != null)
+                {
+                    txtCurrencyBadge = tr.GetComponentInChildren<TextMeshProUGUI>(true);
+                }
+            }
+
             EnsureAccountNameUI();
             EnsureNicknameModal();
         }
@@ -73,7 +100,11 @@ namespace OUTBREAK.Lobby
             PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
             PlayerProfileManager.OnNicknameChanged += HandleNicknameChanged;
 
+            LobbyShopManager.OnCoinsChanged -= HandleCoinsChanged;
+            LobbyShopManager.OnCoinsChanged += HandleCoinsChanged;
+
             UpdateAccountProfile();
+            UpdateCurrencyBadge();
         }
 
         private void OnDisable()
@@ -83,6 +114,7 @@ namespace OUTBREAK.Lobby
             if (btnEditNickname != null) btnEditNickname.onClick.RemoveListener(HandleEditNicknameClicked);
 
             PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
+            LobbyShopManager.OnCoinsChanged -= HandleCoinsChanged;
         }
 
         public void SetRoomCode(string code)
@@ -191,6 +223,45 @@ namespace OUTBREAK.Lobby
             UpdateAccountProfile();
         }
 
+        private void HandleCoinsChanged(int newCoins)
+        {
+            UpdateCurrencyBadge();
+        }
+
+        public void UpdateCurrencyBadge()
+        {
+            if (txtCurrencyBadge == null)
+            {
+                var tr = transform.Find("Currency_Badge") ??
+                         transform.Find("Header_TopRight_Bar/Currency_Badge") ??
+                         (transform.parent != null ? transform.parent.Find("Header_TopRight_Bar/Currency_Badge") ?? transform.parent.Find("Header_TopBar/Header_TopRight_Bar/Currency_Badge") : null);
+
+                if (tr == null && transform.root != null)
+                {
+                    foreach (var t in transform.root.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (t != null && t.gameObject.name == "Currency_Badge")
+                        {
+                            tr = t;
+                            break;
+                        }
+                    }
+                }
+
+                if (tr != null) txtCurrencyBadge = tr.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+
+            int coins = LobbyShopManager.GetCoins();
+            if (txtCurrencyBadge != null)
+            {
+                txtCurrencyBadge.text = coins.ToString("N0");
+            }
+            else
+            {
+                LobbyShopManager.RefreshCurrencyBadgeDirectly();
+            }
+        }
+
         public void UpdateAccountProfile()
         {
             EnsureAccountNameUI();
@@ -209,6 +280,8 @@ namespace OUTBREAK.Lobby
                 txtAccountName.overflowMode = TextOverflowModes.Ellipsis;
                 txtAccountName.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             }
+
+            UpdateCurrencyBadge();
         }
 
         public void HandleExitClicked()

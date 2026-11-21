@@ -30,9 +30,9 @@ namespace OUTBREAK.Lobby
             new MapInfo
             {
                 MapId = 1,
-                MapName = "Map 2: Cơ Sở Y Tế (Trieu V3)",
-                ScenePath = "Assets/Scenes/Trieu/V3/Map_bio_1_V3.unity",
-                Description = "Cơ sở cách ly khẩn cấp với các phòng thí nghiệm, phòng bệnh và máy chủ.",
+                MapName = "Map 2: Rừng Rậm",
+                ScenePath = "Assets/Scenes/Khoa/Map_Forest.unity",
+                Description = "Vùng cách ly khẩn cấp trên rừng rậm.",
                 ThemeColor = new Color(0.2f, 0.45f, 0.65f, 1f)
             },
             new MapInfo

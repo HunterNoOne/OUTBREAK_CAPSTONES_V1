@@ -91,7 +91,6 @@ public class FakeAuthService : IAuthService
             Username: user.Username,
             Email: user.Email,
             AvatarUrl: $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(user.Username)}",
-            EloRating: user.EloRating,
             IsNewUser: false,
             SessionId: user.ActiveSessionId,
             Role: user.Role,
@@ -187,7 +186,6 @@ public class FakeAuthService : IAuthService
             Username: username,
             Email: email,
             AvatarUrl: $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(username)}",
-            EloRating: 1000.0,
             IsNewUser: true,
             SessionId: sessionId,
             Role: "Player",
@@ -199,13 +197,13 @@ public class FakeAuthService : IAuthService
 
     public Task<UserProfileDto> VerifyAndUpsertAsync(string idToken)
     {
-        var profile = new UserProfileDto("test-uid", "TestUser", "test@outbreak.local", "", 1000.0, false, "session-1");
+        var profile = new UserProfileDto("test-uid", "TestUser", "test@outbreak.local", "", false, "session-1");
         return Task.FromResult(profile);
     }
 
     public Task<UserProfileDto> LoginWithGoogleAsync(string idToken)
     {
-        var profile = new UserProfileDto("google-uid", "GoogleUser", "google@outbreak.local", "", 1000.0, false, "session-google");
+        var profile = new UserProfileDto("google-uid", "GoogleUser", "google@outbreak.local", "", false, "session-google");
         return Task.FromResult(profile);
     }
 

@@ -35,6 +35,18 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/Khoa/Map_bio_1_V2.unity
     guid: 36a6e66c076452544921e667f5f96e35
+  - enabled: 0
+    path: Assets/Scenes/Khoa/Khoa_Login.unity
+    guid: b08c2b6b820f8314499d715a35fd95f5
+  - enabled: 0
+    path: Assets/Scenes/Khoa/Khoa_Lobby_V2.unity
+    guid: 9e0b491c803b162478f37eee72069bb2
+  - enabled: 0
+    path: Assets/Scenes/Khoa/Map_bio_1_V3.unity
+    guid: 72dabd836391d4d499d58d14063e5674
+  - enabled: 1
+    path: Assets/Scenes/Khoa/Map_Forest.unity
+    guid: 642148948385bf84d827d694269ff156
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
   m_UseUCBPForAssetBundles: 0
