@@ -84,6 +84,7 @@
     <Compile Include="Assets\Script\Editor\NV8BlenderStationSetup.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\CameraSlimeAssetCheck.cs" />
     <Compile Include="Assets\Editor\Utilities\CleanBurstCacheUtility.cs" />
+    <Compile Include="Assets\Editor\MapBioLightingSetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\InfectedV2AnimationSetup.cs" />
     <Compile Include="Assets\Editor\Windows\ItemDatabaseEditorWindow.cs" />
     <Compile Include="Assets\Editor\Windows\MapEditorTools.cs" />
