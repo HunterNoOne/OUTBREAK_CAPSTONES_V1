@@ -460,9 +460,9 @@ namespace OUTBREAK.Lobby
                 var txt = btnQuitGame.GetComponentInChildren<TextMeshProUGUI>();
                 if (txt != null)
                 {
-                    if (inGame) txt.text = "RỜI TRẬN ĐẤU";
-                    else if (inRoom) txt.text = "RỜI PHÒNG";
-                    else txt.text = "THOÁT GAME";
+                    if (inGame) txt.text = "LEAVE MATCH";
+                    else if (inRoom) txt.text = "EXIT ROOM";
+                    else txt.text = "EXIT GAME";
                 }
             }
 
@@ -620,7 +620,7 @@ namespace OUTBREAK.Lobby
             if (txtRevertCountdown != null)
             {
                 txtRevertCountdown.gameObject.SetActive(true);
-                txtRevertCountdown.text = $"<color=#FFCC00>Xác nhận giữ thiết lập màn hình? Tự động hoàn tác sau {secondsRemaining}s</color>";
+                txtRevertCountdown.text = $"<color=#FFCC00>Confirm keeping display settings? Will automatically revert after {secondsRemaining}s</color>";
             }
         }
 
