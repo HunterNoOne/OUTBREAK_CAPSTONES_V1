@@ -372,7 +372,7 @@ public class LoginUIController : MonoBehaviour
     private void HandleLoginSuccess(UserProfileData profile)
     {
         SetStatus($"Assess Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
-        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "THÀNH CÔNG // READY";
+        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "SUCCESS // READY";
         StartCoroutine(LoadNextScene(1.0f));
     }
 
@@ -394,7 +394,7 @@ public class LoginUIController : MonoBehaviour
     {
         SetStatus(error, new Color(1f, 0.35f, 0.35f, 1f));
         SetButtonsInteractable(true);
-        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "TRUY CẬP TRẠM // LOGIN";
+        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "ACCESS STATION // LOGIN";
         if (sendOtpBtn && _otpCooldownCoroutine == null)
             sendOtpBtn.interactable = true;
     }

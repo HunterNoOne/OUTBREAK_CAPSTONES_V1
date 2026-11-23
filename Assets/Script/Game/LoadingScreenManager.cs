@@ -28,13 +28,13 @@ namespace OUTBREAK.Game
 
         private static readonly string[] Tips = new[]
         {
-            "Mẹo: Hãy chú ý lắng nghe tiếng bước chân và âm thanh xung quanh!",
-            "Mẹo: DCA sở hữu trang bị đặc biệt để phong tỏa và kiểm soát khu vực.",
-            "Mẹo: Infected có tốc độ và khả năng lây nhiễm nhanh khi tiếp cận gần.",
-            "Mẹo: Survivor cần phối hợp chặt chẽ để tìm đường trốn thoát an toàn.",
-            "Mẹo: Giữ bình tĩnh và quan sát góc nhìn camera để phát hiện kẻ địch từ xa.",
-            "Mẹo: Làm việc nhóm là chìa khóa sinh tồn — đừng bao giờ hành động một mình!",
-            "Mẹo: Infected tăng mạnh khi có nhiều người trong khu vực, hãy tản ra!"
+            "Tip: Pay close attention to footsteps and ambient sounds!",
+            "Tip: The DCA possesses specialized equipment for area lockdown and control.",
+            "Tip: The Infected are fast and can spread infection rapidly at close range.",
+            "Tip: Survivors must coordinate closely to find a safe escape route.",
+            "Tip: Stay calm and monitor camera feeds to spot enemies from a distance.",
+            "Tip: Teamwork is the key to survival—never go it alone!",
+            "Tip: The Infected become more dangerous when many people are in the same area—spread out!"
         };
 
         private Coroutine _fadeCoroutine;
