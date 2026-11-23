@@ -2646,7 +2646,7 @@ MonoBehaviour:
   regSubmitBtn: {fileID: 713464210}
   statusText: {fileID: 1163983400}
   regStatusText: {fileID: 1308145443}
-  nextSceneName: Trieu_Lobby_V2
+  nextSceneName: Khoa_Lobby_V2
 --- !u!1 &978848353
 GameObject:
   m_ObjectHideFlags: 0

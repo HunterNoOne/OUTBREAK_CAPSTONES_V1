@@ -241,7 +241,7 @@ namespace OUTBREAK.Lobby
 
                 btnShop.onClick.RemoveListener(HandleShopClicked);
                 btnShop.onClick.AddListener(HandleShopClicked);
-                Debug.Log("<color=#00FFA3>[LobbyCoordinator] Đã liên kết nút Btn_Shop thành công!</color>");
+                Debug.Log("<color=#00FFA3>[LobbyCoordinator] Btn_Shop button linked successfully!</color>");
             }
 
             EnsureShopModal();

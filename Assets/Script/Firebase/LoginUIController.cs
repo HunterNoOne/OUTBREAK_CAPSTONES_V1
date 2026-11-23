@@ -362,7 +362,7 @@ public class LoginUIController : MonoBehaviour
             return;
         }
 
-        SetStatus("Đang tạo tài khoản...", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Creating Account.....", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.RegisterWithUsernamePassword(username, pass);
     }
@@ -371,14 +371,14 @@ public class LoginUIController : MonoBehaviour
 
     private void HandleLoginSuccess(UserProfileData profile)
     {
-        SetStatus($"Truy cập thành công! Chào mừng {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        SetStatus($"Assess Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "THÀNH CÔNG // READY";
         StartCoroutine(LoadNextScene(1.0f));
     }
 
     private void HandleRegisterSuccess(UserProfileData profile)
     {
-        SetStatus($"Đăng ký thành công! Chào mừng {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        SetStatus($"Registered Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
         StartCoroutine(LoadNextScene(1.0f));
     }
 
@@ -427,12 +427,12 @@ public class LoginUIController : MonoBehaviour
         int remaining = seconds;
         while (remaining > 0)
         {
-            if (sendOtpBtnText) sendOtpBtnText.text = $"Gửi lại ({remaining}s)";
+            if (sendOtpBtnText) sendOtpBtnText.text = $"Send Again in ({remaining}s)";
             yield return new WaitForSeconds(1f);
             remaining--;
         }
 
-        if (sendOtpBtnText) sendOtpBtnText.text = "Gửi Mã OTP";
+        if (sendOtpBtnText) sendOtpBtnText.text = "Send OTP";
         if (sendOtpBtn) sendOtpBtn.interactable = true;
         _otpCooldownCoroutine = null;
     }
@@ -445,7 +445,7 @@ public class LoginUIController : MonoBehaviour
             ? "Trieu_Lobby_V2"
             : nextSceneName;
 
-        Debug.Log($"[LoginUIController] ➡️ Đang chuyển sang scene '{target}'...");
+        Debug.Log($"[LoginUIController] ➡️ Changing scene '{target}'...");
         SceneManager.LoadScene(target);
     }
 

@@ -81,7 +81,7 @@ namespace OUTBREAK.Lobby
 
             if (txtCurrentName != null)
             {
-                txtCurrentName.text = $"Biệt danh hiện tại: <color=#00F5FF>{current}</color>";
+                txtCurrentName.text = $"Personal Nick Name: <color=#00F5FF>{current}</color>";
             }
 
             if (txtErrorFeedback != null)
