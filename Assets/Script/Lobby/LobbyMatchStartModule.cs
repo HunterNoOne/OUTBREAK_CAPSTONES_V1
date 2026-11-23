@@ -186,7 +186,7 @@ namespace OUTBREAK.Lobby
             // Theo luật mới: Chỉ cần Chủ phòng (Host) đã mua Map 2 là đủ điều kiện cho cả phòng
             if (!LobbyShopManager.IsMapPurchased(1))
             {
-                unownedPlayerName = "BẠN";
+                unownedPlayerName = "YOU";
                 return false;
             }
 
@@ -242,22 +242,22 @@ namespace OUTBREAK.Lobby
             {
                 if (isStarting)
                 {
-                    txtActionLabel.text = "ĐANG TẢI TRẬN...";
+                    txtActionLabel.text = "LOADING MATCH...";
                 }
                 else if (isHost)
                 {
                     if (isMap2 && !LobbyShopManager.IsMapPurchased(1))
                     {
-                        txtActionLabel.text = "MAP 2 ĐANG KHÓA (CHƯA MUA)";
+                        txtActionLabel.text = "MAP 2 LOCKED (NOT BOUGHT YET)";
                     }
                     else
                     {
-                        txtActionLabel.text = allClientsReady ? "BẮT ĐẦU TRẬN" : "CHỜ NGƯỜI CHƠI SẴN SÀNG...";
+                        txtActionLabel.text = allClientsReady ? "START MATCH" : "WAITING PLAYER READY...";
                     }
                 }
                 else
                 {
-                    txtActionLabel.text = IsClientReady ? "HỦY SẴN SÀNG" : "SẴN SÀNG";
+                    txtActionLabel.text = IsClientReady ? "CANCEL" : "READY";
                 }
             }
 
@@ -310,7 +310,7 @@ namespace OUTBREAK.Lobby
         {
             IsClientReady = !IsClientReady;
             UpdateVisuals();
-            Debug.Log($"<color=#00FF88>[MatchStart] Client đổi trạng thái Sẵn Sàng: {IsClientReady}</color>");
+            Debug.Log($"<color=#00FF88>[MatchStart] Client changes status to Ready: {IsClientReady}</color>");
 
             StopCoroutine("RoutineSyncReadyToNetwork");
             StartCoroutine(RoutineSyncReadyToNetwork(IsClientReady));
@@ -367,7 +367,7 @@ namespace OUTBREAK.Lobby
 
         public async void StartGameAsHost()
         {
-            Debug.Log("<color=#00FF88>[MatchStart] Host bấm BẮT ĐẦU TRẬN!</color>");
+            Debug.Log("<color=#00FF88>[MatchStart] Host press STARTMATCH! </color>");
 
             // Kiểm tra quyền sở hữu bản đồ nếu chọn Map 2: Khu Rừng
             var mapModule = FindAnyObjectByType<LobbyMapModule>();

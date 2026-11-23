@@ -13,7 +13,7 @@ namespace OUTBREAK.Lobby
         [Header("Card Config")]
         [SerializeField] private int mapIndex = 1; // Map 2: Khu Rừng
         [SerializeField] private int price = 1000;
-        [SerializeField] private string defaultMapTitle = "Bản Đồ 2: Khu Rừng";
+        [SerializeField] private string defaultMapTitle = "Map 2: The Forest";
 
         [Header("Card UI Elements")]
         [SerializeField] private Image imgThumbnail;

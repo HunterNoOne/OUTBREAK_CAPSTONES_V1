@@ -140,13 +140,13 @@ namespace OUTBREAK.Lobby
 
                 if (txtBadgeMap1 != null)
                 {
-                    txtBadgeMap1.text = isMap1 ? "ĐÃ CHỌN" : "KHUYÊN DÙNG";
+                    txtBadgeMap1.text = isMap1 ? "CHOSEN" : "CHOOSE";
                     txtBadgeMap1.color = isMap1 ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
                 }
 
                 if (txtBadgeMap2 != null)
                 {
-                    txtBadgeMap2.text = !isMap1 ? "ĐÃ CHỌN" : "THỬ THÁCH";
+                    txtBadgeMap2.text = !isMap1 ? "CHOSEN" : "CHOOSE";
                     txtBadgeMap2.color = !isMap1 ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
                 }
             }

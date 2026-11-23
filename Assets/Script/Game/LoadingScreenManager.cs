@@ -96,7 +96,7 @@ namespace OUTBREAK.Game
             }
         }
 
-        public void ShowLoading(string mapTitle = "Đang Tải Bản Đồ...", string description = "")
+        public void ShowLoading(string mapTitle = "Loading Map...", string description = "")
         {
             _isLoading = true;
             _showTime  = Time.unscaledTime;
