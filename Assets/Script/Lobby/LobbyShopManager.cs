@@ -732,7 +732,7 @@ namespace OUTBREAK.Lobby
             // Cập nhật text trong cửa hàng
             if (txtBalance != null)
             {
-                txtBalance.text = $"Số dư: <color=#FFD700>{formattedCoins}</color> Xu (ELO)";
+                txtBalance.text = $"COINS: <color=#FFD700>{formattedCoins}</color>";
             }
 
             // Đồng bộ trực tiếp lên Currency_Badge ngoài Header
