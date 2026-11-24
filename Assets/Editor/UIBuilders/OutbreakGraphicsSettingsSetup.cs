@@ -273,10 +273,10 @@ namespace OUTBREAK.Editor
             sbVLG.childForceExpandWidth = true;
             sbVLG.childForceExpandHeight = false;
 
-            Button tabBtnAccount  = CreateTabButtonWithIndicator(sidebar.transform, "Tab_Btn_Account", "01  TÀI KHOẢN", true, sprSlotSlate, fontTitle);
-            Button tabBtnAudio    = CreateTabButtonWithIndicator(sidebar.transform, "Tab_Btn_Audio", "02  ÂM THANH", false, sprSlotSlate, fontTitle);
-            Button tabBtnGraphics = CreateTabButtonWithIndicator(sidebar.transform, "Tab_Btn_Graphics", "03  ĐỒ HỌA", false, sprSlotSlate, fontTitle);
-            Button tabBtnControls = CreateTabButtonWithIndicator(sidebar.transform, "Tab_Btn_Controls", "04  ĐIỀU KHIỂN", false, sprSlotSlate, fontTitle);
+            Button tabBtnAccount  = CreateTabButtonWithIndicator(sidebar.transform, "Tab_Btn_Account", "01  ACCOUNT", true, sprSlotSlate, fontTitle);
+            Button tabBtnAudio    = CreateTabButtonWithIndicator(sidebar.transform, "Tab_Btn_Audio", "02  AUDIO", false, sprSlotSlate, fontTitle);
+            Button tabBtnGraphics = CreateTabButtonWithIndicator(sidebar.transform, "Tab_Btn_Graphics", "03  GRAPHIC", false, sprSlotSlate, fontTitle);
+            Button tabBtnControls = CreateTabButtonWithIndicator(sidebar.transform, "Tab_Btn_Controls", "04  CONTROL", false, sprSlotSlate, fontTitle);
 
             // 6.1.5 Vertical Divider
             GameObject vertDivider = new GameObject("Vertical_Divider", typeof(RectTransform), typeof(Image));
@@ -308,10 +308,10 @@ namespace OUTBREAK.Editor
             SetFullRect(panelAccount);
             Transform accountContent = CreateScrollableContainer(panelAccount.transform, 10f);
 
-            CreateAccountRowSimple(accountContent, "Row_Username", "TÊN TÀI KHOẢN", "Player_Survivor", sprSlotSlate, fontTitle, fontBody, out TextMeshProUGUI txtUsername);
-            CreateAccountRowWithButton(accountContent, "Row_UID", "MÃ ĐỊNH DANH (UID)", "OB-99281-XYZ", "SAO CHÉP", sprSlotSlate, sprSlotCyan, fontTitle, fontBody, out TextMeshProUGUI txtPlayerUID, out Button btnCopyUID, 110f);
-            CreateAccountRowWithButton(accountContent, "Row_Nickname", "BIỆT DANH HIỂN THỊ", "Trieu_BioHazard", "ĐỔI TÊN", sprSlotSlate, sprSlotCyan, fontTitle, fontBody, out TextMeshProUGUI txtNickname, out Button btnEditNickname, 110f);
-            CreateAccountRowWithButton(accountContent, "Row_Google", "LIÊN KẾT GOOGLE", "[CHƯA LIÊN KẾT] Dễ mất dữ liệu", "LIÊN KẾT", sprSlotSlate, sprSlotOrange, fontTitle, fontBody, out TextMeshProUGUI txtGoogleStatus, out Button btnLinkGoogle, 120f);
+            CreateAccountRowSimple(accountContent, "Row_Username", "USERNAME", "Player_Survivor", sprSlotSlate, fontTitle, fontBody, out TextMeshProUGUI txtUsername);
+            CreateAccountRowWithButton(accountContent, "Row_UID", "UID", "OB-99281-XYZ", "COPY", sprSlotSlate, sprSlotCyan, fontTitle, fontBody, out TextMeshProUGUI txtPlayerUID, out Button btnCopyUID, 110f);
+            CreateAccountRowWithButton(accountContent, "Row_Nickname", "SHOW NICKNAME", "Trieu_BioHazard", "RENAME", sprSlotSlate, sprSlotCyan, fontTitle, fontBody, out TextMeshProUGUI txtNickname, out Button btnEditNickname, 110f);
+            CreateAccountRowWithButton(accountContent, "Row_Google", "GOOGLE LINK", "[CHƯA LIÊN KẾT] Dễ mất dữ liệu", "LINK", sprSlotSlate, sprSlotOrange, fontTitle, fontBody, out TextMeshProUGUI txtGoogleStatus, out Button btnLinkGoogle, 120f);
 
             GameObject linkStatusObj = new GameObject("Txt_LinkStatus", typeof(RectTransform), typeof(TextMeshProUGUI), typeof(LayoutElement));
             linkStatusObj.transform.SetParent(accountContent, false);
@@ -328,12 +328,12 @@ namespace OUTBREAK.Editor
             SetFullRect(panelAudio);
             Transform audioContent = CreateScrollableContainer(panelAudio.transform, 10f);
 
-            Slider sMaster = CreateSciFiSliderRowLayout(audioContent, "Slider_MasterVolume", "ÂM LƯỢNG TỔNG (MASTER)", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtMasterVal);
-            Slider sMusic  = CreateSciFiSliderRowLayout(audioContent, "Slider_MusicVolume", "NHẠC NỀN (MUSIC)", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtMusicVal);
-            Slider sSFX    = CreateSciFiSliderRowLayout(audioContent, "Slider_SFXVolume", "HIỆU ỨNG ÂM THANH (SFX)", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtSFXVal);
-            Slider sVoice  = CreateSciFiSliderRowLayout(audioContent, "Slider_VoiceVolume", "ÂM LƯỢNG ĐÀM THOẠI (VOICE OUTPUT)", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtVoiceVal);
-            Slider sMic    = CreateSciFiSliderRowLayout(audioContent, "Slider_MicVolume", "ĐỘ NHẠY MICRO (MIC INPUT)", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtMicVal);
-            TMP_Dropdown ddMicMode = CreateDropdownRow(audioContent, "Row_MicMode", "Dropdown_MicMode", "CHẾ ĐỘ MICRO (MIC MODE)", fontTitle, sprSlotSlate);
+            Slider sMaster = CreateSciFiSliderRowLayout(audioContent, "Slider_MasterVolume", "MASTER VOLUME", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtMasterVal);
+            Slider sMusic  = CreateSciFiSliderRowLayout(audioContent, "Slider_MusicVolume", "MUSIC", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtMusicVal);
+            Slider sSFX    = CreateSciFiSliderRowLayout(audioContent, "Slider_SFXVolume", "SFX EFFECTS", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtSFXVal);
+            Slider sVoice  = CreateSciFiSliderRowLayout(audioContent, "Slider_VoiceVolume", "VOICE OUTPUT", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtVoiceVal);
+            Slider sMic    = CreateSciFiSliderRowLayout(audioContent, "Slider_MicVolume", "MICRO INPUT", sprSlotSlate, sprInputField, sprSlotCyan, fontTitle, out TextMeshProUGUI txtMicVal);
+            TMP_Dropdown ddMicMode = CreateDropdownRow(audioContent, "Row_MicMode", "Dropdown_MicMode", "MICRO MODE", fontTitle, sprSlotSlate);
 
             // ── PANEL 3: Panel_Graphics (ScrollView chứa đầy đủ 9 Dropdowns + 3 Toggles + Countdown + Info Card) ──
             GameObject panelGraphics = new GameObject("Panel_Graphics", typeof(RectTransform));
@@ -342,7 +342,7 @@ namespace OUTBREAK.Editor
             Transform graphicsContent = CreateScrollableContainer(panelGraphics.transform, 8f);
 
             // 1. Thẻ thông tin Card_GraphicsInfo
-            GameObject infoCard = CreateInfoCard(graphicsContent, "Card_GraphicsInfo", "<b>CẤU HÌNH ĐỒ HỌA & HIỂN THỊ HIỆN TẠI:</b>\n• Đang khởi tạo thông số...", sprSlotSlate, fontBody, 125f);
+            GameObject infoCard = CreateInfoCard(graphicsContent, "Card_GraphicsInfo", "<b>CURRENT GRAPHICS & DISPLAY CONFIGURATION:</b>\n• Initializing parameters...", sprSlotSlate, fontBody, 125f);
             TextMeshProUGUI txtGraphicsInfo = infoCard.transform.Find("Text")?.GetComponent<TextMeshProUGUI>();
 
             // 2. Khung xác nhận màn hình 15s (Ẩn mặc định)
@@ -352,15 +352,15 @@ namespace OUTBREAK.Editor
             TextMeshProUGUI txtRevertCountdown = confirmRow.Find("Txt_RevertCountdown")?.GetComponent<TextMeshProUGUI>();
 
             // 3. Dropdowns Hiển thị & Đồ họa
-            TMP_Dropdown ddDisplayMode = CreateDropdownRow(graphicsContent, "Row_DisplayMode", "Dropdown_DisplayMode", "CHẾ ĐỘ HIỂN THỊ (DISPLAY MODE)", fontTitle, sprSlotSlate);
-            TMP_Dropdown ddResolution  = CreateDropdownRow(graphicsContent, "Row_Resolution", "Dropdown_Resolution", "ĐỘ PHÂN GIẢI (RESOLUTION)", fontTitle, sprSlotSlate);
-            TMP_Dropdown ddFPSCap      = CreateDropdownRow(graphicsContent, "Row_FPSCap", "Dropdown_FPSCap", "GIỚI HẠN FPS (TARGET FPS CAP)", fontTitle, sprSlotSlate);
-            TMP_Dropdown ddPreset      = CreateDropdownRow(graphicsContent, "Row_GraphicsPreset", "Dropdown_GraphicsPreset", "CHẤT LƯỢNG TỔNG THỂ (PRESET)", fontTitle, sprSlotSlate);
-            TMP_Dropdown ddShadow      = CreateDropdownRow(graphicsContent, "Row_ShadowQuality", "Dropdown_ShadowQuality", "CHẤT LƯỢNG BÓNG ĐỔ (SHADOW)", fontTitle, sprSlotSlate);
-            TMP_Dropdown ddTexture     = CreateDropdownRow(graphicsContent, "Row_TextureQuality", "Dropdown_TextureQuality", "ĐỘ CHI TIẾT VÂN BỀ MẶT (TEXTURE)", fontTitle, sprSlotSlate);
-            TMP_Dropdown ddAniso       = CreateDropdownRow(graphicsContent, "Row_Anisotropic", "Dropdown_Anisotropic", "LỌC DỊ HƯỚNG (ANISOTROPIC)", fontTitle, sprSlotSlate);
-            TMP_Dropdown ddLOD         = CreateDropdownRow(graphicsContent, "Row_LODDetail", "Dropdown_LODDetail", "KHOẢNG CÁCH CHI TIẾT (LOD BIAS)", fontTitle, sprSlotSlate);
-            TMP_Dropdown ddAA          = CreateDropdownRow(graphicsContent, "Row_AntiAliasing", "Dropdown_AntiAliasing", "KHỬ RĂNG CƯA HDRP (ANTI-ALIASING)", fontTitle, sprSlotSlate);
+            TMP_Dropdown ddDisplayMode = CreateDropdownRow(graphicsContent, "Row_DisplayMode", "Dropdown_DisplayMode", "DISPLAY MODE", fontTitle, sprSlotSlate);
+            TMP_Dropdown ddResolution  = CreateDropdownRow(graphicsContent, "Row_Resolution", "Dropdown_Resolution", "RESOLUTION", fontTitle, sprSlotSlate);
+            TMP_Dropdown ddFPSCap      = CreateDropdownRow(graphicsContent, "Row_FPSCap", "Dropdown_FPSCap", "TARGET FPS CAP", fontTitle, sprSlotSlate);
+            TMP_Dropdown ddPreset      = CreateDropdownRow(graphicsContent, "Row_GraphicsPreset", "Dropdown_GraphicsPreset", "PRESET", fontTitle, sprSlotSlate);
+            TMP_Dropdown ddShadow      = CreateDropdownRow(graphicsContent, "Row_ShadowQuality", "Dropdown_ShadowQuality", "SHADOW", fontTitle, sprSlotSlate);
+            TMP_Dropdown ddTexture     = CreateDropdownRow(graphicsContent, "Row_TextureQuality", "Dropdown_TextureQuality", "TEXTURE", fontTitle, sprSlotSlate);
+            TMP_Dropdown ddAniso       = CreateDropdownRow(graphicsContent, "Row_Anisotropic", "Dropdown_Anisotropic", "ANISOTROPIC", fontTitle, sprSlotSlate);
+            TMP_Dropdown ddLOD         = CreateDropdownRow(graphicsContent, "Row_LODDetail", "Dropdown_LODDetail", "LOD BIAS", fontTitle, sprSlotSlate);
+            TMP_Dropdown ddAA          = CreateDropdownRow(graphicsContent, "Row_AntiAliasing", "Dropdown_AntiAliasing", "ANTI-ALIASING", fontTitle, sprSlotSlate);
 
             // 4. Toggles
             Toggle togFullscreen = CreateSciFiToggleRowLayout(graphicsContent, "Toggle_Fullscreen", "CHẾ ĐỘ TOÀN MÀN HÌNH (FULLSCREEN)", sprSlotSlate, sprInputField, sprSliderHandle, fontTitle);

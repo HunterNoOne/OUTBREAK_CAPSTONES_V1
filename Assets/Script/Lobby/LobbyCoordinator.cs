@@ -927,6 +927,9 @@ namespace OUTBREAK.Lobby
                 pencilImg.preserveAspect = true;
             }
 
+            // ĐÃ TẮT: Không ghi đè RectTransform của Text trong runtime.
+            // Để giữ nguyên Width, Height và Vị trí bạn đã căn chỉnh trên Inspector của Scene.
+            /*
             var targetText = txtUsername != null ? txtUsername : txtAccountName;
             if (targetText != null)
             {
@@ -937,6 +940,7 @@ namespace OUTBREAK.Lobby
                     nameRT.sizeDelta = new Vector2(-68f, 0f);
                 }
             }
+            */
         }
 
         [ContextMenu("🏷️ Mở Popup Đổi Biệt Danh (Test)")]
