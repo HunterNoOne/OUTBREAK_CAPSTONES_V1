@@ -155,7 +155,7 @@ namespace OUTBREAK.Lobby
                 // Trạng thái: ĐÃ SỞ HỮU
                 if (txtPrice != null)
                 {
-                    txtPrice.text = "<color=#00FFA3>ĐÃ MỞ KHÓA</color>";
+                    txtPrice.text = "<color=#00FFA3>UNLOCKED</color>";
                 }
 
                 if (btnBuy != null)
@@ -165,7 +165,7 @@ namespace OUTBREAK.Lobby
 
                 if (txtBuyStatus != null)
                 {
-                    txtBuyStatus.text = "ĐÃ SỞ HỮU";
+                    txtBuyStatus.text = "COLLECTED";
                     txtBuyStatus.color = new Color(0.85f, 0.95f, 0.9f, 1f);
                 }
 
@@ -201,7 +201,7 @@ namespace OUTBREAK.Lobby
 
                 if (txtBuyStatus != null)
                 {
-                    txtBuyStatus.text = canAfford ? "MUA NGAY" : "KHÔNG ĐỦ XU";
+                    txtBuyStatus.text = canAfford ? "BUY" : "NOT ENOUGH COINS";
                     txtBuyStatus.color = Color.white;
                 }
 

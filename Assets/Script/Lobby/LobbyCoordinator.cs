@@ -989,7 +989,7 @@ namespace OUTBREAK.Lobby
                         inst.name = "Modal_Nickname";
                         nicknameModal = inst.GetComponent<LobbyNicknameModal>();
                         inst.SetActive(false);
-                        Debug.Log("<color=#00FFA3>[LobbyCoordinator] Đã tự động tạo Modal_Nickname từ Resources/UI/Modal_Nickname!</color>");
+                        Debug.Log("<color=#00FFA3>[LobbyCoordinator] Automatically created Modal_Nickname from Resources/UI/Modal_Nickname!</color>");
                     }
                 }
             }
