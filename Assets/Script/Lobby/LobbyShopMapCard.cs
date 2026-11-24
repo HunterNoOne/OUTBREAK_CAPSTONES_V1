@@ -130,7 +130,7 @@ namespace OUTBREAK.Lobby
             if (btnBuy != null) btnBuy.interactable = !purchasing;
             if (txtBuyStatus != null && purchasing)
             {
-                txtBuyStatus.text = "ĐANG XỬ LÝ...";
+                txtBuyStatus.text = "PROCESSING...";
             }
             if (!purchasing)
             {
@@ -184,7 +184,7 @@ namespace OUTBREAK.Lobby
                 // Trạng thái: CHƯA MUA
                 if (txtPrice != null)
                 {
-                    txtPrice.text = $"Giá: <color=#FFD700>{price:N0}</color> Xu";
+                    txtPrice.text = $"Cost: <color=#FFD700>{price:N0}</color> Coins";
                 }
 
                 if (badgeOwned != null)
@@ -216,13 +216,13 @@ namespace OUTBREAK.Lobby
 
         private void HandlePreviewClicked()
         {
-            Debug.Log($"<color=#00C8FF>[LobbyShopMapCard] Mở chế độ Xem trước 3D cho {defaultMapTitle}...</color>");
+            Debug.Log($"<color=#00C8FF>[LobbyShopMapCard] Open the preview {defaultMapTitle}...</color>");
             MapPreviewManager.StartPreview(mapIndex, defaultMapTitle);
         }
 
         private void HandleBuyClicked()
         {
-            Debug.Log($"<color=#00FFA3>[LobbyShopMapCard] Người chơi click Mua {defaultMapTitle} ({price:N0} Xu)...</color>");
+            Debug.Log($"<color=#00FFA3>[LobbyShopMapCard] Player click buy {defaultMapTitle} ({price:COIN} Xu)...</color>");
             bool success = LobbyShopManager.TryPurchaseMap(mapIndex, price);
             if (success)
             {
