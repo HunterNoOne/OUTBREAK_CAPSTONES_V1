@@ -34,23 +34,9 @@ public partial class PlayerController : NetworkBehaviour
     public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
     public float NPCDetentionPanelTimeRemaining => _npcDetentionPanelTimeRemaining;
 
-    // ── Skill Points ──────────────────────────────────────────────────
-    /// <summary>
-    /// Điểm Kỹ Năng tích lũy TRONG TRẬN bằng cách hoàn thành Educational Quiz (>= 8/10).
-    /// Được đồng bộ qua mạng tới tất cả client.
-    /// Dùng làm điều kiện tại Bàn Chế Tạo (Crafting Table) trong trận.
-    /// </summary>
-    [Networked]
-    public int SkillPoints { get; private set; }
-
-    /// <summary>Event kích hoạt trên client cục bộ khi SkillPoints thay đổi (dùng cập nhật HUD).</summary>
-    public System.Action<int> OnSkillPointsUpdated;
-
-    // ── Classroom Event ───────────────────────────────────────────────
+    // ── Seat State ────────────────────────────────────────────────────
     [Networked] public NetworkBool IsSeated { get; set; }
     [Networked] public NetworkBool IsSeatLocked { get; set; }
-    [Networked] public NetworkBool HasCompletedClassroomQuiz { get; set; }
-    public Outbreak.Game.Classroom.ClassroomDeskInteractable CurrentDesk { get; set; }
 
     // ── Lobby Networked State ──────────────────────────────────────────
     [Networked] public string PlayerName { get; set; }
@@ -88,8 +74,6 @@ public partial class PlayerController : NetworkBehaviour
     [Networked] private NetworkBool _prevAttack { get; set; }
     [Networked] private TickTimer _weaponAttackCooldown { get; set; }
 
-    private ChangeDetector _changeDetector;
-
     public Outbreak.Inventory.InventoryManager Inventory => _inventoryManager;
 
     // ─────────────────────────────────────────────────────────────────
@@ -118,8 +102,6 @@ public partial class PlayerController : NetworkBehaviour
 
     public override void Spawned()
     {
-        _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
-
         if (characterController != null)
             characterController.enabled = HasStateAuthority;
 
@@ -179,16 +161,6 @@ public partial class PlayerController : NetworkBehaviour
 
     public override void Render()
     {
-        foreach (var change in _changeDetector.DetectChanges(this))
-        {
-            switch (change)
-            {
-                case nameof(SkillPoints):
-                    OnSkillPointsUpdated?.Invoke(SkillPoints);
-                    break;
-            }
-        }
-
         // Rebind HUD khi scene thay đổi (map mới) và HUD bị destroy rồi tạo lại
         if (HasInputAuthority
             && playerStamina != null
@@ -237,32 +209,6 @@ public partial class PlayerController : NetworkBehaviour
     }
 
 
-    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    public void RPC_AddSkillPoint(int amount = 1)
-    {
-        SkillPoints += amount;
-        Debug.Log($"[PlayerController] SkillPoints += {amount} → {SkillPoints}");
-    }
-
-    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    public void RPC_LeaveDesk()
-    {
-        if (CurrentDesk != null)
-        {
-            CurrentDesk.ReleaseSeat(Object.InputAuthority);
-            CurrentDesk = null;
-        }
-        IsSeated = false;
-        Debug.Log($"[PlayerController] {Object.InputAuthority} đã rời bàn học.");
-    }
-
-    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    public void RPC_MarkQuizCompleted()
-    {
-        HasCompletedClassroomQuiz = true;
-        Debug.Log($"[PlayerController] {Object.InputAuthority} đã hoàn thành bài kiểm tra Lớp Học.");
-    }
-
     [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
     public void RPC_SetPlayerName(string name)
     {
@@ -294,20 +240,5 @@ public partial class PlayerController : NetworkBehaviour
         {
             NPCRobotManager.Instance.ExecuteAssignRobotPathOnServer(robotIndex, globalPathIndex);
         }
-    }
-
-    /// <summary>
-    /// Kiểm tra và tiêu hao Skill Point tại Crafting Table.
-    /// Chỉ thực thi trên Host (HasStateAuthority).
-    /// </summary>
-    /// <returns>true nếu đủ điểm và đã trừ thành công.</returns>
-    public bool TryConsumeSkillPoint(int amount = 1)
-    {
-        if (!HasStateAuthority) return false;
-        if (amount < 0) return false;
-        if (SkillPoints < amount) return false;
-        SkillPoints -= amount;
-        Debug.Log($"[PlayerController] SkillPoints consumed {amount} → {SkillPoints}");
-        return true;
     }
 }

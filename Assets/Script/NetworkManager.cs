@@ -666,7 +666,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         // Trong Lobby: Cho phép di chuyển nếu đã vào phòng
         bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
         bool isLobbyBlocked = isLobbyScene && (!isInRoomLobby || isTypingInInput);
-        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
+        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen || QuizUIController.IsQuizOpen)
         {
             _pendingInfectedButtons = 0;
             input.Set(data);

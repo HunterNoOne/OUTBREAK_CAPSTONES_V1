@@ -279,7 +279,6 @@
     <Compile Include="Assets\Script\GeneratorPuzzle\GeneratorPuzzleUI.cs" />
     <Compile Include="Assets\Script\UI\FPSCounter.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC06_2_RoleAssignmentLogic.cs" />
-    <Compile Include="Assets\Script\Game\Classroom\ClassroomDeskInteractable.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\AdrenalineBehavior.cs" />
     <Compile Include="Assets\Script\UI\PlayerConditionPresenter.cs" />
     <Compile Include="Assets\Script\Firebase\LoginTabSwitcher.cs" />

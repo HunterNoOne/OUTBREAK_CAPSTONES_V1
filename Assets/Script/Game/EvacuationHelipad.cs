@@ -42,21 +42,18 @@ namespace Outbreak.Game
         [Tooltip("Cột sáng thẳng đứng neon (Cylinder/Spotlight) chỉ bật khi bãi đáp này được chọn")]
         [SerializeField] private GameObject beaconVisual;
         [SerializeField] private Light beaconLight;
-        [Tooltip("Đèn xoay / chớp tắt cảnh báo màu đỏ khi bị quái Infected tranh chấp")]
-        [SerializeField] private Light warningStrobeLight;
         [Tooltip("Vòng tròn ranh giới bãi đáp trên mặt sàn")]
         [SerializeField] private GameObject landingCircleVisual;
 
         [Header("Audio Effects (Âm Thanh)")]
         [SerializeField] private AudioSource audioSource;
-        [SerializeField] private AudioClip sfxAlarmContested;
         [SerializeField] private AudioClip sfxHelicopterArrival;
 
         public int HelipadIndex => helipadIndex;
         public string DisplayName => helipadDisplayName;
 
-        private float _scanTimer = 0f;
-        private const float SCAN_INTERVAL = 0.2f; // Quét 5 lần / giây để tối ưu CPU
+        private const float SCAN_INTERVAL = 1.0f; // Quét 1 lần / giây để tối ưu CPU
+        private float _scanTimer = SCAN_INTERVAL;
         private bool _helicopterSfxPlayed = false;
 
         private GameObject _beaconPillar;
@@ -85,7 +82,6 @@ namespace Outbreak.Game
 
             BuildOrEnhanceVisuals();
             SetVisualsActive(false);
-            if (warningStrobeLight != null) warningStrobeLight.enabled = false;
         }
 
         private void EnsureAccuratePosition()
@@ -280,6 +276,7 @@ namespace Outbreak.Game
             if (tm == null || tm.CurrentAct != MatchAct.Evacuation)
             {
                 SetVisualsActive(false);
+                _scanTimer = SCAN_INTERVAL;
                 return;
             }
 
@@ -290,14 +287,14 @@ namespace Outbreak.Game
                 // Chưa chọn bãi này hoặc đang chờ DCA chọn -> Ẩn hoàn toàn bãi này
                 SetVisualsActive(false);
                 _helicopterSfxPlayed = false;
-                if (warningStrobeLight != null) warningStrobeLight.enabled = false;
+                _scanTimer = SCAN_INTERVAL;
                 return;
             }
 
             SetVisualsActive(true);
 
             // Cập nhật hiệu ứng ánh sáng & viền nhấp nháy
-            UpdateVisualEffects(tm, isChosen, false);
+            UpdateVisualEffects(tm);
 
             // Xử lý hiệu ứng âm thanh trực thăng hạ cánh khi mở 15s Boarding
             if (isChosen && tm.CurrentEvacState == EvacSubState.BoardingWindow && !_helicopterSfxPlayed)
@@ -321,20 +318,9 @@ namespace Outbreak.Game
             }
         }
 
-        private void UpdateVisualEffects(TaskManager tm, bool isChosen, bool isWaitingChoice)
+        private void UpdateVisualEffects(TaskManager tm)
         {
             Color baseColor = helipadIndex == 0 ? new Color(0f, 0.95f, 1f) : new Color(1f, 0.78f, 0.15f);
-
-            if (isWaitingChoice)
-            {
-                // Chế độ chờ DCA chỉ định: Nhấp nháy thở nhẹ nhàng (Breathing glow)
-                float breath = (Mathf.Sin(Time.time * 2.5f) + 1f) * 0.5f;
-                Color standbyColor = Color.Lerp(baseColor * 0.35f, baseColor * 0.95f, breath);
-                ApplyBorderColor(standbyColor);
-                if (_beaconSpotlight != null) _beaconSpotlight.intensity = 1.5f * breath;
-                if (_beaconPointLight != null) _beaconPointLight.intensity = 1.0f * breath;
-                return;
-            }
 
             // Bãi đáp ĐƯỢC CHỌN:
             if (tm.IsEvacContested)

@@ -786,6 +786,7 @@ namespace Outbreak.Inventory
         public void RequestUseItem(int slotIndex)
         {
             if (TryOpenMg4FormulaLocally(slotIndex)) return;
+            if (TryOpenEvacQuizTabletLocally(slotIndex)) return;
             bool isNetworkActive = Object != null && Runner != null && Runner.IsRunning;
             if (!isNetworkActive || HasStateAuthority)
             {
@@ -795,6 +796,30 @@ namespace Outbreak.Inventory
             {
                 RPC_RequestUseItem(slotIndex);
             }
+        }
+
+        // Evacuation Quiz Tablet opens a local UI on the player holding it.
+        // Executing it on StateAuthority would open the quiz UI on Host instead of the remote client.
+        private bool TryOpenEvacQuizTabletLocally(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return false;
+            InventoryItem item = Items[slotIndex];
+            if (item.IsEmpty) return false;
+
+            string itemId = item.ItemId.ToString();
+            if (!string.Equals(itemId, Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId, System.StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (Object != null && Object.IsValid && !HasInputAuthority) return true;
+
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+            if (data == null) return true;
+
+            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
+
+            Outbreak.Inventory.ItemBehaviors.ItemBehaviorDispatcher.TryExecute(data.itemId, gameObject, data, out _);
+            return true;
         }
 
         // Formula pages are a local reading UI. Opening them on StateAuthority

@@ -11,12 +11,13 @@ public partial class ApiManager
     // ══════════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// GET /api/educational/quiz/session?count=10&amp;useAi=true
-    /// Trả về bộ 10 câu hỏi Quiz. Nếu API lỗi/mất mạng → trả về offline fallback.
+    /// GET /api/educational/quiz/session?count={count}&amp;useAi=true
+    /// Trả về bộ câu hỏi Quiz (mặc định 10 câu). Nếu API lỗi/mất mạng → trả về offline fallback.
     /// </summary>
-    public async Task<QuizSessionData> GetQuizSessionAsync(string category = "", bool useAi = true)
+    public async Task<QuizSessionData> GetQuizSessionAsync(string category = "", bool useAi = true, int count = 10)
     {
-        var url = $"{GetBaseUrl()}/api/educational/quiz/session?count=10&useAi={useAi.ToString().ToLower()}";
+        int safeCount = Mathf.Max(1, count);
+        var url = $"{GetBaseUrl()}/api/educational/quiz/session?count={safeCount}&useAi={useAi.ToString().ToLower()}";
         if (!string.IsNullOrWhiteSpace(category))
             url += $"&category={UnityWebRequest.EscapeURL(category)}";
 
@@ -166,7 +167,7 @@ public partial class ApiManager
     private static QuizQuestionData Q(string id, string q, string[] opts, int ci, string exp, string cat)
         => new QuizQuestionData { contentId = id, question = q, options = opts, correctIndex = ci, explanation = exp, category = cat };
 
-    private static QuizSubmitResponse GradeOffline(QuizQuestionData[] questions, int[] selected)
+    public static QuizSubmitResponse GradeOffline(QuizQuestionData[] questions, int[] selected)
     {
         int correct = 0;
         var details = new System.Collections.Generic.List<QuizAnswerResultData>();

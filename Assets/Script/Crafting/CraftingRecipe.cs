@@ -28,7 +28,6 @@ namespace Outbreak.Crafting
         public CraftingStationType stationType = CraftingStationType.Medical;
         public CraftingIngredient[] ingredients;
         [Min(0.1f)] public float craftDuration = 5f;
-        [Min(0)] public int skillPointCost;
 
         [Header("Output")]
         public string outputItemId;

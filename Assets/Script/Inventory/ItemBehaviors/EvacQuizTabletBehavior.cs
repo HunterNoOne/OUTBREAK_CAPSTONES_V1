@@ -27,10 +27,10 @@ namespace Outbreak.Inventory.ItemBehaviors
             var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
             if (playerState == null) return false;
 
-            // Chặn tuyệt đối nếu người chơi là Infected
-            if (playerState.IsInfected)
+            // Chặn tuyệt đối nếu người chơi là Infected hoặc đang gục
+            if (playerState.IsInfected || playerState.IsIncapacitated)
             {
-                Debug.LogWarning("[EvacQuizTabletBehavior] Infected không thể sử dụng Quiz Tablet!");
+                Debug.LogWarning("[EvacQuizTabletBehavior] Infected hoặc người chơi đang gục không thể sử dụng Quiz Tablet!");
                 return false;
             }
 
@@ -40,32 +40,27 @@ namespace Outbreak.Inventory.ItemBehaviors
                 return false;
             }
 
+            var tm = Outbreak.Game.TaskManager.Instance;
+            if (tm == null || tm.CurrentAct != Outbreak.Game.MatchAct.Evacuation ||
+                tm.CurrentEvacState != Outbreak.Game.EvacSubState.DefendingZone)
+            {
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đưa Vắc-xin tới bãi đáp để kích hoạt Quiz Sơ Tán!");
+                return false;
+            }
+
             var playerController = user.GetComponent<global::PlayerController>() ?? user.GetComponentInChildren<global::PlayerController>();
             if (playerController == null) return false;
 
-            // Tìm QuizUIController: ưu tiên tìm trên Tablet mà nhân vật đang cầm trước, sau đó fallback sang Instance trong Scene
-            QuizUIController quizUI = user.GetComponentInChildren<QuizUIController>(true);
-            if (quizUI == null)
-            {
-                quizUI = QuizUIController.Instance;
-            }
+            if (QuizUIController.IsQuizOpen) return true;
 
+            QuizUIController quizUI = QuizUIController.EnsureInstance();
             if (quizUI != null)
             {
-                Canvas canvas = quizUI.GetComponent<Canvas>();
-                if (canvas != null && canvas.renderMode == RenderMode.WorldSpace)
-                {
-                    if (canvas.worldCamera == null)
-                    {
-                        canvas.worldCamera = Camera.main;
-                    }
-                }
-
                 quizUI.OpenQuizFromTablet(playerController);
                 return true;
             }
 
-            Debug.LogWarning("[EvacQuizTabletBehavior] Không tìm thấy QuizUIController trên tay nhân vật hoặc trong Scene!");
+            Debug.LogWarning("[EvacQuizTabletBehavior] Không tìm thấy QuizUIController trong Scene hoặc Resources/UI/QuizCanvas!");
             return false;
         }
     }

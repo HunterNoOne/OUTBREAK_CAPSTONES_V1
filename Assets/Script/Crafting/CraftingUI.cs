@@ -147,8 +147,7 @@ namespace Outbreak.Crafting
             recipeIcon.sprite = _recipe.icon;
             recipeIcon.enabled = _recipe.icon != null;
             durationText.text = $"{_recipe.craftDuration:0.#} GIÂY";
-            skillPointText.gameObject.SetActive(_recipe.skillPointCost > 0);
-            skillPointText.text = $"ĐIỂM KỸ NĂNG: {_recipe.skillPointCost}";
+            if (skillPointText != null) skillPointText.gameObject.SetActive(false);
         }
 
         private void Refresh()
@@ -225,13 +224,11 @@ namespace Outbreak.Crafting
             }
             bool busy = _station.IsCrafting;
             bool materials = HasAllIngredients();
-            bool points = _player.SkillPoints >= _recipe.skillPointCost;
             bool fits = materials && _inventory.CanCraft(_recipe);
-            craftButton.interactable = !busy && materials && points && fits;
+            craftButton.interactable = !busy && materials && fits;
             TMP_Text label = craftButton.GetComponentInChildren<TMP_Text>();
             if (label != null) label.text = busy ? "ĐANG CHẾ TẠO"
                 : !materials ? "THIẾU NGUYÊN LIỆU"
-                : !points ? "THIẾU ĐIỂM"
                 : !fits ? "TÚI ĐỒ ĐẦY"
                 : "CHẾ TẠO";
         }
@@ -275,7 +272,6 @@ namespace Outbreak.Crafting
             CraftingResult.MissingIngredients => "NGUYÊN LIỆU ĐÃ THAY ĐỔI",
             CraftingResult.InventoryFull => "KHÔNG ĐỦ CHỖ TRỐNG",
             CraftingResult.StationBusy => "BÀN ĐANG ĐƯỢC SỬ DỤNG",
-            CraftingResult.MissingSkillPoints => "KHÔNG ĐỦ ĐIỂM KỸ NĂNG",
             _ => "KHÔNG THỂ CHẾ TẠO"
         };
 

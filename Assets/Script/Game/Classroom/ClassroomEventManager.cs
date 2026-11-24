@@ -27,21 +27,6 @@ namespace Outbreak.Game.Classroom
         // Configuration
         private const float ANALYSIS_DURATION = 30f;
 
-        // List of all registered desks
-        private List<ClassroomDeskInteractable> _desks = new List<ClassroomDeskInteractable>();
-
-        public void RegisterDesk(ClassroomDeskInteractable desk)
-        {
-            if (!_desks.Contains(desk))
-                _desks.Add(desk);
-        }
-
-        public void UnregisterDesk(ClassroomDeskInteractable desk)
-        {
-            if (_desks.Contains(desk))
-                _desks.Remove(desk);
-        }
-
         private void Awake()
         {
             if (Instance == null) Instance = this;

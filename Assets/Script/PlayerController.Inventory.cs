@@ -105,7 +105,25 @@ public partial class PlayerController
                 _useItemHoldTimer += Runner.DeltaTime;
                 if (_useItemHoldTimer >= UseItemHoldDuration)
                 {
-                    _inventoryManager.UseSelectedItem();
+                    bool isEvacQuizTablet = false;
+                    if (_inventoryManager.SelectedSlotIndex >= 0 && _inventoryManager.SelectedSlotIndex < InventoryManager.INVENTORY_SIZE)
+                    {
+                        var selectedHeld = _inventoryManager.Items[_inventoryManager.SelectedSlotIndex];
+                        if (!selectedHeld.IsEmpty && string.Equals(
+                            selectedHeld.ItemId.ToString(),
+                            Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId,
+                            System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            isEvacQuizTablet = true;
+                        }
+                    }
+
+                    bool isLocalAuthority = Object == null || !Object.IsValid || Object.HasInputAuthority;
+                    if (!isEvacQuizTablet || (isLocalAuthority && (Runner == null || Runner.IsForward)))
+                    {
+                        _inventoryManager.UseSelectedItem();
+                    }
+
                     var heldVisual = GetComponentInChildren<Outbreak.Visual.PlayerHeldItemVisual>();
                     if (heldVisual != null) heldVisual.TriggerUseAnimation();
                     _useItemHoldTimer = 0f;

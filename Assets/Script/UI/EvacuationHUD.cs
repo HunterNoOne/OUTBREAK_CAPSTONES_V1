@@ -16,6 +16,8 @@ namespace Outbreak.UI
     /// </summary>
     public class EvacuationHUD : MonoBehaviour
     {
+        public static EvacuationHUD Instance { get; private set; }
+
         [Header("Root & Visibility")]
         [SerializeField] private CanvasGroup canvasGroup;
 
@@ -37,12 +39,63 @@ namespace Outbreak.UI
         private PlayerState _localPlayer;
         private float _nextPlayerSearch = 0f;
         private float _blinkTimer = 0f;
+        private bool _helipadChoiceSent = false;
+
+        /// <summary>
+        /// Đảm bảo luôn có 1 instance EvacuationHUD trong Scene (tìm sẵn hoặc nạp từ Resources/UI/EvacuationHUD).
+        /// </summary>
+        public static EvacuationHUD EnsureInstance()
+        {
+            if (Instance != null && Instance.gameObject != null)
+            {
+                if (!Instance.gameObject.activeSelf)
+                    Instance.gameObject.SetActive(true);
+                return Instance;
+            }
+
+            var existing = FindFirstObjectByType<EvacuationHUD>(FindObjectsInactive.Include);
+            if (existing != null)
+            {
+                Instance = existing;
+                if (!existing.gameObject.activeSelf)
+                    existing.gameObject.SetActive(true);
+                return existing;
+            }
+
+            var prefab = Resources.Load<GameObject>("UI/EvacuationHUD");
+            if (prefab != null)
+            {
+                var go = Instantiate(prefab);
+                go.name = "EvacuationHUD";
+                var hud = go.GetComponent<EvacuationHUD>() ?? go.AddComponent<EvacuationHUD>();
+                Instance = hud;
+                return hud;
+            }
+
+            Debug.LogWarning("[EvacuationHUD] Không tìm thấy Prefab tại Resources/UI/EvacuationHUD!");
+            return null;
+        }
 
         private void Awake()
         {
+            if (Instance == null)
+            {
+                Instance = this;
+            }
+            else if (Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
             if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
             EnsureScreenCanvas();
             SetVisible(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
         }
 
         private void EnsureScreenCanvas()
@@ -168,6 +221,11 @@ namespace Outbreak.UI
             string padName = tm.SelectedHelipadIndex == 0 ? "ALPHA (CỔNG TÂY)" : 
                             (tm.SelectedHelipadIndex == 1 ? "BETA (CỔNG ĐÔNG)" : "ĐANG CHỜ DCA CHỈ ĐỊNH");
 
+            if (tm.CurrentEvacState != EvacSubState.ChoosingHelipad)
+            {
+                _helipadChoiceSent = false;
+            }
+
             switch (tm.CurrentEvacState)
             {
                 case EvacSubState.ChoosingHelipad:
@@ -194,19 +252,24 @@ namespace Outbreak.UI
                     }
                     if (sliderDefenseProgress != null) sliderDefenseProgress.value = 0f;
 
-                    // Chỉ cho phép DCA (hoặc Survivor khi không có ai là DCA) bấm phím Z hoặc X trực tiếp trên bàn phím
-                    if (isLocalDCA)
+                    // Chỉ cho phép DCA (hoặc Survivor khi không có ai là DCA) bấm phím Z hoặc X trực tiếp trên bàn phím.
+                    // Nếu đang cầm DCA Tablet thì nhường cho DCATabletScreenController.Update() xử lý để tránh gửi trùng RPC trong cùng frame.
+                    bool tabletHandlesInput = OUTBREAK.DCA.DCATabletScreenController.Instance != null &&
+                                              OUTBREAK.DCA.DCATabletScreenController.Instance.IsHeldByLocalPlayer;
+                    if (isLocalDCA && !tabletHandlesInput && !_helipadChoiceSent && tm.SelectedHelipadIndex == -1)
                     {
                         var kb = UnityEngine.InputSystem.Keyboard.current;
                         if (kb != null)
                         {
                             if (kb.zKey.wasPressedThisFrame)
                             {
+                                _helipadChoiceSent = true;
                                 tm.SetSelectedHelipad(0);
                                 Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Alpha (Cổng Tây) bằng phím Z!");
                             }
                             else if (kb.xKey.wasPressedThisFrame)
                             {
+                                _helipadChoiceSent = true;
                                 tm.SetSelectedHelipad(1);
                                 Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Beta (Cổng Đông) bằng phím X!");
                             }
