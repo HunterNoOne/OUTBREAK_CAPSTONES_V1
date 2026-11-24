@@ -367,7 +367,7 @@ namespace OUTBREAK.Lobby
 
         public async void StartGameAsHost()
         {
-            Debug.Log("<color=#00FF88>[MatchStart] Host press STARTMATCH! </color>");
+            Debug.Log("<color=#00FF88>[MatchStart] Host press START MATCH! </color>");
 
             // Kiểm tra quyền sở hữu bản đồ nếu chọn Map 2: Khu Rừng
             var mapModule = FindAnyObjectByType<LobbyMapModule>();
@@ -377,15 +377,15 @@ namespace OUTBREAK.Lobby
             {
                 if (!LobbyShopManager.IsMapPurchased(1))
                 {
-                    Debug.LogWarning("<color=#FF4444>[MatchStart] Host chưa mua Map 2 (Khu Rừng)!</color>");
-                    ShowWarningFeedback("BẠN CHƯA MUA MAP 2 (KHU RỪNG)!");
+                    Debug.LogWarning("<color=#FF4444>[MatchStart] Host haven't buy that map 2 yet!</color>");
+                    ShowWarningFeedback("YOU HAVEN'T BUY MAP 2 (THE FOREST) YET!");
                     return;
                 }
             }
 
             if (!AreAllClientsReady())
             {
-                Debug.LogWarning("<color=#FFD700>[MatchStart] Không thể bắt đầu trận: Vẫn còn người chơi chưa sẵn sàng!</color>");
+                Debug.LogWarning("<color=#FFD700>[MatchStart] Cannot start the match: Some players are not yet ready!</color>");
                 UpdateVisuals();
                 return;
             }
@@ -393,7 +393,7 @@ namespace OUTBREAK.Lobby
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net == null)
             {
-                Debug.LogError("[MatchStart] Không tìm thấy NetWorkManager!");
+                Debug.LogError("[MatchStart] NetWorkManager Not Found!");
                 return;
             }
 
@@ -410,7 +410,7 @@ namespace OUTBREAK.Lobby
 
             if (net.runner == null || !net.runner.IsRunning)
             {
-                Debug.LogError("[MatchStart] Không thể bắt đầu trận: Máy chủ mạng chưa sẵn sàng!");
+                Debug.LogError("[MatchStart] Cannot start the match: Network server is not ready!");
                 isStarting = false;
                 UpdateVisuals();
                 return;
@@ -418,7 +418,7 @@ namespace OUTBREAK.Lobby
 
             if (!net.runner.IsServer)
             {
-                Debug.LogWarning("[MatchStart] Chỉ Host mới có quyền chuyển Scene!");
+                Debug.LogWarning("[MatchStart] Only Host can change Scene");
                 isStarting = false;
                 UpdateVisuals();
                 return;
@@ -473,7 +473,7 @@ namespace OUTBREAK.Lobby
                 if (targetSceneIndex < 0) targetSceneIndex = 1;
             }
 
-            Debug.Log($"<color=#00FF88>[MatchStart] Bắt đầu tải Scene Gameplay Index: {targetSceneIndex} (Path: {mapInfo?.ScenePath})</color>");
+            Debug.Log($"<color=#00FF88>[MatchStart] Starting Opening Scene Gameplay Index: {targetSceneIndex} (Path: {mapInfo?.ScenePath})</color>");
             await net.runner.LoadScene(SceneRef.FromIndex(targetSceneIndex));
         }
     }

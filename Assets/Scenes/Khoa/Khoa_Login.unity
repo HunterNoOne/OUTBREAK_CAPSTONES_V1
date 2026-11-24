@@ -5569,7 +5569,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EADt kh\u1EA9u"
+  m_text: PASSWORD
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
