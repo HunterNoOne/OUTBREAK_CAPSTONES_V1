@@ -71,6 +71,7 @@
     <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskSceneInstaller.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ArmorySliderAnimatorBuilder.cs" />
     <Compile Include="Assets\Editor\TransferShopToTrieuV3.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\FormulaOverlayUIBuilder.cs" />
     <Compile Include="Assets\Editor\Utilities\ConvertFontsToStaticAtlas.cs" />
     <Compile Include="Assets\Editor\UIBuilders\LoadingScreenSetupEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\SyncInfectedHitboxEditor.cs" />

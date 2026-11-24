@@ -15,10 +15,8 @@ namespace Outbreak.Game
             public int MaxPours, MinPours, SpareVialsLeft, PoursUsed;
             public Vector3Int CurrentTemp, StartTemp, HighVec, MidVec, LowVec;
             public int MaxThermalMoves;
-            public bool ReadPage1, ReadPage2;
+            public bool ReadPage1, ReadPage2, ReadPage3;
             public bool HoldsFragment1, HoldsFragment2, HoldsFragment3;
-            public bool WorldTaken1, WorldTaken2;
-            public bool Page3Collected;
             public bool HasFormulaUnlocked;
         }
 
@@ -29,17 +27,22 @@ namespace Outbreak.Game
             out string mainBody,
             out string footerNote)
         {
-            BuildSheet(data, 1, out _, out string s1, out string b1, out _);
-            BuildSheet(data, 2, out _, out string s2, out string b2, out _);
-            BuildSheet(data, 3, out _, out string s3, out string b3, out _);
+            static string Fmt(int v) => v >= 0 ? $"+{v}" : v.ToString();
 
-            headerTitle = "BA MẢNH GỢI Ý";
-            sectionHeading = "ĐỌC RIÊNG TỪNG MẢNH. KHÔNG CÓ BẢN GHÉP.";
+            headerTitle = "CÔNG THỨC TỔNG HỢP VACCINE (BẢN CHUẨN)";
+            sectionHeading = "Tài liệu đã ghép đủ 3 lớp phim.";
             mainBody =
-                $"<b>═══ PHẦN 1 — ĐONG ═══</b>\n{s1}\n\n{b1}\n\n" +
-                $"<b>═══ PHẦN 2 — VECTOR NHIỆT ═══</b>\n{s2}\n\n{b2}\n\n" +
-                $"<b>═══ PHẦN 3 — PHÁC ĐỒ ═══</b>\n{s3}\n\n{b3}";
-            footerNote = "Ba mảnh chỉ là gợi ý. Chuột phải từng tờ trong túi để đọc lại.";
+                $"<b>1. ĐONG DUNG DỊCH (3 LỌ A / B / C)</b>\n" +
+                $"• Dung tích: A = <b>{data.CapA} ml</b> | B = <b>{data.CapB} ml</b> | C = <b>{data.CapC} ml</b>\n" +
+                $"• Mục tiêu Lọ C: <b>{data.TargetC} ml</b> (tối đa <b>{data.MaxPours}</b> lần rót)\n\n" +
+                $"<b>2. NẠP MẪU VÀO POD</b>\n" +
+                $"• Gắn ống Vaccine gần hoàn thiện vào máy điều nhiệt trước khi chỉnh.\n\n" +
+                $"<b>3. ĐIỀU NHIỆT 3 KHOANG → 50 / 50 / 50 °C</b>\n" +
+                $"• Nhiệt ban đầu: <b>{data.StartTemp.x} / {data.StartTemp.y} / {data.StartTemp.z} °C</b> (giới hạn <b>{data.MaxThermalMoves}</b> bước, giữ trong 0–80 °C)\n" +
+                $"• HIGH: <b>{Fmt(data.HighVec.x)} / {Fmt(data.HighVec.y)} / {Fmt(data.HighVec.z)}</b>\n" +
+                $"• MID:  <b>{Fmt(data.MidVec.x)} / {Fmt(data.MidVec.y)} / {Fmt(data.MidVec.z)}</b>\n" +
+                $"• LOW:  <b>{Fmt(data.LowVec.x)} / {Fmt(data.LowVec.y)} / {Fmt(data.LowVec.z)}</b>";
+            footerNote = "Bản chuẩn đã mở khóa đầy đủ thông số pha chế và điều nhiệt.";
         }
 
         public static void BuildSheet(
@@ -112,25 +115,17 @@ namespace Outbreak.Game
 
         public static string BuildCompact(Snapshot data)
         {
-            string hint1 = FragmentLine(
-                1,
-                data.ReadPage1 || data.HoldsFragment1,
-                data.WorldTaken1,
-                "<b>[Mảnh 1]:</b> Đã có. Chuột phải trong túi để đọc lại.",
-                "<b>[Mảnh 1]:</b> <i>Chưa nhặt. Gợi ý về cách đong.</i>");
+            string hint1 = (data.ReadPage1 || data.HoldsFragment1)
+                ? "<b>[Mảnh 1]:</b> Đã có. Chuột phải trong túi để đọc lại."
+                : "<b>[Mảnh 1]:</b> <i>Chưa nhặt. Gợi ý về cách đong.</i>";
 
-            string hint2 = FragmentLine(
-                2,
-                data.ReadPage2 || data.HoldsFragment2,
-                data.WorldTaken2,
-                "<b>[Mảnh 2]:</b> Đã có. Chuột phải trong túi để đọc lại.",
-                "<b>[Mảnh 2]:</b> <i>Chưa nhặt. Gợi ý về nút nhiệt.</i>");
+            string hint2 = (data.ReadPage2 || data.HoldsFragment2)
+                ? "<b>[Mảnh 2]:</b> Đã có. Chuột phải trong túi để đọc lại."
+                : "<b>[Mảnh 2]:</b> <i>Chưa nhặt. Gợi ý về nút nhiệt.</i>";
 
-            string hint3 = !data.Page3Collected
-                ? "<b>[Mảnh 3]:</b> <color=#B83227>Chưa nhặt. Gợi ý về đích nhiệt.</color>"
-                : data.HoldsFragment3
-                    ? "<b>[Mảnh 3]:</b> Đã có. Chuột phải trong túi để đọc lại."
-                    : "<b>[Mảnh 3]:</b> <color=#B83227>Đã có người khác nhặt.</color>";
+            string hint3 = (data.ReadPage3 || data.HoldsFragment3)
+                ? "<b>[Mảnh 3]:</b> Đã có. Chuột phải trong túi để đọc lại."
+                : "<b>[Mảnh 3]:</b> <color=#B83227>Chưa nhặt. Gợi ý về đích nhiệt.</color>";
 
             return $"{hint1}\n{hint2}\n{hint3}";
         }
@@ -151,14 +146,6 @@ namespace Outbreak.Game
                 steps += $"{VaccineSynthesisPuzzle.VialName(fromNow[i].From)}→{VaccineSynthesisPuzzle.VialName(fromNow[i].To)}";
             }
             return $"Gợi ý tiếp: <b>{steps}</b> (còn {fromNow.Count} bước)";
-        }
-
-        private static string FragmentLine(int page, bool readOrHolds, bool worldTaken, string heldText, string missingText)
-        {
-            if (readOrHolds) return heldText;
-            if (worldTaken)
-                return $"<b>[Mảnh {page}]:</b> <color=#B83227>Đã có người khác nhặt.</color>";
-            return missingText;
         }
     }
 }

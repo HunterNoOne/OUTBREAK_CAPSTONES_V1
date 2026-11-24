@@ -117,8 +117,10 @@ namespace OUTBREAK.UI
             if (Outbreak.CircuitMinigame.CircuitMinigameManager.IsMinigameActive)
                 return true;
 
-            // 5. Trạm pha chế hóa chất
+            // 5. Trạm pha chế hóa chất & Minigame Soi Phim 3 Lớp MG4
             if (Outbreak.Game.ChemicalMixingStation.BlocksPause)
+                return true;
+            if (Outbreak.UI.FormulaOverlayMinigameUI.BlocksPause)
                 return true;
 
             // 6. Cheat Tool cho Dev

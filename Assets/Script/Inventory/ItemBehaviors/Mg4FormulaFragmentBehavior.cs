@@ -1,6 +1,5 @@
 using Outbreak.Game;
 using Outbreak.UI;
-using OUTBREAK.Game;
 using UnityEngine;
 
 namespace Outbreak.Inventory.ItemBehaviors
@@ -31,8 +30,8 @@ namespace Outbreak.Inventory.ItemBehaviors
                 return false;
             }
 
-            Outbreak.UI.InventoryUIManager invUi = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
-            if (invUi != null && Outbreak.UI.InventoryUIManager.IsBagOpen)
+            InventoryUIManager invUi = InventoryUIManager.EnsureInstanceInScene();
+            if (invUi != null && InventoryUIManager.IsBagOpen)
                 invUi.CloseBag();
 
             station.OpenFormulaFromInventory(player, _pageNumber);

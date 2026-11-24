@@ -48,11 +48,11 @@ namespace Outbreak.Game
             return station.SynthesisStage switch
             {
                 ChemicalMixingStation.StageVialMeasuring =>
-                    $"[E] Máy picpod2 — Cần đong & lấy {Mg4EmptyPhialItems.NearStableDisplayName} tại bàn trước",
+                    $"[E] Máy picpod2 — Cần đong & lấy {ChemicalMixingStation.NearStableDisplayName} tại bàn trước",
                 ChemicalMixingStation.StageVialReadyToInsert =>
                     station.PlayerHasPreparedVial(player)
-                        ? $"[E] Mở máy — đặt {Mg4EmptyPhialItems.NearStableDisplayName} vào"
-                        : $"[E] Máy picpod2 — Cần mang {Mg4EmptyPhialItems.NearStableDisplayName} từ bàn lab",
+                        ? $"[E] Mở máy — đặt {ChemicalMixingStation.NearStableDisplayName} vào"
+                        : $"[E] Máy picpod2 — Cần mang {ChemicalMixingStation.NearStableDisplayName} từ bàn lab",
                 ChemicalMixingStation.StageThermalControl =>
                     $"[E] Máy picpod2 — Bước 3: Điều nhiệt 3 khoang → 50",
                 _ => "[E] Máy picpod2 — Pha Chế Ống Vaccine Gốc"
@@ -104,7 +104,7 @@ namespace Outbreak.Game
             if (stage == ChemicalMixingStation.StageVialMeasuring)
             {
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                    $"Hãy đong dung dịch và lấy {Mg4EmptyPhialItems.NearStableDisplayName} tại bàn pha chế trước.");
+                    $"Hãy đong dung dịch và lấy {ChemicalMixingStation.NearStableDisplayName} tại bàn pha chế trước.");
                 return;
             }
 

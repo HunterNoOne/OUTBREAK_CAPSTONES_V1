@@ -39,10 +39,10 @@ public static class PhialMg4AssetsBuilder
             new Color(1f, 0.48f, 0.05f, 1f));
         NetworkObject nearStable = BuildPhialVialPrefab(nearStableMat,
             PrefabPath, "PreparedSampleVial", PreparedItemId,
-            Mg4EmptyPhialItems.NearStableDisplayName);
+            ChemicalMixingStation.NearStableDisplayName);
         UpdatePreparedItemData(nearStable);
         NetworkObject finalVial = BuildPhialVialPrefab(finalMat,
-            FinalPrefabPath, "Mg4StableVaccineVial", "item_vaccine_fever", Mg4EmptyPhialItems.FinalDisplayName);
+            FinalPrefabPath, "Mg4StableVaccineVial", "item_vaccine_fever", ChemicalMixingStation.FinalDisplayName);
         UpdateFinalVaccineItemData(finalVial);
         NetworkObject emptyPickup = BuildEmptyPhialPickupPrefab(phialMat);
         UpdateEmptyPhialItemData(emptyPickup);
@@ -271,9 +271,9 @@ public static class PhialMg4AssetsBuilder
 
         SerializedObject so = new SerializedObject(data);
         so.FindProperty("itemId").stringValue = PreparedItemId;
-        so.FindProperty("itemName").stringValue = Mg4EmptyPhialItems.NearStableDisplayName;
+        so.FindProperty("itemName").stringValue = ChemicalMixingStation.NearStableDisplayName;
         so.FindProperty("description").stringValue =
-            "Ống nghiệm số 1 sau khi đong đúng tại bàn pha chế. Mang sang picpod2, gắn vào máy rồi cân nhiệt về 50 để đúc " + Mg4EmptyPhialItems.FinalDisplayName + ".";
+            "Ống nghiệm số 1 sau khi đong đúng tại bàn pha chế. Mang sang picpod2, gắn vào máy rồi cân nhiệt về 50 để đúc " + ChemicalMixingStation.FinalDisplayName + ".";
         so.FindProperty("maxStack").intValue = 1;
         so.FindProperty("itemType").enumValueIndex = (int)ItemType.Key;
         so.FindProperty("actionType").enumValueIndex = (int)ItemActionType.None;
@@ -333,9 +333,9 @@ public static class PhialMg4AssetsBuilder
 
             var pickup = root.AddComponent<Outbreak.Interaction.ItemPickupInteractable>();
             SerializedObject so = new SerializedObject(pickup);
-            SetString(so, "itemId", Mg4EmptyPhialItems.EmptyPhial);
-            SetString(so, "itemName", Mg4EmptyPhialItems.EmptyPhialDisplayName);
-            SetString(so, "promptMessage", $"Nhặt {Mg4EmptyPhialItems.EmptyPhialDisplayName} [E]");
+            SetString(so, "itemId", ChemicalMixingStation.DefaultEmptyPhialItemId);
+            SetString(so, "itemName", ChemicalMixingStation.EmptyPhialDisplayName);
+            SetString(so, "promptMessage", $"Nhặt {ChemicalMixingStation.EmptyPhialDisplayName} [E]");
             SetInt(so, "amount", 1);
             SetFloat(so, "holdDuration", 0.35f);
             SetFloat(so, "maxInteractionDistance", 3f);
@@ -397,11 +397,11 @@ public static class PhialMg4AssetsBuilder
         }
 
         SerializedObject so = new SerializedObject(data);
-        so.FindProperty("itemId").stringValue = Mg4EmptyPhialItems.EmptyPhial;
-        so.FindProperty("itemName").stringValue = Mg4EmptyPhialItems.EmptyPhialDisplayName;
+        so.FindProperty("itemId").stringValue = ChemicalMixingStation.DefaultEmptyPhialItemId;
+        so.FindProperty("itemName").stringValue = ChemicalMixingStation.EmptyPhialDisplayName;
         so.FindProperty("description").stringValue =
             "Lọ thủy tinh rỗng. Nhặt đủ 3 lọ rồi mang tới bàn pha chế để bắt đầu bước đong dung dịch.";
-        so.FindProperty("maxStack").intValue = Mg4EmptyPhialItems.RequiredCount;
+        so.FindProperty("maxStack").intValue = ChemicalMixingStation.RequiredEmptyPhials;
         so.FindProperty("itemType").enumValueIndex = (int)ItemType.Key;
         so.FindProperty("actionType").enumValueIndex = (int)ItemActionType.None;
         so.FindProperty("animPose").intValue = 1;

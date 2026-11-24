@@ -50,17 +50,16 @@ namespace Outbreak.PasswordDoor
         [SerializeField] private AudioClip sfxWrong;
         [SerializeField] private AudioClip sfxButtonClick;
 
-        [Header("3D KeyPad Screen Display (No Canvas)")]
+        [Header("Screen Display (World Space Canvas View)")]
+        [SerializeField] private KeypadScreenView screenView;
+
+        [Header("Legacy 3D Screen Display (Optional Fallback)")]
         [Tooltip("TextMesh 3D hiển thị phép tính ngay trên màn hình KeyPadTrue (Không dùng Canvas)")]
         [SerializeField] private TextMesh screenTextMesh;
 
         [Tooltip("TextMeshPro 3D hiển thị phép tính ngay trên màn hình KeyPadTrue (Không dùng Canvas)")]
         [SerializeField] private TextMeshPro screenTMP;
 
-        [Tooltip("Tọa độ offset tương đối trên mặt kính KeyPad")]
-        [SerializeField] private Vector3 screenLocalOffset = new Vector3(0f, 0.42f, 0.06f);
-
-        private string _targetPassword = "";
         private bool _isUnlocked = false;
         private bool _isPowered = false;
 
@@ -70,8 +69,10 @@ namespace Outbreak.PasswordDoor
         private int _currentExpectedAnswer = 0;
         private int _wrongAttempts = 0;
         private float _lockoutTimer = 0f;
+        private int _lastDisplayedLockoutSeconds = -1;
         private string _currentInput = "";
         private bool _isInteracting = false;
+        private int _openedFrame = -1;
         private PlayerController _activePlayer;
         private float _dangerScanTimer = 0f;
         private string _statusFeedback = "";
@@ -87,7 +88,7 @@ namespace Outbreak.PasswordDoor
         {
             get
             {
-                if (!_zoneSearched || _cachedZone == null)
+                if (!_zoneSearched)
                 {
                     _cachedZone = GetComponentInParent<RoomPowerZone>();
 
@@ -113,7 +114,7 @@ namespace Outbreak.PasswordDoor
                         }
                     }
 
-                    if (_cachedZone != null) _zoneSearched = true;
+                    _zoneSearched = true;
                 }
                 return _cachedZone;
             }
@@ -122,7 +123,6 @@ namespace Outbreak.PasswordDoor
         public BioAutoDoorController TargetDoorController => targetDoorController;
         public List<BioAutoDoorController> TargetDoors => targetDoors;
         public List<EBoxInteraction> RequiredEBoxes => requiredEBoxes;
-        public string TargetPassword => _targetPassword;
         public bool IsUnlocked => _isUnlocked || (targetDoorController != null && targetDoorController.IsPasswordUnlocked);
         public float MaxInteractDistance => maxInteractDistance;
 
@@ -260,12 +260,6 @@ namespace Outbreak.PasswordDoor
             if (!IsPowered) return false;
             if (IsUnlocked) return false;
 
-            // Đảm bảo cửa chưa mở khóa thì luôn ở trạng thái đóng khóa
-            if (targetDoorController != null && !targetDoorController.IsClosed && !IsUnlocked)
-            {
-                targetDoorController.LockDoorClosed();
-            }
-
             // Chỉ tương tác mở bảng mã khi cửa đang bị đóng
             if (!IsDoorCurrentlyClosed) return false;
 
@@ -301,43 +295,8 @@ namespace Outbreak.PasswordDoor
         public void OnInteract(PlayerController player)
         {
             if (!CanInteract(player)) return;
+            if (_isInteracting && _activePlayer == player) return;
             StartDirectKeypadInput(player);
-        }
-
-        public void SubmitPassword(string inputCode)
-        {
-            if (!IsPowered)
-            {
-                Debug.LogWarning("[DoorPasswordBoard] Cửa chưa có điện (E-Box chưa được nối dây), không thể xác thực mật mã!");
-                BioAutoDoorController.TriggerPasswordSubmitResult(false, WrongAttempts, 0f);
-                return;
-            }
-
-            if (targetDoorController == null)
-            {
-                FindTargetDoor();
-            }
-
-            if (targetDoorController != null)
-            {
-                targetDoorController.SubmitPassword(inputCode);
-            }
-            else
-            {
-                // Fallback nếu không có targetDoorController (offline / unit test)
-                bool correct = (inputCode == _targetPassword);
-                if (correct)
-                {
-                    UnlockDoor();
-                    BioAutoDoorController.TriggerPasswordSubmitResult(true, 0, 0f);
-                }
-                else
-                {
-                    if (audioSource != null && sfxWrong != null)
-                        audioSource.PlayOneShot(sfxWrong);
-                    BioAutoDoorController.TriggerPasswordSubmitResult(false, 1, 0f);
-                }
-            }
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { }
@@ -381,7 +340,7 @@ namespace Outbreak.PasswordDoor
                     a = Random.Range(2, 10);
                     b = Random.Range(2, 10);
                     answer = a * b;
-                    text = $"{a} \u00D7 {b}";
+                    text = $"{a} x {b}";
                     break;
 
                 case 3: // Chia (:)
@@ -389,7 +348,7 @@ namespace Outbreak.PasswordDoor
                     b = Random.Range(2, 10);
                     answer = Random.Range(2, 10);
                     a = b * answer; // Luôn chia hết
-                    text = $"{a} \u00F7 {b}";
+                    text = $"{a} : {b}";
                     break;
             }
 
@@ -399,9 +358,11 @@ namespace Outbreak.PasswordDoor
         public void StartDirectKeypadInput(PlayerController player)
         {
             if (!CanInteract(player)) return;
+            if (_isInteracting && _activePlayer == player) return;
 
             _activePlayer = player;
             _isInteracting = true;
+            _openedFrame = Time.frameCount;
             _currentInput = "";
             _statusFeedback = "";
             _hoveredButton = null;
@@ -415,8 +376,6 @@ namespace Outbreak.PasswordDoor
                 _currentExpectedAnswer = p.Answer;
             }
 
-            EnsureScreenDisplay();
-            AlignScreenToRect();
             UpdateScreenDisplay();
         }
 
@@ -441,94 +400,48 @@ namespace Outbreak.PasswordDoor
             }
         }
 
-        private void EnsureScreenDisplay()
+        private void EnsureScreenView()
         {
-            if (screenTextMesh != null || screenTMP != null) return;
-
-            screenTMP = GetComponentInChildren<TextMeshPro>(true);
-            if (screenTMP != null) return;
-
-            screenTextMesh = GetComponentInChildren<TextMesh>(true);
-            if (screenTextMesh != null) return;
-
-            var existingChild = transform.Find("ScreenText");
-            if (existingChild == null) existingChild = transform.Find("KeyPadScreen_3DText");
-
-            if (existingChild != null)
+            if (screenView == null)
             {
-                screenTextMesh = existingChild.GetComponent<TextMesh>();
-                if (screenTextMesh != null) return;
+                screenView = GetComponentInChildren<KeypadScreenView>(true);
             }
 
-            // Tạo 3D TextMesh trực tiếp trên màn hình chữ nhật KeyPad (World Space, KHÔNG Canvas)
-            GameObject screenObj = new GameObject("ScreenText");
-            screenObj.transform.SetParent(transform, false);
-
-            screenTextMesh = screenObj.AddComponent<TextMesh>();
-            screenTextMesh.alignment = TextAlignment.Center;
-            screenTextMesh.anchor = TextAnchor.MiddleCenter;
-            screenTextMesh.fontSize = 32;
-            screenTextMesh.fontStyle = FontStyle.Bold;
-            screenTextMesh.characterSize = 0.04f;
-            screenTextMesh.color = new Color(0.2f, 1f, 0.4f, 1f); // Neon green
-        }
-
-        public void AlignScreenToRect()
-        {
-            // Tôn trọng 100% vị trí, góc xoay và kích cỡ đã được tinh chỉnh trong Prefab KeyPadTrue.prefab.
-            // Tuyệt đối không ghi đè position, rotation hay localScale để chữ không bị lệch hay quá to trong Playmode và Build.
+            if (screenView != null)
+            {
+                screenView.Initialize(screenTextMesh, screenTMP);
+            }
         }
 
         public void UpdateScreenDisplay()
         {
-            if (screenTextMesh == null && screenTMP == null)
-            {
-                EnsureScreenDisplay();
-            }
+            EnsureScreenView();
+            if (screenView == null) return;
 
-            string displayString;
             if (!IsPowered)
             {
-                displayString = "[MẤT ĐIỆN]\nCẦN E-BOX";
+                screenView.ShowUnpowered();
             }
             else if (IsWaitingForPhase)
             {
-                displayString = "[CHƯA MỞ]\nCHƯA TỚI HỒI";
+                screenView.ShowWaitingPhase();
             }
             else if (IsUnlocked)
             {
-                displayString = "[ACCESS GRANTED]\nCỬA ĐÃ MỞ";
+                screenView.ShowUnlocked();
             }
             else if (_lockoutTimer > 0f)
             {
-                displayString = $"[BỊ KHÓA 10S]\nĐỢI {_lockoutTimer:F0}s";
+                screenView.ShowLockout(Mathf.CeilToInt(_lockoutTimer));
             }
             else if (!_isInteracting)
             {
-                // Khi chưa bấm E: Màn hình chữ nhật ở chế độ chờ
-                displayString = "[KEYPAD SỐ]\nBẤM [E] ĐỂ NHẬP";
+                screenView.ShowIdle();
             }
             else
             {
-                // Khi đang tương tác sau khi bấm E: Hiển thị phép tính rõ ràng
                 string inputDisplay = string.IsNullOrEmpty(_currentInput) ? "____" : _currentInput;
-                if (!string.IsNullOrEmpty(_statusFeedback))
-                {
-                    displayString = $"[{_statusFeedback}]\n{_currentMathQuestion} = {inputDisplay}";
-                }
-                else
-                {
-                    displayString = $"[LƯỢT {_currentRound}/3] {_currentMathQuestion} = ?\nĐÁP ÁN: [ {inputDisplay} ]";
-                }
-            }
-
-            if (screenTMP != null)
-            {
-                screenTMP.text = displayString;
-            }
-            if (screenTextMesh != null)
-            {
-                screenTextMesh.text = displayString;
+                screenView.ShowActiveRound(_currentRound, 3, _currentMathQuestion, inputDisplay, _statusFeedback);
             }
         }
 
@@ -548,35 +461,6 @@ namespace Outbreak.PasswordDoor
             if (objName.Contains("8")) return "8";
             if (objName.Contains("9")) return "9";
             if (objName.Contains("0")) return "0";
-            return null;
-        }
-
-        private string GetButtonIdFromGrid(int row, int col)
-        {
-            if (row == 0)
-            {
-                if (col == 0) return "1";
-                if (col == 1) return "2";
-                if (col == 2) return "3";
-            }
-            else if (row == 1)
-            {
-                if (col == 0) return "4";
-                if (col == 1) return "5";
-                if (col == 2) return "6";
-            }
-            else if (row == 2)
-            {
-                if (col == 0) return "7";
-                if (col == 1) return "8";
-                if (col == 2) return "9";
-            }
-            else if (row == 3)
-            {
-                if (col == 0) return "CLEAR";
-                if (col == 1) return "0";
-                if (col == 2) return "ENTER";
-            }
             return null;
         }
 
@@ -640,33 +524,6 @@ namespace Outbreak.PasswordDoor
                             string id = ExtractButtonId(hitName);
                             if (!string.IsNullOrEmpty(id)) return id;
                         }
-
-                        // Fallback theo lưới nếu tia trúng thân tủ KeyPad
-                        var mf = GetComponent<MeshFilter>();
-                        if (mf != null && mf.sharedMesh != null)
-                        {
-                            Bounds b = mf.sharedMesh.bounds;
-                            Vector3 localHit = transform.InverseTransformPoint(hit.point);
-
-                            float normX = Mathf.InverseLerp(b.min.x, b.max.x, localHit.x);
-                            float normY = Mathf.InverseLerp(b.min.z, b.max.z, localHit.z);
-
-                            int col = -1;
-                            if (normX >= 0.08f && normX < 0.38f) col = 0;
-                            else if (normX >= 0.38f && normX < 0.62f) col = 1;
-                            else if (normX >= 0.62f && normX < 0.92f) col = 2;
-
-                            int row = -1;
-                            if (normY >= 0.48f && normY < 0.66f) row = 0;
-                            else if (normY >= 0.33f && normY < 0.48f) row = 1;
-                            else if (normY >= 0.18f && normY < 0.33f) row = 2;
-                            else if (normY >= 0.02f && normY < 0.18f) row = 3;
-
-                            if (col != -1 && row != -1)
-                            {
-                                return GetButtonIdFromGrid(row, col);
-                            }
-                        }
                     }
                 }
             }
@@ -682,12 +539,18 @@ namespace Outbreak.PasswordDoor
                 if (_lockoutTimer <= 0f)
                 {
                     _lockoutTimer = 0f;
+                    _lastDisplayedLockoutSeconds = -1;
                     _statusFeedback = "Bàn phím đã mở khóa! Hãy nhập đáp án:";
                     UpdateScreenDisplay();
                 }
                 else
                 {
-                    UpdateScreenDisplay();
+                    int ceilSeconds = Mathf.CeilToInt(_lockoutTimer);
+                    if (ceilSeconds != _lastDisplayedLockoutSeconds)
+                    {
+                        _lastDisplayedLockoutSeconds = ceilSeconds;
+                        UpdateScreenDisplay();
+                    }
                 }
             }
 
@@ -730,7 +593,7 @@ namespace Outbreak.PasswordDoor
                 {
                     if (p == null || p == _activePlayer) continue;
                     var ps = p.GetComponent<PlayerState>();
-                    if (ps != null && ps.IsInfected)
+                    if (ps != null && ps.IsInfected && !ps.IsIncapacitated)
                     {
                         if (Vector3.Distance(_activePlayer.transform.position, p.transform.position) < 7.0f)
                         {
@@ -763,6 +626,9 @@ namespace Outbreak.PasswordDoor
 
             // Quét nút được chấm tròn đỏ ngắm vào
             _hoveredButton = CheckHoveredButton(_activePlayer);
+
+            // Bỏ qua kích hoạt nút / phím trong chính frame vừa mở bảng để tránh bấm nhầm phím E
+            if (Time.frameCount == _openedFrame) return;
 
             // Bấm nút bằng Chuột Trái hoặc phím E
             bool clickPressed = false;
@@ -938,6 +804,7 @@ namespace Outbreak.PasswordDoor
                     _currentRound = 1;
                     _wrongAttempts = 0;
                     _lockoutTimer = 10f;
+                    _lastDisplayedLockoutSeconds = Mathf.CeilToInt(_lockoutTimer);
                     var newProb = GenerateMathProblem();
                     _currentMathQuestion = newProb.QuestionText;
                     _currentExpectedAnswer = newProb.Answer;
@@ -957,13 +824,11 @@ namespace Outbreak.PasswordDoor
 
         private void OnEnable()
         {
-            BioAutoDoorController.OnPasswordCodeChanged += HandlePasswordCodeChanged;
             BioAutoDoorController.OnPasswordDoorUnlocked += HandlePasswordDoorUnlocked;
         }
 
         private void OnDisable()
         {
-            BioAutoDoorController.OnPasswordCodeChanged -= HandlePasswordCodeChanged;
             BioAutoDoorController.OnPasswordDoorUnlocked -= HandlePasswordDoorUnlocked;
             if (_isInteracting)
             {
@@ -971,30 +836,11 @@ namespace Outbreak.PasswordDoor
             }
         }
 
-        private void HandlePasswordCodeChanged(BioAutoDoorController door, int code)
-        {
-            if (door != null && (targetDoorController == null || door == targetDoorController))
-            {
-                if (targetDoorController == null)
-                {
-                    targetDoorController = door;
-                    door.SetPasswordBoard(this);
-                }
-
-                if (code >= 0)
-                {
-                    _targetPassword = code.ToString("D4");
-                    Debug.Log($"[DoorPasswordBoard] Đã đồng bộ mật mã mới từ {door.DoorDisplayName}: {_targetPassword}");
-                    return;
-                }
-
-                UpdatePasswordFromDoor();
-            }
-        }
-
         private void HandlePasswordDoorUnlocked(BioAutoDoorController door)
         {
-            if (targetDoorController == null || door == targetDoorController)
+            if (targetDoorController == null
+                || door == targetDoorController
+                || (targetDoors != null && targetDoors.Contains(door)))
             {
                 _isUnlocked = true;
                 UpdateScreenDisplay();
@@ -1060,8 +906,6 @@ namespace Outbreak.PasswordDoor
                 targetDoors.Add(targetDoorController);
             }
 
-            UpdatePasswordFromDoor();
-
             if (string.IsNullOrEmpty(_currentMathQuestion))
             {
                 var p = GenerateMathProblem();
@@ -1071,7 +915,7 @@ namespace Outbreak.PasswordDoor
                 _wrongAttempts = 0;
             }
 
-            EnsureScreenDisplay();
+            EnsureScreenView();
             UpdateScreenDisplay();
 
             _taskObj = GetComponent<GameTaskObject>();
@@ -1083,8 +927,6 @@ namespace Outbreak.PasswordDoor
             {
                 FindTargetDoor();
             }
-
-            UpdatePasswordFromDoor();
 
             // Nếu cửa được bảo vệ bằng mật khẩu và chưa được mở khóa, đảm bảo cửa ở trạng thái đóng khóa lúc bắt đầu
             if (targetDoorController != null && !IsUnlocked)
@@ -1141,93 +983,6 @@ namespace Outbreak.PasswordDoor
             {
                 targetDoorController.SetPasswordBoard(this);
             }
-        }
-
-        /// <summary>
-        /// Đồng bộ mật mã mới nhất từ BioAutoDoorController (đồng bộ qua mạng Fusion)
-        /// hoặc tự tạo mật mã ngẫu nhiên mới nếu không gắn trên controller.
-        /// Đảm bảo mỗi trận mới 100% đổi sang mật mã khác nhau.
-        /// </summary>
-        public void UpdatePasswordFromDoor()
-        {
-            if (targetDoorController == null)
-            {
-                FindTargetDoor();
-            }
-
-            if (targetDoorController != null)
-            {
-                int code = targetDoorController.PasswordCode;
-                if (code < 0)
-                {
-                    code = targetDoorController.EnsurePasswordGenerated();
-                }
-
-                if (code >= 0)
-                {
-                    _targetPassword = code.ToString("D4");
-                }
-            }
-            else if (string.IsNullOrEmpty(_targetPassword))
-            {
-                int d0 = Random.Range(0, 10);
-                int d1 = Random.Range(0, 10);
-                int d2 = Random.Range(0, 10);
-                int d3 = Random.Range(0, 10);
-
-                while (d0 == d1 && d1 == d2 && d2 == d3)
-                {
-                    d3 = Random.Range(0, 10);
-                }
-
-                _targetPassword = $"{d0}{d1}{d2}{d3}";
-            }
-        }
-
-        // ── Trigger Zone Backup (Đảm bảo 100% bấm E là tương tác KeyPad trực tiếp) ─────────────────────
-
-        private void OnTriggerStay(Collider other)
-        {
-            if (!IsPowered || _isUnlocked) return;
-            if (_isInteracting) return;
-
-            // Kiểm tra xem đối tượng có phải là người chơi không
-            var player = other.GetComponentInParent<PlayerController>();
-            if (player == null) return;
-
-            // Chỉ cho phép Survivor hoặc DCA trong khoảng cách gần
-            if (!CanInteract(player)) return;
-
-            // Chỉ xử lý phím E trên máy của người chơi đó (Local Player)
-            if (player.Object != null && player.Object.IsValid && !player.HasInputAuthority)
-                return;
-
-            bool ePressed = false;
-            try
-            {
-                if (UnityEngine.InputSystem.Keyboard.current != null)
-                    ePressed = UnityEngine.InputSystem.Keyboard.current.eKey.wasPressedThisFrame;
-            }
-            catch { }
-
-            if (!ePressed)
-            {
-                try { ePressed = Input.GetKeyDown(KeyCode.E); } catch { }
-            }
-
-            if (ePressed)
-            {
-                StartDirectKeypadInput(player);
-            }
-        }
-
-        // ── Bắt Đầu Tương Tác Trực Tiếp Trên KeyPadTrue (Không dùng Canvas) ─────────
-
-        public void OpenPasswordCanvas(PlayerController player)
-        {
-            // Tương thích ngược: Thay vì mở PasswordDoorCanvas, chuyển 100% sang nhập trực tiếp trên 3D KeyPad
-            if (!CanInteract(player)) return;
-            StartDirectKeypadInput(player);
         }
 
         // ── Mở Cửa Khi Giải Mã Đúng ──────────────────────────────────────────────

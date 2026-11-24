@@ -621,11 +621,11 @@ namespace Outbreak.Game
                     int next = station.NextEmptyPhialSlot();
                     bool holdsNext = next >= 0 && station.LocalPlayerHoldsPhial(next);
                     string nextName = next >= 0
-                        ? Mg4EmptyPhialItems.DisplayNameForIndex(next)
+                        ? ChemicalMixingStation.EmptyPhialDisplayName
                         : "lọ rỗng";
                     _vialSubHeaderText.text = holdsNext
                         ? $"Bước 0: Bấm nút để đưa {nextName} vào bàn. Lọ này sẽ mất khỏi túi."
-                        : $"Bước 0: Cần {nextName} trong túi. Đưa lần lượt A, rồi B, rồi C.";
+                        : $"Bước 0: Cần {nextName} trong túi ({station.CountInsertedEmptyPhials()}/{ChemicalMixingStation.RequiredEmptyPhials} đã lắp).";
                 }
                 else
                 {
@@ -675,9 +675,9 @@ namespace Outbreak.Game
                     _insertVialButton.interactable = canAct && holdsNext;
                     if (_insertVialButtonLabel != null)
                         _insertVialButtonLabel.text = holdsNext
-                            ? $"ĐƯA {Mg4EmptyPhialItems.DisplayNameForIndex(next).ToUpperInvariant()} VÀO BÀN"
+                            ? $"ĐƯA {ChemicalMixingStation.EmptyPhialDisplayName.ToUpperInvariant()} VÀO BÀN"
                             : next >= 0
-                                ? $"CẦN {Mg4EmptyPhialItems.DisplayNameForIndex(next).ToUpperInvariant()} TRONG TÚI"
+                                ? $"CẦN {ChemicalMixingStation.EmptyPhialDisplayName.ToUpperInvariant()} TRONG TÚI"
                                 : "CẦN NHẶT ĐỦ 3 LỌ RỖNG";
                 }
                 else
@@ -759,8 +759,8 @@ namespace Outbreak.Game
                 if (locked && _thermalLockText != null)
                 {
                     _thermalLockText.text = holdsPrepared
-                        ? $"<b>ĐÃ CÓ {Mg4EmptyPhialItems.NearStableDisplayName.ToUpperInvariant()}</b>\n\nBấm nút bên dưới để đặt vào máy.\nLọ này sẽ mất khỏi túi, rồi mới điều nhiệt."
-                        : $"<b>CHƯA CÓ {Mg4EmptyPhialItems.NearStableDisplayName.ToUpperInvariant()}</b>\n\nĐong xong tại bàn lab, lấy lọ gần hoàn thiện,\nrồi quay lại đây để đặt vào máy.";
+                        ? $"<b>ĐÃ CÓ {ChemicalMixingStation.NearStableDisplayName.ToUpperInvariant()}</b>\n\nBấm nút bên dưới để đặt vào máy.\nLọ này sẽ mất khỏi túi, rồi mới điều nhiệt."
+                        : $"<b>CHƯA CÓ {ChemicalMixingStation.NearStableDisplayName.ToUpperInvariant()}</b>\n\nĐong xong tại bàn lab, lấy lọ gần hoàn thiện,\nrồi quay lại đây để đặt vào máy.";
                 }
             }
         }
@@ -884,7 +884,7 @@ namespace Outbreak.Game
 
         private void CollectMissingPage()
         {
-            if (_station != null) _station.CollectMissingPage();
+            Close();
         }
 
         private void Close()

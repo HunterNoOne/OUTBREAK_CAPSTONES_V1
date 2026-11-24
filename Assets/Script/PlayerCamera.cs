@@ -526,23 +526,23 @@ public class PlayerCamera : NetworkBehaviour
         if (OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || isLobbyMenuOpen
             || InfectedSkillPickHUD.IsChoosingSkill || OUTBREAK.Dev.GameCheatTool.IsOpen
             || Outbreak.CircuitMinigame.CircuitMinigameManager.IsMinigameActive
-            || QuizUIController.IsQuizOpen)
+            || QuizUIController.IsQuizOpen
+            || Outbreak.UI.FormulaOverlayMinigameUI.IsOpen)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             return;
         }
 
-        // Toggle con trỏ chuột tự do khi nhấn nút cuộn / con lăn chuột (Middle Click)
-        if (Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame)
+        // Nhấn 1 lần Left Alt hoặc nút cuộn chuột (Middle Click) để bật/tắt con trỏ chuột tự do (đồng bộ cả Lobby & In-Game)
+        bool toggleMiddle = Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame;
+        bool toggleAlt = Keyboard.current != null && Keyboard.current.leftAltKey.wasPressedThisFrame;
+        if (toggleMiddle || toggleAlt)
         {
             _isCursorFreeToggled = !_isCursorFreeToggled;
         }
 
-        bool isAltPressed = Keyboard.current != null && Keyboard.current.leftAltKey.isPressed;
-        bool isCursorFree = isAltPressed || _isCursorFreeToggled;
-
-        if (isCursorFree)
+        if (_isCursorFreeToggled)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible   = true;

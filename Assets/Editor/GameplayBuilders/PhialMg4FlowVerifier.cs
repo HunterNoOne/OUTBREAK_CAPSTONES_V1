@@ -35,7 +35,7 @@ public static class PhialMg4FlowVerifier
         if (nearStable != null)
         {
             fail += Check("itemName = Vaccine gần hoàn thiện",
-                nearStable.itemName == Mg4EmptyPhialItems.NearStableDisplayName);
+                nearStable.itemName == ChemicalMixingStation.NearStableDisplayName);
             fail += Check("itemId kept", nearStable.itemId == ChemicalMixingStation.PreparedVialItemId);
         }
 
@@ -43,8 +43,8 @@ public static class PhialMg4FlowVerifier
         fail += Check("item_mg4_empty_phial exists", empty != null);
         if (empty != null)
         {
-            fail += Check("empty itemId", empty.itemId == Mg4EmptyPhialItems.EmptyPhial);
-            fail += Check("empty maxStack >= 3", empty.maxStack >= Mg4EmptyPhialItems.RequiredCount);
+            fail += Check("empty itemId", empty.itemId == ChemicalMixingStation.DefaultEmptyPhialItemId);
+            fail += Check("empty maxStack >= 3", empty.maxStack >= ChemicalMixingStation.RequiredEmptyPhials);
             fail += Check("empty dropPrefab", empty.dropPrefab != null);
         }
 
@@ -54,13 +54,9 @@ public static class PhialMg4FlowVerifier
             SerializedObject so = new SerializedObject(station);
             fail += Check("scene measuringVialC bound", so.FindProperty("measuringVialA").objectReferenceValue != null
                 && so.FindProperty("measuringVialC").objectReferenceValue != null);
-            fail += Check("scene world empty phials bound",
-                so.FindProperty("worldEmptyPhialA") != null
-                && so.FindProperty("worldEmptyPhialA").objectReferenceValue != null
-                && so.FindProperty("worldEmptyPhialC").objectReferenceValue != null);
             fail += Check("scene insertedVialVisual bound", so.FindProperty("insertedVialVisual").objectReferenceValue != null);
             GameTaskObject task = station.GetComponent<GameTaskObject>();
-            fail += Check("task displayName", task != null && task.displayName == "Pha Chế " + Mg4EmptyPhialItems.FinalDisplayName);
+            fail += Check("task displayName", task != null && task.displayName == "Pha Chế " + ChemicalMixingStation.FinalDisplayName);
         }
         else
         {
@@ -68,7 +64,7 @@ public static class PhialMg4FlowVerifier
         }
 
         string msg = fail == 0
-            ? "Phial MG4 flow assets OK.\nPlay: nhặt 3 lọ rỗng → lắp bàn → đong → " + Mg4EmptyPhialItems.NearStableDisplayName + " → gắn picpod2 → nhiệt 50 → " + Mg4EmptyPhialItems.FinalDisplayName + "."
+            ? "Phial MG4 flow assets OK.\nPlay: nhặt 3 lọ rỗng → lắp bàn → đong → " + ChemicalMixingStation.NearStableDisplayName + " → gắn picpod2 → nhiệt 50 → " + ChemicalMixingStation.FinalDisplayName + "."
             : $"Phial MG4 verify finished with {fail} issue(s). See Console.";
         Debug.Log(fail == 0 ? "[NV8] " + msg : "[NV8] VERIFY FAIL — " + msg);
         EditorUtility.DisplayDialog("NV8 Phial MG4 verify", msg, "OK");

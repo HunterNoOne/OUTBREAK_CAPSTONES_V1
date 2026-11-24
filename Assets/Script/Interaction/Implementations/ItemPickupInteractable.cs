@@ -2,6 +2,7 @@ using Fusion;
 using Outbreak.Crafting;
 using UnityEngine;
 using Outbreak.Inventory;
+using Outbreak.Game;
 using OUTBREAK.Game;
 
 namespace Outbreak.Interaction
@@ -230,6 +231,7 @@ namespace Outbreak.Interaction
                     if (added)
                     {
                         Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt}, Pin: {NetworkDurability})");
+                        ReportTaskCompleteIfAny();
                         Runner.Despawn(Object);
                     }
                     else
@@ -245,12 +247,22 @@ namespace Outbreak.Interaction
                 if (added)
                 {
                     Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt}) [Offline Mode]");
+                    ReportTaskCompleteIfAny();
                     Destroy(gameObject);
                 }
                 else
                 {
                     Debug.LogWarning("[ItemPickup] Không thể thêm vào kho đồ (Offline)!");
                 }
+            }
+        }
+
+        private void ReportTaskCompleteIfAny()
+        {
+            GameTaskObject taskObj = GetComponent<GameTaskObject>();
+            if (taskObj != null && !taskObj.IsCompleted)
+            {
+                taskObj.ReportComplete();
             }
         }
 

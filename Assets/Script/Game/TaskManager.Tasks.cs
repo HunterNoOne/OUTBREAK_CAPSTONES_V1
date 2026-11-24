@@ -526,9 +526,7 @@ namespace Outbreak.Game
             // Hồi 1 chỉ gồm nguồn điện & biến áp; không bao giờ chứa tài liệu mảnh phiếu hay trạm pha chế
             if (act == MatchAct.Act1_Power)
             {
-                if (t.GetComponent<ChemicalFormulaPage>() != null
-                    || t.GetComponent<ChemicalFormulaSheet>() != null
-                    || t.GetComponent<ChemicalMixingStation>() != null)
+                if (t.GetComponent<ChemicalMixingStation>() != null)
                     return false;
 
                 string rawName = (t.displayName + " " + t.gameObject.name).ToLower();

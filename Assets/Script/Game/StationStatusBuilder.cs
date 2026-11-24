@@ -69,15 +69,15 @@ namespace Outbreak.Game
             {
                 return data.EmptyPhialsInInventory > 0
                     ? "[E] Bàn pha chế — Đưa lần lượt từng lọ rỗng vào bàn"
-                    : $"[E] Bàn pha chế — Cần nhặt 3 lọ rỗng ({data.EmptyPhialsInInventory}/{Mg4EmptyPhialItems.RequiredCount})";
+                    : $"[E] Bàn pha chế — Cần nhặt 3 lọ rỗng ({data.EmptyPhialsInInventory}/{ChemicalMixingStation.RequiredEmptyPhials})";
             }
 
             return data.Stage switch
             {
                 ChemicalMixingStation.StageVialMeasuring => $"[E] Bàn pha chế — Bước 1: Đong dung dịch ({data.CurC}/{data.TargetC} ml)",
                 ChemicalMixingStation.StageVialReadyToInsert => data.PreparedVialExported
-                    ? $"[E] Bàn pha chế — Đã lấy {Mg4EmptyPhialItems.NearStableDisplayName} (mang sang picpod2)"
-                    : $"[E] Bàn pha chế — Lấy {Mg4EmptyPhialItems.NearStableDisplayName} (mang sang picpod2)",
+                    ? $"[E] Bàn pha chế — Đã lấy {ChemicalMixingStation.NearStableDisplayName} (mang sang picpod2)"
+                    : $"[E] Bàn pha chế — Lấy {ChemicalMixingStation.NearStableDisplayName} (mang sang picpod2)",
                 ChemicalMixingStation.StageThermalControl => "[E] Bàn pha chế (Đã xuất ống — dùng máy picpod2 để điều nhiệt)",
                 _ => "[E] Bàn pha chế — Pha Chế Ống Vaccine Gốc"
             };
@@ -116,15 +116,15 @@ namespace Outbreak.Game
             {
                 return data.EmptyPhialsInInventory > 0
                     ? "Bước 0: Đưa lần lượt từng lọ rỗng vào bàn. Mỗi lần đưa, lọ đó mất khỏi túi."
-                    : $"Bước 0: Nhặt 3 lọ rỗng cạnh bàn ({data.EmptyPhialsInInventory}/{Mg4EmptyPhialItems.RequiredCount}) rồi đưa lần lượt vào bàn.";
+                    : $"Bước 0: Nhặt 3 lọ rỗng cạnh bàn ({data.EmptyPhialsInInventory}/{ChemicalMixingStation.RequiredEmptyPhials}) rồi đưa lần lượt vào bàn.";
             }
 
             return data.Stage switch
             {
                 ChemicalMixingStation.StageVialMeasuring =>
-                    $"Bước 1/3 (Bàn lab): Đong Lọ C đúng {data.TargetC} ml rồi lấy {Mg4EmptyPhialItems.NearStableDisplayName}. (Lượt rót: {data.PoursUsed}/{data.MaxPours} · Lọ dự phòng: {data.SpareVialsLeft})",
+                    $"Bước 1/3 (Bàn lab): Đong Lọ C đúng {data.TargetC} ml rồi lấy {ChemicalMixingStation.NearStableDisplayName}. (Lượt rót: {data.PoursUsed}/{data.MaxPours} · Lọ dự phòng: {data.SpareVialsLeft})",
                 ChemicalMixingStation.StageVialReadyToInsert =>
-                    $"Đã đong đúng {data.TargetC} ml. Lấy {Mg4EmptyPhialItems.NearStableDisplayName} → mang sang picpod2 để gắn (Bước 2).",
+                    $"Đã đong đúng {data.TargetC} ml. Lấy {ChemicalMixingStation.NearStableDisplayName} → mang sang picpod2 để gắn (Bước 2).",
                 ChemicalMixingStation.StageThermalControl =>
                     $"Bước 3/3 (picpod2): HIGH / MID / LOW → 50/50/50. (Lượt: {data.ThermalMovesUsed}/{data.MaxThermalMoves} · Còn {UnityEngine.Mathf.Max(0, 3 - data.AttemptsUsed)}/3 lần thử)",
                 _ => string.Empty
