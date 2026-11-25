@@ -527,7 +527,8 @@ public class PlayerCamera : NetworkBehaviour
             || InfectedSkillPickHUD.IsChoosingSkill || OUTBREAK.Dev.GameCheatTool.IsOpen
             || Outbreak.CircuitMinigame.CircuitMinigameManager.IsMinigameActive
             || QuizUIController.IsQuizOpen
-            || Outbreak.UI.FormulaOverlayMinigameUI.IsOpen)
+            || Outbreak.UI.FormulaOverlayMinigameUI.IsOpen
+            || OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

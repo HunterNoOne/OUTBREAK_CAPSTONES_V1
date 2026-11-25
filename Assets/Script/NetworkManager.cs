@@ -666,7 +666,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         // Trong Lobby: Cho phép di chuyển nếu đã vào phòng
         bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
         bool isLobbyBlocked = isLobbyScene && (!isInRoomLobby || isTypingInInput);
-        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen || QuizUIController.IsQuizOpen)
+        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen || QuizUIController.IsQuizOpen || OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen)
         {
             _pendingInfectedButtons = 0;
             input.Set(data);
@@ -696,8 +696,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (Keyboard.current.spaceKey.isPressed && !isQTEActive && !Keyboard.current.eKey.isPressed && !isControllingTabletDoors)
                 data.Jump = true;
 
-            // Chỉ cho phép tương tác thế giới khi không đang duyệt nút cửa trên máy tính bảng
-            if (Keyboard.current.eKey.isPressed && !isControllingTabletDoors)
+            // Chỉ cho phép tương tác thế giới khi không đang duyệt nút cửa trên máy tính bảng hoặc vừa bật/tắt Tablet
+            if (Keyboard.current.eKey.isPressed && !isControllingTabletDoors
+                && !OUTBREAK.DCA.DCATabletScreenController.BlocksWorldInteraction
+                && !QuizUIController.BlocksWorldInteraction)
                 data.Interact = true;
 
             if (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed)

@@ -286,6 +286,7 @@
     <Compile Include="Assets\Script\Interaction\Implementations\CabinetDrawerInteractable.cs" />
     <Compile Include="Assets\Script\Interaction\OutlineHighlighter.cs" />
     <Compile Include="Assets\Script\UI\TaskListUI.cs" />
+    <Compile Include="Assets\Script\DCA\Tablet\DCATabletEvacuationView.cs" />
     <Compile Include="Assets\Script\Game\TaskNavigationGuide.cs" />
     <Compile Include="Assets\Script\UI\StunOverlayUI.cs" />
     <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
@@ -358,6 +359,7 @@
     <Compile Include="Assets\Script\Game\TaskManager.cs" />
     <Compile Include="Assets\Script\Firebase\LoginUIController.cs" />
     <Compile Include="Assets\Script\Lobby\LobbySettingsModal.cs" />
+    <Compile Include="Assets\Script\DCA\Tablet\IDCATabletView.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.Quiz.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_E2E_FullMatchFlow.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
@@ -411,8 +413,11 @@
     <Compile Include="Assets\Script\WireTask\EBoxInteraction.cs" />
     <Compile Include="Assets\Script\Infected\InfectedSabotage.cs" />
     <Compile Include="Assets\Script\Game\TaskDatabaseSO.cs" />
+    <Compile Include="Assets\Script\DCA\Tablet\DCATabletViewBase.cs" />
     <Compile Include="Assets\Script\QA\Harness\ScenarioExecutionResult.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\ElectricPistolBehavior.cs" />
+    <Compile Include="Assets\Script\DCA\Tablet\DCATabletSecurityCameraView.cs" />
+    <Compile Include="Assets\Script\DCA\Tablet\DCATabletAnimator.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerHUDBootstrap.cs" />
     <Compile Include="Assets\Script\CircuitMinigame\UI\CircuitBoardUI.cs" />
     <Compile Include="Assets\Script\Lobby\DatLobbyItemSpawner.cs" />

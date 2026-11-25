@@ -52,6 +52,269 @@ public partial class SecurityCameraManager : MonoBehaviour
     [Header("State")]
     public CamViewState currentViewState = CamViewState.Closed;
     public bool isViewingCamera => currentViewState != CamViewState.Closed;
+    public bool IsEmbeddedFeedsActive { get; private set; }
+
+    private SecurityCameraPoint[] _embeddedCameras;
+
+    /// <summary>
+    /// Tìm danh sách camera thật từ cụm <c>Camerasurye</c> trong scene (tuyệt đối không gắn camera vào mesh LAB3_CCTV_*).
+    /// Fallback sang SECURITY_CAMERAS / toàn scene chỉ khi không tìm thấy Camerasurye.
+    /// </summary>
+    private SecurityCameraPoint[] DiscoverCamerasFromCamerasurye()
+    {
+        var camerasurye = GameObject.Find("Camerasurye");
+        if (camerasurye != null)
+        {
+            var found = new List<SecurityCameraPoint>();
+
+            // 1. Lấy tất cả SecurityCameraPoint có sẵn bên dưới Camerasurye
+            var existingPoints = camerasurye.GetComponentsInChildren<SecurityCameraPoint>(true);
+            for (int i = 0; i < existingPoints.Length; i++)
+            {
+                if (existingPoints[i] != null && !found.Contains(existingPoints[i]))
+                    found.Add(existingPoints[i]);
+            }
+
+            // 2. Nếu có Camera con trong Camerasurye chưa có SecurityCameraPoint -> gắn SecurityCameraPoint CHỈ trên Camera con đó
+            var childCameras = camerasurye.GetComponentsInChildren<Camera>(true);
+            for (int i = 0; i < childCameras.Length; i++)
+            {
+                Camera cam = childCameras[i];
+                if (cam == null) continue;
+                var point = cam.GetComponent<SecurityCameraPoint>();
+                if (point == null)
+                {
+                    point = cam.gameObject.AddComponent<SecurityCameraPoint>();
+                }
+                if (cam.targetTexture == null)
+                {
+                    cam.enabled = false;
+                }
+                if (!found.Contains(point))
+                    found.Add(point);
+            }
+
+            for (int i = 0; i < found.Count; i++)
+            {
+                var p = found[i];
+                p.cameraIndex = i;
+                if (string.IsNullOrEmpty(p.cameraCode))
+                    p.cameraCode = $"CAM {(i + 1):D2}";
+                if (string.IsNullOrEmpty(p.roomName))
+                    p.roomName = p.gameObject.name;
+            }
+
+            return found.ToArray();
+        }
+
+        // Fallback chỉ khi scene không có GameObject "Camerasurye"
+        SecurityCameraPoint[] fallback;
+        var rootCams = GameObject.Find("SECURITY_CAMERAS");
+        if (rootCams != null)
+        {
+            fallback = rootCams.GetComponentsInChildren<SecurityCameraPoint>(true);
+        }
+        else
+        {
+            fallback = FindObjectsByType<SecurityCameraPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        }
+
+        if (fallback != null && fallback.Length > 1)
+        {
+            System.Array.Sort(fallback, (a, b) => a.cameraIndex.CompareTo(b.cameraIndex));
+        }
+        return fallback ?? System.Array.Empty<SecurityCameraPoint>();
+    }
+
+    private SecurityCameraPoint[] ResolveEmbeddedCameras(int slotCount)
+    {
+        if (cameras == null || cameras.Length == 0)
+        {
+            cameras = DiscoverCamerasFromCamerasurye();
+        }
+
+        int count = Mathf.Max(1, slotCount);
+        var result = new SecurityCameraPoint[count];
+        if (cameras != null)
+        {
+            int copyCount = Mathf.Min(count, cameras.Length);
+            for (int i = 0; i < copyCount; i++)
+            {
+                result[i] = cameras[i];
+            }
+        }
+
+        _embeddedCameras = result;
+        return result;
+    }
+
+    /// <summary>
+    /// Bật/tắt trực tiếp các Camera 3D và RenderTexture cho giao diện CCTV nhúng bên trong DCA_TabletScreenCanvas
+    /// sử dụng các camera đã gán hoặc tìm từ Camerasurye (không mở cctvCanvas hay tvGridPanel tách biệt).
+    /// </summary>
+    public void SetEmbeddedCameraFeedsActive(bool active, int maxSlots = 6)
+    {
+        IsEmbeddedFeedsActive = active;
+
+        if (!active)
+        {
+            ClearActiveGridCameras();
+            var listToDisable = _embeddedCameras ?? cameras;
+            if (listToDisable != null)
+            {
+                for (int i = 0; i < listToDisable.Length; i++)
+                {
+                    var point = listToDisable[i];
+                    if (point == null || point.CamComponent == null) continue;
+                    if (point.IsWorldTV && point.worldTVTarget != null && point.worldTVTarget.texture is RenderTexture worldRt)
+                    {
+                        point.CamComponent.targetTexture = worldRt;
+                        point.CamComponent.enabled = false;
+                    }
+                    else
+                    {
+                        // Luôn tắt Camera TRƯỚC khi gỡ targetTexture để tránh cướp Display 1
+                        point.CamComponent.enabled = false;
+                        point.CamComponent.targetTexture = null;
+                    }
+                }
+            }
+            CleanupRenderTextures();
+            return;
+        }
+
+        int slotCount = Mathf.Max(1, maxSlots);
+        var resolved = ResolveEmbeddedCameras(slotCount);
+
+        if (camRenderTextures == null || camRenderTextures.Length < slotCount)
+        {
+            CleanupRenderTextures();
+            camRenderTextures = new RenderTexture[slotCount];
+            for (int i = 0; i < slotCount; i++)
+            {
+                camRenderTextures[i] = new RenderTexture(640, 360, 24, RenderTextureFormat.Default);
+                camRenderTextures[i].name = $"RT_EmbeddedCam_{i + 1}";
+                camRenderTextures[i].antiAliasing = 1;
+                camRenderTextures[i].useMipMap = false;
+                camRenderTextures[i].autoGenerateMips = false;
+                camRenderTextures[i].Create();
+            }
+        }
+
+        ClearActiveGridCameras();
+
+        for (int i = 0; i < slotCount; i++)
+        {
+            var point = i < resolved.Length ? resolved[i] : null;
+            if (point == null || point.CamComponent == null)
+                continue;
+
+            Camera cam = point.CamComponent;
+
+            if (!IsCameraRepaired(point))
+            {
+                if (!point.IsWorldTV)
+                {
+                    cam.enabled = false;
+                    cam.targetTexture = null;
+                }
+                continue;
+            }
+
+            // Đảm bảo hierarchy cha bật để camera render được
+            Transform p = point.transform;
+            while (p != null)
+            {
+                if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+                p = p.parent;
+            }
+
+            RenderTexture targetRt = point.IsWorldTV && point.worldTVTarget != null
+                ? point.worldTVTarget.texture as RenderTexture
+                : null;
+
+            if (targetRt == null && i < camRenderTextures.Length)
+                targetRt = camRenderTextures[i];
+
+            if (targetRt == null) continue;
+
+            // Luôn giữ cam.enabled = false và gán targetTexture trước khi Render() để 100% không bao giờ cướp Display 1
+            cam.enabled = false;
+            cam.targetTexture = targetRt;
+            cam.targetDisplay = 0;
+            cam.gameObject.SetActive(true);
+            if (cam.targetTexture != null)
+            {
+                cam.Render();
+            }
+
+            RegisterActiveGridCamera(cam);
+        }
+    }
+
+    /// <summary>
+    /// Cập nhật render luân phiên các camera đang nhúng trong View_CCTV mỗi frame (luôn dùng cam.Render() với targetTexture != null).
+    /// </summary>
+    public void TickEmbeddedCameraFeeds()
+    {
+        if (!IsEmbeddedFeedsActive) return;
+        if (_activeGridCameras == null || _activeGridCameras.Count == 0) return;
+
+        int perFrame = Mathf.Max(1, maxGridCamerasPerFrame);
+        for (int i = 0; i < perFrame; i++)
+        {
+            if (_activeGridCameras.Count == 0) break;
+            _gridRoundRobinIndex = (_gridRoundRobinIndex + 1) % _activeGridCameras.Count;
+            Camera cam = _activeGridCameras[_gridRoundRobinIndex];
+            if (cam == null || cam.targetTexture == null || !cam.gameObject.activeInHierarchy)
+                continue;
+
+            cam.Render();
+        }
+    }
+
+    /// <summary>
+    /// Lấy RenderTexture và tên hiển thị của camera thứ index cho giao diện View_CCTV.
+    /// </summary>
+    public bool GetCameraFeedInfo(int index, out Texture tex, out string camName)
+    {
+        tex = null;
+        camName = "NO SIGNAL";
+
+        var source = _embeddedCameras != null && _embeddedCameras.Length > 0
+            ? _embeddedCameras
+            : ResolveEmbeddedCameras(6);
+
+        if (source == null || index < 0 || index >= source.Length || source[index] == null)
+            return false;
+
+        var point = source[index];
+        string code = !string.IsNullOrEmpty(point.cameraCode) ? point.cameraCode : $"CAM {index + 1:D2}";
+        string room = !string.IsNullOrEmpty(point.roomName) ? point.roomName.ToUpper() : string.Empty;
+
+        if (!IsCameraRepaired(point))
+        {
+            camName = $"{code}: [MẤT TÍN HIỆU]";
+            return false;
+        }
+
+        camName = string.IsNullOrEmpty(room) ? code : $"{code}: {room}";
+
+        if (point.IsWorldTV && point.worldTVTarget != null && point.worldTVTarget.texture != null)
+        {
+            tex = point.worldTVTarget.texture;
+        }
+        else if (point.CamComponent != null && point.CamComponent.targetTexture != null)
+        {
+            tex = point.CamComponent.targetTexture;
+        }
+        else if (camRenderTextures != null && index < camRenderTextures.Length)
+        {
+            tex = camRenderTextures[index];
+        }
+
+        return tex != null;
+    }
 
     private int lastCloseFrame = -1;
     public bool JustClosedCameraThisFrame => Time.frameCount == lastCloseFrame;
@@ -66,7 +329,27 @@ public partial class SecurityCameraManager : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        DisableAllSecurityCamerasOnStartup();
         CreateDisplayKeeperCamera();
+    }
+
+    /// <summary>
+    /// Tắt toàn bộ Camera trên các SecurityCameraPoint ngay lúc khởi chạy để ngăn LAB3_CCTV_* cướp Display 1 (màn hình đen).
+    /// </summary>
+    private void DisableAllSecurityCamerasOnStartup()
+    {
+        var allPoints = FindObjectsByType<SecurityCameraPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < allPoints.Length; i++)
+        {
+            var point = allPoints[i];
+            if (point == null || point.CamComponent == null) continue;
+
+            // Giữ nguyên nếu là WorldTV đã có targetTexture hợp lệ; còn lại tắt hết để không cướp Display 1
+            if (point.IsWorldTV && point.CamComponent.targetTexture != null)
+                continue;
+
+            point.CamComponent.enabled = false;
+        }
     }
 
     private void OnEnable()
@@ -1139,70 +1422,10 @@ public partial class SecurityCameraManager : MonoBehaviour
             }
         }
 
-        // 4. Tìm 6 Camera an ninh theo thứ tự CHÍNH XÁC yêu cầu
-        // Mapping theo yêu cầu người dùng (Screen_01 -> CAM01 -> LAB3_CCTV_GEN_AUX.001)
-        var exactOrder = new string[]
+        // 4. Tìm danh sách camera thật từ cụm Camerasurye (không gắn camera lên mesh LAB3_CCTV_*)
+        if (cameras == null || cameras.Length == 0)
         {
-            "LAB3_CCTV_GEN_AUX.001",      // Screen_01 - CAM01
-            "LAB3_CCTV_MEDICAL.001",      // Screen_02 - CAM02
-            "LAB3_CCTV_STORAGE.001",      // Screen_03 - CAM03
-            "LAB3_CCTV_POI_ALPHA.001",    // Screen_04 - CAM04
-            "LAB3_CCTV_BIOLOGY.001",      // Screen_05 - CAM05
-            "LAB3_CCTV_SECRET_LAB.001"    // Screen_06 - CAM06
-        };
-
-        var orderedCameras = new System.Collections.Generic.List<SecurityCameraPoint>();
-        for (int i = 0; i < exactOrder.Length; i++)
-        {
-            var foundCam = GameObject.Find(exactOrder[i]);
-            if (foundCam != null)
-            {
-                var camPoint = foundCam.GetComponent<SecurityCameraPoint>();
-                if (camPoint == null)
-                    camPoint = foundCam.AddComponent<SecurityCameraPoint>();
-                
-                // Cấu hình camera index và code
-                camPoint.cameraIndex = i;
-                camPoint.cameraCode = $"CAM {(i + 1):D2}";
-                
-                // Set room name dựa vào tên camera
-                if (exactOrder[i].Contains("GEN_AUX")) camPoint.roomName = "Generator Auxiliary";
-                else if (exactOrder[i].Contains("MEDICAL")) camPoint.roomName = "Medical Bay";
-                else if (exactOrder[i].Contains("STORAGE")) camPoint.roomName = "Storage Room";
-                else if (exactOrder[i].Contains("POI_ALPHA")) camPoint.roomName = "Alpha Corridor";
-                else if (exactOrder[i].Contains("BIOLOGY")) camPoint.roomName = "Biology Lab";
-                else if (exactOrder[i].Contains("SECRET_LAB")) camPoint.roomName = "Secret Lab";
-                
-                orderedCameras.Add(camPoint);
-                Debug.Log($"[SecurityCameraManager] Mapped {camPoint.cameraCode} ({camPoint.roomName}) -> {exactOrder[i]}");
-            }
-            else
-            {
-                Debug.LogWarning($"[SecurityCameraManager] Không tìm thấy camera: {exactOrder[i]}");
-            }
-        }
-
-        if (orderedCameras.Count > 0)
-        {
-            cameras = orderedCameras.ToArray();
-        }
-        else
-        {
-            // Fallback: tìm tất cả camera trong scene
-            var rootCams = GameObject.Find("SECURITY_CAMERAS");
-            if (rootCams != null)
-            {
-                cameras = rootCams.GetComponentsInChildren<SecurityCameraPoint>(true);
-            }
-            else
-            {
-                cameras = FindObjectsByType<SecurityCameraPoint>(FindObjectsSortMode.None);
-            }
-
-            if (cameras != null && cameras.Length > 0)
-            {
-                System.Array.Sort(cameras, (a, b) => a.cameraIndex.CompareTo(b.cameraIndex));
-            }
+            cameras = DiscoverCamerasFromCamerasurye();
         }
 
         InitializeTVScreens();

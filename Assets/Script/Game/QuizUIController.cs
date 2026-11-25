@@ -80,6 +80,7 @@ public class QuizUIController : MonoBehaviour
     private int _tabletSubmissionIndex = 0;
     private QuizQuestionData _currentTabletQuestion;
     private Outbreak.Game.TaskManager _lastTabletTaskManager;
+    private int _openedFrame = -1;
 
     // ────────────────────────────────────────────────────────────────────────
     // Singleton Instance
@@ -125,7 +126,14 @@ public class QuizUIController : MonoBehaviour
     /// Frame đóng quiz gần nhất, giúp chặn GamePauseUI không bắt trúng phím ESC ở cùng frame.
     /// </summary>
     public static int LastClosedFrame { get; private set; } = -1;
+    public static int LastToggleFrame { get; private set; } = -1;
+    public static float LastToggleUnscaledTime { get; private set; } = -10f;
+    public static bool IsToggleOnCooldown =>
+        Time.frameCount <= LastToggleFrame + 1 ||
+        (Time.unscaledTime - LastToggleUnscaledTime) < 0.18f;
     public static bool BlocksPause => IsQuizOpen || Time.frameCount == LastClosedFrame;
+    public static bool BlocksWorldInteraction =>
+        IsQuizOpen || Time.frameCount <= LastClosedFrame + 1 || Time.frameCount <= LastToggleFrame + 1;
 
     public Action onQuizCompleted; // Callback khi hoàn thành quiz (đỗ)
 
@@ -295,9 +303,28 @@ public class QuizUIController : MonoBehaviour
             return;
         }
 
+        // Tự động đóng các UI khác đang mở để tránh chồng chéo
+        if (OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen && OUTBREAK.DCA.DCATabletScreenController.Instance != null)
+        {
+            OUTBREAK.DCA.DCATabletScreenController.Instance.CloseTablet();
+        }
+        if (Outbreak.UI.InventoryUIManager.IsBagOpen)
+        {
+            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            if (bag != null) bag.CloseBag();
+        }
+        if (Outbreak.Crafting.CraftingUI.IsOpen && Outbreak.Crafting.CraftingUI.Instance != null)
+        {
+            Outbreak.Crafting.CraftingUI.Instance.Close(true);
+        }
+        Outbreak.Interaction.InteractionUI.Instance?.Hide();
+
         _isTabletSession = true;
         _currentTabletQuestion = null;
         _player = player;
+        _openedFrame = Time.frameCount;
+        LastToggleFrame = Time.frameCount;
+        LastToggleUnscaledTime = Time.unscaledTime;
 
         SetPlayerInputLocked(true);
 
@@ -579,9 +606,21 @@ public class QuizUIController : MonoBehaviour
             return;
         }
 
-        // Bấm ESC để thoát Quiz giữa chừng
+        // Bấm ESC (hoặc E khi mở từ Tablet Sơ Tán) để thoát Quiz giữa chừng
         var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb != null && kb.escapeKey.wasPressedThisFrame)
+        if (kb != null && (kb.escapeKey.wasPressedThisFrame
+            || (_isTabletSession && Time.frameCount > _openedFrame && !IsToggleOnCooldown && kb.eKey.wasPressedThisFrame)))
+        {
+            OnCloseQuiz();
+        }
+    }
+
+    /// <summary>
+    /// Đóng Quiz từ bên ngoài (ví dụ khi mở DCA Tablet hoặc UI khác).
+    /// </summary>
+    public void ForceClose()
+    {
+        if (IsQuizOpen || gameObject.activeSelf)
         {
             OnCloseQuiz();
         }
@@ -626,6 +665,8 @@ public class QuizUIController : MonoBehaviour
         }
 
         LastClosedFrame = Time.frameCount;
+        LastToggleFrame = Time.frameCount;
+        LastToggleUnscaledTime = Time.unscaledTime;
         SetPlayerInputLocked(false);
         _player = null;
 

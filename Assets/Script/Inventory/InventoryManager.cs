@@ -787,6 +787,7 @@ namespace Outbreak.Inventory
         {
             if (TryOpenMg4FormulaLocally(slotIndex)) return;
             if (TryOpenEvacQuizTabletLocally(slotIndex)) return;
+            if (TryOpenDcaTabletLocally(slotIndex)) return;
             bool isNetworkActive = Object != null && Runner != null && Runner.IsRunning;
             if (!isNetworkActive || HasStateAuthority)
             {
@@ -796,6 +797,41 @@ namespace Outbreak.Inventory
             {
                 RPC_RequestUseItem(slotIndex);
             }
+        }
+
+        // DCA Tablet opens a local Screen Space Overlay UI on the local player holding it.
+        private bool TryOpenDcaTabletLocally(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return false;
+            InventoryItem item = Items[slotIndex];
+            if (item.IsEmpty) return false;
+
+            string itemId = item.ItemId.ToString();
+            if (!string.Equals(itemId, "item_dca_tablet", System.StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (Object != null && Object.IsValid && !HasInputAuthority) return true;
+
+            var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
+            if (playerState == null) playerState = GetComponentInChildren<OUTBREAK.Game.PlayerState>();
+            if (playerState != null && (playerState.IsInfected || playerState.IsIncapacitated))
+                return true;
+
+            var player = GetComponent<PlayerController>();
+            if (player == null) return true;
+
+            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
+
+            var tablet = OUTBREAK.DCA.DCATabletScreenController.EnsureInstance();
+            if (tablet != null)
+            {
+                if (OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen)
+                    tablet.CloseTablet();
+                else
+                    tablet.OpenTablet(player);
+            }
+            return true;
         }
 
         // Evacuation Quiz Tablet opens a local UI on the player holding it.
@@ -817,6 +853,12 @@ namespace Outbreak.Inventory
 
             var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
             if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
+
+            if (QuizUIController.IsQuizOpen && QuizUIController.Instance != null)
+            {
+                QuizUIController.Instance.ForceClose();
+                return true;
+            }
 
             Outbreak.Inventory.ItemBehaviors.ItemBehaviorDispatcher.TryExecute(data.itemId, gameObject, data, out _);
             return true;

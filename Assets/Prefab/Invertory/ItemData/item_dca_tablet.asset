@@ -15,9 +15,8 @@ MonoBehaviour:
   itemId: item_dca_tablet
   itemName: "M\xE1y T\xEDnh B\u1EA3ng DCA"
   description: "Thi\u1EBFt b\u1ECB \u0111i\u1EC1u khi\u1EC3n chi\u1EBFn thu\u1EADt
-    c\u1EE7a DCA Operator. Thao t\xE1c tr\u1EF1c ti\u1EBFp tr\xEAn m\xE0n h\xECnh:
-    [Z]: Chuy\u1EC3n m\u1EE5c | [X]: K\xEDch ho\u1EA1t | [Q]/[E]: Ch\u1ECDn C\u1EEDa
-    | [Space]: \u0110\xF3ng/Kh\xF3a C\u1EEDa."
+    c\u1EE7a DCA Operator. B\u1EA5m [E]: M\u1EDF / \u0110\xF3ng m\xE0n h\xECnh \u0111i\u1EC1u
+    khi\u1EC3n."
   icon: {fileID: -1390290529, guid: 634aa2d531d275044913ea6c2ba4a95b, type: 3}
   maxStack: 1
   itemType: 0
@@ -28,7 +27,7 @@ MonoBehaviour:
   dropPrefab: {fileID: 6355295997301748481, guid: fc863d87498c1b846aa6fc57b609089b, type: 3}
   throwForce: 10
   throwAngle: 15
-  heldPositionOffset: {x: -0.532, y: -0.016, z: 0.051}
-  heldRotationOffset: {x: 13.051, y: 21.744, z: 16.647}
-  heldScale: 2
+  heldPositionOffset: {x: -0.186, y: -0.022, z: -0.031}
+  heldRotationOffset: {x: 23.533, y: -5.306, z: 21.585}
+  heldScale: 1
   animPose: 2

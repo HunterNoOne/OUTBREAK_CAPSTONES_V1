@@ -231,19 +231,23 @@ namespace Outbreak.UI
                 case EvacSubState.ChoosingHelipad:
                     if (textPhaseTitle != null) textPhaseTitle.text = "GIAI ĐOẠN SƠ TÁN · CHỈ ĐỊNH ĐIỂM ĐÁP";
                     bool hasDCAInRoom = PlayerState.AllPlayers.Exists(p => p != null && p.IsDCA);
-                    bool isLocalDCA = (_localPlayer != null && _localPlayer.IsDCA) || (!hasDCAInRoom && _localPlayer != null && !_localPlayer.IsInfected);
+                    bool isLocalDCA = _localPlayer != null && _localPlayer.IsDCA;
+                    bool isFallbackChooser = !hasDCAInRoom && _localPlayer != null && !_localPlayer.IsInfected;
                     if (textStatusBadge != null)
                     {
-                        if (isLocalDCA)
+                        if (hasDCAInRoom && isLocalDCA)
                         {
-                            textStatusBadge.text = "[DCA] BẤM PHÍM [Z]: BÃI ALPHA (CỔNG TÂY)  |  PHÍM [X]: BÃI BETA (CỔNG ĐÔNG)";
-                            textStatusBadge.color = colorWaitingVaccine;
+                            textStatusBadge.text = "DCA HÃY TRUY CẬP THIẾT BỊ ĐỂ CHỌN VÙNG";
+                        }
+                        else if (isFallbackChooser)
+                        {
+                            textStatusBadge.text = "[Z]: BÃI ALPHA | [X]: BÃI BETA";
                         }
                         else
                         {
-                            textStatusBadge.text = "ĐANG CHỜ DCA LỰA CHỌN BÃI ĐÁP...";
-                            textStatusBadge.color = colorWaitingVaccine;
+                            textStatusBadge.text = "ĐANG CHỜ DCA TRUY CẬP THIẾT BỊ CHỌN VÙNG...";
                         }
+                        textStatusBadge.color = colorWaitingVaccine;
                     }
                     if (textTimerCountdown != null)
                     {
@@ -252,11 +256,9 @@ namespace Outbreak.UI
                     }
                     if (sliderDefenseProgress != null) sliderDefenseProgress.value = 0f;
 
-                    // Chỉ cho phép DCA (hoặc Survivor khi không có ai là DCA) bấm phím Z hoặc X trực tiếp trên bàn phím.
-                    // Nếu đang cầm DCA Tablet thì nhường cho DCATabletScreenController.Update() xử lý để tránh gửi trùng RPC trong cùng frame.
-                    bool tabletHandlesInput = OUTBREAK.DCA.DCATabletScreenController.Instance != null &&
-                                              OUTBREAK.DCA.DCATabletScreenController.Instance.IsHeldByLocalPlayer;
-                    if (isLocalDCA && !tabletHandlesInput && !_helipadChoiceSent && tm.SelectedHelipadIndex == -1)
+                    // Khi có DCA trong phòng, KHÔNG bắt phím Z/X từ EvacuationHUD (DCA chọn trực tiếp qua thiết bị DCA Tablet).
+                    // Chỉ giữ phím tắt Z/X fallback cho Survivor khi phòng không có DCA để tránh kẹt game.
+                    if (isFallbackChooser && !_helipadChoiceSent && tm.SelectedHelipadIndex == -1)
                     {
                         var kb = UnityEngine.InputSystem.Keyboard.current;
                         if (kb != null)
@@ -265,13 +267,13 @@ namespace Outbreak.UI
                             {
                                 _helipadChoiceSent = true;
                                 tm.SetSelectedHelipad(0);
-                                Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Alpha (Cổng Tây) bằng phím Z!");
+                                Debug.Log("[EvacuationHUD] Survivor (fallback không có DCA) đã chọn Bãi đáp Alpha (Cổng Tây) bằng phím Z!");
                             }
                             else if (kb.xKey.wasPressedThisFrame)
                             {
                                 _helipadChoiceSent = true;
                                 tm.SetSelectedHelipad(1);
-                                Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Beta (Cổng Đông) bằng phím X!");
+                                Debug.Log("[EvacuationHUD] Survivor (fallback không có DCA) đã chọn Bãi đáp Beta (Cổng Đông) bằng phím X!");
                             }
                         }
                     }

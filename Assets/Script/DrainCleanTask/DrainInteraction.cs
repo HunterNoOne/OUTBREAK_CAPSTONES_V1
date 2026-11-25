@@ -132,6 +132,7 @@ namespace Outbreak.DrainCleanTask
 
             if (targetPlayer != null && CanInteract(targetPlayer))
             {
+                if (OUTBREAK.DCA.DCATabletScreenController.BlocksWorldInteraction || QuizUIController.BlocksWorldInteraction) return;
                 bool ePressed = false;
                 try
                 {

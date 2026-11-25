@@ -131,6 +131,10 @@ namespace OUTBREAK.UI
             if (InfectedSkillPickHUD.IsChoosingSkill)
                 return true;
 
+            // 8. Máy tính bảng DCA (Screen Space Overlay)
+            if (OUTBREAK.DCA.DCATabletScreenController.BlocksPause)
+                return true;
+
             return false;
         }
 
