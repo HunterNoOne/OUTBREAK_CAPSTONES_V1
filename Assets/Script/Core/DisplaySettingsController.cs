@@ -26,9 +26,9 @@ namespace OUTBREAK.Core
 
         public static readonly string[] DisplayModeLabels = new string[]
         {
-            "Toàn màn hình (Borderless)",
-            "Cửa sổ (Windowed)",
-            "Toàn màn hình độc quyền (Exclusive)"
+            "Full Screen(Borderless)",
+            "Windowed",
+            "Exclusive"
         };
 
         private List<Resolution> _uniqueResolutions = new List<Resolution>();

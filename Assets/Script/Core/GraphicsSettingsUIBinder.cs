@@ -18,7 +18,7 @@ namespace OUTBREAK.Core
         public static readonly int[] FpsCapValues = new int[] { 30, 60, 90, 120, -1 };
         public static readonly string[] FpsCapLabels = new string[] { "30 FPS", "60 FPS", "90 FPS", "120 FPS", "Unlimited" };
         public static readonly string[] PresetLabels = new string[] { "Very Low", "Low", "Medium", "High", "Very High", "Custom" };
-        public static readonly string[] ShadowQualityLabels = new string[] { "Low (1 Cascade, 20m)", "Medium (2 Cascades, 35m)", "High (4 Cascades, 60m)" };
+        public static readonly string[] ShadowQualityLabels = new string[] { "Low (25m)", "Medium (35m)", "High (60m)" };
         public static readonly string[] TextureQualityLabels = new string[] { "Original (Full Res)", "Half Res", "Quarter Res" };
         public static readonly string[] AnisoLabels = new string[] { "Disabled", "Enabled", "Force Enable" };
         public static readonly string[] LodDetailLabels = new string[] { "Low (LOD Bias 0.6x)", "Medium (LOD Bias 1.0x)", "High (LOD Bias 1.5x)" };
