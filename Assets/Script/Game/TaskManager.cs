@@ -241,7 +241,14 @@ namespace Outbreak.Game
                             EvacuationHUD.EnsureInstance();
                         }
                         OnActChanged?.Invoke(CurrentAct);
-                        if (!IsPhaseMode) UpdateActTasks(CurrentAct);
+                        if (!IsPhaseMode)
+                        {
+                            UpdateActTasks(CurrentAct);
+                            if (Object != null && Object.IsValid && !HasStateAuthority)
+                            {
+                                RPC_RequestTaskSync();
+                            }
+                        }
                         break;
                     case nameof(IsGameWon):
                     case "NetworkedIsGameWon":

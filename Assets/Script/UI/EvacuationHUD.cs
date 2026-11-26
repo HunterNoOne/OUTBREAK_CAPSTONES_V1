@@ -93,6 +93,9 @@ namespace Outbreak.UI
             SetVisible(false);
         }
 
+        private const int DedicatedSortingOrder = 92;
+        private Canvas _dedicatedCanvas;
+
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
@@ -100,56 +103,33 @@ namespace Outbreak.UI
 
         private void EnsureScreenCanvas()
         {
-            Canvas parentCanvas = GetComponentInParent<Canvas>();
-            if (parentCanvas == null || parentCanvas.renderMode == RenderMode.WorldSpace)
+            // Nếu đã nằm trong Canvas độc lập riêng của EvacuationHUD -> chỉ đảm bảo cấu hình đúng
+            if (_dedicatedCanvas != null && transform.parent == _dedicatedCanvas.transform)
             {
-                // Tìm canvas của người chơi (ScreenSpaceOverlay)
-                Canvas screenCanvas = null;
-                var allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-                foreach (var c in allCanvases)
-                {
-                    if (c.renderMode == RenderMode.ScreenSpaceOverlay && c.gameObject.name.Contains("PlayerStatusCanvas"))
-                    {
-                        screenCanvas = c;
-                        break;
-                    }
-                }
-                if (screenCanvas == null)
-                {
-                    foreach (var c in allCanvases)
-                    {
-                        if (c.renderMode == RenderMode.ScreenSpaceOverlay && !c.name.Contains("TaskNavigation"))
-                        {
-                            screenCanvas = c;
-                            break;
-                        }
-                    }
-                }
-
-                if (screenCanvas != null)
-                {
-                    transform.SetParent(screenCanvas.transform, false);
-                    ResetRectTransform();
-                }
-                else
-                {
-                    // Nếu không có Canvas Screen nào thì tự nâng cấp thành Canvas ScreenSpaceOverlay
-                    transform.SetParent(null, false);
-                    var canvas = gameObject.GetComponent<Canvas>() ?? gameObject.AddComponent<Canvas>();
-                    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                    canvas.sortingOrder = 92;
-
-                    var scaler = gameObject.GetComponent<CanvasScaler>() ?? gameObject.AddComponent<CanvasScaler>();
-                    scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                    scaler.referenceResolution = new Vector2(1920, 1080);
-                    scaler.matchWidthOrHeight = 0.5f;
-
-                    if (gameObject.GetComponent<GraphicRaycaster>() == null)
-                        gameObject.AddComponent<GraphicRaycaster>();
-
-                    ResetRectTransform();
-                }
+                _dedicatedCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                _dedicatedCanvas.overrideSorting = true;
+                _dedicatedCanvas.sortingOrder = DedicatedSortingOrder;
+                return;
             }
+
+            // Tạo Canvas ScreenSpaceOverlay độc lập ở top-level (sortingOrder = 160, trên QuizCanvas 155)
+            // để EvacuationHUD giữ nguyên kích thước 580x110 và không bị tắt khi ẩn PlayerStatusCanvas/PlayerHUDCanvas.
+            GameObject canvasObj = new GameObject("EvacuationHUD_Canvas");
+            Canvas canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = DedicatedSortingOrder;
+
+            CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            canvasObj.AddComponent<GraphicRaycaster>();
+
+            _dedicatedCanvas = canvas;
+            transform.SetParent(canvasObj.transform, false);
+            ResetRectTransform();
         }
 
         private void ResetRectTransform()

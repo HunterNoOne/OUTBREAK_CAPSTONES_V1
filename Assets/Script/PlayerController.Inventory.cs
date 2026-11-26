@@ -180,6 +180,7 @@ public partial class PlayerController
         if (kb == null || !kb.eKey.wasPressedThisFrame) return;
 
         if (_inventoryManager == null) return;
+        if (_inventoryManager.Object != null && _inventoryManager.Object.IsValid && !_inventoryManager.IsNetworkReady) return;
         if (_playerState != null && (_playerState.IsInfected || _playerState.IsIncapacitated)) return;
 
         int selectedSlot = _inventoryManager.SelectedSlotIndex;

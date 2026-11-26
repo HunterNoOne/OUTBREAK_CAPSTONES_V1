@@ -59,9 +59,6 @@ namespace Outbreak.Game
                 return "Giữ [E] Phá máy tổng hợp (+15 EXP)";
             }
 
-            if (data.IsDca && !data.ShowEmptyPhialPrompt)
-                return "[E] Quan sát máy tổng hợp vaccine (DCA)";
-
             if (data.HasTask && !data.TaskActive)
                 return "Bàn pha chế — Chưa tới Hồi 3 (Điều chế Vaccine), chưa dùng được";
 
@@ -91,9 +88,6 @@ namespace Outbreak.Game
                     ? "✅ Đã nhận Ống Vaccine Gốc vào thanh công cụ! Hãy tiến ra Điểm Sơ Tán."
                     : "✅ Ống Vaccine Gốc đã hoàn thành! Kiểm tra toolbar và ra Điểm Sơ Tán.";
             }
-
-            if (data.IsDca)
-                return "Chế độ quan sát DCA: Hãy hỗ trợ đọc công thức và khóa cửa phòng đông lạnh bảo vệ Survivor.";
 
             if (data.IsCoolingDown)
                 return $"⚠ Quá nhiệt phát nổ! Chờ máy ổn định ({data.CooldownSeconds}s) để thử lại.";

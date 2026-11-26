@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -36,6 +37,11 @@ public class QuizUIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI     txtFeedbackResult;    // "✓ Đúng!" / "✗ Sai"
     [SerializeField] private TextMeshProUGUI     txtFeedbackExplanation; // Lời giải thích y tế
     [SerializeField] private Button              btnNextQuestion;       // "Câu tiếp theo →"
+
+    [Header("Evacuation Status Box (hiện khi mở từ Quiz Tablet Sơ Tán)")]
+    [SerializeField] private GameObject      panelEvacStatus;
+    [SerializeField] private TextMeshProUGUI txtEvacDefenseTimer;
+    [SerializeField] private TextMeshProUGUI txtEvacVaccineStatus;
 
     [Header("Result Panel (hiện khi xong 10 câu)")]
     [SerializeField] private GameObject          panelResult;
@@ -82,6 +88,13 @@ public class QuizUIController : MonoBehaviour
     private Outbreak.Game.TaskManager _lastTabletTaskManager;
     private int _openedFrame = -1;
 
+    private const int OverlaySortingOrder = 155;
+    private const float OpenAnimDuration = 0.2f;
+    private readonly List<Canvas> _hiddenExternalCanvases = new List<Canvas>();
+    private Coroutine _openAnimCoroutine;
+    private CanvasGroup _animCanvasGroup;
+    private RectTransform _animPanelRect;
+
     // ────────────────────────────────────────────────────────────────────────
     // Singleton Instance
     // ────────────────────────────────────────────────────────────────────────
@@ -92,11 +105,24 @@ public class QuizUIController : MonoBehaviour
         if (Instance != null && Instance.gameObject != null)
             return Instance;
 
-        var existing = FindFirstObjectByType<QuizUIController>(FindObjectsInactive.Include);
-        if (existing != null)
+        var all = FindObjectsByType<QuizUIController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        QuizUIController fallback = null;
+        for (int i = 0; i < all.Length; i++)
         {
-            Instance = existing;
-            return existing;
+            var candidate = all[i];
+            if (candidate == null) continue;
+            if (fallback == null) fallback = candidate;
+            var canvas = candidate.GetComponent<Canvas>();
+            if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            {
+                Instance = candidate;
+                return candidate;
+            }
+        }
+        if (fallback != null)
+        {
+            Instance = fallback;
+            return fallback;
         }
 
         var prefab = Resources.Load<GameObject>("UI/QuizCanvas");
@@ -104,7 +130,8 @@ public class QuizUIController : MonoBehaviour
         {
             var go = Instantiate(prefab);
             go.name = "QuizCanvas";
-            var ctrl = go.GetComponent<QuizUIController>() ?? go.GetComponentInChildren<QuizUIController>(true);
+            var ctrl = go.GetComponent<QuizUIController>();
+            if (ctrl == null) ctrl = go.GetComponentInChildren<QuizUIController>(true);
             if (ctrl != null)
             {
                 Instance = ctrl;
@@ -154,6 +181,13 @@ public class QuizUIController : MonoBehaviour
     private void OnEnable()
     {
         SetupWorldSpaceCamera();
+
+        Canvas canvas = GetComponent<Canvas>();
+        if (IsQuizOpen || (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay))
+        {
+            ConfigureOverlayCanvas();
+            HideExternalGameplayCanvases();
+        }
     }
 
     private void OnDisable()
@@ -164,6 +198,15 @@ public class QuizUIController : MonoBehaviour
             _timerCoroutine = null;
         }
 
+        if (_openAnimCoroutine != null)
+        {
+            StopCoroutine(_openAnimCoroutine);
+            _openAnimCoroutine = null;
+        }
+        if (_animPanelRect != null) _animPanelRect.localScale = Vector3.one;
+
+        RestoreExternalGameplayCanvases();
+
         if (IsQuizOpen)
         {
             SetPlayerInputLocked(false);
@@ -172,6 +215,7 @@ public class QuizUIController : MonoBehaviour
         if (_player != null)
         {
             var detector = _player.GetComponent<PlayerInteractionDetector>();
+            if (detector == null) detector = _player.GetComponentInChildren<PlayerInteractionDetector>(true);
             if (detector != null) detector.enabled = true;
             _player = null;
         }
@@ -179,6 +223,8 @@ public class QuizUIController : MonoBehaviour
 
     private void OnDestroy()
     {
+        RestoreExternalGameplayCanvases();
+
         if (IsQuizOpen)
         {
             SetPlayerInputLocked(false);
@@ -251,11 +297,13 @@ public class QuizUIController : MonoBehaviour
         _selectedIndexes = new int[QuestionCount];
         for (int i = 0; i < _selectedIndexes.Length; i++) _selectedIndexes[i] = -1;
 
-        // Khoá input di chuyển
+        // Khoá input di chuyển & ẩn HUD bên ngoài
+        HideExternalGameplayCanvases();
         SetPlayerInputLocked(true);
 
         // Hiện panel quiz, ẩn feedback & result
         gameObject.SetActive(true);
+        ConfigureOverlayCanvas();
         if (panelQuiz != null && panelQuiz.transform.parent != null)
         {
             panelQuiz.transform.parent.gameObject.SetActive(true);
@@ -264,8 +312,10 @@ public class QuizUIController : MonoBehaviour
         if (panelQuiz != null) panelQuiz.SetActive(true);
         if (panelFeedback != null) panelFeedback.SetActive(false);
         if (panelResult != null) panelResult.SetActive(false);
+        if (panelEvacStatus != null) panelEvacStatus.SetActive(false);
 
         BindButtonEvents();
+        PlayOpenAnimation();
 
         if (txtQuestion != null) txtQuestion.text = "Đang tải câu hỏi...";
         
@@ -326,9 +376,11 @@ public class QuizUIController : MonoBehaviour
         LastToggleFrame = Time.frameCount;
         LastToggleUnscaledTime = Time.unscaledTime;
 
+        HideExternalGameplayCanvases();
         SetPlayerInputLocked(true);
 
         gameObject.SetActive(true);
+        ConfigureOverlayCanvas();
         if (panelQuiz != null && panelQuiz.transform.parent != null)
         {
             panelQuiz.transform.parent.gameObject.SetActive(true);
@@ -337,8 +389,11 @@ public class QuizUIController : MonoBehaviour
         if (panelQuiz != null) panelQuiz.SetActive(true);
         if (panelFeedback != null) panelFeedback.SetActive(false);
         if (panelResult != null) panelResult.SetActive(false);
+        if (panelEvacStatus != null) panelEvacStatus.SetActive(true);
 
         BindButtonEvents();
+        PlayOpenAnimation();
+        UpdateEvacStatusDisplay();
 
         // Luôn đồng bộ tiến trình câu hỏi từ TaskManager (không dùng lại cache _session/_questions của bàn học)
         if (_lastTabletTaskManager != tm)
@@ -606,12 +661,34 @@ public class QuizUIController : MonoBehaviour
             return;
         }
 
+        if (_isTabletSession)
+        {
+            UpdateEvacStatusDisplay();
+        }
+
         // Bấm ESC (hoặc E khi mở từ Tablet Sơ Tán) để thoát Quiz giữa chừng
         var kb = UnityEngine.InputSystem.Keyboard.current;
         if (kb != null && (kb.escapeKey.wasPressedThisFrame
             || (_isTabletSession && Time.frameCount > _openedFrame && !IsToggleOnCooldown && kb.eKey.wasPressedThisFrame)))
         {
             OnCloseQuiz();
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (!IsQuizOpen) return;
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        for (int i = 0; i < _hiddenExternalCanvases.Count; i++)
+        {
+            Canvas c = _hiddenExternalCanvases[i];
+            if (c != null && c.enabled)
+            {
+                c.enabled = false;
+            }
         }
     }
 
@@ -628,10 +705,11 @@ public class QuizUIController : MonoBehaviour
 
     private bool ShouldAutoCloseQuiz()
     {
-        if (_player == null || _player.Object == null || !_player.Object.IsValid)
+        if (_player == null || (_player.Object != null && !_player.Object.IsValid))
             return true;
 
-        var ps = _player.GetComponent<OUTBREAK.Game.PlayerState>() ?? _player.GetComponentInChildren<OUTBREAK.Game.PlayerState>();
+        var ps = _player.GetComponent<OUTBREAK.Game.PlayerState>();
+        if (ps == null) ps = _player.GetComponentInChildren<OUTBREAK.Game.PlayerState>();
         if (ps != null && (ps.IsIncapacitated || ps.IsInfected))
             return true;
 
@@ -646,7 +724,8 @@ public class QuizUIController : MonoBehaviour
             }
 
             var inv = _player.GetComponent<Outbreak.Inventory.InventoryManager>();
-            if (inv == null || !inv.HasItem(Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId))
+            if (inv == null) inv = _player.GetComponentInChildren<Outbreak.Inventory.InventoryManager>();
+            if (inv == null || (inv.Object != null && inv.Object.IsValid && !inv.HasItem(Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId)))
             {
                 return true;
             }
@@ -664,13 +743,186 @@ public class QuizUIController : MonoBehaviour
             _timerCoroutine = null;
         }
 
+        if (_openAnimCoroutine != null)
+        {
+            StopCoroutine(_openAnimCoroutine);
+            _openAnimCoroutine = null;
+        }
+        if (_animPanelRect != null) _animPanelRect.localScale = Vector3.one;
+
         LastClosedFrame = Time.frameCount;
         LastToggleFrame = Time.frameCount;
         LastToggleUnscaledTime = Time.unscaledTime;
         SetPlayerInputLocked(false);
+        RestoreExternalGameplayCanvases();
         _player = null;
 
         gameObject.SetActive(false);
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Overlay, External HUD Suppression & Open Animation
+    // ────────────────────────────────────────────────────────────────────────
+
+    private void UpdateEvacStatusDisplay()
+    {
+        if (!_isTabletSession) return;
+
+        var tm = Outbreak.Game.TaskManager.Instance;
+        if (tm == null) return;
+
+        float defenseTime = Mathf.Max(0f, tm.EvacDefenseTimer);
+        int min = Mathf.FloorToInt(defenseTime / 60f);
+        int sec = Mathf.FloorToInt(defenseTime % 60f);
+        bool vaccineInZone = tm.IsVaccineInZone;
+
+        if (txtEvacDefenseTimer != null)
+        {
+            txtEvacDefenseTimer.text = vaccineInZone
+                ? $"TRỰC THĂNG\n{min:D2}:{sec:D2}"
+                : $"TRỰC THĂNG\n{min:D2}:{sec:D2} (DỪNG)";
+            txtEvacDefenseTimer.color = vaccineInZone
+                ? new Color(0f, 0.95f, 0.65f, 1f)
+                : new Color(1f, 0.72f, 0.2f, 1f);
+        }
+
+        if (txtEvacVaccineStatus != null)
+        {
+            txtEvacVaccineStatus.text = vaccineInZone
+                ? "VẮC-XIN: TRONG VÙNG"
+                : "VẮC-XIN: NGOÀI VÙNG!";
+            txtEvacVaccineStatus.color = vaccineInZone
+                ? new Color(0f, 0.95f, 0.65f, 1f)
+                : new Color(1f, 0.25f, 0.25f, 1f);
+        }
+    }
+
+    private void ConfigureOverlayCanvas()
+    {
+        Canvas canvas = GetComponent<Canvas>();
+        if (canvas != null)
+        {
+            if (canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.enabled = true;
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = OverlaySortingOrder;
+        }
+
+        if (GetComponent<GraphicRaycaster>() == null)
+        {
+            gameObject.AddComponent<GraphicRaycaster>();
+        }
+    }
+
+    private void HideExternalGameplayCanvases()
+    {
+        var allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        for (int i = 0; i < allCanvases.Length; i++)
+        {
+            Canvas c = allCanvases[i];
+            if (c == null || !c.enabled) continue;
+            if (c.transform == transform || c.transform.IsChildOf(transform) || transform.IsChildOf(c.transform))
+                continue;
+            if (c.renderMode != RenderMode.ScreenSpaceOverlay && c.renderMode != RenderMode.ScreenSpaceCamera)
+                continue;
+            if (OUTBREAK.UI.GamePauseUI.IsGamePaused
+                && (c.GetComponentInParent<OUTBREAK.UI.GamePauseUI>() != null || c.GetComponentInChildren<OUTBREAK.UI.GamePauseUI>(true) != null))
+                continue;
+
+            c.enabled = false;
+            if (!_hiddenExternalCanvases.Contains(c))
+            {
+                _hiddenExternalCanvases.Add(c);
+            }
+        }
+    }
+
+    private void RestoreExternalGameplayCanvases()
+    {
+        for (int i = 0; i < _hiddenExternalCanvases.Count; i++)
+        {
+            Canvas c = _hiddenExternalCanvases[i];
+            if (c != null)
+            {
+                c.enabled = true;
+            }
+        }
+        _hiddenExternalCanvases.Clear();
+    }
+
+    private void EnsureAnimationTargets()
+    {
+        if (_animPanelRect == null)
+        {
+            _animPanelRect = panelQuiz != null ? panelQuiz.GetComponent<RectTransform>() : GetComponent<RectTransform>();
+        }
+
+        if (_animCanvasGroup == null && _animPanelRect != null)
+            _animCanvasGroup = _animPanelRect.GetComponent<CanvasGroup>();
+        if (_animCanvasGroup == null)
+            _animCanvasGroup = GetComponentInChildren<CanvasGroup>(true);
+        if (_animCanvasGroup == null)
+            _animCanvasGroup = GetComponent<CanvasGroup>();
+        if (_animCanvasGroup == null)
+        {
+            GameObject targetObj = _animPanelRect != null ? _animPanelRect.gameObject : gameObject;
+            _animCanvasGroup = targetObj.AddComponent<CanvasGroup>();
+        }
+    }
+
+    private void PlayOpenAnimation()
+    {
+        EnsureAnimationTargets();
+
+        if (_openAnimCoroutine != null)
+        {
+            StopCoroutine(_openAnimCoroutine);
+            _openAnimCoroutine = null;
+        }
+
+        if (_animCanvasGroup != null)
+        {
+            _animCanvasGroup.interactable = true;
+            _animCanvasGroup.blocksRaycasts = true;
+        }
+
+        if (gameObject.activeInHierarchy)
+        {
+            _openAnimCoroutine = StartCoroutine(AnimateOpenRoutine());
+        }
+        else
+        {
+            if (_animCanvasGroup != null) _animCanvasGroup.alpha = 1f;
+            if (_animPanelRect != null) _animPanelRect.localScale = Vector3.one;
+        }
+    }
+
+    private IEnumerator AnimateOpenRoutine()
+    {
+        const float startScale = 0.96f;
+        if (_animCanvasGroup != null) _animCanvasGroup.alpha = 0f;
+        if (_animPanelRect != null) _animPanelRect.localScale = new Vector3(startScale, startScale, 1f);
+
+        float elapsed = 0f;
+        while (elapsed < OpenAnimDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / OpenAnimDuration);
+            float easeOut = 1f - Mathf.Pow(1f - t, 3f);
+
+            if (_animCanvasGroup != null) _animCanvasGroup.alpha = easeOut;
+            if (_animPanelRect != null)
+            {
+                float s = Mathf.Lerp(startScale, 1f, easeOut);
+                _animPanelRect.localScale = new Vector3(s, s, 1f);
+            }
+            yield return null;
+        }
+
+        if (_animCanvasGroup != null) _animCanvasGroup.alpha = 1f;
+        if (_animPanelRect != null) _animPanelRect.localScale = Vector3.one;
+        _openAnimCoroutine = null;
     }
 
     // ────────────────────────────────────────────────────────────────────────

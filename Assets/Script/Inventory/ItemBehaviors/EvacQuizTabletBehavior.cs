@@ -24,7 +24,8 @@ namespace Outbreak.Inventory.ItemBehaviors
         {
             if (user == null) return false;
 
-            var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
+            var playerState = user.GetComponent<PlayerState>();
+            if (playerState == null) playerState = user.GetComponentInChildren<PlayerState>();
             if (playerState == null) return false;
 
             // Chặn tuyệt đối nếu người chơi là Infected hoặc đang gục
@@ -35,7 +36,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             }
 
             // Chỉ người thuộc phe Survivor (Survivor hoặc DCA) mới được mở
-            if (!playerState.IsSurvivor && !playerState.IsDCA)
+            if (playerState.IsNetworkReady && !playerState.IsSurvivor && !playerState.IsDCA)
             {
                 return false;
             }
@@ -48,7 +49,8 @@ namespace Outbreak.Inventory.ItemBehaviors
                 return false;
             }
 
-            var playerController = user.GetComponent<global::PlayerController>() ?? user.GetComponentInChildren<global::PlayerController>();
+            var playerController = user.GetComponent<global::PlayerController>();
+            if (playerController == null) playerController = user.GetComponentInChildren<global::PlayerController>();
             if (playerController == null) return false;
 
             if (QuizUIController.IsQuizOpen) return true;

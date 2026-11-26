@@ -849,7 +849,6 @@ namespace Outbreak.Inventory
             if (Object != null && Object.IsValid && !HasInputAuthority) return true;
 
             ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
-            if (data == null) return true;
 
             var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
             if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
@@ -860,7 +859,7 @@ namespace Outbreak.Inventory
                 return true;
             }
 
-            Outbreak.Inventory.ItemBehaviors.ItemBehaviorDispatcher.TryExecute(data.itemId, gameObject, data, out _);
+            Outbreak.Inventory.ItemBehaviors.ItemBehaviorDispatcher.TryExecute(itemId, gameObject, data, out _);
             return true;
         }
 
