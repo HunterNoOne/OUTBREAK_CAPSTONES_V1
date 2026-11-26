@@ -111,7 +111,7 @@ namespace OUTBREAK.Lobby
                 }
 
                 bool isHost = LobbyCoordinator.Instance == null || LobbyCoordinator.Instance.IsHost;
-                DisplaySingleLocalPlayer(isHost ? "Bạn (Chủ phòng)" : "Bạn");
+                DisplaySingleLocalPlayer(isHost ? "You (HOST)" : "You");
                 return;
             }
 
@@ -184,9 +184,9 @@ namespace OUTBREAK.Lobby
 
                 string name = isLocal ? myAccountName : 
                               (p3D != null && !string.IsNullOrEmpty(p3D.PlayerName) ? p3D.PlayerName : 
-                              (pcPlayer != null && !string.IsNullOrEmpty(pcPlayer.PlayerName) ? pcPlayer.PlayerName : $"Người chơi {player.PlayerId}"));
+                              (pcPlayer != null && !string.IsNullOrEmpty(pcPlayer.PlayerName) ? pcPlayer.PlayerName : $"Player {player.PlayerId}"));
 
-                if (isThisHost) name += " (Chủ phòng)";
+                if (isThisHost) name += " (HOST)";
 
                 if (slot.txtPlayerName != null)
                 {
@@ -211,11 +211,11 @@ namespace OUTBREAK.Lobby
                     slot.txtStatus.gameObject.SetActive(true);
                     if (isReady)
                     {
-                        slot.txtStatus.text = "<color=#00FF88>ĐÃ SẴN SÀNG</color>";
+                        slot.txtStatus.text = "<color=#00FF88>READY</color>";
                     }
                     else
                     {
-                        slot.txtStatus.text = "<color=#FFD700>CHƯA SẴN SÀNG</color>";
+                        slot.txtStatus.text = "<color=#FFD700>NOT READY YET</color>";
                     }
                 }
 
@@ -249,7 +249,7 @@ namespace OUTBREAK.Lobby
                 var slot = playerSlots[i];
                 if (slot.txtPlayerName != null)
                 {
-                    slot.txtPlayerName.text = "Đang chờ...";
+                    slot.txtPlayerName.text = "WAITING...";
                     slot.txtPlayerName.color = new Color(0.7f, 0.7f, 0.7f, 0.5f);
                 }
                 if (slot.txtStatus != null)
@@ -279,13 +279,13 @@ namespace OUTBREAK.Lobby
             var slot0 = playerSlots[0];
             if (slot0.rootSlot != null) slot0.rootSlot.SetActive(true);
             if (slot0.txtPlayerName != null) slot0.txtPlayerName.text = $"{myName} (Chủ phòng)";
-            if (slot0.txtStatus != null) slot0.txtStatus.text = "<color=#00FF88>ĐÃ SẴN SÀNG</color>";
+            if (slot0.txtStatus != null) slot0.txtStatus.text = "<color=#00FF88>READYED</color>";
             if (slot0.badgeHost != null) slot0.badgeHost.SetActive(true);
 
             for (int i = 1; i < playerSlots.Count; i++)
             {
                 var slot = playerSlots[i];
-                if (slot.txtPlayerName != null) slot.txtPlayerName.text = "Đang chờ...";
+                if (slot.txtPlayerName != null) slot.txtPlayerName.text = "WAITING...";
                 if (slot.txtStatus != null) slot.txtStatus.text = "";
                 if (slot.badgeHost != null) slot.badgeHost.SetActive(false);
             }

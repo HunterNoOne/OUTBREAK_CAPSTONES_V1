@@ -81,7 +81,7 @@ namespace OUTBREAK.Lobby
 
             if (txtCurrentName != null)
             {
-                txtCurrentName.text = $"Biệt danh hiện tại: <color=#00F5FF>{current}</color>";
+                txtCurrentName.text = $"Personal Nick Name: <color=#00F5FF>{current}</color>";
             }
 
             if (txtErrorFeedback != null)
@@ -193,7 +193,7 @@ namespace OUTBREAK.Lobby
                 txtErrorFeedback.text = msg;
                 txtErrorFeedback.gameObject.SetActive(true);
             }
-            Debug.LogWarning($"[LobbyNicknameModal] Lỗi nhập biệt danh: {msg}");
+            Debug.LogWarning($"[LobbyNicknameModal] Nickname entry error: {msg}");
         }
 
         public void BindListeners()

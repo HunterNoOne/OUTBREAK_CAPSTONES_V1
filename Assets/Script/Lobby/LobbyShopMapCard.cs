@@ -13,7 +13,7 @@ namespace OUTBREAK.Lobby
         [Header("Card Config")]
         [SerializeField] private int mapIndex = 1; // Map 2: Khu Rừng
         [SerializeField] private int price = 1000;
-        [SerializeField] private string defaultMapTitle = "Bản Đồ 2: Khu Rừng";
+        [SerializeField] private string defaultMapTitle = "Map 2: The Forest";
 
         [Header("Card UI Elements")]
         [SerializeField] private Image imgThumbnail;
@@ -130,7 +130,7 @@ namespace OUTBREAK.Lobby
             if (btnBuy != null) btnBuy.interactable = !purchasing;
             if (txtBuyStatus != null && purchasing)
             {
-                txtBuyStatus.text = "ĐANG XỬ LÝ...";
+                txtBuyStatus.text = "PROCESSING...";
             }
             if (!purchasing)
             {
@@ -155,7 +155,7 @@ namespace OUTBREAK.Lobby
                 // Trạng thái: ĐÃ SỞ HỮU
                 if (txtPrice != null)
                 {
-                    txtPrice.text = "<color=#00FFA3>ĐÃ MỞ KHÓA</color>";
+                    txtPrice.text = "<color=#00FFA3>UNLOCKED</color>";
                 }
 
                 if (btnBuy != null)
@@ -165,7 +165,7 @@ namespace OUTBREAK.Lobby
 
                 if (txtBuyStatus != null)
                 {
-                    txtBuyStatus.text = "ĐÃ SỞ HỮU";
+                    txtBuyStatus.text = "COLLECTED";
                     txtBuyStatus.color = new Color(0.85f, 0.95f, 0.9f, 1f);
                 }
 
@@ -184,7 +184,7 @@ namespace OUTBREAK.Lobby
                 // Trạng thái: CHƯA MUA
                 if (txtPrice != null)
                 {
-                    txtPrice.text = $"Giá: <color=#FFD700>{price:N0}</color> Xu";
+                    txtPrice.text = $"Cost: <color=#FFD700>{price:N0}</color> Coins";
                 }
 
                 if (badgeOwned != null)
@@ -201,7 +201,7 @@ namespace OUTBREAK.Lobby
 
                 if (txtBuyStatus != null)
                 {
-                    txtBuyStatus.text = canAfford ? "MUA NGAY" : "KHÔNG ĐỦ XU";
+                    txtBuyStatus.text = canAfford ? "BUY" : "NOT ENOUGH COINS";
                     txtBuyStatus.color = Color.white;
                 }
 
@@ -216,13 +216,13 @@ namespace OUTBREAK.Lobby
 
         private void HandlePreviewClicked()
         {
-            Debug.Log($"<color=#00C8FF>[LobbyShopMapCard] Mở chế độ Xem trước 3D cho {defaultMapTitle}...</color>");
+            Debug.Log($"<color=#00C8FF>[LobbyShopMapCard] Open the preview {defaultMapTitle}...</color>");
             MapPreviewManager.StartPreview(mapIndex, defaultMapTitle);
         }
 
         private void HandleBuyClicked()
         {
-            Debug.Log($"<color=#00FFA3>[LobbyShopMapCard] Người chơi click Mua {defaultMapTitle} ({price:N0} Xu)...</color>");
+            Debug.Log($"<color=#00FFA3>[LobbyShopMapCard] Player click buy {defaultMapTitle} ({price:COIN} Xu)...</color>");
             bool success = LobbyShopManager.TryPurchaseMap(mapIndex, price);
             if (success)
             {

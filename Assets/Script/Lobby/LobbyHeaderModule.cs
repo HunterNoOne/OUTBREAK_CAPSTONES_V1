@@ -122,14 +122,14 @@ namespace OUTBREAK.Lobby
             currentCode = code;
             if (txtRoomCode != null)
             {
-                txtRoomCode.text = $"MÃ PHÒNG: {code}";
+                txtRoomCode.text = $"ROOM CODE: {code}";
             }
         }
 
         public void HandleCopyClicked()
         {
             GUIUtility.systemCopyBuffer = currentCode;
-            Debug.Log($"<color=#00FF88>[HeaderModule] Đã chép mã phòng: {currentCode}</color>");
+            Debug.Log($"<color=#00FF88>[HeaderModule] Copied Room Code: {currentCode}</color>");
 
             if (txtCopyFeedback != null)
             {
@@ -141,7 +141,7 @@ namespace OUTBREAK.Lobby
         private IEnumerator ShowFeedbackRoutine()
         {
             txtCopyFeedback.gameObject.SetActive(true);
-            txtCopyFeedback.text = "ĐÃ SAO CHÉP!";
+            txtCopyFeedback.text = "COPIED!";
             yield return new WaitForSeconds(1.5f);
             txtCopyFeedback.gameObject.SetActive(false);
             feedbackCoroutine = null;

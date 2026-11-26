@@ -18,7 +18,7 @@ namespace OUTBREAK.Core
                                      TextMeshProUGUI txtGoogleStatus, Button btnLinkGoogle)
         {
             string username = GameSession.CurrentUser?.username;
-            if (string.IsNullOrEmpty(username)) username = "Chưa đăng nhập";
+            if (string.IsNullOrEmpty(username)) username = "NOT LOGIN YET";
             if (txtUsername != null) txtUsername.text = username;
 
             string uid = GameSession.CurrentUser?.uid;
@@ -33,26 +33,26 @@ namespace OUTBREAK.Core
             {
                 if (txtGoogleStatus != null)
                 {
-                    txtGoogleStatus.text = $"<color=#00FFA3>[ĐÃ BẢO VỆ] {linkedEmail}</color>";
+                    txtGoogleStatus.text = $"<color=#00FFA3>[SECURED] {linkedEmail}</color>";
                 }
                 if (btnLinkGoogle != null)
                 {
                     btnLinkGoogle.interactable = false;
                     var btnText = btnLinkGoogle.GetComponentInChildren<TextMeshProUGUI>();
-                    if (btnText != null) btnText.text = "ĐÃ LIÊN KẾT";
+                    if (btnText != null) btnText.text = "LINKED";
                 }
             }
             else
             {
                 if (txtGoogleStatus != null)
                 {
-                    txtGoogleStatus.text = "<color=#FFA07A>[CHƯA LIÊN KẾT] Dễ mất dữ liệu</color>";
+                    txtGoogleStatus.text = "<color=#FFA07A>[UNLINKED] Might Lose System</color>";
                 }
                 if (btnLinkGoogle != null)
                 {
                     btnLinkGoogle.interactable = true;
                     var btnText = btnLinkGoogle.GetComponentInChildren<TextMeshProUGUI>();
-                    if (btnText != null) btnText.text = "LIÊN KẾT GOOGLE";
+                    if (btnText != null) btnText.text = "GOOGLE LINK";
                 }
             }
         }
@@ -65,7 +65,7 @@ namespace OUTBREAK.Core
                 GUIUtility.systemCopyBuffer = uid;
                 if (txtLinkStatus != null)
                 {
-                    txtLinkStatus.text = "<color=#00FFA3>Đã sao chép UID vào bộ nhớ tạm!</color>";
+                    txtLinkStatus.text = "<color=#00FFA3>UID copied to clipboard!</color>";
                 }
             }
         }
@@ -76,7 +76,7 @@ namespace OUTBREAK.Core
 
             if (txtLinkStatus != null)
             {
-                txtLinkStatus.text = "<color=#00E5FF>Đang mở trình duyệt để liên kết Google...</color>";
+                txtLinkStatus.text = "<color=#00E5FF>Opening browser to follow Google Link...</color>";
             }
             if (btnLinkGoogle != null) btnLinkGoogle.interactable = false;
 
@@ -86,14 +86,14 @@ namespace OUTBREAK.Core
                 {
                     if (txtLinkStatus != null)
                     {
-                        txtLinkStatus.text = $"<color=#00FFA3>Liên kết thành công: {message}</color>";
+                        txtLinkStatus.text = $"<color=#00FFA3>Linked Successfully: {message}</color>";
                     }
                 }
                 else
                 {
                     if (txtLinkStatus != null)
                     {
-                        txtLinkStatus.text = $"<color=#FF4444>Liên kết thất bại: {message}</color>";
+                        txtLinkStatus.text = $"<color=#FF4444>Linked Failed: {message}</color>";
                     }
                     if (btnLinkGoogle != null) btnLinkGoogle.interactable = true;
                 }

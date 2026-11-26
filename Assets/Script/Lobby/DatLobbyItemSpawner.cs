@@ -99,7 +99,7 @@ namespace OUTBREAK.Lobby
                 ItemData data = itemDatabase != null ? itemDatabase.GetById(id) : null;
                 if (data == null || data.dropPrefab == null)
                 {
-                    Debug.LogWarning($"[DatLobbyItemSpawner] Không tìm thấy dữ liệu hoặc prefab cho item '{id}'");
+                    Debug.LogWarning($"[DatLobbyItemSpawner] Data or prefab for item not found '{id}'");
                     continue;
                 }
 
@@ -121,7 +121,7 @@ namespace OUTBREAK.Lobby
                         rb.isKinematic = false;
                         rb.interpolation = RigidbodyInterpolation.None;
                     }
-                    Debug.Log($"[DatLobbyItemSpawner] Đã spawn test item '{data.itemName}' tại {spawnPos}");
+                    Debug.Log($"[DatLobbyItemSpawner] Test item spawned '{data.itemName}' at {spawnPos}");
                 }
             }
         }

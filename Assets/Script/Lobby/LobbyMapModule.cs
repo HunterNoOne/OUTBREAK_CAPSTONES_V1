@@ -42,7 +42,7 @@ namespace OUTBREAK.Lobby
 
             if (btnMapSchool == null)
             {
-                var tr = transform.Find("Btn_Map_School");
+                var tr = transform.Find("Btn_Map_Forest");
                 if (tr != null) btnMapSchool = tr.GetComponent<Button>();
             }
 
@@ -131,7 +131,7 @@ namespace OUTBREAK.Lobby
         {
             if (!isHost) return;
             SetMapIndex(index);
-            Debug.Log($"<color=#00F5FF>[MapModule] Host chọn Bản đồ {index + 1}</color>");
+            Debug.Log($"<color=#00F5FF>[MapModule] Host choose map {index + 1}</color>");
 
             // Đồng bộ map sang tất cả Client qua Fusion
             var hostPlayer = LobbyPlayer3D.GetHostPlayer();
@@ -184,7 +184,7 @@ namespace OUTBREAK.Lobby
             }
             if (txtBadgeLab != null)
             {
-                txtBadgeLab.text = isMap0 ? "ĐÃ CHỌN" : "KHUYÊN DÙNG";
+                txtBadgeLab.text = isMap0 ? "CHOSEN" : "CHOOSE";
                 txtBadgeLab.color = isMap0 ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
             }
 
@@ -209,12 +209,12 @@ namespace OUTBREAK.Lobby
             {
                 if (!map2Purchased)
                 {
-                    txtBadgeSchool.text = "CHƯA MUA";
+                    txtBadgeSchool.text = "NOT BOUGHT YET";
                     txtBadgeSchool.color = new Color(1f, 0.7f, 0.7f, 1f);
                 }
                 else
                 {
-                    txtBadgeSchool.text = !isMap0 ? "ĐÃ CHỌN" : "ĐÃ SỞ HỮU";
+                    txtBadgeSchool.text = !isMap0 ? "CHOSEN" : "CHOOSE";
                     txtBadgeSchool.color = !isMap0 ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
                 }
             }
