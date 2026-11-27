@@ -207,7 +207,7 @@ namespace Outbreak.Game
                 // 4. Kiểm tra điều kiện hết giờ trận đấu (25:00)
                 if (MatchTimer <= 0f)
                 {
-                    TriggerInfectedWin("Hết 25 phút! Trực thăng không thể tiếp cận viện nghiên cứu.");
+                    TriggerInfectedWin("Hết 25 phút! Trực thăng không thể tiếp cận viện nghiên cứu.", Outbreak.Game.MatchEndReason.TimeUp);
                 }
 
                 // 5. Kiểm tra nếu tất cả Survivor gục (chạy theo chu kỳ để tối ưu CPU)
@@ -401,11 +401,16 @@ namespace Outbreak.Game
             CurrentAct = MatchAct.End;
             CompletedTasks = 4;
             Debug.Log("<color=#00FFA3>>>> NGĂN DỊCH CHIẾN THẮNG! Trực thăng đã cứu toàn đội! <<<</color>");
+            MatchStatsTracker.GetOrCreate()
+                .SubmitMatchResultOnce(MatchResult.ContainmentWin, MatchEndReason.VaccineDelivered, ElapsedTime);
         }
 
-        public void TriggerInfectedWin(string reason = "")
+        public void TriggerInfectedWin(string reason = "", MatchEndReason endReason = MatchEndReason.AllSurvivorsDown)
         {
             if (!HasStateAuthority || IsGameWon || IsGameLost) return;
+
+            MatchStatsTracker.GetOrCreate()
+                .SubmitMatchResultOnce(MatchResult.OutbreakWin, endReason, ElapsedTime);
 
             // Ghi trước IsGameLost để client đọc được cùng lúc khi hiện màn thắng.
             InfectedWinReason = string.IsNullOrEmpty(reason) ? "" : reason;

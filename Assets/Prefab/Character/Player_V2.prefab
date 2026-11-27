@@ -279,7 +279,6 @@ GameObject:
   - component: {fileID: 5197994488711712755}
   - component: {fileID: 7698401803918997757}
   - component: {fileID: 4850331139071651828}
-  - component: {fileID: 5823658101870450247}
   - component: {fileID: 8832047922109063779}
   - component: {fileID: 2474560357959528427}
   - component: {fileID: 1220589999110179556}
@@ -366,36 +365,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 0.94
+  m_Height: 1.7
   m_Radius: 0.32
   m_SlopeLimit: 45
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.45, z: 0}
---- !u!136 &5823658101870450247
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3885332549029374771}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.45
-  m_Height: 1.6
-  m_Direction: 1
-  m_Center: {x: 0, y: 0.8, z: 0}
+  m_Center: {x: 0, y: 0.88, z: 0}
 --- !u!114 &8832047922109063779
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -408,6 +384,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 98b8e4256291c2f4bb169c6bafe81f41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+  gravity: -12
+  knockbackImmunityDuration: 0.25
   showDebugRoleLabel: 0
   infectedVisualPrefab: {fileID: 1981373916735950524, guid: e29338b0a744ba2479e13d186f67b846, type: 3}
   infectedAnimatorController: {fileID: 9100000, guid: e4f3ac3571b6c3e4f9284c12d2c805b2, type: 2}
@@ -419,14 +397,9 @@ MonoBehaviour:
   runSpeed: 3
   rotationSpeed: 15
   jumpForce: 5
-  gravity: -12
-  knockbackImmunityDuration: 0.25
-  _SkillPoints: 0
   _IsSeated:
     _value: 0
   _IsSeatLocked:
-    _value: 0
-  _HasCompletedClassroomQuiz:
     _value: 0
   _PlayerName: 
   _IsLobbyReady:
@@ -600,6 +573,14 @@ MonoBehaviour:
   _InfectedHealth: 0
   _FrenzyMeter: 0
   _CurrentRole: 0
+  _PlayerUid:
+    _length: 0
+    _data:
+      Data: 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  _PlayerUsername:
+    _length: 0
+    _data:
+      Data: 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
   _IsGrounded:
     _value: 0
   maxIncapacitationTime: 30
@@ -675,7 +656,7 @@ SkinnedMeshRenderer:
   m_AABB:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
-  m_DirtyAABB: 1
+  m_DirtyAABB: 0
 --- !u!114 &6967151362102047021
 MonoBehaviour:
   m_ObjectHideFlags: 0

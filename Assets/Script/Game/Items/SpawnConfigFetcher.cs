@@ -8,10 +8,6 @@ namespace Outbreak.Game.Items
 {
     public class SpawnConfigFetcher : MonoBehaviour
     {
-        [Header("API Settings")]
-        [Tooltip("Đường dẫn API để lấy thông tin spawn từ Dashboard. VD: http://localhost:5126/api/admin/game/items")]
-        public string apiUrl = "http://localhost:5126/api/admin/game/items";
-
         [Header("Fallback Settings (Dùng khi Backend Offline)")]
         [Tooltip("Tỉ lệ rớt mặc định nếu gọi API thất bại, rớt mạng hoặc backend sập.")]
         public List<ItemSpawnConfig> defaultFallbackConfigs = new List<ItemSpawnConfig>();
@@ -38,9 +34,10 @@ namespace Outbreak.Game.Items
 
         private IEnumerator FetchConfigRoutine()
         {
-            Debug.Log($"[SpawnConfigFetcher] Đang gọi API tải cấu hình rớt đồ từ: {apiUrl}");
+            string url = $"{OUTBREAK.Core.BackendConfig.ActiveBaseUrl}/api/admin/game/items";
+            Debug.Log($"[SpawnConfigFetcher] Đang gọi API tải cấu hình rớt đồ từ: {url}");
             
-            using (UnityWebRequest webRequest = UnityWebRequest.Get(apiUrl))
+            using (UnityWebRequest webRequest = UnityWebRequest.Get(url))
             {
                 webRequest.timeout = 5; // Timeout 5 giây để tránh treo game nếu mạng chậm
                 

@@ -5,6 +5,7 @@ using Fusion;
 using OUTBREAK.Game;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.SceneManagement;
 
 namespace Outbreak.Game
 {
@@ -89,6 +90,10 @@ namespace Outbreak.Game
         [SerializeField] private float matchDurationSeconds = 900f;
         [Tooltip("Số giây trở về Lobby sau khi trận kết thúc")]
         [SerializeField] private float returnToLobbyDelay = 8f;
+
+        [Header("Match History")]
+        [SerializeField] private string mapId;
+        [SerializeField] private string mapName;
 
         [Header("Phases")]
         [SerializeField] private List<MatchPhaseDefinition> phases = new List<MatchPhaseDefinition>();
@@ -220,6 +225,8 @@ namespace Outbreak.Game
                 if (p != null && p.IsSurvivor) _startingSurvivors.Add(p.Object.InputAuthority);
             }
             StartingSurvivorCount = _startingSurvivors.Count;
+
+            MatchStatsTracker.GetOrCreate().BeginMatch(ResolvedMapId, ResolvedMapName);
 
             MatchTimer = TickTimer.CreateFromSeconds(Runner, matchDurationSeconds);
             StartPhase(0);
@@ -399,7 +406,15 @@ namespace Outbreak.Game
                 VictoryTrackIndex = Outbreak.UI.WinScreenUI.ChooseVictoryTrackIndex();
             State = MatchState.Ended;
             Debug.Log($"[MatchFlow] KẾT THÚC TRẬN: {result} ({reason})");
+
+            MatchStatsTracker.GetOrCreate().SubmitMatchResultOnce(result, reason, StatMatchSeconds);
         }
+
+        private string ResolvedMapId =>
+            string.IsNullOrWhiteSpace(mapId) ? SceneManager.GetActiveScene().name : mapId;
+
+        private string ResolvedMapName =>
+            string.IsNullOrWhiteSpace(mapName) ? SceneManager.GetActiveScene().name : mapName;
 
         // ── All clients ───────────────────────────────────────────────────
 

@@ -842,7 +842,7 @@ namespace OUTBREAK.Lobby
             {
                 Close();
                 if (NetWorkManager.Instance != null) NetWorkManager.Instance.Disconnect();
-                else SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2") ? "Trieu_Lobby_V2" : "Phuc_Lobby_V2");
+                else SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V3") ? "Trieu_Lobby_V3" : "Trieu_Lobby_V2");
             }
             else if (inRoom)
             {

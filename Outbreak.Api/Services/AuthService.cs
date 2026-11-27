@@ -165,8 +165,6 @@ public class AuthService : IAuthService
             ? um
             : new List<int> { 0 };
 
-        double eloRating = finalSnap.TryGetValue<double>("eloRating", out var elo) ? elo : 1000.0;
-
         // Auto-sync Custom Claim to Firebase Auth
         try {
             var claims = new Dictionary<string, object> { { "role", role.ToLower() } };
@@ -293,7 +291,6 @@ public class AuthService : IAuthService
                 ["username"]        = displayName,
                 ["email"]           = email,
                 ["avatarUrl"]       = photoUrl,
-                ["eloRating"]       = 1000.0,
                 ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
                 ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
                 ["activeSessionId"] = newSessionId,
@@ -309,8 +306,6 @@ public class AuthService : IAuthService
         List<int> unlockedMaps = finalSnap.TryGetValue<List<int>>("unlockedMaps", out var um) && um != null
             ? um
             : new List<int> { 0 };
-
-        double eloRating = finalSnap.TryGetValue<double>("eloRating", out var elo) ? elo : 1000.0;
 
         // Auto-sync Custom Claim to Firebase Auth
         try {

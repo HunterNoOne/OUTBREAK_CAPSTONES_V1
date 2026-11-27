@@ -24,7 +24,7 @@ namespace Outbreak.EditorTools
 
             if (rootCanvas == null)
             {
-                Debug.LogWarning("[FormulaOverlayUIBuilder] Không tìm thấy Canvas nào trong scene hiện tại. Vui lòng mở scene có Canvas trước khi chạy.");
+                Debug.LogWarning("[FormulaOverlayUIBuilder] No Canvas found in the current scene. Open a scene with a Canvas before running.");
                 return;
             }
 
@@ -32,39 +32,19 @@ namespace Outbreak.EditorTools
             int undoGroup = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Setup Formula Overlay Minigame");
 
-            Button combineButton = null;
-            TextMeshProUGUI combineLabel = null;
-
             if (inventoryUI != null)
             {
-                SetupCombineButton(inventoryUI, rootCanvas, out combineButton, out combineLabel);
-            }
-            else
-            {
-                Debug.LogWarning("[FormulaOverlayUIBuilder] Không tìm thấy InventoryUIManager trong scene. Chỉ dựng FormulaOverlayMinigameUI trên Canvas.");
+                RemoveLegacyCombineButton(inventoryUI, rootCanvas);
             }
 
             FormulaOverlayMinigameUI overlayUI = SetupOverlayPanel(rootCanvas);
-
-            if (inventoryUI != null)
-            {
-                SerializedObject invSO = new SerializedObject(inventoryUI);
-                invSO.FindProperty("mg4CombineButton").objectReferenceValue = combineButton;
-                invSO.FindProperty("mg4CombineLabel").objectReferenceValue = combineLabel;
-                invSO.FindProperty("formulaOverlayUI").objectReferenceValue = overlayUI;
-                invSO.ApplyModifiedProperties();
-                EditorUtility.SetDirty(inventoryUI);
-            }
 
             Undo.CollapseUndoOperations(undoGroup);
             EditorSceneManager.MarkSceneDirty(rootCanvas.gameObject.scene);
             Selection.activeGameObject = overlayUI.gameObject;
 
             Debug.Log(
-                $"[FormulaOverlayUIBuilder] Hoàn tất 1-Click Setup Formula Overlay Minigame trên Canvas '{rootCanvas.name}'." +
-                (inventoryUI != null
-                    ? $" Đã gán mg4CombineButton, mg4CombineLabel và formulaOverlayUI cho InventoryUIManager '{inventoryUI.name}'."
-                    : " (Không có InventoryUIManager để gán.)"));
+                $"[FormulaOverlayUIBuilder] FormulaOverlayMinigameUI setup complete on Canvas '{rootCanvas.name}'.");
         }
 
         private static Canvas ResolveRootCanvas(InventoryUIManager inventoryUI)
@@ -94,79 +74,22 @@ namespace Outbreak.EditorTools
             return null;
         }
 
-        private static void SetupCombineButton(
-            InventoryUIManager inventoryUI,
-            Canvas rootCanvas,
-            out Button button,
-            out TextMeshProUGUI label)
+        private static void RemoveLegacyCombineButton(InventoryUIManager inventoryUI, Canvas rootCanvas)
         {
             Transform parent = inventoryUI.inventoryBagPanel != null
                 ? inventoryUI.inventoryBagPanel.transform
                 : rootCanvas.transform;
 
-            // Dọn nút cũ để đảm bảo idempotent, không trùng lặp
             Transform existingChild = parent.Find(CombineButtonName);
             if (existingChild != null)
             {
                 Undo.DestroyObjectImmediate(existingChild.gameObject);
             }
-
-            SerializedObject invSO = new SerializedObject(inventoryUI);
-            SerializedProperty btnProp = invSO.FindProperty("mg4CombineButton");
-            if (btnProp != null && btnProp.objectReferenceValue is Button prevBtn && prevBtn != null)
-            {
-                Undo.DestroyObjectImmediate(prevBtn.gameObject);
-            }
-
-            GameObject buttonGO = new GameObject(
-                CombineButtonName,
-                typeof(RectTransform),
-                typeof(CanvasRenderer),
-                typeof(Image),
-                typeof(Button),
-                typeof(LayoutElement));
-            buttonGO.transform.SetParent(parent, false);
-            Undo.RegisterCreatedObjectUndo(buttonGO, "Create MG4 Combine Button");
-
-            LayoutElement layout = buttonGO.GetComponent<LayoutElement>();
-            layout.ignoreLayout = true;
-
-            RectTransform rect = buttonGO.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 1f);
-            rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(0f, -12f);
-            rect.sizeDelta = new Vector2(300f, 40f);
-
-            Image bg = buttonGO.GetComponent<Image>();
-            bg.color = new Color(0.11f, 0.36f, 0.44f, 0.95f);
-
-            button = buttonGO.GetComponent<Button>();
-            ColorBlock colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-            button.colors = colors;
-            button.targetGraphic = bg;
-
-            GameObject labelGO = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-            labelGO.transform.SetParent(buttonGO.transform, false);
-            StretchFull(labelGO.GetComponent<RectTransform>());
-
-            label = labelGO.GetComponent<TextMeshProUGUI>();
-            label.text = "GHÉP CÔNG THỨC (3 LỚP)";
-            label.fontSize = 16f;
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = new Color(0.92f, 0.97f, 1f, 1f);
-            label.raycastTarget = false;
-
-            buttonGO.SetActive(false);
         }
 
         private static FormulaOverlayMinigameUI SetupOverlayPanel(Canvas rootCanvas)
         {
-            // Dọn instance cũ trong scene để đảm bảo idempotent
+            // Remove existing instance in scene to keep setup idempotent
             FormulaOverlayMinigameUI existingOverlay = Object.FindFirstObjectByType<FormulaOverlayMinigameUI>(FindObjectsInactive.Include);
             if (existingOverlay != null)
             {
@@ -247,7 +170,7 @@ namespace Outbreak.EditorTools
             statusRect.offsetMax = new Vector2(-28f, 58f);
 
             TextMeshProUGUI statusText = statusGO.GetComponent<TextMeshProUGUI>();
-            statusText.text = "Kéo Lớp 2 (Xanh) và Lớp 3 (Vàng) khớp dấu [+] với Lớp 1 để ghép công thức.";
+            statusText.text = "Drag Layer 2 (Cyan) and Layer 3 (Amber) to align [+] with Layer 1.";
             statusText.fontSize = 20f;
             statusText.alignment = TextAlignmentOptions.Center;
             statusText.color = new Color(0.68f, 0.78f, 0.86f, 1f);
@@ -341,7 +264,7 @@ namespace Outbreak.EditorTools
             StretchFull(labelGO.GetComponent<RectTransform>());
 
             TextMeshProUGUI label = labelGO.GetComponent<TextMeshProUGUI>();
-            label.text = "ĐÓNG [X]";
+            label.text = "CLOSE [X]";
             label.fontSize = 18f;
             label.fontStyle = FontStyles.Bold;
             label.alignment = TextAlignmentOptions.Center;

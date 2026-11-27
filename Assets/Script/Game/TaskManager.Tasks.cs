@@ -75,6 +75,12 @@ namespace Outbreak.Game
             Debug.Log($"[TaskManager] Tìm thấy {_allTasks.Count} GameTaskObject(s). Khởi động Hồi 1.");
             TasksIndexed = true;
 
+            if (!IsPhaseMode)
+            {
+                string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                Outbreak.Game.MatchStatsTracker.EnsureStarted(sceneName, sceneName);
+            }
+
             // Chế độ theo giai đoạn: MatchFlowManager tự chọn task cho từng giai đoạn
             if (IsPhaseMode)
             {
@@ -318,7 +324,7 @@ namespace Outbreak.Game
             }
 
             // Host hoặc chế độ offline test
-            InternalCompleteTask(task, taskIndex);
+            InternalCompleteTask(task, taskIndex, Runner != null ? Runner.LocalPlayer : PlayerRef.None);
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
@@ -363,14 +369,17 @@ namespace Outbreak.Game
                     return;
                 }
 
-                InternalCompleteTask(task, taskIndex);
+                InternalCompleteTask(task, taskIndex, info.Source);
             }
         }
 
-        private void InternalCompleteTask(GameTaskObject task, int taskIndex)
+        private void InternalCompleteTask(GameTaskObject task, int taskIndex, PlayerRef completer = default)
         {
             if (task == null) return;
             if (taskIndex >= 0 && _completedTaskIndices.Contains(taskIndex)) return; // Tránh cộng trùng
+
+            if (completer != PlayerRef.None)
+                Outbreak.Game.MatchStatsTracker.Instance?.RecordTaskCompleted(completer);
 
             string n = (task.displayName + " " + task.gameObject.name).ToLower();
 

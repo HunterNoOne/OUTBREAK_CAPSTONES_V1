@@ -1,5 +1,6 @@
 using Google.Cloud.Firestore;
 using Microsoft.AspNetCore.Mvc;
+using Outbreak.Api.Services;
 
 namespace Outbreak.Api.Controllers;
 
@@ -72,42 +73,42 @@ public class SeedController : ControllerBase
             new {
                 uid = "uid_sample_001", username = "SurvivorAce",
                 email = "ace@outbreak.game", avatarUrl = "https://api.dicebear.com/7.x/pixel-art/svg?seed=ace",
-                eloRating = 1340.0, provider = "password",
+                provider = "password",
                 createdAt = Timestamp.FromDateTime(DateTime.UtcNow.AddDays(-30)),
                 lastLoginAt = Timestamp.GetCurrentTimestamp()
             },
             new {
                 uid = "uid_sample_002", username = "InfectedZero",
                 email = "zero@outbreak.game", avatarUrl = "https://api.dicebear.com/7.x/pixel-art/svg?seed=zero",
-                eloRating = 1205.0, provider = "password",
+                provider = "password",
                 createdAt = Timestamp.FromDateTime(DateTime.UtcNow.AddDays(-20)),
                 lastLoginAt = Timestamp.GetCurrentTimestamp()
             },
             new {
                 uid = "uid_sample_003", username = "DCA_Commander",
                 email = "commander@outbreak.game", avatarUrl = "https://api.dicebear.com/7.x/pixel-art/svg?seed=commander",
-                eloRating = 1480.0, provider = "password",
+                provider = "password",
                 createdAt = Timestamp.FromDateTime(DateTime.UtcNow.AddDays(-45)),
                 lastLoginAt = Timestamp.GetCurrentTimestamp()
             },
             new {
                 uid = "uid_sample_004", username = "QuarantineKing",
                 email = "qking@outbreak.game", avatarUrl = "https://api.dicebear.com/7.x/pixel-art/svg?seed=qking",
-                eloRating = 1150.0, provider = "password",
+                provider = "password",
                 createdAt = Timestamp.FromDateTime(DateTime.UtcNow.AddDays(-10)),
                 lastLoginAt = Timestamp.GetCurrentTimestamp()
             },
             new {
                 uid = "uid_sample_005", username = "VaccineHero",
                 email = "hero@outbreak.game", avatarUrl = "https://api.dicebear.com/7.x/pixel-art/svg?seed=hero",
-                eloRating = 1000.0, provider = "password",
+                provider = "password",
                 createdAt = Timestamp.FromDateTime(DateTime.UtcNow.AddDays(-2)),
                 lastLoginAt = Timestamp.GetCurrentTimestamp()
             },
             new {
                 uid = "uid_sample_006", username = "Patient_Zero",
                 email = "p0@outbreak.game", avatarUrl = "https://api.dicebear.com/7.x/pixel-art/svg?seed=p0",
-                eloRating = 1560.0, provider = "password",
+                provider = "password",
                 createdAt = Timestamp.FromDateTime(DateTime.UtcNow.AddDays(-60)),
                 lastLoginAt = Timestamp.GetCurrentTimestamp()
             },
@@ -150,7 +151,9 @@ public class SeedController : ControllerBase
                 ["username"]    = u.username,
                 ["email"]       = u.email,
                 ["avatarUrl"]   = u.avatarUrl,
-                ["eloRating"]   = u.eloRating,
+                ["coins"]        = 1000,
+                ["totalMatches"] = 0,
+                ["totalWins"]    = 0,
                 ["provider"]    = u.provider,
                 ["createdAt"]   = u.createdAt,
                 ["lastLoginAt"] = u.lastLoginAt,
@@ -172,12 +175,12 @@ public class SeedController : ControllerBase
 
         var entries = new[]
         {
-            new { uid = "uid_sample_006", eloRating = 1560.0, wins = 28, losses = 7,  rank = 1 },
-            new { uid = "uid_sample_003", eloRating = 1480.0, wins = 22, losses = 8,  rank = 2 },
-            new { uid = "uid_sample_001", eloRating = 1340.0, wins = 18, losses = 10, rank = 3 },
-            new { uid = "uid_sample_002", eloRating = 1205.0, wins = 14, losses = 12, rank = 4 },
-            new { uid = "uid_sample_004", eloRating = 1150.0, wins = 10, losses = 14, rank = 5 },
-            new { uid = "uid_sample_005", eloRating = 1000.0, wins = 3,  losses = 5,  rank = 6 },
+            new { uid = "uid_sample_006", wins = 28, losses = 7,  rank = 1 },
+            new { uid = "uid_sample_003", wins = 22, losses = 8,  rank = 2 },
+            new { uid = "uid_sample_001", wins = 18, losses = 10, rank = 3 },
+            new { uid = "uid_sample_002", wins = 14, losses = 12, rank = 4 },
+            new { uid = "uid_sample_004", wins = 10, losses = 14, rank = 5 },
+            new { uid = "uid_sample_005", wins = 3,  losses = 5,  rank = 6 },
         };
 
         foreach (var e in entries)
@@ -185,7 +188,6 @@ public class SeedController : ControllerBase
             var doc = new Dictionary<string, object>
             {
                 ["uid"]       = e.uid,
-                ["eloRating"] = e.eloRating,
                 ["wins"]      = e.wins,
                 ["losses"]    = e.losses,
                 ["rank"]      = e.rank,
@@ -208,62 +210,76 @@ public class SeedController : ControllerBase
         var matches = new[]
         {
             new {
-                matchId = "match_001",
-                winningFaction = "Survivor",
-                duration = 720,   // seconds
-                timestamp = Timestamp.FromDateTime(DateTime.UtcNow.AddHours(-3)),
+                matchId = "match_001", winningFaction = "Survivor", endReason = "VaccineDelivered",
+                durationSeconds = 720, hoursAgo = 3, escaped = 2, converted = 0, startingSurvivors = 2,
                 players = new[]
                 {
-                    new { uid = "uid_sample_001", role = "Survivor", outcome = "Escaped" },
-                    new { uid = "uid_sample_004", role = "Survivor", outcome = "Escaped" },
+                    new { uid = "uid_sample_001", role = "Survivor", outcome = "Won" },
+                    new { uid = "uid_sample_004", role = "Survivor", outcome = "Won" },
                     new { uid = "uid_sample_002", role = "Infected", outcome = "Lost" },
-                    new { uid = "uid_sample_003", role = "DCA",      outcome = "Contained" },
+                    new { uid = "uid_sample_003", role = "DCA",      outcome = "Won" },
                 }
             },
             new {
-                matchId = "match_002",
-                winningFaction = "Infected",
-                duration = 540,
-                timestamp = Timestamp.FromDateTime(DateTime.UtcNow.AddHours(-24)),
+                matchId = "match_002", winningFaction = "Infected", endReason = "AllSurvivorsConverted",
+                durationSeconds = 540, hoursAgo = 24, escaped = 0, converted = 2, startingSurvivors = 2,
                 players = new[]
                 {
-                    new { uid = "uid_sample_006", role = "Infected", outcome = "Spread" },
-                    new { uid = "uid_sample_001", role = "Survivor", outcome = "Converted" },
-                    new { uid = "uid_sample_005", role = "Survivor", outcome = "Converted" },
-                    new { uid = "uid_sample_003", role = "DCA",      outcome = "Failed" },
+                    new { uid = "uid_sample_006", role = "Infected", outcome = "Won" },
+                    new { uid = "uid_sample_001", role = "Survivor", outcome = "Lost" },
+                    new { uid = "uid_sample_005", role = "Survivor", outcome = "LeftEarly" },
+                    new { uid = "uid_sample_003", role = "DCA",      outcome = "Lost" },
                 }
             },
             new {
-                matchId = "match_003",
-                winningFaction = "DCA",
-                duration = 900,
-                timestamp = Timestamp.FromDateTime(DateTime.UtcNow.AddDays(-2)),
+                matchId = "match_003", winningFaction = "DCA", endReason = "OutbreakContained",
+                durationSeconds = 900, hoursAgo = 48, escaped = 1, converted = 1, startingSurvivors = 2,
                 players = new[]
                 {
-                    new { uid = "uid_sample_003", role = "DCA",      outcome = "Contained" },
-                    new { uid = "uid_sample_004", role = "Survivor", outcome = "Quarantined" },
-                    new { uid = "uid_sample_006", role = "Infected", outcome = "Quarantined" },
-                    new { uid = "uid_sample_002", role = "Infected", outcome = "Quarantined" },
+                    new { uid = "uid_sample_003", role = "DCA",      outcome = "Won" },
+                    new { uid = "uid_sample_004", role = "Survivor", outcome = "Lost" },
+                    new { uid = "uid_sample_006", role = "Infected", outcome = "Lost" },
+                    new { uid = "uid_sample_002", role = "Infected", outcome = "Lost" },
                 }
             },
         };
 
         foreach (var m in matches)
         {
+            DateTime endedAt = DateTime.UtcNow.AddHours(-m.hoursAgo);
             var playerList = m.players.Select(p => new Dictionary<string, object>
             {
-                ["uid"]     = p.uid,
-                ["role"]    = p.role,
-                ["outcome"] = p.outcome,
+                ["uid"]                  = p.uid,
+                ["username"]             = p.uid,
+                ["startingRole"]         = p.role,
+                ["finalRole"]            = p.role,
+                ["outcome"]              = p.outcome,
+                ["tasksCompleted"]       = 0,
+                ["rescues"]              = 0,
+                ["downsInflicted"]       = 0,
+                ["conversionsInflicted"] = 0,
+                ["coinsAwarded"]         = MatchRewardCalculator.CalculateCoins(p.outcome),
             }).ToList<object>();
 
             var doc = new Dictionary<string, object>
             {
-                ["matchId"]        = m.matchId,
-                ["winningFaction"] = m.winningFaction,
-                ["duration"]       = m.duration,
-                ["timestamp"]      = m.timestamp,
-                ["players"]        = playerList,
+                ["matchId"]                 = m.matchId,
+                ["mapId"]                   = "Map_bio_1_V3",
+                ["mapName"]                 = "Map 1: Cơ Sở Thí Nghiệm & Sơ Tán",
+                ["mode"]                    = "Standard",
+                ["winningFaction"]          = m.winningFaction,
+                ["endReason"]               = m.endReason,
+                ["durationSeconds"]         = m.durationSeconds,
+                ["startingSurvivorCount"]   = m.startingSurvivors,
+                ["survivorsConvertedCount"] = m.converted,
+                ["survivorsEscapedCount"]   = m.escaped,
+                ["containmentRate"]         = MatchRewardCalculator.CalculateContainmentRate(m.escaped, m.startingSurvivors),
+                ["playerCount"]             = m.players.Length,
+                ["participantUids"]         = m.players.Select(p => p.uid).ToList(),
+                ["startedAt"]               = Timestamp.FromDateTime(endedAt.AddSeconds(-m.durationSeconds)),
+                ["endedAt"]                 = Timestamp.FromDateTime(endedAt),
+                ["createdAt"]               = Timestamp.FromDateTime(endedAt),
+                ["players"]                 = playerList,
             };
 
             await _db.Collection("match_history").Document(m.matchId).SetAsync(doc);
@@ -272,7 +288,6 @@ public class SeedController : ControllerBase
 
         return written;
     }
-
     // ══════════════════════════════════════════════════════════════════════
     // ITEMS CONFIG
     // ══════════════════════════════════════════════════════════════════════

@@ -15,6 +15,7 @@ public class AdminController : ControllerBase
 {
     private readonly FirestoreDb _db;
     private readonly IAiQuizService _ai;
+    private readonly IMatchHistoryService _matches;
     private readonly ILogger<AdminController> _logger;
 
     [HttpGet("debug-set-admin/{uid}")]
@@ -36,10 +37,11 @@ public class AdminController : ControllerBase
         return Ok($"Đã cấp quyền Admin thành công cho UID: {uid}. VUI LÒNG ĐĂNG XUẤT VÀ ĐĂNG NHẬP LẠI TRÊN WEB ĐỂ NHẬN TOKEN MỚI!");
     }
 
-    public AdminController(FirestoreDb db, IAiQuizService ai, ILogger<AdminController> logger)
+    public AdminController(FirestoreDb db, IAiQuizService ai, IMatchHistoryService matches, ILogger<AdminController> logger)
     {
-        _db     = db;
-        _ai     = ai;
+        _db      = db;
+        _ai      = ai;
+        _matches = matches;
         _logger = logger;
     }
 
@@ -69,7 +71,7 @@ public class AdminController : ControllerBase
         {
             if (doc.TryGetValue<string>("winningFaction", out var win))
             {
-                if (win.Equals("Survivor", StringComparison.OrdinalIgnoreCase)) survivorWins++;
+                if (win.Equals("Survivor", StringComparison.OrdinalIgnoreCase) || win.Equals("Containment", StringComparison.OrdinalIgnoreCase)) survivorWins++;
                 else if (win.Equals("Infected", StringComparison.OrdinalIgnoreCase)) infectedWins++;
                 else if (win.Equals("DCA", StringComparison.OrdinalIgnoreCase)) dcaWins++;
             }
@@ -130,7 +132,9 @@ public class AdminController : ControllerBase
                 username    = username,
                 email       = email,
                 avatarUrl   = doc.TryGetValue<string>("avatarUrl", out var a) ? a : "",
-                eloRating   = doc.TryGetValue<double>("eloRating", out var elo) ? elo : 1000.0,
+                coins        = ReadInt(doc, "coins", 1000),
+                totalMatches = ReadInt(doc, "totalMatches", 0),
+                totalWins    = ReadInt(doc, "totalWins", 0),
                 role        = userRole,
                 isBanned    = isBanned,
                 createdAt   = doc.TryGetValue<Timestamp>("createdAt", out var ca) ? ca.ToDateTime() : DateTime.UtcNow,
@@ -173,17 +177,6 @@ public class AdminController : ControllerBase
         _logger.LogInformation("[Admin] User {Uid} ban state set to {IsBanned}", uid, request.IsBanned);
 
         return Ok(new { message = request.IsBanned ? "User account has been banned." : "User account has been unbanned." });
-    }
-
-    [HttpPut("users/{uid}/elo")]
-    [Authorize(Roles = "admin,Admin")]
-    public async Task<IActionResult> UpdateUserElo(string uid, [FromBody] UpdateEloRequest request)
-    {
-        var docRef = _db.Collection("users").Document(uid);
-        await docRef.UpdateAsync("eloRating", request.EloRating);
-        _logger.LogInformation("[Admin] User {Uid} ELO updated to {Elo}", uid, request.EloRating);
-
-        return Ok(new { message = "User ELO rating updated successfully." });
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -395,26 +388,18 @@ public class AdminController : ControllerBase
     [HttpGet("matches")]
     public async Task<IActionResult> GetMatches([FromQuery] int limit = 20)
     {
-        var snap = await _db.Collection("match_history").Limit(limit).GetSnapshotAsync();
-        var list = snap.Documents.Select(d => new
-        {
-            matchId        = d.Id,
-            durationSeconds= d.TryGetValue<int>("durationSeconds", out var s) ? s : 0,
-            winningFaction = d.TryGetValue<string>("winningFaction", out var w) ? w : "Unknown",
-            survivorEscapedCount = d.TryGetValue<int>("survivorEscapedCount", out var esc) ? esc : 0,
-            containmentRate= d.TryGetValue<double>("containmentRate", out var cr) ? cr : 0.0,
-            mapId          = d.TryGetValue<string>("mapId", out var m) ? m : "Map1",
-            createdAt      = d.TryGetValue<Timestamp>("createdAt", out var ca) ? ca.ToDateTime() : DateTime.UtcNow
-        });
+        return Ok(await _matches.GetAdminMatchesAsync(limit));
+    }
 
-        return Ok(list);
+    private static int ReadInt(DocumentSnapshot doc, string field, int fallback)
+    {
+        return doc.ContainsField(field) ? Convert.ToInt32(doc.GetValue<object>(field)) : fallback;
     }
 }
 
 // ── Request Models ────────────────────────────────────────────────────────
 public record UpdateRoleRequest(string Role);
 public record ToggleBanRequest(bool IsBanned);
-public record UpdateEloRequest(double EloRating);
 public record UpdateAiConfigRequest(bool AiEnabled, int AiChancePercent);
 public record CreateItemRequest(string ItemId, string? ItemType, int MaxCount, double SpawnRate, string? MapId);
 public record UpdateItemRequest(string? ItemType, int MaxCount, double SpawnRate, string? MapId);

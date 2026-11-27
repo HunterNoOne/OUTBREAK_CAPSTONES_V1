@@ -1,29 +1,43 @@
 import { useState, useEffect } from 'react';
-import { History, RefreshCw, Clock, Users } from 'lucide-react';
+import { RefreshCw, Clock, Users } from 'lucide-react';
 import { adminApi } from '../api';
 
 const FACTION_STYLES = {
-  Survivor: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
-  Infected: 'bg-rose-500/10 text-rose-300 border-rose-500/20',
-  DCA:      'bg-amber-500/10 text-amber-300 border-amber-500/20',
+  Survivor:    'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
+  Containment: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20',
+  Infected:    'bg-rose-500/10 text-rose-300 border-rose-500/20',
+  DCA:         'bg-amber-500/10 text-amber-300 border-amber-500/20',
 };
 
-function duration(startMs, endMs) {
-  if (!startMs || !endMs) return '—';
-  const secs = Math.floor((endMs - startMs) / 1000);
-  const m = Math.floor(secs / 60), s = secs % 60;
+function formatDuration(durationSeconds, startTime, endTime) {
+  let secs = null;
+  if (typeof durationSeconds === 'number' && !isNaN(durationSeconds)) {
+    secs = Math.max(0, Math.floor(durationSeconds));
+  } else if (startTime && endTime) {
+    const startMs = typeof startTime === 'string' ? new Date(startTime).getTime() : Number(startTime);
+    const endMs = typeof endTime === 'string' ? new Date(endTime).getTime() : Number(endTime);
+    if (!isNaN(startMs) && !isNaN(endMs) && endMs >= startMs) {
+      secs = Math.floor((endMs - startMs) / 1000);
+    }
+  }
+  if (secs === null) return '—';
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
   return `${m}m ${s}s`;
 }
 
-function timeAgo(ms) {
-  if (!ms) return '—';
-  const diff = Date.now() - ms;
+function timeAgo(dateValue) {
+  if (!dateValue) return '—';
+  const timestamp = typeof dateValue === 'string' ? new Date(dateValue).getTime() : Number(dateValue);
+  if (isNaN(timestamp)) return '—';
+  const diff = Date.now() - timestamp;
+  if (diff < 0) return 'vừa xong';
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'vừa xong';
   if (mins < 60) return `${mins} phút trước`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs} giờ trước`;
-  return `${Math.floor(hrs/24)} ngày trước`;
+  return `${Math.floor(hrs / 24)} ngày trước`;
 }
 
 export default function PageMatches() {
@@ -88,8 +102,10 @@ export default function PageMatches() {
                     </span>
                   </td>
                   <td className="table-cell">
-                    <p className="text-slate-200 font-medium">{m.mapName || 'Unknown Map'}</p>
-                    <p className="text-xs text-slate-500">{m.mode || 'Standard'}</p>
+                    <p className="text-slate-200 font-medium">{m.mapName || m.mapId || 'Unknown Map'}</p>
+                    <p className="text-xs text-slate-500">
+                      {m.mode || 'Standard'}{m.endReason ? ` • ${m.endReason}` : ''}
+                    </p>
                   </td>
                   <td className="table-cell text-center">
                     <div className="flex items-center justify-center gap-1.5">
@@ -107,11 +123,11 @@ export default function PageMatches() {
                   <td className="table-cell text-center">
                     <div className="flex items-center justify-center gap-1 text-slate-400">
                       <Clock size={12} />
-                      {duration(m.startTime, m.endTime)}
+                      {formatDuration(m.durationSeconds, m.startedAt || m.startTime, m.endedAt || m.endTime)}
                     </div>
                   </td>
                   <td className="table-cell text-right text-slate-500 text-xs">
-                    {timeAgo(m.endTime || m.startTime)}
+                    {timeAgo(m.endedAt || m.createdAt || m.endTime || m.startTime)}
                   </td>
                 </tr>
               ))}

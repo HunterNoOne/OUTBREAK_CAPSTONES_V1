@@ -529,7 +529,7 @@ namespace Outbreak.Game
                     {
                         CurrentEvacState = EvacSubState.EvacFailed;
                         OnEvacStateChanged?.Invoke(CurrentEvacState);
-                        TriggerInfectedWin("Hết 15 giây lên máy bay! Trực thăng đã cất cánh rút lui.");
+                        TriggerInfectedWin("Hết 15 giây lên máy bay! Trực thăng đã cất cánh rút lui.", Outbreak.Game.MatchEndReason.TimeUp);
                     }
                     break;
             }

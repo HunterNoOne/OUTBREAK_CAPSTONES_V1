@@ -15,7 +15,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public event Action<NetworkRunner, PlayerRef> OnPlayerLeftEvent;
 
     [SerializeField]
-    private string lobbySceneName = "Trieu_Lobby_V2";
+    private string lobbySceneName = "Trieu_Lobby_V3";
 
     public string LobbySceneName
     {
@@ -141,15 +141,20 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public string ResolveSafeLobbyScene()
     {
+        if (string.Equals(lobbySceneName, "Trieu_Lobby_V2", StringComparison.OrdinalIgnoreCase))
+        {
+            lobbySceneName = "Trieu_Lobby_V3";
+        }
+
         if (!string.IsNullOrEmpty(lobbySceneName) && Application.CanStreamedLevelBeLoaded(lobbySceneName))
         {
             return lobbySceneName;
         }
 
-        // 2. Kiểm tra tên scene chuẩn của dự án: Trieu_Lobby_V2
-        if (Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2"))
+        // 2. Kiểm tra tên scene chuẩn của dự án: Trieu_Lobby_V3
+        if (Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V3"))
         {
-            lobbySceneName = "Trieu_Lobby_V2";
+            lobbySceneName = "Trieu_Lobby_V3";
             return lobbySceneName;
         }
 
@@ -173,7 +178,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             return System.IO.Path.GetFileNameWithoutExtension(fallbackPath);
         }
 
-        return "Trieu_Lobby_V2";
+        return "Trieu_Lobby_V3";
     }
 
     public async void Disconnect()

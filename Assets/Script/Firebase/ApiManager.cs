@@ -8,9 +8,6 @@ using UnityEngine.Networking;
 public partial class ApiManager : MonoBehaviour
 {
     // ── Inspector Fields ───────────────────────────────────────────────────
-    [Header("Backend Configuration")]
-    [Tooltip("Base URL of the Outbreak.Api backend. No trailing slash.\nLocal:  http://localhost:5126\nDeploy: https://your-production-url")]
-    [SerializeField] private string apiBaseUrl = "http://localhost:5126";
 
     // ── Singleton ──────────────────────────────────────────────────────────
     private static ApiManager _instance;
@@ -50,7 +47,7 @@ public partial class ApiManager : MonoBehaviour
     }
 
     public string GetBaseUrl()
-        => (string.IsNullOrWhiteSpace(apiBaseUrl) ? "http://localhost:5126" : apiBaseUrl).Trim().TrimEnd('/');
+        => OUTBREAK.Core.BackendConfig.ActiveBaseUrl;
 
     /// <summary>
     /// Sends a lightweight GET ping to wake up the Render.com container if sleeping.
@@ -293,7 +290,7 @@ public partial class ApiManager : MonoBehaviour
 
     public async Task<PurchaseMapResponseData> PurchaseMapAsync(int mapId)
     {
-        string url = $"{apiBaseUrl}/api/shop/purchase-map";
+        string url = $"{GetBaseUrl()}/api/shop/purchase-map";
         string idToken = GameSession.FirebaseIdToken;
         if (string.IsNullOrEmpty(idToken))
         {

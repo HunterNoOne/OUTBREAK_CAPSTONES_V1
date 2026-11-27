@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text;
 using Outbreak.Game;
 using Outbreak.Inventory;
 using TMPro;
@@ -8,11 +10,6 @@ using UnityEngine.UI;
 
 namespace Outbreak.UI
 {
-    /// <summary>
-    /// Minigame Soi Phim 3 Lớp (3-Layer Lab Overlay) để ghép 3 mảnh phiếu công thức MG4
-    /// thành item_mg4_formula_complete.
-    /// 100% dựa trên UI dựng sẵn qua [SerializeField], không tự tạo GameObject/Canvas lúc runtime.
-    /// </summary>
     public sealed class FormulaOverlayMinigameUI : MonoBehaviour
     {
         private static FormulaOverlayMinigameUI _instance;
@@ -23,6 +20,7 @@ namespace Outbreak.UI
 
         [Header("UI References")]
         [SerializeField] private GameObject rootPanel;
+        [SerializeField] private GameObject layer1Panel;
         [SerializeField] private TMP_Text layer1Text;
         [SerializeField] private RectTransform layer2Rect;
         [SerializeField] private TMP_Text layer2Text;
@@ -43,12 +41,46 @@ namespace Outbreak.UI
         private bool _initialized;
 
         private InventoryManager _inventory;
+        private System.Action _onSolved;
         private bool _completed;
 
         private static readonly Color ColorStatusDefault = new Color(0.68f, 0.78f, 0.86f, 1f);
         private static readonly Color ColorStatusComplete = new Color(0.15f, 0.88f, 0.62f, 1f);
 
-        public static FormulaOverlayMinigameUI Open(InventoryManager inventory, ChemicalMixingStation station)
+        public static FormulaOverlayMinigameUI Open(
+            InventoryManager inventory,
+            ChemicalMixingStation station,
+            System.Action onSolved = null)
+        {
+            FormulaOverlayMinigameUI instance = ResolveInstance();
+            if (instance == null) return null;
+
+            instance.Show(inventory, station, onSolved);
+            return instance;
+        }
+
+        public static FormulaOverlayMinigameUI OpenAssembled(ChemicalMixingStation station)
+        {
+            FormulaOverlayMinigameUI instance = ResolveInstance();
+            if (instance == null) return null;
+
+            instance.ShowAssembled(station);
+            return instance;
+        }
+
+        public static FormulaOverlayMinigameUI OpenPartial(
+            ChemicalMixingStation station,
+            int layerMask,
+            int totalLayers = 3)
+        {
+            FormulaOverlayMinigameUI instance = ResolveInstance();
+            if (instance == null) return null;
+
+            instance.ShowPartial(station, layerMask, totalLayers);
+            return instance;
+        }
+
+        private static FormulaOverlayMinigameUI ResolveInstance()
         {
             if (_instance == null)
             {
@@ -57,7 +89,7 @@ namespace Outbreak.UI
 
             if (_instance == null)
             {
-                Debug.LogWarning("[FormulaOverlayMinigameUI] Không tìm thấy FormulaOverlayMinigameUI trong scene. Hãy thêm UI Prefab/Component vào Canvas.");
+                Debug.LogWarning("[FormulaOverlayMinigameUI] FormulaOverlayMinigameUI not found in scene.");
                 return null;
             }
 
@@ -66,7 +98,6 @@ namespace Outbreak.UI
                 _instance.gameObject.SetActive(true);
             }
 
-            _instance.Show(inventory, station);
             return _instance;
         }
 
@@ -152,11 +183,15 @@ namespace Outbreak.UI
             }
         }
 
-        public void Show(InventoryManager inventory, ChemicalMixingStation station)
+        public void Show(
+            InventoryManager inventory,
+            ChemicalMixingStation station,
+            System.Action onSolved = null)
         {
             EnsureInitialized();
 
             _inventory = inventory;
+            _onSolved = onSolved;
             _completed = false;
             _layer2Locked = false;
             _layer3Locked = false;
@@ -169,11 +204,12 @@ namespace Outbreak.UI
                 station.EnsureOfflineInitPublic();
 
             PopulateLayers(station);
+            SetLayerVisibility(true, true, true);
             RandomizeLayerPositions();
 
             if (statusText != null)
             {
-                statusText.text = "Kéo Lớp 2 (Xanh) và Lớp 3 (Vàng) khớp dấu [+] với Lớp 1 để ghép công thức.";
+                statusText.text = "Drag Layer 2 (Cyan) and Layer 3 (Amber) to align [+] with Layer 1.";
                 statusText.color = ColorStatusDefault;
             }
 
@@ -186,12 +222,143 @@ namespace Outbreak.UI
             }
         }
 
+        public void ShowAssembled(ChemicalMixingStation station)
+        {
+            EnsureInitialized();
+
+            _inventory = null;
+            _onSolved = null;
+            _completed = true;
+            _layer2Locked = true;
+            _layer3Locked = true;
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            IsOpen = true;
+
+            if (station != null)
+                station.EnsureOfflineInitPublic();
+
+            PopulateLayers(station);
+            SetLayerVisibility(true, true, true);
+
+            if (layer2Rect != null) layer2Rect.anchoredPosition = Vector2.zero;
+            if (layer3Rect != null) layer3Rect.anchoredPosition = Vector2.zero;
+            SetLayerLocked(layer2Rect, _layer2Drag, true);
+            SetLayerLocked(layer3Rect, _layer3Drag, true);
+
+            if (statusText != null)
+            {
+                statusText.text = "DECODED FORMULA - Solution sheet (Read Only).";
+                statusText.color = ColorStatusComplete;
+            }
+
+            if (rootPanel != null)
+            {
+                rootPanel.SetActive(true);
+            }
+        }
+
+        public void ShowPartial(ChemicalMixingStation station, int layerMask, int totalLayers = 3)
+        {
+            EnsureInitialized();
+
+            _inventory = null;
+            _onSolved = null;
+            _completed = true;
+            _layer2Locked = true;
+            _layer3Locked = true;
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            IsOpen = true;
+
+            if (station != null)
+                station.EnsureOfflineInitPublic();
+
+            PopulateLayers(station);
+
+            bool showLayer1 = (layerMask & 1) != 0;
+            bool showLayer2 = (layerMask & 2) != 0;
+            bool showLayer3 = (layerMask & 4) != 0;
+            SetLayerVisibility(showLayer1, showLayer2, showLayer3);
+
+            if (layer2Rect != null) layer2Rect.anchoredPosition = Vector2.zero;
+            if (layer3Rect != null) layer3Rect.anchoredPosition = Vector2.zero;
+            SetLayerLocked(layer2Rect, _layer2Drag, true);
+            SetLayerLocked(layer3Rect, _layer3Drag, true);
+
+            int loadedCount = (showLayer1 ? 1 : 0) + (showLayer2 ? 1 : 0) + (showLayer3 ? 1 : 0);
+            int total = Mathf.Max(loadedCount, totalLayers > 0 ? totalLayers : 3);
+
+            if (statusText != null)
+            {
+                statusText.text = $"USB DATA LOADED ({loadedCount}/{total}) - Insert remaining USBs to decode.";
+                statusText.color = ColorStatusDefault;
+            }
+
+            if (rootPanel != null)
+            {
+                rootPanel.SetActive(true);
+            }
+        }
+
+        private GameObject ResolveLayer1Object()
+        {
+            if (layer1Panel != null && layer1Panel != rootPanel)
+            {
+                return layer1Panel;
+            }
+
+            if (layer1Text == null) return null;
+
+            Transform parent = layer1Text.transform.parent;
+            if (parent != null
+                && parent.gameObject != gameObject
+                && (rootPanel == null || parent.gameObject != rootPanel)
+                && (layer2Rect == null || !layer2Rect.IsChildOf(parent))
+                && (layer3Rect == null || !layer3Rect.IsChildOf(parent)))
+            {
+                return parent.gameObject;
+            }
+
+            return layer1Text.gameObject;
+        }
+
+        private void SetLayerVisibility(bool showLayer1, bool showLayer2, bool showLayer3)
+        {
+            GameObject layer1Obj = ResolveLayer1Object();
+            if (layer1Obj != null)
+            {
+                layer1Obj.SetActive(showLayer1);
+            }
+
+            if (layer2Rect != null)
+            {
+                layer2Rect.gameObject.SetActive(showLayer2);
+            }
+            else if (layer2Text != null)
+            {
+                layer2Text.gameObject.SetActive(showLayer2);
+            }
+
+            if (layer3Rect != null)
+            {
+                layer3Rect.gameObject.SetActive(showLayer3);
+            }
+            else if (layer3Text != null)
+            {
+                layer3Text.gameObject.SetActive(showLayer3);
+            }
+        }
+
         public void Close()
         {
             if (!IsOpen) return;
 
             IsOpen = false;
             LastClosedFrame = Time.frameCount;
+            _onSolved = null;
 
             if (rootPanel != null)
             {
@@ -208,71 +375,159 @@ namespace Outbreak.UI
         private void PopulateLayers(ChemicalMixingStation station)
         {
             int capA = station != null ? station.CapA : 8;
-            int capB = station != null ? station.CapB : 5;
-            int capC = station != null ? station.CapC : 3;
-            int targetC = station != null ? station.TargetC : 2;
-            int maxPours = station != null ? station.MaxPours : 6;
-            Vector3Int startTemp = station != null ? station.StartTemp : new Vector3Int(40, 60, 50);
-            Vector3Int highVec = station != null ? station.HighVec : new Vector3Int(10, -5, 5);
-            Vector3Int midVec = station != null ? station.MidVec : new Vector3Int(-5, 10, -5);
-            Vector3Int lowVec = station != null ? station.LowVec : new Vector3Int(5, -5, 10);
-            int maxThermal = station != null ? station.MaxThermalMoves : 6;
+            int capB = station != null ? station.CapB : 3;
+            int capC = station != null ? station.CapC : 5;
+            int targetC = station != null ? station.TargetC : 4;
+            int maxPours = station != null ? station.MaxPours : 10;
+            Vector3Int startTemp = station != null ? station.StartTemp : new Vector3Int(45, 42, 28);
+            Vector3Int highVec = station != null ? station.HighVec : new Vector3Int(10, 6, 3);
+            Vector3Int midVec = station != null ? station.MidVec : new Vector3Int(4, 8, -2);
+            Vector3Int lowVec = station != null ? station.LowVec : new Vector3Int(-3, -2, 7);
+            int maxThermal = station != null ? station.MaxThermalMoves : 8;
 
             SyncLayerTextSettings();
 
-            if (layer1Text != null)
+            List<string> vialLines = BuildVialSolutionLines(capA, capB, capC, targetC, maxPours);
+            List<string> thermalLines = BuildThermalSolutionLines(startTemp, highVec, midVec, lowVec, maxThermal);
+
+            var l1 = new List<string>();
+            var l2 = new List<string>();
+            var l3 = new List<string>();
+
+            AddRow(l1, l2, l3, "<b>VACCINE SYNTHESIS FORMULA - SOLUTION GUIDE</b>", " ", " ");
+            AddRow(l1, l2, l3, $"<b>STEP 1 - VIAL POURING (A:{capA} / B:{capB} / C:{capC} ml -> Vial C = {targetC} ml)</b>", " ", " ");
+            for (int i = 0; i < vialLines.Count; i++)
             {
-                layer1Text.text =
-                    "<line-height=36>" +
-                    "<b>BƯỚC 1 — ĐONG DUNG DỊCH (3 LỌ A / B / C)</b>\n" +
-                    "  Dung tích A / B / C:<pos=300>        <pos=365>/<pos=390>        <pos=455>/<pos=480>        <pos=545>ml\n" +
-                    "  Mục tiêu Lọ C:<pos=300>        <pos=365>ml<pos=470>Tối đa:<pos=580>        <pos=645>lần rót\n" +
-                    " \n" +
-                    "<b>BƯỚC 2 — NẠP MẪU VÀO MÁY ĐIỀU NHIỆT (POD)</b>\n" +
-                    "  Gắn ống Vaccine gần hoàn thiện vào Pod trước khi chỉnh nhiệt.\n" +
-                    " \n" +
-                    "<b>BƯỚC 3 — ĐIỀU NHIỆT 3 KHOANG → 50 / 50 / 50 °C</b>\n" +
-                    "  Nhiệt ban đầu:<pos=300>        <pos=365>/<pos=390>        <pos=455>/<pos=480>        <pos=545>°C<pos=610>Tối đa:<pos=720>        <pos=780>bước\n" +
-                    "  HIGH  (K1 / K2 / K3):<pos=300>          <pos=415>|<pos=440>          <pos=555>|<pos=580>\n" +
-                    "  MID   (K1 / K2 / K3):<pos=300>          <pos=415>|<pos=440>          <pos=555>|<pos=580>\n" +
-                    "  LOW   (K1 / K2 / K3):<pos=300>          <pos=415>|<pos=440>          <pos=555>|<pos=580>";
+                AddRow(l1, l2, l3, " ", vialLines[i], " ");
             }
 
-            if (layer2Text != null)
+            AddRow(l1, l2, l3, " ", " ", " ");
+            AddRow(l1, l2, l3, "<b>STEP 2 - LOAD VACCINE INTO POD</b>", " ", " ");
+            AddRow(l1, l2, l3, "  Insert the Near-Stable Vaccine into the Pod before thermal alignment.", " ", " ");
+            AddRow(l1, l2, l3, " ", " ", " ");
+            AddRow(l1, l2, l3, $"<b>STEP 3 - THERMAL ALIGNMENT ({startTemp.x}/{startTemp.y}/{startTemp.z} C -> 50/50/50 C)</b>", " ", " ");
+            for (int i = 0; i < thermalLines.Count; i++)
             {
-                layer2Text.text =
-                    "<line-height=36>" +
-                    " \n" +
-                    $"<pos=310><b>{capA}</b><pos=400><b>{capB}</b><pos=490><b>{capC}</b>\n" +
-                    $"<pos=310><b>{targetC}</b><pos=590><b>{maxPours}</b>\n" +
-                    " \n" +
-                    " \n" +
-                    " \n" +
-                    " \n" +
-                    " \n" +
-                    $"<pos=310><b>{startTemp.x}</b><pos=400><b>{startTemp.y}</b><pos=490><b>{startTemp.z}</b>\n" +
-                    $"<pos=310><b>{FmtDelta(highVec.x)}</b>\n" +
-                    $"<pos=310><b>{FmtDelta(midVec.x)}</b>\n" +
-                    $"<pos=310><b>{FmtDelta(lowVec.x)}</b>";
+                AddRow(l1, l2, l3, " ", " ", thermalLines[i]);
             }
 
-            if (layer3Text != null)
+            if (layer1Text != null) layer1Text.text = JoinLayerLines(l1);
+            if (layer2Text != null) layer2Text.text = JoinLayerLines(l2);
+            if (layer3Text != null) layer3Text.text = JoinLayerLines(l3);
+        }
+
+        private static void AddRow(List<string> l1, List<string> l2, List<string> l3, string t1, string t2, string t3)
+        {
+            l1.Add(t1);
+            l2.Add(t2);
+            l3.Add(t3);
+        }
+
+        private static string JoinLayerLines(List<string> lines)
+        {
+            var sb = new StringBuilder("<line-height=36>");
+            for (int i = 0; i < lines.Count; i++)
             {
-                layer3Text.text =
-                    "<line-height=36>" +
-                    " \n" +
-                    " \n" +
-                    " \n" +
-                    " \n" +
-                    " \n" +
-                    " \n" +
-                    " \n" +
-                    " \n" +
-                    $"<pos=730><b>{maxThermal}</b>\n" +
-                    $"<pos=450><b>{FmtDelta(highVec.y)}</b><pos=590><b>{FmtDelta(highVec.z)}</b>\n" +
-                    $"<pos=450><b>{FmtDelta(midVec.y)}</b><pos=590><b>{FmtDelta(midVec.z)}</b>\n" +
-                    $"<pos=450><b>{FmtDelta(lowVec.y)}</b><pos=590><b>{FmtDelta(lowVec.z)}</b>";
+                if (i > 0) sb.Append('\n');
+                sb.Append(lines[i]);
             }
+            return sb.ToString();
+        }
+
+        private static List<string> BuildVialSolutionLines(int capA, int capB, int capC, int targetC, int maxPours)
+        {
+            var lines = new List<string>();
+            if (!VaccineSynthesisPuzzle.SolveVial(capA, capB, capC, capA, 0, 0, targetC,
+                    out List<VaccineSynthesisPuzzle.VialStep> path))
+            {
+                lines.Add("  No valid vial pouring solution found.");
+                return lines;
+            }
+
+            if (path.Count == 0)
+            {
+                lines.Add("  Vial C already matches the target volume.");
+                return lines;
+            }
+
+            const int stepsPerLine = 4;
+            var sb = new StringBuilder();
+            for (int i = 0; i < path.Count; i++)
+            {
+                if (i % stepsPerLine == 0)
+                {
+                    if (sb.Length > 0)
+                    {
+                        lines.Add(sb.ToString());
+                        sb.Clear();
+                    }
+                    sb.Append("  ");
+                }
+                else
+                {
+                    sb.Append("   ");
+                }
+
+                VaccineSynthesisPuzzle.VialStep step = path[i];
+                sb.Append($"<b>{i + 1}) {VaccineSynthesisPuzzle.VialName(step.From)} -> {VaccineSynthesisPuzzle.VialName(step.To)}</b>");
+            }
+
+            if (sb.Length > 0) lines.Add(sb.ToString());
+            lines.Add($"  Total: {path.Count}/{maxPours} pours");
+            return lines;
+        }
+
+        private static List<string> BuildThermalSolutionLines(
+            Vector3Int startTemp,
+            Vector3Int highVec,
+            Vector3Int midVec,
+            Vector3Int lowVec,
+            int maxThermal)
+        {
+            var lines = new List<string>();
+            int searchDepth = Mathf.Max(maxThermal, VaccineSynthesisPuzzle.MaxThermalSearchDepth);
+            VaccineSynthesisPuzzle.ThermalSolution sol = VaccineSynthesisPuzzle.SolveThermal(
+                startTemp, highVec, midVec, lowVec, searchDepth);
+
+            if (!sol.Solvable)
+            {
+                lines.Add("  No valid thermal button sequence found.");
+                return lines;
+            }
+
+            if (sol.MinSteps == 0 || sol.ButtonSequence == null || sol.ButtonSequence.Count == 0)
+            {
+                lines.Add("  All 3 chambers are already at 50 / 50 / 50 C.");
+                return lines;
+            }
+
+            const int buttonsPerLine = 6;
+            var sb = new StringBuilder();
+            for (int i = 0; i < sol.ButtonSequence.Count; i++)
+            {
+                if (i % buttonsPerLine == 0)
+                {
+                    if (sb.Length > 0)
+                    {
+                        lines.Add(sb.ToString());
+                        sb.Clear();
+                    }
+                    sb.Append(i == 0 ? "  Order: <b>" : "  <b>-> ");
+                }
+                else
+                {
+                    sb.Append(" -> ");
+                }
+
+                sb.Append(ChemicalMixingStation.ButtonName(sol.ButtonSequence[i]));
+
+                bool lineEnd = (i % buttonsPerLine == buttonsPerLine - 1) || (i == sol.ButtonSequence.Count - 1);
+                if (lineEnd) sb.Append("</b>");
+            }
+
+            if (sb.Length > 0) lines.Add(sb.ToString());
+            lines.Add($"  Total: {sol.MinSteps}/{maxThermal} steps (HIGH x{sol.HighPresses} | MID x{sol.MidPresses} | LOW x{sol.LowPresses})");
+            return lines;
         }
 
         private void SyncLayerTextSettings()
@@ -293,11 +548,6 @@ namespace Outbreak.UI
             tmp.paragraphSpacing = 0f;
             tmp.extraPadding = false;
             tmp.fontSize = fontSize;
-        }
-
-        private static string FmtDelta(int value)
-        {
-            return value >= 0 ? $"+{value}" : value.ToString();
         }
 
         private void RandomizeLayerPositions()
@@ -367,11 +617,17 @@ namespace Outbreak.UI
 
             if (statusText != null)
             {
-                statusText.text = "ĐÃ KHỚP — Đã ghép Tài Liệu Công Thức Chuẩn!";
+                statusText.text = "ALIGNED - 3 USBs decoded! Press E at the terminal anytime to view.";
                 statusText.color = ColorStatusComplete;
             }
 
-            if (_inventory != null && _inventory.CanCombineMg4Formula())
+            if (_onSolved != null)
+            {
+                System.Action callback = _onSolved;
+                _onSolved = null;
+                callback.Invoke();
+            }
+            else if (_inventory != null && _inventory.CanCombineMg4Formula())
             {
                 _inventory.RequestCombineMg4Formula();
             }

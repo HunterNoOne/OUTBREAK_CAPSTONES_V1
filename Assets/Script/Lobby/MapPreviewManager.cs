@@ -208,7 +208,7 @@ namespace OUTBREAK.Lobby
             }
             hiddenCanvases.Clear();
 
-            string target = string.IsNullOrEmpty(returnSceneName) ? "Trieu_Lobby_V2" : returnSceneName;
+            string target = string.IsNullOrEmpty(returnSceneName) ? "Trieu_Lobby_V3" : returnSceneName;
             Instance = null;
             Destroy(gameObject);
             SceneManager.LoadScene(target, LoadSceneMode.Single);

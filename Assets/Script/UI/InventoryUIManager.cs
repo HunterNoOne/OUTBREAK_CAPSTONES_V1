@@ -39,11 +39,6 @@ namespace Outbreak.UI
         public Image dragGhostImage;
         private InventorySlotUI _draggingSlot;
 
-        [Header("MG4 Formula Combine")]
-        [SerializeField] private Button mg4CombineButton;
-        [SerializeField] private TMP_Text mg4CombineLabel;
-        [SerializeField] private FormulaOverlayMinigameUI formulaOverlayUI;
-
         private InventoryManager _inventorySource;
         private int _currentSelectedSlot = 0;
 
@@ -86,12 +81,6 @@ namespace Outbreak.UI
             if (inventoryBagPanel != null)
             {
                 inventoryBagPanel.SetActive(false);
-            }
-
-            if (mg4CombineButton != null)
-            {
-                mg4CombineButton.onClick.AddListener(OnMg4CombineClicked);
-                mg4CombineButton.gameObject.SetActive(false);
             }
 
             HideTooltip();
@@ -421,10 +410,6 @@ namespace Outbreak.UI
         private void OnDestroy()
         {
             IsBagOpen = false;
-            if (mg4CombineButton != null)
-            {
-                mg4CombineButton.onClick.RemoveListener(OnMg4CombineClicked);
-            }
             if (_inventorySource != null)
             {
                 _inventorySource.OnInventoryChanged -= HandleInventoryChanged;
@@ -513,7 +498,6 @@ namespace Outbreak.UI
         public void CloseBag()
         {
             if (inventoryBagPanel != null) inventoryBagPanel.SetActive(false);
-            if (mg4CombineButton != null) mg4CombineButton.gameObject.SetActive(false);
             IsBagOpen = false;
             LastClosedFrame = Time.frameCount;
             EndDrag();
@@ -545,7 +529,6 @@ namespace Outbreak.UI
                 HandleInventoryChanged();
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
-                RefreshMg4CombineButton();
             }
             else
             {
@@ -553,7 +536,6 @@ namespace Outbreak.UI
                 Cursor.visible = false;
                 EndDrag();
                 HideTooltip();
-                if (mg4CombineButton != null) mg4CombineButton.gameObject.SetActive(false);
             }
         }
 
@@ -799,13 +781,6 @@ namespace Outbreak.UI
                     if (data != null)
                     {
                         string itemIdLower = data.itemId.ToLower();
-                        // Phiếu công thức: mở UI đọc, không toast "đã sử dụng"
-                        if (itemIdLower.Contains("mg4_formula"))
-                        {
-                            _inventorySource.RequestUseItem(slotIndex);
-                            return;
-                        }
-
                         string useMsg = $"Đã sử dụng {data.itemName}!";
                         if (itemIdLower.Contains("adrenaline"))
                         {
@@ -873,62 +848,6 @@ namespace Outbreak.UI
             }
 
             SetSelectedSlot(_currentSelectedSlot);
-            if (IsBagOpen) RefreshMg4CombineButton();
-        }
-
-        private void RefreshMg4CombineButton()
-        {
-            if (mg4CombineButton == null) return;
-
-            int fragmentCount = _inventorySource == null ? 0
-                : (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Frag1) ? 1 : 0)
-                  + (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Frag2) ? 1 : 0)
-                  + (_inventorySource.HasItem(Outbreak.Game.Mg4FormulaItems.Frag3) ? 1 : 0);
-            bool canCombine = _inventorySource != null && _inventorySource.CanCombineMg4Formula();
-            bool show = IsBagOpen && inventoryBagPanel != null && inventoryBagPanel.activeInHierarchy && fragmentCount > 0;
-
-            mg4CombineButton.gameObject.SetActive(show);
-            mg4CombineButton.interactable = fragmentCount > 0;
-            if (mg4CombineLabel != null)
-            {
-                mg4CombineLabel.text = canCombine ? "GHÉP CÔNG THỨC (3 LỚP)" : "ĐỌC MẢNH PHIẾU";
-            }
-        }
-
-        private void OnMg4CombineClicked()
-        {
-            if (_inventorySource == null) return;
-            Outbreak.Game.ChemicalMixingStation station =
-                UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
-
-            if (_inventorySource.CanCombineMg4Formula())
-            {
-                CloseBag();
-                if (formulaOverlayUI != null)
-                {
-                    formulaOverlayUI.Show(_inventorySource, station);
-                }
-                else
-                {
-                    FormulaOverlayMinigameUI.Open(_inventorySource, station);
-                }
-                return;
-            }
-
-            string[] pages =
-            {
-                Outbreak.Game.Mg4FormulaItems.Frag1,
-                Outbreak.Game.Mg4FormulaItems.Frag2,
-                Outbreak.Game.Mg4FormulaItems.Frag3
-            };
-            for (int page = 0; page < pages.Length; page++)
-            {
-                if (!_inventorySource.HasItem(pages[page])) continue;
-                PlayerController player = _inventorySource.GetComponent<PlayerController>();
-                if (station != null && player != null)
-                    station.OpenFormulaFromInventory(player, page + 1);
-                return;
-            }
         }
     }
 }

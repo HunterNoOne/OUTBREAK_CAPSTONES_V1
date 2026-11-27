@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>Right-click / F: mở bản chính thức (3 phần) từ túi — không tiêu hao.</summary>
+    /// <summary>Right-click / F: open the official assembled formula sheet from inventory (non-consumable).</summary>
     public sealed class Mg4FormulaDocumentBehavior : IItemBehavior
     {
         public string ItemId => Mg4FormulaItems.Complete;
@@ -17,7 +17,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             ChemicalMixingStation station = Object.FindFirstObjectByType<ChemicalMixingStation>();
             if (station == null)
             {
-                ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
+                ItemToastNotificationUI.ShowNotification("Chemical mixing station not found.");
                 return false;
             }
 

@@ -53,24 +53,15 @@ namespace Outbreak.Game
             OpenFormulaLocal(player, pageNumber, ResolvePageTexture(pageNumber), canCollectPage: false);
         }
 
-        /// <summary>Xem bản chính thức (3 phần ghép) từ túi — không tiêu hao.</summary>
         public bool OpenAssembledFormulaFromInventory(PlayerController player)
         {
             EnsureOfflineInitialized();
-            if (player == null || !player.HasInputAuthority) return false;
-            if (!BeginLocalUI(player)) return false;
+            if (player == null || !player.HasInputAuthority || _isOpen) return false;
 
-            _isFormulaView = true;
-            _openFormulaPage = 0; // assembled
-            _openFormulaTexture = ResolvePageTexture(1);
-            _openFormulaCanCollect = false;
             _readFirstPage = _readSecondPage = _readThirdPage = true;
+            Outbreak.UI.FormulaOverlayMinigameUI overlay = Outbreak.UI.FormulaOverlayMinigameUI.OpenAssembled(this);
+            if (overlay == null) return false;
 
-            if (_chemicalTaskUI != null)
-            {
-                BuildAssembledFormulaTexts(out string title, out string subtitle, out string body, out string footer);
-                _chemicalTaskUI.ShowFormula(this, _openFormulaTexture, title, subtitle, body, footer, false);
-            }
             InteractionUI.Instance?.Hide();
             return true;
         }
@@ -152,11 +143,6 @@ namespace Outbreak.Game
                 HoldsFragment3 = LocalPlayerHoldsFragment(3),
                 HasFormulaUnlocked = HasFormulaUnlocked
             };
-        }
-
-        /// <summary>Called after inventory combine succeeds.</summary>
-        public void UnlockFormulaThermalFromAssemble()
-        {
         }
 
         private static bool LocalPlayerHoldsFragment(int pageNumber)

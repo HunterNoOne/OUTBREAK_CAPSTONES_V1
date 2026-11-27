@@ -1,52 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Search, RefreshCw, Shield, Ban, UserCheck, Edit2, ChevronDown, X } from 'lucide-react';
+import { Search, RefreshCw, Ban, UserCheck } from 'lucide-react';
 import { adminApi } from '../api';
 
 const ROLE_OPTIONS = ['All', 'Admin', 'Manager', 'Player'];
-
-const RoleBadge = ({ role }) => {
-  const map = {
-    Admin:   'badge-admin',
-    Manager: 'badge-manager',
-    Player:  'badge-player',
-  };
-  return <span className={map[role] || 'badge-player'}>{role}</span>;
-};
-
-function EloEditModal({ user, onClose, onSave }) {
-  const [elo, setElo] = useState(user.eloRating ?? 1000);
-  const [saving, setSaving] = useState(false);
-  const handleSave = async () => {
-    setSaving(true);
-    await onSave(parseFloat(elo));
-    setSaving(false);
-    onClose();
-  };
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="card w-80">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-slate-100">Chỉnh ELO — {user.username}</h3>
-          <button onClick={onClose}><X size={16} className="text-slate-400" /></button>
-        </div>
-        <input type="number" value={elo} onChange={e => setElo(e.target.value)} className="input mb-4" min={0} max={5000} />
-        <div className="flex gap-2">
-          <button onClick={onClose} className="btn-ghost flex-1">Hủy</button>
-          <button onClick={handleSave} disabled={saving} className="btn-primary flex-1">
-            {saving ? 'Đang lưu...' : 'Lưu'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function PageUsers() {
   const [users, setUsers]       = useState([]);
   const [loading, setLoading]   = useState(true);
   const [search, setSearch]     = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
-  const [editEloUser, setEditEloUser] = useState(null);
   const [saving, setSaving]     = useState(null);
 
   const loadUsers = useCallback(async () => {
@@ -75,11 +37,6 @@ export default function PageUsers() {
     await adminApi.toggleBan(uid, !isBanned);
     setUsers(prev => prev.map(u => u.uid === uid ? { ...u, isBanned: !isBanned } : u));
     setSaving(null);
-  };
-
-  const handleEloSave = async (elo) => {
-    await adminApi.updateElo(editEloUser.uid, elo);
-    setUsers(prev => prev.map(u => u.uid === editEloUser.uid ? { ...u, eloRating: elo } : u));
   };
 
   return (
@@ -131,7 +88,7 @@ export default function PageUsers() {
                 <th className="table-header text-left">Người Dùng</th>
                 <th className="table-header text-left">Email</th>
                 <th className="table-header text-center">Role</th>
-                <th className="table-header text-center">ELO</th>
+                <th className="table-header text-center">Coins</th>
                 <th className="table-header text-center">Trạng Thái</th>
                 <th className="table-header text-center">Thao Tác</th>
               </tr>
@@ -166,12 +123,7 @@ export default function PageUsers() {
                     </select>
                   </td>
                   <td className="table-cell text-center">
-                    <div className="flex items-center justify-center gap-1">
-                      <span className="text-amber-300 font-semibold">{Math.round(user.eloRating)}</span>
-                      <button onClick={() => setEditEloUser(user)} className="text-slate-500 hover:text-slate-300">
-                        <Edit2 size={12} />
-                      </button>
-                    </div>
+                    <span className="text-amber-300 font-semibold">{user.coins ?? 0}</span>
                   </td>
                   <td className="table-cell text-center">
                     {user.isBanned
@@ -198,10 +150,6 @@ export default function PageUsers() {
           </div>
         )}
       </div>
-
-      {editEloUser && (
-        <EloEditModal user={editEloUser} onClose={() => setEditEloUser(null)} onSave={handleEloSave} />
-      )}
     </div>
   );
 }

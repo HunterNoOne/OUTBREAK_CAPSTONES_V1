@@ -1,3 +1,4 @@
+using Outbreak.Character;
 using UnityEngine;
 
 namespace Outbreak.Infected
@@ -6,7 +7,7 @@ namespace Outbreak.Infected
     /// Keeps gameplay scripts bound to the active Infected visual animator.
     /// The fallback preserves compatibility with the survivor and legacy prefabs.
     /// </summary>
-    public sealed class InfectedAnimatorResolver : MonoBehaviour
+    public sealed class InfectedAnimatorResolver : MonoBehaviour, IAnimatorResolver
     {
         [SerializeField] private Animator animator;
 

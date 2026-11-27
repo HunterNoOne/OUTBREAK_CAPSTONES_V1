@@ -2,7 +2,7 @@ using Outbreak.Inventory;
 
 namespace Outbreak.Game
 {
-    /// <summary>Item IDs for MG4 formula fragments → assembled document.</summary>
+    /// <summary>Item IDs for MG4 formula USBs and decoded drive.</summary>
     public static class Mg4FormulaItems
     {
         public const string Frag1 = "item_mg4_formula_1";
@@ -20,15 +20,15 @@ namespace Outbreak.Game
 
         public static string FragmentDisplayName(int pageNumber) => pageNumber switch
         {
-            1 => "Mảnh Phiếu Công Thức 1/3",
-            2 => "Mảnh Phiếu Công Thức 2/3",
-            3 => "Mảnh Phiếu Công Thức 3/3",
-            _ => "Mảnh Phiếu Công Thức"
+            1 => "Formula USB 1/3",
+            2 => "Formula USB 2/3",
+            3 => "Formula USB 3/3",
+            _ => "Formula USB"
         };
 
-        public const string CompleteDisplayName = "Phiếu Công Thức (Bản Chính Thức)";
+        public const string CompleteDisplayName = "Decoded Formula Drive";
 
-        /// <summary>Túi đã có đúng mảnh này, hoặc đã có bản chính thức.</summary>
+        /// <summary>Returns true if the player holds this USB or the decoded drive.</summary>
         public static bool HoldsFragmentOrComplete(PlayerController player, int pageNumber)
         {
             InventoryManager inventory = player != null ? player.Inventory : null;

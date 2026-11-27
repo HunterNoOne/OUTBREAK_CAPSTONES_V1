@@ -1,10 +1,11 @@
 using Fusion;
 using UnityEngine;
+using Outbreak.Character;
 using Outbreak.Inventory;
 using OUTBREAK;
 
 
-public partial class PlayerController : NetworkBehaviour
+public partial class PlayerController : CharacterControllerBase
 {
     // ── Movement Settings ─────────────────────────────────────────────
     [Header("Movement Settings")]
@@ -13,26 +14,9 @@ public partial class PlayerController : NetworkBehaviour
     [SerializeField, Min(0f)] private float runSpeed = 12f;
     [SerializeField] private float rotationSpeed = 15f;
     [SerializeField] private float jumpForce = 6f;
-    [SerializeField] private float gravity = -18f;
-
-    [Networked] private float verticalVelocity { get; set; }
-
-    // ── Knockback & Stun ──────────────────────────────────────────────
-    [Networked] private Vector3 _knockbackVelocity { get; set; }
-    [Networked] private float _stunTimeRemaining { get; set; }
-    // Chỉ được đặt bởi Hành động 1 của NPC_Attack_Cube. Đồng bộ để đúng người chơi
-    // bị tấn công thấy panel "BỊ CHOÁNG" với thời gian còn lại chính xác.
-    [Networked] private float _npcStunPanelTimeRemaining { get; set; }
-    [Networked] private float _npcDetentionPanelTimeRemaining { get; set; }
-    [Networked] private TickTimer _knockbackImmunityTimer { get; set; }
-    [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
 
     public static PlayerController LocalPlayer { get; private set; }
     public static readonly System.Collections.Generic.List<PlayerController> AllPlayers = new System.Collections.Generic.List<PlayerController>();
-
-    public bool IsStunned => _stunTimeRemaining > 0f;
-    public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
-    public float NPCDetentionPanelTimeRemaining => _npcDetentionPanelTimeRemaining;
 
     // ── Seat State ────────────────────────────────────────────────────
     [Networked] public NetworkBool IsSeated { get; set; }
@@ -44,10 +28,6 @@ public partial class PlayerController : NetworkBehaviour
     [Networked] public int SelectedMapIndex { get; set; }
 
     // ── Components ────────────────────────────────────────────────────
-    private CharacterController characterController;
-    private PlayerStamina playerStamina;
-    private OUTBREAK.Game.PlayerState _playerState;
-    private OUTBREAK.Game.PlayerStats _playerStats;
     private Outbreak.Inventory.InventoryManager _inventoryManager;
     private OUTBREAK.Game.InfectedAbilityController _cachedInfectedAbilityController;
 
@@ -88,12 +68,9 @@ public partial class PlayerController : NetworkBehaviour
         AllPlayers.Remove(this);
     }
 
-    private void Awake()
+    protected override void Awake()
     {
-        characterController = GetComponent<CharacterController>();
-        playerStamina = GetComponent<PlayerStamina>();
-        _playerState = GetComponent<OUTBREAK.Game.PlayerState>();
-        _playerStats = GetComponent<OUTBREAK.Game.PlayerStats>();
+        base.Awake();
         _inventoryManager = GetComponent<Outbreak.Inventory.InventoryManager>();
         _cachedInfectedAbilityController = GetComponent<OUTBREAK.Game.InfectedAbilityController>();
         _animator = GetComponentInChildren<Animator>();
@@ -102,8 +79,7 @@ public partial class PlayerController : NetworkBehaviour
 
     public override void Spawned()
     {
-        if (characterController != null)
-            characterController.enabled = HasStateAuthority;
+        base.Spawned();
 
         // Đảm bảo CapsuleCollider (Trigger) luôn bật trên cả Host và Proxy
         // để PlayerInteractionDetector quét được tương tác cứu nạn (RescueInteractable).

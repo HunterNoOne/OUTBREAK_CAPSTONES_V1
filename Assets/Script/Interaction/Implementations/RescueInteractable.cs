@@ -297,6 +297,9 @@ namespace Outbreak.Interaction.Implementations
         {
             if (_targetState == null || rescuerPlayer == null) return;
 
+            PlayerRef rescuerRef = rescuerPlayer.Object != null && rescuerPlayer.Object.IsValid
+                ? rescuerPlayer.Object.InputAuthority
+                : PlayerRef.None;
             var rescuerInv = rescuerPlayer.GetComponent<InventoryManager>();
             bool hasVaccine = HasVaccineItem(rescuerInv, out string vId);
             bool hasMedkit = rescuerInv != null && (rescuerInv.HasItem("item_medkit") || rescuerInv.HasItem("medkit") || rescuerInv.HasItem("Medkit"));
@@ -306,12 +309,12 @@ namespace Outbreak.Interaction.Implementations
                 if (hasVaccine)
                 {
                     rescuerInv.RemoveItemById(vId, 1);
-                    _targetState.Revive(percentToReduceOnVaccineRevive);
+                    _targetState.Revive(percentToReduceOnVaccineRevive, rescuerRef);
                     Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã dùng Vaccine ({vId}) cứu sống và giải độc cho {_targetState.name}!</color>");
                 }
                 else
                 {
-                    _targetState.Revive(percentToReduceOnBasicRevive);
+                    _targetState.Revive(percentToReduceOnBasicRevive, rescuerRef);
                     Debug.Log($"<color=#FFAA00>[RescueInteractable] {rescuerPlayer.name} sơ cứu thô sơ cho {_targetState.name} (không có Vaccine)!</color>");
                 }
             }

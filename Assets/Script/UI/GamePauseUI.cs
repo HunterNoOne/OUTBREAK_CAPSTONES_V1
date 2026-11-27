@@ -245,12 +245,12 @@ namespace OUTBREAK.UI
             // 4. Ngắt kết nối mạng an toàn qua NetworkManager
             if (NetWorkManager.Instance != null)
             {
-                NetWorkManager.Instance.LobbySceneName = "Trieu_Lobby_V2";
+                NetWorkManager.Instance.LobbySceneName = "Trieu_Lobby_V3";
                 NetWorkManager.Instance.Disconnect();
             }
             else
             {
-                string targetScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2") ? "Trieu_Lobby_V2" : "Dat_Lobby";
+                string targetScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V3") ? "Trieu_Lobby_V3" : "Trieu_Lobby_V2";
                 UnityEngine.SceneManagement.SceneManager.LoadScene(targetScene);
             }
         }

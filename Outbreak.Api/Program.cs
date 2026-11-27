@@ -98,6 +98,8 @@ builder.Services.AddSingleton(_ =>
 
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IRequestAuthenticator, FirebaseRequestAuthenticator>();
+builder.Services.AddScoped<IMatchHistoryService, MatchHistoryService>();
 
 // Educational / Quiz Services
 builder.Services.AddHttpClient<IAiQuizService, GeminiAiQuizService>();

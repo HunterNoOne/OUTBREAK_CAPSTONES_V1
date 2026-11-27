@@ -27,7 +27,6 @@ export const adminApi = {
   getUsers:     (search, role) => api.get('/api/admin/users', { params: { search, role, limit: 100 } }).then(r => r.data),
   updateRole:   (uid, role)    => api.put(`/api/admin/users/${uid}/role`, { role }),
   toggleBan:    (uid, isBanned)=> api.put(`/api/admin/users/${uid}/ban`, { isBanned }),
-  updateElo:    (uid, eloRating)=>api.put(`/api/admin/users/${uid}/elo`, { eloRating }),
   
   getAiConfig:    ()     => api.get('/api/admin/config/ai').then(r => r.data),
   updateAiConfig: (cfg)  => api.put('/api/admin/config/ai', cfg),

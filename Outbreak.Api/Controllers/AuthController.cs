@@ -25,7 +25,7 @@ public class AuthController : ControllerBase
 
     /// <summary>
     /// Authenticate directly with Email and Password.
-    /// Returns Firebase ID Token and user profile with current ELO rating.
+    /// Returns Firebase ID Token and user profile.
     /// </summary>
     [HttpPost("login")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]

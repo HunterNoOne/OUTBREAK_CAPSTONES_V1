@@ -514,9 +514,13 @@ namespace Outbreak.UI
             }
 
             // 10. Nhóm Chìa khóa & Nhiệm vụ / Mục tiêu (Key, Core, Formula...)
+            if (string.Equals(id, Outbreak.Game.Mg4FormulaItems.Complete, System.StringComparison.OrdinalIgnoreCase))
+            {
+                return "<color=#25D9CD>[F] View decoded formula / [E] at Lab PC</color>  <color=#8492A6>|  [I] Details</color>";
+            }
             if (idLower.Contains("mg4_formula"))
             {
-                return "<color=#25D9CD>[F] Đọc phiếu công thức điều chế</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                return "<color=#25D9CD>[E] Plug 3 USBs into Lab Computer</color>  <color=#8492A6>|  [I] Details</color>";
             }
             if ((itemData != null && itemData.itemType == ItemType.Key) || idLower.Contains("key"))
             {
