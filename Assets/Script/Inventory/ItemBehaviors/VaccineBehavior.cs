@@ -33,7 +33,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (!hasInfection)
             {
-                ItemToastNotificationUI.ShowNotification("Cơ thể hoàn toàn khỏe mạnh, không cần tiêm vaccine!");
+                ItemToastNotificationUI.ShowNotification("Subject is completely healthy, vaccine injection not needed!");
                 return false;
             }
 
@@ -50,7 +50,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             PlayInjectionSFX(user);
 
-            string toastMsg = "Đã tiêm Vaccine! (Ức chế virus dịch bệnh, giải độc và hồi thể lực)";
+            string toastMsg = "Injected Vaccine! (Virus suppressed, detoxified, restored stamina)";
             ItemToastNotificationUI.ShowNotification(toastMsg);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 

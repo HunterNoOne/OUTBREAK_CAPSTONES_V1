@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_mg4_empty_phial_c
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_empty_phial_c
-  itemName: "L\u1ECD R\u1ED7ng C"
-  description: "L\u1ECD th\u1EE7y tinh r\u1ED7ng C. C\u1EA7n \u0111\u1EE7 l\u1ECD A, B v\xE0 C r\u1ED3i mang t\u1EDBi b\xE0n pha ch\u1EBF."
+  itemName: "Empty Phial C"
+  description: "Empty glass vial C. Ready for reagent measurements."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21301, type: 3}
   maxStack: 1
   itemType: 4

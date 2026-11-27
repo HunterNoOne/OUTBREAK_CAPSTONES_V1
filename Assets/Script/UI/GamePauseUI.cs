@@ -226,7 +226,7 @@ namespace OUTBREAK.UI
             {
                 btnLeaveMatch.interactable = false;
                 var txt = btnLeaveMatch.GetComponentInChildren<TextMeshProUGUI>();
-                if (txt != null) txt.text = "ĐANG RỜI TRẬN...";
+                if (txt != null) txt.text = "LEAVING MATCH...";
             }
             if (btnResume != null) btnResume.interactable = false;
             if (btnSettings != null) btnSettings.interactable = false;

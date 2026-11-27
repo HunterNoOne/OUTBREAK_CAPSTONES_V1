@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_energy
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_energy
-  itemName: Than
-  description: 
+  itemName: "Coal"
+  description: "High-energy solid fuel used to power the emergency generator."
   icon: {fileID: 21300000, guid: f8aac7c4211764f40959574f582e471d, type: 3}
   maxStack: 5
   itemType: 3

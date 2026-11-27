@@ -43,7 +43,7 @@ namespace Outbreak.Game.UI
                     
                     if (statusText != null)
                     {
-                        statusText.text = "ĐANG PHÂN TÍCH Y TẾ...";
+                        statusText.text = "ANALYZING MEDICAL DATA...";
                         statusText.color = Color.yellow;
                     }
                     if (timerText != null)

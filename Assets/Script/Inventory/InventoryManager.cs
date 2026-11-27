@@ -665,7 +665,7 @@ namespace Outbreak.Inventory
                 RPC_NotifyMg4FormulaCombined();
             else
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                    "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Click trái để đọc.");
+                    "Combined 3 fragments → Formula Sheet (Official). Left click to read.");
             return true;
         }
 
@@ -673,7 +673,7 @@ namespace Outbreak.Inventory
         private void RPC_NotifyMg4FormulaCombined()
         {
             Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Click trái để đọc.");
+                "Combined 3 fragments → Formula Sheet (Official). Left click to read.");
         }
 
         private InventoryItem[] CreateSnapshot()
@@ -883,7 +883,7 @@ namespace Outbreak.Inventory
             var station = UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
             if (player == null || station == null)
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Mixing station not found to read formula.");
                 return true;
             }
 
@@ -893,7 +893,7 @@ namespace Outbreak.Inventory
             {
                 if (!station.OpenAssembledFormulaFromInventory(player))
                     Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                        "Chưa mở được bản công thức. Hãy đóng giao diện hiện tại rồi thử lại.");
+                        "Cannot open formula sheet. Close current UI and try again.");
             }
             else
             {
@@ -1298,28 +1298,28 @@ namespace Outbreak.Inventory
             if (idLower.Contains("adrenaline"))
             {
                 Outbreak.UI.StatusBuffHUD.TriggerAdrenalineBuff(10f);
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Injected Adrenaline Syringe! (+100% Stamina)");
             }
             else if (idLower.Contains("gloves"))
             {
                 Outbreak.UI.StatusBuffHUD.TriggerGlovesBuff();
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Equipped Sterile Gloves! (+30% Repair Speed)");
             }
             else if (idLower.Contains("sedative") || idLower.Contains("pill"))
             {
                 Outbreak.UI.StatusBuffHUD.TriggerSedativeBuff(30f);
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã uống Thuốc An Thần! (Giảm căng thẳng)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Consumed Sedative! (Reduced Stress)");
             }
             else if (idLower.Contains("mask"))
             {
                 Outbreak.UI.StatusBuffHUD.TriggerMaskBuff();
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Khẩu Trang Y Tế! (Bảo hộ)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Equipped Protective Mask! (Protection)");
             }
             else
             {
                 ItemData d = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
                 string name = d != null ? d.itemName : itemId;
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"Đã sử dụng {name}!");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"Used {name}!");
             }
         }
 

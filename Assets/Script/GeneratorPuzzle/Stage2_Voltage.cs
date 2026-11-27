@@ -130,7 +130,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 }
 
                 float timeLeft = Mathf.Max(0f, stabilizeDuration - currentStabilizeTimer);
-                SetStabilizeText($"ĐANG ỔN ĐỊNH DÒNG ĐIỆN: {timeLeft:F1}s");
+                SetStabilizeText($"STABILIZING VOLTAGE: {timeLeft:F1}s");
 
                 if (currentStabilizeTimer >= stabilizeDuration)
                 {
@@ -282,7 +282,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (currentVoltage < targetVoltage)
             {
                 int diff = targetVoltage - currentVoltage;
-                SetStatusText($"THIẾU ĐIỆN ÁP: CẦN THÊM +{diff}V ĐỂ ĐẠT 220V", normalUnderColor);
+                SetStatusText($"UNDER VOLTAGE: NEED +{diff}V TO REACH 220V", normalUnderColor);
 
                 if (voltageMeterFill != null) voltageMeterFill.color = normalUnderColor;
                 if (statusLedIndicator != null) statusLedIndicator.color = normalUnderColor;
@@ -291,7 +291,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             else if (currentVoltage > targetVoltage)
             {
                 int diff = currentVoltage - targetVoltage;
-                SetStatusText($"CẢNH BÁO: QUÁ TẢI +{diff}V! NGUY CƠ CHÁY NỔ MÁY PHÁT!", overloadRedColor);
+                SetStatusText($"WARNING: OVERVOLTAGE +{diff}V! GENERATOR OVERLOAD HAZARD!", overloadRedColor);
 
                 if (voltageMeterFill != null) voltageMeterFill.color = overloadRedColor;
                 if (statusLedIndicator != null) statusLedIndicator.color = overloadRedColor;
@@ -299,7 +299,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             // Trạng thái 3: CÂN BẰNG CHUẨN (= 220V)
             else
             {
-                SetStatusText("ĐIỆN ÁP CHUẨN XÁC 220V! ĐANG DUY TRÌ ỔN ĐỊNH...", balancedGreenColor);
+                SetStatusText("EXACT 220V REACHED! MAINTAINING STABILITY...", balancedGreenColor);
 
                 if (voltageMeterFill != null) voltageMeterFill.color = balancedGreenColor;
                 if (statusLedIndicator != null) statusLedIndicator.color = balancedGreenColor;
@@ -328,7 +328,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
         private void UpdateStaticLabels()
         {
-            string targetStr = $"MỤC TIÊU: {targetVoltage} V";
+            string targetStr = $"{targetVoltage} V";
             if (targetVoltageTmp != null) targetVoltageTmp.text = targetStr;
             if (targetVoltageText != null) targetVoltageText.text = targetStr;
         }
@@ -359,7 +359,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 if (switches[i] == null) continue;
                 switches[i].SetInteractable(true);
                 int val = (i < chosenPreset.Length) ? chosenPreset[i] : (Random.Range(1, 5) * 20);
-                string label = $"MẠCH #{i + 1}";
+                string label = $"CIRCUIT #{i + 1}";
                 switches[i].SetVoltageValue(val, label);
 
                 // Ban đầu tắt hết hoặc bật ngẫu nhiên sao cho tổng != 220
@@ -380,8 +380,8 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (isSolved) return;
             isSolved = true;
 
-            SetStatusText("<color=#10B981><b>HOÀN THÀNH VÒNG 2! ĐÃ CÂN BẰNG ĐIỆN ÁP 220V THÀNH CÔNG!</b></color>", balancedGreenColor);
-            SetStabilizeText("ĐÃ KHÓA ỔN ĐỊNH!");
+            SetStatusText("<color=#10B981><b>ROUND 2 COMPLETE! 220V VOLTAGE BALANCED!</b></color>", balancedGreenColor);
+            SetStabilizeText("STABILIZED & LOCKED!");
             PlaySound(successSound);
 
             Debug.Log("<color=green><b>[GeneratorPuzzle]</b> VÒNG 2 THÀNH CÔNG! ĐIỆN ÁP 220V ĐÃ CÂN BẰNG!</color>");

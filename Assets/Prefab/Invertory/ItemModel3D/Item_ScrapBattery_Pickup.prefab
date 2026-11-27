@@ -189,10 +189,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.5
-  promptMessage: "Nh\u1EB7t [E]"
+  promptMessage: "[E] Pick up"
   maxInteractionDistance: 3.5
   itemId: item_scrap_battery
-  itemName: "Pin Ph\u1EBF Li\u1EC7u"
+  itemName: "Scrap Battery"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

@@ -159,7 +159,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "Nh\u1EB7t Adrenaline"
+  promptMessage: "[E] Pick up Adrenaline Syringe"
   maxInteractionDistance: 3
   itemId: item_adrenaline
   itemName: Adrenaline

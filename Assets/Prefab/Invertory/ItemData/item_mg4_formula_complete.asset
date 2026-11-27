@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: item_mg4_formula_complete
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_formula_complete
-  itemName: "Phi\u1EBFu C\xF4ng Th\u1EE9c (B\u1EA3n Ch\xEDnh Th\u1EE9c)"
-  description: "B\u1EA3n c\xF4ng th\u1EE9c ho\xE0n ch\u1EC9nh. M\u1EDF t\xFAi r\u1ED3i
-    click tr\xE1i v\xE0o phi\u1EBFu ho\u1EB7c b\u1EA5m \u0110\u1ECCC C\xD4NG TH\u1EE8C
-    \u0111\u1EC3 xem."
+  itemName: "Formula Sheet (Official)"
+  description: "Complete chemical synthesis formula sheet. Left-click to read."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21305, type: 3}
   maxStack: 1
   itemType: 4

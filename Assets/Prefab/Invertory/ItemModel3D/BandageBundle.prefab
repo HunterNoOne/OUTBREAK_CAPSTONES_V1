@@ -318,10 +318,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3.5
   itemId: resource_bandage
-  itemName: "B\u0103ng G\u1EA1c"
+  itemName: "Bandage"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

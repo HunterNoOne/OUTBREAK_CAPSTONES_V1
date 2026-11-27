@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: item_mg4_empty_phial
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_empty_phial
-  itemName: "L\u1ECD R\u1ED7ng Pha Ch\u1EBF"
-  description: "L\u1ECD th\u1EE7y tinh r\u1ED7ng. Nh\u1EB7t \u0111\u1EE7 3 l\u1ECD
-    r\u1ED3i mang t\u1EDBi b\xE0n pha ch\u1EBF \u0111\u1EC3 b\u1EAFt \u0111\u1EA7u
-    b\u01B0\u1EDBc \u0111ong dung d\u1ECBch."
+  itemName: "Empty Mixing Phial"
+  description: "Empty glass vial. Pick up to prepare and mix chemical reagents."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21301, type: 3}
   maxStack: 3
   itemType: 4

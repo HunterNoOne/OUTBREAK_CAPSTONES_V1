@@ -83,31 +83,31 @@ namespace Outbreak.CircuitMinigame
             if (state != null && state.IsInfected)
             {
                 if (stunned) return string.Empty;
-                if (IsBioLeaking) return $"{gameObject.name} đang bị rò rỉ sinh học";
-                if (!IsRepaired) return $"{gameObject.name} chưa hoạt động";
-                if (SabotageCooldownRemaining > 0f) return $"⏳ {gameObject.name} đang bảo hộ (đợi {Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
-                return $"Bấm [Q] Làm Rò Rỉ {gameObject.name} (+15 EXP)";
+                if (IsBioLeaking) return $"{gameObject.name} Bio-Leak Active";
+                if (!IsRepaired) return $"{gameObject.name} Inactive";
+                if (SabotageCooldownRemaining > 0f) return $"⏳ {gameObject.name} Protected ({Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
+                return $"Press [Q] Bio-Sabotage {gameObject.name} (+15 EXP)";
             }
 
             // Xử lý DCA / Survivor
             if (IsBioLeaking)
             {
-                return $"Giữ [E] Sửa Rò Rỉ & Quá Áp Sinh Học (8s)";
+                return $"Hold [E] Fix Bio-Leak & Overpressure (8s)";
             }
 
             if (IsRepaired)
             {
-                return $"{gameObject.name} Đã Cân Bằng (100%)";
+                return $"{gameObject.name} Balanced (100%)";
             }
 
             // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt và chưa từng hoàn thành thì báo trạng thái
             if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
             if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive && !_taskObj.IsCompleted && !IsRepaired)
             {
-                return $"⚠️ {gameObject.name} chưa mở khóa";
+                return $"⚠️ {gameObject.name} Locked";
             }
 
-            return $"Nhấn [E] Sửa Mạch Điện {gameObject.name}";
+            return $"Press [E] Repair Circuit {gameObject.name}";
         }
 
         public override bool CanInteract(PlayerController player)
@@ -277,11 +277,11 @@ namespace Outbreak.CircuitMinigame
         {
             if (isLeaking)
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ CẢNH BÁO: {gameObject.name} BỊ QUÁ ÁP SINH HỌC & RÒ RỈ! NGUỒN ĐIỆN BỊ CẮT!", Color.red);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ WARNING: {gameObject.name} BIO-LEAK & OVERPRESSURE! POWER GRID CUT!", Color.red);
             }
             else
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ ĐÃ KHẮC PHỤC RÒ RỈ: {gameObject.name} ĐÃ HẾT RÒ RỈ! HÃY CÂN BẰNG LẠI MẠCH ĐIỆN 3 VÒNG!", Color.yellow);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ BIO-LEAK FIXED: {gameObject.name} RESTORED! REBALANCE 3-STAGE CIRCUITS!", Color.yellow);
             }
         }
 

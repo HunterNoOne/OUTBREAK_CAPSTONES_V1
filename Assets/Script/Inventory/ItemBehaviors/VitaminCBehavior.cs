@@ -52,7 +52,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             PlayPillSFX(user);
 
-            string toastMsg = "+ Đã dùng Vitamin C! (Tăng 50% đề kháng, chống lây nhiễm 3 phút)";
+            string toastMsg = "+ Used Vitamin C! (+50% Immunity, Infection resistance 3m)";
             ItemToastNotificationUI.ShowNotification(toastMsg, Color.green);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 

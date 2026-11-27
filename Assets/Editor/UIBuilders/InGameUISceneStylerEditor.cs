@@ -55,7 +55,7 @@ namespace Outbreak.Editor
                 "Đã nâng cấp trực tiếp thành công 100% trên Scene:\n\n" +
                 "1. Túi đồ lớn BagPanel (Nền kính mờ Sci-Fi Glassmorphism, 12 ô Slate, Header Tab)\n" +
                 "2. Bảng Nhiệm Vụ TaskList (Khung kính bo góc Neon, tiêu đề vàng ánh kim, đường kẻ Cyan)\n" +
-                "3. Nút Bản Đồ [M] (Bo góc Sci-Fi viên nang Cyan phát sáng, góc trên phải)\n" +
+                "3. Nút OPEN MAP [M] (Bo góc Sci-Fi viên nang Cyan phát sáng, góc trên phải)\n" +
                 "4. ToolbarPanel 4 ô Hotbar (Bo viền Slate/Cyan, phím nóng 1-4)\n" +
                 "5. PausePanel Menu ESC (Card 3 nút Sci-Fi, nền Dim đen mờ)\n\n" +
                 "Scene đã được tự động lưu lại!", "Tuyệt vời!");
@@ -212,7 +212,7 @@ namespace Outbreak.Editor
 
             TextMeshProUGUI titleTxt = titleT.GetComponent<TextMeshProUGUI>();
             if (font != null) titleTxt.font = font;
-            titleTxt.text = "KHO TRANG BỊ  <color=#00F5FF>[TAB]</color>";
+            titleTxt.text = "INVENTORY  <color=#00F5FF>[TAB]</color>";
             titleTxt.fontSize = 13f;
             titleTxt.fontStyle = FontStyles.Bold;
             titleTxt.characterSpacing = 1.2f;
@@ -480,7 +480,7 @@ namespace Outbreak.Editor
 
                 TextMeshProUGUI titleTxt = titleT.GetComponent<TextMeshProUGUI>();
                 if (font != null) titleTxt.font = font;
-                titleTxt.text = "NHIỆM VỤ";
+                titleTxt.text = "DIRECTIVES";
                 titleTxt.fontSize = 14f;
                 titleTxt.fontStyle = FontStyles.Bold;
                 titleTxt.characterSpacing = 1.2f;
@@ -647,7 +647,7 @@ namespace Outbreak.Editor
             {
                 Undo.RecordObject(txt.gameObject, "Upgrade ToggleMiniMapButton Text");
                 if (font != null) txt.font = font;
-                txt.text = "BẢN ĐỒ  <color=#00F5FF>[M]</color>";
+                txt.text = "OPEN MAP<color=#00F5FF>[M]</color>";
                 txt.fontSize = 12.5f;
                 txt.fontStyle = FontStyles.Bold;
                 txt.characterSpacing = 1.2f;
@@ -809,7 +809,7 @@ namespace Outbreak.Editor
 
             TextMeshProUGUI titleTxt = titleT.GetComponent<TextMeshProUGUI>();
             if (font != null) titleTxt.font = font;
-            titleTxt.text = "TẠM DỪNG";
+            titleTxt.text = "PAUSED";
             titleTxt.fontSize = 24f;
             titleTxt.fontStyle = FontStyles.Bold;
             titleTxt.characterSpacing = 2f;
@@ -833,7 +833,7 @@ namespace Outbreak.Editor
 
             TextMeshProUGUI subTxt = subT.GetComponent<TextMeshProUGUI>();
             if (font != null) subTxt.font = font;
-            subTxt.text = "MENU ĐIỀU KHIỂN TRẬN ĐẤU";
+            subTxt.text = "MATCH CONTROL MENU";
             subTxt.fontSize = 10f;
             subTxt.fontStyle = FontStyles.Normal;
             subTxt.color = new Color(0.45f, 0.85f, 1f, 0.7f);
@@ -880,13 +880,13 @@ namespace Outbreak.Editor
             vg.childAlignment = TextAnchor.MiddleCenter;
 
             // Nút 1: Btn_Resume
-            Button btnResume = CreateOrUpdatePauseButton(btnContainerT, "Btn_Resume", "TIẾP TỤC", sprSlotCyan, new Color(0f, 245f / 255f, 255f / 255f), Color.white, font);
+            Button btnResume = CreateOrUpdatePauseButton(btnContainerT, "Btn_Resume", "RESUME", sprSlotCyan, new Color(0f, 245f / 255f, 255f / 255f), Color.white, font);
 
             // Nút 2: Btn_Settings
-            Button btnSettings = CreateOrUpdatePauseButton(btnContainerT, "Btn_Settings", "CÀI ĐẶT", sprSlotSlate, Color.white, new Color(0.85f, 0.95f, 1f), font);
+            Button btnSettings = CreateOrUpdatePauseButton(btnContainerT, "Btn_Settings", "SETTINGS", sprSlotSlate, Color.white, new Color(0.85f, 0.95f, 1f), font);
 
             // Nút 3: Btn_LeaveMatch
-            Button btnLeaveMatch = CreateOrUpdatePauseButton(btnContainerT, "Btn_LeaveMatch", "RỜI TRẬN ĐẤU", sprSlotOrange, new Color(255f / 255f, 85f / 255f, 85f / 255f), new Color(255f / 255f, 120f / 255f, 120f / 255f), font);
+            Button btnLeaveMatch = CreateOrUpdatePauseButton(btnContainerT, "Btn_LeaveMatch", "LEAVE MATCH", sprSlotOrange, new Color(255f / 255f, 85f / 255f, 85f / 255f), new Color(255f / 255f, 120f / 255f, 120f / 255f), font);
 
             // Gắn GamePauseUI vào PausePanel
             GamePauseUI pauseUI = pausePanelGO.GetComponent<GamePauseUI>() ?? pausePanelGO.AddComponent<GamePauseUI>();

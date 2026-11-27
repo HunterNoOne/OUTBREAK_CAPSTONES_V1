@@ -33,7 +33,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             // Nếu người chơi đã đeo găng tay rồi thì không cho dùng đè để tránh lãng phí
             if (playerState.HasGlovesEquipped)
             {
-                ItemToastNotificationUI.ShowNotification("Bạn đã đang đeo Găng Tay Tiệt Trùng rồi!");
+                ItemToastNotificationUI.ShowNotification("Sterile Gloves are already equipped!");
                 return false;
             }
 
@@ -48,7 +48,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             StatusBuffHUD.TriggerGlovesBuff();
 
             // Hiển thị Toast thông báo nổi tức thì
-            string toastMsg = "Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)";
+            string toastMsg = "Equipped Sterile Gloves! (+30% Repair Speed)";
             ItemToastNotificationUI.ShowNotification(toastMsg);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 

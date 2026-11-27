@@ -117,7 +117,7 @@ namespace OUTBREAK.Editor
             NetworkObject stickPrefab = BuildPickup(
                 "Item_WalkingStick_Pickup",
                 "item_walking_stick",
-                "Gậy Gỗ Phòng Vệ",
+                "Defensive Wooden Bat",
                 stickModel,
                 targetMaxDim: 0.95f,
                 customRotation: Quaternion.Euler(0f, 0f, 0f),
@@ -127,8 +127,8 @@ namespace OUTBREAK.Editor
             ItemData stickData = CreateOrUpdateItemData(
                 "item_walking_stick",
                 "item_walking_stick",
-                "Gậy Gỗ Phòng Vệ",
-                "Gậy đi bộ bằng gỗ sồi chắc chắn. Cầm trên tay bấm chuột trái để vung đập: Gây choáng (Stun) Infected 0.5s, giãn cách 1.0s giữa các đòn đánh, tiêu hao 35 Thể lực.",
+                "Defensive Wooden Bat",
+                "Sturdy oak walking stick. Left-click to swing: Stuns Infected for 0.5s, 1.0s attack cooldown, consumes 35 Stamina.",
                 stickIcon,
                 ItemType.Weapon,
                 ItemActionType.Equippable,

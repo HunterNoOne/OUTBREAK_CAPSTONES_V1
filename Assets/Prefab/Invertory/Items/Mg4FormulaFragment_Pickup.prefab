@@ -115,10 +115,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.35
-  promptMessage: "Nh\u1EB7t M\u1EA3nh Phi\u1EBFu [E]"
+  promptMessage: "[E] Pick up Formula Fragment"
   maxInteractionDistance: 3
   itemId: item_mg4_formula_frag_1
-  itemName: "M\u1EA3nh Phi\u1EBFu"
+  itemName: "Formula Fragment"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

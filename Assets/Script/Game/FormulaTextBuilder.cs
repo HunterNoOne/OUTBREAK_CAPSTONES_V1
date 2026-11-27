@@ -29,20 +29,20 @@ namespace Outbreak.Game
         {
             static string Fmt(int v) => v >= 0 ? $"+{v}" : v.ToString();
 
-            headerTitle = "CÔNG THỨC TỔNG HỢP VACCINE (BẢN CHUẨN)";
-            sectionHeading = "Tài liệu đã ghép đủ 3 lớp phim.";
+            headerTitle = "VACCINE SYNTHESIS FORMULA (OFFICIAL)";
+            sectionHeading = "Document assembled from all 3 film layers.";
             mainBody =
-                $"<b>1. ĐONG DUNG DỊCH (3 LỌ A / B / C)</b>\n" +
-                $"• Dung tích: A = <b>{data.CapA} ml</b> | B = <b>{data.CapB} ml</b> | C = <b>{data.CapC} ml</b>\n" +
-                $"• Mục tiêu Lọ C: <b>{data.TargetC} ml</b> (tối đa <b>{data.MaxPours}</b> lần rót)\n\n" +
-                $"<b>2. NẠP MẪU VÀO POD</b>\n" +
-                $"• Gắn ống Vaccine gần hoàn thiện vào máy điều nhiệt trước khi chỉnh.\n\n" +
-                $"<b>3. ĐIỀU NHIỆT 3 KHOANG → 50 / 50 / 50 °C</b>\n" +
-                $"• Nhiệt ban đầu: <b>{data.StartTemp.x} / {data.StartTemp.y} / {data.StartTemp.z} °C</b> (giới hạn <b>{data.MaxThermalMoves}</b> bước, giữ trong 0–80 °C)\n" +
+                $"<b>1. MEASURE SOLUTION (3 VIALS A / B / C)</b>\n" +
+                $"• Capacity: A = <b>{data.CapA} ml</b> | B = <b>{data.CapB} ml</b> | C = <b>{data.CapC} ml</b>\n" +
+                $"• Vial C Target: <b>{data.TargetC} ml</b> (max <b>{data.MaxPours}</b> pours)\n\n" +
+                $"<b>2. INSERT SAMPLE INTO POD</b>\n" +
+                $"• Insert semi-synthesized vaccine into thermal chamber before calibrating.\n\n" +
+                $"<b>3. CALIBRATE 3 CHAMBERS → 50 / 50 / 50 °C</b>\n" +
+                $"• Initial Temp: <b>{data.StartTemp.x} / {data.StartTemp.y} / {data.StartTemp.z} °C</b> (limit <b>{data.MaxThermalMoves}</b> steps, keep within 0–80 °C)\n" +
                 $"• HIGH: <b>{Fmt(data.HighVec.x)} / {Fmt(data.HighVec.y)} / {Fmt(data.HighVec.z)}</b>\n" +
                 $"• MID:  <b>{Fmt(data.MidVec.x)} / {Fmt(data.MidVec.y)} / {Fmt(data.MidVec.z)}</b>\n" +
                 $"• LOW:  <b>{Fmt(data.LowVec.x)} / {Fmt(data.LowVec.y)} / {Fmt(data.LowVec.z)}</b>";
-            footerNote = "Bản chuẩn đã mở khóa đầy đủ thông số pha chế và điều nhiệt.";
+            footerNote = "Official formula unlocks all mixing and thermal calibration parameters.";
         }
 
         public static void BuildSheet(
@@ -55,39 +55,39 @@ namespace Outbreak.Game
         {
             if (pageNumber == 1)
             {
-                headerTitle = "MẢNH 01/03";
-                sectionHeading = "Ghi chú tay. Không ký tên.";
+                headerTitle = "FRAGMENT 01/03";
+                sectionHeading = "Handwritten note. Unsigned.";
                 mainBody =
-                    "Ba bình. Không vạch.\n\n" +
-                    "Đổ từ bình này sang bình kia cho đến khi một bên cạn,\n" +
-                    "hoặc bên kia không nhận thêm được nữa.\n\n" +
-                    "Thứ cần giữ lại nằm ở <b>bình cuối</b>.\n" +
-                    "Đừng tìm con số trên tờ này. Không có.";
-                footerNote = "Mép giấy bị nhàu. Phần còn lại không nằm ở đây.";
+                    "Three vials. No scale markings.\n\n" +
+                    "Pour from one vial to another until one empties,\n" +
+                    "or the other cannot take any more.\n\n" +
+                    "What you need to keep is in the <b>last vial</b>.\n" +
+                    "Do not look for numbers on this sheet. None here.";
+                footerNote = "Edges crumpled. The rest is elsewhere.";
             }
             else if (pageNumber == 2)
             {
-                headerTitle = "MẢNH 02/03";
-                sectionHeading = "Mẩu giấy cháy một góc.";
+                headerTitle = "FRAGMENT 02/03";
+                sectionHeading = "Scrap of paper, corner burned.";
                 mainBody =
-                    "Ba nút. Mỗi lần chạm, <b>cả ba khoang cùng động</b>.\n\n" +
-                    "Có chữ viết bên lề, gần như bị xóa:\n" +
-                    "đừng để khoang nào tụt dưới <b>không</b>,\n" +
-                    "cũng đừng để nó vượt quá <b>tám mươi</b>.\n\n" +
-                    "Dòng kế tiếp bị xé mất.";
-                footerNote = "Người viết không để lại nút nào cộng bao nhiêu.";
+                    "Three buttons. Each press <b>moves all three chambers</b>.\n\n" +
+                    "Marginalia, almost erased:\n" +
+                    "do not let any chamber drop below <b>zero</b>,\n" +
+                    "nor exceed <b>eighty</b>.\n\n" +
+                    "Next line torn away.";
+                footerNote = "The author left no numbers on button values.";
             }
             else
             {
-                headerTitle = "MẢNH 03/03";
-                sectionHeading = "Dòng cuối của một cuốn sổ.";
+                headerTitle = "FRAGMENT 03/03";
+                sectionHeading = "Last page of a logbook.";
                 mainBody =
-                    "Ba khoang phải gặp nhau.\n" +
-                    "Cùng một mức. <b>Năm mươi.</b>\n\n" +
-                    "Trước đó, đặt thứ gần xong vào máy.\n" +
-                    "Rồi mới chạm vào nút.\n\n" +
-                    "Không có thứ tự. Người viết đã bỏ đi.";
-                footerNote = "Ba mảnh không nằm cạnh nhau. Tự ghép lấy.";
+                    "All three chambers must meet.\n" +
+                    "At the exact same level. <b>Fifty.</b>\n\n" +
+                    "Before that, place the semi-synthesized sample into the machine.\n" +
+                    "Only then touch the buttons.\n\n" +
+                    "No set order. The author has left.";
+                footerNote = "Three fragments scattered. Assemble them yourself.";
             }
         }
 
@@ -96,7 +96,7 @@ namespace Outbreak.Game
             if (!VaccineSynthesisPuzzle.SolveVial(data.CapA, data.CapB, data.CapC, data.CapA, 0, 0, data.TargetC,
                     out List<VaccineSynthesisPuzzle.VialStep> path) || path.Count == 0)
             {
-                return "   Hãy rót từ Lọ A sang Lọ C, sau đó san qua Lọ B.";
+                return "   Pour from Vial A into Vial C, then transfer into Vial B.";
             }
 
             int count = Mathf.Min(maxHintSteps, path.Count);
@@ -104,28 +104,28 @@ namespace Outbreak.Game
             for (int i = 0; i < count; i++)
             {
                 VaccineSynthesisPuzzle.VialStep step = path[i];
-                sb.Append($"   {i + 1}) Rót <b>Lọ {VaccineSynthesisPuzzle.VialName(step.From)} → Lọ {VaccineSynthesisPuzzle.VialName(step.To)}</b> ");
-                sb.Append($"<i>(thành {step.AfterA} / {step.AfterB} / {step.AfterC} ml)</i>");
+                sb.Append($"   {i + 1}) Pour <b>Vial {VaccineSynthesisPuzzle.VialName(step.From)} → Vial {VaccineSynthesisPuzzle.VialName(step.To)}</b> ");
+                sb.Append($"<i>(yields {step.AfterA} / {step.AfterB} / {step.AfterC} ml)</i>");
                 if (i < count - 1) sb.Append('\n');
             }
             if (path.Count > count)
-                sb.Append($"\n   <i>... (còn {path.Count - count} bước nữa là Lọ C đạt đúng {data.TargetC} ml)</i>");
+                sb.Append($"\n   <i>... ({path.Count - count} steps left until Vial C reaches {data.TargetC} ml)</i>");
             return sb.ToString();
         }
 
         public static string BuildCompact(Snapshot data)
         {
             string hint1 = (data.ReadPage1 || data.HoldsFragment1)
-                ? "<b>[Mảnh 1]:</b> Đã có. Chuột phải trong túi để đọc lại."
-                : "<b>[Mảnh 1]:</b> <i>Chưa nhặt. Gợi ý về cách đong.</i>";
+                ? "<b>[Fragment 1]:</b> Collected. Right-click in bag to read."
+                : "<b>[Fragment 1]:</b> <i>Not collected. Hints on measuring.</i>";
 
             string hint2 = (data.ReadPage2 || data.HoldsFragment2)
-                ? "<b>[Mảnh 2]:</b> Đã có. Chuột phải trong túi để đọc lại."
-                : "<b>[Mảnh 2]:</b> <i>Chưa nhặt. Gợi ý về nút nhiệt.</i>";
+                ? "<b>[Fragment 2]:</b> Collected. Right-click in bag to read."
+                : "<b>[Fragment 2]:</b> <i>Not collected. Hints on thermal buttons.</i>";
 
             string hint3 = (data.ReadPage3 || data.HoldsFragment3)
-                ? "<b>[Mảnh 3]:</b> Đã có. Chuột phải trong túi để đọc lại."
-                : "<b>[Mảnh 3]:</b> <color=#B83227>Chưa nhặt. Gợi ý về đích nhiệt.</color>";
+                ? "<b>[Fragment 3]:</b> Collected. Right-click in bag to read."
+                : "<b>[Fragment 3]:</b> <color=#B83227>Not collected. Hints on thermal target.</color>";
 
             return $"{hint1}\n{hint2}\n{hint3}";
         }
@@ -135,7 +135,7 @@ namespace Outbreak.Game
             if (!VaccineSynthesisPuzzle.SolveVial(data.CapA, data.CapB, data.CapC, data.CurA, data.CurB, data.CurC, data.TargetC,
                     out List<VaccineSynthesisPuzzle.VialStep> fromNow) || fromNow.Count == 0)
             {
-                return data.CurC == data.TargetC ? "Đã đạt chuẩn!" : string.Empty;
+                return data.CurC == data.TargetC ? "Standard reached!" : string.Empty;
             }
 
             int show = Mathf.Min(2, fromNow.Count);
@@ -145,7 +145,7 @@ namespace Outbreak.Game
                 if (i > 0) steps += " → ";
                 steps += $"{VaccineSynthesisPuzzle.VialName(fromNow[i].From)}→{VaccineSynthesisPuzzle.VialName(fromNow[i].To)}";
             }
-            return $"Gợi ý tiếp: <b>{steps}</b> (còn {fromNow.Count} bước)";
+            return $"Next hint: <b>{steps}</b> ({fromNow.Count} steps left)";
         }
     }
 }

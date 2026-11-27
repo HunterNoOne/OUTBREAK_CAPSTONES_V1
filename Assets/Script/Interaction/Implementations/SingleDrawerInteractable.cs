@@ -14,7 +14,7 @@ namespace Outbreak.Interaction
     {
         [Header("Drawer Info")]
         [Tooltip("Tên hiển thị khi người chơi nhắm vào (ví dụ: Ngăn Kéo Trên, Ngăn Kéo Dưới)")]
-        [SerializeField] private string drawerName = "Ngăn Kéo";
+        [SerializeField] private string drawerName = "Drawer";
 
         [Header("Animation Binding")]
         [Tooltip("Animator chung của tủ đồ (nằm trên root armory_slider hoặc chính nó)")]
@@ -161,7 +161,7 @@ namespace Outbreak.Interaction
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            return IsOpen ? $"[E] Đóng {drawerName}" : $"[E] Mở {drawerName}";
+            return IsOpen ? $"[E] Close {drawerName}" : $"[E] Open {drawerName}";
         }
 
         public override bool CanInteract(PlayerController player)

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_radar
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_radar
-  itemName: Radar
-  description: "Thi\u1EBFt b\u1ECB qu\xE9t Radar \u0111\u1ECBnh v\u1ECB v\u1EADt ph\u1EA9m xung quanh. Gi\u1EEF ph\xEDm F \u0111\u1EC3 B\u1EADt/T\u1EAFt m\xE1y qu\xE9t."
+  itemName: "Radar Scanner"
+  description: "Portable radar scanning device to detect nearby items and signals. Press [F] to toggle."
   icon: {fileID: 21300000, guid: f13831c53dee834498a1bd07cb3666ed, type: 3}
   maxStack: 1
   itemType: 0

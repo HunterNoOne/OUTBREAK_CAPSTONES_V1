@@ -27,7 +27,7 @@ namespace Outbreak.Game
         [Header("Helipad Identifiers")]
         [Tooltip("0: Helipad Alpha (Cổng Tây), 1: Helipad Beta (Cổng Đông)")]
         [SerializeField] private int helipadIndex = 0;
-        [SerializeField] private string helipadDisplayName = "Bãi Đáp Alpha (Cổng Tây)";
+        [SerializeField] private string helipadDisplayName = "Helipad Alpha (West Gate)";
 
         [Header("Circular Zone Configuration")]
         [Tooltip("Bán kính vùng sơ tán hình tròn (m)")]

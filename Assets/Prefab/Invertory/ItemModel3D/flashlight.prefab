@@ -758,10 +758,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_flashlight
-  itemName: "\u0110\xE8n pin"
+  itemName: "Flashlight"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

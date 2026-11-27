@@ -273,7 +273,7 @@ public partial class PlayerController
     {
         if (HasInputAuthority)
         {
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ BỊ ĐÁNH TRÚNG! Choáng {duration:F1}s!");
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ HIT! Stunned {duration:F1}s!");
         }
     }
 
@@ -283,9 +283,9 @@ public partial class PlayerController
         if (HasInputAuthority)
         {
             if (hitInfected)
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("💥 Đã vung Gậy Gỗ trúng đích! Gây CHOÁNG 1.0s!");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("💥 Wooden Stick Hit! Stunned 1.0s!");
             else
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Vung gậy phòng vệ (-35 Stamina)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Defensive Swing (-35 Stamina)");
         }
     }
 

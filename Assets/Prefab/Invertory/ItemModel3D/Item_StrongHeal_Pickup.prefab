@@ -115,10 +115,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.5
-  promptMessage: "Nh\u1EB7t Thu\u1ED1c Ch\u1EEFa Tr\u1ECB M\u1EA1nh [E]"
+  promptMessage: "[E] Pick up Strong Medicine"
   maxInteractionDistance: 3
   itemId: item_strong_heal
-  itemName: "Thu\u1ED1c Ch\u1EEFa Tr\u1ECB M\u1EA1nh"
+  itemName: "Strong Medicine"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

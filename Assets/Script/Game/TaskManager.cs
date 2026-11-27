@@ -383,11 +383,11 @@ namespace Outbreak.Game
         {
             return act switch
             {
-                MatchAct.Act1_Power => "HỒI 1: KHỞI ĐỘNG NGUỒN ĐIỆN & BIẾN ÁP",
-                MatchAct.Act2_Labs => "HỒI 2: PHÂN TÍCH MẪU & THU THẬP TÀI LIỆU",
-                MatchAct.Act3_Vaccine => "HỒI 3: ĐIỀU CHẾ VACCINE HOÀN CHỈNH",
-                MatchAct.Evacuation => "GIAI ĐOẠN SƠ TÁN: BÃI ĐÁP TRỰC THĂNG",
-                _ => "KẾT THÚC TRẬN ĐẤU"
+                MatchAct.Act1_Power => "ACT 1: RESTORE POWER GRID & TRANSFORMERS",
+                MatchAct.Act2_Labs => "ACT 2: ANALYZE SAMPLES & GATHER DOCUMENTS",
+                MatchAct.Act3_Vaccine => "ACT 3: SYNTHESIZE COMPLETE VACCINE",
+                MatchAct.Evacuation => "EVACUATION PHASE: HELIPAD",
+                _ => "MATCH CONCLUDED"
             };
         }
 

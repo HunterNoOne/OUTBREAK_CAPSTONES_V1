@@ -65,7 +65,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\xD3NG DASHBOARD [C]\n"
+  m_text: "CLOSE DASHBOARD [C]\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -855,7 +855,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "TR\u1EA0NG TH\xC1I M\xC1Y M\xD3C\n"
+  m_text: "MACHINERY STATUS\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -2002,10 +2002,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.5
-  promptMessage: "Nh\u1EB7t M\xE1y T\xEDnh B\u1EA3ng DCA"
+  promptMessage: "Pick up DCA Tablet"
   maxInteractionDistance: 3.5
   itemId: item_dca_tablet
-  itemName: "M\xE1y T\xEDnh B\u1EA3ng DCA"
+  itemName: "DCA Tablet"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -3495,7 +3495,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\"L\u01AF\u1EDAI \u0110I\u1EC6N: HO\u1EA0T \u0110\u1ED8NG B\xCCNH TH\u01AF\u1EDCNG\""
+  m_text: "\"POWER GRID: NORMAL OPERATION\""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -4938,7 +4938,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\u1ED4NG QUAN B\u1EA2N \u0110\u1ED2 & C\u1EECA\n"
+  m_text: "MAP & DOOR OVERVIEW\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -6232,7 +6232,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\"M\xC1Y PH\xC1T \u0110I\u1EC6N HO\xC0N TH\xC0NH: 0/3\"\n"
+  m_text: "\"GENERATORS COMPLETED: 0/3\"\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -9189,7 +9189,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\"BIO-RADAR: S\u1EB4N S\xC0NG\""
+  m_text: "\"BIO-RADAR: READY\""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f53d800b2b6f1fe4685b1be7c08b7f99, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: f53d800b2b6f1fe4685b1be7c08b7f99, type: 2}

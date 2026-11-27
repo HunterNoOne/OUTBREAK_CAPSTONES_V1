@@ -171,27 +171,41 @@ namespace Outbreak.Game
                 var q = _evacQuizPool[i];
                 if (q == null) continue;
 
+                string question = q.question ?? string.Empty;
+                if (question.Length > 200) question = question.Substring(0, 200);
+
                 string opt0 = (q.options != null && q.options.Length > 0 && q.options[0] != null) ? q.options[0] : string.Empty;
                 string opt1 = (q.options != null && q.options.Length > 1 && q.options[1] != null) ? q.options[1] : string.Empty;
                 string opt2 = (q.options != null && q.options.Length > 2 && q.options[2] != null) ? q.options[2] : string.Empty;
                 string opt3 = (q.options != null && q.options.Length > 3 && q.options[3] != null) ? q.options[3] : string.Empty;
+                if (opt0.Length > 80) opt0 = opt0.Substring(0, 80);
+                if (opt1.Length > 80) opt1 = opt1.Substring(0, 80);
+                if (opt2.Length > 80) opt2 = opt2.Substring(0, 80);
+                if (opt3.Length > 80) opt3 = opt3.Substring(0, 80);
 
+                string explanation = q.explanation ?? string.Empty;
+                if (explanation.Length > 200) explanation = explanation.Substring(0, 200);
+
+                // Tách nhỏ thành 3 RPC riêng biệt để không bao giờ vượt giới hạn 512 bytes payload của Photon Fusion
                 RPC_SyncEvacQuizQuestion(
                     i,
                     total,
-                    q.question ?? string.Empty,
+                    question,
+                    q.correctIndex);
+
+                RPC_SyncEvacQuizOptions(
+                    i,
                     opt0,
                     opt1,
                     opt2,
-                    opt3,
-                    q.correctIndex,
-                    q.explanation ?? string.Empty);
+                    opt3);
 
-                // Chia nhỏ 2 câu/frame để tránh vượt giới hạn RPC payload mỗi tick của Fusion
-                if ((i + 1) % 2 == 0)
-                {
-                    yield return null;
-                }
+                RPC_SyncEvacQuizExplanation(
+                    i,
+                    explanation);
+
+                // Chia nhỏ 1 câu/frame để phân tán tải tick RPC của Fusion mượt mà
+                yield return null;
             }
 
             _broadcastQuizCoroutine = null;
@@ -207,21 +221,8 @@ namespace Outbreak.Game
             }
         }
 
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_SyncEvacQuizQuestion(
-            int index,
-            int totalCount,
-            string question,
-            string opt0,
-            string opt1,
-            string opt2,
-            string opt3,
-            int correctIndex,
-            string explanation)
+        private void EnsureEvacPoolSlot(int index, int totalCount)
         {
-            // Host đã có sẵn _evacQuizPool gốc
-            if (HasStateAuthority) return;
-
             if (totalCount <= 0 || index < 0 || index >= totalCount) return;
 
             if (!_evacQuizPoolSyncedFromHost || _evacQuizPool.Count != totalCount)
@@ -234,21 +235,71 @@ namespace Outbreak.Game
                 _evacQuizPoolSyncedFromHost = true;
             }
 
-            _evacQuizPool[index] = new QuizQuestionData
+            if (_evacQuizPool[index] == null)
             {
-                contentId = $"evac_{index:D3}",
-                question = question ?? string.Empty,
-                options = new[]
+                _evacQuizPool[index] = new QuizQuestionData
+                {
+                    contentId = $"evac_{index:D3}",
+                    question = string.Empty,
+                    options = new string[] { string.Empty, string.Empty, string.Empty, string.Empty },
+                    correctIndex = 0,
+                    explanation = string.Empty,
+                    category = "evacuation"
+                };
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_SyncEvacQuizQuestion(
+            int index,
+            int totalCount,
+            string question,
+            int correctIndex)
+        {
+            // Host đã có sẵn _evacQuizPool gốc
+            if (HasStateAuthority) return;
+
+            EnsureEvacPoolSlot(index, totalCount);
+            if (index >= 0 && index < _evacQuizPool.Count && _evacQuizPool[index] != null)
+            {
+                _evacQuizPool[index].question = question ?? string.Empty;
+                _evacQuizPool[index].correctIndex = correctIndex;
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_SyncEvacQuizOptions(
+            int index,
+            string opt0,
+            string opt1,
+            string opt2,
+            string opt3)
+        {
+            if (HasStateAuthority) return;
+
+            if (index >= 0 && index < _evacQuizPool.Count && _evacQuizPool[index] != null)
+            {
+                _evacQuizPool[index].options = new[]
                 {
                     opt0 ?? string.Empty,
                     opt1 ?? string.Empty,
                     opt2 ?? string.Empty,
                     opt3 ?? string.Empty
-                },
-                correctIndex = correctIndex,
-                explanation = explanation ?? string.Empty,
-                category = "evacuation"
-            };
+                };
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_SyncEvacQuizExplanation(
+            int index,
+            string explanation)
+        {
+            if (HasStateAuthority) return;
+
+            if (index >= 0 && index < _evacQuizPool.Count && _evacQuizPool[index] != null)
+            {
+                _evacQuizPool[index].explanation = explanation ?? string.Empty;
+            }
         }
 
         // Static Events để UI / SFX / FX bắt tín hiệu tức thì

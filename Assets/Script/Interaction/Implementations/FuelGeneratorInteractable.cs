@@ -86,7 +86,7 @@ namespace Outbreak.Interaction
         private void Awake()
         {
             interactionType = InteractType.Instant;
-            promptMessage = "Nạp Nhiên Liệu";
+            promptMessage = "Add Fuel";
         }
 
         public override string GetInteractionPrompt(PlayerController player)
@@ -107,16 +107,16 @@ namespace Outbreak.Interaction
                     return string.Empty;
 
                 if (SabotageCooldownRemaining > 0f)
-                    return $"\u23f3 Máy đang bảo hộ (đợi {Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
+                    return $"\u23f3 Generator protected ({Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
 
-                return "Giữ [E] Phá hoại máy cấp điện (+15 EXP)";
+                return "Hold [E] Sabotage Generator (+15 EXP)";
             }
 
             // Survivor / DCA
             if (IsBroken)
             {
                 float left = (Runner != null) ? (NetworkedBrokenTimer.RemainingTime(Runner) ?? 0f) : 0f;
-                return $"Sửa máy cấp điện ({FormatTime(left)})";
+                return $"Repair Generator ({FormatTime(left)})";
             }
 
             bool running = IsRunning;
@@ -127,9 +127,9 @@ namespace Outbreak.Interaction
                 // Giai đoạn nạp quest
                 int filled = (Object != null && Object.IsValid) ? Mathf.Min((int)NetworkedTotalFuelAdded, maxFuelNeeded) : 0;
                 if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
-                    return $"[E] Nạp Nhiên Liệu ({filled}/{maxFuelNeeded})";
+                    return $"[E] Add Fuel ({filled}/{maxFuelNeeded})";
                 else
-                    return $"Cần '{requiredItemId}' ({filled}/{maxFuelNeeded})";
+                    return $"Requires '{requiredItemId}' ({filled}/{maxFuelNeeded})";
             }
             else
             {
@@ -138,16 +138,16 @@ namespace Outbreak.Interaction
                 {
                     string timeStr = FormatTime(remaining);
                     if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
-                        return $"[E] Nạp thêm nhiên liệu (còn {timeStr})";
+                        return $"[E] Add Fuel ({timeStr} remaining)";
                     else
-                        return $"Điện đang chạy — còn {timeStr}";
+                        return $"Power Active — {timeStr} left";
                 }
                 else
                 {
                     if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
-                        return $"⚠ HẾT ĐIỆN — [E] Nạp nhiên liệu!";
+                        return $"⚠ OUT OF POWER — [E] Add Fuel!";
                     else
-                        return $"⚠ HẾT ĐIỆN — Cần '{requiredItemId}'!";
+                        return $"⚠ OUT OF POWER — Requires '{requiredItemId}'!";
                 }
             }
         }

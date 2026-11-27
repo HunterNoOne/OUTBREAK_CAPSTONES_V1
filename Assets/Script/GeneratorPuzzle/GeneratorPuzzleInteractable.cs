@@ -125,30 +125,30 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (state != null && state.IsInfected)
             {
                 if (stunned) return string.Empty;
-                if (IsBioLeaking) return $"{gameObject.name} đang bị rò rỉ sinh học";
-                if (!IsRepaired) return $"{gameObject.name} chưa hoạt động";
-                if (SabotageCooldownRemaining > 0f) return $"⏳ {gameObject.name} đang bảo hộ (đợi {Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
-                return $"Bấm [Q] Làm Rò Rỉ {gameObject.name} (+15 EXP)";
+                if (IsBioLeaking) return $"{gameObject.name} Bio-Leak Active";
+                if (!IsRepaired) return $"{gameObject.name} Inactive";
+                if (SabotageCooldownRemaining > 0f) return $"⏳ {gameObject.name} Protected ({Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
+                return $"Press [Q] Bio-Sabotage {gameObject.name} (+15 EXP)";
             }
 
             // Xử lý Survivor / DCA
             if (IsBioLeaking)
             {
-                return $"Giữ [E] Sửa Rò Rỉ & Quá Áp Sinh Học (8s)";
+                return $"Hold [E] Fix Bio-Leak & Overpressure (8s)";
             }
 
             // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt và chưa từng hoàn thành thì báo trạng thái
             var taskObj = GetComponent<GameTaskObject>();
             if (taskObj != null && TaskManager.Instance != null && !taskObj.IsTaskActive && !taskObj.IsCompleted && !IsRepaired)
             {
-                return $"⚠️ {gameObject.name} chưa mở khóa";
+                return $"⚠️ {gameObject.name} Locked";
             }
 
             if (IsRepaired)
             {
-                return $"{gameObject.name} Đã Hoạt Động (100%)";
+                return $"{gameObject.name} Operational (100%)";
             }
-            return $"Nhấn [E] Căn chỉnh / Sửa {gameObject.name}";
+            return $"Press [E] Calibrate / Repair {gameObject.name}";
         }
 
         public override bool CanInteract(PlayerController player)
@@ -302,11 +302,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         {
             if (isLeaking)
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ CẢNH BÁO: {gameObject.name} BỊ QUÁ ÁP SINH HỌC & RÒ RỈ! NGUỒN ĐIỆN BỊ CẮT!", Color.red);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ WARNING: {gameObject.name} BIO-LEAK & OVERPRESSURE! POWER GRID CUT!", Color.red);
             }
             else
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ ĐÃ KHẮC PHỤC RÒ RỈ: {gameObject.name} ĐÃ HẾT RÒ RỈ! HÃY CĂN CHỈNH LẠI 3 VÒNG MÁY PHÁT!", Color.yellow);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ BIO-LEAK FIXED: {gameObject.name} RESTORED! RECALIBRATE 3-STAGE GENERATOR!", Color.yellow);
             }
         }
 

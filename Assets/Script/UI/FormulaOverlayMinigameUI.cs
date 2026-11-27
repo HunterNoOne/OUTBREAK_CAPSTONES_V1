@@ -173,7 +173,7 @@ namespace Outbreak.UI
 
             if (statusText != null)
             {
-                statusText.text = "Kéo Lớp 2 (Xanh) và Lớp 3 (Vàng) khớp dấu [+] với Lớp 1 để ghép công thức.";
+                statusText.text = "Align Layer 2 (Blue) and Layer 3 (Yellow) [+] markers with Layer 1 to synthesize.";
                 statusText.color = ColorStatusDefault;
             }
 
@@ -224,18 +224,18 @@ namespace Outbreak.UI
             {
                 layer1Text.text =
                     "<line-height=36>" +
-                    "<b>BƯỚC 1 — ĐONG DUNG DỊCH (3 LỌ A / B / C)</b>\n" +
-                    "  Dung tích A / B / C:<pos=300>        <pos=365>/<pos=390>        <pos=455>/<pos=480>        <pos=545>ml\n" +
-                    "  Mục tiêu Lọ C:<pos=300>        <pos=365>ml<pos=470>Tối đa:<pos=580>        <pos=645>lần rót\n" +
+                    "<b>STEP 1 — MEASURE SOLUTION (3 PHIALS A / B / C)</b>\n" +
+                    "  Capacity A / B / C:<pos=300>        <pos=365>/<pos=390>        <pos=455>/<pos=480>        <pos=545>ml\n" +
+                    "  Target Phial C:<pos=300>        <pos=365>ml<pos=470>Max:<pos=580>        <pos=645>pours\n" +
                     " \n" +
-                    "<b>BƯỚC 2 — NẠP MẪU VÀO MÁY ĐIỀU NHIỆT (POD)</b>\n" +
-                    "  Gắn ống Vaccine gần hoàn thiện vào Pod trước khi chỉnh nhiệt.\n" +
+                    "<b>STEP 2 — INSERT SAMPLE INTO THERMAL POD</b>\n" +
+                    "  Insert semi-synthesized vaccine into Pod before adjusting temperature.\n" +
                     " \n" +
-                    "<b>BƯỚC 3 — ĐIỀU NHIỆT 3 KHOANG → 50 / 50 / 50 °C</b>\n" +
-                    "  Nhiệt ban đầu:<pos=300>        <pos=365>/<pos=390>        <pos=455>/<pos=480>        <pos=545>°C<pos=610>Tối đa:<pos=720>        <pos=780>bước\n" +
-                    "  HIGH  (K1 / K2 / K3):<pos=300>          <pos=415>|<pos=440>          <pos=555>|<pos=580>\n" +
-                    "  MID   (K1 / K2 / K3):<pos=300>          <pos=415>|<pos=440>          <pos=555>|<pos=580>\n" +
-                    "  LOW   (K1 / K2 / K3):<pos=300>          <pos=415>|<pos=440>          <pos=555>|<pos=580>";
+                    "<b>STEP 3 — CALIBRATE 3 POD CHAMBERS → 50 / 50 / 50 °C</b>\n" +
+                    "  Initial Temp:<pos=300>        <pos=365>/<pos=390>        <pos=455>/<pos=480>        <pos=545>°C<pos=610>Max:<pos=720>        <pos=780>steps\n" +
+                    "  HIGH  (C1 / C2 / C3):<pos=300>          <pos=415>|<pos=440>          <pos=555>|<pos=580>\n" +
+                    "  MID   (C1 / C2 / C3):<pos=300>          <pos=415>|<pos=440>          <pos=555>|<pos=580>\n" +
+                    "  LOW   (C1 / C2 / C3):<pos=300>          <pos=415>|<pos=440>          <pos=555>|<pos=580>";
             }
 
             if (layer2Text != null)
@@ -367,7 +367,7 @@ namespace Outbreak.UI
 
             if (statusText != null)
             {
-                statusText.text = "ĐÃ KHỚP — Đã ghép Tài Liệu Công Thức Chuẩn!";
+                statusText.text = "ALIGNED — Formula Document Synthesized!";
                 statusText.color = ColorStatusComplete;
             }
 

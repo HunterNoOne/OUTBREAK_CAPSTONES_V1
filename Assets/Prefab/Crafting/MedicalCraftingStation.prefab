@@ -730,7 +730,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Crafting.CraftingStationInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   stationType: 0
   recipeDatabase: {fileID: 11400000, guid: f304e377de488564f822290cc4068f2b, type: 2}

@@ -26,7 +26,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             ChemicalMixingStation station = Object.FindFirstObjectByType<ChemicalMixingStation>();
             if (station == null)
             {
-                ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
+                ItemToastNotificationUI.ShowNotification("Cannot find mixing station to inspect formula sheet.");
                 return false;
             }
 

@@ -20,13 +20,13 @@ namespace Outbreak.Game
 
         public static string FragmentDisplayName(int pageNumber) => pageNumber switch
         {
-            1 => "Mảnh Phiếu Công Thức 1/3",
-            2 => "Mảnh Phiếu Công Thức 2/3",
-            3 => "Mảnh Phiếu Công Thức 3/3",
-            _ => "Mảnh Phiếu Công Thức"
+            1 => "Formula Sheet Fragment 1/3",
+            2 => "Formula Sheet Fragment 2/3",
+            3 => "Formula Sheet Fragment 3/3",
+            _ => "Formula Sheet Fragment"
         };
 
-        public const string CompleteDisplayName = "Phiếu Công Thức (Bản Chính Thức)";
+        public const string CompleteDisplayName = "Formula Sheet (Official Document)";
 
         /// <summary>Túi đã có đúng mảnh này, hoặc đã có bản chính thức.</summary>
         public static bool HoldsFragmentOrComplete(PlayerController player, int pageNumber)

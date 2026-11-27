@@ -296,7 +296,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 }
 
                 // Hiện thông báo cảnh báo đỏ trên màn hình
-                ItemToastNotificationUI.ShowNotification("⚠️ CẢNH BÁO: PHÁT HIỆN INFECTED ĐANG ÁP SÁT! TỰ ĐỘNG THOÁT!", Color.red);
+                ItemToastNotificationUI.ShowNotification("⚠️ WARNING: INFECTED DETECTED NEARBY! EMERGENCY EXIT!", Color.red);
             }
 
             if (currentStage != PuzzleStage.Completed)

@@ -93,7 +93,7 @@ public partial class PlayerController
             fontStyle = FontStyle.Bold,
             normal = { textColor = new Color(1f, 0.4f, 0.25f) }
         };
-        GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "BỊ TRÓI", titleStyle);
+        GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "RESTRAINED", titleStyle);
 
         GUIStyle timerStyle = new GUIStyle(GUI.skin.label)
         {
@@ -102,7 +102,7 @@ public partial class PlayerController
             normal = { textColor = Color.white }
         };
         GUI.Label(new Rect(panel.x, panel.y + 49f, panel.width, 30f),
-            $"Được thả sau: {Mathf.CeilToInt(NPCDetentionPanelTimeRemaining)} giây", timerStyle);
+            $"Released in: {Mathf.CeilToInt(NPCDetentionPanelTimeRemaining)}s", timerStyle);
     }
 
 

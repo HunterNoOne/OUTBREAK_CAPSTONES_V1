@@ -39,7 +39,7 @@ namespace Outbreak.PasswordDoor
         [SerializeField] private List<EBoxInteraction> requiredEBoxes = new List<EBoxInteraction>();
 
         [Header("Interaction Settings")]
-        [SerializeField] private string interactionPrompt = "Nhập Mật Khẩu Cửa";
+        [SerializeField] private string interactionPrompt = "Enter Door Password";
 #pragma warning disable CS0414
         [SerializeField] private float maxInteractDistance = 3.0f;
 #pragma warning restore CS0414
@@ -223,16 +223,16 @@ namespace Outbreak.PasswordDoor
                 if (Zone != null && Zone.HasEBoxes)
                 {
                     if (!Zone.IsAnyEBoxFixed)
-                        return "Bảng mật khẩu chưa có điện (Cần nối dây điện ở hộp E-Box của phòng)";
-                    return "Bảng mật khẩu chưa có điện (Cần kiểm tra nguồn điện tổng)";
+                        return "Keypad has no power (Reconnect E-Box wires in this room)";
+                    return "Keypad has no power (Check main power generator)";
                 }
-                return "Bảng mật khẩu chưa có điện (Cần sửa máy điều áp / biến áp)";
+                return "Keypad has no power (Repair transformer / regulator)";
             }
-            if (IsUnlocked) return "Cửa đã mở khóa [OK]";
+            if (IsUnlocked) return "Door Unlocked [OK]";
 
             if (IsLockedOut)
             {
-                return $"[Bàn phím bị khóa {RemainingLockoutTime:F0}s] Vui lòng đợi...";
+                return $"[Keypad locked {RemainingLockoutTime:F0}s] Please wait...";
             }
 
             // Khi chưa bấm [E]: Giữ nguyên prompt theo đúng yêu cầu user
@@ -244,13 +244,13 @@ namespace Outbreak.PasswordDoor
             // Khi đang tương tác: Nếu chấm đỏ nhắm vào nút nào, hiển thị prompt bấm nút đó
             if (!string.IsNullOrEmpty(_hoveredButton))
             {
-                return $"[Chuột Trái / E] Bấm: [ {GetButtonDisplayName(_hoveredButton)} ] | [ESC] Thoát";
+                return $"[Left Click / E] Press: [ {GetButtonDisplayName(_hoveredButton)} ] | [ESC] Exit";
             }
 
             string ans = string.IsNullOrEmpty(_currentInput) ? "_" : _currentInput;
             if (!string.IsNullOrEmpty(_statusFeedback))
-                return $"[{_statusFeedback}] Lượt {_currentRound}/3: {_currentMathQuestion} = [{ans}] | [ESC] Thoát";
-            return $"[Đang Nhập] Lượt {_currentRound}/3: {_currentMathQuestion} = [{ans}] | [ESC] Thoát";
+                return $"[{_statusFeedback}] Round {_currentRound}/3: {_currentMathQuestion} = [{ans}] | [ESC] Exit";
+            return $"[Entering] Round {_currentRound}/3: {_currentMathQuestion} = [{ans}] | [ESC] Exit";
         }
 
         public bool CanInteract(PlayerController player)
@@ -466,8 +466,8 @@ namespace Outbreak.PasswordDoor
 
         private string GetButtonDisplayName(string btnId)
         {
-            if (btnId == "CLEAR") return "CLEAR (Xóa)";
-            if (btnId == "ENTER") return "ENTER (Nộp)";
+            if (btnId == "CLEAR") return "CLEAR";
+            if (btnId == "ENTER") return "ENTER";
             return btnId;
         }
 
@@ -540,7 +540,7 @@ namespace Outbreak.PasswordDoor
                 {
                     _lockoutTimer = 0f;
                     _lastDisplayedLockoutSeconds = -1;
-                    _statusFeedback = "Bàn phím đã mở khóa! Hãy nhập đáp án:";
+                    _statusFeedback = "Keypad unlocked! Enter answer:";
                     UpdateScreenDisplay();
                 }
                 else
@@ -754,7 +754,7 @@ namespace Outbreak.PasswordDoor
         {
             if (_currentInput.Length == 0)
             {
-                _statusFeedback = "CHƯA NHẬP ĐÁP ÁN";
+                _statusFeedback = "NO INPUT ENTERED";
                 UpdateScreenDisplay();
                 return;
             }
@@ -779,12 +779,12 @@ namespace Outbreak.PasswordDoor
                     var nextProb = GenerateMathProblem();
                     _currentMathQuestion = nextProb.QuestionText;
                     _currentExpectedAnswer = nextProb.Answer;
-                    _statusFeedback = $"ĐÚNG! LƯỢT {_currentRound}/3";
+                    _statusFeedback = $"CORRECT! ROUND {_currentRound}/3";
                     UpdateScreenDisplay();
                 }
                 else
                 {
-                    _statusFeedback = "ĐÚNG! ĐANG MỞ CỬA...";
+                    _statusFeedback = "CORRECT! OPENING DOOR...";
                     UpdateScreenDisplay();
                     UnlockDoor();
                     StopDirectKeypadInput();
@@ -808,13 +808,13 @@ namespace Outbreak.PasswordDoor
                     var newProb = GenerateMathProblem();
                     _currentMathQuestion = newProb.QuestionText;
                     _currentExpectedAnswer = newProb.Answer;
-                    _statusFeedback = "SAI 3 LẦN! KHÓA 10 GIÂY";
+                    _statusFeedback = "3 WRONG ATTEMPTS! LOCKED 10s";
                     UpdateScreenDisplay();
                 }
                 else
                 {
                     // Sai < 3 lần: Cho phép làm lại phép tính hiện tại
-                    _statusFeedback = $"SAI! HÃY LÀM LẠI ({_wrongAttempts}/3)";
+                    _statusFeedback = $"INCORRECT! RETRY ({_wrongAttempts}/3)";
                     UpdateScreenDisplay();
                 }
             }

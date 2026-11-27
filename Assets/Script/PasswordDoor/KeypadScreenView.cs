@@ -37,7 +37,7 @@ namespace Outbreak.PasswordDoor
         /// </summary>
         public void ShowUnpowered()
         {
-            SetText("[MẤT ĐIỆN]\nCẦN E-BOX", colorError);
+            SetText("[NO POWER]\nNEED E-BOX", colorError);
         }
 
         /// <summary>
@@ -45,7 +45,7 @@ namespace Outbreak.PasswordDoor
         /// </summary>
         public void ShowWaitingPhase()
         {
-            SetText("[CHƯA MỞ]\nCHƯA TỚI HỒI", colorLockout);
+            SetText("[LOCKED]\nWRONG ACT", colorLockout);
         }
 
         /// <summary>
@@ -53,7 +53,7 @@ namespace Outbreak.PasswordDoor
         /// </summary>
         public void ShowUnlocked()
         {
-            SetText("[ACCESS GRANTED]\nCỬA ĐÃ MỞ", colorSuccess);
+            SetText("[ACCESS GRANTED]\nDOOR OPEN", colorSuccess);
         }
 
         /// <summary>
@@ -61,7 +61,7 @@ namespace Outbreak.PasswordDoor
         /// </summary>
         public void ShowLockout(int remainingSeconds)
         {
-            SetText($"[BỊ KHÓA 10S]\nĐỢI {remainingSeconds}s", colorLockout);
+            SetText($"[LOCKED 10S]\nWAIT {remainingSeconds}s", colorLockout);
         }
 
         /// <summary>
@@ -69,7 +69,7 @@ namespace Outbreak.PasswordDoor
         /// </summary>
         public void ShowIdle()
         {
-            SetText("[KEYPAD SỐ]\nBẤM [E] ĐỂ NHẬP", colorNormal);
+            SetText("[NUMERIC KEYPAD]\nPRESS [E] TO ENTER", colorNormal);
         }
 
         /// <summary>
@@ -83,11 +83,11 @@ namespace Outbreak.PasswordDoor
             if (!string.IsNullOrEmpty(feedback))
             {
                 display = $"[{feedback}]\n{question} = {input}";
-                col = feedback.Contains("ĐÚNG") ? colorSuccess : colorError;
+                col = (feedback.Contains("CORRECT") || feedback.Contains("ĐÚNG")) ? colorSuccess : colorError;
             }
             else
             {
-                display = $"[LƯỢT {round}/{totalRounds}] {question} = ?\nĐÁP ÁN: [ {input} ]";
+                display = $"[ROUND {round}/{totalRounds}] {question} = ?\nANSWER: [ {input} ]";
             }
 
             SetText(display, col);

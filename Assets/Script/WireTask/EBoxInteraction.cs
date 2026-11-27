@@ -26,7 +26,7 @@ namespace Outbreak.WireTask
 
         [Header("Interaction Settings")]
         [Tooltip("Prompt hiển thị khi người chơi đến gần E-Box")]
-        [SerializeField] private string customPrompt = "Nối Dây Điện";
+        [SerializeField] private string customPrompt = "Rewire Electrical Box";
 
         [Tooltip("Khoảng cách tối đa để tương tác (metre)")]
         [SerializeField] private float interactionDistance = 3.0f;
@@ -129,23 +129,23 @@ namespace Outbreak.WireTask
             if (state != null && state.IsInfected)
             {
                 if (!IsListedThisMatch()) return string.Empty;
-                if (_sabotaged) return "E-Box đã bị phá — chờ Survivor sửa";
+                if (_sabotaged) return "E-Box sabotaged — awaiting repair";
                 if (Time.time < _cutReadyAt)
-                    return $"Giật dây đang hồi ({Mathf.CeilToInt(_cutReadyAt - Time.time)}s)";
+                    return $"Cut ability cooling down ({Mathf.CeilToInt(_cutReadyAt - Time.time)}s)";
                 InfectedSabotage sabotage = actor != null ? actor.GetComponent<InfectedSabotage>() : null;
                 if (sabotage != null && sabotage.IsSabotagingTask(_taskObj))
-                    return $"Đang đập phá... nhát {sabotage.CurrentSwing}/{InfectedSabotage.SwingCount} — thả [E] để huỷ";
+                    return $"Sabotaging... hit {sabotage.CurrentSwing}/{InfectedSabotage.SwingCount} — release [E] to cancel";
                 // Chưa đủ gần (ngoài sải tay) → chưa hiện nút phá
                 if (actor != null && !InfectedSabotage.IsWithinReach(actor.transform, this))
                     return string.Empty;
-                return $"Giữ [E] Đập phá E-Box ({InfectedSabotage.SwingCount} nhát)";
+                return $"Hold [E] Sabotage E-Box ({InfectedSabotage.SwingCount} hits)";
             }
 
             if (_sabotaged)
-                return "[E] Sửa E-Box bị phá hoại";
+                return "[E] Repair Sabotaged E-Box";
 
             if (_taskDone || (_taskObj != null && _taskObj.IsCompleted))
-                return "E-Box đã hoàn thành [OK]";
+                return "E-Box Repaired [OK]";
 
             return $"[E] {customPrompt}";
         }
