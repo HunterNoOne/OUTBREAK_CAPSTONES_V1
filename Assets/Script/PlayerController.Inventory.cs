@@ -217,7 +217,7 @@ public partial class PlayerController
         // Nếu súng đã có pin (Durability >= 0.9f)
         if (item.Durability >= 0.9f)
         {
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚡ Súng điện đã nạp sẵn Pin [1/1]!");
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚡ Stun Gun already loaded [1/1]!");
             return;
         }
 
@@ -227,12 +227,12 @@ public partial class PlayerController
         {
             _inventoryManager.RequestRemoveItemById("item_battery", 1);
             _inventoryManager.UpdateItemDurability(selectedSlot, 1f);
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ Đã nạp 1 Pin vào Súng Điện! [1/{reserveCount - 1}]");
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ Loaded 1 Battery into Stun Gun! [1/{reserveCount - 1}]");
             PlayReloadSFX();
         }
         else
         {
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚠️ Không có Pin trong túi đồ để nạp! (Cần Pin)");
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚠️ No Battery in inventory to reload! (Need Battery)");
         }
     }
 

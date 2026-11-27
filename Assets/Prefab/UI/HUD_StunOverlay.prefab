@@ -140,7 +140,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "B\u1ECA CHO\xC1NG"
+  m_text: "STUNNED"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -277,7 +277,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Kh\xF4ng th\u1EC3 di chuy\u1EC3n ho\u1EB7c t\u1EA5n c\xF4ng!"
+  m_text: "Cannot move or attack!"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -414,7 +414,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\u1EC9nh l\u1EA1i sau: 4 gi\xE2y"
+  m_text: "Recover in: 4s"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}

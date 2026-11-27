@@ -437,7 +437,7 @@ namespace Outbreak.Game
                     {
                         newTemp = plusFive;
                         newSolution = sol;
-                        sabotageDescription = $"Infected đập máy: +5°C vào Khoang {chamber + 1}!";
+                        sabotageDescription = $"Infected sabotaged station: +5°C to Chamber {chamber + 1}!";
                         return true;
                     }
                 }
@@ -457,7 +457,7 @@ namespace Outbreak.Game
                 {
                     newTemp = shifted;
                     newSolution = sol;
-                    sabotageDescription = "Infected phá máy làm lệch nhiệt độ các khoang!";
+                    sabotageDescription = "Infected sabotaged station, offset chamber temperatures!";
                     return true;
                 }
             }

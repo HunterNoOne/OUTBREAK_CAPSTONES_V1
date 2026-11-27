@@ -70,10 +70,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_seed
-  itemName: "H\u1EA1t gi\u1ED1ng"
+  itemName: "Seed"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

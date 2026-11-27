@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_repair_tool
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_repair_tool
-  itemName: "Tua v\xEDt"
-  description: "D\xF9ng \u0111\u1EC3 s\u1EEDa ch\u1EEDa v\u1EADt ph\u1EA9m"
+  itemName: "Screwdriver"
+  description: "Precision repair tool used to fix electrical fixtures and equipment."
   icon: {fileID: 1066130823, guid: abd5c8f7383fd044f951d9a35632b767, type: 3}
   maxStack: 1
   itemType: 1

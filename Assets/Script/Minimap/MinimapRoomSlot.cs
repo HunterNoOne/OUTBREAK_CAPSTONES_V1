@@ -15,7 +15,7 @@ namespace Outbreak.Minimap
     {
         [Header("Định Danh Phòng")]
         [SerializeField] private string roomId = "Room_01";
-        [SerializeField] private string roomName = "Phòng Mới";
+        [SerializeField] private string roomName = "New Room";
 
         [Header("Icon Người Chơi (Tĩnh tại Slot)")]
         [Tooltip("Object icon đại diện người chơi trong phòng")]

@@ -33,7 +33,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (!isInjured && !isBleeding && !hasFever && !hasInfection)
             {
-                ItemToastNotificationUI.ShowNotification("Thể trạng đang ở trạng thái tối ưu, không cần dùng Thuốc Chữa Trị Mạnh!");
+                ItemToastNotificationUI.ShowNotification("Vital signs are optimal, Advanced Healing Medicine not required!");
                 return false;
             }
 
@@ -59,7 +59,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             // 4. PHẢN HỒI ÂM THANH & UI
             PlayMedicineSFX(user);
 
-            string toastText = "+ Đã dùng Thuốc Chữa Trị Mạnh (Hồi 70 HP & Tái tạo tế bào)";
+            string toastText = "+ Used Advanced Healing Medicine (+70 HP & Cell Regeneration)";
             ItemToastNotificationUI.ShowNotification(toastText, Color.green);
             ItemToastNotificationUI.ShowToast(toastText, itemData != null ? itemData.icon : null);
 

@@ -14,7 +14,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         public bool isOn = false;
 
         [Tooltip("Tên nhãn cầu dao")]
-        public string switchLabel = "MẠCH 1";
+        public string switchLabel = "CIRCUIT 1";
 
         [Header("Visual Components")]
         public Button button;
@@ -129,7 +129,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         public void UpdateVisual()
         {
             // Cập nhật nhãn tên
-            string nameStr = string.IsNullOrEmpty(switchLabel) ? "CẦU DAO" : switchLabel;
+            string nameStr = string.IsNullOrEmpty(switchLabel) ? "SWITCH" : switchLabel;
             if (labelTmp != null) labelTmp.text = nameStr;
             else if (labelText != null) labelText.text = nameStr;
 

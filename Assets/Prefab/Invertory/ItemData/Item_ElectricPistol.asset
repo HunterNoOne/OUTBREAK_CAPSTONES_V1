@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_ElectricPistol
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_electric_pistol
-  itemName: "S\xFAng \u0110i\u1EC7n T\xEA Li\u1EC7t"
-  description: "Bắn tia điện thẳng tâm ngắm, gây tê liệt mục tiêu trong 4 giây."
+  itemName: "Stun Gun"
+  description: "Fires an electrified dart directly on crosshair, stunning the target for 4.0s."
   icon: {fileID: 21300000, guid: 9f8e7d6c5b4a392817263544abcdef01, type: 3}
   maxStack: 1
   itemType: 1

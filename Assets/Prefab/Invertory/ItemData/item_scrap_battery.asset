@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: item_scrap_battery
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_scrap_battery
-  itemName: "Pin Ph\u1EBF Li\u1EC7u"
-  description: "L\xF5i pin h\u1ECFng c\xF2n s\xF3t ch\xFAt dung l\u01B0\u1EE3ng.
-    D\xF9ng \u0111\u1EC3 b\xE1n l\u1EA5y Coin ho\u1EB7c l\xE0m linh ki\u1EC7n s\u1EEDa
-    ch\u1EEFa."
+  itemName: "Scrap Battery"
+  description: "Depleted battery core with residual energy. Useful for crafting and repairs."
   icon: {fileID: 21300000, guid: d94065a2a1a04ec4a87265eb453e0002, type: 3}
   maxStack: 5
   itemType: 3

@@ -19,7 +19,7 @@ namespace Outbreak.Game.Interaction
         {
             interactionType = InteractType.Hold;
             holdDuration = 2.0f;
-            promptMessage = "Phân tích tài liệu";
+            promptMessage = "Analyze Document";
         }
 
         public override bool CanInteract(PlayerController player)
@@ -46,18 +46,18 @@ namespace Outbreak.Game.Interaction
         {
             if (ClassroomEventManager.Instance != null && ClassroomEventManager.Instance.CurrentState != ClassroomEventManager.ClassroomState.Idle)
             {
-                return "Máy đang hoạt động";
+                return "Device Operating";
             }
 
             if (!string.IsNullOrEmpty(requiredItemId))
             {
                 if (player.Inventory == null || !player.Inventory.HasItem(requiredItemId))
                 {
-                    return $"Cần [Tài Liệu Y Tế] để phân tích";
+                    return $"Requires [Medical Document]";
                 }
             }
 
-            return $"Giữ [E] {promptMessage}";
+            return $"Hold [E] {promptMessage}";
         }
 
         public override void OnInteract(PlayerController player)

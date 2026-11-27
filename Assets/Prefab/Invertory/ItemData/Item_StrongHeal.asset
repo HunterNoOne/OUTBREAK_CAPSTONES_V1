@@ -13,11 +13,8 @@ MonoBehaviour:
   m_Name: Item_StrongHeal
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_strong_heal
-  itemName: "Thu\u1ED1c Ch\u1EEFa Tr\u1ECB M\u1EA1nh"
-  description: "D\u01B0\u1EE3c ph\u1EA9m c\u1EA5p cao nh\u1EA5t. H\u1ED3i ngay 70
-    HP (b\u1ECF qua gi\u1EA3m h\u1ED3i m\xE1u), k\xEDch ho\u1EA1t T\xE1i T\u1EA1o
-    Sinh H\u1ECDc h\u1ED3i th\xEAm 2 HP/gi\xE2y trong 15s (t\u1ED5ng +30 HP), x\xF3a
-    Ch\u1EA3y M\xE1u v\xE0 gi\u1EA3m 1 c\u1EA5p C\u01A1n S\u1ED1t."
+  itemName: "Strong Medicine"
+  description: "Advanced therapeutic compound for rapid physical recovery."
   icon: {fileID: 21300000, guid: 8f1e3c5d7b9a4c2e6d0f1a3b5c7d9e11, type: 3}
   maxStack: 2
   itemType: 0

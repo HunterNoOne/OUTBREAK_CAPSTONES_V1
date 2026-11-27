@@ -227,16 +227,16 @@ namespace Outbreak.Interaction
                 if (IsAimingAtTopHalf(player))
                 {
                     bool isTop = animator.GetBool("TopOpen");
-                    return isTop ? "[E] Đóng Ngăn Kéo Trên" : "[E] Mở Ngăn Kéo Trên";
+                    return isTop ? "[E] Close Top Drawer" : "[E] Open Top Drawer";
                 }
                 else
                 {
                     bool isBtm = animator.GetBool("BottomOpen");
-                    return isBtm ? "[E] Đóng Ngăn Kéo Dưới" : "[E] Mở Ngăn Kéo Dưới";
+                    return isBtm ? "[E] Close Bottom Drawer" : "[E] Open Bottom Drawer";
                 }
             }
 
-            return IsOpen ? "[E] Đóng Ngăn Kéo" : "[E] Mở Ngăn Kéo";
+            return IsOpen ? "[E] Close Drawer" : "[E] Open Drawer";
         }
 
         public override bool CanInteract(PlayerController player)

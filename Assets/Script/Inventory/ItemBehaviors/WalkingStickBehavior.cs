@@ -36,7 +36,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             if (_nextAttackTimes.TryGetValue(userId, out float nextTime) && now < nextTime)
             {
                 float remain = Mathf.Max(0.1f, nextTime - now);
-                ItemToastNotificationUI.ShowNotification($"Đang hồi vung gậy ({remain:F1}s)!");
+                ItemToastNotificationUI.ShowNotification($"Swing on cooldown ({remain:F1}s)!");
                 return false;
             }
 
@@ -46,7 +46,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             {
                 if (stamina.CurrentStamina < StaminaCost)
                 {
-                    ItemToastNotificationUI.ShowNotification("Không đủ Thể lực để vung gậy (Cần 35 Stamina)!");
+                    ItemToastNotificationUI.ShowNotification("Not enough Stamina to swing (Requires 35 Stamina)!");
                     return false;
                 }
                 stamina.ConsumeStamina(StaminaCost);
@@ -141,9 +141,9 @@ namespace Outbreak.Inventory.ItemBehaviors
             else
             {
                 if (hitInfected)
-                    ItemToastNotificationUI.ShowNotification("💥 Đã vung Gậy Gỗ trúng đích! Gây CHOÁNG 1.0s!");
+                    ItemToastNotificationUI.ShowNotification("💥 Swung the Wooden Stick and hit the target! Causes STUN for 1.0s!");
                 else
-                    ItemToastNotificationUI.ShowNotification("Vung gậy phòng vệ (-35 Stamina)");
+                    ItemToastNotificationUI.ShowNotification("Swung the wooden stick (-35 Stamina)");
             }
 
             return true;

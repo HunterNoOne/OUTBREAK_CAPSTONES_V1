@@ -179,11 +179,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 224001, guid: d3b91a7c54ef4821a91e102938475610, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 420
+      value: 650
       objectReference: {fileID: 0}
     - target: {fileID: 224001, guid: d3b91a7c54ef4821a91e102938475610, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 80
+      value: 135
       objectReference: {fileID: 0}
     - target: {fileID: 224001, guid: d3b91a7c54ef4821a91e102938475610, type: 3}
       propertyPath: m_AnchoredPosition.x

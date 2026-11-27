@@ -70,7 +70,7 @@ public partial class PlayerController
         if (_playerState == null || !_playerState.IsNetworkReady) return;
 
         // UI Bị choáng đã được quản lý bởi StunOverlayUI (100% Canvas Prefab chỉnh sửa được trong Inspector)
-        DrawNPCDetentionPanel("BỊ TRÓI");
+        DrawNPCDetentionPanel("RESTRAINED");
     }
 
 

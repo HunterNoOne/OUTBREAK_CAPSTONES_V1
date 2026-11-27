@@ -184,7 +184,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             if (InteractionUI.Instance != null)
             {
-                InteractionUI.Instance.ShowPrompt("Đang dùng...", true, playerController.UseItemHoldProgress);
+                InteractionUI.Instance.ShowPrompt("Using...", true, playerController.UseItemHoldProgress);
             }
             _wasHoldingUseItem = true;
         }

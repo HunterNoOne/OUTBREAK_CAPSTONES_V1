@@ -322,7 +322,7 @@ namespace Outbreak.CircuitMinigame
                 if (_activeStages != null && _activeStages.Count > 1)
                 {
                     stageIndicatorText.gameObject.SetActive(true);
-                    stageIndicatorText.text = $"◆ VÒNG {_currentStageIndex + 1} / {_activeStages.Count} ◆";
+                    stageIndicatorText.text = $"◆ ROUND {_currentStageIndex + 1} / {_activeStages.Count} ◆";
                 }
                 else
                 {
@@ -397,7 +397,7 @@ namespace Outbreak.CircuitMinigame
             if (forceAbort)
             {
                 PlaySound(dangerAbortSound);
-                ItemToastNotificationUI.ShowNotification("⚠️ CẢNH BÁO: PHÁT HIỆN NGUY HIỂM ÁP SÁT! TỰ ĐỘNG THOÁT!", Color.red);
+                ItemToastNotificationUI.ShowNotification("⚠️ WARNING: THREAT DETECTED NEARBY! EMERGENCY EXIT!", Color.red);
             }
 
             if (!IsCompleted)
@@ -536,7 +536,7 @@ namespace Outbreak.CircuitMinigame
             // Nếu còn Vòng tiếp theo trong chuỗi
             if (_activeStages != null && _currentStageIndex + 1 < _activeStages.Count)
             {
-                ItemToastNotificationUI.ShowNotification($"⚡ VÒNG {_currentStageIndex + 1} / {_activeStages.Count} HOÀN TẤT! ĐANG NẠP VÒNG TIẾP THEO...", Color.cyan);
+                ItemToastNotificationUI.ShowNotification($"⚡ ROUND {_currentStageIndex + 1} / {_activeStages.Count} COMPLETE! LOADING NEXT ROUND...", Color.cyan);
                 yield return new WaitForSecondsRealtime(1.0f);
 
                 _currentStageIndex++;
@@ -547,7 +547,7 @@ namespace Outbreak.CircuitMinigame
 
             // Đã hoàn thành toàn bộ màn chơi
             IsCompleted = true;
-            ItemToastNotificationUI.ShowNotification($"⚡ ĐÃ CÂN BẰNG TOÀN BỘ {_activeStages?.Count ?? 1} VÒNG! MÁY ĐIỀU ÁP PHỤ ĐÃ KHÔI PHỤC!", Color.green);
+            ItemToastNotificationUI.ShowNotification($"⚡ ALL {_activeStages?.Count ?? 1} ROUNDS BALANCED! SECONDARY REGULATOR RESTORED!", Color.green);
             yield return new WaitForSecondsRealtime(1.2f);
 
             var cb = _minigameResultCallback;

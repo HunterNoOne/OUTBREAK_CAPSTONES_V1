@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_PlantHerb
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_plant_herb
-  itemName: "Th\u1EA3o d\u01B0\u1EE3c"
-  description: "Thu ho\u1EA1ch t\u1EEB ch\u1EADu. Nguy\xEAn li\u1EC7u thu\u1ED1c ch\u1EEFa m\u1EA1nh."
+  itemName: "Medicinal Herb"
+  description: "Harvested from plant pots. Herbal ingredient used in medical crafting."
   icon: {fileID: 21300000, guid: a66ff006aa774f6180ab12cd34ef5706, type: 3}
   maxStack: 5
   itemType: 3

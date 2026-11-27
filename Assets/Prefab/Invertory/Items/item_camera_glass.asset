@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_camera_glass
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_camera_glass
-  itemName: Lens camera
-  description: 
+  itemName: "Camera Lens"
+  description: "Optical replacement lens used to repair blinded security cameras."
   icon: {fileID: -1750189425, guid: b3db657fa5e127244837e0f8f22af952, type: 3}
   maxStack: 1
   itemType: 0

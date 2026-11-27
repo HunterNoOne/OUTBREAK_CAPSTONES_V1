@@ -81,7 +81,7 @@ namespace Outbreak.CircuitMinigame
 
             if (targetVoltageText != null)
             {
-                targetVoltageText.text = $"MỤC TIÊU: <color=#00FFA3>{targetVoltage} V</color>";
+                targetVoltageText.text = $"TARGET: <color=#00FFA3>{targetVoltage} V</color>";
             }
 
             UpdateLegacyTargetMarker();
@@ -114,7 +114,7 @@ namespace Outbreak.CircuitMinigame
                 if (voltageHeaderValueText != null) voltageHeaderValueText.color = offlineGrayColor;
                 if (statusMessageText != null)
                 {
-                    statusMessageText.text = "CHƯA NỐI THÔNG MẠCH TỚI MỤC TIÊU";
+                    statusMessageText.text = "CIRCUIT NOT CONNECTED TO TARGET";
                     statusMessageText.color = offlineGrayColor;
                 }
             }
@@ -130,7 +130,7 @@ namespace Outbreak.CircuitMinigame
                 if (voltageHeaderValueText != null) voltageHeaderValueText.color = matchedGreenColor;
                 if (statusMessageText != null)
                 {
-                    statusMessageText.text = "ĐIỆN ÁP CÂN BẰNG HOÀN HẢO!";
+                    statusMessageText.text = "VOLTAGE PERFECTLY BALANCED!";
                     statusMessageText.color = matchedGreenColor;
                 }
             }
@@ -148,7 +148,7 @@ namespace Outbreak.CircuitMinigame
                 {
                     int diff = currentVoltage - targetVoltage;
                     string sign = diff > 0 ? $"+{diff}V" : $"{diff}V";
-                    statusMessageText.text = $"LỆCH ĐIỆN ÁP ({sign}): CẦN ĐÚNG {targetVoltage}V";
+                    statusMessageText.text = $"VOLTAGE MISMATCH ({sign}): NEED EXACT {targetVoltage}V";
                     statusMessageText.color = mismatchRedColor;
                 }
             }

@@ -259,7 +259,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 float timeLeft = Mathf.Max(0f, stabilizeDuration - currentStabilizeTimer);
                 if (stabilizeCountdownTmp != null)
                 {
-                    stabilizeCountdownTmp.text = $"ĐANG HÒA MẠNG LƯỚI ĐIỆN: {timeLeft:F1}s";
+                    stabilizeCountdownTmp.text = $"SYNCHRONIZING WITH GRID: {timeLeft:F1}s";
                 }
 
                 if (currentStabilizeTimer >= stabilizeDuration)
@@ -319,19 +319,19 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             {
                 if (playerWaveRenderer != null) playerWaveRenderer.color = playerSyncColor;
                 if (syncStatusLed != null) syncStatusLed.color = playerSyncColor;
-                SetStatus("ĐÃ KHỚP PHA (PHASE LOCKED)! ĐANG HÒA MẠNG...", playerSyncColor);
+                SetStatus("PHASE LOCKED! SYNCHRONIZING WITH GRID...", playerSyncColor);
             }
             else if (syncPercent >= 80f)
             {
                 if (playerWaveRenderer != null) playerWaveRenderer.color = playerNearColor;
                 if (syncStatusLed != null) syncStatusLed.color = playerNearColor;
-                SetStatus("TIỆM CẬN ĐỒNG BỘ: TINH CHỈNH THÊM...", playerNearColor);
+                SetStatus("NEAR SYNCHRONIZATION: FINE-TUNE SETTINGS...", playerNearColor);
             }
             else
             {
                 if (playerWaveRenderer != null) playerWaveRenderer.color = playerOffColor;
                 if (syncStatusLed != null) syncStatusLed.color = playerOffColor;
-                SetStatus("CHƯA ĐỒNG BỘ: CÂN CHỈNH TẦN SỐ & BIÊN ĐỘ", playerOffColor);
+                SetStatus("UNSYNCHRONIZED: ADJUST FREQUENCY & AMPLITUDE", playerOffColor);
             }
         }
 
@@ -349,8 +349,8 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (isSolved) return;
             isSolved = true;
 
-            SetStatus("<b>HOÀN TẤT ĐỒNG BỘ! MÁY PHÁT ĐIỆN ĐÃ ĐƯỢC KÍCH HOẠT!</b>", playerSyncColor);
-            if (stabilizeCountdownTmp != null) stabilizeCountdownTmp.text = "HÒA MẠNG THÀNH CÔNG (100%)";
+            SetStatus("<b>SYNCHRONIZATION COMPLETE! GENERATOR ACTIVATED!</b>", playerSyncColor);
+            if (stabilizeCountdownTmp != null) stabilizeCountdownTmp.text = "GRID SYNCHRONIZED (100%)";
 
             PlaySound(generatorStartSound != null ? generatorStartSound : lockToneSound);
 

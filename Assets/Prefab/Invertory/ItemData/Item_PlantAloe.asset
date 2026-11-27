@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_PlantAloe
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_plant_aloe
-  itemName: "Nha \u0111am"
-  description: "Thu ho\u1EA1ch t\u1EEB ch\u1EADu. Nguy\xEAn li\u1EC7u thu\u1ED1c ch\u1EEFa m\u1EA1nh."
+  itemName: "Aloe Vera"
+  description: "Harvested from plant pots. Natural ingredient for soothing balms and medicine."
   icon: {fileID: 21300000, guid: a55ee005ff664f6180ab12cd34ef5705, type: 3}
   maxStack: 5
   itemType: 3

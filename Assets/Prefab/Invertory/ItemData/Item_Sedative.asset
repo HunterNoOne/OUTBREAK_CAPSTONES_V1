@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: Item_Sedative
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_sedative
-  itemName: "Thu\u1ED1c An Th\u1EA7n Li\u1EC1u Cao"
-  description: "Gi\u1EA3m 60 \u0111i\u1EC3m k\xEDch \u0111\u1ED9ng (Frenzy), \u1ED5n
-    \u0111\u1ECBnh t\xE2m l\xFD trong 30s gi\xFAp kim Skill Check quay ch\u1EADm
-    v\xE0 v\xF9ng b\u1EA5m r\u1ED9ng h\u01A1n 40%."
+  itemName: "High-Dose Sedative"
+  description: "Reduces stress points by 60 and calms neurological agitation."
   icon: {fileID: 21300000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123405, type: 3}
   maxStack: 3
   itemType: 0

@@ -115,10 +115,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.5
-  promptMessage: "Nh\u1EB7t G\u1EADy G\u1ED7 Ph\xF2ng V\u1EC7 [E]"
+  promptMessage: "[E] Pick up Defensive Wooden Bat"
   maxInteractionDistance: 3
   itemId: item_walking_stick
-  itemName: "G\u1EADy G\u1ED7 Ph\xF2ng V\u1EC7"
+  itemName: "Defensive Wooden Bat"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

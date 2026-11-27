@@ -147,10 +147,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.5
-  promptMessage: "Nh\u1EB7t V\u1EAFc-xin \u0110\u1EB7c Hi\u1EC7u [E]"
+  promptMessage: "[E] Pick up Specific Vaccine"
   maxInteractionDistance: 3
   itemId: item_vaccine_ultra
-  itemName: "V\u1EAFc-xin \u0110\u1EB7c Hi\u1EC7u"
+  itemName: "Specific Vaccine"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

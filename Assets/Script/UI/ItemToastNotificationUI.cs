@@ -161,7 +161,7 @@ namespace Outbreak.UI
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, -80f); // Cách đỉnh màn hình 80px (không bị che bởi balo hay hotbar)
-            rt.sizeDelta = new Vector2(400f, 48f);
+            rt.sizeDelta = new Vector2(850f, 52f);
 
             CanvasGroup cg = toastGO.GetComponent<CanvasGroup>();
             cg.alpha = 0f;

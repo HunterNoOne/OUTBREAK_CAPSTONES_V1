@@ -294,7 +294,7 @@ public partial class SecurityCameraManager : MonoBehaviour
 
         if (!IsCameraRepaired(point))
         {
-            camName = $"{code}: [MẤT TÍN HIỆU]";
+            camName = $"{code}: [NO SIGNAL]";
             return false;
         }
 
@@ -851,7 +851,7 @@ public partial class SecurityCameraManager : MonoBehaviour
                         TextMeshProUGUI label = tvCameraScreens[i].GetComponentInChildren<TextMeshProUGUI>();
                         if (label != null)
                         {
-                            label.text = $"{cameras[camIdx].cameraCode}: [MẤT TÍN HIỆU]";
+                            label.text = $"{cameras[camIdx].cameraCode}: [NO SIGNAL]";
                             label.color = new Color(1f, 0.25f, 0.25f, 1f); // Màu đỏ cảnh báo
                         }
 

@@ -22,9 +22,9 @@ namespace Outbreak.Game
         public const string PreparedVialItemId = "item_mg4_prepared_vial";
         public const string DefaultEmptyPhialItemId = "item_mg4_empty_phial";
         public const int RequiredEmptyPhials = 3;
-        public const string EmptyPhialDisplayName = "Lọ Rỗng Pha Chế";
-        public const string NearStableDisplayName = "Lọ Vaccine gần hoàn thiện";
-        public const string FinalDisplayName = "Lọ Vaccine hoàn thiện";
+        public const string EmptyPhialDisplayName = "Empty Mixing Phial";
+        public const string NearStableDisplayName = "Semi-Synthesized Vaccine";
+        public const string FinalDisplayName = "Complete Vaccine";
 
         [SerializeField] private Transform missingPage;
         [SerializeField] private Transform thermalPod;
@@ -423,7 +423,7 @@ namespace Outbreak.Game
             {
                 IsSabotaged = false;
                 SabotagedChamberIndex = -1;
-                _feedback = "Đã khôi phục cảnh báo hiệu chuẩn trên thiết bị.";
+                _feedback = "Calibration warning on the device has been restored.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }

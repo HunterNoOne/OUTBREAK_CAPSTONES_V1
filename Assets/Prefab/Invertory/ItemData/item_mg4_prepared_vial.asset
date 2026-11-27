@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: item_mg4_prepared_vial
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_prepared_vial
-  itemName: "Vaccine g\u1EA7n ho\xE0n thi\u1EC7n"
-  description: "\u1ED0ng nghi\u1EC7m s\u1ED1 1 sau khi \u0111ong \u0111\xFAng t\u1EA1i
-    b\xE0n pha ch\u1EBF. Mang sang picpod2, g\u1EAFn v\xE0o m\xE1y r\u1ED3i c\xE2n
-    nhi\u1EC7t v\u1EC1 50 \u0111\u1EC3 \u0111\xFAc Vaccine ho\xE0n thi\u1EC7n."
+  itemName: "Pre-Refined Vaccine Vial"
+  description: "Test vial containing measured mixture, ready for thermal stabilization."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21308, type: 3}
   maxStack: 1
   itemType: 4

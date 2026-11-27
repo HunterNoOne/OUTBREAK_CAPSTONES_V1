@@ -824,7 +824,7 @@ namespace Outbreak.Minimap
 
             if (toggleButtonLabel != null)
             {
-                toggleButtonLabel.text = open ? "ĐÓNG MAP <color=#00F5FF>[M]</color>" : "BẢN ĐỒ <color=#00F5FF>[M]</color>";
+                toggleButtonLabel.text = open ? "CLOSE MAP <color=#00F5FF>[M]</color>" : "OPEN MAP<color=#00F5FF>[M]</color>";
             }
 
             if (instant || mapFadeDuration <= 0f)

@@ -137,10 +137,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "Nh\u1EB7t G\u0103ng Tay [E]"
+  promptMessage: "[E] Pick up Sterile Gloves"
   maxInteractionDistance: 3.5
   itemId: item_gloves
-  itemName: "G\u0103ng Tay Ti\u1EC7t Tr\xF9ng"
+  itemName: "Sterile Gloves"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

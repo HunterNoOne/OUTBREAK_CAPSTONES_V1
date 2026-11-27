@@ -205,10 +205,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.35
-  promptMessage: "Nh\u1EB7t L\u1ECD R\u1ED7ng Pha Ch\u1EBF [E]"
+  promptMessage: "[E] Pick up Empty Mixing Phial"
   maxInteractionDistance: 3
   itemId: item_mg4_empty_phial
-  itemName: "L\u1ECD R\u1ED7ng Pha Ch\u1EBF"
+  itemName: "Empty Mixing Phial"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

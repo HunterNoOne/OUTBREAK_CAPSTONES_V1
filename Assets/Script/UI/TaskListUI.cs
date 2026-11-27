@@ -394,14 +394,14 @@ namespace Outbreak.UI
 
             if (timerText != null)
             {
-                timerText.text = $"{timeStr}  <size=80%><color=#38BDF8>[Tab] {(_isExpanded ? "Ẩn" : "Hiện")}</color></size>";
+                timerText.text = $"{timeStr}  <size=80%><color=#38BDF8>[Tab] {(_isExpanded ? "Hide" : "Show")}</color></size>";
             }
 
             if (counterText != null)
             {
                 if (timerText == null)
                 {
-                    counterText.text = $"[HỒI {(int)currentAct}/4]  ⏱️ {timeStr}  [Tab]";
+                    counterText.text = $"[ACT {(int)currentAct}/4]  ⏱️ {timeStr}  [Tab]";
                 }
                 else
                 {

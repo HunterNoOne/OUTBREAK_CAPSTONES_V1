@@ -45,7 +45,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             if (tm == null || tm.CurrentAct != Outbreak.Game.MatchAct.Evacuation ||
                 tm.CurrentEvacState != Outbreak.Game.EvacSubState.DefendingZone)
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đưa Vắc-xin tới bãi đáp để kích hoạt Quiz Sơ Tán!");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Deliver Vaccine to helipad to activate Evacuation Quiz!");
                 return false;
             }
 

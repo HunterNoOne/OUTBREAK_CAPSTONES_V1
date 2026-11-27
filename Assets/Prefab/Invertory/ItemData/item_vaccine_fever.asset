@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_vaccine_fever
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_vaccine_fever
-  itemName: "Vaccine hoàn thiện"
-  description: "Vaccine hoàn thiện sau khi điều nhiệt đạt 50/50/50. Cầm trên tay — dùng để cứu Survivor."
+  itemName: "Refined Vaccine"
+  description: "Refined vaccine stabilized at 50/50/50 thermal equilibrium."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21309, type: 3}
   maxStack: 2
   itemType: 0

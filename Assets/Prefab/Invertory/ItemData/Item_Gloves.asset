@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: Item_Gloves
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_gloves
-  itemName: "G\u0103ng Tay Ti\u1EC7t Tr\xF9ng"
-  description: "G\u0103ng tay y t\u1EBF ti\u1EC7t tr\xF9ng. T\u0103ng 30% t\u1ED1c
-    \u0111\u1ED9 s\u1EEDa m\xE1y v\xE0 tri\u1EC7t ti\xEAeu ti\u1EBFng \u1ED3n s\u1EEDa
-    m\xE1y (ti\xEAeu hao sau 1 m\xE1y)."
+  itemName: "Sterile Gloves"
+  description: "Protective medical gloves. Increases repair and interaction speed by 30%."
   icon: {fileID: 21300000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123404, type: 3}
   maxStack: 2
   itemType: 0

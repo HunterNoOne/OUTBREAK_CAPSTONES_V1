@@ -115,10 +115,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.5
-  promptMessage: "Nh\u1EB7t \u1ED0ng Ti\xEAm H\u1EA1 S\u1ED1t [E]"
+  promptMessage: "[E] Pick up Refined Vaccine"
   maxInteractionDistance: 3
   itemId: item_vaccine_fever
-  itemName: "\u1ED0ng Ti\xEAm H\u1EA1 S\u1ED1t"
+  itemName: "Refined Vaccine"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

@@ -46,8 +46,8 @@ namespace Outbreak.Inventory.ItemBehaviors
             PlayInjectionSFX(user);
 
             string toastMsg = isFeverish 
-                ? "+ Đã tiêm Ống Tiêm Hạ Sốt! (Xóa sạch Cơn Sốt, Ổn định thân nhiệt 60s, +25 Thể Lực)"
-                : "+ Đã tiêm Ống Tiêm Hạ Sốt! (Ổn định thân nhiệt & phòng ngừa sốt 60s, +25 Thể Lực)";
+                ? "+ Injected Fever Syringe! (Fever cured, Temp stabilized 60s, +25 Stamina)"
+                : "+ Injected Fever Syringe! (Temp stabilized & fever prevention 60s, +25 Stamina)";
 
             ItemToastNotificationUI.ShowNotification(toastMsg, Color.green);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);

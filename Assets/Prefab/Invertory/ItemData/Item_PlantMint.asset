@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_PlantMint
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_plant_mint
-  itemName: "L\xE1 b\u1EA1c h\xE0"
-  description: "Thu ho\u1EA1ch t\u1EEB ch\u1EADu. Nguy\xEAn li\u1EC7u ch\u1EBF vaccine."
+  itemName: "Mint Leaf"
+  description: "Harvested from plant pots. Refreshing botanical ingredient."
   icon: {fileID: 21300000, guid: a44dd004ee554f6180ab12cd34ef5704, type: 3}
   maxStack: 5
   itemType: 3

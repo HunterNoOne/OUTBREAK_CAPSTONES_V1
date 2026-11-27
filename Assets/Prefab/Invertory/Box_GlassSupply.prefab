@@ -220,7 +220,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CameraRepairTask.CameraSupplyBoxInteractable
   supplyType: 1
   itemId: item_camera_glass
-  itemName: "L\u1EDBp K\xEDnh Camera"
+  itemName: "Camera Lens"
   interactionDistance: 3.5
   amountPerTake: 1
 --- !u!114 &239628322066574462

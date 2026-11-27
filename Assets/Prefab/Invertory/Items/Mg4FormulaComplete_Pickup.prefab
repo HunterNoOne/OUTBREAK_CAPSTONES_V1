@@ -115,11 +115,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.35
-  promptMessage: "Nh\u1EB7t Phi\u1EBFu C\xF4ng Th\u1EE9c (B\u1EA3n Ch\xEDnh Th\u1EE9c)
+  promptMessage: "[E] Pick up Formula Sheet (Official)"
     [E]"
   maxInteractionDistance: 3
   itemId: item_mg4_formula_complete
-  itemName: "Phi\u1EBFu C\xF4ng Th\u1EE9c (B\u1EA3n Ch\xEDnh Th\u1EE9c)"
+  itemName: "Formula Sheet (Official)"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

@@ -31,13 +31,13 @@ namespace Outbreak.Inventory.ItemBehaviors
             {
                 scanner.ToggleRadar();
                 bool isActive = scanner.IsActive;
-                string statusText = isActive ? "<color=#00FFA3>ĐÃ BẬT</color>" : "<color=#FF6B6B>ĐÃ TẮT</color>";
+                string statusText = isActive ? "<color=#00FFA3>ONLINE</color>" : "<color=#FF6B6B>OFFLINE</color>";
                 ItemToastNotificationUI.ShowNotification($"Radar Scanner: {statusText}");
                 return true;
             }
             else
             {
-                ItemToastNotificationUI.ShowNotification("Không tìm thấy thiết bị Radar Scanner!");
+                ItemToastNotificationUI.ShowNotification("Radar Scanner device not found!");
                 return false;
             }
         }

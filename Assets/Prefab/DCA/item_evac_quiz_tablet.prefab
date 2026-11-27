@@ -147,10 +147,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_evac_quiz_tablet
-  itemName: "B\u1ED9 tr\u1EA3 k\u1EBFt qu\u1EA3 s\u01A1 t\xE1n"
+  itemName: "Evacuation Tablet (Quiz)"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

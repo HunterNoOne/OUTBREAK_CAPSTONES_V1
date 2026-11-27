@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: item_mg4_formula_frag_3
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_formula_3
-  itemName: "M\u1EA3nh Phi\u1EBFu C\xF4ng Th\u1EE9c 3/3"
-  description: "M\u1EA3nh 3/3 \u2014 ph\xE1c \u0111\u1ED3 c\xE2n b\u1EB1ng nhi\u1EC7t.
-    Nh\u1EB7t \u0111\u1EE7 3 m\u1EA3nh r\u1ED3i m\u1EDF t\xFAi \u0111\u1EC3 K\u1EBET
-    H\u1EE2P."
+  itemName: "Formula Fragment 3/3"
+  description: "Fragment 3/3 — biological safety protocol."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21304, type: 3}
   maxStack: 1
   itemType: 4
