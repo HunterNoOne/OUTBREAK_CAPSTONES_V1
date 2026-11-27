@@ -24,7 +24,9 @@ public partial class ApiManager
         Debug.Log($"[ApiManager] GET {url}");
 
         using var req = UnityWebRequest.Get(url);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
         req.timeout = 10;
 
         try
@@ -82,7 +84,9 @@ public partial class ApiManager
         req.uploadHandler   = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(body));
         req.downloadHandler = new DownloadHandlerBuffer();
         req.SetRequestHeader("Content-Type", "application/json");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
         req.timeout = 10;
 
         try
@@ -200,7 +204,9 @@ public partial class ApiManager
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 internal class AcceptAllCertificates : CertificateHandler
 {
     protected override bool ValidateCertificate(byte[] certificateData) => true;
 }
+#endif

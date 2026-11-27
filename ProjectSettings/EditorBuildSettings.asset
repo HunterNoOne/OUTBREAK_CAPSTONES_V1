@@ -8,7 +8,7 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/Trieu/V3/Trieu_Login.unity
     guid: ede2b4853568fa240b6506354399e6a6
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Khoa/Khoa_Login.unity
     guid: d7605552b21150c47903f8eb94c026d5
   - enabled: 1
@@ -29,6 +29,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Trieu/V3/Map_bio_1_V4.unity
     guid: a5e9a26c4e014ec4387ac16325845500
+  - enabled: 1
+    path: Assets/Scenes/Trieu/V3/Trieu_Login_V2.unity
+    guid: 597d2d994eff4304c8c8230b3102b482
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
   m_UseUCBPForAssetBundles: 0

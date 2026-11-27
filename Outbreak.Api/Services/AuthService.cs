@@ -16,6 +16,7 @@ public class AuthService : IAuthService
     private readonly IEmailService _emailService;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _config;
+    private readonly IHostEnvironment _env;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
@@ -23,13 +24,15 @@ public class AuthService : IAuthService
         IEmailService emailService,
         IHttpClientFactory httpClientFactory,
         IConfiguration config,
+        IHostEnvironment env,
         ILogger<AuthService> logger)
     {
-        _firestoreDb         = firestoreDb;
-        _emailService        = emailService;
-        _httpClientFactory   = httpClientFactory;
-        _config              = config;
-        _logger              = logger;
+        _firestoreDb       = firestoreDb;
+        _emailService      = emailService;
+        _httpClientFactory = httpClientFactory;
+        _config            = config;
+        _env               = env;
+        _logger            = logger;
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -107,10 +110,12 @@ public class AuthService : IAuthService
         FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(idToken);
 
         string uid         = decoded.Uid;
-        string email       = decoded.Claims.TryGetValue("email",        out var e) ? e.ToString()! : "";
-        string displayName = decoded.Claims.TryGetValue("name",         out var n) ? n.ToString()! : DeriveUsername(email);
-        string photoUrl    = decoded.Claims.TryGetValue("picture",      out var p) ? p.ToString()! : "";
-        string provider    = decoded.Claims.TryGetValue("firebase",     out var fb) ? ParseProvider(fb) : "password";
+        string rawEmail    = decoded.Claims.TryGetValue("email", out var e) ? e?.ToString() ?? "" : "";
+        string email       = AuthSecurityHelper.NormalizeEmail(rawEmail);
+        string rawName     = decoded.Claims.TryGetValue("name", out var n) ? n?.ToString() ?? "" : "";
+        string displayName = string.IsNullOrWhiteSpace(rawName) ? AuthSecurityHelper.DeriveUsername(email) : rawName.Trim();
+        string photoUrl    = decoded.Claims.TryGetValue("picture", out var p) ? p?.ToString() ?? "" : "";
+        string provider    = decoded.Claims.TryGetValue("firebase", out var fb) ? ParseProvider(fb) : "password";
 
         _logger.LogInformation("VerifyAndUpsert: uid={Uid}, email={Email}, provider={Provider}", uid, email, provider);
 
@@ -123,21 +128,8 @@ public class AuthService : IAuthService
         if (!snap.Exists)
         {
             isNewUser = true;
-            var newUser = new Dictionary<string, object>
-            {
-                ["uid"]             = uid,
-                ["username"]        = displayName,
-                ["email"]           = email,
-                ["avatarUrl"]       = string.IsNullOrEmpty(photoUrl) ? $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}" : photoUrl,
-                ["coins"]           = 1000,
-                ["unlockedMaps"]    = new List<int> { 0 },
-                ["role"]            = "Player",
-                ["isBanned"]        = false,
-                ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
-                ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
-                ["activeSessionId"] = newSessionId,
-                ["provider"]        = provider,
-            };
+            var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
+                uid, displayName, email, photoUrl, newSessionId, provider);
 
             await docRef.SetAsync(newUser);
             _logger.LogInformation("Created new user profile uid={Uid} with sessionId={SessionId}", uid, newSessionId);
@@ -145,44 +137,12 @@ public class AuthService : IAuthService
         else
         {
             isNewUser = false;
-            var updates = new Dictionary<string, object>
-            {
-                ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
-                ["activeSessionId"] = newSessionId,
-            };
-            if (!string.IsNullOrEmpty(photoUrl))
-                updates["avatarUrl"] = photoUrl;
-
-            await docRef.UpdateAsync(updates);
+            await docRef.UpdateAsync(BuildSessionUpdate(newSessionId, photoUrl));
             _logger.LogInformation("Updated user uid={Uid} with new activeSessionId={SessionId}", uid, newSessionId);
         }
 
         DocumentSnapshot finalSnap = await docRef.GetSnapshotAsync();
-        string role = finalSnap.TryGetValue<string>("role", out var r) ? r : "Player";
-        bool isBanned = finalSnap.TryGetValue<bool>("isBanned", out var b) && b;
-        int coins = finalSnap.TryGetValue<int>("coins", out var c) ? c : 1000;
-        List<int> unlockedMaps = finalSnap.TryGetValue<List<int>>("unlockedMaps", out var um) && um != null
-            ? um
-            : new List<int> { 0 };
-
-        // Auto-sync Custom Claim to Firebase Auth
-        try {
-            var claims = new Dictionary<string, object> { { "role", role.ToLower() } };
-            await FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
-        } catch { /* ignore */ }
-
-        return new UserProfileDto(
-            finalSnap.GetValue<string>("uid"),
-            finalSnap.GetValue<string>("username"),
-            finalSnap.GetValue<string>("email"),
-            finalSnap.GetValue<string>("avatarUrl"),
-            isNewUser,
-            newSessionId,
-            role,
-            isBanned,
-            coins,
-            unlockedMaps
-        );
+        return await BuildUserProfileFromSnapshotAsync(finalSnap, uid, isNewUser, newSessionId);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -192,56 +152,23 @@ public class AuthService : IAuthService
     /// <inheritdoc/>
     public async Task<UserProfileDto> LoginWithGoogleAsync(string idToken)
     {
-        string uid         = "";
-        string email       = "";
-        string displayName = "";
-        string photoUrl    = "";
-
-        try
-        {
-            // ── Primary: Validate Google OpenID Connect Token (from browser OAuth) ──
-            var payload = await Google.Apis.Auth.GoogleJsonWebSignature.ValidateAsync(idToken);
-            uid         = payload.Subject;
-            email       = payload.Email ?? "";
-            displayName = payload.Name ?? DeriveUsername(email);
-            photoUrl    = payload.Picture ?? "";
-            _logger.LogInformation("Validated Google OpenID Connect Token: email={Email}, name={Name}", email, displayName);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning("GoogleJsonWebSignature failed ({Msg}), attempting Firebase Token verification...", ex.Message);
-            // ── Fallback: Validate Firebase ID Token ──
-            FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(idToken);
-            uid         = decoded.Uid;
-            email       = decoded.Claims.TryGetValue("email",   out var e) ? e.ToString()! : "";
-            displayName = decoded.Claims.TryGetValue("name",    out var n) ? n.ToString()! : DeriveUsername(email);
-            photoUrl    = decoded.Claims.TryGetValue("picture", out var p) ? p.ToString()! : "";
-        }
-
-        _logger.LogInformation("LoginWithGoogle: uid={Uid}, email={Email}", uid, email);
+        VerifiedIdentity identity = await VerifyGoogleOrFirebaseTokenAsync(idToken);
+        _logger.LogInformation("LoginWithGoogle: uid={Uid}, email={Email}", identity.Uid, identity.Email);
 
         string newSessionId = Guid.NewGuid().ToString("N");
-        DocumentReference targetDocRef = _firestoreDb.Collection("users").Document(uid);
+        DocumentReference targetDocRef = _firestoreDb.Collection("users").Document(identity.Uid);
         DocumentSnapshot  directSnap   = await targetDocRef.GetSnapshotAsync();
 
         bool isNewUser = false;
 
         if (directSnap.Exists)
         {
-            var updates = new Dictionary<string, object>
-            {
-                ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
-                ["activeSessionId"] = newSessionId,
-            };
-            if (!string.IsNullOrEmpty(photoUrl))
-                updates["avatarUrl"] = photoUrl;
-
-            await targetDocRef.UpdateAsync(updates);
+            await targetDocRef.UpdateAsync(BuildSessionUpdate(newSessionId, identity.PhotoUrl));
         }
-        else if (!string.IsNullOrEmpty(email))
+        else if (!string.IsNullOrEmpty(identity.Email) && identity.EmailVerified)
         {
             QuerySnapshot emailQuery = await _firestoreDb.Collection("users")
-                .WhereEqualTo("email", email)
+                .WhereEqualTo("email", identity.Email)
                 .Limit(1)
                 .GetSnapshotAsync();
 
@@ -249,82 +176,28 @@ public class AuthService : IAuthService
             {
                 DocumentSnapshot existingDoc = emailQuery.Documents[0];
                 targetDocRef = existingDoc.Reference;
-
-                var linkUpdates = new Dictionary<string, object>
-                {
-                    ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
-                    ["linkedGoogleUid"] = uid,
-                    ["activeSessionId"] = newSessionId,
-                };
-                if (!string.IsNullOrEmpty(photoUrl))
-                    linkUpdates["avatarUrl"] = photoUrl;
-
-                await targetDocRef.UpdateAsync(linkUpdates);
-                _logger.LogInformation("Linked Google login for email={Email} to existing doc={DocId}", email, existingDoc.Id);
+                await targetDocRef.UpdateAsync(BuildSessionUpdate(newSessionId, identity.PhotoUrl, identity.Uid));
+                _logger.LogInformation("Linked Google login for email={Email} to existing doc={DocId}", identity.Email, existingDoc.Id);
             }
             else
             {
                 isNewUser = true;
-                var newUser = new Dictionary<string, object>
-                {
-                    ["uid"]             = uid,
-                    ["username"]        = displayName,
-                    ["email"]           = email,
-                    ["avatarUrl"]       = string.IsNullOrEmpty(photoUrl) ? $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}" : photoUrl,
-                    ["coins"]           = 1000,
-                    ["unlockedMaps"]    = new List<int> { 0 },
-                    ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
-                    ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
-                    ["activeSessionId"] = newSessionId,
-                    ["provider"]        = "google.com",
-                };
+                var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
+                    identity.Uid, identity.DisplayName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
                 await targetDocRef.SetAsync(newUser);
-                _logger.LogInformation("Created new Google user profile uid={Uid}", uid);
+                _logger.LogInformation("Created new Google user profile uid={Uid}", identity.Uid);
             }
         }
         else
         {
             isNewUser = true;
-            var newUser = new Dictionary<string, object>
-            {
-                ["uid"]             = uid,
-                ["username"]        = displayName,
-                ["email"]           = email,
-                ["avatarUrl"]       = photoUrl,
-                ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
-                ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
-                ["activeSessionId"] = newSessionId,
-                ["provider"]        = "google.com",
-            };
+            var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
+                identity.Uid, identity.DisplayName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
             await targetDocRef.SetAsync(newUser);
         }
 
         DocumentSnapshot finalSnap = await targetDocRef.GetSnapshotAsync();
-        string role = finalSnap.TryGetValue<string>("role", out var r) ? r : "Player";
-        bool isBanned = finalSnap.TryGetValue<bool>("isBanned", out var b) && b;
-        int coins = finalSnap.TryGetValue<int>("coins", out var c) ? c : 1000;
-        List<int> unlockedMaps = finalSnap.TryGetValue<List<int>>("unlockedMaps", out var um) && um != null
-            ? um
-            : new List<int> { 0 };
-
-        // Auto-sync Custom Claim to Firebase Auth
-        try {
-            var claims = new Dictionary<string, object> { { "role", role.ToLower() } };
-            await FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
-        } catch { /* ignore */ }
-
-        return new UserProfileDto(
-            finalSnap.GetValue<string>("uid"),
-            finalSnap.GetValue<string>("username"),
-            finalSnap.GetValue<string>("email"),
-            finalSnap.GetValue<string>("avatarUrl"),
-            isNewUser,
-            newSessionId,
-            role,
-            isBanned,
-            coins,
-            unlockedMaps
-        );
+        return await BuildUserProfileFromSnapshotAsync(finalSnap, finalSnap.Id, isNewUser, newSessionId);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -334,10 +207,14 @@ public class AuthService : IAuthService
     /// <inheritdoc/>
     public async Task<(bool Success, string Message)> SendRegistrationOtpAsync(string email, string? username)
     {
-        email = email.Trim().ToLowerInvariant();
+        email = AuthSecurityHelper.NormalizeEmail(email);
 
-        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+        if (!AuthSecurityHelper.IsValidEmail(email))
             return (false, "Địa chỉ email không hợp lệ.");
+
+        var (usernameValid, usernameError) = AuthSecurityHelper.ValidateOptionalUsername(username);
+        if (!usernameValid)
+            return (false, usernameError);
 
         try
         {
@@ -366,36 +243,48 @@ public class AuthService : IAuthService
             return (false, "Email này đã tồn tại trong hệ thống. Vui lòng sử dụng email khác hoặc đăng nhập.");
         }
 
-        string docId = email.Replace("/", "_");
+        string docId = AuthSecurityHelper.GetEmailOtpDocId(email);
         DocumentReference otpDocRef = _firestoreDb.Collection("email_otps").Document(docId);
         DocumentSnapshot existingSnap = await otpDocRef.GetSnapshotAsync();
         if (existingSnap.Exists && existingSnap.TryGetValue<Timestamp>("createdAt", out var lastCreated))
         {
             var diff = DateTime.UtcNow - lastCreated.ToDateTime();
-            if (diff < TimeSpan.FromSeconds(60))
+            if (diff < TimeSpan.FromSeconds(AuthSecurityHelper.OtpCooldownSeconds))
             {
-                int waitSec = (int)Math.Ceiling(60 - diff.TotalSeconds);
+                int waitSec = (int)Math.Ceiling(AuthSecurityHelper.OtpCooldownSeconds - diff.TotalSeconds);
                 return (false, $"Vui lòng đợi thêm {waitSec} giây trước khi yêu cầu mã OTP mới.");
             }
         }
 
-        string otpCode = Random.Shared.Next(100000, 999999).ToString();
+        string otpCode  = AuthSecurityHelper.GenerateOtp();
+        string otpSalt  = AuthSecurityHelper.GenerateOtpSalt();
+        string otpHash  = AuthSecurityHelper.HashOtp(otpCode, otpSalt);
+        string safeUser = string.IsNullOrWhiteSpace(username) ? AuthSecurityHelper.DeriveUsername(email) : username.Trim();
 
         var otpData = new Dictionary<string, object>
         {
-            ["email"]     = email,
-            ["otp"]       = otpCode,
-            ["username"]  = username ?? DeriveUsername(email),
-            ["createdAt"] = Timestamp.GetCurrentTimestamp(),
-            ["expiresAt"] = Timestamp.FromDateTime(DateTime.UtcNow.AddMinutes(5)),
-            ["isUsed"]    = false
+            ["email"]          = email,
+            ["otpHash"]        = otpHash,
+            ["otpSalt"]        = otpSalt,
+            ["failedAttempts"] = 0,
+            ["username"]       = safeUser,
+            ["createdAt"]      = Timestamp.GetCurrentTimestamp(),
+            ["expiresAt"]      = Timestamp.FromDateTime(DateTime.UtcNow.AddMinutes(AuthSecurityHelper.OtpExpiryMinutes)),
+            ["isUsed"]         = false
         };
 
-        await _firestoreDb.Collection("email_otps").Document(docId).SetAsync(otpData);
+        await otpDocRef.SetAsync(otpData);
 
-        await _emailService.SendOtpEmailAsync(email, otpCode, username);
+        bool emailSent = await _emailService.SendOtpEmailAsync(email, otpCode, safeUser);
+        if (!emailSent)
+        {
+            try { await otpDocRef.DeleteAsync(); } catch { /* best-effort cleanup */ }
+            return (false, "Không thể gửi email xác thực OTP. Vui lòng thử lại sau.");
+        }
 
-        return (true, "Mã xác thực OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư (hoặc console).");
+        return (true, _env.IsDevelopment()
+            ? "Mã xác thực OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư (hoặc console)."
+            : "Mã xác thực OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.");
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -405,42 +294,45 @@ public class AuthService : IAuthService
     /// <inheritdoc/>
     public async Task<(bool Success, string Message, UserProfileDto? Profile)> ConfirmRegistrationAsync(RegisterConfirmRequest request)
     {
-        string email = request.Email.Trim().ToLowerInvariant();
-        string otp   = request.Otp.Trim();
+        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
+        string otp   = (request.Otp ?? string.Empty).Trim();
 
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(request.Password))
-            return (false, "Email và mật khẩu không được để trống.", null);
+        if (!AuthSecurityHelper.IsValidEmail(email))
+            return (false, "Địa chỉ email không hợp lệ.", null);
 
-        if (request.Password.Length < 6)
-            return (false, "Mật khẩu phải có ít nhất 6 ký tự.", null);
+        var (passwordValid, passwordError) = AuthSecurityHelper.ValidatePassword(request.Password);
+        if (!passwordValid)
+            return (false, passwordError, null);
 
-        if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
+        var (usernameValid, usernameError) = AuthSecurityHelper.ValidateOptionalUsername(request.Username);
+        if (!usernameValid)
+            return (false, usernameError, null);
+
+        if (!AuthSecurityHelper.IsValidOtpFormat(otp))
             return (false, "Mã OTP phải gồm 6 chữ số.", null);
 
-        string docId = email.Replace("/", "_");
+        string docId = AuthSecurityHelper.GetEmailOtpDocId(email);
         DocumentReference otpRef = _firestoreDb.Collection("email_otps").Document(docId);
-        DocumentSnapshot  otpSnap = await otpRef.GetSnapshotAsync();
 
-        if (!otpSnap.Exists)
-            return (false, "Không tìm thấy yêu cầu OTP cho email này. Vui lòng bấm 'Gửi mã OTP' trước.", null);
+        var (otpClaimed, otpError) = await TryClaimOtpAsync(otpRef, otp);
+        if (!otpClaimed)
+            return (false, otpError, null);
 
-        bool isUsed = otpSnap.GetValue<bool>("isUsed");
-        if (isUsed)
-            return (false, "Mã OTP này đã được sử dụng. Vui lòng yêu cầu mã mới.", null);
+        // Re-check Firestore for duplicate email (guards against race with Google sign-in between OTP send & confirm)
+        QuerySnapshot existingEmailSnap = await _firestoreDb.Collection("users")
+            .WhereEqualTo("email", email)
+            .Limit(1)
+            .GetSnapshotAsync();
+        if (existingEmailSnap.Count > 0)
+        {
+            return (false, "Email này đã tồn tại trong hệ thống. Vui lòng sử dụng email khác hoặc đăng nhập.", null);
+        }
 
-        Timestamp expiresAt = otpSnap.GetValue<Timestamp>("expiresAt");
-        if (DateTime.UtcNow > expiresAt.ToDateTime())
-            return (false, "Mã OTP đã hết hạn (quá 5 phút). Vui lòng gửi lại mã OTP mới.", null);
+        string displayName = string.IsNullOrWhiteSpace(request.Username)
+            ? AuthSecurityHelper.DeriveUsername(email)
+            : request.Username.Trim();
 
-        string savedOtp = otpSnap.GetValue<string>("otp");
-        if (savedOtp != otp)
-            return (false, "Mã OTP không chính xác. Vui lòng kiểm tra lại.", null);
-
-        await otpRef.UpdateAsync(new Dictionary<string, object> { ["isUsed"] = true });
-
-        string displayName = string.IsNullOrWhiteSpace(request.Username) ? DeriveUsername(email) : request.Username.Trim();
         UserRecord userRecord;
-
         try
         {
             var userRecordArgs = new UserRecordArgs
@@ -455,34 +347,45 @@ public class AuthService : IAuthService
         }
         catch (FirebaseAuthException ex)
         {
-            _logger.LogError(ex, "Failed to create Firebase Auth user for {Email}", email);
-            return (false, $"Đăng ký thất bại trên Firebase: {ex.Message}", null);
+            _logger.LogError(ex, "Failed to create Firebase Auth user for {Email} (Code={Code})", email, ex.AuthErrorCode);
+            if (ex.AuthErrorCode != AuthErrorCode.EmailAlreadyExists)
+            {
+                await TryReleaseOtpClaimAsync(otpRef);
+            }
+            return (false, AuthSecurityHelper.MapFirebaseAuthError(ex), null);
         }
 
         string newSessionId = Guid.NewGuid().ToString("N");
-        string avatarUrl = $"https://api.dicebear.com/7.x/pixel-art/svg?seed={Uri.EscapeDataString(displayName)}";
-        var newUser = new Dictionary<string, object>
-        {
-            ["uid"]             = userRecord.Uid,
-            ["username"]        = displayName,
-            ["email"]           = email,
-            ["avatarUrl"]       = avatarUrl,
-            ["coins"]           = 1000,
-            ["unlockedMaps"]    = new List<int> { 0 },
-            ["createdAt"]       = Timestamp.GetCurrentTimestamp(),
-            ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
-            ["activeSessionId"] = newSessionId,
-            ["provider"]        = "password",
-        };
+        var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
+            userRecord.Uid, displayName, email, null, newSessionId, "password");
 
-        await _firestoreDb.Collection("users").Document(userRecord.Uid).SetAsync(newUser);
-        _logger.LogInformation("Created Firestore user profile uid={Uid}", userRecord.Uid);
+        try
+        {
+            await _firestoreDb.Collection("users").Document(userRecord.Uid).SetAsync(newUser);
+            _logger.LogInformation("Created Firestore user profile uid={Uid}", userRecord.Uid);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Firestore profile creation failed for uid={Uid}; rolling back Firebase Auth account.", userRecord.Uid);
+            try
+            {
+                await FirebaseAuth.DefaultInstance.DeleteUserAsync(userRecord.Uid);
+            }
+            catch (Exception rollbackEx)
+            {
+                _logger.LogCritical(rollbackEx, "Failed to roll back orphaned Firebase Auth account uid={Uid}", userRecord.Uid);
+            }
+            await TryReleaseOtpClaimAsync(otpRef);
+            return (false, "Không thể khởi tạo hồ sơ người dùng. Vui lòng thử lại.", null);
+        }
+
+        await SyncRoleCustomClaimAsync(userRecord.Uid, "Player");
 
         var profile = new UserProfileDto(
             userRecord.Uid,
             displayName,
             email,
-            avatarUrl,
+            (string)newUser["avatarUrl"],
             true,
             newSessionId,
             "Player",
@@ -537,8 +440,164 @@ public class AuthService : IAuthService
 
     // ── Helpers ────────────────────────────────────────────────────────────
 
-    private static string DeriveUsername(string email)
-        => email.Contains('@') ? email[..email.IndexOf('@')] : email;
+    private sealed record VerifiedIdentity(string Uid, string Email, string DisplayName, string PhotoUrl, bool EmailVerified);
+
+    private static Dictionary<string, object> BuildSessionUpdate(string sessionId, string photoUrl, string? linkedGoogleUid = null)
+    {
+        var updates = new Dictionary<string, object>
+        {
+            ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
+            ["activeSessionId"] = sessionId,
+        };
+        if (!string.IsNullOrEmpty(linkedGoogleUid))
+            updates["linkedGoogleUid"] = linkedGoogleUid;
+        if (!string.IsNullOrEmpty(photoUrl))
+            updates["avatarUrl"] = photoUrl;
+        return updates;
+    }
+
+    private async Task<UserProfileDto> BuildUserProfileFromSnapshotAsync(
+        DocumentSnapshot snap,
+        string claimUid,
+        bool isNewUser,
+        string sessionId)
+    {
+        string role = snap.TryGetValue<string>("role", out var r) && !string.IsNullOrWhiteSpace(r) ? r : "Player";
+        bool isBanned = snap.TryGetValue<bool>("isBanned", out var b) && b;
+        int coins = snap.TryGetValue<int>("coins", out var c) ? c : 1000;
+        List<int> unlockedMaps = snap.TryGetValue<List<int>>("unlockedMaps", out var um) && um != null
+            ? um
+            : new List<int> { 0 };
+
+        await SyncRoleCustomClaimAsync(claimUid, role);
+
+        return new UserProfileDto(
+            snap.GetValue<string>("uid"),
+            snap.GetValue<string>("username"),
+            snap.GetValue<string>("email"),
+            snap.GetValue<string>("avatarUrl"),
+            isNewUser,
+            sessionId,
+            role,
+            isBanned,
+            coins,
+            unlockedMaps
+        );
+    }
+
+    private async Task<VerifiedIdentity> VerifyGoogleOrFirebaseTokenAsync(string idToken)
+    {
+        string? configuredClientIds = _config["Google:ClientId"] ?? Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID");
+        string[] allowedAudiences = string.IsNullOrWhiteSpace(configuredClientIds)
+            ? Array.Empty<string>()
+            : configuredClientIds.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (allowedAudiences.Length > 0)
+        {
+            try
+            {
+                var settings = new Google.Apis.Auth.GoogleJsonWebSignature.ValidationSettings
+                {
+                    Audience = allowedAudiences
+                };
+                var payload = await Google.Apis.Auth.GoogleJsonWebSignature.ValidateAsync(idToken, settings);
+                string email = AuthSecurityHelper.NormalizeEmail(payload.Email);
+                string displayName = string.IsNullOrWhiteSpace(payload.Name)
+                    ? AuthSecurityHelper.DeriveUsername(email)
+                    : payload.Name.Trim();
+
+                _logger.LogInformation("Validated Google OpenID Connect Token: email={Email}, verified={Verified}", email, payload.EmailVerified);
+                return new VerifiedIdentity(payload.Subject, email, displayName, payload.Picture ?? "", payload.EmailVerified);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("GoogleJsonWebSignature validation failed ({Msg}), attempting Firebase Token verification...", ex.Message);
+            }
+        }
+        else
+        {
+            _logger.LogWarning("Google:ClientId / GOOGLE_CLIENT_ID is not configured; skipping direct Google OIDC validation and using Firebase ID Token verification.");
+        }
+
+        FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(idToken);
+        string rawEmail = decoded.Claims.TryGetValue("email", out var e) ? e?.ToString() ?? "" : "";
+        string normalizedEmail = AuthSecurityHelper.NormalizeEmail(rawEmail);
+        string rawName = decoded.Claims.TryGetValue("name", out var n) ? n?.ToString() ?? "" : "";
+        string resolvedName = string.IsNullOrWhiteSpace(rawName)
+            ? AuthSecurityHelper.DeriveUsername(normalizedEmail)
+            : rawName.Trim();
+        string photoUrl = decoded.Claims.TryGetValue("picture", out var p) ? p?.ToString() ?? "" : "";
+        bool emailVerified = decoded.Claims.TryGetValue("email_verified", out var ev)
+            && (ev is bool evBool ? evBool : bool.TryParse(ev?.ToString(), out var parsedEv) && parsedEv);
+
+        return new VerifiedIdentity(decoded.Uid, normalizedEmail, resolvedName, photoUrl, emailVerified);
+    }
+
+    private Task<(bool Claimed, string Error)> TryClaimOtpAsync(DocumentReference otpRef, string otp)
+    {
+        return _firestoreDb.RunTransactionAsync(async transaction =>
+        {
+            DocumentSnapshot otpSnap = await transaction.GetSnapshotAsync(otpRef);
+            if (!otpSnap.Exists)
+                return (Claimed: false, Error: "Không tìm thấy yêu cầu OTP cho email này. Vui lòng bấm 'Gửi mã OTP' trước.");
+
+            bool isUsed = otpSnap.TryGetValue<bool>("isUsed", out var u) && u;
+            if (isUsed)
+                return (Claimed: false, Error: "Mã OTP này đã được sử dụng. Vui lòng yêu cầu mã mới.");
+
+            int failedAttempts = otpSnap.TryGetValue<int>("failedAttempts", out var fa) ? fa : 0;
+            if (failedAttempts >= AuthSecurityHelper.MaxOtpFailedAttempts)
+                return (Claimed: false, Error: "Bạn đã nhập sai mã OTP quá nhiều lần. Vui lòng yêu cầu mã OTP mới.");
+
+            Timestamp expiresAt = otpSnap.GetValue<Timestamp>("expiresAt");
+            if (DateTime.UtcNow > expiresAt.ToDateTime())
+                return (Claimed: false, Error: "Mã OTP đã hết hạn (quá 5 phút). Vui lòng gửi lại mã OTP mới.");
+
+            string? savedHash = otpSnap.TryGetValue<string>("otpHash", out var h) ? h : null;
+            string? savedSalt = otpSnap.TryGetValue<string>("otpSalt", out var s) ? s : null;
+
+            if (!AuthSecurityHelper.VerifyOtpHash(otp, savedSalt, savedHash))
+            {
+                int nextAttempts = failedAttempts + 1;
+                var failUpdate = new Dictionary<string, object> { ["failedAttempts"] = nextAttempts };
+                if (nextAttempts >= AuthSecurityHelper.MaxOtpFailedAttempts)
+                    failUpdate["isUsed"] = true;
+
+                transaction.Update(otpRef, failUpdate);
+                return nextAttempts >= AuthSecurityHelper.MaxOtpFailedAttempts
+                    ? (Claimed: false, Error: "Bạn đã nhập sai mã OTP quá nhiều lần. Vui lòng yêu cầu mã OTP mới.")
+                    : (Claimed: false, Error: "Mã OTP không chính xác. Vui lòng kiểm tra lại.");
+            }
+
+            transaction.Update(otpRef, new Dictionary<string, object> { ["isUsed"] = true });
+            return (Claimed: true, Error: string.Empty);
+        });
+    }
+
+    private async Task SyncRoleCustomClaimAsync(string uid, string role)
+    {
+        try
+        {
+            var claims = new Dictionary<string, object> { { "role", role.ToLowerInvariant() } };
+            await FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Failed to sync Firebase custom claim for uid={Uid}: {Message}", uid, ex.Message);
+        }
+    }
+
+    private async Task TryReleaseOtpClaimAsync(DocumentReference otpRef)
+    {
+        try
+        {
+            await otpRef.UpdateAsync(new Dictionary<string, object> { ["isUsed"] = false });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Failed to release OTP claim on rollback: {Message}", ex.Message);
+        }
+    }
 
     private static string ParseProvider(object firebaseClaim)
     {

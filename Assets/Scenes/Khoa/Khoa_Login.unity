@@ -4512,7 +4512,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SessionManager
   checkInterval: 5
-  loginSceneName: Trieu_Login
+  loginSceneName: Khoa_Login
 --- !u!1 &1458323037
 GameObject:
   m_ObjectHideFlags: 0

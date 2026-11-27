@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using FirebaseAdmin.Auth;
 using Outbreak.Api.DTOs.Auth;
 using Outbreak.Api.Services;
@@ -28,6 +29,7 @@ public class AuthController : ControllerBase
     /// Returns Firebase ID Token and user profile.
     /// </summary>
     [HttpPost("login")]
+    [EnableRateLimiting("auth-general")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
@@ -44,6 +46,7 @@ public class AuthController : ControllerBase
     /// Verify a standard Firebase ID Token and retrieve or upsert player profile.
     /// </summary>
     [HttpPost("verify")]
+    [EnableRateLimiting("auth-general")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -73,6 +76,7 @@ public class AuthController : ControllerBase
     /// Authenticate via Google Sign-In (ID Token) with automatic account linking if the email already exists.
     /// </summary>
     [HttpPost("google")]
+    [EnableRateLimiting("auth-general")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -89,7 +93,7 @@ public class AuthController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected error during Google login: {Message}", ex.Message);
-            return BadRequest(new { error = $"Xác thực Google thất bại: {ex.Message}" });
+            return BadRequest(new { error = "Xác thực Google thất bại. Vui lòng thử lại." });
         }
     }
 
@@ -97,6 +101,7 @@ public class AuthController : ControllerBase
     /// Step 1 of Email Registration: Check for duplicate email, generate 6-digit OTP code, and email it to the user.
     /// </summary>
     [HttpPost("register-send-otp")]
+    [EnableRateLimiting("auth-otp")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> RegisterSendOtp([FromBody] RegisterSendOtpRequest request)
@@ -116,6 +121,7 @@ public class AuthController : ControllerBase
     /// Step 2 of Email Registration: Verify OTP code, create Firebase Auth account, and create Firestore user profile.
     /// </summary>
     [HttpPost("register-confirm")]
+    [EnableRateLimiting("auth-otp")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> RegisterConfirm([FromBody] RegisterConfirmRequest request)

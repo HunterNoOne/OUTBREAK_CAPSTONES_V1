@@ -7,6 +7,14 @@ using UnityEngine.Networking;
 
 public partial class ApiManager : MonoBehaviour
 {
+    private const int AuthRequestTimeoutSeconds = 20;
+
+    [Serializable] private class LoginRequestData { public string email; public string password; }
+    [Serializable] private class IdTokenRequestData { public string idToken; }
+    [Serializable] private class RegisterSendOtpRequestData { public string email; public string username; }
+    [Serializable] private class RegisterConfirmRequestData { public string email; public string password; public string username; public string otp; }
+    [Serializable] private class ValidateSessionRequestData { public string uid; public string sessionId; }
+
     // ── Inspector Fields ───────────────────────────────────────────────────
 
     // ── Singleton ──────────────────────────────────────────────────────────
@@ -60,7 +68,9 @@ public partial class ApiManager : MonoBehaviour
             Debug.Log($"[ApiManager] Warming up backend at {url}...");
             using UnityWebRequest req = UnityWebRequest.Get(url);
             req.timeout = 25;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             req.certificateHandler = new AcceptAllCertificates();
+#endif
             var op = req.SendWebRequest();
             while (!op.isDone) await Task.Yield();
 
@@ -83,7 +93,7 @@ public partial class ApiManager : MonoBehaviour
     public async Task<(bool success, string message, UserProfileData profile)> PostLoginAsync(string email, string password)
     {
         string url  = $"{GetBaseUrl()}/api/auth/login";
-        string body = $"{{\"email\":\"{EscapeJson(email)}\",\"password\":\"{EscapeJson(password)}\"}}";
+        string body = JsonUtility.ToJson(new LoginRequestData { email = email ?? "", password = password ?? "" });
 
         Debug.Log($"[ApiManager] POST {url}");
 
@@ -91,12 +101,15 @@ public partial class ApiManager : MonoBehaviour
         req.uploadHandler   = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
         req.downloadHandler = new DownloadHandlerBuffer();
         req.SetRequestHeader("Content-Type", "application/json");
+        req.timeout = AuthRequestTimeoutSeconds;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
 
         var op = req.SendWebRequest();
         while (!op.isDone) await Task.Yield();
 
-        string responseText = req.downloadHandler.text;
+        string responseText = req.downloadHandler?.text ?? "";
 
         if (req.result != UnityWebRequest.Result.Success)
         {
@@ -108,7 +121,7 @@ public partial class ApiManager : MonoBehaviour
         try
         {
             LoginResponseData loginData = JsonUtility.FromJson<LoginResponseData>(responseText);
-            if (loginData == null || loginData.profile == null)
+            if (loginData == null || loginData.profile == null || string.IsNullOrEmpty(loginData.profile.uid))
             {
                 UserProfileData directProfile = JsonUtility.FromJson<UserProfileData>(responseText);
                 if (directProfile != null && !string.IsNullOrEmpty(directProfile.uid))
@@ -138,10 +151,16 @@ public partial class ApiManager : MonoBehaviour
 
     public async Task<UserProfileData> PostAuthVerifyAsync(string idToken)
     {
-        string url  = $"{GetBaseUrl()}/api/auth/verify";
-        string body = $"{{\"idToken\":\"{EscapeJson(idToken)}\"}}";
+        var (success, _, profile) = await PostAuthVerifyWithDetailsAsync(idToken);
+        return success ? profile : null;
+    }
 
-        return await SendAuthRequestAsync(url, body, idToken);
+    public async Task<(bool success, string message, UserProfileData profile)> PostAuthVerifyWithDetailsAsync(string idToken)
+    {
+        string url  = $"{GetBaseUrl()}/api/auth/verify";
+        string body = JsonUtility.ToJson(new IdTokenRequestData { idToken = idToken ?? "" });
+
+        return await SendAuthRequestWithDetailsAsync(url, body, idToken);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -151,9 +170,10 @@ public partial class ApiManager : MonoBehaviour
     public async Task<UserProfileData> PostGoogleAuthAsync(string idToken)
     {
         string url  = $"{GetBaseUrl()}/api/auth/google";
-        string body = $"{{\"idToken\":\"{EscapeJson(idToken)}\"}}";
+        string body = JsonUtility.ToJson(new IdTokenRequestData { idToken = idToken ?? "" });
 
-        return await SendAuthRequestAsync(url, body, idToken);
+        var (success, _, profile) = await SendAuthRequestWithDetailsAsync(url, body, idToken);
+        return success ? profile : null;
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -163,7 +183,7 @@ public partial class ApiManager : MonoBehaviour
     public async Task<(bool success, string message)> PostRegisterSendOtpAsync(string email, string username)
     {
         string url  = $"{GetBaseUrl()}/api/auth/register-send-otp";
-        string body = $"{{\"email\":\"{EscapeJson(email)}\",\"username\":\"{EscapeJson(username)}\"}}";
+        string body = JsonUtility.ToJson(new RegisterSendOtpRequestData { email = email ?? "", username = username ?? "" });
 
         Debug.Log($"[ApiManager] POST {url}");
 
@@ -171,12 +191,15 @@ public partial class ApiManager : MonoBehaviour
         req.uploadHandler   = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
         req.downloadHandler = new DownloadHandlerBuffer();
         req.SetRequestHeader("Content-Type", "application/json");
+        req.timeout = AuthRequestTimeoutSeconds;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
 
         var op = req.SendWebRequest();
         while (!op.isDone) await Task.Yield();
 
-        string responseText = req.downloadHandler.text;
+        string responseText = req.downloadHandler?.text ?? "";
 
         if (req.result != UnityWebRequest.Result.Success)
         {
@@ -197,7 +220,13 @@ public partial class ApiManager : MonoBehaviour
         string email, string password, string username, string otp)
     {
         string url  = $"{GetBaseUrl()}/api/auth/register-confirm";
-        string body = $"{{\"email\":\"{EscapeJson(email)}\",\"password\":\"{EscapeJson(password)}\",\"username\":\"{EscapeJson(username)}\",\"otp\":\"{EscapeJson(otp)}\"}}";
+        string body = JsonUtility.ToJson(new RegisterConfirmRequestData
+        {
+            email    = email ?? "",
+            password = password ?? "",
+            username = username ?? "",
+            otp      = otp ?? ""
+        });
 
         Debug.Log($"[ApiManager] POST {url}");
 
@@ -205,12 +234,15 @@ public partial class ApiManager : MonoBehaviour
         req.uploadHandler   = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
         req.downloadHandler = new DownloadHandlerBuffer();
         req.SetRequestHeader("Content-Type", "application/json");
+        req.timeout = AuthRequestTimeoutSeconds;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
 
         var op = req.SendWebRequest();
         while (!op.isDone) await Task.Yield();
 
-        string responseText = req.downloadHandler.text;
+        string responseText = req.downloadHandler?.text ?? "";
 
         if (req.result != UnityWebRequest.Result.Success)
         {
@@ -222,6 +254,11 @@ public partial class ApiManager : MonoBehaviour
         try
         {
             UserProfileData profile = JsonUtility.FromJson<UserProfileData>(responseText);
+            if (profile == null || string.IsNullOrEmpty(profile.uid))
+            {
+                return (false, "Phản hồi dữ liệu người dùng từ máy chủ không hợp lệ.", null);
+            }
+
             GameSession.CurrentUser = profile;
             Debug.Log($"[ApiManager] RegisterConfirm success: uid={profile.uid}, username={profile.username}");
             return (true, "Đăng ký tài khoản thành công!", profile);
@@ -246,7 +283,7 @@ public partial class ApiManager : MonoBehaviour
         }
 
         string url  = $"{GetBaseUrl()}/api/auth/validate-session";
-        string body = $"{{\"uid\":\"{EscapeJson(uid)}\",\"sessionId\":\"{EscapeJson(sessionId)}\"}}";
+        string body = JsonUtility.ToJson(new ValidateSessionRequestData { uid = uid, sessionId = sessionId });
 
         Debug.Log($"[ApiManager] ValidateSession POST uid={uid}, sessionId={sessionId}");
 
@@ -254,7 +291,10 @@ public partial class ApiManager : MonoBehaviour
         req.uploadHandler   = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
         req.downloadHandler = new DownloadHandlerBuffer();
         req.SetRequestHeader("Content-Type", "application/json");
+        req.timeout = AuthRequestTimeoutSeconds;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
 
         var op = req.SendWebRequest();
         while (!op.isDone) await Task.Yield();
@@ -310,7 +350,10 @@ public partial class ApiManager : MonoBehaviour
             if (!string.IsNullOrEmpty(GameSession.CurrentUser.sessionId))
                 req.SetRequestHeader("X-Session-Id", GameSession.CurrentUser.sessionId);
         }
+        req.timeout = AuthRequestTimeoutSeconds;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
 
         var op = req.SendWebRequest();
         while (!op.isDone) await Task.Yield();
@@ -335,7 +378,7 @@ public partial class ApiManager : MonoBehaviour
 
     // ── Internal Helpers ───────────────────────────────────────────────────
 
-    private async Task<UserProfileData> SendAuthRequestAsync(string url, string body, string idToken)
+    private async Task<(bool success, string message, UserProfileData profile)> SendAuthRequestWithDetailsAsync(string url, string body, string idToken)
     {
         Debug.Log($"[ApiManager] POST {url}");
 
@@ -343,48 +386,116 @@ public partial class ApiManager : MonoBehaviour
         req.uploadHandler   = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
         req.downloadHandler = new DownloadHandlerBuffer();
         req.SetRequestHeader("Content-Type", "application/json");
+        req.timeout = AuthRequestTimeoutSeconds;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
 
         var op = req.SendWebRequest();
         while (!op.isDone) await Task.Yield();
 
+        string responseText = req.downloadHandler?.text ?? "";
+
         if (req.result != UnityWebRequest.Result.Success)
         {
-            Debug.LogError($"[ApiManager] POST {url} failed: {req.error}\n{req.downloadHandler.text}");
-            return null;
+            string err = ExtractErrorMessage(responseText, req.error);
+            Debug.LogError($"[ApiManager] POST {url} failed ({req.responseCode}): {err}\n{responseText}");
+            return (false, err, null);
         }
 
         Debug.Log($"[ApiManager] POST {url} → {req.responseCode}");
-        UserProfileData profile = JsonUtility.FromJson<UserProfileData>(req.downloadHandler.text);
+        try
+        {
+            UserProfileData profile = JsonUtility.FromJson<UserProfileData>(responseText);
+            if (profile == null || string.IsNullOrEmpty(profile.uid))
+            {
+                return (false, "Invalid user profile returned by server.", null);
+            }
 
-        GameSession.CurrentUser     = profile;
-        GameSession.FirebaseIdToken = idToken;
-        return profile;
+            GameSession.CurrentUser     = profile;
+            GameSession.FirebaseIdToken = idToken;
+            return (true, "OK", profile);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Failed to parse server profile: {ex.Message}", null);
+        }
     }
 
     private static string EscapeJson(string text)
-        => string.IsNullOrEmpty(text) ? "" : text.Replace("\\", "\\\\").Replace("\"", "\\\"");
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        return text
+            .Replace("\\", "\\\\")
+            .Replace("\"", "\\\"")
+            .Replace("\r", "\\r")
+            .Replace("\n", "\\n")
+            .Replace("\t", "\\t");
+    }
 
     private static string ExtractErrorMessage(string json, string defaultError)
     {
         if (string.IsNullOrEmpty(json)) return defaultError;
         try
         {
-            // Simple extraction of "error": "message" without heavy dependencies
-            int idx = json.IndexOf("\"error\":", StringComparison.OrdinalIgnoreCase);
-            if (idx >= 0)
+            // Check standard custom error fields first, then ASP.NET Core ProblemDetails fields
+            string[] keys = { "error", "message", "detail", "title" };
+            foreach (string key in keys)
             {
-                int start = json.IndexOf("\"", idx + 8);
-                if (start >= 0)
+                if (TryExtractJsonStringProperty(json, key, out string val) && !string.IsNullOrWhiteSpace(val))
                 {
-                    int end = json.IndexOf("\"", start + 1);
-                    if (end > start)
-                        return json.Substring(start + 1, end - start - 1);
+                    return val;
                 }
             }
         }
         catch { /* fallback */ }
         return defaultError;
+    }
+
+    private static bool TryExtractJsonStringProperty(string json, string propertyName, out string value)
+    {
+        value = null;
+        string token = $"\"{propertyName}\"";
+        int keyIdx = json.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+        if (keyIdx < 0) return false;
+
+        int colonIdx = json.IndexOf(':', keyIdx + token.Length);
+        if (colonIdx < 0) return false;
+
+        int i = colonIdx + 1;
+        while (i < json.Length && char.IsWhiteSpace(json[i])) i++;
+        if (i >= json.Length || json[i] != '"') return false;
+
+        i++; // skip opening quote
+        var sb = new StringBuilder();
+        while (i < json.Length)
+        {
+            char c = json[i++];
+            if (c == '\\' && i < json.Length)
+            {
+                char esc = json[i++];
+                switch (esc)
+                {
+                    case '"':  sb.Append('"'); break;
+                    case '\\': sb.Append('\\'); break;
+                    case '/':  sb.Append('/'); break;
+                    case 'n':  sb.Append('\n'); break;
+                    case 'r':  sb.Append('\r'); break;
+                    case 't':  sb.Append('\t'); break;
+                    default:   sb.Append(esc); break;
+                }
+            }
+            else if (c == '"')
+            {
+                value = sb.ToString();
+                return true;
+            }
+            else
+            {
+                sb.Append(c);
+            }
+        }
+        return false;
     }
 
 }

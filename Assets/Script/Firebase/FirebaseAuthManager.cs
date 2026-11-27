@@ -28,18 +28,39 @@ public class FirebaseAuthManager : MonoBehaviour
     public FirebaseUser CurrentUser => _auth?.CurrentUser;
     public bool         IsReady     => _firebaseReady;
 
+    /// <summary>
+    /// Resolves the active login scene from the current Unity Build Profile / Scene List
+    /// so logout and session-kick transitions never fail with a missing scene error.
+    /// </summary>
+    public static string ResolveLoginSceneName(string preferred = null)
+    {
+        if (!string.IsNullOrEmpty(preferred) && Application.CanStreamedLevelBeLoaded(preferred))
+            return preferred;
+
+        string[] candidates = { "Trieu_Login_V2", "Khoa_Login", "Trieu_Login", "Phuc_Login" };
+        foreach (string candidate in candidates)
+        {
+            if (Application.CanStreamedLevelBeLoaded(candidate))
+                return candidate;
+        }
+
+        return !string.IsNullOrEmpty(preferred) ? preferred : "Trieu_Login_V2";
+    }
+
     private FirebaseAuth _auth;
     private bool         _firebaseReady;
 
     private void OnEnable()
     {
         OnLoginSuccess += HandleOutbreakLogLogin;
+        OnRegisterSuccess += HandleOutbreakLogLogin;
         OnLogout += HandleOutbreakLogLogout;
     }
 
     private void OnDisable()
     {
         OnLoginSuccess -= HandleOutbreakLogLogin;
+        OnRegisterSuccess -= HandleOutbreakLogLogin;
         OnLogout -= HandleOutbreakLogLogout;
     }
 
@@ -64,16 +85,12 @@ public class FirebaseAuthManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    private static bool _isCheckingDependencies = false;
-
     private void Start()
     {
-        if (_firebaseReady || _isCheckingDependencies) return;
-        _isCheckingDependencies = true;
+        if (_firebaseReady) return;
 
-        FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
+        FirebaseManager.EnsureDependenciesAsync().ContinueWithOnMainThread(task =>
         {
-            _isCheckingDependencies = false;
             if (task.IsCompletedSuccessfully && task.Result == DependencyStatus.Available)
             {
                 _auth          = FirebaseAuth.DefaultInstance;
@@ -82,7 +99,7 @@ public class FirebaseAuthManager : MonoBehaviour
             }
             else
             {
-                Debug.LogError($"[FirebaseAuthManager] Firebase dependency error: {(task.IsFaulted ? task.Exception?.Message : task.Result.ToString())}");
+                Debug.LogError($"[FirebaseAuthManager] Firebase dependency error: {(task.IsFaulted ? task.Exception?.GetBaseException().Message : task.Result.ToString())}");
             }
         });
     }
@@ -97,6 +114,8 @@ public class FirebaseAuthManager : MonoBehaviour
     /// </summary>
     public async void LoginWithEmail(string emailOrUsername, string password)
     {
+        try
+        {
         emailOrUsername = emailOrUsername?.Trim() ?? "";
 
         // Kiểm tra xem input có phải là email Google đã được liên kết với tài khoản chính hay không
@@ -192,6 +211,12 @@ public class FirebaseAuthManager : MonoBehaviour
         {
             OnLoginFailed?.Invoke("Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau.");
         }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[FirebaseAuthManager] LoginWithEmail exception: {ex.Message}");
+            OnLoginFailed?.Invoke("Đăng nhập thất bại do lỗi hệ thống. Vui lòng thử lại.");
+        }
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -203,6 +228,8 @@ public class FirebaseAuthManager : MonoBehaviour
     /// </summary>
     public async void LoginWithGoogle()
     {
+        try
+        {
         if (GoogleAuthHelper.Instance == null)
         {
             Debug.LogError("[FirebaseAuthManager] GoogleAuthHelper component missing.");
@@ -254,7 +281,7 @@ public class FirebaseAuthManager : MonoBehaviour
         // 2. Đồng bộ với Server Backend (Kestrel Render) nếu máy chủ online
         if (ApiManager.Instance != null)
         {
-            UserProfileData profile = await ApiManager.Instance.PostGoogleAuthAsync(googleIdToken);
+            UserProfileData profile = await ApiManager.Instance.PostGoogleAuthAsync(firebaseIdToken);
             if (profile != null)
             {
                 // Đồng bộ tên hiển thị nếu tài khoản đã có DisplayName hoặc Biệt danh trước đó
@@ -290,6 +317,12 @@ public class FirebaseAuthManager : MonoBehaviour
         GameSession.CurrentUser = fallbackProfile;
         GameSession.FirebaseIdToken = firebaseIdToken;
         OnLoginSuccess?.Invoke(fallbackProfile);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[FirebaseAuthManager] LoginWithGoogle exception: {ex.Message}");
+            OnLoginFailed?.Invoke("Đăng nhập Google thất bại do lỗi hệ thống. Vui lòng thử lại.");
+        }
     }
 
     /// <summary>
@@ -392,86 +425,160 @@ public class FirebaseAuthManager : MonoBehaviour
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // 3. USERNAME / PASSWORD REGISTRATION (DIRECT CLIENT AUTH)
+    // 3. USERNAME / PASSWORD REGISTRATION (FIREBASE AUTH + BACKEND SYNC)
     // ══════════════════════════════════════════════════════════════════════
 
+    public const int MIN_USERNAME_LENGTH = 3;
+    public const int MAX_USERNAME_LENGTH = 16;
+
     /// <summary>
-    /// Đăng ký trực tiếp bằng Tên tài khoản (Username) và Mật khẩu (Password).
-    /// Hoạt động trực tiếp qua Firebase Auth Client SDK, tốc độ phản hồi tức thì (<1s), không nghẽn OTP mail BE.
+    /// Unified username validation for registration:
+    /// 3-16 characters, ASCII letters, digits, '_' or '-' only so both
+    /// synthetic email ({username}@outbreak.local) and PlayerProfileManager.SetNickname always succeed.
+    /// </summary>
+    public static bool ValidateRegistrationUsername(string rawUsername, out string normalizedUsername, out string errorMessage)
+    {
+        normalizedUsername = rawUsername?.Trim() ?? "";
+
+        if (string.IsNullOrWhiteSpace(normalizedUsername))
+        {
+            errorMessage = "Please enter an Account Name.";
+            return false;
+        }
+
+        if (normalizedUsername.Length < MIN_USERNAME_LENGTH || normalizedUsername.Length > MAX_USERNAME_LENGTH)
+        {
+            errorMessage = $"Account name must be between {MIN_USERNAME_LENGTH} and {MAX_USERNAME_LENGTH} characters.";
+            return false;
+        }
+
+        foreach (char c in normalizedUsername)
+        {
+            bool isAsciiLetter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+            bool isAsciiDigit  = c >= '0' && c <= '9';
+            if (!isAsciiLetter && !isAsciiDigit && c != '_' && c != '-')
+            {
+                errorMessage = "Account name may only contain letters (A-Z), numbers (0-9), '_' or '-'.";
+                return false;
+            }
+        }
+
+        errorMessage = string.Empty;
+        return true;
+    }
+
+    /// <summary>
+    /// Register with Username and Password via Firebase Auth Client SDK, then sync with backend POST /api/auth/verify.
     /// </summary>
     public async void RegisterWithUsernamePassword(string username, string password)
     {
-        username = username?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(username) || username.Length < 3)
+        try
         {
-            OnRegisterFailed?.Invoke("Tên tài khoản phải có ít nhất 3 ký tự.");
-            return;
-        }
+            if (!ValidateRegistrationUsername(username, out string cleanUsername, out string usernameError))
+            {
+                OnRegisterFailed?.Invoke(usernameError);
+                return;
+            }
 
-        if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
-        {
-            OnRegisterFailed?.Invoke("Mật khẩu phải có ít nhất 6 ký tự.");
-            return;
-        }
+            if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
+            {
+                OnRegisterFailed?.Invoke("Password must have at least 6 characters.");
+                return;
+            }
 
-        string email = username.Contains("@") ? username : $"{username.ToLower()}@outbreak.local";
-        Debug.Log($"[FirebaseAuthManager] Đang tạo tài khoản trực tiếp: {username} ({email})...");
+            string email = $"{cleanUsername.ToLowerInvariant()}@outbreak.local";
+            Debug.Log($"[FirebaseAuthManager] Creating account: {cleanUsername} ({email})...");
 
-        if (_firebaseReady && _auth != null)
-        {
+            if (!_firebaseReady || _auth == null)
+            {
+                OnRegisterFailed?.Invoke("Authentication system is not ready yet. Please try again in a moment.");
+                return;
+            }
+
+            AuthResult result = await _auth.CreateUserWithEmailAndPasswordAsync(email, password);
+            if (result.User == null)
+            {
+                OnRegisterFailed?.Invoke("Account creation failed: Firebase returned no user.");
+                return;
+            }
+
+            Debug.Log($"[FirebaseAuthManager] Firebase account created: {result.User.UserId}");
+
+            // Update DisplayName on Firebase Auth before refreshing ID token so the token carries the name claim
             try
             {
-                AuthResult result = await _auth.CreateUserWithEmailAndPasswordAsync(email, password);
-                Debug.Log($"[FirebaseAuthManager] Tạo tài khoản Firebase thành công: {result.User.UserId}");
-
-                // Cập nhật DisplayName trên Firebase Auth
-                try
-                {
-                    UserProfile profileUpdate = new UserProfile { DisplayName = username };
-                    await result.User.UpdateUserProfileAsync(profileUpdate);
-                }
-                catch (Exception exProfile)
-                {
-                    Debug.LogWarning($"[FirebaseAuthManager] UpdateUserProfile non-blocking warning: {exProfile.Message}");
-                }
-
-                string idToken = "";
-                try { idToken = await result.User.TokenAsync(forceRefresh: false); }
-                catch { }
-
-                var profile = new UserProfileData
-                {
-                    uid = result.User.UserId,
-                    username = username,
-                    email = email,
-                    avatarUrl = "",
-                    isNewUser = true,
-                    sessionId = "direct_" + Guid.NewGuid().ToString("N").Substring(0, 8)
-                };
-
-                // Lưu biệt danh ngay lập tức
-                PlayerProfileManager.SetNickname(username);
-
-                GameSession.CurrentUser = profile;
-                GameSession.FirebaseIdToken = idToken;
-
-                OnRegisterSuccess?.Invoke(profile);
+                UserProfile profileUpdate = new UserProfile { DisplayName = cleanUsername };
+                await result.User.UpdateUserProfileAsync(profileUpdate);
             }
-            catch (FirebaseException ex)
+            catch (Exception exProfile)
             {
-                string msg = FriendlyError(ex);
-                Debug.LogWarning($"[FirebaseAuthManager] Đăng ký trực tiếp thất bại: {msg}");
-                OnRegisterFailed?.Invoke(msg);
+                Debug.LogWarning($"[FirebaseAuthManager] UpdateUserProfile non-blocking warning: {exProfile.Message}");
             }
-            catch (Exception exGeneral)
+
+            // Force-refresh ID token (do NOT swallow errors or proceed with empty token)
+            string idToken;
+            try
             {
-                Debug.LogError($"[FirebaseAuthManager] Lỗi đăng ký ngoại lệ: {exGeneral.Message}");
-                OnRegisterFailed?.Invoke($"Đăng ký thất bại: {exGeneral.Message}");
+                idToken = await result.User.TokenAsync(forceRefresh: true);
             }
+            catch (Exception exToken)
+            {
+                Debug.LogError($"[FirebaseAuthManager] Failed to retrieve ID token after registration: {exToken.Message}");
+                _auth.SignOut();
+                GameSession.Clear();
+                OnRegisterFailed?.Invoke("Account created, but failed to obtain authentication token. Please log in.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(idToken))
+            {
+                _auth.SignOut();
+                GameSession.Clear();
+                OnRegisterFailed?.Invoke("Account created, but authentication token was empty. Please log in.");
+                return;
+            }
+
+            // Sync with backend API (POST /api/auth/verify) to create Firestore user doc & receive real sessionId/role
+            if (ApiManager.Instance == null)
+            {
+                _auth.SignOut();
+                GameSession.Clear();
+                OnRegisterFailed?.Invoke("Backend service is unavailable. Please try logging in again.");
+                return;
+            }
+
+            var (syncOk, syncMsg, syncedProfile) = await ApiManager.Instance.PostAuthVerifyWithDetailsAsync(idToken);
+            if (!syncOk || syncedProfile == null || string.IsNullOrEmpty(syncedProfile.uid))
+            {
+                Debug.LogError($"[FirebaseAuthManager] Backend sync failed after registration: {syncMsg}");
+                _auth.SignOut();
+                GameSession.Clear();
+                string errDetail = string.IsNullOrWhiteSpace(syncMsg) ? "Unable to sync profile with server." : syncMsg;
+                OnRegisterFailed?.Invoke($"Registration sync failed: {errDetail}");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(syncedProfile.username))
+            {
+                syncedProfile.username = cleanUsername;
+            }
+
+            GameSession.CurrentUser     = syncedProfile;
+            GameSession.FirebaseIdToken = idToken;
+            PlayerProfileManager.SetNickname(syncedProfile.username);
+
+            OnRegisterSuccess?.Invoke(syncedProfile);
         }
-        else
+        catch (FirebaseException ex)
         {
-            OnRegisterFailed?.Invoke("Hệ thống xác thực chưa sẵn sàng. Vui lòng thử lại sau giây lát.");
+            string msg = FriendlyError(ex);
+            Debug.LogWarning($"[FirebaseAuthManager] Registration failed: {msg}");
+            OnRegisterFailed?.Invoke(msg);
+        }
+        catch (Exception exGeneral)
+        {
+            Debug.LogError($"[FirebaseAuthManager] Registration exception: {exGeneral.Message}");
+            OnRegisterFailed?.Invoke($"Registration failed: {exGeneral.Message}");
         }
     }
 
@@ -484,20 +591,28 @@ public class FirebaseAuthManager : MonoBehaviour
     /// </summary>
     public async void SendRegisterOtp(string email, string username)
     {
-        if (ApiManager.Instance == null)
+        try
         {
-            OnOtpSendFailed?.Invoke("Máy chủ chưa sẵn sàng. Vui lòng thử lại.");
-            return;
-        }
+            if (ApiManager.Instance == null)
+            {
+                OnOtpSendFailed?.Invoke("Máy chủ chưa sẵn sàng. Vui lòng thử lại.");
+                return;
+            }
 
-        var (success, message) = await ApiManager.Instance.PostRegisterSendOtpAsync(email, username);
-        if (success)
-        {
-            OnOtpSent?.Invoke(message);
+            var (success, message) = await ApiManager.Instance.PostRegisterSendOtpAsync(email, username);
+            if (success)
+            {
+                OnOtpSent?.Invoke(message);
+            }
+            else
+            {
+                OnOtpSendFailed?.Invoke(message);
+            }
         }
-        else
+        catch (Exception ex)
         {
-            OnOtpSendFailed?.Invoke(message);
+            Debug.LogError($"[FirebaseAuthManager] SendRegisterOtp exception: {ex.Message}");
+            OnOtpSendFailed?.Invoke("Không thể gửi mã OTP. Vui lòng thử lại.");
         }
     }
 
@@ -506,27 +621,55 @@ public class FirebaseAuthManager : MonoBehaviour
     /// </summary>
     public async void ConfirmRegisterWithOtp(string email, string password, string username, string otp)
     {
-        if (ApiManager.Instance == null)
+        try
         {
-            OnRegisterFailed?.Invoke("Máy chủ chưa sẵn sàng. Vui lòng thử lại.");
-            return;
-        }
-
-        var (success, message, profile) = await ApiManager.Instance.PostRegisterConfirmAsync(email, password, username, otp);
-        if (success && profile != null)
-        {
-            // Auto login to Firebase Auth locally if possible
-            if (_auth != null)
+            if (ApiManager.Instance == null)
             {
-                try { await _auth.SignInWithEmailAndPasswordAsync(email, password); }
-                catch { /* non-blocking */ }
+                OnRegisterFailed?.Invoke("Máy chủ chưa sẵn sàng. Vui lòng thử lại.");
+                return;
             }
 
-            OnRegisterSuccess?.Invoke(profile);
+            var (success, message, profile) = await ApiManager.Instance.PostRegisterConfirmAsync(email, password, username, otp);
+            if (success && profile != null && !string.IsNullOrEmpty(profile.uid))
+            {
+                string idToken = "";
+                if (_auth != null)
+                {
+                    try
+                    {
+                        AuthResult authResult = await _auth.SignInWithEmailAndPasswordAsync(email, password);
+                        if (authResult.User != null)
+                        {
+                            idToken = await authResult.User.TokenAsync(forceRefresh: true);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning($"[FirebaseAuthManager] Post-OTP Firebase sign-in warning: {ex.Message}");
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(idToken))
+                {
+                    GameSession.FirebaseIdToken = idToken;
+                }
+                GameSession.CurrentUser = profile;
+                if (!string.IsNullOrWhiteSpace(profile.username))
+                {
+                    PlayerProfileManager.SetNickname(profile.username);
+                }
+
+                OnRegisterSuccess?.Invoke(profile);
+            }
+            else
+            {
+                OnRegisterFailed?.Invoke(string.IsNullOrEmpty(message) ? "Đăng ký thất bại." : message);
+            }
         }
-        else
+        catch (Exception ex)
         {
-            OnRegisterFailed?.Invoke(message);
+            Debug.LogError($"[FirebaseAuthManager] ConfirmRegisterWithOtp exception: {ex.Message}");
+            OnRegisterFailed?.Invoke("Đăng ký thất bại do lỗi hệ thống. Vui lòng thử lại.");
         }
     }
 

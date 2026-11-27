@@ -297,7 +297,7 @@ namespace OUTBREAK.Lobby
             {
                 net.runner.Shutdown();
             }
-            string loginScene = UnityEngine.Application.CanStreamedLevelBeLoaded("Trieu_Login") ? "Trieu_Login" : "Phuc_Login";
+            string loginScene = FirebaseAuthManager.ResolveLoginSceneName();
             UnityEngine.SceneManagement.SceneManager.LoadScene(loginScene);
         }
     }
