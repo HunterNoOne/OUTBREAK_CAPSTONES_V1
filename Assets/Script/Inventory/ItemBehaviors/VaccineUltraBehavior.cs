@@ -27,7 +27,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (!Physics.Raycast(ray, out RaycastHit hit, InjectionRange, ~0, QueryTriggerInteraction.Ignore))
             {
-                ItemToastNotificationUI.ShowNotification("Không có mục tiêu nhiễm bệnh trong tầm tiêm (1.8m)!");
+                ItemToastNotificationUI.ShowNotification("No infected target within range (1.8m)!");
                 return false;
             }
 
@@ -42,7 +42,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (!isInfectedTarget)
             {
-                ItemToastNotificationUI.ShowNotification("Mục tiêu phía trước không phải sinh vật nhiễm bệnh!");
+                ItemToastNotificationUI.ShowNotification("Target ahead is not an infected entity!");
                 return false;
             }
 
@@ -87,14 +87,14 @@ namespace Outbreak.Inventory.ItemBehaviors
                 var taskMgr = Outbreak.Game.TaskManager.Instance;
                 if (taskMgr != null) taskMgr.TriggerGameWin();
 
-                ItemToastNotificationUI.ShowNotification("🎉 ĐÃ TIÊM HẾT VẮC-XIN ĐẶC HIỆU: TOÀN BỘ CƠ SỞ ĐƯỢC GIẢI CỨU! CHIẾN THẮNG!");
+                ItemToastNotificationUI.ShowNotification("🎉 MASTER VACCINE ADMINISTERED: FACILITY LIBERATED! VICTORY!");
             }
             else
             {
-                ItemToastNotificationUI.ShowNotification($"💉 Đã thanh lọc 1 sinh vật nhiễm bệnh! Còn lại: {activeInfectedCount}");
+                ItemToastNotificationUI.ShowNotification($"💉 Purified 1 infected entity! Remaining: {activeInfectedCount}");
             }
 
-            ItemToastNotificationUI.ShowToast("Đã dùng Vắc-xin Đặc Hiệu!", itemData != null ? itemData.icon : null);
+            ItemToastNotificationUI.ShowToast("Used Master Vaccine!", itemData != null ? itemData.icon : null);
             return true;
         }
 

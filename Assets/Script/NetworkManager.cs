@@ -15,7 +15,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public event Action<NetworkRunner, PlayerRef> OnPlayerLeftEvent;
 
     [SerializeField]
-    private string lobbySceneName = "Trieu_Lobby_V2";
+    private string lobbySceneName = "Trieu_Lobby_V3";
 
     public string LobbySceneName
     {
@@ -141,15 +141,20 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public string ResolveSafeLobbyScene()
     {
+        if (string.Equals(lobbySceneName, "Trieu_Lobby_V2", StringComparison.OrdinalIgnoreCase))
+        {
+            lobbySceneName = "Trieu_Lobby_V3";
+        }
+
         if (!string.IsNullOrEmpty(lobbySceneName) && Application.CanStreamedLevelBeLoaded(lobbySceneName))
         {
             return lobbySceneName;
         }
 
-        // 2. Kiểm tra tên scene chuẩn của dự án: Trieu_Lobby_V2
-        if (Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2"))
+        // 2. Kiểm tra tên scene chuẩn của dự án: Trieu_Lobby_V3
+        if (Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V3"))
         {
-            lobbySceneName = "Trieu_Lobby_V2";
+            lobbySceneName = "Trieu_Lobby_V3";
             return lobbySceneName;
         }
 
@@ -173,7 +178,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             return System.IO.Path.GetFileNameWithoutExtension(fallbackPath);
         }
 
-        return "Trieu_Lobby_V2";
+        return "Trieu_Lobby_V3";
     }
 
     public async void Disconnect()
@@ -349,7 +354,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         if (_isStartingSession)
         {
-            Debug.LogWarning("[NetWorkManager] StartHostWithCode đang chạy, bỏ qua lần gọi trùng.");
+            Debug.LogWarning("[NetWorkManager] StartHostWithCode is running, skip duplicate calls.");
             return;
         }
 
@@ -366,7 +371,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             var sceneManager = runner.GetComponent<NetworkSceneManagerDefault>();
 
             // Hiện Loading Screen khi bắt đầu kết nối
-            OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Đang Tạo Phòng...", $"Đang khởi tạo máy chủ phòng {roomCode}...");
+            OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Creating Room", $"Initializing server for room {roomCode}...");
 
             var result = await runner.StartGame(new StartGameArgs()
             {
@@ -409,7 +414,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         if (_isStartingSession)
         {
-            Debug.LogWarning("[NetWorkManager] JoinRoomWithCode đang chạy, bỏ qua lần gọi trùng.");
+            Debug.LogWarning("[NetWorkManager] JoinRoomWithCode is running, skip duplicate calls.");
             return;
         }
 
@@ -433,7 +438,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             var sceneManager = runner.GetComponent<NetworkSceneManagerDefault>();
 
             // Hiện Loading Screen khi bắt đầu kết nối
-            OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Đang Kết Nối...", $"Đang tìm và tham gia phòng {roomCode}...");
+            OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Connecting...", $"Searching for and joining a room {roomCode}...");
 
             var result = await runner.StartGame(new StartGameArgs()
             {
@@ -456,8 +461,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 ClearRunnerReference(runner);
                 OnJoinFailed?.Invoke(
                     reason == "GameNotFound"
-                        ? "Không tìm thấy phòng! Kiểm tra lại mã Code."
-                        : $"Thất bại: {reason}"
+                        ? "Room not found! Check that room code again."
+                        : $"Failed: {reason}"
                 );
             }
         }
@@ -666,7 +671,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         // Trong Lobby: Cho phép di chuyển nếu đã vào phòng
         bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
         bool isLobbyBlocked = isLobbyScene && (!isInRoomLobby || isTypingInInput);
-        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen)
+        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen || QuizUIController.IsQuizOpen || OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen)
         {
             _pendingInfectedButtons = 0;
             input.Set(data);
@@ -696,8 +701,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             if (Keyboard.current.spaceKey.isPressed && !isQTEActive && !Keyboard.current.eKey.isPressed && !isControllingTabletDoors)
                 data.Jump = true;
 
-            // Chỉ cho phép tương tác thế giới khi không đang duyệt nút cửa trên máy tính bảng
-            if (Keyboard.current.eKey.isPressed && !isControllingTabletDoors)
+            // Chỉ cho phép tương tác thế giới khi không đang duyệt nút cửa trên máy tính bảng hoặc vừa bật/tắt Tablet
+            if (Keyboard.current.eKey.isPressed && !isControllingTabletDoors
+                && !OUTBREAK.DCA.DCATabletScreenController.BlocksWorldInteraction
+                && !QuizUIController.BlocksWorldInteraction)
                 data.Interact = true;
 
             if (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed)
@@ -881,7 +888,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                     }
                 }
 
-                Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] (Role: {OUTBREAK.Game.PlayerRoleRegistry.GetRole(player)}) tại {spawnPos}");
+                Debug.Log($"[NetWorkManager] Player Spawned [{player}] (Role: {OUTBREAK.Game.PlayerRoleRegistry.GetRole(player)}) at {spawnPos}");
             }
         }
     }
@@ -895,7 +902,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         // Auto-create a minimal LoadingScreen if none was setup in the Lobby scene
         if (OUTBREAK.Game.LoadingScreenManager.Instance == null)
         {
-            Debug.LogWarning("[NetWorkManager] LoadingScreenManager không tìm thấy trong scene! Hãy chạy OUTBREAK > 2. Setup Lobby & Loading Screen UI để thiết lập đúng cách.");
+            Debug.LogWarning("[NetWorkManager] LoadingScreenManager not found in the scene! Please run OUTBREAK > 2. Setup Lobby & Loading Screen UI to set it up correctly.");
 
             // Create a simple fullscreen overlay as fallback
             var canvas = new UnityEngine.GameObject("[LoadingScreen_Auto]");
@@ -923,14 +930,14 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
         else
         {
-            OUTBREAK.Game.LoadingScreenManager.Instance.ShowLoading("Đang Vào Trận Đấu...", "Đang chuẩn bị khu vực chiến đấu và đồng bộ vị trí Role.");
+            OUTBREAK.Game.LoadingScreenManager.Instance.ShowLoading("Entering Match...", "Preparing the combat zone and synchronizing Role positions.");
         }
     }
 
     private System.Collections.IEnumerator AutoShowLoading(OUTBREAK.Game.LoadingScreenManager mgr)
     {
         yield return null; // Wait one frame for Awake()
-        mgr.ShowLoading("Đang Vào Trận Đấu...", "Đang chuẩn bị khu vực chiến đấu và đồng bộ vị trí Role.");
+        mgr.ShowLoading("Entering Match...", "Preparing the combat zone and synchronizing Role positions.");
     }
 }
 

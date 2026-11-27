@@ -70,39 +70,7 @@ public partial class PlayerController
         if (_playerState == null || !_playerState.IsNetworkReady) return;
 
         // UI Bị choáng đã được quản lý bởi StunOverlayUI (100% Canvas Prefab chỉnh sửa được trong Inspector)
-        DrawNPCDetentionPanel();
-    }
-
-    private void DrawNPCDetentionPanel()
-    {
-        if (NPCDetentionPanelTimeRemaining <= 0f) return;
-
-        const float width = 380f;
-        const float height = 98f;
-        Rect panel = new Rect((Screen.width - width) * 0.5f, 76f, width, height);
-
-        Color previousColor = GUI.color;
-        GUI.color = new Color(0.28f, 0.04f, 0.04f, 0.94f);
-        GUI.Box(panel, GUIContent.none);
-        GUI.color = previousColor;
-
-        GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = 23,
-            fontStyle = FontStyle.Bold,
-            normal = { textColor = new Color(1f, 0.4f, 0.25f) }
-        };
-        GUI.Label(new Rect(panel.x, panel.y + 10f, panel.width, 34f), "BỊ TRÓI", titleStyle);
-
-        GUIStyle timerStyle = new GUIStyle(GUI.skin.label)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = 18,
-            normal = { textColor = Color.white }
-        };
-        GUI.Label(new Rect(panel.x, panel.y + 49f, panel.width, 30f),
-            $"Được thả sau: {Mathf.CeilToInt(NPCDetentionPanelTimeRemaining)} giây", timerStyle);
+        DrawNPCDetentionPanel("RESTRAINED");
     }
 
 

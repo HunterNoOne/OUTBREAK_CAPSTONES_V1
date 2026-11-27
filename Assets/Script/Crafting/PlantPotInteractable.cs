@@ -48,7 +48,7 @@ namespace Outbreak.Crafting
         private void Awake()
         {
             interactionType = InteractType.Instant;
-            promptMessage = "Chậu cây";
+            promptMessage = "Plant Pot";
             maxInteractionDistance = 2.5f;
             ResolveCrop();
             ResolveVisuals();
@@ -114,18 +114,18 @@ namespace Outbreak.Crafting
                 case PlantStage.Empty:
                     int carried = FindCarriedSeed(player);
                     return carried >= 0
-                        ? $"[E] Trồng {SeedName(carried)}"
-                        : "Cần hạt bạc hà, nha đam hoặc thảo dược";
+                        ? $"[E] Plant {SeedName(carried)}"
+                        : "Requires mint, aloe, or herb seeds";
                 case PlantStage.Seed:
-                    return $"Hạt đang nảy mầm  •  {SecondsUntil(sproutAt):0}s";
+                    return $"Seeds sprouting  •  {SecondsUntil(sproutAt):0}s";
                 case PlantStage.Sprout:
-                    return $"Cây non  •  {SecondsUntil(youngAt):0}s";
+                    return $"Sprout growing  •  {SecondsUntil(youngAt):0}s";
                 case PlantStage.Young:
-                    return $"Đang lớn  •  {SecondsUntil(matureAt):0}s";
+                    return $"Maturing  •  {SecondsUntil(matureAt):0}s";
                 default:
                     return player.Inventory != null && player.Inventory.CanAddItem(harvestItemId, 1)
-                        ? $"[E] Thu hoạch {cropName}"
-                        : "Túi đồ đầy, không thu hoạch được";
+                        ? $"[E] Harvest {cropName}"
+                        : "Inventory full, cannot harvest";
             }
         }
 
@@ -324,17 +324,17 @@ namespace Outbreak.Crafting
                 _timelineTitle.text = stage switch
                 {
                     PlantStage.Seed => cropName.ToUpperInvariant(),
-                    PlantStage.Sprout => "NẢY MẦM",
-                    PlantStage.Young => "CÂY NON",
-                    _ => "THU HOẠCH"
+                    PlantStage.Sprout => "SPROUTING",
+                    PlantStage.Young => "GROWING",
+                    _ => "HARVEST"
                 };
             }
 
             if (Alive(_timelineTime))
             {
                 _timelineTime.text = stage == PlantStage.Mature
-                    ? "SẴN SÀNG  •  BẤM E"
-                    : $"CÒN {SecondsUntil(matureAt):0} GIÂY";
+                    ? "READY  •  PRESS E"
+                    : $"{SecondsUntil(matureAt):0} SECONDS REMAINING";
             }
         }
 
@@ -451,21 +451,21 @@ namespace Outbreak.Crafting
             switch (kind)
             {
                 case 1:
-                    cropName = "Nha đam";
+                    cropName = "Aloe";
                     harvestItemId = "item_plant_aloe";
                     sproutAt = 12f;
                     youngAt = 28f;
                     matureAt = 50f;
                     break;
                 case 2:
-                    cropName = "Thảo dược";
+                    cropName = "Herb";
                     harvestItemId = "item_plant_herb";
                     sproutAt = 16f;
                     youngAt = 36f;
                     matureAt = 64f;
                     break;
                 default:
-                    cropName = "Bạc hà";
+                    cropName = "Mint";
                     harvestItemId = "item_plant_mint";
                     sproutAt = 8f;
                     youngAt = 18f;
@@ -502,9 +502,9 @@ namespace Outbreak.Crafting
         {
             return kind switch
             {
-                1 => "hạt nha đam",
-                2 => "hạt thảo dược",
-                _ => "hạt bạc hà"
+                1 => "aloe seeds",
+                2 => "herb seeds",
+                _ => "mint seeds"
             };
         }
 

@@ -75,6 +75,12 @@ namespace Outbreak.Game
             Debug.Log($"[TaskManager] Tìm thấy {_allTasks.Count} GameTaskObject(s). Khởi động Hồi 1.");
             TasksIndexed = true;
 
+            if (!IsPhaseMode)
+            {
+                string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                Outbreak.Game.MatchStatsTracker.EnsureStarted(sceneName, sceneName);
+            }
+
             // Chế độ theo giai đoạn: MatchFlowManager tự chọn task cho từng giai đoạn
             if (IsPhaseMode)
             {
@@ -101,6 +107,16 @@ namespace Outbreak.Game
 
         public void UpdateActTasks(MatchAct act)
         {
+            if (_allTasks == null || _allTasks.Count == 0)
+            {
+                _allTasks = SortedTasks().ToList();
+                for (int i = 0; i < _allTasks.Count; i++)
+                {
+                    if (_allTasks[i] != null)
+                        _allTasks[i].EnsureRoomIdResolved();
+                }
+            }
+
             ActiveTasks.Clear();
 
             for (int i = 0; i < _allTasks.Count; i++)
@@ -123,8 +139,8 @@ namespace Outbreak.Game
                 // 2. Kiểm tra xem Task có thuộc về Hồi hiện tại hay không qua bộ lọc OOP ActTaskMatcher
                 if (ActTaskMatcher.MatchesAct(t, act))
                 {
-                    // Kiểm tra điều kiện tiên quyết (Prerequisites)
-                    if (t.ArePrerequisitesMet(_completedTaskIds))
+                    // Kiểm tra điều kiện tiên quyết (Prerequisites) trong cùng Hồi (không khóa bởi task của Hồi trước đã qua)
+                    if (ArePrerequisitesMetForAct(t, act))
                     {
                         t.Activate();
                         ActiveTasks.Add(t);
@@ -197,6 +213,56 @@ namespace Outbreak.Game
             return mandatory.TrueForAll(t => t.IsCompleted);
         }
 
+        private bool ArePrerequisitesMetForAct(GameTaskObject task, MatchAct currentAct)
+        {
+            if (task == null) return false;
+            int[] prereqs = task.PrerequisiteTaskIds;
+            if (prereqs == null || prereqs.Length == 0) return true;
+
+            for (int i = 0; i < prereqs.Length; i++)
+            {
+                int reqId = prereqs[i];
+                if (_completedTaskIds.Contains(reqId)) continue;
+
+                // Khi trận đấu đã bước sang Hồi mới (vd: Hồi 3), không khóa task của Hồi hiện tại
+                // chỉ vì prerequisite thuộc Hồi trước (vd: 201/202/203 của Hồi 2) chưa nằm trong _completedTaskIds.
+                MatchAct reqAct = ResolveActForTaskId(reqId);
+                if (reqAct != MatchAct.Lobby && reqAct < currentAct)
+                    continue;
+
+                return false;
+            }
+
+            return true;
+        }
+
+        private MatchAct ResolveActForTaskId(int taskId)
+        {
+            if (taskId <= 0) return MatchAct.Lobby;
+
+            if (_allTasks != null)
+            {
+                for (int i = 0; i < _allTasks.Count; i++)
+                {
+                    var candidate = _allTasks[i];
+                    if (candidate != null && candidate.TaskIdInt == taskId)
+                        return candidate.assignedAct;
+                }
+            }
+
+            var db = TaskDatabaseSO.Instance;
+            if (db != null)
+            {
+                var entry = db.GetTask(taskId);
+                if (entry != null) return entry.assignedAct;
+            }
+
+            if (taskId >= 100 && taskId < 200) return MatchAct.Act1_Power;
+            if (taskId >= 200 && taskId < 300) return MatchAct.Act2_Labs;
+            if (taskId >= 300 && taskId < 400) return MatchAct.Act3_Vaccine;
+            return MatchAct.Lobby;
+        }
+
         /// <summary>
         /// Mở khóa các task có điều kiện tiên quyết vừa được thỏa mãn sau khi một task hoàn thành.
         /// </summary>
@@ -209,7 +275,7 @@ namespace Outbreak.Game
                 if (t == null || t.IsCompleted || _completedTaskIndices.Contains(i) || ActiveTasks.Contains(t))
                     continue;
 
-                if (ActTaskMatcher.MatchesAct(t, CurrentAct) && t.ArePrerequisitesMet(_completedTaskIds))
+                if (ActTaskMatcher.MatchesAct(t, CurrentAct) && ArePrerequisitesMetForAct(t, CurrentAct))
                 {
                     t.Activate();
                     ActiveTasks.Add(t);
@@ -258,7 +324,7 @@ namespace Outbreak.Game
             }
 
             // Host hoặc chế độ offline test
-            InternalCompleteTask(task, taskIndex);
+            InternalCompleteTask(task, taskIndex, Runner != null ? Runner.LocalPlayer : PlayerRef.None);
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
@@ -297,20 +363,23 @@ namespace Outbreak.Game
                 }
 
                 // Kiểm tra điều kiện tiên quyết
-                if (!task.ArePrerequisitesMet(_completedTaskIds))
+                if (!ArePrerequisitesMetForAct(task, CurrentAct))
                 {
                     Debug.LogWarning($"[TaskManager] Từ chối hoàn thành task '{task.displayName}': Chưa thỏa mãn các task điều kiện tiên quyết!");
                     return;
                 }
 
-                InternalCompleteTask(task, taskIndex);
+                InternalCompleteTask(task, taskIndex, info.Source);
             }
         }
 
-        private void InternalCompleteTask(GameTaskObject task, int taskIndex)
+        private void InternalCompleteTask(GameTaskObject task, int taskIndex, PlayerRef completer = default)
         {
             if (task == null) return;
             if (taskIndex >= 0 && _completedTaskIndices.Contains(taskIndex)) return; // Tránh cộng trùng
+
+            if (completer != PlayerRef.None)
+                Outbreak.Game.MatchStatsTracker.Instance?.RecordTaskCompleted(completer);
 
             string n = (task.displayName + " " + task.gameObject.name).ToLower();
 
@@ -526,9 +595,7 @@ namespace Outbreak.Game
             // Hồi 1 chỉ gồm nguồn điện & biến áp; không bao giờ chứa tài liệu mảnh phiếu hay trạm pha chế
             if (act == MatchAct.Act1_Power)
             {
-                if (t.GetComponent<ChemicalFormulaPage>() != null
-                    || t.GetComponent<ChemicalFormulaSheet>() != null
-                    || t.GetComponent<ChemicalMixingStation>() != null)
+                if (t.GetComponent<ChemicalMixingStation>() != null)
                     return false;
 
                 string rawName = (t.displayName + " " + t.gameObject.name).ToLower();

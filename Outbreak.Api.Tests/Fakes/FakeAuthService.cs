@@ -14,7 +14,6 @@ public class FakeAuthUser
     public string Username { get; set; } = string.Empty;
     public string Role { get; set; } = "Player";
     public bool IsBanned { get; set; } = false;
-    public double EloRating { get; set; } = 1000.0;
     public string ActiveSessionId { get; set; } = Guid.NewGuid().ToString("N");
 }
 

@@ -92,6 +92,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskId: 
-  displayName: "S\u1EEDa Ch\u1EEFa Camera An Ninh"
+  displayName: "Repair Security Camera"
   taskIcon: {fileID: -1699705297, guid: 85896c2dc80d74646a5197c6b8167a32, type: 3}
   isMandatory: 1

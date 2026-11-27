@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_document
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_document
-  itemName: Document
-  description: 
+  itemName: "Research Document"
+  description: "Confidential research notes recovered from the facility."
   icon: {fileID: 21300000, guid: 7a8b9c0d1e2f3a4b5c6d7e8f90123404, type: 3}
   maxStack: 1
   itemType: 0

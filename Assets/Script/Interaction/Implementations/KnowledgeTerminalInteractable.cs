@@ -47,12 +47,12 @@ public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
     public string GetInteractionPrompt(PlayerController player)
     {
         if (_localUsesThisMatch >= maxUsesPerPlayer)
-            return $"Trạm đã dùng tối đa {maxUsesPerPlayer} lần trong trận.";
+            return $"Terminal used maximum {maxUsesPerPlayer} times this match.";
 
         if (IsOnCooldown())
-            return "Terminal đang làm mới... (Chờ chút)";
+            return "Terminal refreshing... (Please wait)";
 
-        return "[E] Truy cập Trạm Kiến Thức Y Tế";
+        return "[E] Access Medical Knowledge Terminal";
     }
 
     public bool CanInteract(PlayerController player)

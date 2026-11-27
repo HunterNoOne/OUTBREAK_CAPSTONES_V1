@@ -47,7 +47,7 @@ namespace Outbreak.Inventory.ItemBehaviors
                 {
                     if (playerCtrl != null && playerCtrl.HasInputAuthority)
                     {
-                        ItemToastNotificationUI.ShowNotification("⚡ Súng điện đã HẾT PIN! Bấm [R] để nạp Pin mới.");
+                        ItemToastNotificationUI.ShowNotification("⚡ Stun Gun OUT OF BATTERY! Press [R] to reload.");
                     }
                     PlayEmptyClickSFX(user);
                     _nextFireTimes[userId] = now + 0.4f;
@@ -186,11 +186,11 @@ namespace Outbreak.Inventory.ItemBehaviors
             {
                 if (hitInfected)
                 {
-                    ItemToastNotificationUI.ShowNotification("⚡ ĐÃ BẮN TRÚNG! Quái vật bị TÊ LIỆT 4.0s! (Bấm [R] để nạp Pin)");
+                    ItemToastNotificationUI.ShowNotification("⚡ HIT! Monster STUNNED for 4.0s! (Press [R] to reload Battery)");
                 }
                 else
                 {
-                    ItemToastNotificationUI.ShowNotification("⚡ Đã bắn 1 phát điện! Súng hết pin (Bấm [R] để nạp Pin)");
+                    ItemToastNotificationUI.ShowNotification("⚡ Fired stun shot! Gun out of ammo (Press [R] to reload Battery)");
                 }
             }
 

@@ -48,7 +48,7 @@ namespace OUTBREAK.Lobby
             if (!string.IsNullOrEmpty(codeToCopy))
             {
                 GUIUtility.systemCopyBuffer = codeToCopy;
-                Debug.Log($"<color=#00FFA3>[Lobby] Đã sao chép mã phòng vào clipboard: {codeToCopy}</color>");
+                Debug.Log($"<color=#00FFA3>[Lobby] Room code copied to clipboard: {codeToCopy}</color>");
             }
 
             if (flashRoutine != null) StopCoroutine(flashRoutine);
@@ -80,7 +80,7 @@ namespace OUTBREAK.Lobby
 
             if (txtFeedback != null)
             {
-                txtFeedback.text = "ĐÃ SAO CHÉP!";
+                txtFeedback.text = "COPIED!";
                 txtFeedback.gameObject.SetActive(true);
             }
 

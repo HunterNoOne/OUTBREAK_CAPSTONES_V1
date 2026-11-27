@@ -37,25 +37,25 @@ namespace Outbreak.Game
                 && state != null && state.IsInfected)
             {
                 if (stunned || station.IsSabotageCoolingDown) return string.Empty;
-                return "Giữ [E] Phá máy điều nhiệt (+15 EXP)";
+                return "Hold [E] Sabotage Thermal Chamber (+15 EXP)";
             }
 
-            if (station.IsComplete) return "Ống Vaccine Gốc đã hoàn thành";
+            if (station.IsComplete) return "Master Vaccine Complete";
 
             if (station.AreEmptyPhialsPendingLoad())
-                return "[E] Máy picpod2 — Cần lắp 3 lọ rỗng & đong tại bàn pha chế trước";
+                return "[E] Thermal Chamber — Insert 3 empty phials & measure solution first";
 
             return station.SynthesisStage switch
             {
                 ChemicalMixingStation.StageVialMeasuring =>
-                    $"[E] Máy picpod2 — Cần đong & lấy {Mg4EmptyPhialItems.NearStableDisplayName} tại bàn trước",
+                    $"[E] Thermal Chamber — Measure & take {ChemicalMixingStation.NearStableDisplayName} first",
                 ChemicalMixingStation.StageVialReadyToInsert =>
                     station.PlayerHasPreparedVial(player)
-                        ? $"[E] Mở máy — đặt {Mg4EmptyPhialItems.NearStableDisplayName} vào"
-                        : $"[E] Máy picpod2 — Cần mang {Mg4EmptyPhialItems.NearStableDisplayName} từ bàn lab",
+                        ? $"[E] Open Chamber — Insert {ChemicalMixingStation.NearStableDisplayName}"
+                        : $"[E] Thermal Chamber — Retrieve {ChemicalMixingStation.NearStableDisplayName} from lab table",
                 ChemicalMixingStation.StageThermalControl =>
-                    $"[E] Máy picpod2 — Bước 3: Điều nhiệt 3 khoang → 50",
-                _ => "[E] Máy picpod2 — Pha Chế Ống Vaccine Gốc"
+                    $"[E] Thermal Chamber — Step 3: Calibrate 3 pods to 50°",
+                _ => "[E] Thermal Chamber — Synthesize Master Vaccine"
             };
         }
 
@@ -96,7 +96,7 @@ namespace Outbreak.Game
             if (station.AreEmptyPhialsPendingLoad())
             {
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                    "Hãy nhặt 3 lọ rỗng, lắp vào bàn pha chế và đong dung dịch trước.");
+                    "Collect 3 empty phials, place on lab bench, and measure solution first.");
                 return;
             }
 
@@ -104,7 +104,7 @@ namespace Outbreak.Game
             if (stage == ChemicalMixingStation.StageVialMeasuring)
             {
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                    $"Hãy đong dung dịch và lấy {Mg4EmptyPhialItems.NearStableDisplayName} tại bàn pha chế trước.");
+                    $"Measure solution and retrieve {ChemicalMixingStation.NearStableDisplayName} from lab bench first.");
                 return;
             }
 

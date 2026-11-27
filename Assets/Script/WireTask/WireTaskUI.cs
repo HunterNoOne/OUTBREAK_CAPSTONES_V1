@@ -429,12 +429,12 @@ namespace Outbreak.WireTask
                 }
 
                 // Hiện feedback đúng
-                ShowFeedback($"[OK] Dây {GetColorName(color)} đã nối đúng!", colorCorrect);
+                ShowFeedback($"[OK] {GetColorName(color)} wire connected!", colorCorrect);
             }
             else
             {
                 // Nối sai — feedback đỏ, rồi reset visual
-                ShowFeedback("[!] Nối sai! Hãy thử lại từ đầu.", colorWrong);
+                ShowFeedback("[!] Incorrect connection! Try again from start.", colorWrong);
             }
 
             UpdateProgressText();
@@ -459,14 +459,14 @@ namespace Outbreak.WireTask
             bool sabotaged = _activeBox != null && _activeBox.IsSabotaged;
 
             if (titleText != null)
-                titleText.text = sabotaged ? "E-BOX BỊ PHÁ HOẠI!" : "Nhiệm Vụ: Nối Dây Điện";
+                titleText.text = sabotaged ? "E-BOX SABOTAGED!" : "Task: Rewire Electrical Box";
 
             if (instructionText != null)
                 instructionText.text = sabotaged
-                    ? "Dây bị giật loạn! Bấm vào từng đầu dây bên trái để rút dây sai ra,\n" +
-                      "sau đó nối lại cả 4 dây từ đầu."
-                    : "Kéo đầu dây bên trái sang socket cùng màu bên phải.\n" +
-                      "Nối sai sẽ phải làm lại từ đầu!";
+                    ? "Wires tangled! Click each wire plug on the left to unplug incorrect wires,\n" +
+                      "then reconnect all 4 wires from scratch."
+                    : "Drag left wire plugs to the matching color sockets on the right.\n" +
+                      "Incorrect connections will reset your progress!";
 
             if (feedbackText != null)
                 feedbackText.text = string.Empty;
@@ -479,11 +479,11 @@ namespace Outbreak.WireTask
             if (progressText == null || WireTaskManager.Instance == null) return;
             if (IsUntangling)
             {
-                progressText.text = $"Gỡ dây rối: {AllColors.Length - _tangledRemaining} / {AllColors.Length}";
+                progressText.text = $"Untangle wires: {AllColors.Length - _tangledRemaining} / {AllColors.Length}";
                 return;
             }
             int connected = WireTaskManager.Instance.ConnectedCount;
-            progressText.text = $"{connected} / 4 dây đã nối đúng";
+            progressText.text = $"{connected} / 4 wires connected";
         }
 
         private void ShowFeedback(string message, Color color)
@@ -522,7 +522,7 @@ namespace Outbreak.WireTask
             {
                 completedPanel.SetActive(true);
                 if (completedText != null)
-                    completedText.text = "[HOÀN THÀNH]\nTất cả dây đã được nối đúng.";
+                    completedText.text = "[COMPLETED]\nAll wires properly connected.";
             }
 
             if (feedbackText != null)
@@ -609,7 +609,7 @@ namespace Outbreak.WireTask
                     connector.ShowTangledTo(socket.transform.position);
             }
 
-            ShowFeedback("Dây bị giật loạn! Rút hết dây sai ra trước.", colorWrong);
+            ShowFeedback("Wires tangled! Unplug all misplaced wires first.", colorWrong);
             yield return ShakePanel(0.6f, 14f);
             _sabotageRoutine = null;
         }
@@ -621,7 +621,7 @@ namespace Outbreak.WireTask
 
             if (_tangledRemaining > 0)
             {
-                ShowFeedback($"Đã rút dây {GetColorName(connector.wireColor)} — còn {_tangledRemaining} dây rối", colorCorrect);
+                ShowFeedback($"Unplugged {GetColorName(connector.wireColor)} wire — {_tangledRemaining} tangled wires remaining", colorCorrect);
             }
             else
             {
@@ -629,7 +629,7 @@ namespace Outbreak.WireTask
                 foreach (var c in _connectors.Values)
                     c?.SetDragLocked(false);
                 WireTaskManager.Instance?.ResetTask();
-                ShowFeedback("Đã gỡ hết dây rối! Giờ nối lại cả 4 dây.", colorCorrect);
+                ShowFeedback("All tangled wires removed! Now reconnect all 4 wires.", colorCorrect);
             }
 
             UpdateProgressText();
@@ -692,15 +692,15 @@ namespace Outbreak.WireTask
                 container.GetChild(i).SetSiblingIndex(rng.Next(i + 1));
         }
 
-        /// <summary>Trả về tên tiếng Việt của màu dây để hiển thị feedback.</summary>
+        /// <summary>Trả về tên màu dây để hiển thị feedback.</summary>
         private static string GetColorName(WireTaskManager.WireColor color)
         {
             switch (color)
             {
-                case WireTaskManager.WireColor.Red:    return "Đỏ";
-                case WireTaskManager.WireColor.Yellow: return "Vàng";
-                case WireTaskManager.WireColor.Blue:   return "Xanh";
-                case WireTaskManager.WireColor.Orange: return "Cam";
+                case WireTaskManager.WireColor.Red:    return "Red";
+                case WireTaskManager.WireColor.Yellow: return "Yellow";
+                case WireTaskManager.WireColor.Blue:   return "Blue";
+                case WireTaskManager.WireColor.Orange: return "Orange";
                 default:                               return color.ToString();
             }
         }

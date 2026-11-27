@@ -26,7 +26,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (!hasFever)
             {
-                ItemToastNotificationUI.ShowNotification("Thân nhiệt bình thường, không cần uống Paracetamol!");
+                ItemToastNotificationUI.ShowNotification("Body temperature is normal, no Paracetamol needed!");
                 return false;
             }
 
@@ -35,7 +35,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             PlayPillSFX(user);
 
-            string toastMsg = "Đã uống 1 viên Paracetamol! (-2 bậc Cơn Sốt, giảm tiêu hao thể lực)";
+            string toastMsg = "Took Paracetamol! (-2 Fever stages, reduced stamina drain)";
             ItemToastNotificationUI.ShowNotification(toastMsg);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 

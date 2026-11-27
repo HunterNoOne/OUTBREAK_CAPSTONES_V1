@@ -77,7 +77,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (closeButton != null)
             {
                 closeButton.onClick.RemoveAllListeners();
-                closeButton.onClick.AddListener(() => GeneratorPuzzleManager.Instance?.ClosePuzzle(false, "Bấm nút Đóng"));
+                closeButton.onClick.AddListener(() => GeneratorPuzzleManager.Instance?.ClosePuzzle(false, "Close button clicked"));
             }
         }
 

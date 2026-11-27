@@ -67,7 +67,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             StatusBuffHUD.TriggerAdrenalineBuff(10f);
 
             // 6. Hiển thị Toast thông báo nổi tức thì
-            string toastMsg = "Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)";
+            string toastMsg = "Injected Adrenaline Syringe! (+100% Stamina)";
             ItemToastNotificationUI.ShowNotification(toastMsg);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 

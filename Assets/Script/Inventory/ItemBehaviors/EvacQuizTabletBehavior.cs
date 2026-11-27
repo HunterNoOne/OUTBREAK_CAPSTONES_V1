@@ -24,48 +24,45 @@ namespace Outbreak.Inventory.ItemBehaviors
         {
             if (user == null) return false;
 
-            var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
+            var playerState = user.GetComponent<PlayerState>();
+            if (playerState == null) playerState = user.GetComponentInChildren<PlayerState>();
             if (playerState == null) return false;
 
-            // Chặn tuyệt đối nếu người chơi là Infected
-            if (playerState.IsInfected)
+            // Chặn tuyệt đối nếu người chơi là Infected hoặc đang gục
+            if (playerState.IsInfected || playerState.IsIncapacitated)
             {
-                Debug.LogWarning("[EvacQuizTabletBehavior] Infected không thể sử dụng Quiz Tablet!");
+                Debug.LogWarning("[EvacQuizTabletBehavior] Infected hoặc người chơi đang gục không thể sử dụng Quiz Tablet!");
                 return false;
             }
 
             // Chỉ người thuộc phe Survivor (Survivor hoặc DCA) mới được mở
-            if (!playerState.IsSurvivor && !playerState.IsDCA)
+            if (playerState.IsNetworkReady && !playerState.IsSurvivor && !playerState.IsDCA)
             {
                 return false;
             }
 
-            var playerController = user.GetComponent<global::PlayerController>() ?? user.GetComponentInChildren<global::PlayerController>();
-            if (playerController == null) return false;
-
-            // Tìm QuizUIController: ưu tiên tìm trên Tablet mà nhân vật đang cầm trước, sau đó fallback sang Instance trong Scene
-            QuizUIController quizUI = user.GetComponentInChildren<QuizUIController>(true);
-            if (quizUI == null)
+            var tm = Outbreak.Game.TaskManager.Instance;
+            if (tm == null || tm.CurrentAct != Outbreak.Game.MatchAct.Evacuation ||
+                tm.CurrentEvacState != Outbreak.Game.EvacSubState.DefendingZone)
             {
-                quizUI = QuizUIController.Instance;
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Deliver Vaccine to helipad to activate Evacuation Quiz!");
+                return false;
             }
 
+            var playerController = user.GetComponent<global::PlayerController>();
+            if (playerController == null) playerController = user.GetComponentInChildren<global::PlayerController>();
+            if (playerController == null) return false;
+
+            if (QuizUIController.IsQuizOpen) return true;
+
+            QuizUIController quizUI = QuizUIController.EnsureInstance();
             if (quizUI != null)
             {
-                Canvas canvas = quizUI.GetComponent<Canvas>();
-                if (canvas != null && canvas.renderMode == RenderMode.WorldSpace)
-                {
-                    if (canvas.worldCamera == null)
-                    {
-                        canvas.worldCamera = Camera.main;
-                    }
-                }
-
                 quizUI.OpenQuizFromTablet(playerController);
                 return true;
             }
 
-            Debug.LogWarning("[EvacQuizTabletBehavior] Không tìm thấy QuizUIController trên tay nhân vật hoặc trong Scene!");
+            Debug.LogWarning("[EvacQuizTabletBehavior] Không tìm thấy QuizUIController trong Scene hoặc Resources/UI/QuizCanvas!");
             return false;
         }
     }

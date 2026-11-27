@@ -598,15 +598,17 @@ namespace Outbreak.Interaction
         {
             if (string.IsNullOrEmpty(text)) return "";
 
-            // Format cho việc sửa máy: "Giữ [E] Sửa Giai Đoạn 1/3 (15%)" -> "SỬA CHỮA: GIAI ĐOẠN 1/3 (<color=#00F5FF>15%</color>)"
-            if (text.Contains("Sửa Giai Đoạn") || text.Contains("SỬA GIAI ĐOẠN"))
+            // Format cho việc sửa máy: "Hold [E] Repair Stage 1/3 (15%)" -> "REPAIRING: STAGE 1/3 (<color=#00F5FF>15%</color>)"
+            if (text.Contains("Repair Stage", StringComparison.OrdinalIgnoreCase) || text.Contains("Sửa Giai Đoạn", StringComparison.OrdinalIgnoreCase))
             {
-                int idx = text.IndexOf("Giai Đoạn", StringComparison.OrdinalIgnoreCase);
+                int idx = text.IndexOf("Stage", StringComparison.OrdinalIgnoreCase);
+                if (idx < 0) idx = text.IndexOf("Giai Đoạn", StringComparison.OrdinalIgnoreCase);
                 if (idx >= 0)
                 {
-                    string suffix = text.Substring(idx + "Giai Đoạn".Length).Trim();
+                    string keyword = text.IndexOf("Stage", StringComparison.OrdinalIgnoreCase) >= 0 ? "Stage" : "Giai Đoạn";
+                    string suffix = text.Substring(idx + keyword.Length).Trim();
                     suffix = Regex.Replace(suffix, @"\((\d+%)\)", "(<color=#00F5FF>$1</color>)");
-                    return $"SỬA CHỮA: GIAI ĐOẠN {suffix}";
+                    return $"REPAIRING: STAGE {suffix}";
                 }
             }
 

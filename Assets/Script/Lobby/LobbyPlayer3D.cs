@@ -194,7 +194,7 @@ namespace OUTBREAK.Lobby
                 nameText.text = PlayerName;
 
             if (roleText != null)
-                roleText.text = Role == PlayerRole.Unassigned ? "Đang chờ chia Role..." : Role.ToString();
+                roleText.text = Role == PlayerRole.Unassigned ? "Waiting for assigning Role..." : Role.ToString();
         }
     }
 }

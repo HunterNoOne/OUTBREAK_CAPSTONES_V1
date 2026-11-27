@@ -7,10 +7,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Điều khiển toàn bộ vòng lặp giao diện Educational Quiz trong trận:
-/// - Hiển thị 10 câu hỏi trắc nghiệm y tế (30 giây/câu)
-/// - Đếm điểm, hiện kết quả sau mỗi câu
-/// - Hiển thị màn hình Tổng Kết cuối bài
-/// - Gọi RPC_AddSkillPoint(1) khi người chơi đạt >= 8/10 câu đúng
+/// - Chế độ Bàn học Lab: hiển thị 10 câu hỏi trắc nghiệm y tế (15 giây/câu) và màn hình Tổng Kết cuối bài.
+/// - Chế độ Tablet Sơ Tán: đồng bộ pool câu hỏi từ TaskManager và lặp vô hạn trong pha DefendingZone.
 ///
 /// SETUP CANVAS:
 ///   Attach script này vào QuizCanvas GameObject.
@@ -30,7 +28,7 @@ public class QuizUIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI[] txtOptions;    // Label text của 4 nút
 
     [Header("Timer")]
-    [SerializeField] private Slider sliderTimer;             // Thanh đếm ngược 30s
+    [SerializeField] private Slider sliderTimer;             // Thanh đếm ngược 15s
     [SerializeField] private TextMeshProUGUI txtTimerCountdown; // Text hiện số giây còn lại
     [SerializeField] private Image imgTimerFill;             // Image của slider để đổi màu
 
@@ -40,12 +38,17 @@ public class QuizUIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI     txtFeedbackExplanation; // Lời giải thích y tế
     [SerializeField] private Button              btnNextQuestion;       // "Câu tiếp theo →"
 
+    [Header("Evacuation Status Box (hiện khi mở từ Quiz Tablet Sơ Tán)")]
+    [SerializeField] private GameObject      panelEvacStatus;
+    [SerializeField] private TextMeshProUGUI txtEvacDefenseTimer;
+    [SerializeField] private TextMeshProUGUI txtEvacVaccineStatus;
+
     [Header("Result Panel (hiện khi xong 10 câu)")]
     [SerializeField] private GameObject          panelResult;
     [SerializeField] private TextMeshProUGUI     txtResultTitle;       // "TỔNG KẾT ĐÁNH GIÁ"
     [SerializeField] private TextMeshProUGUI     txtResultScore;       // "Đạt: 8/10 Câu Đúng"
-    [SerializeField] private GameObject          panelPassedReward;    // Panel thưởng (ẩn khi fail)
-    [SerializeField] private TextMeshProUGUI     txtRewardNotification;// "+1 ĐIỂM KỸ NĂNG TRONG TRẬN!"
+    [SerializeField] private GameObject          panelPassedReward;    // Panel thông báo đạt (ẩn khi fail)
+    [SerializeField] private TextMeshProUGUI     txtRewardNotification;// Thông báo hoàn thành bài đánh giá
     [SerializeField] private GameObject          panelFailedAdvice;    // Panel lời khuyên (ẩn khi pass)
     [SerializeField] private TextMeshProUGUI     txtFailedAdvice;
     [SerializeField] private Button              btnCloseQuiz;         // "QUAY LẠI TRẬN ĐẤU"
@@ -54,7 +57,7 @@ public class QuizUIController : MonoBehaviour
     // Constants
     // ────────────────────────────────────────────────────────────────────────
     private const int   QuestionCount  = 10;
-    private const float TimerPerQuestion = 15f; // Đã chỉnh còn 15 giây/câu
+    private const float TimerPerQuestion = 15f;
     private const int   PassThreshold  = 8;
 
     // ── Colors (Post-apocalyptic Metro / Survival Vintage Style) ───────────
@@ -74,18 +77,71 @@ public class QuizUIController : MonoBehaviour
     private int[]                   _selectedIndexes;
 
     private int     _currentIndex  = 0;
-    private int     _correctCount  = 0;
     private float   _timerRemaining;
     private bool    _answerLocked  = false;
     private Coroutine _timerCoroutine;
 
     // Cờ xác định phiên hiện tại mở từ Tablet nhiệm vụ sơ tán
     private bool _isTabletSession = false;
+    private int _tabletSubmissionIndex = 0;
+    private QuizQuestionData _currentTabletQuestion;
+    private Outbreak.Game.TaskManager _lastTabletTaskManager;
+    private int _openedFrame = -1;
+
+    private const int OverlaySortingOrder = 155;
+    private const float OpenAnimDuration = 0.2f;
+    private readonly List<Canvas> _hiddenExternalCanvases = new List<Canvas>();
+    private Coroutine _openAnimCoroutine;
+    private CanvasGroup _animCanvasGroup;
+    private RectTransform _animPanelRect;
 
     // ────────────────────────────────────────────────────────────────────────
     // Singleton Instance
     // ────────────────────────────────────────────────────────────────────────
     public static QuizUIController Instance { get; private set; }
+
+    public static QuizUIController EnsureInstance()
+    {
+        if (Instance != null && Instance.gameObject != null)
+            return Instance;
+
+        var all = FindObjectsByType<QuizUIController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        QuizUIController fallback = null;
+        for (int i = 0; i < all.Length; i++)
+        {
+            var candidate = all[i];
+            if (candidate == null) continue;
+            if (fallback == null) fallback = candidate;
+            var canvas = candidate.GetComponent<Canvas>();
+            if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            {
+                Instance = candidate;
+                return candidate;
+            }
+        }
+        if (fallback != null)
+        {
+            Instance = fallback;
+            return fallback;
+        }
+
+        var prefab = Resources.Load<GameObject>("UI/QuizCanvas");
+        if (prefab != null)
+        {
+            var go = Instantiate(prefab);
+            go.name = "QuizCanvas";
+            var ctrl = go.GetComponent<QuizUIController>();
+            if (ctrl == null) ctrl = go.GetComponentInChildren<QuizUIController>(true);
+            if (ctrl != null)
+            {
+                Instance = ctrl;
+                return ctrl;
+            }
+        }
+
+        Debug.LogWarning("[QuizUI] Không tìm thấy QuizUIController trong Scene hoặc Resources/UI/QuizCanvas!");
+        return null;
+    }
 
     /// <summary>
     /// Cho biết giao diện Quiz hiện tại có đang mở và hoạt động hay không.
@@ -97,7 +153,14 @@ public class QuizUIController : MonoBehaviour
     /// Frame đóng quiz gần nhất, giúp chặn GamePauseUI không bắt trúng phím ESC ở cùng frame.
     /// </summary>
     public static int LastClosedFrame { get; private set; } = -1;
+    public static int LastToggleFrame { get; private set; } = -1;
+    public static float LastToggleUnscaledTime { get; private set; } = -10f;
+    public static bool IsToggleOnCooldown =>
+        Time.frameCount <= LastToggleFrame + 1 ||
+        (Time.unscaledTime - LastToggleUnscaledTime) < 0.18f;
     public static bool BlocksPause => IsQuizOpen || Time.frameCount == LastClosedFrame;
+    public static bool BlocksWorldInteraction =>
+        IsQuizOpen || Time.frameCount <= LastClosedFrame + 1 || Time.frameCount <= LastToggleFrame + 1;
 
     public Action onQuizCompleted; // Callback khi hoàn thành quiz (đỗ)
 
@@ -118,6 +181,59 @@ public class QuizUIController : MonoBehaviour
     private void OnEnable()
     {
         SetupWorldSpaceCamera();
+
+        Canvas canvas = GetComponent<Canvas>();
+        if (IsQuizOpen || (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay))
+        {
+            ConfigureOverlayCanvas();
+            HideExternalGameplayCanvases();
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (_timerCoroutine != null)
+        {
+            StopCoroutine(_timerCoroutine);
+            _timerCoroutine = null;
+        }
+
+        if (_openAnimCoroutine != null)
+        {
+            StopCoroutine(_openAnimCoroutine);
+            _openAnimCoroutine = null;
+        }
+        if (_animPanelRect != null) _animPanelRect.localScale = Vector3.one;
+
+        RestoreExternalGameplayCanvases();
+
+        if (IsQuizOpen)
+        {
+            SetPlayerInputLocked(false);
+        }
+
+        if (_player != null)
+        {
+            var detector = _player.GetComponent<PlayerInteractionDetector>();
+            if (detector == null) detector = _player.GetComponentInChildren<PlayerInteractionDetector>(true);
+            if (detector != null) detector.enabled = true;
+            _player = null;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        RestoreExternalGameplayCanvases();
+
+        if (IsQuizOpen)
+        {
+            SetPlayerInputLocked(false);
+        }
+
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
 
     private void SetupWorldSpaceCamera()
@@ -166,30 +282,28 @@ public class QuizUIController : MonoBehaviour
     // ────────────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Gọi từ KnowledgeTerminalInteractable.OnInteract().
-    /// Fetch câu hỏi từ API rồi mở UI.
-    /// </summary>
-    /// <summary>
     /// Gọi từ KnowledgeTerminalInteractable.OnInteract() (Bàn học phòng Lab).
     /// Fetch câu hỏi từ API rồi mở UI.
     /// </summary>
     public async void OpenQuiz(PlayerController player, string category = "")
     {
         _isTabletSession = false;
+        _currentTabletQuestion = null;
         _player = player;
         onQuizCompleted = null; // Xóa callback cũ
 
         // Reset state cho bàn học
         _currentIndex    = 0;
-        _correctCount    = 0;
         _selectedIndexes = new int[QuestionCount];
         for (int i = 0; i < _selectedIndexes.Length; i++) _selectedIndexes[i] = -1;
 
-        // Khoá input di chuyển
+        // Khoá input di chuyển & ẩn HUD bên ngoài
+        HideExternalGameplayCanvases();
         SetPlayerInputLocked(true);
 
         // Hiện panel quiz, ẩn feedback & result
         gameObject.SetActive(true);
+        ConfigureOverlayCanvas();
         if (panelQuiz != null && panelQuiz.transform.parent != null)
         {
             panelQuiz.transform.parent.gameObject.SetActive(true);
@@ -198,13 +312,18 @@ public class QuizUIController : MonoBehaviour
         if (panelQuiz != null) panelQuiz.SetActive(true);
         if (panelFeedback != null) panelFeedback.SetActive(false);
         if (panelResult != null) panelResult.SetActive(false);
+        if (panelEvacStatus != null) panelEvacStatus.SetActive(false);
 
         BindButtonEvents();
-        UpdateSkillBadge();
+        PlayOpenAnimation();
 
         if (txtQuestion != null) txtQuestion.text = "Đang tải câu hỏi...";
         
-        _session = await ApiManager.Instance.GetQuizSessionAsync(category);
+        _session = ApiManager.Instance != null
+            ? await ApiManager.Instance.GetQuizSessionAsync(category)
+            : ApiManager.GetOfflineQuizSession();
+
+        if (this == null || !gameObject.activeInHierarchy || !IsQuizOpen || _isTabletSession) return;
 
         if (_session == null || _session.questions == null || _session.questions.Length == 0)
         {
@@ -222,66 +341,99 @@ public class QuizUIController : MonoBehaviour
 
     /// <summary>
     /// Gọi từ EvacQuizTabletBehavior khi người chơi kích hoạt Tablet Sơ Tán.
-    /// Giữ nguyên tiến trình câu hỏi nếu đã mở trước đó, không reset lại từ đầu.
+    /// Luôn đồng bộ câu hỏi từ pool 30 câu của TaskManager (lặp vòng vô hạn cho đến khi hết DefendingZone).
     /// </summary>
     public void OpenQuizFromTablet(PlayerController player, string category = "")
     {
-        _isTabletSession = true;
-        _player = player;
+        var tm = Outbreak.Game.TaskManager.Instance;
+        if (tm == null || tm.CurrentAct != Outbreak.Game.MatchAct.Evacuation ||
+            tm.CurrentEvacState != Outbreak.Game.EvacSubState.DefendingZone)
+        {
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đưa Vắc-xin tới bãi đáp để kích hoạt Quiz Sơ Tán!");
+            return;
+        }
 
+        // Tự động đóng các UI khác đang mở để tránh chồng chéo
+        if (OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen && OUTBREAK.DCA.DCATabletScreenController.Instance != null)
+        {
+            OUTBREAK.DCA.DCATabletScreenController.Instance.CloseTablet();
+        }
+        if (Outbreak.UI.InventoryUIManager.IsBagOpen)
+        {
+            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            if (bag != null) bag.CloseBag();
+        }
+        if (Outbreak.Crafting.CraftingUI.IsOpen && Outbreak.Crafting.CraftingUI.Instance != null)
+        {
+            Outbreak.Crafting.CraftingUI.Instance.Close(true);
+        }
+        Outbreak.Interaction.InteractionUI.Instance?.Hide();
+
+        _isTabletSession = true;
+        _currentTabletQuestion = null;
+        _player = player;
+        _openedFrame = Time.frameCount;
+        LastToggleFrame = Time.frameCount;
+        LastToggleUnscaledTime = Time.unscaledTime;
+
+        HideExternalGameplayCanvases();
         SetPlayerInputLocked(true);
 
         gameObject.SetActive(true);
+        ConfigureOverlayCanvas();
         if (panelQuiz != null && panelQuiz.transform.parent != null)
         {
             panelQuiz.transform.parent.gameObject.SetActive(true);
         }
 
-        BindButtonEvents();
-        UpdateSkillBadge();
-
-        // Nếu đã có cache câu hỏi trong phiên này, tiếp tục câu đang dở
-        if (_session != null && _questions != null && _questions.Length > 0)
-        {
-            if (_currentIndex < _questions.Length)
-            {
-                if (panelQuiz != null) panelQuiz.SetActive(true);
-                if (panelFeedback != null) panelFeedback.SetActive(false);
-                if (panelResult != null) panelResult.SetActive(false);
-
-                ShowQuestion(_currentIndex);
-                return;
-            }
-            else
-            {
-                // Đã làm xong toàn bộ câu
-                FinishQuiz();
-                return;
-            }
-        }
-
-        // Nếu mở lần đầu -> Nạp trực tiếp bộ 10 câu hỏi chuẩn Authoritative Offline
-        // Tuyệt đối không gọi API online động để tránh lệch bộ câu hỏi hoặc sai lệch đáp án giữa Client và StateAuthority
         if (panelQuiz != null) panelQuiz.SetActive(true);
         if (panelFeedback != null) panelFeedback.SetActive(false);
         if (panelResult != null) panelResult.SetActive(false);
+        if (panelEvacStatus != null) panelEvacStatus.SetActive(true);
 
-        _currentIndex = 0;
-        _correctCount = 0;
+        BindButtonEvents();
+        PlayOpenAnimation();
+        UpdateEvacStatusDisplay();
 
-        _session = ApiManager.GetOfflineQuizSession();
-        if (_session == null || _session.questions == null || _session.questions.Length != QuestionCount)
+        // Luôn đồng bộ tiến trình câu hỏi từ TaskManager (không dùng lại cache _session/_questions của bàn học)
+        if (_lastTabletTaskManager != tm)
         {
-            Debug.LogError("[QuizUI] Không thể nạp bộ 10 câu hỏi chuẩn Authoritative Offline cho Quiz Tablet Sơ Tán!");
+            _lastTabletTaskManager = tm;
+            _tabletSubmissionIndex = 0;
+        }
+        _tabletSubmissionIndex = Mathf.Max(_tabletSubmissionIndex, tm.EvacQuizTotalAnswered);
+        ShowTabletQuestion(_tabletSubmissionIndex);
+    }
+
+    private void ShowTabletQuestion(int submissionIndex)
+    {
+        var tm = Outbreak.Game.TaskManager.Instance;
+        if (tm == null || tm.CurrentAct != Outbreak.Game.MatchAct.Evacuation ||
+            tm.CurrentEvacState != Outbreak.Game.EvacSubState.DefendingZone)
+        {
             OnCloseQuiz();
             return;
         }
 
-        _questions = _session.questions;
-        _selectedIndexes = new int[_questions.Length];
-        for (int i = 0; i < _selectedIndexes.Length; i++) _selectedIndexes[i] = -1;
+        int poolCount = Mathf.Max(1, tm.EvacQuizPoolCount);
+        var q = tm.GetEvacQuizQuestion(submissionIndex);
+        if (q == null || q.options == null || q.options.Length == 0)
+        {
+            Debug.LogError("[QuizUI] Không lấy được câu hỏi Quiz Sơ Tán từ TaskManager!");
+            OnCloseQuiz();
+            return;
+        }
 
-        ShowQuestion(_currentIndex);
+        _currentTabletQuestion = q;
+
+        // Header: Câu X / 30 (và (Vòng N) khi lặp lại từ vòng 2 trở đi)
+        int displayNum = (submissionIndex % poolCount) + 1;
+        int loopPass = (submissionIndex / poolCount) + 1;
+        string header = loopPass > 1
+            ? $"Câu {displayNum} / {poolCount} (Vòng {loopPass})"
+            : $"Câu {displayNum} / {poolCount}";
+
+        DisplayQuestionContent(q, header);
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -296,13 +448,14 @@ public class QuizUIController : MonoBehaviour
             return;
         }
 
-        var q = _questions[index];
+        DisplayQuestionContent(_questions[index], $"Câu {index + 1} / {_questions.Length}");
+    }
 
-        // Header
-        txtQuestionIndex.text = $"Câu {index + 1} / {_questions.Length}";
-        txtQuestion.text      = q.question;
+    private void DisplayQuestionContent(QuizQuestionData q, string headerText)
+    {
+        if (txtQuestionIndex != null) txtQuestionIndex.text = headerText;
+        if (txtQuestion != null) txtQuestion.text = q.question;
 
-        // Cập nhật 4 nút
         for (int i = 0; i < btnOptions.Length; i++)
         {
             bool hasOption = i < q.options.Length;
@@ -316,10 +469,8 @@ public class QuizUIController : MonoBehaviour
         }
 
         _answerLocked = false;
+        if (panelFeedback != null) panelFeedback.SetActive(false);
 
-        panelFeedback.SetActive(false);
-
-        // Khởi động timer
         if (_timerCoroutine != null) StopCoroutine(_timerCoroutine);
         _timerCoroutine = StartCoroutine(RunTimer());
     }
@@ -367,22 +518,33 @@ public class QuizUIController : MonoBehaviour
             _timerCoroutine = null;
         }
 
-        int qIndex = _currentIndex;
-        _selectedIndexes[qIndex] = selectedIndex;
-
-        var q        = _questions[qIndex];
-        bool correct = selectedIndex == q.correctIndex;
-        if (correct) _correctCount++;
-
-        // Nếu đang trong phiên Quiz Sơ Tán, gửi RPC lên StateAuthority để điều chỉnh timer phòng thủ (+/- 10s)
+        QuizQuestionData q;
         if (_isTabletSession)
         {
+            q = _currentTabletQuestion;
+            if (q == null)
+            {
+                OnCloseQuiz();
+                return;
+            }
+
+            int submittedIndex = _tabletSubmissionIndex;
+            _tabletSubmissionIndex++; // Tăng ngay để ESC trong lúc xem feedback rồi mở lại không gửi trùng câu cũ
+
             var tm = Outbreak.Game.TaskManager.Instance;
             if (tm != null && tm.Object != null && tm.Object.IsValid)
             {
-                tm.RPC_SubmitQuizAnswer(qIndex, selectedIndex);
+                tm.RPC_SubmitQuizAnswer(submittedIndex, selectedIndex);
             }
         }
+        else
+        {
+            int qIndex = _currentIndex;
+            _selectedIndexes[qIndex] = selectedIndex;
+            q = _questions[qIndex];
+        }
+
+        bool correct = selectedIndex == q.correctIndex;
 
         // Hiệu ứng màu nút
         for (int i = 0; i < btnOptions.Length; i++)
@@ -410,6 +572,21 @@ public class QuizUIController : MonoBehaviour
 
     private void OnNextQuestion()
     {
+        if (_isTabletSession)
+        {
+            var tm = Outbreak.Game.TaskManager.Instance;
+            if (tm == null || tm.CurrentAct != Outbreak.Game.MatchAct.Evacuation ||
+                tm.CurrentEvacState != Outbreak.Game.EvacSubState.DefendingZone)
+            {
+                OnCloseQuiz();
+                return;
+            }
+
+            _tabletSubmissionIndex = Mathf.Max(_tabletSubmissionIndex, tm.EvacQuizTotalAnswered);
+            ShowTabletQuestion(_tabletSubmissionIndex);
+            return;
+        }
+
         _currentIndex++;
         ShowQuestion(_currentIndex);
     }
@@ -417,13 +594,34 @@ public class QuizUIController : MonoBehaviour
     private async void FinishQuiz()
     {
         // Dừng timer nếu còn đang chạy
-        if (_timerCoroutine != null) StopCoroutine(_timerCoroutine);
+        if (_timerCoroutine != null)
+        {
+            StopCoroutine(_timerCoroutine);
+            _timerCoroutine = null;
+        }
 
-        // Gửi bài nộp lên server
-        var result = await ApiManager.Instance.SubmitQuizAsync(
-            _session.sessionId,
-            _questions,
-            _selectedIndexes);
+        // Phiên Quiz Sơ Tán KHÔNG gọi ApiManager.SubmitQuizAsync
+        if (_isTabletSession)
+        {
+            OnCloseQuiz();
+            return;
+        }
+
+        // Gửi bài nộp lên server (fallback offline nếu ApiManager.Instance == null)
+        QuizSubmitResponse result;
+        if (ApiManager.Instance != null)
+        {
+            result = await ApiManager.Instance.SubmitQuizAsync(
+                _session != null ? _session.sessionId : string.Empty,
+                _questions,
+                _selectedIndexes);
+        }
+        else
+        {
+            result = ApiManager.GradeOffline(_questions, _selectedIndexes);
+        }
+
+        if (this == null || !gameObject.activeInHierarchy) return;
 
         // Hiện màn hình kết quả
         panelQuiz.SetActive(false);
@@ -435,45 +633,105 @@ public class QuizUIController : MonoBehaviour
         if (result.passed)
         {
             txtResultTitle.text = "XUẤT SẮC!";
-            panelPassedReward.SetActive(true);
-            panelFailedAdvice.SetActive(false);
-            txtRewardNotification.text = "+1 ĐIỂM KỸ NĂNG TRONG TRẬN!\nHãy đến Bàn Chế Tạo để craft vật phẩm.";
-
-            if (_player != null)
-            {
-                _player.RPC_AddSkillPoint(1);
-                _player.RPC_MarkQuizCompleted();
-            }
-
-            UpdateSkillBadge();
+            if (panelPassedReward != null) panelPassedReward.SetActive(true);
+            if (panelFailedAdvice != null) panelFailedAdvice.SetActive(false);
+            if (txtRewardNotification != null)
+                txtRewardNotification.text = "Hoàn thành đánh giá kiến thức y tế!";
 
             onQuizCompleted?.Invoke();
         }
         else
         {
             txtResultTitle.text = "TỔNG KẾT ĐÁNH GIÁ";
-            panelPassedReward.SetActive(false);
-            panelFailedAdvice.SetActive(true);
+            if (panelPassedReward != null) panelPassedReward.SetActive(false);
+            if (panelFailedAdvice != null) panelFailedAdvice.SetActive(true);
 
             if (txtFailedAdvice != null)
-                txtFailedAdvice.text = $"Bạn đúng {result.correctCount}/10 câu.\nCần đạt {PassThreshold}/10 để nhận Điểm Kỹ Năng. Hãy ôn tập thêm!";
+                txtFailedAdvice.text = $"Bạn đúng {result.correctCount}/{result.totalCount} câu.\nCần đạt tối thiểu {PassThreshold}/{result.totalCount} để vượt qua đánh giá. Hãy ôn tập thêm!";
         }
     }
 
     private void Update()
     {
-        // Bấm ESC để thoát Quiz giữa chừng
-        bool escapePressed = false;
-        var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb != null && kb.escapeKey.wasPressedThisFrame)
+        if (!IsQuizOpen) return;
+
+        if (ShouldAutoCloseQuiz())
         {
-            escapePressed = true;
+            OnCloseQuiz();
+            return;
         }
 
-        if (gameObject.activeSelf && escapePressed)
+        if (_isTabletSession)
+        {
+            UpdateEvacStatusDisplay();
+        }
+
+        // Bấm ESC (hoặc E khi mở từ Tablet Sơ Tán) để thoát Quiz giữa chừng
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && (kb.escapeKey.wasPressedThisFrame
+            || (_isTabletSession && Time.frameCount > _openedFrame && !IsToggleOnCooldown && kb.eKey.wasPressedThisFrame)))
         {
             OnCloseQuiz();
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (!IsQuizOpen) return;
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        for (int i = 0; i < _hiddenExternalCanvases.Count; i++)
+        {
+            Canvas c = _hiddenExternalCanvases[i];
+            if (c != null && c.enabled)
+            {
+                c.enabled = false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Đóng Quiz từ bên ngoài (ví dụ khi mở DCA Tablet hoặc UI khác).
+    /// </summary>
+    public void ForceClose()
+    {
+        if (IsQuizOpen || gameObject.activeSelf)
+        {
+            OnCloseQuiz();
+        }
+    }
+
+    private bool ShouldAutoCloseQuiz()
+    {
+        if (_player == null || (_player.Object != null && !_player.Object.IsValid))
+            return true;
+
+        var ps = _player.GetComponent<OUTBREAK.Game.PlayerState>();
+        if (ps == null) ps = _player.GetComponentInChildren<OUTBREAK.Game.PlayerState>();
+        if (ps != null && (ps.IsIncapacitated || ps.IsInfected))
+            return true;
+
+        if (_isTabletSession)
+        {
+            var tm = Outbreak.Game.TaskManager.Instance;
+            if (tm == null || tm.IsGameWon || tm.IsGameLost ||
+                tm.CurrentAct != Outbreak.Game.MatchAct.Evacuation ||
+                tm.CurrentEvacState != Outbreak.Game.EvacSubState.DefendingZone)
+            {
+                return true;
+            }
+
+            var inv = _player.GetComponent<Outbreak.Inventory.InventoryManager>();
+            if (inv == null) inv = _player.GetComponentInChildren<Outbreak.Inventory.InventoryManager>();
+            if (inv == null || (inv.Object != null && inv.Object.IsValid && !inv.HasItem(Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void OnCloseQuiz()
@@ -485,20 +743,186 @@ public class QuizUIController : MonoBehaviour
             _timerCoroutine = null;
         }
 
-        LastClosedFrame = Time.frameCount;
-        SetPlayerInputLocked(false);
-        
-        if (_player != null)
+        if (_openAnimCoroutine != null)
         {
-            // Chỉ gọi RPC_LeaveDesk nếu KHÔNG PHẢI phiên mở từ Tablet
-            if (!_isTabletSession)
-            {
-                _player.RPC_LeaveDesk();
-            }
-            _player = null;
+            StopCoroutine(_openAnimCoroutine);
+            _openAnimCoroutine = null;
         }
+        if (_animPanelRect != null) _animPanelRect.localScale = Vector3.one;
+
+        LastClosedFrame = Time.frameCount;
+        LastToggleFrame = Time.frameCount;
+        LastToggleUnscaledTime = Time.unscaledTime;
+        SetPlayerInputLocked(false);
+        RestoreExternalGameplayCanvases();
+        _player = null;
 
         gameObject.SetActive(false);
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Overlay, External HUD Suppression & Open Animation
+    // ────────────────────────────────────────────────────────────────────────
+
+    private void UpdateEvacStatusDisplay()
+    {
+        if (!_isTabletSession) return;
+
+        var tm = Outbreak.Game.TaskManager.Instance;
+        if (tm == null) return;
+
+        float defenseTime = Mathf.Max(0f, tm.EvacDefenseTimer);
+        int min = Mathf.FloorToInt(defenseTime / 60f);
+        int sec = Mathf.FloorToInt(defenseTime % 60f);
+        bool vaccineInZone = tm.IsVaccineInZone;
+
+        if (txtEvacDefenseTimer != null)
+        {
+            txtEvacDefenseTimer.text = vaccineInZone
+                ? $"TRỰC THĂNG\n{min:D2}:{sec:D2}"
+                : $"TRỰC THĂNG\n{min:D2}:{sec:D2} (DỪNG)";
+            txtEvacDefenseTimer.color = vaccineInZone
+                ? new Color(0f, 0.95f, 0.65f, 1f)
+                : new Color(1f, 0.72f, 0.2f, 1f);
+        }
+
+        if (txtEvacVaccineStatus != null)
+        {
+            txtEvacVaccineStatus.text = vaccineInZone
+                ? "VẮC-XIN: TRONG VÙNG"
+                : "VẮC-XIN: NGOÀI VÙNG!";
+            txtEvacVaccineStatus.color = vaccineInZone
+                ? new Color(0f, 0.95f, 0.65f, 1f)
+                : new Color(1f, 0.25f, 0.25f, 1f);
+        }
+    }
+
+    private void ConfigureOverlayCanvas()
+    {
+        Canvas canvas = GetComponent<Canvas>();
+        if (canvas != null)
+        {
+            if (canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.enabled = true;
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = OverlaySortingOrder;
+        }
+
+        if (GetComponent<GraphicRaycaster>() == null)
+        {
+            gameObject.AddComponent<GraphicRaycaster>();
+        }
+    }
+
+    private void HideExternalGameplayCanvases()
+    {
+        var allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        for (int i = 0; i < allCanvases.Length; i++)
+        {
+            Canvas c = allCanvases[i];
+            if (c == null || !c.enabled) continue;
+            if (c.transform == transform || c.transform.IsChildOf(transform) || transform.IsChildOf(c.transform))
+                continue;
+            if (c.renderMode != RenderMode.ScreenSpaceOverlay && c.renderMode != RenderMode.ScreenSpaceCamera)
+                continue;
+            if (OUTBREAK.UI.GamePauseUI.IsGamePaused
+                && (c.GetComponentInParent<OUTBREAK.UI.GamePauseUI>() != null || c.GetComponentInChildren<OUTBREAK.UI.GamePauseUI>(true) != null))
+                continue;
+
+            c.enabled = false;
+            if (!_hiddenExternalCanvases.Contains(c))
+            {
+                _hiddenExternalCanvases.Add(c);
+            }
+        }
+    }
+
+    private void RestoreExternalGameplayCanvases()
+    {
+        for (int i = 0; i < _hiddenExternalCanvases.Count; i++)
+        {
+            Canvas c = _hiddenExternalCanvases[i];
+            if (c != null)
+            {
+                c.enabled = true;
+            }
+        }
+        _hiddenExternalCanvases.Clear();
+    }
+
+    private void EnsureAnimationTargets()
+    {
+        if (_animPanelRect == null)
+        {
+            _animPanelRect = panelQuiz != null ? panelQuiz.GetComponent<RectTransform>() : GetComponent<RectTransform>();
+        }
+
+        if (_animCanvasGroup == null && _animPanelRect != null)
+            _animCanvasGroup = _animPanelRect.GetComponent<CanvasGroup>();
+        if (_animCanvasGroup == null)
+            _animCanvasGroup = GetComponentInChildren<CanvasGroup>(true);
+        if (_animCanvasGroup == null)
+            _animCanvasGroup = GetComponent<CanvasGroup>();
+        if (_animCanvasGroup == null)
+        {
+            GameObject targetObj = _animPanelRect != null ? _animPanelRect.gameObject : gameObject;
+            _animCanvasGroup = targetObj.AddComponent<CanvasGroup>();
+        }
+    }
+
+    private void PlayOpenAnimation()
+    {
+        EnsureAnimationTargets();
+
+        if (_openAnimCoroutine != null)
+        {
+            StopCoroutine(_openAnimCoroutine);
+            _openAnimCoroutine = null;
+        }
+
+        if (_animCanvasGroup != null)
+        {
+            _animCanvasGroup.interactable = true;
+            _animCanvasGroup.blocksRaycasts = true;
+        }
+
+        if (gameObject.activeInHierarchy)
+        {
+            _openAnimCoroutine = StartCoroutine(AnimateOpenRoutine());
+        }
+        else
+        {
+            if (_animCanvasGroup != null) _animCanvasGroup.alpha = 1f;
+            if (_animPanelRect != null) _animPanelRect.localScale = Vector3.one;
+        }
+    }
+
+    private IEnumerator AnimateOpenRoutine()
+    {
+        const float startScale = 0.96f;
+        if (_animCanvasGroup != null) _animCanvasGroup.alpha = 0f;
+        if (_animPanelRect != null) _animPanelRect.localScale = new Vector3(startScale, startScale, 1f);
+
+        float elapsed = 0f;
+        while (elapsed < OpenAnimDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / OpenAnimDuration);
+            float easeOut = 1f - Mathf.Pow(1f - t, 3f);
+
+            if (_animCanvasGroup != null) _animCanvasGroup.alpha = easeOut;
+            if (_animPanelRect != null)
+            {
+                float s = Mathf.Lerp(startScale, 1f, easeOut);
+                _animPanelRect.localScale = new Vector3(s, s, 1f);
+            }
+            yield return null;
+        }
+
+        if (_animCanvasGroup != null) _animCanvasGroup.alpha = 1f;
+        if (_animPanelRect != null) _animPanelRect.localScale = Vector3.one;
+        _openAnimCoroutine = null;
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -516,10 +940,6 @@ public class QuizUIController : MonoBehaviour
         // Cũng đổi màu Image nền nếu có
         var img = btnOptions[index].GetComponent<Image>();
         if (img != null) img.color = color;
-    }
-
-    private void UpdateSkillBadge()
-    {
     }
 
     /// <summary>

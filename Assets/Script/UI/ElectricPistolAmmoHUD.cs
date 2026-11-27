@@ -231,7 +231,7 @@ namespace Outbreak.UI
 
             if (txtReserve != null)
             {
-                txtReserve.text = $"/ {reserveCount} PIN";
+                txtReserve.text = $"/ {reserveCount} BATTERY";
                 txtReserve.color = reserveCount > 0 ? colorReserve : colorEmptyRed;
             }
 
@@ -239,15 +239,15 @@ namespace Outbreak.UI
             {
                 if (hasPower)
                 {
-                    txtHint.text = "<color=#25D9CD>[Chuột Trái] Bắn Stun</color>  <color=#8492A6>•  [R] Nạp</color>";
+                    txtHint.text = "<color=#25D9CD>[LEFT MOUSE] Shoot Stun</color>  <color=#8492A6>•  [R] Reload</color>";
                 }
                 else if (reserveCount > 0)
                 {
-                    txtHint.text = "<color=#E05656>HẾT PIN</color>  <color=#DAB64F>•  [R] Nạp Pin</color>";
+                    txtHint.text = "<color=#E05656>OUT OF BATTERY</color>  <color=#DAB64F>•  [R] Reload Battery</color>";
                 }
                 else
                 {
-                    txtHint.text = "<color=#E05656>HẾT PIN TRONG TÚI ĐỒ</color>";
+                    txtHint.text = "<color=#E05656>OUT OF BATTERY IN INVENTORY</color>";
                 }
             }
         }

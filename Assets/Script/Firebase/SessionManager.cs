@@ -87,8 +87,6 @@ public class SessionManager : MonoBehaviour
         }
     }
 
-    [Header("Backend")]
-    [SerializeField] private string apiBaseUrl = "http://localhost:5126";
 
     private IEnumerator HeartbeatLoop()
     {
@@ -121,7 +119,7 @@ public class SessionManager : MonoBehaviour
 
                 string baseUrl = ApiManager.Instance != null 
                     ? ApiManager.Instance.GetBaseUrl() 
-                    : (string.IsNullOrWhiteSpace(apiBaseUrl) ? "http://localhost:5126" : apiBaseUrl.Trim().TrimEnd('/'));
+                    : OUTBREAK.Core.BackendConfig.ActiveBaseUrl;
                 string url     = $"{baseUrl}/api/auth/validate-session";
                 string jsonBody = $"{{\"uid\":\"{EscapeJson(uid)}\",\"sessionId\":\"{EscapeJson(sessionId)}\"}}";
 

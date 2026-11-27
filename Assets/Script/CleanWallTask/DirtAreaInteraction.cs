@@ -74,6 +74,7 @@ namespace Outbreak.CleanWallTask
         private void Update()
         {
             if (_taskDone) return;
+            if (OUTBREAK.DCA.DCATabletScreenController.BlocksWorldInteraction || QuizUIController.BlocksWorldInteraction) return;
 
             // Hỗ trợ thêm: Khi người chơi đã tiến vào trong Trigger của Dirt Area và bấm E
             // Đảm bảo 100% luôn phản hồi kể cả khi góc ngắm raycast không trúng tâm

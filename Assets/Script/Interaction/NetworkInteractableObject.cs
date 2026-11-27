@@ -8,7 +8,7 @@ namespace Outbreak.Interaction
         [Header("Interaction Base Settings")]
         [SerializeField] protected InteractType interactionType = InteractType.Instant;
         [SerializeField] protected float holdDuration = 2.0f;
-        [SerializeField] protected string promptMessage = "Tương tác";
+        [SerializeField] protected string promptMessage = "Interact";
         [SerializeField] protected float maxInteractionDistance = 3.0f;
 
         public virtual InteractType InteractionType => interactionType;
@@ -19,7 +19,7 @@ namespace Outbreak.Interaction
         {
             if (interactionType == InteractType.Hold)
             {
-                return $"Giữ [E] {promptMessage}";
+                return $"Hold [E] {promptMessage}";
             }
             return $"[E] {promptMessage}";
         }

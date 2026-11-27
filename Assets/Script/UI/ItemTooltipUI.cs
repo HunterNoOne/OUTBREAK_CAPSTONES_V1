@@ -275,18 +275,18 @@ namespace Outbreak.UI
                 {
                     txtItemType.text = data.itemType switch
                     {
-                        ItemType.Consumable => "Vật phẩm tiêu hao",
-                        ItemType.Equipment  => "Trang bị bảo hộ",
-                        ItemType.Key        => "Vật phẩm nhiệm vụ",
-                        ItemType.Weapon     => "Vũ khí",
-                        ItemType.Resource   => "Nguyên liệu",
-                        ItemType.Ammo       => "Đạn dược",
-                        _                   => "Vật phẩm sinh tồn"
+                        ItemType.Consumable => "Consumable",
+                        ItemType.Equipment  => "Equipment",
+                        ItemType.Key        => "Mission Item",
+                        ItemType.Weapon     => "Weapon",
+                        ItemType.Resource   => "Resource",
+                        ItemType.Ammo       => "Ammo",
+                        _                   => "Survival Item"
                     };
                 }
                 else
                 {
-                    txtItemType.text = "Vật phẩm sinh tồn";
+                    txtItemType.text = "Survival Item";
                 }
             }
 
@@ -295,7 +295,7 @@ namespace Outbreak.UI
             {
                 string desc = data != null && !string.IsNullOrEmpty(data.description)
                     ? data.description
-                    : "Vật phẩm sinh tồn trong khu cách ly.";
+                    : "Survival item in the quarantine zone.";
                 txtItemDesc.text = desc;
             }
 
@@ -303,7 +303,7 @@ namespace Outbreak.UI
             if (txtItemStack != null)
             {
                 int maxStack = data != null ? data.maxStack : 99;
-                txtItemStack.text = $"Số lượng: {item.Amount} / {maxStack}";
+                txtItemStack.text = $"Quantity: {item.Amount} / {maxStack}";
             }
 
             // Cập nhật lại Layout ngay lập tức để lấy PreferredHeight chuẩn xác

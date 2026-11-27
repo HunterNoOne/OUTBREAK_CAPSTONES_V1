@@ -118,22 +118,22 @@ namespace Outbreak.Game.UI
             {
                 if (isBroken)
                 {
-                    txtStatus.text = "⚡ MÁY BỊ HỎNG (120s)";
+                    txtStatus.text = "⚡ GENERATOR DAMAGED (120s)";
                     txtStatus.color = colorLow;
                 }
                 else if (!questDone)
                 {
-                    txtStatus.text = "CẦN NẠP NHIÊN LIỆU";
+                    txtStatus.text = "FUEL REQUIRED";
                     txtStatus.color = colorLow;
                 }
                 else if (running)
                 {
-                    txtStatus.text = ratio > 0.2f ? "ĐANG HOẠT ĐỘNG" : "⚠ SẮP HẾT ĐIỆN!";
+                    txtStatus.text = ratio > 0.2f ? "OPERATIONAL" : "⚠ LOW POWER!";
                     txtStatus.color = ratio > 0.2f ? colorFull : colorLow;
                 }
                 else
                 {
-                    txtStatus.text = "⚡ HẾT ĐIỆN";
+                    txtStatus.text = "⚡ OUT OF POWER";
                     txtStatus.color = colorLow;
                 }
             }
@@ -143,9 +143,9 @@ namespace Outbreak.Game.UI
             {
                 int total = generator.NetworkedTotalFuelAdded;
                 if (!questDone)
-                    txtFuelCount.text = $"Đã nạp: {Mathf.Min(total, 3)}/3";
+                    txtFuelCount.text = $"Fueled: {Mathf.Min(total, 3)}/3";
                 else
-                    txtFuelCount.text = $"Tổng đã nạp: {total}";
+                    txtFuelCount.text = $"Total Fueled: {total}";
             }
         }
 

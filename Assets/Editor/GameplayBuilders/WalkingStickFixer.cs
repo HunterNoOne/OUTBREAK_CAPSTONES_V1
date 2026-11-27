@@ -62,8 +62,8 @@ namespace Outbreak.EditorTools
                 var pickup = root.AddComponent<ItemPickupInteractable>();
                 SerializedObject soPickup = new SerializedObject(pickup);
                 soPickup.FindProperty("itemId")?.SetValue("item_walking_stick");
-                soPickup.FindProperty("itemName")?.SetValue("Gậy Gỗ Phòng Vệ");
-                soPickup.FindProperty("promptMessage")?.SetValue("Nhặt Gậy Gỗ Phòng Vệ [E]");
+                soPickup.FindProperty("itemName")?.SetValue("Defensive Wooden Bat");
+                soPickup.FindProperty("promptMessage")?.SetValue("[E] Pick up Defensive Wooden Bat");
                 soPickup.FindProperty("amount")?.SetIntValue(1);
                 soPickup.FindProperty("holdDuration")?.SetFloatValue(0.5f);
                 soPickup.FindProperty("maxInteractionDistance")?.SetFloatValue(3.0f);

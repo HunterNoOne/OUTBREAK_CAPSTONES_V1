@@ -12,7 +12,7 @@ namespace Outbreak.Interaction
         [SerializeField] private string itemId = "item_coal";
         
         [Tooltip("Tên vật phẩm để hiển thị")]
-        [SerializeField] private string itemName = "Than";
+        [SerializeField] private string itemName = "Coal";
         
         [Tooltip("Số lượng vật phẩm mỗi lần lấy")]
         [SerializeField] private int amountPerDispense = 1;
@@ -72,21 +72,21 @@ namespace Outbreak.Interaction
         {
             if (NetworkRemainingDispenses <= 0)
             {
-                return $"[Trống] Không còn {itemName}";
+                return $"[Empty] No {itemName} left";
             }
 
             var inv = player != null ? player.GetComponent<InventoryManager>() : null;
             if (inv != null && !inv.CanAddItem(itemId, amountPerDispense))
             {
-                return $"[Kho đồ đầy] Không thể lấy thêm {itemName}";
+                return $"[Inventory Full] Cannot take more {itemName}";
             }
 
             if (interactionType == InteractType.Hold)
             {
-                return $"Giữ [E] Lấy {itemName} (Còn {NetworkRemainingDispenses} phần)";
+                return $"Hold [E] Take {itemName} ({NetworkRemainingDispenses} left)";
             }
 
-            return $"[E] Lấy {itemName} (Còn {NetworkRemainingDispenses} phần)";
+            return $"[E] Take {itemName} ({NetworkRemainingDispenses} left)";
         }
 
         public override void OnInteract(PlayerController player)

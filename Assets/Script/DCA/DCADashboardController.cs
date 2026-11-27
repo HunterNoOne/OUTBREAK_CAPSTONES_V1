@@ -232,7 +232,7 @@ namespace OUTBREAK.DCA
             {
                 if (textBioRadarCooldown != null)
                 {
-                    textBioRadarCooldown.text = "BIO-RADAR: SẴN SÀNG";
+                    textBioRadarCooldown.text = "BIO-RADAR: READY";
                 }
             }
 
@@ -317,7 +317,7 @@ namespace OUTBREAK.DCA
                 localPlayerActualCamera.enabled = true;
             }
 
-            ShowAlert("DCA DASHBOARD: Giữ phím [LEFT ALT] để hiện chuột click nút!");
+            ShowAlert("DCA DASHBOARD: Hold [LEFT ALT] to reveal cursor!");
             Debug.Log("[DCADashboard] Đã mở DCA Tactical Dashboard (Phím C).");
         }
 
@@ -362,7 +362,7 @@ namespace OUTBREAK.DCA
             }
             else
             {
-                ShowAlert("Không tìm thấy SecurityCameraManager trong Scene!");
+                ShowAlert("SecurityCameraManager not found in Scene!");
             }
         }
 
@@ -411,18 +411,18 @@ namespace OUTBREAK.DCA
         {
             if (!IsLocalPlayerDCA())
             {
-                ShowAlert("BẠN KHÔNG PHẢI LÀ DCA! HÀNH ĐỘNG BỊ TỪ CHỐI.");
+                ShowAlert("ACCESS DENIED: DCA ROLE REQUIRED.");
                 return false;
             }
 
             if (currentGlobalCooldown > 0f)
             {
-                ShowAlert($"HỆ THỐNG ĐANG HỒI CHIÊU! Chờ {currentGlobalCooldown:F1}s.");
+                ShowAlert($"SYSTEM COOLDOWN ACTIVE! Wait {currentGlobalCooldown:F1}s.");
                 return false;
             }
 
             currentGlobalCooldown = globalActionCooldown;
-            ShowAlert($"Thực hiện: {actionName} thành công.");
+            ShowAlert($"Action: {actionName} executed successfully.");
             return true;
         }
 
@@ -550,7 +550,7 @@ namespace OUTBREAK.DCA
         {
             if (!IsLocalPlayerDCA())
             {
-                ShowAlert("BẠN KHÔNG PHẢI LÀ DCA! HÀNH ĐỘNG BỊ TỪ CHỐI.");
+                ShowAlert("ACCESS DENIED: DCA ROLE REQUIRED.");
                 return;
             }
 
@@ -559,14 +559,14 @@ namespace OUTBREAK.DCA
 
             if (currentBioRadarCooldown > 0f)
             {
-                ShowAlert($"BIO-RADAR ĐANG HỒI CHIÊU! Chờ {currentBioRadarCooldown:F0}s.");
+                ShowAlert($"BIO-RADAR ON COOLDOWN! Wait {currentBioRadarCooldown:F0}s.");
                 return;
             }
 
             // Kiểm tra điều kiện bắt buộc: Không có DCA trong phòng thì tính năng không hoạt động
             if (!IsDCAInRoom())
             {
-                ShowAlert("KHÔNG CÓ DCA TRONG PHÒNG! Tính năng Bio-Radar bị vô hiệu hóa.");
+                ShowAlert("NO DCA IN ROOM! Bio-Radar feature disabled.");
                 return;
             }
 
@@ -635,11 +635,11 @@ namespace OUTBREAK.DCA
             // Phản hồi kết quả
             if (detectedInfectedPositions.Count > 0)
             {
-                ShowAlert($"BIO-RADAR CẢNH BÁO: Phát hiện {detectedInfectedPositions.Count} Infected trong vùng 40m!");
+                ShowAlert($"BIO-RADAR ALERT: Detected {detectedInfectedPositions.Count} Infected within 40m!");
             }
             else
             {
-                ShowAlert("BIO-RADAR HOÀN TẤT: Vùng 40m an toàn (không có Infected chạy nhanh).");
+                ShowAlert("BIO-RADAR SCAN COMPLETE: 40m zone secure (no sprinting Infected).");
             }
 
             // Hiển thị chấm đỏ lên Minimap DCA trong 3 giây nếu có

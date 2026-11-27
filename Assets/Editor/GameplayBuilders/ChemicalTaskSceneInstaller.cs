@@ -249,7 +249,7 @@ public static class ChemicalTaskSceneInstaller
             ApplyPicpodColors(podTransform);
         }
 
-        // 5) Mảnh 3 — cùng script ChemicalFormulaSheet, tên khớp object trong game.
+        // 5) Mảnh 3 — cùng script ItemPickupInteractable, tên khớp object trong game.
         GameObject clue = PlaceSecretLabFormulaPage(scene, station, missingPageWorldPos);
         ApplyCapturedFormulaPose(scene, root.transform, 3, capturedPapers);
 
@@ -420,13 +420,20 @@ public static class ChemicalTaskSceneInstaller
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
             rb.mass = 0.12f;
 
-            Mg4EmptyPhialWorldPickup pickup = empty.GetComponent<Mg4EmptyPhialWorldPickup>();
-            if (pickup == null) pickup = empty.AddComponent<Mg4EmptyPhialWorldPickup>();
-            pickup.Bind(station, i);
+            if (empty.GetComponent<NetworkObject>() == null) empty.AddComponent<NetworkObject>();
+            Outbreak.Interaction.ItemPickupInteractable pickup = empty.GetComponent<Outbreak.Interaction.ItemPickupInteractable>();
+            if (pickup == null) pickup = empty.AddComponent<Outbreak.Interaction.ItemPickupInteractable>();
             SerializedObject pickupSo = new SerializedObject(pickup);
-            SetObjectRef(pickupSo, "station", station);
-            SerializedProperty idxProp = pickupSo.FindProperty("phialIndex");
-            if (idxProp != null) idxProp.intValue = i;
+            SerializedProperty itemIdProp = pickupSo.FindProperty("itemId");
+            if (itemIdProp != null) itemIdProp.stringValue = ChemicalMixingStation.DefaultEmptyPhialItemId;
+            SerializedProperty itemNameProp = pickupSo.FindProperty("itemName");
+            if (itemNameProp != null) itemNameProp.stringValue = ChemicalMixingStation.EmptyPhialDisplayName;
+            SerializedProperty amountProp = pickupSo.FindProperty("amount");
+            if (amountProp != null) amountProp.intValue = 1;
+            SerializedProperty promptProp = pickupSo.FindProperty("promptMessage");
+            if (promptProp != null) promptProp.stringValue = $"Nhặt {ChemicalMixingStation.EmptyPhialDisplayName} [E]";
+            SerializedProperty simPhysProp = pickupSo.FindProperty("simulatePhysicsOnSpawn");
+            if (simPhysProp != null) simPhysProp.boolValue = false;
             pickupSo.ApplyModifiedPropertiesWithoutUndo();
 
             emptyTfs[i] = empty.transform;
@@ -435,14 +442,10 @@ public static class ChemicalTaskSceneInstaller
         UnityEngine.Object.DestroyImmediate(collection);
 
         station.SetMeasuringVialVisuals(vialTfs[0], vialTfs[1], vialTfs[2]);
-        station.SetWorldEmptyPhialVisuals(emptyTfs[0], emptyTfs[1], emptyTfs[2]);
         SerializedObject so = new SerializedObject(station);
         SetObjectRef(so, "measuringVialA", vialTfs[0]);
         SetObjectRef(so, "measuringVialB", vialTfs[1]);
         SetObjectRef(so, "measuringVialC", vialTfs[2]);
-        SetObjectRef(so, "worldEmptyPhialA", emptyTfs[0]);
-        SetObjectRef(so, "worldEmptyPhialB", emptyTfs[1]);
-        SetObjectRef(so, "worldEmptyPhialC", emptyTfs[2]);
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(station);
     }
@@ -611,40 +614,58 @@ public static class ChemicalTaskSceneInstaller
         return name == MissingPageName || name == LegacyMissingPageName;
     }
 
+    private static int TryGetFormulaPageFromPickup(Outbreak.Interaction.ItemPickupInteractable pickup)
+    {
+        if (pickup == null) return 0;
+        SerializedObject so = new SerializedObject(pickup);
+        string itemId = so.FindProperty("itemId")?.stringValue;
+        for (int p = 1; p <= 3; p++)
+        {
+            if (itemId == Mg4FormulaItems.FragmentId(p))
+                return p;
+        }
+        return 0;
+    }
+
+    private static void ConfigureFormulaPickup(GameObject go, int pageNumber)
+    {
+        if (go.GetComponent<NetworkObject>() == null)
+            go.AddComponent<NetworkObject>();
+        Outbreak.Interaction.ItemPickupInteractable pickup = go.GetComponent<Outbreak.Interaction.ItemPickupInteractable>();
+        if (pickup == null)
+            pickup = go.AddComponent<Outbreak.Interaction.ItemPickupInteractable>();
+
+        string displayName = Mg4FormulaItems.FragmentDisplayName(pageNumber);
+        SerializedObject pickupSo = new SerializedObject(pickup);
+        SerializedProperty itemIdProp = pickupSo.FindProperty("itemId");
+        if (itemIdProp != null) itemIdProp.stringValue = Mg4FormulaItems.FragmentId(pageNumber);
+        SerializedProperty itemNameProp = pickupSo.FindProperty("itemName");
+        if (itemNameProp != null) itemNameProp.stringValue = displayName;
+        SerializedProperty amountProp = pickupSo.FindProperty("amount");
+        if (amountProp != null) amountProp.intValue = 1;
+        SerializedProperty promptProp = pickupSo.FindProperty("promptMessage");
+        if (promptProp != null) promptProp.stringValue = $"Nhặt {displayName} [E]";
+        SerializedProperty simPhysProp = pickupSo.FindProperty("simulatePhysicsOnSpawn");
+        if (simPhysProp != null) simPhysProp.boolValue = false;
+        pickupSo.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     private static System.Collections.Generic.List<FormulaPlacement> CaptureFormulaPlacements(Scene scene)
     {
         var list = new System.Collections.Generic.List<FormulaPlacement>();
-        foreach (ChemicalFormulaSheet sheet in UnityEngine.Object.FindObjectsByType<ChemicalFormulaSheet>(FindObjectsSortMode.None))
+        foreach (Outbreak.Interaction.ItemPickupInteractable pickup in UnityEngine.Object.FindObjectsByType<Outbreak.Interaction.ItemPickupInteractable>(FindObjectsSortMode.None))
         {
-            if (sheet == null || sheet.gameObject.scene != scene) continue;
+            if (pickup == null || pickup.gameObject.scene != scene) continue;
+            int page = TryGetFormulaPageFromPickup(pickup);
+            if (page < 1 || page > 3) continue;
             list.Add(new FormulaPlacement
             {
-                Page = sheet.PageNumber,
-                Position = sheet.transform.position,
-                Rotation = sheet.transform.rotation,
-                LocalScale = sheet.transform.localScale,
-                Parent = sheet.transform.parent,
-                Source = sheet.gameObject
-            });
-        }
-
-        foreach (ChemicalFormulaPage legacy in UnityEngine.Object.FindObjectsByType<ChemicalFormulaPage>(FindObjectsSortMode.None))
-        {
-            if (legacy == null || legacy.gameObject.scene != scene) continue;
-            bool havePage3 = false;
-            foreach (FormulaPlacement existing in list)
-            {
-                if (existing.Page == 3) havePage3 = true;
-            }
-            if (havePage3) continue;
-            list.Add(new FormulaPlacement
-            {
-                Page = 3,
-                Position = legacy.transform.position,
-                Rotation = legacy.transform.rotation,
-                LocalScale = legacy.transform.localScale,
-                Parent = legacy.transform.parent,
-                Source = legacy.gameObject
+                Page = page,
+                Position = pickup.transform.position,
+                Rotation = pickup.transform.rotation,
+                LocalScale = pickup.transform.localScale,
+                Parent = pickup.transform.parent,
+                Source = pickup.gameObject
             });
         }
 
@@ -677,16 +698,16 @@ public static class ChemicalTaskSceneInstaller
         }
         if (!found) return;
 
-        ChemicalFormulaSheet sheet = null;
-        foreach (ChemicalFormulaSheet candidate in UnityEngine.Object.FindObjectsByType<ChemicalFormulaSheet>(FindObjectsSortMode.None))
+        Outbreak.Interaction.ItemPickupInteractable pickup = null;
+        foreach (Outbreak.Interaction.ItemPickupInteractable candidate in UnityEngine.Object.FindObjectsByType<Outbreak.Interaction.ItemPickupInteractable>(FindObjectsSortMode.None))
         {
-            if (candidate == null || candidate.gameObject.scene != scene || candidate.PageNumber != page) continue;
-            sheet = candidate;
+            if (candidate == null || candidate.gameObject.scene != scene || TryGetFormulaPageFromPickup(candidate) != page) continue;
+            pickup = candidate;
             break;
         }
-        if (sheet == null) return;
+        if (pickup == null) return;
 
-        Transform target = sheet.transform;
+        Transform target = pickup.transform;
         Transform parent = pose.Parent != null ? pose.Parent : fallbackParent;
         if (parent != null)
             target.SetParent(parent, true);
@@ -801,13 +822,7 @@ public static class ChemicalTaskSceneInstaller
             spawn,
             tableRotation);
 
-        ChemicalFormulaSheet sheet = paper.AddComponent<ChemicalFormulaSheet>();
-        SerializedObject serialized = new SerializedObject(sheet);
-        serialized.FindProperty("pageNumber").intValue = pageNumber;
-        serialized.FindProperty("pageTexture").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Laboratory/FormulaPages/Formula_0{pageNumber}.png");
-        serialized.FindProperty("station").objectReferenceValue = station;
-        serialized.ApplyModifiedPropertiesWithoutUndo();
+        ConfigureFormulaPickup(paper, pageNumber);
         AddFormulaDocumentTask(paper, pageNumber);
     }
 
@@ -841,15 +856,8 @@ public static class ChemicalTaskSceneInstaller
         rb.useGravity = false;
         rb.mass = 0.05f;
 
-        ChemicalFormulaSheet page = clue.AddComponent<ChemicalFormulaSheet>();
-        SerializedObject pageSerialized = new SerializedObject(page);
-        pageSerialized.FindProperty("pageNumber").intValue = 3;
-        pageSerialized.FindProperty("pageTexture").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Laboratory/FormulaPages/Formula_03.png");
-        pageSerialized.FindProperty("station").objectReferenceValue = station;
-        pageSerialized.ApplyModifiedPropertiesWithoutUndo();
+        ConfigureFormulaPickup(clue, 3);
         AddFormulaDocumentTask(clue, 3);
-        SetObjectReference(station, "missingPage", clue.transform);
 
         return clue;
     }
@@ -969,10 +977,8 @@ public static class ChemicalTaskSceneInstaller
                 Transform p = renderer.transform;
                 while (p != null)
                 {
-                    ChemicalFormulaSheet sheet = p.GetComponent<ChemicalFormulaSheet>();
-                    if (sheet != null) { page = sheet.PageNumber; break; }
-                    ChemicalFormulaPage formulaPage = p.GetComponent<ChemicalFormulaPage>();
-                    if (formulaPage != null) { page = 3; break; }
+                    int pickupPage = TryGetFormulaPageFromPickup(p.GetComponent<Outbreak.Interaction.ItemPickupInteractable>());
+                    if (pickupPage >= 1 && pickupPage <= 3) { page = pickupPage; break; }
                     if (p.name.IndexOf("clipboard 1", StringComparison.OrdinalIgnoreCase) >= 0) { page = 1; break; }
                     if (p.name.IndexOf("clipboard 2", StringComparison.OrdinalIgnoreCase) >= 0) { page = 2; break; }
                     if (p.name.IndexOf("3/3", StringComparison.OrdinalIgnoreCase) >= 0) { page = 3; break; }

@@ -13,11 +13,8 @@ MonoBehaviour:
   m_Name: item_paracetamol
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_paracetamol
-  itemName: "V\u1EC9 Thu\u1ED1c Paracetamol"
-  description: "V\u1EC9 thu\u1ED1c h\u1EA1 nhi\u1EC7t gi\u1EA3m \u0111au nhanh. U\u1ED1ng
-    1 vi\xEAn l\xE0m h\u1EA1 ngay l\u1EADp t\u1EE9c 2 b\u1EADc C\u01A1n S\u1ED1t
-    (Fever), gi\xFAp \u1ED5n \u0111\u1ECBnh l\u1EA1i th\u1EC3 l\u1EF1c v\xE0 nh\u1ECBp
-    th\u1EDF."
+  itemName: "Paracetamol Blister Pack"
+  description: "Fever reducer and mild pain reliever. Hold [F] to consume."
   icon: {fileID: 21300000, guid: f02b79d42e33c40478b1dd9d13f17a6c, type: 3}
   maxStack: 5
   itemType: 0

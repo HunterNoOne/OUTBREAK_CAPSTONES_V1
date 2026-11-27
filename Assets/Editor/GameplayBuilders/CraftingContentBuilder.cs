@@ -223,7 +223,6 @@ namespace OUTBREAK.Editor
                 new CraftingIngredient { itemId = "resource_medical_case", amount = 1 }
             };
             recipe.craftDuration = 5f;
-            recipe.skillPointCost = 0;
             recipe.outputItemId = "item_medkit";
             recipe.outputAmount = 1;
             EditorUtility.SetDirty(recipe);

@@ -82,9 +82,12 @@ public partial class PlayerController
 
                         // 2. SỬ DỤNG VẬT PHẨM (Giữ Phím F - inputData.UseItem):
                         // Chỉ những vật phẩm Tiêu hao (Consumable) mới có thể bấm/giữ F để dùng.
-                        // Những vật phẩm nguyên liệu (Resource), vũ khí (Weapon), đồ bán được, chìa khóa (Key)
-                        // hoặc actionType == None thì TUYỆT ĐỐI KHÔNG THỂ bấm F để dùng.
-                        bool canUseWithF = (itemDef.actionType == ItemActionType.Consumable 
+                        // Tablet DCA & Tablet Quiz Sơ tán mở/đóng tức thì bằng bấm 1 lần [E] (không giữ F).
+                        bool isQuickToggleTablet = string.Equals(itemDef.itemId, "item_dca_tablet", System.StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(itemDef.itemId, Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId, System.StringComparison.OrdinalIgnoreCase);
+
+                        bool canUseWithF = !isQuickToggleTablet
+                                          && (itemDef.actionType == ItemActionType.Consumable 
                                            || itemDef.actionType == ItemActionType.Equippable 
                                            || Outbreak.Inventory.ItemBehaviors.ItemBehaviorDispatcher.HasBehavior(itemDef.itemId))
                                           && itemDef.itemType != ItemType.Weapon
@@ -105,7 +108,27 @@ public partial class PlayerController
                 _useItemHoldTimer += Runner.DeltaTime;
                 if (_useItemHoldTimer >= UseItemHoldDuration)
                 {
-                    _inventoryManager.UseSelectedItem();
+                    bool isLocalTabletItem = false;
+                    if (_inventoryManager.SelectedSlotIndex >= 0 && _inventoryManager.SelectedSlotIndex < InventoryManager.INVENTORY_SIZE)
+                    {
+                        var selectedHeld = _inventoryManager.Items[_inventoryManager.SelectedSlotIndex];
+                        if (!selectedHeld.IsEmpty)
+                        {
+                            string selectedId = selectedHeld.ItemId.ToString();
+                            if (string.Equals(selectedId, Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId, System.StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(selectedId, "item_dca_tablet", System.StringComparison.OrdinalIgnoreCase))
+                            {
+                                isLocalTabletItem = true;
+                            }
+                        }
+                    }
+
+                    bool isLocalAuthority = Object == null || !Object.IsValid || Object.HasInputAuthority;
+                    if (!isLocalTabletItem || (isLocalAuthority && (Runner == null || Runner.IsForward)))
+                    {
+                        _inventoryManager.UseSelectedItem();
+                    }
+
                     var heldVisual = GetComponentInChildren<Outbreak.Visual.PlayerHeldItemVisual>();
                     if (heldVisual != null) heldVisual.TriggerUseAnimation();
                     _useItemHoldTimer = 0f;
@@ -133,21 +156,54 @@ public partial class PlayerController
         Outbreak.Inventory.ItemBehaviors.ElectricPistolBehavior.PlayFXOnClient(this.gameObject, muzzlePoint, impactPoint, impactNormal);
     }
 
+    private void Update()
+    {
+        if (Object != null && Object.IsValid && !HasInputAuthority) return;
+        CheckHeldTabletToggleInput();
+    }
+
+    /// <summary>
+    /// Bấm 1 lần phím [E] (chạy trong Update) để Mở/Đóng ngay Tablet DCA hoặc Tablet Quiz Sơ Tán đang cầm trên tay.
+    /// Khi đang cầm Tablet, PlayerInteractionDetector đã khóa tương tác thế giới nên [E] luôn mượt và không xung đột.
+    /// </summary>
+    private void CheckHeldTabletToggleInput()
+    {
+        if (OUTBREAK.UI.GamePauseUI.IsGamePaused) return;
+        if (OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen || QuizUIController.IsQuizOpen) return;
+        if (OUTBREAK.DCA.DCATabletScreenController.IsToggleOnCooldown || QuizUIController.IsToggleOnCooldown) return;
+        if (Time.frameCount <= PlayerInteractionDetector.LastWorldInteractFrame + 1) return;
+        if (Outbreak.Crafting.CraftingUI.IsOpen
+            || Outbreak.UI.FormulaOverlayMinigameUI.IsOpen
+            || Outbreak.CircuitMinigame.CircuitMinigameManager.IsMinigameActive) return;
+
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb == null || !kb.eKey.wasPressedThisFrame) return;
+
+        if (_inventoryManager == null) return;
+        if (_inventoryManager.Object != null && _inventoryManager.Object.IsValid && !_inventoryManager.IsNetworkReady) return;
+        if (_playerState != null && (_playerState.IsInfected || _playerState.IsIncapacitated)) return;
+
+        int selectedSlot = _inventoryManager.SelectedSlotIndex;
+        if (selectedSlot < 0 || selectedSlot >= InventoryManager.INVENTORY_SIZE) return;
+
+        var held = _inventoryManager.Items[selectedSlot];
+        if (held.IsEmpty) return;
+
+        string itemId = held.ItemId.ToString();
+        bool isTablet = string.Equals(itemId, "item_dca_tablet", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(itemId, Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId, System.StringComparison.OrdinalIgnoreCase);
+        if (!isTablet) return;
+
+        _inventoryManager.RequestUseItem(selectedSlot);
+    }
+
     /// <summary>
     /// Xử lý phím R để nạp pin cho Súng Điện (item_electric_pistol).
-    /// Tiêu hao 1 cục Pin (item_battery) trong kho đồ để nạp 1 phát bắn cho súng.
     /// </summary>
     public void CheckElectricPistolReloadInput()
     {
-        bool rPressed = false;
-        if (UnityEngine.InputSystem.Keyboard.current != null)
-        {
-            rPressed = UnityEngine.InputSystem.Keyboard.current.rKey.wasPressedThisFrame;
-        }
-        else
-        {
-            rPressed = Input.GetKeyDown(KeyCode.R);
-        }
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        bool rPressed = kb != null && kb.rKey.wasPressedThisFrame;
 
         if (!rPressed || _inventoryManager == null) return;
 
@@ -161,7 +217,7 @@ public partial class PlayerController
         // Nếu súng đã có pin (Durability >= 0.9f)
         if (item.Durability >= 0.9f)
         {
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚡ Súng điện đã nạp sẵn Pin [1/1]!");
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚡ Stun Gun already loaded [1/1]!");
             return;
         }
 
@@ -171,12 +227,12 @@ public partial class PlayerController
         {
             _inventoryManager.RequestRemoveItemById("item_battery", 1);
             _inventoryManager.UpdateItemDurability(selectedSlot, 1f);
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ Đã nạp 1 Pin vào Súng Điện! [1/{reserveCount - 1}]");
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ Loaded 1 Battery into Stun Gun! [1/{reserveCount - 1}]");
             PlayReloadSFX();
         }
         else
         {
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚠️ Không có Pin trong túi đồ để nạp! (Cần Pin)");
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification("⚠️ No Battery in inventory to reload! (Need Battery)");
         }
     }
 

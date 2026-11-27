@@ -15,8 +15,7 @@ namespace Outbreak.Crafting
         MissingIngredients,
         InventoryFull,
         InvalidPlayer,
-        StationBusy,
-        MissingSkillPoints
+        StationBusy
     }
 
     public sealed class CraftingStationInteractable : NetworkInteractableObject
@@ -52,7 +51,7 @@ namespace Outbreak.Crafting
         private void Awake()
         {
             interactionType = InteractType.Instant;
-            promptMessage = "Mở bàn y tế";
+            promptMessage = "Open Medical Station";
             maxInteractionDistance = 3f;
         }
 
@@ -66,10 +65,10 @@ namespace Outbreak.Crafting
         {
             PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
             if (state == null || (!state.IsSurvivor && !state.IsDCA)) return string.Empty;
-            if (state.IsIncapacitated) return "Không thể chế tạo khi đang gục";
+            if (state.IsIncapacitated) return "Cannot craft while incapacitated";
             if (IsCrafting && (player.Object == null || player.Object.Id != ActiveCrafterId))
-                return "Bàn y tế đang được sử dụng";
-            return "[E] Mở bàn chế tạo y tế";
+                return "Medical station is currently in use";
+            return "[E] Open Medical Crafting Station";
         }
 
         public override void OnInteract(PlayerController player)
@@ -142,11 +141,6 @@ namespace Outbreak.Crafting
                 SendResult(player.Object.InputAuthority, CraftingResult.InventoryFull);
                 return;
             }
-            if (player.SkillPoints < recipe.skillPointCost)
-            {
-                SendResult(player.Object.InputAuthority, CraftingResult.MissingSkillPoints);
-                return;
-            }
 
             IsCrafting = true;
             ActiveCrafterId = player.Object.Id;
@@ -182,19 +176,10 @@ namespace Outbreak.Crafting
                 CancelCraft(CraftingResult.InventoryFull);
                 return;
             }
-            if (player.SkillPoints < recipe.skillPointCost)
-            {
-                CancelCraft(CraftingResult.MissingSkillPoints);
-                return;
-            }
             if (!inventory.TryCraftTransaction(recipe))
             {
                 CancelCraft(CraftingResult.InventoryFull);
                 return;
-            }
-            if (recipe.skillPointCost > 0 && !player.TryConsumeSkillPoint(recipe.skillPointCost))
-            {
-                Debug.LogError("[Crafting] Skill point validation changed during an atomic craft tick.");
             }
 
             ClearCraftState();

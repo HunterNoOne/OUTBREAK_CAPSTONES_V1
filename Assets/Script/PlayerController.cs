@@ -1,10 +1,11 @@
 using Fusion;
 using UnityEngine;
+using Outbreak.Character;
 using Outbreak.Inventory;
 using OUTBREAK;
 
 
-public partial class PlayerController : NetworkBehaviour
+public partial class PlayerController : CharacterControllerBase
 {
     // ── Movement Settings ─────────────────────────────────────────────
     [Header("Movement Settings")]
@@ -13,44 +14,13 @@ public partial class PlayerController : NetworkBehaviour
     [SerializeField, Min(0f)] private float runSpeed = 12f;
     [SerializeField] private float rotationSpeed = 15f;
     [SerializeField] private float jumpForce = 6f;
-    [SerializeField] private float gravity = -18f;
-
-    [Networked] private float verticalVelocity { get; set; }
-
-    // ── Knockback & Stun ──────────────────────────────────────────────
-    [Networked] private Vector3 _knockbackVelocity { get; set; }
-    [Networked] private float _stunTimeRemaining { get; set; }
-    // Chỉ được đặt bởi Hành động 1 của NPC_Attack_Cube. Đồng bộ để đúng người chơi
-    // bị tấn công thấy panel "BỊ CHOÁNG" với thời gian còn lại chính xác.
-    [Networked] private float _npcStunPanelTimeRemaining { get; set; }
-    [Networked] private float _npcDetentionPanelTimeRemaining { get; set; }
-    [Networked] private TickTimer _knockbackImmunityTimer { get; set; }
-    [SerializeField, Min(0f)] private float knockbackImmunityDuration = 0.25f;
 
     public static PlayerController LocalPlayer { get; private set; }
     public static readonly System.Collections.Generic.List<PlayerController> AllPlayers = new System.Collections.Generic.List<PlayerController>();
 
-    public bool IsStunned => _stunTimeRemaining > 0f;
-    public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
-    public float NPCDetentionPanelTimeRemaining => _npcDetentionPanelTimeRemaining;
-
-    // ── Skill Points ──────────────────────────────────────────────────
-    /// <summary>
-    /// Điểm Kỹ Năng tích lũy TRONG TRẬN bằng cách hoàn thành Educational Quiz (>= 8/10).
-    /// Được đồng bộ qua mạng tới tất cả client.
-    /// Dùng làm điều kiện tại Bàn Chế Tạo (Crafting Table) trong trận.
-    /// </summary>
-    [Networked]
-    public int SkillPoints { get; private set; }
-
-    /// <summary>Event kích hoạt trên client cục bộ khi SkillPoints thay đổi (dùng cập nhật HUD).</summary>
-    public System.Action<int> OnSkillPointsUpdated;
-
-    // ── Classroom Event ───────────────────────────────────────────────
+    // ── Seat State ────────────────────────────────────────────────────
     [Networked] public NetworkBool IsSeated { get; set; }
     [Networked] public NetworkBool IsSeatLocked { get; set; }
-    [Networked] public NetworkBool HasCompletedClassroomQuiz { get; set; }
-    public Outbreak.Game.Classroom.ClassroomDeskInteractable CurrentDesk { get; set; }
 
     // ── Lobby Networked State ──────────────────────────────────────────
     [Networked] public string PlayerName { get; set; }
@@ -58,10 +28,6 @@ public partial class PlayerController : NetworkBehaviour
     [Networked] public int SelectedMapIndex { get; set; }
 
     // ── Components ────────────────────────────────────────────────────
-    private CharacterController characterController;
-    private PlayerStamina playerStamina;
-    private OUTBREAK.Game.PlayerState _playerState;
-    private OUTBREAK.Game.PlayerStats _playerStats;
     private Outbreak.Inventory.InventoryManager _inventoryManager;
     private OUTBREAK.Game.InfectedAbilityController _cachedInfectedAbilityController;
 
@@ -88,8 +54,6 @@ public partial class PlayerController : NetworkBehaviour
     [Networked] private NetworkBool _prevAttack { get; set; }
     [Networked] private TickTimer _weaponAttackCooldown { get; set; }
 
-    private ChangeDetector _changeDetector;
-
     public Outbreak.Inventory.InventoryManager Inventory => _inventoryManager;
 
     // ─────────────────────────────────────────────────────────────────
@@ -104,12 +68,9 @@ public partial class PlayerController : NetworkBehaviour
         AllPlayers.Remove(this);
     }
 
-    private void Awake()
+    protected override void Awake()
     {
-        characterController = GetComponent<CharacterController>();
-        playerStamina = GetComponent<PlayerStamina>();
-        _playerState = GetComponent<OUTBREAK.Game.PlayerState>();
-        _playerStats = GetComponent<OUTBREAK.Game.PlayerStats>();
+        base.Awake();
         _inventoryManager = GetComponent<Outbreak.Inventory.InventoryManager>();
         _cachedInfectedAbilityController = GetComponent<OUTBREAK.Game.InfectedAbilityController>();
         _animator = GetComponentInChildren<Animator>();
@@ -118,10 +79,7 @@ public partial class PlayerController : NetworkBehaviour
 
     public override void Spawned()
     {
-        _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
-
-        if (characterController != null)
-            characterController.enabled = HasStateAuthority;
+        base.Spawned();
 
         // Đảm bảo CapsuleCollider (Trigger) luôn bật trên cả Host và Proxy
         // để PlayerInteractionDetector quét được tương tác cứu nạn (RescueInteractable).
@@ -179,16 +137,6 @@ public partial class PlayerController : NetworkBehaviour
 
     public override void Render()
     {
-        foreach (var change in _changeDetector.DetectChanges(this))
-        {
-            switch (change)
-            {
-                case nameof(SkillPoints):
-                    OnSkillPointsUpdated?.Invoke(SkillPoints);
-                    break;
-            }
-        }
-
         // Rebind HUD khi scene thay đổi (map mới) và HUD bị destroy rồi tạo lại
         if (HasInputAuthority
             && playerStamina != null
@@ -237,32 +185,6 @@ public partial class PlayerController : NetworkBehaviour
     }
 
 
-    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    public void RPC_AddSkillPoint(int amount = 1)
-    {
-        SkillPoints += amount;
-        Debug.Log($"[PlayerController] SkillPoints += {amount} → {SkillPoints}");
-    }
-
-    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    public void RPC_LeaveDesk()
-    {
-        if (CurrentDesk != null)
-        {
-            CurrentDesk.ReleaseSeat(Object.InputAuthority);
-            CurrentDesk = null;
-        }
-        IsSeated = false;
-        Debug.Log($"[PlayerController] {Object.InputAuthority} đã rời bàn học.");
-    }
-
-    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-    public void RPC_MarkQuizCompleted()
-    {
-        HasCompletedClassroomQuiz = true;
-        Debug.Log($"[PlayerController] {Object.InputAuthority} đã hoàn thành bài kiểm tra Lớp Học.");
-    }
-
     [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]
     public void RPC_SetPlayerName(string name)
     {
@@ -294,20 +216,5 @@ public partial class PlayerController : NetworkBehaviour
         {
             NPCRobotManager.Instance.ExecuteAssignRobotPathOnServer(robotIndex, globalPathIndex);
         }
-    }
-
-    /// <summary>
-    /// Kiểm tra và tiêu hao Skill Point tại Crafting Table.
-    /// Chỉ thực thi trên Host (HasStateAuthority).
-    /// </summary>
-    /// <returns>true nếu đủ điểm và đã trừ thành công.</returns>
-    public bool TryConsumeSkillPoint(int amount = 1)
-    {
-        if (!HasStateAuthority) return false;
-        if (amount < 0) return false;
-        if (SkillPoints < amount) return false;
-        SkillPoints -= amount;
-        Debug.Log($"[PlayerController] SkillPoints consumed {amount} → {SkillPoints}");
-        return true;
     }
 }

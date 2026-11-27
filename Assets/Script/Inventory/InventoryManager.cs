@@ -607,7 +607,7 @@ namespace Outbreak.Inventory
             return true;
         }
 
-        // ── MG4: Kết hợp 3 mảnh phiếu → bản chính thức ─────────────────────
+        // -- MG4: Combine 3 formula fragments -> official sheet -----------------
 
         public bool CanCombineMg4Formula()
         {
@@ -657,15 +657,11 @@ namespace Outbreak.Inventory
             }
             CommitSnapshot(snapshot);
 
-            Outbreak.Game.ChemicalMixingStation station =
-                UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
-            station?.UnlockFormulaThermalFromAssemble();
-
             if (isNetworkActive)
                 RPC_NotifyMg4FormulaCombined();
             else
                 Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                    "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Click trái để đọc.");
+                    "Decoded 3 USBs -> Formula unlocked. Press E at the Computer Terminal to view.");
             return true;
         }
 
@@ -673,7 +669,48 @@ namespace Outbreak.Inventory
         private void RPC_NotifyMg4FormulaCombined()
         {
             Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                "Đã kết hợp 3 mảnh → Phiếu Công Thức (Bản Chính Thức). Click trái để đọc.");
+                "Decoded 3 USBs -> Formula unlocked. Press E at the Computer Terminal to view.");
+        }
+
+        public void RequestGrantDecodedFormula(string itemId = null)
+        {
+            string targetId = string.IsNullOrEmpty(itemId) ? Outbreak.Game.Mg4FormulaItems.Complete : itemId;
+            bool isNetworkActive = Object != null && Object.IsValid && Runner != null && Runner.IsRunning;
+            if (!isNetworkActive || HasStateAuthority)
+            {
+                TryGrantDecodedFormulaOnAuthority(targetId);
+            }
+            else
+            {
+                RPC_RequestGrantDecodedFormula(targetId);
+            }
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RequestGrantDecodedFormula(string itemId)
+        {
+            TryGrantDecodedFormulaOnAuthority(itemId);
+        }
+
+        private bool TryGrantDecodedFormulaOnAuthority(string itemId)
+        {
+            bool isNetworkActive = Object != null && Object.IsValid && Runner != null && Runner.IsRunning;
+            if (isNetworkActive && !HasStateAuthority) return false;
+            if (string.IsNullOrEmpty(itemId) || HasItem(itemId)) return false;
+
+            if (!AddItem(itemId, 1)) return false;
+
+            if (isNetworkActive)
+            {
+                RPC_NotifyMg4FormulaCombined();
+            }
+            else
+            {
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification(
+                    "Decoded 3 USBs -> Formula unlocked. Press E at the Computer Terminal to view.");
+            }
+
+            return true;
         }
 
         private InventoryItem[] CreateSnapshot()
@@ -786,6 +823,8 @@ namespace Outbreak.Inventory
         public void RequestUseItem(int slotIndex)
         {
             if (TryOpenMg4FormulaLocally(slotIndex)) return;
+            if (TryOpenEvacQuizTabletLocally(slotIndex)) return;
+            if (TryOpenDcaTabletLocally(slotIndex)) return;
             bool isNetworkActive = Object != null && Runner != null && Runner.IsRunning;
             if (!isNetworkActive || HasStateAuthority)
             {
@@ -795,6 +834,70 @@ namespace Outbreak.Inventory
             {
                 RPC_RequestUseItem(slotIndex);
             }
+        }
+
+        // DCA Tablet opens a local Screen Space Overlay UI on the local player holding it.
+        private bool TryOpenDcaTabletLocally(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return false;
+            InventoryItem item = Items[slotIndex];
+            if (item.IsEmpty) return false;
+
+            string itemId = item.ItemId.ToString();
+            if (!string.Equals(itemId, "item_dca_tablet", System.StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (Object != null && Object.IsValid && !HasInputAuthority) return true;
+
+            var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
+            if (playerState == null) playerState = GetComponentInChildren<OUTBREAK.Game.PlayerState>();
+            if (playerState != null && (playerState.IsInfected || playerState.IsIncapacitated))
+                return true;
+
+            var player = GetComponent<PlayerController>();
+            if (player == null) return true;
+
+            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
+
+            var tablet = OUTBREAK.DCA.DCATabletScreenController.EnsureInstance();
+            if (tablet != null)
+            {
+                if (OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen)
+                    tablet.CloseTablet();
+                else
+                    tablet.OpenTablet(player);
+            }
+            return true;
+        }
+
+        // Evacuation Quiz Tablet opens a local UI on the player holding it.
+        // Executing it on StateAuthority would open the quiz UI on Host instead of the remote client.
+        private bool TryOpenEvacQuizTabletLocally(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= INVENTORY_SIZE) return false;
+            InventoryItem item = Items[slotIndex];
+            if (item.IsEmpty) return false;
+
+            string itemId = item.ItemId.ToString();
+            if (!string.Equals(itemId, Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId, System.StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (Object != null && Object.IsValid && !HasInputAuthority) return true;
+
+            ItemData data = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
+
+            var bag = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
+            if (bag != null && Outbreak.UI.InventoryUIManager.IsBagOpen) bag.CloseBag();
+
+            if (QuizUIController.IsQuizOpen && QuizUIController.Instance != null)
+            {
+                QuizUIController.Instance.ForceClose();
+                return true;
+            }
+
+            Outbreak.Inventory.ItemBehaviors.ItemBehaviorDispatcher.TryExecute(itemId, gameObject, data, out _);
+            return true;
         }
 
         // Formula pages are a local reading UI. Opening them on StateAuthority
@@ -817,7 +920,7 @@ namespace Outbreak.Inventory
             var station = UnityEngine.Object.FindFirstObjectByType<Outbreak.Game.ChemicalMixingStation>();
             if (player == null || station == null)
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Chemical mixing station not found.");
                 return true;
             }
 
@@ -827,7 +930,7 @@ namespace Outbreak.Inventory
             {
                 if (!station.OpenAssembledFormulaFromInventory(player))
                     Outbreak.UI.ItemToastNotificationUI.ShowNotification(
-                        "Chưa mở được bản công thức. Hãy đóng giao diện hiện tại rồi thử lại.");
+                        "Cannot open formula sheet right now. Close the current UI and try again.");
             }
             else
             {

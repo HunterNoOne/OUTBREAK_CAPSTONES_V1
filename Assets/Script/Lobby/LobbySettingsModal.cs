@@ -250,6 +250,8 @@ namespace OUTBREAK.Lobby
             {
                 _controlsController.InitializeFromPrefs();
                 _controlsController.SyncWithUI(sliderMouseSensitivity, txtMouseSensitivityValue, toggleInvertY);
+                if (toggleInvertY != null)
+                    UpdateToggleVisual(toggleInvertY, _controlsController.CurrentInvertY);
             }
         }
 
@@ -460,9 +462,9 @@ namespace OUTBREAK.Lobby
                 var txt = btnQuitGame.GetComponentInChildren<TextMeshProUGUI>();
                 if (txt != null)
                 {
-                    if (inGame) txt.text = "RỜI TRẬN ĐẤU";
-                    else if (inRoom) txt.text = "RỜI PHÒNG";
-                    else txt.text = "THOÁT GAME";
+                    if (inGame) txt.text = "LEAVE MATCH";
+                    else if (inRoom) txt.text = "EXIT ROOM";
+                    else txt.text = "EXIT GAME";
                 }
             }
 
@@ -620,7 +622,7 @@ namespace OUTBREAK.Lobby
             if (txtRevertCountdown != null)
             {
                 txtRevertCountdown.gameObject.SetActive(true);
-                txtRevertCountdown.text = $"<color=#FFCC00>Xác nhận giữ thiết lập màn hình? Tự động hoàn tác sau {secondsRemaining}s</color>";
+                txtRevertCountdown.text = $"<color=#FFCC00>Confirm keeping display settings? Will automatically revert after {secondsRemaining}s</color>";
             }
         }
 
@@ -707,21 +709,72 @@ namespace OUTBREAK.Lobby
         private void UpdateToggleVisual(Toggle toggle, bool isOn)
         {
             if (toggle == null) return;
-            Transform handle = toggle.transform.Find("Background/Handle") ?? toggle.transform.Find("Handle");
-            if (handle != null)
-            {
-                RectTransform hr = handle.GetComponent<RectTransform>();
-                if (hr != null) hr.anchoredPosition = new Vector2(isOn ? 16f : -16f, 0f);
-                Image hImg = handle.GetComponent<Image>();
-                if (hImg != null)
-                    hImg.color = isOn ? new Color(0f, 0.96f, 1f, 1f) : new Color(0.6f, 0.7f, 0.8f, 0.8f);
-            }
 
             Transform bg = toggle.transform.Find("Background");
-            Image bgImg = bg != null ? bg.GetComponent<Image>() : toggle.GetComponent<Image>();
-            if (bgImg != null)
+            if (bg != null)
             {
-                bgImg.color = isOn ? new Color(0.04f, 0.22f, 0.32f, 0.95f) : new Color(0.05f, 0.09f, 0.14f, 0.85f);
+                RectTransform bgRT = bg.GetComponent<RectTransform>();
+                if (bgRT != null)
+                {
+                    bgRT.sizeDelta = new Vector2(26f, 26f);
+                }
+
+                Image bgImg = bg.GetComponent<Image>();
+                if (bgImg != null)
+                {
+                    bgImg.color = new Color(0.04f, 0.08f, 0.14f, 0.95f);
+                }
+
+                Transform check = bg.Find("Checkmark");
+                if (check == null)
+                {
+                    Transform handle = bg.Find("Handle") ?? toggle.transform.Find("Handle");
+                    if (handle != null)
+                    {
+                        handle.SetParent(bg, false);
+                        handle.name = "Checkmark";
+                        check = handle;
+                    }
+                }
+
+                if (check != null)
+                {
+                    RectTransform cRT = check.GetComponent<RectTransform>();
+                    if (cRT != null)
+                    {
+                        cRT.anchorMin = Vector2.zero;
+                        cRT.anchorMax = Vector2.one;
+                        cRT.pivot = new Vector2(0.5f, 0.5f);
+                        cRT.anchoredPosition = Vector2.zero;
+                        cRT.sizeDelta = new Vector2(-6f, -6f);
+                    }
+
+                    Image cImg = check.GetComponent<Image>();
+                    if (cImg != null)
+                    {
+                        cImg.type = Image.Type.Sliced;
+                        cImg.preserveAspect = false;
+                        cImg.color = new Color(0f, 0.95f, 1f, 1f);
+                        cImg.raycastTarget = false;
+                        toggle.graphic = cImg;
+                    }
+
+                    check.gameObject.SetActive(isOn);
+                }
+                else
+                {
+                    if (toggle.graphic != null)
+                    {
+                        toggle.graphic.gameObject.SetActive(isOn);
+                    }
+                }
+            }
+            else
+            {
+                if (toggle.graphic != null)
+                {
+                    toggle.graphic.gameObject.SetActive(isOn);
+                }
             }
         }
 
@@ -789,7 +842,7 @@ namespace OUTBREAK.Lobby
             {
                 Close();
                 if (NetWorkManager.Instance != null) NetWorkManager.Instance.Disconnect();
-                else SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2") ? "Trieu_Lobby_V2" : "Phuc_Lobby_V2");
+                else SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V3") ? "Trieu_Lobby_V3" : "Trieu_Lobby_V2");
             }
             else if (inRoom)
             {

@@ -491,13 +491,7 @@ namespace Outbreak.UI
             // 2. Click chuột trái: Chọn slot
             if (eventData.button == PointerEventData.InputButton.Left)
             {
-                // Bản công thức hoàn chỉnh là tài liệu: click trái để đọc ngay.
-                if (!_currentItem.IsEmpty
-                    && string.Equals(_currentItem.ItemId.ToString(),
-                        Outbreak.Game.Mg4FormulaItems.Complete, System.StringComparison.OrdinalIgnoreCase))
-                    parentUIManager.UseItem(slotIndex);
-                else
-                    parentUIManager.SelectSlot(slotIndex);
+                parentUIManager.SelectSlot(slotIndex);
             }
             // 3. Click chuột phải:
             else if (eventData.button == PointerEventData.InputButton.Right)

@@ -125,13 +125,13 @@ namespace OUTBREAK.Lobby
 
         private void OnDisconnectClicked()
         {
-            ShowStatus("Đang thoát phòng...", Color.yellow);
+            ShowStatus("Leaving Room...", Color.yellow);
             networkManager?.Disconnect();
         }
 
         private void OnDisconnected()
         {
-            ShowStatus("Đã thoát phòng.", Color.white);
+            ShowStatus("Left the Room", Color.white);
             currentRoomCode = null;
             ShowMenuPanel();
         }
@@ -168,7 +168,7 @@ namespace OUTBREAK.Lobby
             string code = !string.IsNullOrEmpty(overrideCode) ? overrideCode.Trim().ToUpper() : (inputRoomCode != null ? inputRoomCode.text.Trim().ToUpper() : "");
             if (string.IsNullOrEmpty(code))
             {
-                ShowStatus("Vui lòng nhập mã phòng!", Color.yellow);
+                ShowStatus("Please enter the room code", Color.yellow);
                 return;
             }
 
@@ -194,7 +194,7 @@ namespace OUTBREAK.Lobby
         private void UpdateRoomCodeDisplay()
         {
             if (txtRoomCode != null)
-                txtRoomCode.text = isCodeVisible ? $"MÃ PHÒNG: {currentRoomCode}" : "MÃ PHÒNG: ******";
+                txtRoomCode.text = isCodeVisible ? $"ROOM CODE: {currentRoomCode}" : "ROOM CODE: ******";
         }
 
         public void OnStartGameClicked()
@@ -215,7 +215,7 @@ namespace OUTBREAK.Lobby
 
             if (!networkManager.runner.IsServer)
             {
-                ShowStatus("Chỉ Host mới có quyền bắt đầu!", Color.yellow);
+                ShowStatus("Only the host has the authority to start!", Color.yellow);
                 return;
             }
 

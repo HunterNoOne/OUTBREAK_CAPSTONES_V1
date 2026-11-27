@@ -1,20 +1,167 @@
-using System;
-using System.Collections.Generic;
 using Fusion;
-using Outbreak.Inventory;
 using Outbreak.Interaction;
+using Outbreak.Inventory;
 using OUTBREAK.Game;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Outbreak.Game
 {
     /// <summary>
-    /// MG4 — điều nhiệt HIGH/MID/LOW, ổn định mẫu, trao vaccine.
+    /// MG4 — Phiếu công thức 3 mảnh, mở khóa điều nhiệt, điều nhiệt HIGH/MID/LOW, ổn định mẫu và trao vaccine.
     /// </summary>
     public partial class ChemicalMixingStation
     {
-        // ── Thao tác UI Bước 3: Điều nhiệt 3 khoang ───────────────────────
+        // ── Phiếu công thức 3 mảnh & Mở khóa điều nhiệt ──────────────────
+
+        /// <summary>Điều nhiệt chỉ mở cho người đang cầm bản chính thức trong túi.</summary>
+        public bool HasFormulaUnlocked => LocalPlayerHasAssembledFormula();
+
+        public bool LocalPlayerHasAssembledFormula()
+        {
+            if (_localPlayer != null && _localPlayer.Inventory != null)
+                return _localPlayer.Inventory.HasItem(Mg4FormulaItems.Complete);
+
+            PlayerState local = PlayerState.FindLocalPlayer();
+            if (local == null) return false;
+            InventoryManager inv = local.GetComponent<InventoryManager>();
+            return inv != null && inv.HasItem(Mg4FormulaItems.Complete);
+        }
+
+        public bool HasReadPage1 => _readFirstPage;
+        public bool HasReadPage2 => _readSecondPage;
+        public bool HasReadPage3 => _readThirdPage;
+
+        public void OpenFormulaLocal(PlayerController player, int pageNumber, Texture2D texture, bool canCollectPage)
+        {
+            EnsureOfflineInitialized();
+            if (player == null || !player.HasInputAuthority || pageNumber < 1 || pageNumber > 3) return;
+            if (!BeginLocalUI(player)) return;
+
+            _isFormulaView = true;
+            _openFormulaPage = pageNumber;
+            _openFormulaTexture = texture != null ? texture : ResolvePageTexture(pageNumber);
+            _openFormulaCanCollect = canCollectPage;
+            MarkPageRead(pageNumber);
+
+            RenderFormulaPageToUI();
+            InteractionUI.Instance?.Hide();
+        }
+
+        /// <summary>Xem lại mảnh phiếu từ túi đồ (không nhặt).</summary>
+        public void OpenFormulaFromInventory(PlayerController player, int pageNumber)
+        {
+            OpenFormulaLocal(player, pageNumber, ResolvePageTexture(pageNumber), canCollectPage: false);
+        }
+
+        public bool OpenAssembledFormulaFromInventory(PlayerController player)
+        {
+            EnsureOfflineInitialized();
+            if (player == null || !player.HasInputAuthority || _isOpen) return false;
+
+            _readFirstPage = _readSecondPage = _readThirdPage = true;
+            Outbreak.UI.FormulaOverlayMinigameUI overlay = Outbreak.UI.FormulaOverlayMinigameUI.OpenAssembled(this);
+            if (overlay == null) return false;
+
+            InteractionUI.Instance?.Hide();
+            return true;
+        }
+
+        private void RenderFormulaPageToUI()
+        {
+            if (_chemicalTaskUI == null) return;
+            if (_openFormulaPage == 0)
+            {
+                BuildAssembledFormulaTexts(out string title, out string subtitle, out string body, out string footer);
+                _chemicalTaskUI.ShowFormula(this, _openFormulaTexture, title, subtitle, body, footer, false);
+                return;
+            }
+
+            BuildFormulaSheetTexts(_openFormulaPage, out string title2, out string subtitle2, out string body2, out string footer2);
+            _chemicalTaskUI.ShowFormula(this, _openFormulaTexture, title2, subtitle2, body2, footer2, _openFormulaCanCollect);
+        }
+
+        private Texture2D ResolvePageTexture(int pageNumber)
+        {
+            return _openFormulaTexture;
+        }
+
+        public void BuildAssembledFormulaTexts(
+            out string headerTitle,
+            out string sectionHeading,
+            out string mainBody,
+            out string footerNote)
+        {
+            EnsureOfflineInitialized();
+            FormulaTextBuilder.BuildAssembled(CaptureFormulaTextSnapshot(), out headerTitle, out sectionHeading, out mainBody, out footerNote);
+        }
+
+        /// <summary>
+        /// Tạo nội dung động cho 3 mảnh giấy công thức (Guided Hint) khớp 100% với thông số máy của trận.
+        /// </summary>
+        public void BuildFormulaSheetTexts(
+            int pageNumber,
+            out string headerTitle,
+            out string sectionHeading,
+            out string mainBody,
+            out string footerNote)
+        {
+            EnsureOfflineInitialized();
+            FormulaTextBuilder.BuildSheet(CaptureFormulaTextSnapshot(), pageNumber, out headerTitle, out sectionHeading, out mainBody, out footerNote);
+        }
+
+        public string BuildCompactHintSummary()
+        {
+            return FormulaTextBuilder.BuildCompact(CaptureFormulaTextSnapshot());
+        }
+
+        private FormulaTextBuilder.Snapshot CaptureFormulaTextSnapshot()
+        {
+            return new FormulaTextBuilder.Snapshot
+            {
+                CapA = CapA,
+                CapB = CapB,
+                CapC = CapC,
+                CurA = CurA,
+                CurB = CurB,
+                CurC = CurC,
+                TargetC = TargetC,
+                MaxPours = MaxPours,
+                MinPours = MinPours,
+                SpareVialsLeft = SpareVialsLeft,
+                PoursUsed = PoursUsed,
+                CurrentTemp = CurrentTemp,
+                StartTemp = StartTemp,
+                HighVec = HighVec,
+                MidVec = MidVec,
+                LowVec = LowVec,
+                MaxThermalMoves = MaxThermalMoves,
+                ReadPage1 = _readFirstPage,
+                ReadPage2 = _readSecondPage,
+                ReadPage3 = _readThirdPage,
+                HoldsFragment1 = LocalPlayerHoldsFragment(1),
+                HoldsFragment2 = LocalPlayerHoldsFragment(2),
+                HoldsFragment3 = LocalPlayerHoldsFragment(3),
+                HasFormulaUnlocked = HasFormulaUnlocked
+            };
+        }
+
+        private static bool LocalPlayerHoldsFragment(int pageNumber)
+        {
+            PlayerState local = PlayerState.FindLocalPlayer();
+            InventoryManager inv = local != null ? local.GetComponent<InventoryManager>() : null;
+            if (inv == null) return false;
+            return inv.HasItem(Mg4FormulaItems.FragmentId(pageNumber))
+                   || inv.HasItem(Mg4FormulaItems.Complete);
+        }
+
+        public void MarkPageRead(int number)
+        {
+            if (number == 1) _readFirstPage = true;
+            if (number == 2) _readSecondPage = true;
+            if (number == 3) _readThirdPage = true;
+        }
+
+        // ── Bước 3: Điều nhiệt 3 khoang (HIGH / MID / LOW) ────────────────
 
         public void PressThermalButton(int buttonIndex)
         {

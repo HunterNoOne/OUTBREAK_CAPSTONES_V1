@@ -11,7 +11,7 @@ namespace Outbreak.Game
     /// Quản lý điểm đỗ bãi đáp trực thăng (Helipad Alpha - Cổng Tây & Helipad Beta - Cổng Đông).
     /// - Quét phát hiện người cầm Vaccine hoặc vật phẩm Vaccine rơi trong khu vực.
     /// - Quét phát hiện Infected đột nhập -> Kích hoạt Bị Tranh Chấp (Contested) làm gián đoạn đồng hồ.
-    /// - Quản lý hiệu ứng hình ảnh (Cột sáng Beacon, Đèn cảnh báo Strobe đỏ, Vòng tròn bãi đáp) và âm thanh.
+    /// - Quản lý âm thanh và ủy quyền hiệu ứng hình ảnh cho EvacuationHelipadVFX.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class EvacuationHelipad : MonoBehaviour
@@ -27,7 +27,7 @@ namespace Outbreak.Game
         [Header("Helipad Identifiers")]
         [Tooltip("0: Helipad Alpha (Cổng Tây), 1: Helipad Beta (Cổng Đông)")]
         [SerializeField] private int helipadIndex = 0;
-        [SerializeField] private string helipadDisplayName = "Bãi Đáp Alpha (Cổng Tây)";
+        [SerializeField] private string helipadDisplayName = "Helipad Alpha (West Gate)";
 
         [Header("Circular Zone Configuration")]
         [Tooltip("Bán kính vùng sơ tán hình tròn (m)")]
@@ -42,30 +42,20 @@ namespace Outbreak.Game
         [Tooltip("Cột sáng thẳng đứng neon (Cylinder/Spotlight) chỉ bật khi bãi đáp này được chọn")]
         [SerializeField] private GameObject beaconVisual;
         [SerializeField] private Light beaconLight;
-        [Tooltip("Đèn xoay / chớp tắt cảnh báo màu đỏ khi bị quái Infected tranh chấp")]
-        [SerializeField] private Light warningStrobeLight;
         [Tooltip("Vòng tròn ranh giới bãi đáp trên mặt sàn")]
         [SerializeField] private GameObject landingCircleVisual;
+        [SerializeField] private EvacuationHelipadVFX vfxController;
 
         [Header("Audio Effects (Âm Thanh)")]
         [SerializeField] private AudioSource audioSource;
-        [SerializeField] private AudioClip sfxAlarmContested;
         [SerializeField] private AudioClip sfxHelicopterArrival;
 
         public int HelipadIndex => helipadIndex;
         public string DisplayName => helipadDisplayName;
 
-        private float _scanTimer = 0f;
-        private const float SCAN_INTERVAL = 0.2f; // Quét 5 lần / giây để tối ưu CPU
+        private const float SCAN_INTERVAL = 1.0f; // Quét 1 lần / giây để tối ưu CPU
+        private float _scanTimer = SCAN_INTERVAL;
         private bool _helicopterSfxPlayed = false;
-
-        private GameObject _beaconPillar;
-        private Light _beaconSpotlight;
-        private Light _beaconPointLight;
-        private GameObject _landingZonePerimeter;
-        private Transform _landingDecal;
-        private readonly List<Renderer> _borderRenderers = new List<Renderer>();
-        private readonly List<Material> _borderMaterials = new List<Material>();
 
         private void Awake()
         {
@@ -83,9 +73,18 @@ namespace Outbreak.Game
             if (audioSource == null)
                 audioSource = GetComponent<AudioSource>();
 
-            BuildOrEnhanceVisuals();
-            SetVisualsActive(false);
-            if (warningStrobeLight != null) warningStrobeLight.enabled = false;
+            if (vfxController == null)
+                vfxController = GetComponent<EvacuationHelipadVFX>();
+
+            if (vfxController != null)
+            {
+                vfxController.Initialize(helipadIndex, zoneRadius, beaconVisual, beaconLight, landingCircleVisual);
+                vfxController.SetActive(false);
+            }
+            else
+            {
+                Debug.LogWarning($"[EvacuationHelipad] '{name}' chưa được gắn/kéo thả EvacuationHelipadVFX trong Inspector — bỏ qua hiệu ứng hình ảnh.", this);
+            }
         }
 
         private void EnsureAccuratePosition()
@@ -126,160 +125,13 @@ namespace Outbreak.Game
             }
         }
 
-        private void BuildOrEnhanceVisuals()
-        {
-            Color themeColor = helipadIndex == 0 ? new Color(0f, 0.95f, 1f) : new Color(1f, 0.78f, 0.15f);
-
-            // 1. Tìm hoặc tạo Beacon Visual trụ sáng phát quang
-            Transform existingBeacon = transform.Find("BeaconVisual") ?? transform.Find("Visual");
-            if (existingBeacon == null)
-            {
-                _beaconPillar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                _beaconPillar.name = "BeaconVisual";
-                _beaconPillar.transform.SetParent(transform, false);
-                _beaconPillar.transform.localPosition = new Vector3(0f, 3.5f, 0f);
-                _beaconPillar.transform.localScale = new Vector3(0.35f, 3.5f, 0.35f);
-                var col = _beaconPillar.GetComponent<Collider>();
-                if (col != null) Destroy(col);
-            }
-            else
-            {
-                _beaconPillar = existingBeacon.gameObject;
-            }
-
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") 
-                         ?? Shader.Find("Standard") 
-                         ?? Shader.Find("Unlit/Color");
-            
-            Material pillarMat = new Material(shader);
-            pillarMat.name = $"Helipad_{(helipadIndex == 0 ? "Alpha" : "Beta")}_PillarMat";
-            pillarMat.color = themeColor;
-            pillarMat.SetColor("_BaseColor", themeColor);
-            pillarMat.SetColor("_EmissionColor", themeColor * 2.5f);
-            pillarMat.EnableKeyword("_EMISSION");
-            var rend = _beaconPillar.GetComponent<Renderer>();
-            if (rend != null) rend.sharedMaterial = pillarMat;
-
-            // 2. Đèn Spotlight rọi từ trên cao xuống
-            Transform spotTr = transform.Find("Spotlight");
-            if (spotTr == null)
-            {
-                GameObject spotGO = new GameObject("Spotlight");
-                spotGO.transform.SetParent(transform, false);
-                spotGO.transform.localPosition = new Vector3(0f, 8f, 0f);
-                spotGO.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                _beaconSpotlight = spotGO.AddComponent<Light>();
-                _beaconSpotlight.type = LightType.Spot;
-                _beaconSpotlight.range = 14f;
-                _beaconSpotlight.spotAngle = 65f;
-                _beaconSpotlight.color = themeColor;
-                _beaconSpotlight.intensity = 3.5f;
-            }
-            else
-            {
-                _beaconSpotlight = spotTr.GetComponent<Light>();
-            }
-
-            // 3. Đèn PointLight phát sáng mặt đất
-            Transform pointTr = transform.Find("PointLight");
-            if (pointTr == null)
-            {
-                GameObject pointGO = new GameObject("PointLight");
-                pointGO.transform.SetParent(transform, false);
-                pointGO.transform.localPosition = new Vector3(0f, 1.2f, 0f);
-                _beaconPointLight = pointGO.AddComponent<Light>();
-                _beaconPointLight.type = LightType.Point;
-                _beaconPointLight.range = 10f;
-                _beaconPointLight.color = themeColor;
-                _beaconPointLight.intensity = 2.5f;
-            }
-            else
-            {
-                _beaconPointLight = pointTr.GetComponent<Light>();
-            }
-
-            // 4. Tạo Vòng Tròn Viền Ranh Giới (LineRenderer Circle Outline)
-            Transform perimTr = transform.Find("LandingZonePerimeter");
-            if (perimTr == null)
-            {
-                _landingZonePerimeter = new GameObject("LandingZonePerimeter");
-                _landingZonePerimeter.transform.SetParent(transform, false);
-                _landingZonePerimeter.transform.localPosition = Vector3.zero;
-
-                Material borderMat = new Material(shader);
-                borderMat.name = $"Helipad_{(helipadIndex == 0 ? "Alpha" : "Beta")}_BorderMat";
-                borderMat.color = themeColor;
-                borderMat.SetColor("_BaseColor", themeColor);
-                borderMat.SetColor("_EmissionColor", themeColor * 2.0f);
-                borderMat.EnableKeyword("_EMISSION");
-
-                // Đường viền tròn bằng LineRenderer vẽ sát mặt sàn
-                GameObject circleGO = new GameObject("LandingCircleLine");
-                circleGO.transform.SetParent(_landingZonePerimeter.transform, false);
-                circleGO.transform.localPosition = new Vector3(0f, 0.05f, 0f);
-
-                LineRenderer lr = circleGO.AddComponent<LineRenderer>();
-                lr.useWorldSpace = false;
-                lr.loop = true;
-                lr.alignment = LineAlignment.TransformZ;
-                circleGO.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // Xoay để nét vẽ nằm ngang phẳng mặt sàn
-                lr.startWidth = 0.15f;
-                lr.endWidth = 0.15f;
-                lr.sharedMaterial = borderMat;
-                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                lr.receiveShadows = false;
-
-                int segments = 60;
-                lr.positionCount = segments;
-                for (int i = 0; i < segments; i++)
-                {
-                    float angle = i * Mathf.PI * 2f / segments;
-                    float x = Mathf.Cos(angle) * zoneRadius;
-                    float y = Mathf.Sin(angle) * zoneRadius;
-                    lr.SetPosition(i, new Vector3(x, y, 0f));
-                }
-
-                _borderRenderers.Add(lr);
-                _borderMaterials.Add(borderMat);
-                _landingDecal = circleGO.transform;
-            }
-            else
-            {
-                _landingZonePerimeter = perimTr.gameObject;
-                _landingDecal = perimTr.Find("LandingCircleLine") ?? perimTr.Find("LandingCircle");
-                var renderers = _landingZonePerimeter.GetComponentsInChildren<Renderer>(true);
-                foreach (var r in renderers)
-                {
-                    if (r != null)
-                    {
-                        _borderRenderers.Add(r);
-                        if (!_borderMaterials.Contains(r.material))
-                            _borderMaterials.Add(r.material);
-                    }
-                }
-            }
-        }
-
-        private void ApplyBorderColor(Color col)
-        {
-            for (int i = 0; i < _borderMaterials.Count; i++)
-            {
-                var mat = _borderMaterials[i];
-                if (mat != null)
-                {
-                    mat.color = col;
-                    mat.SetColor("_BaseColor", col);
-                    mat.SetColor("_EmissionColor", col * 2f);
-                }
-            }
-        }
-
         private void Update()
         {
             var tm = TaskManager.Instance;
             if (tm == null || tm.CurrentAct != MatchAct.Evacuation)
             {
-                SetVisualsActive(false);
+                if (vfxController != null) vfxController.SetActive(false);
+                _scanTimer = SCAN_INTERVAL;
                 return;
             }
 
@@ -288,16 +140,17 @@ namespace Outbreak.Game
             if (!isChosen)
             {
                 // Chưa chọn bãi này hoặc đang chờ DCA chọn -> Ẩn hoàn toàn bãi này
-                SetVisualsActive(false);
+                if (vfxController != null) vfxController.SetActive(false);
                 _helicopterSfxPlayed = false;
-                if (warningStrobeLight != null) warningStrobeLight.enabled = false;
+                _scanTimer = SCAN_INTERVAL;
                 return;
             }
 
-            SetVisualsActive(true);
-
-            // Cập nhật hiệu ứng ánh sáng & viền nhấp nháy
-            UpdateVisualEffects(tm, isChosen, false);
+            if (vfxController != null)
+            {
+                vfxController.SetActive(true);
+                vfxController.UpdateStateVisuals(tm.IsEvacContested, tm.IsVaccineInZone, tm.CurrentEvacState);
+            }
 
             // Xử lý hiệu ứng âm thanh trực thăng hạ cánh khi mở 15s Boarding
             if (isChosen && tm.CurrentEvacState == EvacSubState.BoardingWindow && !_helicopterSfxPlayed)
@@ -318,101 +171,6 @@ namespace Outbreak.Game
                     _scanTimer = 0f;
                     PerformZoneScan(tm);
                 }
-            }
-        }
-
-        private void UpdateVisualEffects(TaskManager tm, bool isChosen, bool isWaitingChoice)
-        {
-            Color baseColor = helipadIndex == 0 ? new Color(0f, 0.95f, 1f) : new Color(1f, 0.78f, 0.15f);
-
-            if (isWaitingChoice)
-            {
-                // Chế độ chờ DCA chỉ định: Nhấp nháy thở nhẹ nhàng (Breathing glow)
-                float breath = (Mathf.Sin(Time.time * 2.5f) + 1f) * 0.5f;
-                Color standbyColor = Color.Lerp(baseColor * 0.35f, baseColor * 0.95f, breath);
-                ApplyBorderColor(standbyColor);
-                if (_beaconSpotlight != null) _beaconSpotlight.intensity = 1.5f * breath;
-                if (_beaconPointLight != null) _beaconPointLight.intensity = 1.0f * breath;
-                return;
-            }
-
-            // Bãi đáp ĐƯỢC CHỌN:
-            if (tm.IsEvacContested)
-            {
-                // BỊ TRANH CHẤP: Chớp đỏ dồn dập (Red Alert 9Hz)
-                bool strobeOn = (Mathf.Sin(Time.time * 18f) > 0f);
-                Color alertColor = strobeOn ? new Color(1f, 0.1f, 0.1f) : new Color(0.15f, 0f, 0f);
-                ApplyBorderColor(alertColor);
-
-                if (_beaconSpotlight != null)
-                {
-                    _beaconSpotlight.color = Color.red;
-                    _beaconSpotlight.intensity = strobeOn ? 4.5f : 0.5f;
-                }
-                if (_beaconPointLight != null)
-                {
-                    _beaconPointLight.color = Color.red;
-                    _beaconPointLight.intensity = strobeOn ? 3.0f : 0.2f;
-                }
-            }
-            else if (!tm.IsVaccineInZone)
-            {
-                // VẮC-XIN RƠI NGOÀI BÃI: Chớp cam cảnh báo (4Hz)
-                bool strobeOn = (Mathf.Sin(Time.time * 8f) > 0f);
-                Color warnColor = strobeOn ? new Color(1f, 0.5f, 0f) : new Color(0.2f, 0.1f, 0f);
-                ApplyBorderColor(warnColor);
-
-                if (_beaconSpotlight != null)
-                {
-                    _beaconSpotlight.color = new Color(1f, 0.6f, 0f);
-                    _beaconSpotlight.intensity = strobeOn ? 3.5f : 1f;
-                }
-                if (_beaconPointLight != null)
-                {
-                    _beaconPointLight.color = new Color(1f, 0.6f, 0f);
-                    _beaconPointLight.intensity = strobeOn ? 2.5f : 0.5f;
-                }
-            }
-            else if (tm.CurrentEvacState == EvacSubState.BoardingWindow)
-            {
-                // LÊN TRỰC THĂNG: Chớp xung điện Cyber Cyan nhanh (6Hz)
-                bool strobeOn = (Mathf.Sin(Time.time * 12f) > 0f);
-                Color boardColor = strobeOn ? Color.white : new Color(0f, 0.95f, 1f);
-                ApplyBorderColor(boardColor);
-
-                if (_beaconSpotlight != null)
-                {
-                    _beaconSpotlight.color = boardColor;
-                    _beaconSpotlight.intensity = strobeOn ? 5f : 2f;
-                }
-                if (_beaconPointLight != null)
-                {
-                    _beaconPointLight.color = boardColor;
-                    _beaconPointLight.intensity = strobeOn ? 3.5f : 1.5f;
-                }
-            }
-            else
-            {
-                // PHÒNG THỦ AN TOÀN: Sóng Neon mượt mà (Wave pulse)
-                float pulse = (Mathf.Sin(Time.time * 4f) + 1f) * 0.5f;
-                Color pulseColor = Color.Lerp(baseColor * 0.8f, baseColor * 1.8f, pulse);
-                ApplyBorderColor(pulseColor);
-
-                if (_beaconSpotlight != null)
-                {
-                    _beaconSpotlight.color = baseColor;
-                    _beaconSpotlight.intensity = Mathf.Lerp(2.5f, 4.0f, pulse);
-                }
-                if (_beaconPointLight != null)
-                {
-                    _beaconPointLight.color = baseColor;
-                    _beaconPointLight.intensity = Mathf.Lerp(1.8f, 3.0f, pulse);
-                }
-            }
-
-            if (_landingDecal != null)
-            {
-                _landingDecal.Rotate(Vector3.up, 18f * Time.deltaTime, Space.Self);
             }
         }
 
@@ -577,28 +335,9 @@ namespace Outbreak.Game
             return string.Equals(itemId, "item_vaccine_ultra", StringComparison.OrdinalIgnoreCase);
         }
 
-        private void SetVisualsActive(bool active)
+        private void OnDestroy()
         {
-            if (beaconVisual != null && beaconVisual.activeSelf != active)
-                beaconVisual.SetActive(active);
-
-            if (_beaconPillar != null && _beaconPillar.activeSelf != active)
-                _beaconPillar.SetActive(active);
-
-            if (beaconLight != null && beaconLight.enabled != active)
-                beaconLight.enabled = active;
-
-            if (_beaconSpotlight != null && _beaconSpotlight.enabled != active)
-                _beaconSpotlight.enabled = active;
-
-            if (_beaconPointLight != null && _beaconPointLight.enabled != active)
-                _beaconPointLight.enabled = active;
-
-            if (landingCircleVisual != null && landingCircleVisual.activeSelf != active)
-                landingCircleVisual.SetActive(active);
-
-            if (_landingZonePerimeter != null && _landingZonePerimeter.activeSelf != active)
-                _landingZonePerimeter.SetActive(active);
+            AllHelipads.Remove(this);
         }
 
         private void OnDrawGizmos()

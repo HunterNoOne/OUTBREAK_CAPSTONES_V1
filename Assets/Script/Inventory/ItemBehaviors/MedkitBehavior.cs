@@ -26,7 +26,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (!isInjured && !isBleeding)
             {
-                ItemToastNotificationUI.ShowNotification("Máu đã đầy 100% và không bị chảy máu!");
+                ItemToastNotificationUI.ShowNotification("Health is full (100%) and not bleeding!");
                 return false;
             }
 
@@ -39,7 +39,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             PlayHealSFX(user);
 
-            string toastMsg = "Đã dùng Hộp Cứu Thương! (-40% Sát thương, +20 Thể lực, Cầm máu)";
+            string toastMsg = "Used First Aid Kit! (-40% Damage, +20 Stamina, Bleeding stopped)";
             ItemToastNotificationUI.ShowNotification(toastMsg);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 

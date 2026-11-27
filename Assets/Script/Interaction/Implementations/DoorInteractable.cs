@@ -150,12 +150,12 @@ namespace Outbreak.Interaction
                 var inv = player != null ? player.GetComponent<Inventory.InventoryManager>() : null;
                 if (inv != null && (inv.HasItem("Key") || inv.HasItem("item_key")))
                 {
-                    return "[E] Dùng Chìa Khóa mở cửa";
+                    return "[E] Use Key to open door";
                 }
-                return "Cửa đã bị khóa (Cần Chìa Khóa)!";
+                return "Door is locked (Requires Key)!";
             }
 
-            return IsOpen ? "[E] Đóng Cửa" : "[E] Mở Cửa";
+            return IsOpen ? "[E] Close Door" : "[E] Open Door";
         }
 
         public override bool CanInteract(PlayerController player)

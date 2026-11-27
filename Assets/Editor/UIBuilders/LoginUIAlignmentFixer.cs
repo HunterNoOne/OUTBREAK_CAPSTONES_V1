@@ -58,7 +58,7 @@ namespace OUTBREAK.Editor
                     if (input.placeholder is TextMeshProUGUI placeholder)
                     {
                         Undo.RecordObject(placeholder, "Update Login Email Placeholder");
-                        placeholder.text = "Tên tài khoản hoặc Email";
+                        placeholder.text = "Username or Email";
                         placeholder.enableAutoSizing = true;
                         placeholder.fontSizeMin = 13f;
                         placeholder.fontSizeMax = 18f;
@@ -80,7 +80,7 @@ namespace OUTBREAK.Editor
                     (txt.transform.parent.name == "Input_Email" || txt.transform.parent.name == "Input_LoginEmail"))
                 {
                     Undo.RecordObject(txt, "Update Login Email Placeholder");
-                    txt.text = "Tên tài khoản hoặc Email";
+                    txt.text = "Username or Email";
                     txt.enableAutoSizing = true;
                     txt.fontSizeMin = 13f;
                     txt.fontSizeMax = 18f;

@@ -33,7 +33,7 @@ namespace Outbreak.Interaction.Implementations
         {
             interactionType        = InteractType.Hold;
             holdDuration           = 2.0f;
-            promptMessage          = "Cứu đồng đội";
+            promptMessage          = "Rescue teammate";
             maxInteractionDistance = 2.8f;
 
             _targetState = GetComponent<PlayerState>();
@@ -191,7 +191,7 @@ namespace Outbreak.Interaction.Implementations
             // Nếu đang có người khác giữ slot cứu
             if (IsBeingRescued && _activeRescuer != default && player.Object != null && _activeRescuer != player.Object.InputAuthority)
             {
-                return "Đồng đội đang được cứu...";
+                return "Teammate is being revived...";
             }
 
             var inv = player.GetComponent<InventoryManager>();
@@ -203,28 +203,28 @@ namespace Outbreak.Interaction.Implementations
                 float timeLeft = _targetState.IncapacitationTimer;
                 if (hasVaccine)
                 {
-                    return $"Giữ [E] Tiêm Vaccine cứu sống ({timeLeft:F0}s) [Nhanh & Giải độc]";
+                    return $"Hold [E] Inject Vaccine to revive ({timeLeft:F0}s) [Fast & Detox]";
                 }
                 else
                 {
-                    return $"Giữ [E] Sơ cứu dã ngoại ({timeLeft:F0}s) [Cần 5s - Không giải độc]";
+                    return $"Hold [E] Field first aid ({timeLeft:F0}s) [5s - No Detox]";
                 }
             }
 
             if (_targetState.HasAnyCondition)
             {
-                string diseaseName = _targetState.CurrentDisease == DiseaseType.None ? "trạng thái bất lợi" : GetDiseaseVietnameseName(_targetState.CurrentDisease);
+                string diseaseName = _targetState.CurrentDisease == DiseaseType.None ? "debuff condition" : GetDiseaseVietnameseName(_targetState.CurrentDisease);
                 if (hasVaccine)
                 {
-                    return $"Giữ [E] Tiêm Vaccine giải độc {diseaseName}";
+                    return $"Hold [E] Inject Vaccine to cure {diseaseName}";
                 }
                 else if (hasMedkit && _targetState.CurrentDisease == DiseaseType.Bleeding)
                 {
-                    return $"Giữ [E] Dùng Medkit băng bó cầm máu (Hồi 40% HP)";
+                    return $"Hold [E] Use Medkit to stop bleeding (Heal 40% HP)";
                 }
                 else
                 {
-                    return $"Đồng đội đang chịu {diseaseName} [Cần Vaccine để chữa]";
+                    return $"Teammate suffering from {diseaseName} [Requires Vaccine]";
                 }
             }
 
@@ -233,11 +233,11 @@ namespace Outbreak.Interaction.Implementations
                 int hpLost = Mathf.RoundToInt(_targetState.DamagePercentage);
                 if (hasMedkit)
                 {
-                    return $"Giữ [E] Dùng Medkit băng bó đồng đội (-{hpLost}% HP)";
+                    return $"Hold [E] Use Medkit to bandage teammate (-{hpLost}% HP)";
                 }
                 else
                 {
-                    return $"Đồng đội bị thương (-{hpLost}% HP) [Cần Medkit]";
+                    return $"Teammate injured (-{hpLost}% HP) [Requires Medkit]";
                 }
             }
 
@@ -248,10 +248,10 @@ namespace Outbreak.Interaction.Implementations
         {
             return disease switch
             {
-                DiseaseType.Weakness => "Suy Yếu",
-                DiseaseType.Paralysis => "Tê Liệt",
-                DiseaseType.Bleeding => "Chảy Máu",
-                DiseaseType.Frenzy => "Cuồng Nộ",
+                DiseaseType.Weakness => "Weakness",
+                DiseaseType.Paralysis => "Paralysis",
+                DiseaseType.Bleeding => "Bleeding",
+                DiseaseType.Frenzy => "Frenzy",
                 _ => disease.ToString()
             };
         }
@@ -297,6 +297,9 @@ namespace Outbreak.Interaction.Implementations
         {
             if (_targetState == null || rescuerPlayer == null) return;
 
+            PlayerRef rescuerRef = rescuerPlayer.Object != null && rescuerPlayer.Object.IsValid
+                ? rescuerPlayer.Object.InputAuthority
+                : PlayerRef.None;
             var rescuerInv = rescuerPlayer.GetComponent<InventoryManager>();
             bool hasVaccine = HasVaccineItem(rescuerInv, out string vId);
             bool hasMedkit = rescuerInv != null && (rescuerInv.HasItem("item_medkit") || rescuerInv.HasItem("medkit") || rescuerInv.HasItem("Medkit"));
@@ -306,12 +309,12 @@ namespace Outbreak.Interaction.Implementations
                 if (hasVaccine)
                 {
                     rescuerInv.RemoveItemById(vId, 1);
-                    _targetState.Revive(percentToReduceOnVaccineRevive);
+                    _targetState.Revive(percentToReduceOnVaccineRevive, rescuerRef);
                     Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã dùng Vaccine ({vId}) cứu sống và giải độc cho {_targetState.name}!</color>");
                 }
                 else
                 {
-                    _targetState.Revive(percentToReduceOnBasicRevive);
+                    _targetState.Revive(percentToReduceOnBasicRevive, rescuerRef);
                     Debug.Log($"<color=#FFAA00>[RescueInteractable] {rescuerPlayer.name} sơ cứu thô sơ cho {_targetState.name} (không có Vaccine)!</color>");
                 }
             }

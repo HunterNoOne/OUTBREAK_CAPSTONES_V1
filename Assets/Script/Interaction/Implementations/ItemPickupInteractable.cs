@@ -2,6 +2,7 @@ using Fusion;
 using Outbreak.Crafting;
 using UnityEngine;
 using Outbreak.Inventory;
+using Outbreak.Game;
 using OUTBREAK.Game;
 
 namespace Outbreak.Interaction
@@ -14,7 +15,7 @@ namespace Outbreak.Interaction
     {
         [Header("Item Data")]
         [SerializeField] private string itemId   = "item_medkit";
-        [SerializeField] private string itemName = "Băng Gạc Y Tế";
+        [SerializeField] private string itemName = "Medical Bandage";
         [SerializeField] private int    amount   = 1;
 
         [Header("World Pickup Physics")]
@@ -101,15 +102,15 @@ namespace Outbreak.Interaction
             {
                 case 0:
                     itemId = "item_seed_mint";
-                    itemName = "Hạt bạc hà";
+                    itemName = "Mint Seeds";
                     break;
                 case 1:
                     itemId = "item_seed_aloe";
-                    itemName = "Hạt nha đam";
+                    itemName = "Aloe Seeds";
                     break;
                 default:
                     itemId = "item_seed_herb";
-                    itemName = "Hạt thảo dược";
+                    itemName = "Herb Seeds";
                     break;
             }
             _currentItemId = itemId;
@@ -197,11 +198,11 @@ namespace Outbreak.Interaction
                 string currentId = CurrentItemId;
                 if (!inv.CanAddItem(currentId, dAmt))
                 {
-                    return $"[Túi đồ đầy] Không thể nhặt thêm {dName}";
+                    return $"[Inventory Full] Cannot carry more {dName}";
                 }
             }
 
-            return $"[E] Nhặt {dName} x{dAmt}";
+            return $"[E] Pick up {dName} x{dAmt}";
         }
 
         public override void OnInteract(PlayerController player)
@@ -230,6 +231,7 @@ namespace Outbreak.Interaction
                     if (added)
                     {
                         Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt}, Pin: {NetworkDurability})");
+                        ReportTaskCompleteIfAny();
                         Runner.Despawn(Object);
                     }
                     else
@@ -245,12 +247,22 @@ namespace Outbreak.Interaction
                 if (added)
                 {
                     Debug.Log($"[ItemPickup] {player.name} nhặt thành công {currentName} (ID: {currentId}, x{currentAmt}) [Offline Mode]");
+                    ReportTaskCompleteIfAny();
                     Destroy(gameObject);
                 }
                 else
                 {
                     Debug.LogWarning("[ItemPickup] Không thể thêm vào kho đồ (Offline)!");
                 }
+            }
+        }
+
+        private void ReportTaskCompleteIfAny()
+        {
+            GameTaskObject taskObj = GetComponent<GameTaskObject>();
+            if (taskObj != null && !taskObj.IsCompleted)
+            {
+                taskObj.ReportComplete();
             }
         }
 

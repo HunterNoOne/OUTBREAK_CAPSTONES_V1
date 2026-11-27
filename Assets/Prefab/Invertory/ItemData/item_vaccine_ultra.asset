@@ -13,11 +13,8 @@ MonoBehaviour:
   m_Name: item_vaccine_ultra
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_vaccine_ultra
-  itemName: "V\u1EAFc-xin \u0110\u1EB7c Hi\u1EC7u"
-  description: "Huy\u1EBFt thanh kh\xE1ng nguy\xEAn \u0111\u1EB7c hi\u1EC7u t\u1ED1i
-    th\u01B0\u1EE3ng. Ti\xEAm c\u1EF1 ly g\u1EA7n (1.8m) v\xE0o Infected \u0111\u1EC3
-    thanh l\u1ECDc m\u1EA7m b\u1EC7nh. Khi gi\u1EA3i c\u1EE9u h\u1EBFt to\xE0n b\u1ED9
-    qu\xE1i v\u1EADt s\u1EBD k\xEDch ho\u1EA1t CHI\u1EBEN TH\u1EAENG TR\u1EACN \u0110\u1EA4U!"
+  itemName: "Specific Vaccine"
+  description: "Ultimate specific antigen serum. Inject into Infected at close range (1.8m)."
   icon: {fileID: 21300000, guid: e1a333300d2844c48bce853cc32ba701, type: 3}
   maxStack: 1
   itemType: 0

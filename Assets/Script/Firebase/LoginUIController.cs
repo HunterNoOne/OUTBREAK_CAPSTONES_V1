@@ -38,7 +38,7 @@ public class LoginUIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI regStatusText;
 
     [Header("Scene Transition")]
-    [SerializeField] private string nextSceneName = "Trieu_Lobby_V2";
+    [SerializeField] private string nextSceneName = "Trieu_Lobby_V3";
 
     private Coroutine _otpCooldownCoroutine;
 
@@ -85,7 +85,7 @@ public class LoginUIController : MonoBehaviour
         {
             if (loginEmailField.placeholder is TextMeshProUGUI emailPlaceholder)
             {
-                emailPlaceholder.text = "Tên tài khoản hoặc Email";
+                emailPlaceholder.text = "Username or Email";
                 emailPlaceholder.textWrappingMode = TextWrappingModes.NoWrap;
             }
             else
@@ -93,7 +93,7 @@ public class LoginUIController : MonoBehaviour
                 var ph = loginEmailField.GetComponentInChildren<TextMeshProUGUI>(true);
                 if (ph != null && (ph.name.Contains("Placeholder") || ph.text.Contains("Email")))
                 {
-                    ph.text = "Tên tài khoản hoặc Email";
+                    ph.text = "Username hoặc Email";
                     ph.textWrappingMode = TextWrappingModes.NoWrap;
                 }
             }
@@ -305,20 +305,20 @@ public class LoginUIController : MonoBehaviour
 
         if (string.IsNullOrWhiteSpace(identifier) || string.IsNullOrWhiteSpace(pass))
         {
-            SetStatus("Vui lòng nhập đầy đủ Tài khoản/Email và Mật khẩu.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Please enter your account/email and password.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
-        SetStatus("Đang xác thực tài khoản...", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Authenticating account..", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
-        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "ĐANG XÁC THỰC...";
+        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "AUTHENTICATING...";
         FirebaseAuthManager.Instance.LoginWithEmail(identifier, pass);
     }
 
     private void OnGoogleLoginClicked()
     {
-        Debug.Log("[LoginUIController] Đã bấm nút Đăng nhập Google! Đang mở trình duyệt...");
-        SetStatus("Đang mở trình duyệt để đăng nhập Google...", new Color(0f, 0.96f, 1f, 1f));
+        Debug.Log("[LoginUIController] Google Login button clicked! Opening browser...");
+        SetStatus("Opening browser for Google login...", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.LoginWithGoogle();
     }
@@ -330,11 +330,11 @@ public class LoginUIController : MonoBehaviour
 
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
         {
-            SetStatus("Vui lòng nhập địa chỉ Email hợp lệ để nhận mã OTP.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Please enter a valid email address to receive the OTP code.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
-        SetStatus("Đang kiểm tra email và gửi mã OTP...", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Checking email and sending OTP code...", new Color(0f, 0.96f, 1f, 1f));
         if (sendOtpBtn) sendOtpBtn.interactable = false;
         FirebaseAuthManager.Instance.SendRegisterOtp(email, username);
     }
@@ -346,23 +346,23 @@ public class LoginUIController : MonoBehaviour
 
         if (string.IsNullOrWhiteSpace(username))
         {
-            SetStatus("Vui lòng nhập Tên tài khoản.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Please enter Account Name.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
         if (username.Length < 3)
         {
-            SetStatus("Tên tài khoản phải có ít nhất 3 ký tự.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Account name must have at least 3 characters.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
         if (string.IsNullOrWhiteSpace(pass) || pass.Length < 6)
         {
-            SetStatus("Mật khẩu phải có ít nhất 6 ký tự.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Password must have at least 6 characters.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
-        SetStatus("Đang tạo tài khoản...", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Creating Account.....", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.RegisterWithUsernamePassword(username, pass);
     }
@@ -371,14 +371,14 @@ public class LoginUIController : MonoBehaviour
 
     private void HandleLoginSuccess(UserProfileData profile)
     {
-        SetStatus($"Truy cập thành công! Chào mừng {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
-        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "THÀNH CÔNG // READY";
+        SetStatus($"Assess Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "SUCCESS // READY";
         StartCoroutine(LoadNextScene(1.0f));
     }
 
     private void HandleRegisterSuccess(UserProfileData profile)
     {
-        SetStatus($"Đăng ký thành công! Chào mừng {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        SetStatus($"Registered Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
         StartCoroutine(LoadNextScene(1.0f));
     }
 
@@ -394,7 +394,7 @@ public class LoginUIController : MonoBehaviour
     {
         SetStatus(error, new Color(1f, 0.35f, 0.35f, 1f));
         SetButtonsInteractable(true);
-        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "TRUY CẬP TRẠM // LOGIN";
+        if (loginSubmitBtnText != null) loginSubmitBtnText.text = "ACCESS STATION // LOGIN";
         if (sendOtpBtn && _otpCooldownCoroutine == null)
             sendOtpBtn.interactable = true;
     }
@@ -427,12 +427,12 @@ public class LoginUIController : MonoBehaviour
         int remaining = seconds;
         while (remaining > 0)
         {
-            if (sendOtpBtnText) sendOtpBtnText.text = $"Gửi lại ({remaining}s)";
+            if (sendOtpBtnText) sendOtpBtnText.text = $"Send Again in ({remaining}s)";
             yield return new WaitForSeconds(1f);
             remaining--;
         }
 
-        if (sendOtpBtnText) sendOtpBtnText.text = "Gửi Mã OTP";
+        if (sendOtpBtnText) sendOtpBtnText.text = "Send OTP";
         if (sendOtpBtn) sendOtpBtn.interactable = true;
         _otpCooldownCoroutine = null;
     }
@@ -441,11 +441,14 @@ public class LoginUIController : MonoBehaviour
     {
         yield return new WaitForSeconds(delay);
         
-        string target = string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase)
-            ? "Trieu_Lobby_V2"
+        string target = string.IsNullOrEmpty(nextSceneName) 
+            || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) 
+            || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase)
+            || nextSceneName.Equals("Trieu_Lobby_V2", System.StringComparison.OrdinalIgnoreCase)
+            ? "Trieu_Lobby_V3"
             : nextSceneName;
 
-        Debug.Log($"[LoginUIController] ➡️ Đang chuyển sang scene '{target}'...");
+        Debug.Log($"[LoginUIController] ➡️ Changing scene '{target}'...");
         SceneManager.LoadScene(target);
     }
 
@@ -494,8 +497,11 @@ public class LoginUIController : MonoBehaviour
         if (!statusText) statusText = root.Find("Panel_LoginCard/Form_Login/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
         if (!regStatusText) regStatusText = root.Find("Panel_LoginCard/Form_Register/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
 
-        if (string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase))
-            nextSceneName = "Trieu_Lobby_V2";
+        if (string.IsNullOrEmpty(nextSceneName) 
+            || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) 
+            || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase)
+            || nextSceneName.Equals("Trieu_Lobby_V2", System.StringComparison.OrdinalIgnoreCase))
+            nextSceneName = "Trieu_Lobby_V3";
     }
 
 #if UNITY_EDITOR

@@ -32,7 +32,6 @@ namespace Outbreak.Game
         [Header("Match Progression (GDD 7.0)")]
         [Networked] private MatchAct NetworkedCurrentAct { get; set; } = MatchAct.Act1_Power;
         [Networked] private float NetworkedMatchTimer { get; set; } = 1500f; // 25 phút = 1500 giây
-        [Networked] private NetworkBool NetworkedIsEvacOvertime { get; set; }
 
         private MatchAct _localCurrentAct = MatchAct.Act1_Power;
         public MatchAct CurrentAct
@@ -53,17 +52,6 @@ namespace Outbreak.Game
             {
                 _localMatchTimer = value;
                 if (Object != null && Object.IsValid && HasStateAuthority) NetworkedMatchTimer = value;
-            }
-        }
-
-        private bool _localIsEvacOvertime;
-        public bool IsEvacOvertime
-        {
-            get => (Object != null && Object.IsValid) ? (bool)NetworkedIsEvacOvertime : _localIsEvacOvertime;
-            set
-            {
-                _localIsEvacOvertime = value;
-                if (Object != null && Object.IsValid && HasStateAuthority) NetworkedIsEvacOvertime = value;
             }
         }
 
@@ -128,9 +116,6 @@ namespace Outbreak.Game
         private float _survivorCheckTimer = 0f;
         private const float SURVIVOR_CHECK_INTERVAL = 0.5f; // Tối ưu: Quét mỗi 0.5s thay vì mỗi tick 60Hz
 
-        // UI Cache để tránh FindObjects lặp lại
-        private QuizUIController _cachedQuizUI;
-
         // Events
         public event Action<MatchAct> OnActChanged;
         public event Action<GameTaskObject> OnTaskCompleted;
@@ -178,11 +163,18 @@ namespace Outbreak.Game
                 IsGameLost = false;
 
                 StartCoroutine(WaitAndInitMatchTasks());
+                StartCoroutine(PreloadEvacQuizPoolRoutine());
             }
             else
             {
-                // Client load scene xin Host đồng bộ nhiệm vụ
+                // Client load scene xin Host đồng bộ nhiệm vụ & bộ câu hỏi Quiz Sơ Tán
                 StartCoroutine(ClientSyncRoutine());
+                RPC_RequestEvacQuizPoolSync();
+            }
+
+            if (CurrentAct == MatchAct.Evacuation)
+            {
+                EvacuationHUD.EnsureInstance();
             }
         }
 
@@ -213,9 +205,9 @@ namespace Outbreak.Game
                 }
 
                 // 4. Kiểm tra điều kiện hết giờ trận đấu (25:00)
-                if (MatchTimer <= 0f && !IsEvacOvertime)
+                if (MatchTimer <= 0f)
                 {
-                    TriggerInfectedWin("Hết 25 phút! Trực thăng không thể tiếp cận viện nghiên cứu.");
+                    TriggerInfectedWin("Hết 25 phút! Trực thăng không thể tiếp cận viện nghiên cứu.", Outbreak.Game.MatchEndReason.TimeUp);
                 }
 
                 // 5. Kiểm tra nếu tất cả Survivor gục (chạy theo chu kỳ để tối ưu CPU)
@@ -244,8 +236,19 @@ namespace Outbreak.Game
                 {
                     case nameof(CurrentAct):
                     case "NetworkedCurrentAct":
+                        if (CurrentAct == MatchAct.Evacuation)
+                        {
+                            EvacuationHUD.EnsureInstance();
+                        }
                         OnActChanged?.Invoke(CurrentAct);
-                        if (!IsPhaseMode) UpdateActTasks(CurrentAct);
+                        if (!IsPhaseMode)
+                        {
+                            UpdateActTasks(CurrentAct);
+                            if (Object != null && Object.IsValid && !HasStateAuthority)
+                            {
+                                RPC_RequestTaskSync();
+                            }
+                        }
                         break;
                     case nameof(IsGameWon):
                     case "NetworkedIsGameWon":
@@ -256,6 +259,10 @@ namespace Outbreak.Game
                         if (IsGameLost) OnGameLostLocal();
                         break;
                     case nameof(CurrentEvacState):
+                        if (CurrentAct == MatchAct.Evacuation)
+                        {
+                            EvacuationHUD.EnsureInstance();
+                        }
                         OnEvacStateChanged?.Invoke(CurrentEvacState);
                         break;
                     case nameof(SelectedHelipadIndex):
@@ -357,6 +364,11 @@ namespace Outbreak.Game
 
             Debug.Log($"<color=#00FFA3>[TaskManager] === BƯỚC SANG {GetActTitle(CurrentAct)}! Thưởng +60 EXP cho Infected. ===</color>");
 
+            if (CurrentAct == MatchAct.Evacuation)
+            {
+                EvacuationHUD.EnsureInstance();
+            }
+
             OnActChanged?.Invoke(CurrentAct);
             if (!IsPhaseMode) UpdateActTasks(CurrentAct);
         }
@@ -371,11 +383,11 @@ namespace Outbreak.Game
         {
             return act switch
             {
-                MatchAct.Act1_Power => "HỒI 1: KHỞI ĐỘNG NGUỒN ĐIỆN & BIẾN ÁP",
-                MatchAct.Act2_Labs => "HỒI 2: PHÂN TÍCH MẪU & THU THẬP TÀI LIỆU",
-                MatchAct.Act3_Vaccine => "HỒI 3: ĐIỀU CHẾ VACCINE HOÀN CHỈNH",
-                MatchAct.Evacuation => "GIAI ĐOẠN SƠ TÁN: BÃI ĐÁP TRỰC THĂNG",
-                _ => "KẾT THÚC TRẬN ĐẤU"
+                MatchAct.Act1_Power => "ACT 1: RESTORE POWER GRID & TRANSFORMERS",
+                MatchAct.Act2_Labs => "ACT 2: ANALYZE SAMPLES & GATHER DOCUMENTS",
+                MatchAct.Act3_Vaccine => "ACT 3: SYNTHESIZE COMPLETE VACCINE",
+                MatchAct.Evacuation => "EVACUATION PHASE: HELIPAD",
+                _ => "MATCH CONCLUDED"
             };
         }
 
@@ -389,11 +401,16 @@ namespace Outbreak.Game
             CurrentAct = MatchAct.End;
             CompletedTasks = 4;
             Debug.Log("<color=#00FFA3>>>> NGĂN DỊCH CHIẾN THẮNG! Trực thăng đã cứu toàn đội! <<<</color>");
+            MatchStatsTracker.GetOrCreate()
+                .SubmitMatchResultOnce(MatchResult.ContainmentWin, MatchEndReason.VaccineDelivered, ElapsedTime);
         }
 
-        public void TriggerInfectedWin(string reason = "")
+        public void TriggerInfectedWin(string reason = "", MatchEndReason endReason = MatchEndReason.AllSurvivorsDown)
         {
             if (!HasStateAuthority || IsGameWon || IsGameLost) return;
+
+            MatchStatsTracker.GetOrCreate()
+                .SubmitMatchResultOnce(MatchResult.OutbreakWin, endReason, ElapsedTime);
 
             // Ghi trước IsGameLost để client đọc được cùng lúc khi hiện màn thắng.
             InfectedWinReason = string.IsNullOrEmpty(reason) ? "" : reason;
@@ -422,29 +439,15 @@ namespace Outbreak.Game
                 if (victoryUI != null)
                 {
                     victoryUI.ShowVictory(SelectedHelipadIndex, ElapsedTime);
-                    StartCoroutine(ShowDebriefingQuizAfterDelay(5f));
                     return;
                 }
 
                 WinScreenUI.GetOrCreate().Show(MatchOutcome.ContainmentWin);
-                StartCoroutine(ShowDebriefingQuizAfterDelay(5f));
                 return;
             }
 
             // Infected thắng: màn key art + nhạc, Host đưa cả phòng về Lobby sau đếm ngược (TaskManager.Outbreak.cs).
             ShowOutbreakEndgame();
-        }
-
-        private IEnumerator ShowDebriefingQuizAfterDelay(float delay)
-        {
-            yield return new WaitForSeconds(delay);
-            if (_cachedQuizUI == null)
-                _cachedQuizUI = FindFirstObjectByType<QuizUIController>(FindObjectsInactive.Include);
-
-            if (_cachedQuizUI != null)
-            {
-                _cachedQuizUI.gameObject.SetActive(true);
-            }
         }
 
         public static void AddExpToAllInfected(float exp)

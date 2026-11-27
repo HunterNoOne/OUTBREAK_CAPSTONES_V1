@@ -87,7 +87,7 @@ namespace OUTBREAK.Game
                     {
                         disease = profile.diseaseToApply;
                     }
-                    target.ApplyDamageAndDisease(hitDamage * (stats != null ? stats.DamageMultiplier : 1f), disease);
+                    target.ApplyDamageAndDisease(hitDamage * (stats != null ? stats.DamageMultiplier : 1f), disease, attacker.Object.InputAuthority);
                     if (attacker.IsInfected)
                     {
                         abilities?.ResolveStrike(target);

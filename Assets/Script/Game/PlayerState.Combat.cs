@@ -97,11 +97,16 @@ namespace OUTBREAK.Game
         }
 
        
-        public void ApplyDamageAndDisease(float damageAdded, DiseaseType disease)
+        private PlayerRef _lastAttacker;
+
+        public void ApplyDamageAndDisease(float damageAdded, DiseaseType disease, PlayerRef attacker = default)
         {
             if (!HasStateAuthority) return;
             if (IsInfected)        return; // Infected không nhận đòn lethal
             if (IsIncapacitated)   return; // Đang gục không nhận thêm
+
+            if (attacker != PlayerRef.None)
+                _lastAttacker = attacker;
 
             // CƠ CHẾ KHẨU TRANG (Mask): Triệt tiêu đòn tấn công dạng khí độc / mầm bệnh
             if (HasMaskEquipped && disease != DiseaseType.None)
@@ -243,6 +248,9 @@ namespace OUTBREAK.Game
         {
             IsIncapacitated     = true;
 
+            if (_lastAttacker != PlayerRef.None)
+                Outbreak.Game.MatchStatsTracker.Instance?.RecordDownInflicted(_lastAttacker);
+
             // Thời gian gục ngã thay đổi theo TẦNG bệnh đang mắc lúc gục (tầng nặng → mau hết giờ hơn).
             StatusTier tier = GetCurrentTierData(out int tierIndex);
             float incapMultiplier = tierIndex >= 0 ? tier.incapacitationTimeMultiplier : 1f;
@@ -253,10 +261,14 @@ namespace OUTBREAK.Game
         }
 
 
-        public void Revive(float percentToReduce)
+        public void Revive(float percentToReduce, PlayerRef rescuer = default)
         {
             if (!HasStateAuthority || !IsIncapacitated) return;
 
+            if (rescuer != PlayerRef.None)
+                Outbreak.Game.MatchStatsTracker.Instance?.RecordRescue(rescuer);
+
+            _lastAttacker = PlayerRef.None;
             IsIncapacitated     = false;
             IncapacitationTimer = 0f;
             _hasFiredConversionWarning = false;

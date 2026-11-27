@@ -1,29 +1,174 @@
-using System;
-using System.Collections.Generic;
 using Fusion;
 using Outbreak.Inventory;
-using Outbreak.Interaction;
 using OUTBREAK.Game;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Outbreak.Game
 {
     /// <summary>
-    /// MG4 — đong A/B/C, xuất ống gần ổn định, gắn vào picpod2, lọ vỡ.
+    /// MG4 — Bước 0 (nhặt/lắp 3 lọ rỗng) & Bước 1 (đong A/B/C, xuất ống gần ổn định, gắn vào picpod2, lọ vỡ).
     /// </summary>
     public partial class ChemicalMixingStation
     {
         public int SelectedSourceVial => _selectedSourceVial;
 
-        // ── Thao tác UI Bước 1: Đong dung dịch ────────────────────────────
+        // ── Bước 0: Nhặt & Lắp 3 lọ rỗng ─────────────────────────────────
+
+        public int CountEmptyPhialsInInventory(PlayerController player)
+        {
+            InventoryManager inventory = player != null ? player.Inventory : null;
+            return inventory != null ? inventory.CountItem(emptyPhialItemId) : 0;
+        }
+
+        public bool LocalPlayerHasEmptyPhialsReady()
+            => CountEmptyPhialsInInventory(_localPlayer) >= RequiredEmptyPhials;
+
+        public bool AreEmptyPhialsPendingLoad()
+        {
+            try
+            {
+                if (!CanReadNetworkedState())
+                    EnsureOfflineInitialized();
+                return !EmptyPhialsLoaded;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        public int NextEmptyPhialSlot()
+        {
+            int mask = 0;
+            if (CanReadNetworkedState()) mask = EmptyPhialsInsertedMask;
+            for (int i = 0; i < RequiredEmptyPhials; i++)
+            {
+                if ((mask & (1 << i)) == 0) return i;
+            }
+            return -1;
+        }
+
+        public bool IsEmptyPhialInserted(int index)
+        {
+            if (index < 0 || index > 2) return false;
+            if (!CanReadNetworkedState()) return false;
+            return (EmptyPhialsInsertedMask & (1 << index)) != 0;
+        }
+
+        public int CountInsertedEmptyPhials()
+        {
+            if (!CanReadNetworkedState()) return 0;
+            int mask = EmptyPhialsInsertedMask;
+            int count = 0;
+            for (int i = 0; i < RequiredEmptyPhials; i++)
+            {
+                if ((mask & (1 << i)) != 0) count++;
+            }
+            return count;
+        }
+
+        public bool LocalPlayerHoldsAnyEmptyPhial()
+        {
+            InventoryManager inventory = _localPlayer != null ? _localPlayer.Inventory : null;
+            return inventory != null && inventory.HasItem(emptyPhialItemId);
+        }
+
+        public bool LocalPlayerHoldsPhial(int index)
+            => index >= 0 && index < RequiredEmptyPhials && LocalPlayerHoldsAnyEmptyPhial();
+
+        public bool TryLoadEmptyPhials(PlayerController player)
+        {
+            EnsureOfflineInitialized();
+            if (player == null || !player.HasInputAuthority) return false;
+            if (IsComplete || IsCoolingDown) return false;
+            if (EmptyPhialsLoaded) return true;
+
+            int next = NextEmptyPhialSlot();
+            if (next < 0) return true;
+
+            InventoryManager inventory = player.Inventory;
+            if (inventory == null || !inventory.HasItem(emptyPhialItemId))
+            {
+                _feedback = $"Cần {EmptyPhialDisplayName} trong túi để đưa vào bàn.";
+                RefreshChemicalUI(_chemicalTaskUI);
+                return false;
+            }
+
+            if (!IsNetworkValid)
+            {
+                inventory.RequestRemoveItemById(emptyPhialItemId, 1);
+                ApplyInsertEmptyPhialOnAuthority(next);
+            }
+            else if (HasStateAuthority)
+            {
+                if (!inventory.RemoveItemById(emptyPhialItemId, 1))
+                {
+                    _feedback = $"Cần {EmptyPhialDisplayName} trong túi để đưa vào bàn.";
+                    RefreshChemicalUI(_chemicalTaskUI);
+                    return false;
+                }
+                ApplyInsertEmptyPhialOnAuthority(next);
+            }
+            else if (player.Object != null)
+            {
+                RPC_RequestLoadEmptyPhials(player.Object.Id, next);
+                _feedback = $"Đang đưa {EmptyPhialDisplayName} vào bàn.";
+                RefreshWorldVialVisuals();
+                RefreshChemicalUI(_chemicalTaskUI);
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+
+            _feedback = EmptyPhialsLoaded
+                ? "Đã lắp đủ 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1)."
+                : $"Đã đưa {EmptyPhialDisplayName} vào bàn ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
+            RefreshWorldVialVisuals();
+            RefreshChemicalUI(_chemicalTaskUI);
+            return true;
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestLoadEmptyPhials(NetworkId playerId, int phialIndex, RpcInfo info = default)
+        {
+            if (IsComplete || IsCoolingDown || EmptyPhialsLoaded) return;
+            if (!TrySurvivorAtStation(playerId, info, out PlayerController player)) return;
+            if (phialIndex < 0 || phialIndex > 2) return;
+            if ((EmptyPhialsInsertedMask & (1 << phialIndex)) != 0) return;
+
+            InventoryManager inventory = player.Inventory;
+            if (inventory == null || !inventory.HasItem(emptyPhialItemId))
+                return;
+            if (!inventory.RemoveItemById(emptyPhialItemId, 1))
+                return;
+
+            ApplyInsertEmptyPhialOnAuthority(phialIndex);
+        }
+
+        private void ApplyInsertEmptyPhialOnAuthority(int phialIndex)
+        {
+            if (phialIndex < 0 || phialIndex > 2 || EmptyPhialsLoaded) return;
+            if ((EmptyPhialsInsertedMask & (1 << phialIndex)) != 0) return;
+
+            EmptyPhialsInsertedMask |= 1 << phialIndex;
+            if (EmptyPhialsInsertedMask == 0b111)
+            {
+                EmptyPhialsLoaded = true;
+                SynthesisStage = StageVialMeasuring;
+            }
+            RefreshWorldVialVisuals();
+        }
+
+        // ── Bước 1: Thao tác UI Đong dung dịch ────────────────────────────
 
         public void OnVialClicked(int vialIndex)
         {
             if (!_isOpen || _isFormulaView || vialIndex < 0 || vialIndex > 2) return;
             if (!EmptyPhialsLoaded)
             {
-                _feedback = $"Cần đưa đủ {Mg4EmptyPhialItems.RequiredCount} lọ rỗng vào bàn trước khi đong.";
+                _feedback = $"Cần đưa đủ {RequiredEmptyPhials} lọ rỗng vào bàn trước khi đong.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }
@@ -103,14 +248,14 @@ namespace Outbreak.Game
             // Đã xuất rồi và vẫn còn ống trên người → không nhân bản.
             if (PreparedVialExported && inventory.HasItem(preparedVialItemId))
             {
-                _feedback = $"Bạn đã có {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang máy picpod2 để gắn.";
+                _feedback = $"Bạn đã có {NearStableDisplayName}. Mang sang máy picpod2 để gắn.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return true;
             }
 
             if (!inventory.AddItemToToolbarAndSelect(preparedVialItemId, 1))
             {
-                _feedback = $"Túi/toolbar đầy — không thể lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Hãy dọn chỗ rồi thử lại.";
+                _feedback = $"Túi/toolbar đầy — không thể lấy {NearStableDisplayName}. Hãy dọn chỗ rồi thử lại.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return false;
             }
@@ -118,15 +263,13 @@ namespace Outbreak.Game
             if (!IsNetworkValid)
             {
                 ApplyExportPreparedVialOnAuthority();
-                RefreshWorldVialVisuals();
-                RefreshChemicalUI(_chemicalTaskUI);
             }
             else if (player.Object != null)
             {
                 RPC_RequestExportPreparedVial(player.Object.Id);
             }
 
-            _feedback = $"Đã lấy {Mg4EmptyPhialItems.NearStableDisplayName}. Mang sang máy picpod2 để gắn vào khoang.";
+            _feedback = $"Đã lấy {NearStableDisplayName}. Mang sang máy picpod2 để gắn vào khoang.";
             RefreshWorldVialVisuals();
             RefreshChemicalUI(_chemicalTaskUI);
             return true;
@@ -166,17 +309,17 @@ namespace Outbreak.Game
             if (_localPlayer == null) return;
             if (!TryInsertPreparedVial(_localPlayer))
             {
-                _feedback = $"Cần cầm {Mg4EmptyPhialItems.NearStableDisplayName} trong túi rồi mới đặt vào máy.";
+                _feedback = $"Cần cầm {NearStableDisplayName} trong túi rồi mới đặt vào máy.";
             }
             else
             {
-                _feedback = $"Đã đặt {Mg4EmptyPhialItems.NearStableDisplayName} vào máy. Lọ đã mất khỏi túi.";
+                _feedback = $"Đã đặt {NearStableDisplayName} vào máy. Lọ đã mất khỏi túi.";
             }
             RefreshWorldVialVisuals();
             RefreshChemicalUI(_chemicalTaskUI);
         }
 
-        // ── Gửi yêu cầu qua mạng (Hỗ trợ cả Fusion & Offline) ────────────
+        // ── Gửi yêu cầu đong/gắn qua mạng (Hỗ trợ cả Fusion & Offline) ───
 
         private void RequestPourVial(int sourceIndex, int targetIndex)
         {
@@ -245,7 +388,7 @@ namespace Outbreak.Game
             {
                 SynthesisStage = StageVialReadyToInsert;
                 _feedback =
-                    $"Chính xác! Lọ C đã có đúng {TargetC} ml. Hãy bấm [LẤY {Mg4EmptyPhialItems.NearStableDisplayName.ToUpperInvariant()}].";
+                    $"Chính xác! Lọ C đã có đúng {TargetC} ml. Hãy bấm [LẤY {NearStableDisplayName.ToUpperInvariant()}].";
                 return;
             }
 
@@ -303,7 +446,7 @@ namespace Outbreak.Game
             CurrentTemp = StartTemp;
             ThermalMovesUsed = 0;
             _feedback =
-                $"Đã gắn {Mg4EmptyPhialItems.NearStableDisplayName} vào picpod2! " +
+                $"Đã gắn {NearStableDisplayName} vào picpod2! " +
                 "Điều nhiệt 3 khoang về đúng 50 (cần bản chính thức).";
         }
 

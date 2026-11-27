@@ -226,10 +226,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.4
-  promptMessage: "Nh\u1EB7t S\xFAng \u0110i\u1EC7n [E]"
+  promptMessage: "[E] Pick up Stun Gun"
   maxInteractionDistance: 3
   itemId: item_electric_pistol
-  itemName: "S\xFAng \u0110i\u1EC7n T\xEA Li\u1EC7t"
+  itemName: "Stun Gun"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

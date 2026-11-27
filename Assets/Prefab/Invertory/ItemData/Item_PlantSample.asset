@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_PlantSample
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_plant_sample
-  itemName: "M\u1EABu c\xE2y"
-  description: "Thu ho\u1EA1ch t\u1EEB ch\u1EADu. D\xF9ng \u0111\u1EC3 ch\u1EBF vaccine."
+  itemName: "Plant Sample"
+  description: "Botanical specimen used for laboratory research and crafting."
   icon: {fileID: 0}
   maxStack: 5
   itemType: 3

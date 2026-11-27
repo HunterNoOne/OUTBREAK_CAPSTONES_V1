@@ -169,7 +169,7 @@ namespace Outbreak.Game
             headerBar.AddComponent<Image>().color = new Color(0.05f, 0.25f, 0.23f, 1f);
             TMP_Text bannerLabel = CreateTmp("BannerText", headerBar.transform, new Vector2(0f, 0f), new Vector2(760f, 50f),
                 22f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
-            bannerLabel.text = "OUTBREAK / LAB3 — HỒ SƠ ĐIỀU CHẾ VACCINE";
+            bannerLabel.text = "OUTBREAK / LAB3 — VACCINE SYNTHESIS DOSSIER";
 
             _paperSubHeaderText = CreateTmp("PaperSubHeader", _paperCardRoot.transform, new Vector2(0f, 214f), new Vector2(760f, 36f),
                 18f, new Color(0.12f, 0.28f, 0.26f, 1f), TextAlignmentOptions.Left, FontStyles.Bold);
@@ -311,7 +311,7 @@ namespace Outbreak.Game
 
             TMP_Text leftHeading = CreateTmp("LeftHeading", leftCard.transform, new Vector2(0f, 214f), new Vector2(520f, 34f),
                 21f, new Color(0.09f, 0.24f, 0.34f, 1f), TextAlignmentOptions.Left, FontStyles.Bold);
-            leftHeading.text = "Câu đố 1 – Đong dung dịch (Bàn lab)";
+            leftHeading.text = "Puzzle 1 – Liquid Measuring (Lab Bench)";
 
             _vialSubHeaderText = CreateTmp("VialSubHeader", leftCard.transform, new Vector2(0f, 180f), new Vector2(520f, 28f),
                 16f, new Color(0.32f, 0.36f, 0.38f, 1f), TextAlignmentOptions.Left, FontStyles.Normal);
@@ -361,18 +361,18 @@ namespace Outbreak.Game
                 // Nhãn tên Lọ A / Lọ B / Lọ C bên dưới
                 _vialNameTexts[i] = CreateTmp("VialName", vialSlot.transform, new Vector2(0f, -108f), new Vector2(125f, 30f),
                     18f, new Color(0.10f, 0.14f, 0.16f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
-                _vialNameTexts[i].text = $"Lọ {VaccineSynthesisPuzzle.VialName(i)}";
+                _vialNameTexts[i].text = $"Vial {VaccineSynthesisPuzzle.VialName(i)}";
             }
 
             TMP_Text vialHintFooter = CreateTmp("VialHintFooter", leftCard.transform, new Vector2(0f, -152f), new Vector2(520f, 26f),
                 15f, new Color(0.38f, 0.42f, 0.44f, 1f), TextAlignmentOptions.Left, FontStyles.Italic);
-            vialHintFooter.text = "Bấm lọ nguồn → bấm lọ đích. Không có vạch chia.";
+            vialHintFooter.text = "Click source vial → click target vial. No scale markings.";
 
-            _resetVialsButton = CreateStyledButton("ResetVialsBtn", "ĐẶT LẠI LỌ", leftCard.transform,
+            _resetVialsButton = CreateStyledButton("ResetVialsBtn", "RESET VIALS", leftCard.transform,
                 new Vector2(-145f, -204f), new Vector2(210f, 48f), new Color(0.32f, 0.38f, 0.40f, 1f), out _);
             _resetVialsButton.onClick.AddListener(() => _station?.ResetVials());
 
-            _insertVialButton = CreateStyledButton("InsertVialBtn", "ĐƯA 3 LỌ RỖNG VÀO BÀN", leftCard.transform,
+            _insertVialButton = CreateStyledButton("InsertVialBtn", "INSERT 3 EMPTY PHIALS", leftCard.transform,
                 new Vector2(110f, -204f), new Vector2(280f, 48f), new Color(0.10f, 0.54f, 0.42f, 1f), out _insertVialButtonLabel);
             _insertVialButtonImage = _insertVialButton.GetComponent<Image>();
             _insertVialButton.onClick.AddListener(() => _station?.ConfirmInsertVial());
@@ -387,7 +387,7 @@ namespace Outbreak.Game
 
             TMP_Text rightHeading = CreateTmp("RightHeading", rightCard.transform, new Vector2(0f, 214f), new Vector2(520f, 34f),
                 21f, new Color(0.09f, 0.24f, 0.34f, 1f), TextAlignmentOptions.Left, FontStyles.Bold);
-            rightHeading.text = "Câu đố 2 – Điều nhiệt (máy picpod2)";
+            rightHeading.text = "Puzzle 2 – Thermal Calibration (picpod2)";
 
             _thermalSubHeaderText = CreateTmp("ThermalSubHeader", rightCard.transform, new Vector2(0f, 180f), new Vector2(520f, 28f),
                 16f, new Color(0.32f, 0.36f, 0.38f, 1f), TextAlignmentOptions.Left, FontStyles.Normal);
@@ -439,7 +439,7 @@ namespace Outbreak.Game
 
                 TMP_Text chamberName = CreateTmp("ChamberName", chamberSlot.transform, new Vector2(0f, -114f), new Vector2(88f, 26f),
                     15.5f, new Color(0.20f, 0.24f, 0.26f, 1f), TextAlignmentOptions.Center, FontStyles.Normal);
-                chamberName.text = $"Khoang {i + 1}";
+                chamberName.text = $"Chamber {i + 1}";
             }
 
             // 3 Nút điều nhiệt HIGH / MID / LOW bên phải 3 cột
@@ -457,13 +457,13 @@ namespace Outbreak.Game
 
             TMP_Text thermalHintFooter = CreateTmp("ThermalHintFooter", rightCard.transform, new Vector2(0f, -152f), new Vector2(520f, 26f),
                 15f, new Color(0.38f, 0.42f, 0.44f, 1f), TextAlignmentOptions.Left, FontStyles.Italic);
-            thermalHintFooter.text = "Mỗi nút tác động cả 3 khoang cùng lúc.";
+            thermalHintFooter.text = "Each button affects all 3 chambers simultaneously.";
 
-            _resetThermalButton = CreateStyledButton("ResetThermalBtn", "ĐẶT LẠI NHIỆT", rightCard.transform,
+            _resetThermalButton = CreateStyledButton("ResetThermalBtn", "RESET TEMP", rightCard.transform,
                 new Vector2(-135f, -204f), new Vector2(220f, 48f), new Color(0.32f, 0.38f, 0.40f, 1f), out _);
             _resetThermalButton.onClick.AddListener(() => _station?.ResetThermal());
 
-            _repairSabotageButton = CreateStyledButton("RepairSabotageBtn", "XÓA CẢNH BÁO NHIỄU", rightCard.transform,
+            _repairSabotageButton = CreateStyledButton("RepairSabotageBtn", "CLEAR WARNING", rightCard.transform,
                 new Vector2(125f, -204f), new Vector2(250f, 48f), new Color(0.72f, 0.38f, 0.14f, 1f), out _);
             _repairSabotageButton.onClick.AddListener(() => _station?.UseRoleAction());
 
@@ -475,7 +475,7 @@ namespace Outbreak.Game
             _thermalLockText.richText = true;
             _placePreparedVialButton = CreateStyledButton(
                 "PlacePreparedVialBtn",
-                "ĐẶT VACCINE GẦN ỔN ĐỊNH VÀO",
+                "INSERT SEMI-SYNTHESIZED VACCINE",
                 _thermalLockOverlay.transform,
                 new Vector2(0f, -110f),
                 new Vector2(420f, 52f),
@@ -543,7 +543,7 @@ namespace Outbreak.Game
                 collectPageButton.gameObject.SetActive(canCollectPage);
                 TMP_Text collectLabel = collectPageButton.GetComponentInChildren<TMP_Text>(true);
                 if (collectLabel != null && canCollectPage)
-                    collectLabel.text = "NHẶT MẢNH PHIẾU VÀO TÚI";
+                    collectLabel.text = "COLLECT FRAGMENT";
             }
         }
 
@@ -562,8 +562,8 @@ namespace Outbreak.Game
             if (titleText != null)
             {
                 titleText.text = context == VaccineSynthesisUiContext.ThermalPod
-                    ? "MG4 – PICPOD2 (GẮN VACCINE GẦN ỔN ĐỊNH + ĐIỀU NHIỆT → VACCINE GỐC)"
-                    : "MG4 – BÀN PHA CHẾ (3 LỌ RỖNG → ĐONG → VACCINE GẦN ỔN ĐỊNH)";
+                    ? "MG4 – PICPOD2 (INSERT SEMI-SYNTHESIZED VACCINE + THERMAL CONTROL → MASTER VACCINE)"
+                    : "MG4 – LAB BENCH (3 EMPTY PHIALS → MEASURE → SEMI-SYNTHESIZED VACCINE)";
             }
             if (statusText != null) statusText.gameObject.SetActive(true);
             if (_paperCardRoot != null) _paperCardRoot.SetActive(false);
@@ -621,16 +621,16 @@ namespace Outbreak.Game
                     int next = station.NextEmptyPhialSlot();
                     bool holdsNext = next >= 0 && station.LocalPlayerHoldsPhial(next);
                     string nextName = next >= 0
-                        ? Mg4EmptyPhialItems.DisplayNameForIndex(next)
-                        : "lọ rỗng";
+                        ? ChemicalMixingStation.EmptyPhialDisplayName
+                        : "empty phial";
                     _vialSubHeaderText.text = holdsNext
-                        ? $"Bước 0: Bấm nút để đưa {nextName} vào bàn. Lọ này sẽ mất khỏi túi."
-                        : $"Bước 0: Cần {nextName} trong túi. Đưa lần lượt A, rồi B, rồi C.";
+                        ? $"Step 0: Press button to insert {nextName} onto bench."
+                        : $"Step 0: Requires {nextName} in inventory ({station.CountInsertedEmptyPhials()}/{ChemicalMixingStation.RequiredEmptyPhials} inserted).";
                 }
                 else
                 {
                     _vialSubHeaderText.text =
-                        $"Yêu cầu: lọ C chứa đúng {station.TargetC} ml  ·  Lượt rót: {station.PoursUsed} / {station.MaxPours}  ·  Giá lọ: {station.SpareVialsLeft}/3";
+                        $"Requirement: Vial C must contain exactly {station.TargetC} ml  ·  Pours: {station.PoursUsed} / {station.MaxPours}  ·  Spare: {station.SpareVialsLeft}/3";
                 }
             }
 
@@ -675,10 +675,10 @@ namespace Outbreak.Game
                     _insertVialButton.interactable = canAct && holdsNext;
                     if (_insertVialButtonLabel != null)
                         _insertVialButtonLabel.text = holdsNext
-                            ? $"ĐƯA {Mg4EmptyPhialItems.DisplayNameForIndex(next).ToUpperInvariant()} VÀO BÀN"
+                            ? $"INSERT {ChemicalMixingStation.EmptyPhialDisplayName.ToUpperInvariant()}"
                             : next >= 0
-                                ? $"CẦN {Mg4EmptyPhialItems.DisplayNameForIndex(next).ToUpperInvariant()} TRONG TÚI"
-                                : "CẦN NHẶT ĐỦ 3 LỌ RỖNG";
+                                ? $"REQUIRES {ChemicalMixingStation.EmptyPhialDisplayName.ToUpperInvariant()}"
+                                : "COLLECT 3 EMPTY PHIALS FIRST";
                 }
                 else
                 {
@@ -691,13 +691,13 @@ namespace Outbreak.Game
                     if (_insertVialButtonLabel != null)
                     {
                         if (stage >= ChemicalMixingStation.StageThermalControl)
-                            _insertVialButtonLabel.text = "ĐÃ GẮN TẠI PICPOD2 ✓";
+                            _insertVialButtonLabel.text = "INSERTED IN PICPOD2 ✓";
                         else if (station.LocalPlayerHasPreparedVial() || station.PreparedVialExported)
-                            _insertVialButtonLabel.text = "ĐÃ CÓ VACCINE GẦN ỔN ĐỊNH — MANG SANG PICPOD2";
+                            _insertVialButtonLabel.text = "VACCINE READY — TAKE TO PICPOD2";
                         else if (vialMeasuredReady)
-                            _insertVialButtonLabel.text = $"LẤY VACCINE GẦN ỔN ĐỊNH ({station.TargetC} ML)";
+                            _insertVialButtonLabel.text = $"TAKE VACCINE ({station.TargetC} ML)";
                         else
-                            _insertVialButtonLabel.text = $"CẦN LỌ C ĐÚNG {station.TargetC} ML";
+                            _insertVialButtonLabel.text = $"REQUIRES VIAL C AT {station.TargetC} ML";
                     }
                 }
             }
@@ -706,7 +706,7 @@ namespace Outbreak.Game
             if (_thermalSubHeaderText != null)
             {
                 _thermalSubHeaderText.text =
-                    $"Mục tiêu: cả 3 khoang = 50  ·  Hỏng nếu < 0 hoặc > 80  ·  Lượt: {station.ThermalMovesUsed} / {station.MaxThermalMoves}";
+                    $"Target: All 3 chambers = 50  ·  Fail if < 0 or > 80  ·  Moves: {station.ThermalMovesUsed} / {station.MaxThermalMoves}";
             }
 
             int[] temps = { station.CurrentTemp.x, station.CurrentTemp.y, station.CurrentTemp.z };
@@ -729,7 +729,7 @@ namespace Outbreak.Game
             {
                 _thermalButtons[i].interactable = canPressThermal;
                 _thermalButtonLabels[i].text = settling
-                    ? $"{btnNames[i]}\n<size=82%>Ổn định…</size>"
+                    ? $"{btnNames[i]}\n<size=82%>Stabilizing…</size>"
                     : $"{btnNames[i]}\n<size=82%>{VaccineSynthesisPuzzle.FormatVector(vecs[i])}</size>";
             }
 
@@ -740,7 +740,7 @@ namespace Outbreak.Game
             {
                 int left = Mathf.CeilToInt(station.ThermalSettleRemainingSeconds);
                 _thermalSubHeaderText.text =
-                    $"Đã đạt 50/50/50 — đang ổn định mẫu vaccine… còn {left}s";
+                    $"Chambers at 50/50/50 — stabilizing vaccine sample… {left}s left";
             }
 
             if (_repairSabotageButton != null)
@@ -759,8 +759,8 @@ namespace Outbreak.Game
                 if (locked && _thermalLockText != null)
                 {
                     _thermalLockText.text = holdsPrepared
-                        ? $"<b>ĐÃ CÓ {Mg4EmptyPhialItems.NearStableDisplayName.ToUpperInvariant()}</b>\n\nBấm nút bên dưới để đặt vào máy.\nLọ này sẽ mất khỏi túi, rồi mới điều nhiệt."
-                        : $"<b>CHƯA CÓ {Mg4EmptyPhialItems.NearStableDisplayName.ToUpperInvariant()}</b>\n\nĐong xong tại bàn lab, lấy lọ gần hoàn thiện,\nrồi quay lại đây để đặt vào máy.";
+                        ? $"<b>{ChemicalMixingStation.NearStableDisplayName.ToUpperInvariant()} READY</b>\n\nClick button below to insert into pod.\nVial will be consumed to begin thermal control."
+                        : $"<b>NO {ChemicalMixingStation.NearStableDisplayName.ToUpperInvariant()}</b>\n\nMeasure solution at lab bench, retrieve semi-synthesized vial,\nthen return here to insert into chamber.";
                 }
             }
         }
@@ -884,7 +884,7 @@ namespace Outbreak.Game
 
         private void CollectMissingPage()
         {
-            if (_station != null) _station.CollectMissingPage();
+            Close();
         }
 
         private void Close()

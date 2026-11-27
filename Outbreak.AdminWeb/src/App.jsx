@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   LayoutDashboard, Users, Package, Trophy, History,
   Bot, BookOpen, ChevronDown, Menu, X, AlertTriangle,
-  Shield, LogOut, Wifi, WifiOff, Activity,
+  Shield, LogOut, Wifi, Activity,
 } from 'lucide-react';
 import { adminApi } from './api';
 import PageOverview   from './pages/PageOverview';
@@ -139,7 +139,7 @@ function PageRankings({ stats }) {
     <div className="p-6">
       <h2 className="text-xl font-bold text-slate-100 mb-4">Bảng Xếp Hạng</h2>
       <div className="card text-slate-400 text-sm">
-        Tính năng Top ELO leaderboard sẽ hiển thị ở đây. Data từ Firestore collection{' '}
+        Tính năng Top leaderboard sẽ hiển thị ở đây. Data từ Firestore collection{' '}
         <code className="text-cyan-400">leaderboard</code>.
       </div>
       {stats && (

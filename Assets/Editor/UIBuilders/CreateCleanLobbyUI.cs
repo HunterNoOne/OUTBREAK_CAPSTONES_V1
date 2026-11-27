@@ -320,7 +320,7 @@ namespace OUTBREAK.Editor
             ebtRect.offsetMax = Vector2.zero;
             TextMeshProUGUI ebTxt = ebTxtObj.AddComponent<TextMeshProUGUI>();
             if (fontBody != null) ebTxt.font = fontBody;
-            ebTxt.text = "◀ RỜI PHÒNG";
+            ebTxt.text = "◀ EXIT ROOM";
             ebTxt.fontSize = 13;
             ebTxt.fontStyle = FontStyles.Bold;
             ebTxt.color = new Color(0.99f, 0.75f, 0.75f, 1f);
@@ -476,7 +476,7 @@ namespace OUTBREAK.Editor
 
             TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
             if (fontTitle != null) tmp.font = fontTitle;
-            tmp.text = "MÃ PHÒNG: OUT-2026";
+            tmp.text = "ROOM CODE: OUT-2026";
             tmp.fontSize = 16;
             tmp.fontStyle = FontStyles.Bold;
             tmp.color = new Color(0.0f, 0.96f, 1.0f, 1.0f); // Cyan neon
@@ -508,7 +508,7 @@ namespace OUTBREAK.Editor
 
             TextMeshProUGUI fbTmp = fbTxtObj.AddComponent<TextMeshProUGUI>();
             if (fontTitle != null) fbTmp.font = fontTitle;
-            fbTmp.text = "ĐÃ SAO CHÉP!";
+            fbTmp.text = "COPIED!";
             fbTmp.fontSize = 11;
             fbTmp.fontStyle = FontStyles.Bold;
             fbTmp.color = Color.white;
@@ -594,7 +594,7 @@ namespace OUTBREAK.Editor
             cbtRect.offsetMax = Vector2.zero;
             TextMeshProUGUI cbTxt = cbTxtObj.AddComponent<TextMeshProUGUI>();
             if (fontTitle != null) cbTxt.font = fontTitle;
-            cbTxt.text = "TẠO PHÒNG";
+            cbTxt.text = "CREATE ROOM";
             cbTxt.fontSize = 12f;
             cbTxt.fontStyle = FontStyles.Bold;
             cbTxt.color = Color.white;
@@ -641,7 +641,7 @@ namespace OUTBREAK.Editor
             phRect.offsetMax = new Vector2(-4f, 0f);
             TextMeshProUGUI phTxt = phObj.AddComponent<TextMeshProUGUI>();
             if (fontTitle != null) phTxt.font = fontTitle;
-            phTxt.text = "NHẬP MÃ...";
+            phTxt.text = "ENTER CODE...";
             phTxt.fontSize = 11.5f;
             phTxt.fontStyle = FontStyles.Italic;
             phTxt.color = new Color(0.45f, 0.65f, 0.75f, 0.55f);
@@ -696,7 +696,7 @@ namespace OUTBREAK.Editor
             jbtRect.offsetMax = Vector2.zero;
             TextMeshProUGUI jbTxt = jbTxtObj.AddComponent<TextMeshProUGUI>();
             if (fontTitle != null) jbTxt.font = fontTitle;
-            jbTxt.text = "VÀO";
+            jbTxt.text = "JOIN";
             jbTxt.fontSize = 12f;
             jbTxt.fontStyle = FontStyles.Bold;
             jbTxt.color = Color.white;
@@ -733,7 +733,7 @@ namespace OUTBREAK.Editor
 
             TextMeshProUGUI hTxt = headerObj.AddComponent<TextMeshProUGUI>();
             if (fontTitle != null) hTxt.font = fontTitle;
-            hTxt.text = "CHỌN BẢN ĐỒ";
+            hTxt.text = "CHOOSE MAP";
             hTxt.fontSize = 20;
             hTxt.fontStyle = FontStyles.Bold;
             hTxt.color = new Color(0.92f, 0.96f, 1.0f, 1.0f);
@@ -853,7 +853,7 @@ namespace OUTBREAK.Editor
 
             TextMeshProUGUI btTxt = bTxtObj.AddComponent<TextMeshProUGUI>();
             if (font != null) btTxt.font = font;
-            btTxt.text = isSelected ? "ĐÃ CHỌN" : badgeText;
+            btTxt.text = isSelected ? "CHOSEN" : badgeText;
             btTxt.fontSize = 11;
             btTxt.fontStyle = FontStyles.Bold;
             btTxt.color = isSelected ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
@@ -939,7 +939,7 @@ namespace OUTBREAK.Editor
 
             TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
             if (fontTitle != null) tmp.font = fontTitle;
-            tmp.text = "SẴN SÀNG";
+            tmp.text = "READY";
             tmp.fontSize = 26;
             tmp.fontStyle = FontStyles.Bold;
             tmp.color = Color.white;
@@ -961,7 +961,7 @@ namespace OUTBREAK.Editor
 
             TextMeshProUGUI thTxt = titleObj.AddComponent<TextMeshProUGUI>();
             if (fontTitle != null) thTxt.font = fontTitle;
-            thTxt.text = "ĐỘI HÌNH ĐẶC NHIỆM (4)";
+            thTxt.text = "SPECIAL OPERATIONS UNIT (4)";
             thTxt.fontSize = 20;
             thTxt.fontStyle = FontStyles.Bold;
             thTxt.color = new Color(0.92f, 0.96f, 1f, 1f);
@@ -997,12 +997,12 @@ namespace OUTBREAK.Editor
             // 3. Dựng đúng 4 Slot riêng biệt (Height = 95 mỗi slot):
             // Slot 0: "Bạn (Chủ phòng)" (Avatar 1, có badge Chủ Phòng màu vàng)
             Sprite hostAvatar = LoadSprite("UI/spr_avatar_1") ?? LoadSprite("UI/spr_avatar_0");
-            BuildHostSlot(panel.transform, "Slot_0", "Bạn (Chủ phòng)", "ĐÃ SẴN SÀNG", hostAvatar, fontTitle, fontBody);
+            BuildHostSlot(panel.transform, "Slot_0", "YOU (HOST)", "READYED", hostAvatar, fontTitle, fontBody);
 
             // Slot 1, 2, 3: "Đang chờ..." (Khung mờ rỗng sạch sẽ, chỉ 1 dòng text căn giữa)
             for (int i = 1; i <= 3; i++)
             {
-                BuildEmptyWaitingSlot(panel.transform, $"Slot_{i}", "Đang chờ...", fontTitle, fontBody);
+                BuildEmptyWaitingSlot(panel.transform, $"Slot_{i}", "WAITING...", fontTitle, fontBody);
             }
         }
 
@@ -1137,7 +1137,7 @@ namespace OUTBREAK.Editor
 
             TextMeshProUGUI hbt = hbtObj.AddComponent<TextMeshProUGUI>();
             if (fontTitle != null) hbt.font = fontTitle;
-            hbt.text = "CHỦ PHÒNG";
+            hbt.text = "HOST";
             hbt.fontSize = 10;
             hbt.fontStyle = FontStyles.Bold;
             hbt.color = new Color(1f, 0.94f, 0.54f, 1f); // Gold text
@@ -1433,7 +1433,7 @@ namespace OUTBREAK.Editor
             phRect.offsetMax = new Vector2(-16f, 0f);
             TextMeshProUGUI tmpPh = phObj.AddComponent<TextMeshProUGUI>();
             if (fontBody != null) tmpPh.font = fontBody;
-            tmpPh.text = "Nhập mã phòng...";
+            tmpPh.text = "Enter Room Code...";
             tmpPh.fontSize = 15;
             tmpPh.color = new Color(0.39f, 0.45f, 0.55f, 0.85f);
             tmpPh.alignment = TextAlignmentOptions.MidlineLeft;
@@ -1529,7 +1529,7 @@ namespace OUTBREAK.Editor
             dttRect.offsetMax = Vector2.zero;
             TextMeshProUGUI dtTxt = dtTxtObj.AddComponent<TextMeshProUGUI>();
             if (fontBody != null) dtTxt.font = fontBody;
-            dtTxt.text = "⚡ Vào thẳng phòng test (Không cần mạng)";
+            dtTxt.text = "⚡ Go straight to the test room (No internet required)";
             dtTxt.fontSize = 12;
             dtTxt.fontStyle = FontStyles.Bold;
             dtTxt.color = new Color(0.58f, 0.64f, 0.72f, 0.9f);

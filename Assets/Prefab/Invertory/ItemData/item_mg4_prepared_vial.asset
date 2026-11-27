@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_mg4_prepared_vial
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_prepared_vial
-  itemName: "Vaccine gần hoàn thiện"
-  description: "Ống nghiệm số 1 sau khi đong đúng tại bàn pha chế. Mang sang picpod2, gắn vào máy rồi cân nhiệt về 50 để đúc Vaccine hoàn thiện."
+  itemName: "Pre-Refined Vaccine Vial"
+  description: "Test vial containing measured mixture, ready for thermal stabilization."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21308, type: 3}
   maxStack: 1
   itemType: 4

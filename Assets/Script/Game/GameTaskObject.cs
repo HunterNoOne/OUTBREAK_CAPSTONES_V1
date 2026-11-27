@@ -85,7 +85,7 @@ namespace Outbreak.Game
         public string LockedActPrompt()
         {
             if (!IsLockedByCurrentAct()) return null;
-            return $"[Khoá] Cần tiến vào {TaskManager.Instance.GetActTitle(assignedAct)}";
+            return $"[Locked] Requires entering {TaskManager.Instance.GetActTitle(assignedAct)}";
         }
 
         /// <summary>Task trên chính object, rồi cha, rồi con. Không đổi thứ tự tìm.</summary>

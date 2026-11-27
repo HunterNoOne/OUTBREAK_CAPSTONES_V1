@@ -16,13 +16,13 @@ namespace OUTBREAK.Core
     public class GraphicsSettingsUIBinder : MonoBehaviour
     {
         public static readonly int[] FpsCapValues = new int[] { 30, 60, 90, 120, -1 };
-        public static readonly string[] FpsCapLabels = new string[] { "30 FPS (Khuyến nghị)", "60 FPS", "90 FPS", "120 FPS", "Không giới hạn (Unlimited)" };
-        public static readonly string[] PresetLabels = new string[] { "Rất thấp (Very Low)", "Thấp (Low - Khuyến nghị)", "Trung bình (Medium)", "Cao (High)", "Rất cao (Very High)", "Tùy biến (Custom)" };
-        public static readonly string[] ShadowQualityLabels = new string[] { "Thấp (1 Cascade, 20m)", "Trung bình (2 Cascades, 35m)", "Cao (4 Cascades, 60m)" };
-        public static readonly string[] TextureQualityLabels = new string[] { "Nguyên bản (Full Res)", "Nửa độ phân giải (Half Res)", "Một phần tư (Quarter Res)" };
-        public static readonly string[] AnisoLabels = new string[] { "Tắt (Disabled)", "Bật (Enabled)", "Ép bật toàn bộ (Force Enable)" };
-        public static readonly string[] LodDetailLabels = new string[] { "Thấp (LOD Bias 0.6x)", "Trung bình (LOD Bias 1.0x)", "Cao (LOD Bias 1.5x)" };
-        public static readonly string[] AaLabels = new string[] { "Tắt (None)", "FXAA (Nhanh, nhẹ)", "TAA (Mượt, chống răng cưa tĩnh)", "SMAA (Sắc nét)" };
+        public static readonly string[] FpsCapLabels = new string[] { "30 FPS", "60 FPS", "90 FPS", "120 FPS", "Unlimited" };
+        public static readonly string[] PresetLabels = new string[] { "Very Low", "Low", "Medium", "High", "Very High", "Custom" };
+        public static readonly string[] ShadowQualityLabels = new string[] { "Low (25m)", "Medium (35m)", "High (60m)" };
+        public static readonly string[] TextureQualityLabels = new string[] { "Original (Full Res)", "Half Res", "Quarter Res" };
+        public static readonly string[] AnisoLabels = new string[] { "Disabled", "Enabled", "Force Enable" };
+        public static readonly string[] LodDetailLabels = new string[] { "Low (LOD Bias 0.6x)", "Medium (LOD Bias 1.0x)", "High (LOD Bias 1.5x)" };
+        public static readonly string[] AaLabels = new string[] { "None", "FXAA", "TAA", "SMAA" };
 
         public void PopulateDropdownOptions(DisplaySettingsController displayController,
                                             TMP_Dropdown dropdownDisplayMode,
@@ -129,16 +129,16 @@ namespace OUTBREAK.Core
             if (txtGraphicsInfo == null) return;
 
             int targetFPS = (int)FrameRateManager.CurrentCap;
-            string fpsStr = targetFPS == -1 ? "Không giới hạn (Unlimited)" : $"{targetFPS} FPS";
+            string fpsStr = targetFPS == -1 ? "Unlimited" : $"{targetFPS} FPS";
             bool vsyncOn = QualitySettings.vSyncCount > 0;
             string presetStr = GraphicsQualityManager.CurrentPreset.ToString();
-            string displayModeStr = Screen.fullScreenMode == FullScreenMode.Windowed ? "Cửa sổ (Windowed)" : (Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen ? "Toàn màn hình độc quyền" : "Toàn màn hình không viền");
+            string displayModeStr = Screen.fullScreenMode == FullScreenMode.Windowed ? "Windowed" : (Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen ? "Full Screen" : "Full Screen (No Frame)");
             string texStr = GraphicsQualityManager.CurrentTextureQuality == 0 ? "Full" : (GraphicsQualityManager.CurrentTextureQuality == 1 ? "Half" : "Quarter");
 
-            txtGraphicsInfo.text = "<b>CẤU HÌNH ĐỒ HỌA & HIỂN THỊ HIỆN TẠI:</b>\n" +
-                                   $"• <b>FPS:</b> <color=#00FFCC>{fpsStr}</color> | <b>V-Sync:</b> <color={(vsyncOn ? "#00FFCC>BẬT" : "#FFCC00>TẮT")}</color> | <b>Preset:</b> <color=#00FFCC>{presetStr}</color>\n" +
-                                   $"• <b>Hiển thị:</b> {Screen.width}x{Screen.height} @ {Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value)}Hz ({displayModeStr})\n" +
-                                   $"• <b>Chi tiết:</b> Bóng: {QualitySettings.shadowDistance}m ({QualitySettings.shadowCascades} cascades) | Vân: {texStr} | LOD: {QualitySettings.lodBias:F1}x | AA: {GraphicsQualityManager.CurrentAntiAliasing}";
+            txtGraphicsInfo.text = "<b>GRAPHIC PROFILES & CURRENT DISPLAY:</b>\n" +
+                                   $"• <b>FPS:</b> <color=#00FFCC>{fpsStr}</color> | <b>V-Sync:</b> <color={(vsyncOn ? "#00FFCC>ON" : "#FFCC00>OFF")}</color> | <b>Preset:</b> <color=#00FFCC>{presetStr}</color>\n" +
+                                   $"• <b>Display:</b> {Screen.width}x{Screen.height} @ {Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value)}Hz ({displayModeStr})\n" +
+                                   $"• <b>Details:</b> Shadow: {QualitySettings.shadowDistance}m ({QualitySettings.shadowCascades} cascades) | ANISO: {texStr} | LOD: {QualitySettings.lodBias:F1}x | AA: {GraphicsQualityManager.CurrentAntiAliasing}";
         }
     }
 }

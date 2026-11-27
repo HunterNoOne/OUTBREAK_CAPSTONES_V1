@@ -27,6 +27,8 @@ namespace OUTBREAK.Lobby
         [SerializeField] private LobbyNicknameModal nicknameModal;
         [SerializeField] private UnityEngine.UI.Button btnShop;
         [SerializeField] private LobbyShopManager shopModal;
+        [SerializeField] private UnityEngine.UI.Button btnMatchHistory;
+        [SerializeField] private LobbyMatchHistoryModal historyModal;
         [SerializeField] private TMPro.TextMeshProUGUI txtCurrencyBadge;
 
         [Header("Root Panels to Toggle (Legacy Compatibility)")]
@@ -59,10 +61,11 @@ namespace OUTBREAK.Lobby
 
         public bool IsSettingsModalOpen => settingsModal != null && settingsModal.gameObject.activeSelf;
         public bool IsShopModalOpen => shopModal != null && shopModal.gameObject.activeSelf;
+        public bool IsHistoryModalOpen => historyModal != null && historyModal.IsHistoryModalOpen;
 
         public bool IsAnyLobbyMenuOpen()
         {
-            return !IsInRoom || IsSettingsModalOpen || (nicknameModal != null && nicknameModal.gameObject.activeSelf) || IsShopModalOpen;
+            return !IsInRoom || IsSettingsModalOpen || (nicknameModal != null && nicknameModal.gameObject.activeSelf) || IsShopModalOpen || IsHistoryModalOpen;
         }
 
         public void SetPanelsHiddenForModal(bool hidden)
@@ -241,10 +244,16 @@ namespace OUTBREAK.Lobby
 
                 btnShop.onClick.RemoveListener(HandleShopClicked);
                 btnShop.onClick.AddListener(HandleShopClicked);
-                Debug.Log("<color=#00FFA3>[LobbyCoordinator] Đã liên kết nút Btn_Shop thành công!</color>");
+                Debug.Log("<color=#00FFA3>[LobbyCoordinator] Btn_Shop button linked successfully!</color>");
             }
 
             EnsureShopModal();
+
+            if (btnMatchHistory != null)
+            {
+                btnMatchHistory.onClick.RemoveListener(HandleMatchHistoryClicked);
+                btnMatchHistory.onClick.AddListener(HandleMatchHistoryClicked);
+            }
 
             if (txtCurrencyBadge == null)
             {
@@ -324,6 +333,7 @@ namespace OUTBREAK.Lobby
             AutoSetupAll();
             UpdateAccountProfile();
             UpdateCurrencyBadge();
+            CheckReturnedFromGame();
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             bool alreadyConnected = net != null && net.runner != null && net.runner.IsRunning && !string.IsNullOrEmpty(net.runner.SessionInfo.Name);
@@ -426,6 +436,7 @@ namespace OUTBREAK.Lobby
             BindUserProfileClick();
             UpdateAccountProfile();
             UpdateCurrencyBadge();
+            CheckReturnedFromGame();
 
             if (roomActionsModule == null)
             {
@@ -842,6 +853,44 @@ namespace OUTBREAK.Lobby
             }
         }
 
+        public void HandleMatchHistoryClicked()
+        {
+            if (historyModal != null)
+            {
+                historyModal.ToggleModal();
+            }
+        }
+
+        private void CheckReturnedFromGame()
+        {
+            if (LobbyUIManager.ReturnedFromGame)
+            {
+                LobbyUIManager.ReturnedFromGame = false;
+                RefreshCoinsSilentlyFromBackend();
+            }
+        }
+
+        public async void RefreshCoinsSilentlyFromBackend()
+        {
+            try
+            {
+                string uid = GameSession.CurrentUser?.uid;
+                if (ApiManager.Instance != null && !string.IsNullOrEmpty(uid) && !uid.StartsWith("guest_", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    var response = await ApiManager.Instance.GetMyMatchHistoryAsync(1);
+                    if (response != null && response.currentCoins >= 0)
+                    {
+                        LobbyShopManager.SetCoins(response.currentCoins);
+                        UpdateCurrencyBadge();
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[LobbyCoordinator] RefreshCoinsSilentlyFromBackend: {ex.Message}");
+            }
+        }
+
         public void BindUserProfileClick()
         {
             Transform cardTr = transform.Find("Header_TopRight_Bar/UserProfile_Card")
@@ -927,6 +976,9 @@ namespace OUTBREAK.Lobby
                 pencilImg.preserveAspect = true;
             }
 
+            // ĐÃ TẮT: Không ghi đè RectTransform của Text trong runtime.
+            // Để giữ nguyên Width, Height và Vị trí bạn đã căn chỉnh trên Inspector của Scene.
+            /*
             var targetText = txtUsername != null ? txtUsername : txtAccountName;
             if (targetText != null)
             {
@@ -937,6 +989,7 @@ namespace OUTBREAK.Lobby
                     nameRT.sizeDelta = new Vector2(-68f, 0f);
                 }
             }
+            */
         }
 
         [ContextMenu("🏷️ Mở Popup Đổi Biệt Danh (Test)")]
@@ -989,7 +1042,7 @@ namespace OUTBREAK.Lobby
                         inst.name = "Modal_Nickname";
                         nicknameModal = inst.GetComponent<LobbyNicknameModal>();
                         inst.SetActive(false);
-                        Debug.Log("<color=#00FFA3>[LobbyCoordinator] Đã tự động tạo Modal_Nickname từ Resources/UI/Modal_Nickname!</color>");
+                        Debug.Log("<color=#00FFA3>[LobbyCoordinator] Automatically created Modal_Nickname from Resources/UI/Modal_Nickname!</color>");
                     }
                 }
             }

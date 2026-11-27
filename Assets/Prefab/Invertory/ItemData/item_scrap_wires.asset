@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: item_scrap_wires
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_scrap_wires
-  itemName: "Cu\u1ED9n D\xE2y \u0110i\u1EC7n C\u0169"
-  description: "B\xF3 d\xE2y \u0111i\u1EC7n ph\u1EBF th\u1EA3i nh\u1EB7t \u0111\u01B0\u1EE3c
-    trong c\u01A1 s\u1EDF. D\xF9ng \u0111\u1EC3 quy \u0111\u1ED5i ra Coin t\u1EA1i
-    tr\u1EA1m ti\u1EBFp t\u1EBF."
+  itemName: "Scrap Wires"
+  description: "Bundle of salvaged copper wiring. Useful for electronic repairs and crafting."
   icon: {fileID: 21300000, guid: d94065a2a1a04ec4a87265eb453e0003, type: 3}
   maxStack: 5
   itemType: 3

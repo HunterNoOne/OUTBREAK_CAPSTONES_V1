@@ -128,7 +128,7 @@ namespace Outbreak.Crafting
         private void StartCraft()
         {
             if (_station == null || _player == null || _recipe == null) return;
-            statusText.text = "ĐANG GỬI YÊU CẦU...";
+            statusText.text = "SENDING REQUEST...";
             craftButton.interactable = false;
             _station.RequestCraft(_player, _recipe.recipeId);
         }
@@ -137,18 +137,17 @@ namespace Outbreak.Crafting
         {
             if (_recipe == null)
             {
-                recipeNameText.text = "CHƯA CÓ CÔNG THỨC";
+                recipeNameText.text = "NO RECIPE";
                 descriptionText.text = string.Empty;
                 recipeIcon.enabled = false;
                 return;
             }
             recipeNameText.text = _recipe.displayName.ToUpperInvariant();
-            descriptionText.text = _recipe.description + "\nQ / E để đổi công thức";
+            descriptionText.text = _recipe.description + "\nQ / E to switch recipe";
             recipeIcon.sprite = _recipe.icon;
             recipeIcon.enabled = _recipe.icon != null;
-            durationText.text = $"{_recipe.craftDuration:0.#} GIÂY";
-            skillPointText.gameObject.SetActive(_recipe.skillPointCost > 0);
-            skillPointText.text = $"ĐIỂM KỸ NĂNG: {_recipe.skillPointCost}";
+            durationText.text = $"{_recipe.craftDuration:0.#} SECONDS";
+            if (skillPointText != null) skillPointText.gameObject.SetActive(false);
         }
 
         private void Refresh()
@@ -212,7 +211,7 @@ namespace Outbreak.Crafting
             progressFill.fillAmount = progress;
             progressFill.rectTransform.localScale = new Vector3(progress, 1f, 1f);
             progressText.text = crafting
-                ? $"ĐANG CHẾ TẠO  {Mathf.CeilToInt(_station.RemainingTime)}s"
+                ? $"CRAFTING  {Mathf.CeilToInt(_station.RemainingTime)}s"
                 : string.Empty;
         }
 
@@ -225,15 +224,13 @@ namespace Outbreak.Crafting
             }
             bool busy = _station.IsCrafting;
             bool materials = HasAllIngredients();
-            bool points = _player.SkillPoints >= _recipe.skillPointCost;
             bool fits = materials && _inventory.CanCraft(_recipe);
-            craftButton.interactable = !busy && materials && points && fits;
+            craftButton.interactable = !busy && materials && fits;
             TMP_Text label = craftButton.GetComponentInChildren<TMP_Text>();
-            if (label != null) label.text = busy ? "ĐANG CHẾ TẠO"
-                : !materials ? "THIẾU NGUYÊN LIỆU"
-                : !points ? "THIẾU ĐIỂM"
-                : !fits ? "TÚI ĐỒ ĐẦY"
-                : "CHẾ TẠO";
+            if (label != null) label.text = busy ? "CRAFTING"
+                : !materials ? "MISSING INGREDIENTS"
+                : !fits ? "INVENTORY FULL"
+                : "CRAFT";
         }
 
         private bool HasAllIngredients()
@@ -269,14 +266,13 @@ namespace Outbreak.Crafting
 
         private static string ResultLabel(CraftingResult result) => result switch
         {
-            CraftingResult.Started => "ĐANG CHẾ TẠO...",
-            CraftingResult.Completed => "ĐÃ CHẾ TẠO HỘP CỨU THƯƠNG",
-            CraftingResult.Cancelled => "ĐÃ HỦY CHẾ TẠO",
-            CraftingResult.MissingIngredients => "NGUYÊN LIỆU ĐÃ THAY ĐỔI",
-            CraftingResult.InventoryFull => "KHÔNG ĐỦ CHỖ TRỐNG",
-            CraftingResult.StationBusy => "BÀN ĐANG ĐƯỢC SỬ DỤNG",
-            CraftingResult.MissingSkillPoints => "KHÔNG ĐỦ ĐIỂM KỸ NĂNG",
-            _ => "KHÔNG THỂ CHẾ TẠO"
+            CraftingResult.Started => "CRAFTING...",
+            CraftingResult.Completed => "FIRST AID KIT CRAFTED",
+            CraftingResult.Cancelled => "CRAFTING CANCELLED",
+            CraftingResult.MissingIngredients => "INGREDIENTS CHANGED",
+            CraftingResult.InventoryFull => "INSUFFICIENT SPACE",
+            CraftingResult.StationBusy => "STATION IN USE",
+            _ => "CANNOT CRAFT"
         };
 
         private void OnDestroy()

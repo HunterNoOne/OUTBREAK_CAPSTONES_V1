@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_SeedHerb
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_seed_herb
-  itemName: "H\u1EA1t th\u1EA3o d\u01B0\u1EE3c"
-  description: "Tr\u1ED3ng ra th\u1EA3o d\u01B0\u1EE3c \u0111\u1EC3 ch\u1EBF thu\u1ED1c m\u1EA1nh."
+  itemName: "Herb Seeds"
+  description: "Grows into medicinal herbs for health remedies."
   icon: {fileID: 21300000, guid: a33cc003dd444f6180ab12cd34ef5703, type: 3}
   maxStack: 5
   itemType: 3

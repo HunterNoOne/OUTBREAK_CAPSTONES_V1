@@ -77,22 +77,9 @@ public partial class PlayerController
 
         _playerState?.PublishStamina();
 
-        if (characterController != null && !characterController.enabled)
-            characterController.enabled = true;
+        bool isGrounded = EnsureCharacterControllerGrounded();
 
-        bool isGrounded = characterController != null ? characterController.isGrounded : transform.position.y <= 0.05f;
-
-        if (isGrounded && verticalVelocity < 0f)
-        {
-            verticalVelocity = -2f;
-        }
-
-        if (_stunTimeRemaining > 0f)
-            _stunTimeRemaining = Mathf.Max(0f, _stunTimeRemaining - Runner.DeltaTime);
-        if (_npcStunPanelTimeRemaining > 0f)
-            _npcStunPanelTimeRemaining = Mathf.Max(0f, _npcStunPanelTimeRemaining - Runner.DeltaTime);
-        if (_npcDetentionPanelTimeRemaining > 0f)
-            _npcDetentionPanelTimeRemaining = Mathf.Max(0f, _npcDetentionPanelTimeRemaining - Runner.DeltaTime);
+        TickStatusTimers(Runner.DeltaTime);
 
         bool isStunned_physics = _stunTimeRemaining > 0f;
 
@@ -117,7 +104,7 @@ public partial class PlayerController
                 verticalVelocity = jumpForce;
         }
 
-        verticalVelocity += gravity * Runner.DeltaTime;
+        ApplyGravity(Runner.DeltaTime);
 
         float effectiveMoveSpeed = _playerStats != null ? _playerStats.MoveSpeed : moveSpeed;
         if (_playerState != null)
@@ -139,10 +126,7 @@ public partial class PlayerController
             baseMoveSpeed = slowSpeed * 0.5f;
         }
    
-        float decayRate = isStunned_physics ? 3f : 20f;
-        _knockbackVelocity = Vector3.Lerp(_knockbackVelocity, Vector3.zero, Runner.DeltaTime * decayRate);
-        if (_knockbackVelocity.magnitude < 0.05f)
-            _knockbackVelocity = Vector3.zero;
+        DecayKnockbackVelocity(Runner.DeltaTime, isStunned_physics);
 
         if (isGrounded || CurrentAirSpeed <= 0f)
         {
@@ -273,7 +257,7 @@ public partial class PlayerController
     {
         if (HasInputAuthority)
         {
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ BỊ ĐÁNH TRÚNG! Choáng {duration:F1}s!");
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ HIT! Stunned {duration:F1}s!");
         }
     }
 
@@ -283,9 +267,9 @@ public partial class PlayerController
         if (HasInputAuthority)
         {
             if (hitInfected)
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("💥 Đã vung Gậy Gỗ trúng đích! Gây CHOÁNG 1.0s!");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("💥 Wooden Stick Hit! Stunned 1.0s!");
             else
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Vung gậy phòng vệ (-35 Stamina)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Defensive Swing (-35 Stamina)");
         }
     }
 
@@ -331,9 +315,6 @@ public partial class PlayerController
     public void TeleportByNPC(Vector3 position)
     {
         if (!HasStateAuthority) return;
-        if (characterController != null) characterController.enabled = false;
-        transform.position = position;
-        verticalVelocity = 0f;
-        if (characterController != null) characterController.enabled = true;
+        TeleportCharacter(position);
     }
 }

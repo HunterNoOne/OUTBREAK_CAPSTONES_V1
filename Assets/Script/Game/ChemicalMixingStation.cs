@@ -1,22 +1,12 @@
 using System;
-using System.Collections.Generic;
 using Fusion;
-using Outbreak.Inventory;
 using Outbreak.Interaction;
 using OUTBREAK.Game;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Outbreak.Game
 {
-    /// <summary>
-    /// MG4 / NV8 – Máy Tổng Hợp Vaccine (lấy cảm hứng từ Resident Evil 3 Remake):
-    /// - Bước 0: Nhặt 3 lọ rỗng → lắp vào bàn pha chế.
-    /// - Bước 1 (bàn lab): Đong 3 lọ A/B/C → xuất "Vaccine gần ổn định" vào inventory.
-    /// - Bước 2 (picpod2): Gắn ống gần ổn định vào máy điều nhiệt.
-    /// - Bước 3 (picpod2): Điều nhiệt HIGH/MID/LOW → (50,50,50); cần bản chính thức (kết hợp 3 mảnh phiếu).
-    /// - Infected: Giữ [E] phá máy (+15 EXP) trên bàn lab hoặc picpod2.
-    /// </summary>
+
     [RequireComponent(typeof(NetworkObject), typeof(GameTaskObject))]
     public sealed partial class ChemicalMixingStation : NetworkBehaviour, IInteractable
     {
@@ -30,15 +20,17 @@ namespace Outbreak.Game
         public const float InfectedSabotageExp = 15f;
 
         public const string PreparedVialItemId = "item_mg4_prepared_vial";
+        public const string DefaultEmptyPhialItemId = "item_mg4_empty_phial";
+        public const int RequiredEmptyPhials = 3;
+        public const string EmptyPhialDisplayName = "Empty Mixing Phial";
+        public const string NearStableDisplayName = "Semi-Synthesized Vaccine";
+        public const string FinalDisplayName = "Complete Vaccine";
 
         [SerializeField] private Transform missingPage;
         [SerializeField] private Transform thermalPod;
         [SerializeField] private Transform measuringVialA;
         [SerializeField] private Transform measuringVialB;
         [SerializeField] private Transform measuringVialC;
-        [SerializeField] private Transform worldEmptyPhialA;
-        [SerializeField] private Transform worldEmptyPhialB;
-        [SerializeField] private Transform worldEmptyPhialC;
         [SerializeField] private Transform insertedVialVisual;
         [SerializeField] private float interactionDistance = 3.5f;
         [SerializeField] private float explosionDamage = 25f;
@@ -48,7 +40,7 @@ namespace Outbreak.Game
         [SerializeField] private NetworkObject vaccinePickupPrefab;
         [SerializeField] private string vaccineItemId = "item_vaccine_ultra";
         [SerializeField] private string preparedVialItemId = PreparedVialItemId;
-        [SerializeField] private string emptyPhialItemId = Mg4EmptyPhialItems.EmptyPhial;
+        [SerializeField] private string emptyPhialItemId = DefaultEmptyPhialItemId;
         public string EmptyPhialItemId => emptyPhialItemId;
 
         // ── Trạng thái tổng thể đồng bộ mạng ──────────────────────────────
@@ -69,8 +61,6 @@ namespace Outbreak.Game
         [HideInInspector, Networked] public NetworkBool EmptyPhialsLoaded { get; private set; }
         /// <summary>Bit 0..2: lọ A/B/C đã đưa từ túi lên bàn.</summary>
         [HideInInspector, Networked] public int EmptyPhialsInsertedMask { get; private set; }
-        /// <summary>Bit 0..2: lọ rỗng còn ngoài map để nhặt.</summary>
-        [HideInInspector, Networked] public int EmptyPhialsWorldMask { get; private set; }
         [Networked] private NetworkBool VaccineAddedToToolbar { get; set; }
         [HideInInspector, Networked] public int AttemptsUsed { get; private set; }
         [Networked] private TickTimer RetryTimer { get; set; }
@@ -119,14 +109,12 @@ namespace Outbreak.Game
         private int _lastSeenAttempts;
         private int _lastSeenStage = -1;
         private int _lastSeenSpareVials = 3;
+        private int _lastSeenEmptyPhialsMask;
+        private bool _lastSeenEmptyPhialsLoaded;
         private float _playerDamageAtOpen;
         private bool _readFirstPage;
         private bool _readSecondPage;
         private bool _readThirdPage;
-        private bool _offlineCollectedMissingPage;
-        private bool _offlineFormulaPage1Taken;
-        private bool _offlineFormulaPage2Taken;
-        private bool _offlineFormulaPage3Taken;
         private string _feedback = string.Empty;
         private bool _offlineInitialized;
         private VaccineSynthesisUiContext _openUiContext = VaccineSynthesisUiContext.LabBench;
@@ -157,6 +145,8 @@ namespace Outbreak.Game
         public bool IsSabotageCoolingDown => IsNetworkValid && Runner != null && SabotageTimer.IsRunning && !SabotageTimer.Expired(Runner);
 
         private bool IsNetworkValid => Object != null && Object.IsValid;
+
+        // ── Lifecycle & Puzzle Initialization ─────────────────────────────
 
         private void Awake()
         {
@@ -240,11 +230,6 @@ namespace Outbreak.Game
             PreparedVialExported = false;
             EmptyPhialsLoaded = false;
             EmptyPhialsInsertedMask = 0;
-            EmptyPhialsWorldMask = 0b111;
-            _offlineCollectedMissingPage = false;
-            _offlineFormulaPage1Taken = false;
-            _offlineFormulaPage2Taken = false;
-            _offlineFormulaPage3Taken = false;
             _offlineThermalSettling = false;
             _offlineThermalSettleEnd = -1f;
             _pendingCloseUiAt = -1f;
@@ -295,5 +280,198 @@ namespace Outbreak.Game
             }
         }
 
+        // ── IInteractable ─────────────────────────────────────────────────
+
+        public InteractType InteractionType
+        {
+            get
+            {
+                PlayerState local = PlayerState.FindLocalPlayer();
+                return local != null && local.IsInfected ? InteractType.Hold : InteractType.Instant;
+            }
+        }
+
+        public float HoldDuration => InfectedSabotageHoldSeconds;
+
+        public string GetInteractionPrompt(PlayerController player)
+        {
+            EnsureOfflineInitialized();
+
+            bool resolved = PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _);
+            bool isInfected = resolved && state != null && state.IsInfected;
+            int sabotageSeconds = 0;
+            if (isInfected && IsSabotageCoolingDown)
+                sabotageSeconds = Mathf.CeilToInt(SabotageTimer.RemainingTime(Runner) ?? 0f);
+
+            bool showEmpty = AreEmptyPhialsPendingLoad() && SynthesisStage == StageVialMeasuring;
+            return StationStatusBuilder.BuildPrompt(new StationStatusBuilder.PromptSnapshot
+            {
+                IsComplete = IsComplete,
+                IsInfected = isInfected,
+                IsDca = state != null && state.IsDCA,
+                HasTask = _task != null,
+                TaskActive = _task != null && _task.IsTaskActive,
+                InfectedStunned = stunned,
+                SabotageCoolingDown = IsSabotageCoolingDown,
+                SabotageCooldownSeconds = sabotageSeconds,
+                ShowEmptyPhialPrompt = showEmpty,
+                EmptyPhialsInInventory = showEmpty ? CountEmptyPhialsInInventory(player) : 0,
+                Stage = SynthesisStage,
+                CurC = CurC,
+                TargetC = TargetC,
+                PreparedVialExported = PreparedVialExported
+            });
+        }
+
+        public bool CanInteract(PlayerController player)
+        {
+            EnsureOfflineInitialized();
+            if (IsComplete) return false;
+            if (_task != null && !_task.IsTaskActive) return false;
+
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out Vector3 actorPos)
+                && state != null && state.IsInfected)
+            {
+                if (state.IsIncapacitated || stunned || IsSabotageCoolingDown) return false;
+                return GetDistanceToPoint(actorPos) <= interactionDistance + 0.5f;
+            }
+
+            if (player == null) return false;
+            PlayerState survivorState = player.GetComponent<PlayerState>();
+            if (survivorState != null && survivorState.IsNetworkReady
+                && ((!survivorState.IsSurvivor && !survivorState.IsDCA) || survivorState.IsIncapacitated))
+                return false;
+
+            return GetStationDistance(player) <= interactionDistance;
+        }
+
+        public void OnInteract(PlayerController player)
+        {
+            if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out Vector3 actorPos)
+                && state != null && state.IsInfected)
+            {
+                ExecuteInfectedSabotageOnHost(state, stunned, actorPos);
+            }
+        }
+
+        public void OnHoldProgress(PlayerController player, float progress) { }
+        public void OnCancelInteract(PlayerController player) { }
+
+        // ── Xác thực RPC & Khoảng cách ────────────────────────────────────
+
+        private bool TrySurvivorAtStation(NetworkId id, RpcInfo info, out PlayerController player)
+            => TrySurvivorNearLabOrPod(id, info, out player);
+
+        private bool TrySurvivorNearLabOrPod(NetworkId id, RpcInfo info, out PlayerController player)
+        {
+            if (!TryPlayer(id, info, out player) || !InStationRange(player)) return false;
+            return _task == null || _task.IsTaskActive;
+        }
+
+        private bool TryPlayer(NetworkId id, RpcInfo info, out PlayerController player)
+        {
+            player = null;
+            if (Runner == null || !Runner.TryFindObject(id, out NetworkObject obj)) return false;
+            if (obj.InputAuthority != info.Source && !(info.Source == PlayerRef.None && Runner.IsServer && obj.InputAuthority == Runner.LocalPlayer)) return false;
+            player = obj.GetComponent<PlayerController>();
+            PlayerState state = obj.GetComponent<PlayerState>();
+            return player != null && state != null && state.IsNetworkReady && !state.IsIncapacitated && (state.IsSurvivor || state.IsDCA);
+        }
+
+        private bool InStationRange(PlayerController player) => GetStationDistance(player) <= interactionDistance + 0.5f;
+
+        private float GetStationDistance(PlayerController player)
+        {
+            return player != null ? GetDistanceToPoint(player.transform.position) : float.MaxValue;
+        }
+
+        private float GetDistanceToPoint(Vector3 point)
+        {
+            float distance = Vector3.Distance(point, transform.position);
+            foreach (BoxCollider collider in GetComponents<BoxCollider>())
+                if (collider.enabled) distance = Mathf.Min(distance, Vector3.Distance(point, collider.ClosestPoint(point)));
+
+            if (thermalPod != null)
+            {
+                distance = Mathf.Min(distance, Vector3.Distance(point, thermalPod.position));
+                foreach (BoxCollider collider in thermalPod.GetComponents<BoxCollider>())
+                    if (collider.enabled) distance = Mathf.Min(distance, Vector3.Distance(point, collider.ClosestPoint(point)));
+            }
+
+            return distance;
+        }
+
+        private float GetUiInteractionDistance(PlayerController player)
+        {
+            if (player == null) return float.MaxValue;
+            if (_openUiContext == VaccineSynthesisUiContext.ThermalPod && thermalPod != null)
+            {
+                float d = Vector3.Distance(player.transform.position, thermalPod.position);
+                foreach (BoxCollider collider in thermalPod.GetComponents<BoxCollider>())
+                    if (collider.enabled) d = Mathf.Min(d, Vector3.Distance(player.transform.position, collider.ClosestPoint(player.transform.position)));
+                return d;
+            }
+
+            return GetStationDistance(player);
+        }
+
+        // ── Infected Sabotage ─────────────────────────────────────────────
+
+        public void RequestClearSabotage(PlayerController player)
+        {
+            if (!IsNetworkValid)
+            {
+                IsSabotaged = false;
+                SabotagedChamberIndex = -1;
+                _feedback = "Calibration warning on the device has been restored.";
+                RefreshChemicalUI(_chemicalTaskUI);
+                return;
+            }
+            if (player == null || player.Object == null) return;
+            RPC_RequestClearSabotage(player.Object.Id);
+        }
+
+        public void ExecuteInfectedSabotageFromPod(PlayerState infectedState, bool stunned, Vector3 actorPos)
+            => ExecuteInfectedSabotageOnHost(infectedState, stunned, actorPos);
+
+        private void ExecuteInfectedSabotageOnHost(PlayerState infectedState, bool stunned, Vector3 actorPos)
+        {
+            if (IsNetworkValid && !HasStateAuthority) return;
+            if (IsComplete || infectedState == null || !infectedState.IsInfected || infectedState.IsIncapacitated || stunned) return;
+            if (IsSabotageCoolingDown || GetDistanceToPoint(actorPos) > interactionDistance + 1f) return;
+
+            var rng = new System.Random(System.Environment.TickCount);
+            Vector3Int baseTemp = SynthesisStage == StageThermalControl ? CurrentTemp : StartTemp;
+            if (VaccineSynthesisPuzzle.TryComputeSabotagedThermalState(
+                    baseTemp, HighVec, MidVec, LowVec, rng,
+                    out Vector3Int newTemp, out VaccineSynthesisPuzzle.ThermalSolution newSol, out _))
+            {
+                Vector3Int diff = newTemp - baseTemp;
+                SabotagedChamberIndex = Mathf.Abs(diff.x) >= Mathf.Abs(diff.y) && Mathf.Abs(diff.x) >= Mathf.Abs(diff.z)
+                    ? 0
+                    : Mathf.Abs(diff.y) >= Mathf.Abs(diff.z) ? 1 : 2;
+
+                StartTemp = newTemp;
+                CurrentTemp = newTemp;
+                ThermalMovesUsed = 0;
+                MinThermalMoves = newSol.MinSteps;
+                MaxThermalMoves = newSol.MinSteps + 2;
+            }
+
+            IsSabotaged = true;
+            if (IsNetworkValid && Runner != null)
+                SabotageTimer = TickTimer.CreateFromSeconds(Runner, InfectedSabotageCooldownSeconds);
+
+            infectedState.AddEvolutionPoints(InfectedSabotageExp);
+            NoiseManager.Instance?.MakeNoise(transform.position, 35f, NoiseType.GeneratorFail);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestClearSabotage(NetworkId playerId, RpcInfo info = default)
+        {
+            if (!IsSabotaged || !TrySurvivorAtStation(playerId, info, out _)) return;
+            IsSabotaged = false;
+            SabotagedChamberIndex = -1;
+        }
     }
 }

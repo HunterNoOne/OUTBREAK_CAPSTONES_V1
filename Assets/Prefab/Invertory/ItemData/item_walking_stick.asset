@@ -13,11 +13,8 @@ MonoBehaviour:
   m_Name: item_walking_stick
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_walking_stick
-  itemName: "G\u1EADy G\u1ED7 Ph\xF2ng V\u1EC7"
-  description: "G\u1EADy \u0111i b\u1ED9 b\u1EB1ng g\u1ED7 s\u1ED3i ch\u1EAFc ch\u1EAFn.
-    C\u1EA7m tr\xEAn tay b\u1EA5m chu\u1ED9t tr\xE1i \u0111\u1EC3 vung \u0111\u1EADp:
-    G\xE2y cho\xE1ng (Stun) Infected 0.5s, gi\xE3n c\xE1ch 1.0s gi\u1EEFa c\xE1c
-    \u0111\xF2n \u0111\xE1nh, ti\xEAu hao 35 Th\u1EC3 l\u1EF1c."
+  itemName: "Defensive Wooden Bat"
+  description: "Sturdy oak walking stick. Left-click to swing: Stuns Infected for 0.5s, 1.0s attack cooldown, consumes 35 Stamina."
   icon: {fileID: 21300000, guid: 59943c6f411dc244088b7361b82899d2, type: 3}
   maxStack: 1
   itemType: 1

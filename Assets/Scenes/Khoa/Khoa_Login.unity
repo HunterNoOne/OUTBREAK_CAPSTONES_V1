@@ -477,7 +477,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EADt Kh\u1EA9u"
+  m_text: Password
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -983,7 +983,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\xEAn ng\u01B0\u1EDDi d\xF9ng"
+  m_text: USERNAME
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -992,7 +992,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 3655456203
   m_fontColor: {r: 0.796, g: 0.835, b: 0.882, a: 0.85}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1005,7 +1005,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -1775,7 +1775,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\u1EA0O T\xC0I KHO\u1EA2N"
+  m_text: CREATE ACCOUNT
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 1122626262}
@@ -1797,7 +1797,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -2214,7 +2214,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\u0103ng nh\u1EADp v\u1EDBi Google"
+  m_text: SIGN IN WITH GOOGLE
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -2535,7 +2535,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\xEAn t\xE0i kho\u1EA3n ho\u1EB7c Email"
+  m_text: Username or Email
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -2646,7 +2646,7 @@ MonoBehaviour:
   regSubmitBtn: {fileID: 713464210}
   statusText: {fileID: 1163983400}
   regStatusText: {fileID: 1308145443}
-  nextSceneName: Khoa_Lobby_V2
+  nextSceneName: Trieu_Lobby_V3
 --- !u!1 &978848353
 GameObject:
   m_ObjectHideFlags: 0
@@ -3113,7 +3113,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 
+  m_text: "\u200B"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -3135,7 +3135,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -3351,7 +3351,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\u0102NG NH\u1EACP"
+  m_text: LOG IN
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -3983,7 +3983,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\u0102NG K\xDD"
+  m_text: REGISTER
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -4409,7 +4409,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -4513,7 +4513,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SessionManager
   checkInterval: 5
   loginSceneName: Trieu_Login
-  apiBaseUrl: https://outbreak-api.onrender.com/
 --- !u!1 &1458323037
 GameObject:
   m_ObjectHideFlags: 0
@@ -5330,7 +5329,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d55669b30d3e3c64ab812b32b79d6d01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ApiManager
-  apiBaseUrl: https://outbreak-api.onrender.com/
 --- !u!1 &1881241438
 GameObject:
   m_ObjectHideFlags: 0
@@ -5569,7 +5567,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EADt kh\u1EA9u"
+  m_text: PASSWORD
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -5578,7 +5576,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 3655456203
   m_fontColor: {r: 0.796, g: 0.835, b: 0.882, a: 0.85}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -5591,7 +5589,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -6308,7 +6306,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Email \u0111\u0103ng k\xFD"
+  m_text: REGIST EMAIL
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -6582,7 +6580,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 
+  m_text: "\u200B"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -6604,7 +6602,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -6719,7 +6717,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\u0102NG NH\u1EACP"
+  m_text: LOG IN
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 506240188}

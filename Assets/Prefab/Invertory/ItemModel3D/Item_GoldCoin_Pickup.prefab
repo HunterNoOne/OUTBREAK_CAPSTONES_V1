@@ -99,10 +99,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.5
-  promptMessage: "Nh\u1EB7t [E]"
+  promptMessage: "[E] Pick up"
   maxInteractionDistance: 3.5
   itemId: item_gold_coin
-  itemName: "\u0110\u1ED3ng Xu C\u1ED5"
+  itemName: "Ancient Coin"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

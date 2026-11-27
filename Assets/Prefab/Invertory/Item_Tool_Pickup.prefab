@@ -189,10 +189,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0
-  promptMessage: "Nh\u1EB7t \u0110\u1ED3 Ngh\u1EC1 S\u1EEDa Ch\u1EEFa [E]"
+  promptMessage: "[E] Pick up Screwdriver"
   maxInteractionDistance: 3.5
   itemId: item_repair_tool
-  itemName: "\u0110\u1ED3 Ngh\u1EC1 S\u1EEDa Ch\u1EEFa"
+  itemName: "Screwdriver"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

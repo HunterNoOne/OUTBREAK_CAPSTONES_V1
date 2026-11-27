@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_EmptyMedicalCase
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: resource_medical_case
-  itemName: "H\u1ED9p Y T\u1EBF R\u1ED7ng"
-  description: "V\u1ECF h\u1ED9p b\u1EA3o qu\u1EA3n v\u1EADt t\u01B0 s\u01A1 c\u1EE9u."
+  itemName: "Empty Medical Case"
+  description: "Durable medical container used for storing and crafting medical kits."
   icon: {fileID: 21300000, guid: 098da9b6da8e7fe4c8ce159d0be12be3, type: 3}
   maxStack: 2
   itemType: 3

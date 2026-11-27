@@ -32,6 +32,9 @@ namespace OUTBREAK.Game
         /// </summary>
         [Networked] public PlayerRole CurrentRole { get; set; }
 
+        [Networked] public NetworkString<_64> PlayerUid { get; private set; }
+        [Networked] public NetworkString<_32> PlayerUsername { get; private set; }
+
         [Networked] private float NetworkStamina { get; set; }
         [Networked] private MovementState NetworkMovementState { get; set; }
         [Networked] private NetworkBool NetworkExhausted { get; set; }
@@ -186,7 +189,26 @@ namespace OUTBREAK.Game
             if (IsRepairingMachine)
                 SurvivorRepairXRayOutline.SetShown(gameObject, true);
 
+            if (HasInputAuthority)
+                RPC_RegisterIdentity(GameSession.CurrentUser?.uid ?? string.Empty, PlayerProfileManager.GetNickname() ?? string.Empty);
+
             OnNetworkReady?.Invoke();
+        }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RPC_RegisterIdentity(string uid, string username)
+        {
+            uid = Truncate(uid, 62);
+            username = Truncate(username, 30);
+            PlayerUid = uid;
+            PlayerUsername = username;
+            Outbreak.Game.MatchStatsTracker.Instance?.SyncPlayerIdentity(Object.InputAuthority, uid, username);
+        }
+
+        private static string Truncate(string value, int maxLength)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            return value.Length <= maxLength ? value : value.Substring(0, maxLength);
         }
 
         public override void Despawned(NetworkRunner runner, bool hasState)

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_Seed
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_seed
-  itemName: "H\u1EA1t gi\u1ED1ng"
-  description: "Gieo v\xE0o ch\u1EADu \u0111\u1EC3 tr\u1ED3ng c\xE2y l\xE0m vaccine."
+  itemName: "Seed"
+  description: "Agricultural seeds. Plant in pots to cultivate medicinal flora."
   icon: {fileID: 21300000, guid: d6ab050fe8f34db4e9bbfd97ff9dc1bf, type: 3}
   maxStack: 5
   itemType: 3

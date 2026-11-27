@@ -41,7 +41,7 @@ namespace Outbreak.EditorTools
             rootRt.anchorMax = new Vector2(0.5f, 0f);
             rootRt.pivot = new Vector2(0.5f, 0f);
             rootRt.anchoredPosition = new Vector2(0f, 40f);
-            rootRt.sizeDelta = new Vector2(500f, 100f);
+            rootRt.sizeDelta = new Vector2(650f, 135f);
 
             CanvasGroup cg = rootGO.GetComponent<CanvasGroup>();
             cg.alpha = 1f; // Để 1 trên Prefab để dễ preview trong Inspector
@@ -106,7 +106,7 @@ namespace Outbreak.EditorTools
             GameObject textContGO = new GameObject("TextContainer", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
             textContGO.transform.SetParent(contentGO.transform, false);
             RectTransform textContRt = textContGO.GetComponent<RectTransform>();
-            textContRt.sizeDelta = new Vector2(390f, 84f);
+            textContRt.sizeDelta = new Vector2(480f, 95f);
 
             LayoutElement textLe = textContGO.GetComponent<LayoutElement>();
             textLe.flexibleWidth = 1f;
@@ -123,13 +123,13 @@ namespace Outbreak.EditorTools
 
             // 6. Text Elements
             TextMeshProUGUI txtName = CreateTMP(textContGO.transform, "Txt_ItemName", font, 19, ColorTextWhite, FontStyles.Bold, TextAlignmentOptions.Left, false);
-            txtName.text = "Gậy Gỗ Phòng Vệ";
+            txtName.text = "Defensive Wooden Bat";
 
             TextMeshProUGUI txtHint = CreateTMP(textContGO.transform, "Txt_ItemUsageHint", font, 13, ColorTextHint, FontStyles.Bold, TextAlignmentOptions.Left, true);
-            txtHint.text = "<color=#FF9F43>[Chuột Trái] Tấn công / Vung đập</color>";
+            txtHint.text = "<color=#FF9F43>[LMB] Attack / Swing</color>";
 
             TextMeshProUGUI txtFunc = CreateTMP(textContGO.transform, "Txt_ItemFunction", font, 12.5f, ColorTextFunction, FontStyles.Normal, TextAlignmentOptions.Left, true);
-            txtFunc.text = "Vũ khí cận chiến cầm tay. Gây choáng Infected và tiêu hao 35 Thể lực.";
+            txtFunc.text = "Melee weapon. Stuns Infected and consumes 35 Stamina.";
 
             // 7. Bind references into HeldItemCardUI
             HeldItemCardUI cardScript = rootGO.GetComponent<HeldItemCardUI>();
@@ -186,7 +186,7 @@ namespace Outbreak.EditorTools
                             rt.anchorMax = new Vector2(0.5f, 0f);
                             rt.pivot = new Vector2(0.5f, 0f);
                             rt.anchoredPosition = new Vector2(0f, 40f);
-                            rt.sizeDelta = new Vector2(500f, 100f);
+                            rt.sizeDelta = new Vector2(650f, 135f);
                         }
                         Debug.Log("<color=#00FFA3>[HeldItemCardBuilder] Đã gắn BottomCenter_HeldItemCard vào PlayerHUDCanvas.prefab!</color>");
                     }

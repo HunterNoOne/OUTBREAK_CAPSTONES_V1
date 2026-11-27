@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: item_gold_coin
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_gold_coin
-  itemName: "\u0110\u1ED3ng Xu C\u1ED5"
-  description: "\u0110\u1ED3ng xu c\u1ED5 gi\xE1 tr\u1ECB cao. Kh\xF4ng th\u1EC3
-    s\u1EED d\u1EE5ng tr\u1EF1c ti\u1EBFp, d\xF9ng \u0111\u1EC3 b\xE1n cho Holo-Shop
-    l\u1EA5y l\u01B0\u1EE3ng l\u1EDBn Coin."
+  itemName: "Ancient Coin"
+  description: "Valuable antique coin found in the facility ruins."
   icon: {fileID: 21300000, guid: d94065a2a1a04ec4a87265eb453e0001, type: 3}
   maxStack: 20
   itemType: 3

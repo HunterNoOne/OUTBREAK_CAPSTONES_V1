@@ -21,6 +21,9 @@ namespace OUTBREAK.Game
                 Outbreak.Inventory.PlayerDropUtility.DropAllCarriedItems(this);
             }
 
+            Outbreak.Game.MatchStatsTracker.Instance?.RecordConversion(Object.InputAuthority, _lastAttacker);
+            _lastAttacker = PlayerRef.None;
+
             // Cập nhật Registry trên Host (không networked)
             PlayerRoleRegistry.SetRole(Object.InputAuthority, PlayerRole.Infected);
 

@@ -20,7 +20,7 @@ namespace Outbreak.Minimap
         [SerializeField] private string roomId = "Room_01";
 
         [Tooltip("Tên hiển thị của phòng")]
-        [SerializeField] private string roomName = "Phòng Mới";
+        [SerializeField] private string roomName = "New Room";
 
         [Header("Liên Kết UI")]
         [Tooltip("Slot tương ứng trên Minimap UI")]

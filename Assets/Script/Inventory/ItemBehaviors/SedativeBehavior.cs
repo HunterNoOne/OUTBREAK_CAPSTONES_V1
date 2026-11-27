@@ -28,7 +28,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             PlaySedativeSFX(user);
 
-            string toastMsg = "Đã uống Thuốc An Thần! (-60 Hoảng loạn, Ổn định tâm lý 30s)";
+            string toastMsg = "Took Sedative! (-60 Frenzy, Calmed for 30s)";
             ItemToastNotificationUI.ShowNotification(toastMsg);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);
 

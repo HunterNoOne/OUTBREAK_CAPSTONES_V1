@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Outbreak.Game
 {
-    /// <summary>Ghép chữ phiếu MG4 từ số liệu đã chụp. Không đọc mạng, không tìm người chơi.</summary>
+    /// <summary>Builds MG4 formula text from a captured snapshot.</summary>
     public static class FormulaTextBuilder
     {
         public struct Snapshot
@@ -15,10 +15,8 @@ namespace Outbreak.Game
             public int MaxPours, MinPours, SpareVialsLeft, PoursUsed;
             public Vector3Int CurrentTemp, StartTemp, HighVec, MidVec, LowVec;
             public int MaxThermalMoves;
-            public bool ReadPage1, ReadPage2;
+            public bool ReadPage1, ReadPage2, ReadPage3;
             public bool HoldsFragment1, HoldsFragment2, HoldsFragment3;
-            public bool WorldTaken1, WorldTaken2;
-            public bool Page3Collected;
             public bool HasFormulaUnlocked;
         }
 
@@ -29,17 +27,70 @@ namespace Outbreak.Game
             out string mainBody,
             out string footerNote)
         {
-            BuildSheet(data, 1, out _, out string s1, out string b1, out _);
-            BuildSheet(data, 2, out _, out string s2, out string b2, out _);
-            BuildSheet(data, 3, out _, out string s3, out string b3, out _);
+            string vialStepsText = FormatVialSolution(data.CapA, data.CapB, data.CapC, data.TargetC);
+            int searchDepth = Mathf.Max(data.MaxThermalMoves, VaccineSynthesisPuzzle.MaxThermalSearchDepth);
+            VaccineSynthesisPuzzle.ThermalSolution thermal = VaccineSynthesisPuzzle.SolveThermal(
+                data.StartTemp, data.HighVec, data.MidVec, data.LowVec, searchDepth);
+            string thermalStepsText = FormatThermalSolution(thermal, data.MaxThermalMoves);
 
-            headerTitle = "BA MẢNH GỢI Ý";
-            sectionHeading = "ĐỌC RIÊNG TỪNG MẢNH. KHÔNG CÓ BẢN GHÉP.";
+            headerTitle = "VACCINE SYNTHESIS FORMULA (OFFICIAL)";
+            sectionHeading = "All 3 film layers assembled.";
             mainBody =
-                $"<b>═══ PHẦN 1 — ĐONG ═══</b>\n{s1}\n\n{b1}\n\n" +
-                $"<b>═══ PHẦN 2 — VECTOR NHIỆT ═══</b>\n{s2}\n\n{b2}\n\n" +
-                $"<b>═══ PHẦN 3 — PHÁC ĐỒ ═══</b>\n{s3}\n\n{b3}";
-            footerNote = "Ba mảnh chỉ là gợi ý. Chuột phải từng tờ trong túi để đọc lại.";
+                $"<b>1. VIAL POURING (A:{data.CapA} / B:{data.CapB} / C:{data.CapC} ml -> Vial C = {data.TargetC} ml)</b>\n" +
+                $"{vialStepsText}\n\n" +
+                $"<b>2. LOAD VACCINE INTO POD</b>\n" +
+                $"- Insert the Near-Stable Vaccine into the thermal pod before calibrating.\n\n" +
+                $"<b>3. THERMAL ALIGNMENT ({data.StartTemp.x} / {data.StartTemp.y} / {data.StartTemp.z} C -> 50 / 50 / 50 C)</b>\n" +
+                $"{thermalStepsText}";
+            footerNote = "Official sheet showing the exact vial pour order and thermal button sequence.";
+        }
+
+        private static string FormatVialSolution(int capA, int capB, int capC, int targetC)
+        {
+            if (!VaccineSynthesisPuzzle.SolveVial(capA, capB, capC, capA, 0, 0, targetC,
+                    out List<VaccineSynthesisPuzzle.VialStep> path))
+            {
+                return "- No valid vial pouring solution found.";
+            }
+
+            if (path.Count == 0)
+            {
+                return "- Vial C already matches the target volume.";
+            }
+
+            var sb = new StringBuilder();
+            for (int i = 0; i < path.Count; i++)
+            {
+                VaccineSynthesisPuzzle.VialStep step = path[i];
+                sb.Append($"- {i + 1}) <b>{VaccineSynthesisPuzzle.VialName(step.From)} -> {VaccineSynthesisPuzzle.VialName(step.To)}</b> ");
+                sb.Append($"({step.AfterA}/{step.AfterB}/{step.AfterC} ml)");
+                if (i < path.Count - 1) sb.Append('\n');
+            }
+            return sb.ToString();
+        }
+
+        private static string FormatThermalSolution(VaccineSynthesisPuzzle.ThermalSolution thermal, int maxThermalMoves)
+        {
+            if (!thermal.Solvable)
+            {
+                return "- No valid thermal button sequence found.";
+            }
+
+            if (thermal.MinSteps == 0 || thermal.ButtonSequence == null || thermal.ButtonSequence.Count == 0)
+            {
+                return "- All 3 chambers are already at 50 / 50 / 50 C.";
+            }
+
+            var sb = new StringBuilder();
+            sb.Append("- Sequence: <b>");
+            for (int i = 0; i < thermal.ButtonSequence.Count; i++)
+            {
+                if (i > 0) sb.Append(" -> ");
+                sb.Append(ChemicalMixingStation.ButtonName(thermal.ButtonSequence[i]));
+            }
+            sb.Append("</b>\n");
+            sb.Append($"- Total: <b>{thermal.MinSteps}/{maxThermalMoves}</b> steps (HIGH x{thermal.HighPresses} | MID x{thermal.MidPresses} | LOW x{thermal.LowPresses})");
+            return sb.ToString();
         }
 
         public static void BuildSheet(
@@ -52,113 +103,57 @@ namespace Outbreak.Game
         {
             if (pageNumber == 1)
             {
-                headerTitle = "MẢNH 01/03";
-                sectionHeading = "Ghi chú tay. Không ký tên.";
+                headerTitle = "FRAGMENT 01/03";
+                sectionHeading = "Handwritten note. Unsigned.";
                 mainBody =
-                    "Ba bình. Không vạch.\n\n" +
-                    "Đổ từ bình này sang bình kia cho đến khi một bên cạn,\n" +
-                    "hoặc bên kia không nhận thêm được nữa.\n\n" +
-                    "Thứ cần giữ lại nằm ở <b>bình cuối</b>.\n" +
-                    "Đừng tìm con số trên tờ này. Không có.";
-                footerNote = "Mép giấy bị nhàu. Phần còn lại không nằm ở đây.";
+                    "Three vials. No markings.\n\n" +
+                    "Pour from one vial to another until one is empty,\n" +
+                    "or the other can hold no more.\n\n" +
+                    "What you need to keep ends up in the <b>final vial</b>.\n" +
+                    "Do not look for numbers on this sheet. There are none.";
+                footerNote = "Crumpled edge. The rest is not here.";
             }
             else if (pageNumber == 2)
             {
-                headerTitle = "MẢNH 02/03";
-                sectionHeading = "Mẩu giấy cháy một góc.";
+                headerTitle = "FRAGMENT 02/03";
+                sectionHeading = "A scrap of paper with a burned corner.";
                 mainBody =
-                    "Ba nút. Mỗi lần chạm, <b>cả ba khoang cùng động</b>.\n\n" +
-                    "Có chữ viết bên lề, gần như bị xóa:\n" +
-                    "đừng để khoang nào tụt dưới <b>không</b>,\n" +
-                    "cũng đừng để nó vượt quá <b>tám mươi</b>.\n\n" +
-                    "Dòng kế tiếp bị xé mất.";
-                footerNote = "Người viết không để lại nút nào cộng bao nhiêu.";
+                    "Three buttons. Every press moves <b>all three chambers together</b>.\n\n" +
+                    "Faded margin note, nearly erased:\n" +
+                    "never let any chamber drop below <b>zero</b>,\n" +
+                    "and never let it exceed <b>eighty</b>.\n\n" +
+                    "The next line was torn away.";
+                footerNote = "The author left no record of each button's exact offset.";
             }
             else
             {
-                headerTitle = "MẢNH 03/03";
-                sectionHeading = "Dòng cuối của một cuốn sổ.";
+                headerTitle = "FRAGMENT 03/03";
+                sectionHeading = "Final line of a lab notebook.";
                 mainBody =
-                    "Ba khoang phải gặp nhau.\n" +
-                    "Cùng một mức. <b>Năm mươi.</b>\n\n" +
-                    "Trước đó, đặt thứ gần xong vào máy.\n" +
-                    "Rồi mới chạm vào nút.\n\n" +
-                    "Không có thứ tự. Người viết đã bỏ đi.";
-                footerNote = "Ba mảnh không nằm cạnh nhau. Tự ghép lấy.";
+                    "All three chambers must meet.\n" +
+                    "Same level. <b>Fifty.</b>\n\n" +
+                    "First, load the near-stable vial into the pod.\n" +
+                    "Only then press the buttons.\n\n" +
+                    "No sequence is listed. The author left it out.";
+                footerNote = "The three fragments are scattered. Combine them yourself.";
             }
-        }
-
-        public static string BuildVialGuidedHint(Snapshot data, int maxHintSteps)
-        {
-            if (!VaccineSynthesisPuzzle.SolveVial(data.CapA, data.CapB, data.CapC, data.CapA, 0, 0, data.TargetC,
-                    out List<VaccineSynthesisPuzzle.VialStep> path) || path.Count == 0)
-            {
-                return "   Hãy rót từ Lọ A sang Lọ C, sau đó san qua Lọ B.";
-            }
-
-            int count = Mathf.Min(maxHintSteps, path.Count);
-            var sb = new StringBuilder();
-            for (int i = 0; i < count; i++)
-            {
-                VaccineSynthesisPuzzle.VialStep step = path[i];
-                sb.Append($"   {i + 1}) Rót <b>Lọ {VaccineSynthesisPuzzle.VialName(step.From)} → Lọ {VaccineSynthesisPuzzle.VialName(step.To)}</b> ");
-                sb.Append($"<i>(thành {step.AfterA} / {step.AfterB} / {step.AfterC} ml)</i>");
-                if (i < count - 1) sb.Append('\n');
-            }
-            if (path.Count > count)
-                sb.Append($"\n   <i>... (còn {path.Count - count} bước nữa là Lọ C đạt đúng {data.TargetC} ml)</i>");
-            return sb.ToString();
         }
 
         public static string BuildCompact(Snapshot data)
         {
-            string hint1 = FragmentLine(
-                1,
-                data.ReadPage1 || data.HoldsFragment1,
-                data.WorldTaken1,
-                "<b>[Mảnh 1]:</b> Đã có. Chuột phải trong túi để đọc lại.",
-                "<b>[Mảnh 1]:</b> <i>Chưa nhặt. Gợi ý về cách đong.</i>");
+            string hint1 = (data.ReadPage1 || data.HoldsFragment1)
+                ? "<b>[Fragment 1]:</b> Collected. Right-click in bag to read again."
+                : "<b>[Fragment 1]:</b> <i>Not found. Clue about vial pouring.</i>";
 
-            string hint2 = FragmentLine(
-                2,
-                data.ReadPage2 || data.HoldsFragment2,
-                data.WorldTaken2,
-                "<b>[Mảnh 2]:</b> Đã có. Chuột phải trong túi để đọc lại.",
-                "<b>[Mảnh 2]:</b> <i>Chưa nhặt. Gợi ý về nút nhiệt.</i>");
+            string hint2 = (data.ReadPage2 || data.HoldsFragment2)
+                ? "<b>[Fragment 2]:</b> Collected. Right-click in bag to read again."
+                : "<b>[Fragment 2]:</b> <i>Not found. Clue about thermal buttons.</i>";
 
-            string hint3 = !data.Page3Collected
-                ? "<b>[Mảnh 3]:</b> <color=#B83227>Chưa nhặt. Gợi ý về đích nhiệt.</color>"
-                : data.HoldsFragment3
-                    ? "<b>[Mảnh 3]:</b> Đã có. Chuột phải trong túi để đọc lại."
-                    : "<b>[Mảnh 3]:</b> <color=#B83227>Đã có người khác nhặt.</color>";
+            string hint3 = (data.ReadPage3 || data.HoldsFragment3)
+                ? "<b>[Fragment 3]:</b> Collected. Right-click in bag to read again."
+                : "<b>[Fragment 3]:</b> <color=#B83227>Not found. Clue about target temperature.</color>";
 
             return $"{hint1}\n{hint2}\n{hint3}";
-        }
-
-        public static string BuildInlineVialHint(Snapshot data)
-        {
-            if (!VaccineSynthesisPuzzle.SolveVial(data.CapA, data.CapB, data.CapC, data.CurA, data.CurB, data.CurC, data.TargetC,
-                    out List<VaccineSynthesisPuzzle.VialStep> fromNow) || fromNow.Count == 0)
-            {
-                return data.CurC == data.TargetC ? "Đã đạt chuẩn!" : string.Empty;
-            }
-
-            int show = Mathf.Min(2, fromNow.Count);
-            string steps = "";
-            for (int i = 0; i < show; i++)
-            {
-                if (i > 0) steps += " → ";
-                steps += $"{VaccineSynthesisPuzzle.VialName(fromNow[i].From)}→{VaccineSynthesisPuzzle.VialName(fromNow[i].To)}";
-            }
-            return $"Gợi ý tiếp: <b>{steps}</b> (còn {fromNow.Count} bước)";
-        }
-
-        private static string FragmentLine(int page, bool readOrHolds, bool worldTaken, string heldText, string missingText)
-        {
-            if (readOrHolds) return heldText;
-            if (worldTaken)
-                return $"<b>[Mảnh {page}]:</b> <color=#B83227>Đã có người khác nhặt.</color>";
-            return missingText;
         }
     }
 }

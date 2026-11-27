@@ -21,6 +21,10 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
     /// <summary>Người đang bấm E. Infected không có PlayerController nên tương tác đọc object này.</summary>
     public static NetworkObject CurrentActor { get; private set; }
+    /// <summary>Frame gần nhất thực hiện tương tác thế giới bằng phím E (ngăn mở nhầm Tablet cùng frame).</summary>
+    public static int LastWorldInteractFrame { get; private set; } = -1;
+    /// <summary>True khi người chơi đang ngắm vào 1 vật thể tương tác hợp lệ ngoài thế giới.</summary>
+    public bool HasActiveTarget => currentInteractable != null && currentInteractable.CanInteract(playerController);
     private float currentHoldTimer = 0f;
     private bool isHolding = false;
     private bool _wasHoldingUseItem = false;
@@ -114,6 +118,12 @@ public class PlayerInteractionDetector : NetworkBehaviour
             CurrentActor = Object;
         try
         {
+            if (IsHoldingTabletItem())
+            {
+                SuppressWorldInteractionWhileHoldingTablet();
+                return;
+            }
+
             DetectInteractable();
             HandleInteractionInput(dt);
             OverrideUIForUseItem();
@@ -122,6 +132,35 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             CurrentActor = previous;
         }
+    }
+
+    private bool IsHoldingTabletItem()
+    {
+        if (playerController == null) return false;
+        var inv = playerController.Inventory;
+        if (inv == null) return false;
+
+        int slot = inv.SelectedSlotIndex;
+        if (slot < 0 || slot >= Outbreak.Inventory.InventoryManager.INVENTORY_SIZE) return false;
+
+        var held = inv.Items[slot];
+        if (held.IsEmpty) return false;
+
+        string itemId = held.ItemId.ToString();
+        return string.Equals(itemId, "item_dca_tablet", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(itemId, Outbreak.Inventory.ItemBehaviors.EvacQuizTabletBehavior.DefaultItemId, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void SuppressWorldInteractionWhileHoldingTablet()
+    {
+        if (isHolding) CancelHold();
+        SlimeCleanKeyActive = false;
+        if (currentInteractable != null)
+        {
+            currentInteractable = null;
+            OutlineHighlighter.Instance?.ClearOutline();
+        }
+        InteractionUI.Instance?.Hide();
     }
 
     public void UsingActor(Action body)
@@ -145,7 +184,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             if (InteractionUI.Instance != null)
             {
-                InteractionUI.Instance.ShowPrompt("Đang dùng...", true, playerController.UseItemHoldProgress);
+                InteractionUI.Instance.ShowPrompt("Using...", true, playerController.UseItemHoldProgress);
             }
             _wasHoldingUseItem = true;
         }
@@ -515,6 +554,14 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
     private void HandleInteractionInput(float dt)
     {
+        // Chặn tương tác thế giới trong lúc Tablet DCA / Quiz đang mở hoặc vừa đóng ở frame hiện tại/liền kề
+        // để tránh 1 lần bấm [E] vừa đóng Tablet vừa kích hoạt vật thể ngoài thế giới.
+        if (OUTBREAK.DCA.DCATabletScreenController.BlocksWorldInteraction || QuizUIController.BlocksWorldInteraction)
+        {
+            if (isHolding) CancelHold();
+            return;
+        }
+
         // DCA đang nhắm camera bị che: [Z] dùng để lau, máy tính bảng tạm bỏ qua [Z]
         bool cleanWithZ = currentInteractable is Outbreak.CameraRepairTask.CameraRepairInteraction slimeCamera
             && slimeCamera.IsSlimeCleanWithZFor(playerController);
@@ -802,18 +849,10 @@ public class PlayerInteractionDetector : NetworkBehaviour
             return;
         }
 
-        // Formula sheets / missing page are local MonoBehaviours (UI must open on the clicking client).
-        if (interactable is Outbreak.Game.ChemicalFormulaSheet
-            or Outbreak.Game.ChemicalFormulaPage)
-        {
-            if (interactable.CanInteract(playerController))
-                interactable.OnInteract(playerController);
-            return;
-        }
-
         // Nếu đối tượng là NetworkBehaviour và có NetworkObject đã spawn -> gửi RPC qua NetworkId
         if (interactable is NetworkBehaviour netBehaviour && netBehaviour.Object != null && netBehaviour.Object.IsValid)
         {
+            LastWorldInteractFrame = Time.frameCount;
             RPC_TriggerInteractNetwork(netBehaviour.Object.Id);
         }
         else
@@ -821,6 +860,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
             // Offline / local GameObject fallback
             if (interactable.CanInteract(playerController))
             {
+                LastWorldInteractFrame = Time.frameCount;
                 interactable.OnInteract(playerController);
             }
         }

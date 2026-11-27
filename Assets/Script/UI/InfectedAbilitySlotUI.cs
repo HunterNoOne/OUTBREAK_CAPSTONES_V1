@@ -153,7 +153,7 @@ public sealed class InfectedAbilitySlotUI : MonoBehaviour
         plusOutline.effectColor = new Color(0.35f, 0.08f, 0f, 0.9f);
         plusOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
-        Text note = CreateHintText(root, "Note", "Giữ Alt, bấm + / Ctrl+1", 13, FontStyle.Bold, new Vector2(0f, 36f), new Vector2(220f, 22f));
+        Text note = CreateHintText(root, "Note", "Alt: hiện chuột, bấm + / Ctrl+1", 13, FontStyle.Bold, new Vector2(0f, 36f), new Vector2(220f, 22f));
         note.font = font;
     }
 

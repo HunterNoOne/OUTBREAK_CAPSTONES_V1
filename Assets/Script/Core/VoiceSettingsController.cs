@@ -22,9 +22,10 @@ namespace OUTBREAK.Core
 
         public static readonly string[] MicModeLabels = new string[]
         {
-            "Giữ để nói (Push To Talk)",
-            "Bật / Tắt mic (Toggle)",
-            "Tự do (Open Mic / Voice Activity)"
+            "Push To Talk",
+            "Toggle ON/OFF",
+            "Open Mic Voice Acitivity" 
+            
         };
 
         public static readonly Key[] SupportedPTTKeys = new Key[]

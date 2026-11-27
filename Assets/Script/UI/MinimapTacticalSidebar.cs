@@ -71,23 +71,23 @@ namespace Outbreak.UI
 
         public static readonly RoomDefinition[] DefinedRooms = new RoomDefinition[]
         {
-            new RoomDefinition { roomId = "GEN_MAIN", displayName = "Máy Phát Điện Chính" },
-            new RoomDefinition { roomId = "GEN_AUX", displayName = "Máy Phát Điện Phụ" },
-            new RoomDefinition { roomId = "ARMORY", displayName = "Kho Vũ Khí (Armory)" },
-            new RoomDefinition { roomId = "WORKSHOP", displayName = "Xưởng Kỹ Thuật (Workshop)" },
-            new RoomDefinition { roomId = "POI_BETA", displayName = "Khu Thử Nghiệm Beta" },
-            new RoomDefinition { roomId = "EQUIPMENT", displayName = "Phòng Thiết Bị (Equipment)" },
-            new RoomDefinition { roomId = "SECURITY", displayName = "Phòng An Ninh (Security)" },
-            new RoomDefinition { roomId = "QUARANTINE", displayName = "Khu Cách Ly (Quarantine)" },
-            new RoomDefinition { roomId = "HUB", displayName = "Phòng Trung Tâm (HUB)" },
-            new RoomDefinition { roomId = "STORAGE", displayName = "Kho Lưu Trữ (Storage)" },
-            new RoomDefinition { roomId = "MAIN_RESEARCH", displayName = "Nghiên Cứu Chính" },
-            new RoomDefinition { roomId = "MEDICAL", displayName = "Phòng Y Tế (Medical)" },
-            new RoomDefinition { roomId = "POI_ALPHA", displayName = "Khu Thử Nghiệm Alpha" },
-            new RoomDefinition { roomId = "SUPPLY", displayName = "Kho Tiếp Tế (Supply)" },
-            new RoomDefinition { roomId = "TECHNOLOGY", displayName = "Phòng Kỹ Thuật" },
-            new RoomDefinition { roomId = "BIOLOGY", displayName = "Phòng Sinh Học (Biology)" },
-            new RoomDefinition { roomId = "SECRET_LAB", displayName = "Phòng Thí Nghiệm Bí Mật" }
+            new RoomDefinition { roomId = "GEN_MAIN", displayName = "Main Generator" },
+            new RoomDefinition { roomId = "GEN_AUX", displayName = "Auxiliary Generator" },
+            new RoomDefinition { roomId = "ARMORY", displayName = "Armory" },
+            new RoomDefinition { roomId = "WORKSHOP", displayName = "Workshop" },
+            new RoomDefinition { roomId = "POI_BETA", displayName = "Beta Test Sector" },
+            new RoomDefinition { roomId = "EQUIPMENT", displayName = "Equipment Room" },
+            new RoomDefinition { roomId = "SECURITY", displayName = "Security Office" },
+            new RoomDefinition { roomId = "QUARANTINE", displayName = "Quarantine Zone" },
+            new RoomDefinition { roomId = "HUB", displayName = "Central Room (HUB)" },
+            new RoomDefinition { roomId = "STORAGE", displayName = "Storage Area" },
+            new RoomDefinition { roomId = "MAIN_RESEARCH", displayName = "Main Research Lab" },
+            new RoomDefinition { roomId = "MEDICAL", displayName = "Medical Bay" },
+            new RoomDefinition { roomId = "POI_ALPHA", displayName = "Alpha Test Sector" },
+            new RoomDefinition { roomId = "SUPPLY", displayName = "Supply Room" },
+            new RoomDefinition { roomId = "TECHNOLOGY", displayName = "Engineering Room" },
+            new RoomDefinition { roomId = "BIOLOGY", displayName = "Biology Lab" },
+            new RoomDefinition { roomId = "SECRET_LAB", displayName = "Secret Laboratory" }
         };
 
         private CanvasGroup _canvasGroup;
@@ -246,7 +246,7 @@ namespace Outbreak.UI
 
             TextMeshProUGUI headerTmp = headerObj.AddComponent<TextMeshProUGUI>();
             if (fontAsset != null) headerTmp.font = fontAsset;
-            headerTmp.text = "📍 DANH SÁCH KHU VỰC <color=#38BDF8>/ MAP LEGEND</color>";
+            headerTmp.text = "📍 AREA DIRECTORY <color=#38BDF8>/ MAP LEGEND</color>";
             headerTmp.fontSize = 13;
             headerTmp.fontStyle = FontStyles.Bold;
             headerTmp.color = activeTextColor;
@@ -364,7 +364,7 @@ namespace Outbreak.UI
 
             TextMeshProUGUI tagTmp = tagTxtObj.AddComponent<TextMeshProUGUI>();
             if (fontAsset != null) tagTmp.font = fontAsset;
-            tagTmp.text = "● ĐANG Ở";
+            tagTmp.text = "● HERE";
             tagTmp.fontSize = 9;
             tagTmp.fontStyle = FontStyles.Bold;
             tagTmp.color = cyanAccentColor;
@@ -416,7 +416,7 @@ namespace Outbreak.UI
 
             TextMeshProUGUI titleTmp = titleObj.AddComponent<TextMeshProUGUI>();
             if (fontAsset != null) titleTmp.font = fontAsset;
-            titleTmp.text = "CHÚ GIẢI <color=#38BDF8>[LEGEND]</color>";
+            titleTmp.text = "MAP LEGEND <color=#38BDF8>[INFO]</color>";
             titleTmp.fontSize = 11;
             titleTmp.fontStyle = FontStyles.Bold;
             titleTmp.color = cyanAccentColor;
@@ -433,9 +433,9 @@ namespace Outbreak.UI
 
             TextMeshProUGUI contentTmp = contentObj.AddComponent<TextMeshProUGUI>();
             if (fontAsset != null) contentTmp.font = fontAsset;
-            contentTmp.text = "<color=#38BDF8>● Player:</color> Vị trí người chơi\n" +
-                              "<color=#F59E0B>! Objective:</color> Mục tiêu nhiệm vụ\n" +
-                              "<color=#EF4444>✖ Danger / Alert:</color> Khu vực cảnh báo";
+            contentTmp.text = "<color=#38BDF8>● Player:</color> Player Location\n" +
+                              "<color=#F59E0B>! Objective:</color> Mission Target\n" +
+                              "<color=#EF4444>✖ Danger / Alert:</color> Warning Area";
             contentTmp.fontSize = 10;
             contentTmp.lineSpacing = 15f;
             contentTmp.color = normalTextColor;

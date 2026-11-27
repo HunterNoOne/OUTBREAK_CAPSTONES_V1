@@ -117,8 +117,10 @@ namespace OUTBREAK.UI
             if (Outbreak.CircuitMinigame.CircuitMinigameManager.IsMinigameActive)
                 return true;
 
-            // 5. Trạm pha chế hóa chất
+            // 5. Trạm pha chế hóa chất & Minigame Soi Phim 3 Lớp MG4
             if (Outbreak.Game.ChemicalMixingStation.BlocksPause)
+                return true;
+            if (Outbreak.UI.FormulaOverlayMinigameUI.BlocksPause)
                 return true;
 
             // 6. Cheat Tool cho Dev
@@ -127,6 +129,10 @@ namespace OUTBREAK.UI
 
             // 7. Chọn kỹ năng Infected
             if (InfectedSkillPickHUD.IsChoosingSkill)
+                return true;
+
+            // 8. Máy tính bảng DCA (Screen Space Overlay)
+            if (OUTBREAK.DCA.DCATabletScreenController.BlocksPause)
                 return true;
 
             return false;
@@ -220,7 +226,7 @@ namespace OUTBREAK.UI
             {
                 btnLeaveMatch.interactable = false;
                 var txt = btnLeaveMatch.GetComponentInChildren<TextMeshProUGUI>();
-                if (txt != null) txt.text = "ĐANG RỜI TRẬN...";
+                if (txt != null) txt.text = "LEAVING MATCH...";
             }
             if (btnResume != null) btnResume.interactable = false;
             if (btnSettings != null) btnSettings.interactable = false;
@@ -239,12 +245,12 @@ namespace OUTBREAK.UI
             // 4. Ngắt kết nối mạng an toàn qua NetworkManager
             if (NetWorkManager.Instance != null)
             {
-                NetWorkManager.Instance.LobbySceneName = "Trieu_Lobby_V2";
+                NetWorkManager.Instance.LobbySceneName = "Trieu_Lobby_V3";
                 NetWorkManager.Instance.Disconnect();
             }
             else
             {
-                string targetScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V2") ? "Trieu_Lobby_V2" : "Dat_Lobby";
+                string targetScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V3") ? "Trieu_Lobby_V3" : "Trieu_Lobby_V2";
                 UnityEngine.SceneManagement.SceneManager.LoadScene(targetScene);
             }
         }

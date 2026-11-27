@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 using OUTBREAK.Game;
@@ -51,10 +53,254 @@ namespace Outbreak.Game
 
         // ── Quiz Tablet Networked Ownership & State ────────────────────────
         [Networked] public NetworkBool HasSpawnedEvacTablet { get; set; }
-        [Networked] public NetworkId ActiveEvacTabletNetworkId { get; set; }
         [Networked] public PlayerRef QuizTabletHolderPlayerRef { get; set; }
-        [Networked] public int QuizAnsweredBitmask { get; set; } // Bitmask lưu các câu đã trả lời (10 câu = bit 0..9)
-        [Networked] public int QuizCorrectBitmask { get; set; }  // Bitmask lưu các câu trả lời đúng
+        [Networked] public int EvacQuizTotalAnswered { get; set; }
+        [Networked] public int EvacQuizTotalCorrect { get; set; }
+
+        // Pool câu hỏi Evacuation Quiz (preload 30 câu từ Backend trên Host và đồng bộ tới mọi Client)
+        private readonly List<QuizQuestionData> _evacQuizPool = new List<QuizQuestionData>();
+        private bool _evacQuizPoolReady = false;
+        private bool _evacQuizPoolSyncedFromHost = false;
+        private Coroutine _broadcastQuizCoroutine;
+
+        public int EvacQuizPoolCount
+        {
+            get
+            {
+                EnsureEvacQuizPoolFallback();
+                return _evacQuizPool.Count;
+            }
+        }
+
+        public QuizQuestionData GetEvacQuizQuestion(int submissionIndex)
+        {
+            EnsureEvacQuizPoolFallback();
+            if (_evacQuizPool.Count == 0) return null;
+
+            int safeIndex = ((submissionIndex % _evacQuizPool.Count) + _evacQuizPool.Count) % _evacQuizPool.Count;
+            var q = _evacQuizPool[safeIndex];
+            if (q != null) return q;
+
+            // Trường hợp hiếm khi Client đang nhận RPC giữa chừng: fallback câu offline tương ứng
+            var offline = ApiManager.GetOfflineQuizSession()?.questions;
+            if (offline != null && offline.Length > 0)
+            {
+                return offline[safeIndex % offline.Length];
+            }
+
+            return null;
+        }
+
+        private void EnsureEvacQuizPoolFallback()
+        {
+            if (_evacQuizPool.Count > 0) return;
+
+            var offline = ApiManager.GetOfflineQuizSession();
+            if (offline?.questions == null) return;
+
+            foreach (var q in offline.questions)
+            {
+                if (q != null) _evacQuizPool.Add(q);
+            }
+        }
+
+        private IEnumerator PreloadEvacQuizPoolRoutine()
+        {
+            QuizSessionData session = null;
+
+            if (ApiManager.Instance != null)
+            {
+                var task = ApiManager.Instance.GetQuizSessionAsync("", true, 30);
+                while (!task.IsCompleted)
+                {
+                    if (this == null || Object == null || !Object.IsValid) yield break;
+                    yield return null;
+                }
+
+                if (!task.IsFaulted && !task.IsCanceled)
+                {
+                    session = task.Result;
+                }
+                else if (task.Exception != null)
+                {
+                    Debug.LogWarning($"[TaskManager] Preload Evac Quiz failed: {task.Exception.GetBaseException().Message}");
+                }
+            }
+
+            if (session == null || session.questions == null || session.questions.Length == 0)
+            {
+                session = ApiManager.GetOfflineQuizSession();
+            }
+
+            _evacQuizPool.Clear();
+            if (session?.questions != null)
+            {
+                foreach (var q in session.questions)
+                {
+                    if (q != null) _evacQuizPool.Add(q);
+                }
+            }
+
+            EnsureEvacQuizPoolFallback();
+            _evacQuizPoolReady = true;
+            Debug.Log($"<color=#00FFA3>[TaskManager] Preloaded {_evacQuizPool.Count} Evacuation Quiz questions (AI={session != null && session.aiGenerated}).</color>");
+
+            StartBroadcastEvacQuizPool();
+        }
+
+        private void StartBroadcastEvacQuizPool()
+        {
+            if (!HasStateAuthority || !_evacQuizPoolReady || Object == null || !Object.IsValid) return;
+
+            if (_broadcastQuizCoroutine != null)
+            {
+                StopCoroutine(_broadcastQuizCoroutine);
+            }
+            _broadcastQuizCoroutine = StartCoroutine(BroadcastEvacQuizPoolRoutine());
+        }
+
+        private IEnumerator BroadcastEvacQuizPoolRoutine()
+        {
+            if (!HasStateAuthority || Object == null || !Object.IsValid) yield break;
+
+            int total = _evacQuizPool.Count;
+            for (int i = 0; i < total; i++)
+            {
+                if (this == null || Object == null || !Object.IsValid || !HasStateAuthority) yield break;
+
+                var q = _evacQuizPool[i];
+                if (q == null) continue;
+
+                string question = q.question ?? string.Empty;
+                if (question.Length > 200) question = question.Substring(0, 200);
+
+                string opt0 = (q.options != null && q.options.Length > 0 && q.options[0] != null) ? q.options[0] : string.Empty;
+                string opt1 = (q.options != null && q.options.Length > 1 && q.options[1] != null) ? q.options[1] : string.Empty;
+                string opt2 = (q.options != null && q.options.Length > 2 && q.options[2] != null) ? q.options[2] : string.Empty;
+                string opt3 = (q.options != null && q.options.Length > 3 && q.options[3] != null) ? q.options[3] : string.Empty;
+                if (opt0.Length > 80) opt0 = opt0.Substring(0, 80);
+                if (opt1.Length > 80) opt1 = opt1.Substring(0, 80);
+                if (opt2.Length > 80) opt2 = opt2.Substring(0, 80);
+                if (opt3.Length > 80) opt3 = opt3.Substring(0, 80);
+
+                string explanation = q.explanation ?? string.Empty;
+                if (explanation.Length > 200) explanation = explanation.Substring(0, 200);
+
+                // Tách nhỏ thành 3 RPC riêng biệt để không bao giờ vượt giới hạn 512 bytes payload của Photon Fusion
+                RPC_SyncEvacQuizQuestion(
+                    i,
+                    total,
+                    question,
+                    q.correctIndex);
+
+                RPC_SyncEvacQuizOptions(
+                    i,
+                    opt0,
+                    opt1,
+                    opt2,
+                    opt3);
+
+                RPC_SyncEvacQuizExplanation(
+                    i,
+                    explanation);
+
+                // Chia nhỏ 1 câu/frame để phân tán tải tick RPC của Fusion mượt mà
+                yield return null;
+            }
+
+            _broadcastQuizCoroutine = null;
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestEvacQuizPoolSync()
+        {
+            if (!HasStateAuthority) return;
+            if (_evacQuizPoolReady)
+            {
+                StartBroadcastEvacQuizPool();
+            }
+        }
+
+        private void EnsureEvacPoolSlot(int index, int totalCount)
+        {
+            if (totalCount <= 0 || index < 0 || index >= totalCount) return;
+
+            if (!_evacQuizPoolSyncedFromHost || _evacQuizPool.Count != totalCount)
+            {
+                _evacQuizPool.Clear();
+                for (int i = 0; i < totalCount; i++)
+                {
+                    _evacQuizPool.Add(null);
+                }
+                _evacQuizPoolSyncedFromHost = true;
+            }
+
+            if (_evacQuizPool[index] == null)
+            {
+                _evacQuizPool[index] = new QuizQuestionData
+                {
+                    contentId = $"evac_{index:D3}",
+                    question = string.Empty,
+                    options = new string[] { string.Empty, string.Empty, string.Empty, string.Empty },
+                    correctIndex = 0,
+                    explanation = string.Empty,
+                    category = "evacuation"
+                };
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_SyncEvacQuizQuestion(
+            int index,
+            int totalCount,
+            string question,
+            int correctIndex)
+        {
+            // Host đã có sẵn _evacQuizPool gốc
+            if (HasStateAuthority) return;
+
+            EnsureEvacPoolSlot(index, totalCount);
+            if (index >= 0 && index < _evacQuizPool.Count && _evacQuizPool[index] != null)
+            {
+                _evacQuizPool[index].question = question ?? string.Empty;
+                _evacQuizPool[index].correctIndex = correctIndex;
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_SyncEvacQuizOptions(
+            int index,
+            string opt0,
+            string opt1,
+            string opt2,
+            string opt3)
+        {
+            if (HasStateAuthority) return;
+
+            if (index >= 0 && index < _evacQuizPool.Count && _evacQuizPool[index] != null)
+            {
+                _evacQuizPool[index].options = new[]
+                {
+                    opt0 ?? string.Empty,
+                    opt1 ?? string.Empty,
+                    opt2 ?? string.Empty,
+                    opt3 ?? string.Empty
+                };
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_SyncEvacQuizExplanation(
+            int index,
+            string explanation)
+        {
+            if (HasStateAuthority) return;
+
+            if (index >= 0 && index < _evacQuizPool.Count && _evacQuizPool[index] != null)
+            {
+                _evacQuizPool[index].explanation = explanation ?? string.Empty;
+            }
+        }
 
         // Static Events để UI / SFX / FX bắt tín hiệu tức thì
         public static event Action<EvacSubState> OnEvacStateChanged;
@@ -146,10 +392,14 @@ namespace Outbreak.Game
             IsVaccineInZone = false;
             SelectedHelipadIndex = -1;
             HasSpawnedEvacTablet = false;
-            ActiveEvacTabletNetworkId = default;
             QuizTabletHolderPlayerRef = PlayerRef.None;
-            QuizAnsweredBitmask = 0;
-            QuizCorrectBitmask = 0;
+            EvacQuizTotalAnswered = 0;
+            EvacQuizTotalCorrect = 0;
+
+            if (_evacQuizPoolReady)
+            {
+                StartBroadcastEvacQuizPool();
+            }
 
             Debug.Log($"<color=#00FFA3>[TaskManager] === BẮT ĐẦU GIAI ĐOẠN SƠ TÁN! === DCA có {evacChoiceDuration}s để chọn bãi đáp Alpha / Beta.</color>");
             OnEvacStateChanged?.Invoke(CurrentEvacState);
@@ -235,7 +485,6 @@ namespace Outbreak.Game
                 if (spawnedObj != null)
                 {
                     HasSpawnedEvacTablet = true;
-                    ActiveEvacTabletNetworkId = spawnedObj.Id;
 
                     var pickup = spawnedObj.GetComponent<Outbreak.Interaction.ItemPickupInteractable>();
                     if (pickup != null)
@@ -331,7 +580,7 @@ namespace Outbreak.Game
                     {
                         CurrentEvacState = EvacSubState.EvacFailed;
                         OnEvacStateChanged?.Invoke(CurrentEvacState);
-                        TriggerInfectedWin("Hết 15 giây lên máy bay! Trực thăng đã cất cánh rút lui.");
+                        TriggerInfectedWin("Hết 15 giây lên máy bay! Trực thăng đã cất cánh rút lui.", Outbreak.Game.MatchEndReason.TimeUp);
                     }
                     break;
             }
@@ -388,27 +637,37 @@ namespace Outbreak.Game
                 return false;
             }
 
-            // 2. Bắt buộc người đang giữ Quiz Tablet là Survivor còn sống và đang đứng trong vùng sơ tán hình tròn
-            if (QuizTabletHolderPlayerRef == PlayerRef.None)
+            // 2. Chấp nhận Quiz Tablet nếu:
+            // (a) Người đang giữ Quiz Tablet là Survivor còn sống và đang đứng trong vùng sơ tán hình tròn, HOẶC
+            // (b) Quiz Tablet đang nằm trên mặt đất bên trong vùng sơ tán hình tròn (HasExtractableSurvivor đã xác nhận có Survivor sống trong vùng)
+            if (QuizTabletHolderPlayerRef != PlayerRef.None && activeHelipad.IsPlayerInZone(QuizTabletHolderPlayerRef))
             {
-                return false; // Chưa có ai nhặt hoặc người nhặt đã chết/biến đổi
+                return true;
             }
 
-            return activeHelipad.IsPlayerInZone(QuizTabletHolderPlayerRef);
-        }
+            var allPickups = FindObjectsByType<Outbreak.Interaction.ItemPickupInteractable>(FindObjectsSortMode.None);
+            foreach (var pickup in allPickups)
+            {
+                if (pickup == null || !pickup.gameObject.activeInHierarchy) continue;
+                if (string.Equals(pickup.ItemId, "item_evac_quiz_tablet", StringComparison.OrdinalIgnoreCase) &&
+                    activeHelipad.IsPositionInCircularZone(pickup.transform.position))
+                {
+                    return true;
+                }
+            }
 
-        // Đáp án chuẩn cố định của bộ 10 câu hỏi Offline Fallback (khớp 100% với ApiManager.Quiz.cs)
-        private static readonly int[] AuthoritativeOfflineQuizAnswers = new int[10] { 0, 1, 2, 1, 1, 1, 2, 2, 1, 3 };
+            return false;
+        }
 
         /// <summary>
         /// Xử lý câu trả lời Quiz từ Client trên StateAuthority:
         /// - Xác minh người gửi là Survivor còn sống và đang sở hữu Quiz Tablet.
-        /// - Chống RPC trùng lặp bằng bitmask.
-        /// - Xác minh đáp án dựa trên nguồn chuẩn của StateAuthority (không tin cậy client).
-        /// - Điều chỉnh EvacDefenseTimer: Đúng -10s, Sai +10s (chặn âm).
+        /// - Xác minh submissionIndex == EvacQuizTotalAnswered (đúng thứ tự, chống trùng lặp, hỗ trợ lặp vòng vô hạn qua pool 30 câu).
+        /// - Xác minh đáp án dựa trên pool câu hỏi của StateAuthority (không tin cậy client).
+        /// - Điều chỉnh EvacDefenseTimer: Đúng -10s (chặn âm), Sai/Timeout +10s (giới hạn tối đa 1.5x evacDefenseDuration).
         /// </summary>
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        public void RPC_SubmitQuizAnswer(int questionIndex, int selectedOption, RpcInfo info = default)
+        public void RPC_SubmitQuizAnswer(int submissionIndex, int selectedOption, RpcInfo info = default)
         {
             if (!HasStateAuthority || CurrentAct != MatchAct.Evacuation) return;
 
@@ -429,59 +688,42 @@ namespace Outbreak.Game
                 return;
             }
 
-            // 3. Xác minh index câu hỏi hợp lệ (0..9)
-            if (questionIndex < 0 || questionIndex >= AuthoritativeOfflineQuizAnswers.Length)
+            // 3. Xác minh thứ tự câu hỏi (In-Order Verification, chống trùng lặp, hỗ trợ lặp vòng sau 30 câu)
+            if (submissionIndex != EvacQuizTotalAnswered)
             {
-                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC: questionIndex={questionIndex} nằm ngoài phạm vi 0..9!");
+                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC sai thứ tự: StateAuthority đang chờ submissionIndex={EvacQuizTotalAnswered}, nhưng client gửi {submissionIndex}!");
                 return;
             }
 
-            // 4. Xác minh thứ tự câu hỏi (In-Order Verification):
-            // Chỉ chấp nhận câu hỏi đúng lượt tiếp theo theo trạng thái bitmask của StateAuthority.
-            // Nếu các câu trước chưa hoàn thành hoặc câu này đã hoàn thành -> Từ chối ngay lập tức.
-            int expectedQuestionIndex = 0;
-            while (expectedQuestionIndex < AuthoritativeOfflineQuizAnswers.Length && 
-                   (QuizAnsweredBitmask & (1 << expectedQuestionIndex)) != 0)
-            {
-                expectedQuestionIndex++;
-            }
-
-            // Nếu toàn bộ 10 câu đã được trả lời, từ chối mọi submission tiếp theo
-            if (expectedQuestionIndex >= AuthoritativeOfflineQuizAnswers.Length)
-            {
-                Debug.LogWarning("[TaskManager] Từ chối Quiz RPC: Toàn bộ 10 câu hỏi của phiên Quiz Sơ Tán đã hoàn thành!");
-                return;
-            }
-
-            if (questionIndex != expectedQuestionIndex)
-            {
-                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC sai thứ tự: StateAuthority đang chờ câu {expectedQuestionIndex}, nhưng client gửi câu {questionIndex}!");
-                return;
-            }
-
-            // 5. Xác minh selectedOption hợp lệ (-1 là timeout, 0..3 là 4 đáp án A/B/C/D)
+            // 4. Xác minh selectedOption hợp lệ (-1 là timeout, 0..3 là 4 đáp án A/B/C/D)
             if (selectedOption < -1 || selectedOption > 3)
             {
                 Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC: selectedOption={selectedOption} không hợp lệ (-1..3)!");
                 return;
             }
 
-            int mask = (1 << questionIndex);
-            QuizAnsweredBitmask |= mask;
+            var question = GetEvacQuizQuestion(submissionIndex);
+            if (question == null)
+            {
+                Debug.LogWarning($"[TaskManager] Từ chối Quiz RPC: Không tìm thấy câu hỏi cho submissionIndex={submissionIndex}!");
+                return;
+            }
 
-            // 6. Xác minh đáp án độc lập từ nguồn chuẩn của StateAuthority
-            int authoritativeCorrect = AuthoritativeOfflineQuizAnswers[questionIndex];
+            // 5. Ghi nhận lượt trả lời và kiểm tra đáp án độc lập trên StateAuthority
+            EvacQuizTotalAnswered++;
+
+            int authoritativeCorrect = question.correctIndex;
             bool isCorrect = (selectedOption >= 0 && selectedOption == authoritativeCorrect);
             if (isCorrect)
             {
-                QuizCorrectBitmask |= mask;
+                EvacQuizTotalCorrect++;
                 EvacDefenseTimer = Mathf.Max(0f, EvacDefenseTimer - 10f);
-                Debug.Log($"<color=#00FFA3>[TaskManager] Quiz Câu {questionIndex + 1} ĐÚNG! Giảm 10s thời gian phòng thủ -> Còn {EvacDefenseTimer:F1}s.</color>");
+                Debug.Log($"<color=#00FFA3>[TaskManager] Quiz lượt #{submissionIndex + 1} ĐÚNG! Giảm 10s thời gian phòng thủ -> Còn {EvacDefenseTimer:F1}s.</color>");
             }
             else
             {
-                EvacDefenseTimer += 10f;
-                Debug.Log($"<color=#FF5555>[TaskManager] Quiz Câu {questionIndex + 1} SAI (chọn {selectedOption}, chuẩn là {authoritativeCorrect})! Tăng 10s thời gian phòng thủ -> Còn {EvacDefenseTimer:F1}s.</color>");
+                EvacDefenseTimer = Mathf.Min(evacDefenseDuration * 1.5f, EvacDefenseTimer + 10f);
+                Debug.Log($"<color=#FF5555>[TaskManager] Quiz lượt #{submissionIndex + 1} SAI (chọn {selectedOption}, chuẩn là {authoritativeCorrect})! Tăng 10s thời gian phòng thủ -> Còn {EvacDefenseTimer:F1}s.</color>");
             }
 
             // Cập nhật lại thanh tiến trình phòng thủ

@@ -419,10 +419,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 0.5
-  promptMessage: "Nh\u1EB7t V\u1EC9 Thu\u1ED1c Paracetamol [E]"
+  promptMessage: "[E] Pick up Paracetamol Blister Pack"
   maxInteractionDistance: 3
   itemId: item_paracetamol
-  itemName: "V\u1EC9 Thu\u1ED1c Paracetamol"
+  itemName: "Paracetamol Blister Pack"
   amount: 1
   simulatePhysicsOnSpawn: 1
   _NetworkItemId:

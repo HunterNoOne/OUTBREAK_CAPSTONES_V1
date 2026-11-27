@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using Fusion;
-using Outbreak.Inventory;
 using Outbreak.Interaction;
 using OUTBREAK.Game;
 using UnityEngine;
@@ -10,13 +7,16 @@ using UnityEngine.InputSystem;
 namespace Outbreak.Game
 {
     /// <summary>
-    /// MG4 — phiên UI cục bộ, trạng thái hiển thị, tương thích nút cũ.
+    /// MG4 — phiên UI cục bộ, trạng thái hiển thị, tương thích nút cũ, visual lọ 3D và hiệu ứng nổ.
     /// </summary>
     public partial class ChemicalMixingStation
     {
         private static int _lastClosedFrame = -1;
         public static bool IsAnyLocalUIOpen { get; private set; } = false;
         public static bool BlocksPause => IsAnyLocalUIOpen || Time.frameCount == _lastClosedFrame;
+
+        // ── Phiên UI cục bộ ───────────────────────────────────────────────
+
         public void OpenLocal(PlayerController player)
         {
             OpenWithContext(player, VaccineSynthesisUiContext.LabBench);
@@ -39,6 +39,8 @@ namespace Outbreak.Game
             _lastSeenAttempts = AttemptsUsed;
             _lastSeenStage = SynthesisStage;
             _lastSeenSpareVials = SpareVialsLeft;
+            _lastSeenEmptyPhialsMask = CanReadNetworkedState() ? EmptyPhialsInsertedMask : 0;
+            _lastSeenEmptyPhialsLoaded = CanReadNetworkedState() && EmptyPhialsLoaded;
             PlayerState state = player.GetComponent<PlayerState>();
             _playerDamageAtOpen = state != null ? state.DamagePercentage : 0f;
             _feedback = string.Empty;
@@ -62,7 +64,7 @@ namespace Outbreak.Game
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             _isOpen = true;
-            _localPlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
+            _localPlayer?.GetComponent<PlayerState>()?.SetRepairingMachine(true);
             IsAnyLocalUIOpen = true;
             _openedAtTime = Time.time;
             _chemicalTaskUI.gameObject.SetActive(true);
@@ -276,6 +278,15 @@ namespace Outbreak.Game
                 _selectedSourceVial = -1;
             }
 
+            if (EmptyPhialsInsertedMask != _lastSeenEmptyPhialsMask || (bool)EmptyPhialsLoaded != _lastSeenEmptyPhialsLoaded)
+            {
+                _lastSeenEmptyPhialsMask = EmptyPhialsInsertedMask;
+                _lastSeenEmptyPhialsLoaded = EmptyPhialsLoaded;
+                _feedback = EmptyPhialsLoaded
+                    ? "Đã lắp đủ 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1)."
+                    : $"Đã đưa {EmptyPhialDisplayName} vào bàn ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
+            }
+
             if (_isFormulaView)
                 RenderFormulaPageToUI();
             else
@@ -285,7 +296,7 @@ namespace Outbreak.Game
         public void CloseLocal()
         {
             if (!_isOpen) return;
-            _localPlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
+            _localPlayer?.GetComponent<PlayerState>()?.SetRepairingMachine(false);
             _isOpen = false;
             IsAnyLocalUIOpen = false;
             _lastClosedFrame = Time.frameCount;
@@ -300,5 +311,86 @@ namespace Outbreak.Game
         }
 
         private void OnDisable() => CloseLocal();
+
+        // ── World Vial Visuals & Explosion VFX ────────────────────────────
+
+        public void SetThermalPod(Transform pod) => thermalPod = pod;
+
+        public void SetMeasuringVialVisuals(Transform vialA, Transform vialB, Transform vialC)
+        {
+            measuringVialA = vialA;
+            measuringVialB = vialB;
+            measuringVialC = vialC;
+            RefreshWorldVialVisuals();
+        }
+
+        public void SetInsertedVialVisual(Transform visual)
+        {
+            insertedVialVisual = visual;
+            RefreshWorldVialVisuals();
+        }
+
+        public void RefreshWorldVialVisuals()
+        {
+            // Editor installer / pre-Spawned: không đọc [Networked] (Fusion sẽ throw).
+            bool showInserted;
+            bool loaded;
+            int insertedMask;
+            bool exported;
+            if (CanReadNetworkedState())
+            {
+                showInserted = SynthesisStage >= StageThermalControl;
+                loaded = EmptyPhialsLoaded;
+                insertedMask = EmptyPhialsInsertedMask;
+                exported = PreparedVialExported || SynthesisStage >= StageThermalControl;
+            }
+            else
+            {
+                showInserted = false;
+                loaded = false;
+                insertedMask = 0;
+                exported = false;
+            }
+
+            if (measuringVialA != null) measuringVialA.gameObject.SetActive(loaded || (insertedMask & 0b001) != 0);
+            if (measuringVialB != null) measuringVialB.gameObject.SetActive(loaded || (insertedMask & 0b010) != 0);
+            if (measuringVialC != null) measuringVialC.gameObject.SetActive((loaded || (insertedMask & 0b100) != 0) && !exported);
+
+            if (insertedVialVisual != null)
+                insertedVialVisual.gameObject.SetActive(showInserted);
+        }
+
+        private Vector3 GetStationTop()
+        {
+            Transform table = transform.Find("Lab table");
+            if (table == null) return transform.position + Vector3.up * 1.5f;
+            Renderer[] renderers = table.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return transform.position + Vector3.up * 1.5f;
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            return new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_Explosion()
+        {
+            var burst = new GameObject("NV8_ChemicalBurst");
+            burst.transform.position = GetStationTop() + Vector3.up * 0.2f;
+            ParticleSystem ps = burst.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.duration = 0.7f;
+            main.startLifetime = 0.8f;
+            main.startSpeed = 2.5f;
+            main.startSize = 0.22f;
+            main.startColor = new Color(0.3f, 1f, 0.55f, 0.8f);
+            main.loop = false;
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 45) });
+            ps.Play();
+            Destroy(burst, 2f);
+        }
     }
 }

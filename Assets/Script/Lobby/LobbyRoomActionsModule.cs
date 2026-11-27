@@ -110,11 +110,11 @@ namespace OUTBREAK.Lobby
                 timeoutRoutine = null;
             }
         }
-
+        //
         private System.Collections.IEnumerator RoutineSafetyTimeout(string actionName)
         {
             yield return new WaitForSeconds(15f);
-            Debug.LogWarning($"<color=#FF5555>[RoomActions] Quá thời gian chờ phản hồi ({actionName} > 15s). Tự động mở lại tương tác UI.</color>");
+            Debug.LogWarning($"<color=#FF5555>[RoomActions] Timed out waiting for response ({actionName} > 15s). Automatically re-enabling UI interactions.</color>");
             OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
             SetButtonsInteractable(true);
             timeoutRoutine = null;
@@ -123,21 +123,21 @@ namespace OUTBREAK.Lobby
         private void HandleNetworkRoomCreated(string roomCode)
         {
             StopSafetyTimeout();
-            Debug.Log($"<color=#00FFA3>[RoomActions] Tạo phòng thành công qua mạng: {roomCode}</color>");
+            Debug.Log($"<color=#00FFA3>[RoomActions] Successfully created an online room: {roomCode}</color>");
             OnRoomEntered?.Invoke(roomCode, true);
         }
 
         private void HandleNetworkRoomJoined(string roomCode)
         {
             StopSafetyTimeout();
-            Debug.Log($"<color=#00FFA3>[RoomActions] Vào phòng thành công qua mạng: {roomCode}</color>");
+            Debug.Log($"<color=#00FFA3>[RoomActions] Successfully joined an online room: {roomCode}</color>");
             OnRoomEntered?.Invoke(roomCode, false);
         }
 
         private void HandleNetworkActionFailed(string reason)
         {
             StopSafetyTimeout();
-            Debug.LogWarning($"<color=#FF5555>[RoomActions] Thao tác thất bại: {reason}. Mở lại tương tác UI...</color>");
+            Debug.LogWarning($"<color=#FF5555>[RoomActions] Operation failed: {reason}. Re-enabling UI interactions...</color>");
             SetButtonsInteractable(true);
         }
 
@@ -154,9 +154,9 @@ namespace OUTBREAK.Lobby
         public void HandleCreateRoomClicked()
         {
             SetButtonsInteractable(false);
-            StartSafetyTimeout("Tạo phòng");
+            StartSafetyTimeout("Create New Room");
             string roomCode = GenerateRoomCode(6);
-            Debug.Log($"<color=#00F5FF>[RoomActions] Bắt đầu Tạo phòng với mã: {roomCode}</color>");
+            Debug.Log($"<color=#00F5FF>[RoomActions] Begin Creating Room with Code: {roomCode}</color>");
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net != null)
@@ -166,7 +166,7 @@ namespace OUTBREAK.Lobby
             else
             {
                 StopSafetyTimeout();
-                Debug.LogError("[RoomActions] Không tìm thấy NetWorkManager!");
+                Debug.LogError("[RoomActions] NetWorkManager not found!");
                 SetButtonsInteractable(true);
             }
         }
@@ -176,14 +176,14 @@ namespace OUTBREAK.Lobby
             string code = inputJoinCode != null ? inputJoinCode.text.Trim().ToUpperInvariant() : string.Empty;
             if (string.IsNullOrEmpty(code))
             {
-                Debug.LogWarning("[RoomActions] Mã phòng trống, không thể vào!");
+                Debug.LogWarning("[RoomActions] Room code invalid—cannot enter!");
                 SetButtonsInteractable(true);
                 return;
             }
 
             SetButtonsInteractable(false);
-            StartSafetyTimeout("Vào phòng");
-            Debug.Log($"<color=#00F5FF>[RoomActions] Tham gia phòng: {code}</color>");
+            StartSafetyTimeout("Join Room");
+            Debug.Log($"<color=#00F5FF>[RoomActions] Join Room: {code}</color>");
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net != null)
@@ -193,7 +193,7 @@ namespace OUTBREAK.Lobby
             else
             {
                 StopSafetyTimeout();
-                Debug.LogError("[RoomActions] Không tìm thấy NetWorkManager!");
+                Debug.LogError("[RoomActions] NetWorkManager not found!");
                 SetButtonsInteractable(true);
             }
         }

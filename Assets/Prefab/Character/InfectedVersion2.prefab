@@ -15,7 +15,6 @@ GameObject:
   - component: {fileID: 777463829104552711}
   - component: {fileID: 3620869911973324948}
   - component: {fileID: 22860155314143728}
-  - component: {fileID: 7894561234567890123}
   - component: {fileID: 6926555719047778402}
   - component: {fileID: 6316936453676749368}
   - component: {fileID: 1032225366730435112}
@@ -47,7 +46,6 @@ Transform:
   m_Children:
   - {fileID: 1653205818655552728}
   - {fileID: 3822095655296449151}
-  - {fileID: 8564952314553771366}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8037543582872544715
@@ -189,12 +187,19 @@ MonoBehaviour:
   maxPitch: 60
   collisionMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 55
+  farClipPlane: 80
   infectedCameraOffset: {x: 0, y: -0.18, z: 0.24}
   infectedAttackLocalOffset: {x: 0, y: -0.22, z: 0.18}
   infectedAttackEulerOffset: {x: 5, y: 0, z: 0}
   infectedAttackCameraDuration: 0.9480001
   infectedAttackFovKick: 0
+  infectedPivotSmoothTime: 0.08
+  infectedHeadBobKeep: 0.35
+  infectedCameraSmoothTime: 0.05
+  infectedSwingBlendTime: 0.15
+  infectedSwingOrbitDistance: 2.4
+  infectedSwingOrbitHeight: 0.35
   collisionRadius: 0.2
   minDistance: 0.5
   zoomInSpeed: 20
@@ -218,36 +223,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 0.94
+  m_Height: 1.2
   m_Radius: 0.32
   m_SlopeLimit: 45
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.45, z: 0}
---- !u!136 &7894561234567890123
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 596976192462252066}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.45
-  m_Height: 1.6
-  m_Direction: 1
-  m_Center: {x: 0, y: 0.8, z: 0}
+  m_Center: {x: 0, y: 0.66, z: 0}
 --- !u!114 &6926555719047778402
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -303,6 +285,8 @@ MonoBehaviour:
   _EvolutionHold: 0
   _InfectionLevel: 0
   _InfectionExposure: 0
+  _IsRepairingMachine:
+    _value: 0
   _PrimarySkill: 0
   _SecondarySkill: 0
   _PrimaryBranch: 0
@@ -331,7 +315,7 @@ MonoBehaviour:
   infectedMaxHealth: 100
   infectedRecoveryDelay: 6
   conversionWarningTime: 5
-  tierProfile: {fileID: 0}
+  tierProfile: {fileID: 11400000, guid: 6df1f20df514f6041acbe143ea788c9b, type: 2}
   staminaStressThreshold1: 50
   staminaDrainMultiplierStage1: 1.5
   staminaRegenMultiplierStage1: 0.6
@@ -378,6 +362,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VivoxVoiceManager
   roomName: Map_bio_1
   pushToTalkKey: 36
+  defaultMicMode: 0
+  voiceActivationThreshold: 0.04
+  _IsSpeaking:
+    _value: 0
+  _SpeakerName:
+    _length: 0
+    _data:
+      Data: 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 --- !u!114 &8235508506496427358
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -432,7 +424,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f2e9d12209af4e76a890a33b2a03a8d1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Infected.InfectedSpineAim
   attackStateName: Attack
   upperBodyLayerName: Upper Body Attack
@@ -469,37 +461,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5501361092644059293}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &3799157377883585909
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8564952314553771366}
-  m_Layer: 3
-  m_Name: 'CameraFollow '
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8564952314553771366
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3799157377883585909}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0.77190566, y: -0.0000004344509, z: -0.0000005667244, w: -0.63573706}
-  m_LocalPosition: {x: 0.000015733036, y: 0.74063957, z: 0.41074514}
-  m_LocalScale: {x: 1, y: 1.0000005, z: 1.0000261}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4055651498132643873}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &9114754965958714252
 GameObject:
@@ -593,7 +554,7 @@ AudioListener:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9114754965958714252}
-  m_Enabled: 1
+  m_Enabled: 0
 --- !u!114 &8961180128282350147
 MonoBehaviour:
   m_ObjectHideFlags: 0

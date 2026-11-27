@@ -2535,7 +2535,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\xEAn t\xE0i kho\u1EA3n ho\u1EB7c Email"
+  m_text: Username or Email
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -2646,7 +2646,7 @@ MonoBehaviour:
   regSubmitBtn: {fileID: 713464210}
   statusText: {fileID: 1163983400}
   regStatusText: {fileID: 1308145443}
-  nextSceneName: Trieu_Lobby_V2
+  nextSceneName: Trieu_Lobby_V3
 --- !u!1 &978848353
 GameObject:
   m_ObjectHideFlags: 0
@@ -4513,7 +4513,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SessionManager
   checkInterval: 5
   loginSceneName: Trieu_Login
-  apiBaseUrl: http://localhost:5126
 --- !u!1 &1458323037
 GameObject:
   m_ObjectHideFlags: 0
@@ -5330,7 +5329,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d55669b30d3e3c64ab812b32b79d6d01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ApiManager
-  apiBaseUrl: https://outbreak-api.onrender.com
 --- !u!1 &1881241438
 GameObject:
   m_ObjectHideFlags: 0

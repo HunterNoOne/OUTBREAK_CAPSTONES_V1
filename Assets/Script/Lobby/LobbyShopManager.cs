@@ -283,7 +283,6 @@ namespace OUTBREAK.Lobby
         [ContextMenu("🛍️ Toggle Shop")]
         public void ToggleShop()
         {
-            // Kiểm tra trạng thái thực tế: Cả gameObject và shopCard có đang mở không
             bool isCurrentlyVisible = gameObject.activeSelf && (shopCard == null || shopCard.gameObject.activeSelf);
             if (isCurrentlyVisible)
             {
@@ -321,7 +320,6 @@ namespace OUTBREAK.Lobby
                 shopCard.gameObject.SetActive(true);
                 shopCard.localScale = Vector3.one;
 
-                // Bật tất cả các con của shopCard
                 for (int i = 0; i < shopCard.childCount; i++)
                 {
                     shopCard.GetChild(i).gameObject.SetActive(true);
@@ -335,7 +333,6 @@ namespace OUTBREAK.Lobby
                 shopCanvasGroup.blocksRaycasts = true;
             }
 
-            // Mở khóa con trỏ chuột để người chơi tương tác bình thường (ngay cả khi đang trong phòng)
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
@@ -350,7 +347,7 @@ namespace OUTBREAK.Lobby
                 activeAnimation = StartCoroutine(AnimateOpen());
             }
 
-            Debug.Log("<color=#00FFA3>[LobbyShopManager] Đã mở Cửa Hàng (Shop Modal)!</color>");
+            Debug.Log("<color=#00FFA3>[LobbyShopManager] Shop Opened (Shop Modal)!</color>");
         }
 
         public void CloseShop()
@@ -393,7 +390,7 @@ namespace OUTBREAK.Lobby
                 LobbyCoordinator.Instance.SetPanelsHiddenForModal(false);
             }
 
-            // Khôi phục trạng thái chuột: Nếu đang ở trong phòng thì khóa lại cho gameplay 3D Lobby
+
             if (LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom)
             {
                 Cursor.lockState = CursorLockMode.Locked;
@@ -405,7 +402,7 @@ namespace OUTBREAK.Lobby
                 Cursor.visible = true;
             }
 
-            Debug.Log("<color=#FFD700>[LobbyShopManager] Đã đóng Cửa Hàng (Shop Modal)!</color>");
+            Debug.Log("<color=#FFD700>[LobbyShopManager] Shop Closed (Shop Modal)!</color>");
         }
 
         private IEnumerator AnimateClose()
@@ -635,15 +632,15 @@ namespace OUTBREAK.Lobby
 
             if (IsMapPurchased(mapIndex))
             {
-                Debug.LogWarning($"[LobbyShopManager] Map index {mapIndex} đã được sở hữu từ trước!");
+                Debug.LogWarning($"[LobbyShopManager] Map index {mapIndex} already owned!");
                 return false;
             }
 
             int currentCoins = GetCoins();
             if (currentCoins < price)
             {
-                Debug.LogWarning($"[LobbyShopManager] Không đủ xu! Hiện có: {currentCoins}, Cần: {price}");
-                Instance?.ShowFeedback($"Không đủ Xu! Cần {price:N0} Xu.", new Color(1f, 0.35f, 0.35f));
+                Debug.LogWarning($"[LobbyShopManager] Not Enough Coins! Currently have: {currentCoins}, Need: {price}");
+                Instance?.ShowFeedback($"Not Enough Coins! Need {price:N0} Coins.", new Color(1f, 0.35f, 0.35f));
                 return false;
             }
 
@@ -662,7 +659,7 @@ namespace OUTBREAK.Lobby
             PlayerPrefs.Save();
 
             NotifyMapPurchaseSuccess(mapIndex);
-            Instance?.ShowFeedback("Mở khóa bản đồ thành công!", new Color(0f, 1f, 0.64f));
+            Instance?.ShowFeedback("Map Unlocked Successfully", new Color(0f, 1f, 0.64f));
             return true;
         }
 
@@ -672,7 +669,7 @@ namespace OUTBREAK.Lobby
             {
                 Instance.isPurchasing = true;
                 Instance.SetAllCardsPurchasing(true);
-                Instance.ShowFeedback("Đang xử lý giao dịch...", new Color(1f, 0.84f, 0f), 10f);
+                Instance.ShowFeedback("Processing transaction...", new Color(1f, 0.84f, 0f), 10f);
             }
 
             var res = await ApiManager.Instance.PurchaseMapAsync(mapIndex);
@@ -691,13 +688,13 @@ namespace OUTBREAK.Lobby
 
                 SetCoins(res.coins);
                 NotifyMapPurchaseSuccess(mapIndex);
-                Instance?.ShowFeedback("Mở khóa bản đồ thành công!", new Color(0f, 1f, 0.64f));
-                Debug.Log($"<color=#00FF88>[LobbyShopManager] Server xác nhận mua thành công Map {mapIndex}! Số dư Xu còn lại: {res.coins:N0}.</color>");
+                Instance?.ShowFeedback("Map Unlocked Successfully", new Color(0f, 1f, 0.64f));
+                Debug.Log($"<color=#00FF88>[LobbyShopManager] Server vertified map purchased successully {mapIndex}! Coins: {res.coins:N0}.</color>");
             }
             else
             {
-                string errMsg = string.IsNullOrEmpty(res?.error) ? "Giao dịch thất bại!" : res.error;
-                Debug.LogWarning($"[LobbyShopManager] Mua Map {mapIndex} thất bại trên Server: {errMsg}");
+                string errMsg = string.IsNullOrEmpty(res?.error) ? "Transaction Unsuccessfully" : res.error;
+                Debug.LogWarning($"[LobbyShopManager] Failed to buy this {mapIndex} on the Server: {errMsg}");
                 Instance?.ShowFeedback(errMsg, new Color(1f, 0.35f, 0.35f));
                 Instance?.RefreshAllCards();
             }
@@ -735,7 +732,7 @@ namespace OUTBREAK.Lobby
             // Cập nhật text trong cửa hàng
             if (txtBalance != null)
             {
-                txtBalance.text = $"Số dư: <color=#FFD700>{formattedCoins}</color> Xu (ELO)";
+                txtBalance.text = $"COINS: <color=#FFD700>{formattedCoins}</color>";
             }
 
             // Đồng bộ trực tiếp lên Currency_Badge ngoài Header

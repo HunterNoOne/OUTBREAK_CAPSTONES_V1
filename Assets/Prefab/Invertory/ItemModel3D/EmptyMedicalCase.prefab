@@ -320,10 +320,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3.5
   itemId: resource_medical_case
-  itemName: "H\u1ED9p Y T\u1EBF R\u1ED7ng"
+  itemName: "Empty Medical Case"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

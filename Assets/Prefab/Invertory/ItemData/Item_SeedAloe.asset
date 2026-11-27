@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_SeedAloe
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_seed_aloe
-  itemName: "H\u1EA1t nha \u0111am"
-  description: "Tr\u1ED3ng ra nha \u0111am \u0111\u1EC3 ch\u1EBF thu\u1ED1c m\u1EA1nh."
+  itemName: "Aloe Seeds"
+  description: "Grows into Aloe Vera for pharmaceutical synthesis."
   icon: {fileID: 21300000, guid: a22bb002cc334f6180ab12cd34ef5702, type: 3}
   maxStack: 5
   itemType: 3

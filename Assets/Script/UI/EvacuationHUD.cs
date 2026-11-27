@@ -1,9 +1,10 @@
+using Fusion;
+using Outbreak.Game;
+using OUTBREAK.Game;
+using TMPro;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
-using Fusion;
-using OUTBREAK.Game;
-using Outbreak.Game;
 
 namespace Outbreak.UI
 {
@@ -16,6 +17,8 @@ namespace Outbreak.UI
     /// </summary>
     public class EvacuationHUD : MonoBehaviour
     {
+        public static EvacuationHUD Instance { get; private set; }
+
         [Header("Root & Visibility")]
         [SerializeField] private CanvasGroup canvasGroup;
 
@@ -37,66 +40,97 @@ namespace Outbreak.UI
         private PlayerState _localPlayer;
         private float _nextPlayerSearch = 0f;
         private float _blinkTimer = 0f;
+        private bool _helipadChoiceSent = false;
+
+        /// <summary>
+        /// Đảm bảo luôn có 1 instance EvacuationHUD trong Scene (tìm sẵn hoặc nạp từ Resources/UI/EvacuationHUD).
+        /// </summary>
+        public static EvacuationHUD EnsureInstance()
+        {
+            if (Instance != null && Instance.gameObject != null)
+            {
+                if (!Instance.gameObject.activeSelf)
+                    Instance.gameObject.SetActive(true);
+                return Instance;
+            }
+
+            var existing = FindFirstObjectByType<EvacuationHUD>(FindObjectsInactive.Include);
+            if (existing != null)
+            {
+                Instance = existing;
+                if (!existing.gameObject.activeSelf)
+                    existing.gameObject.SetActive(true);
+                return existing;
+            }
+
+            var prefab = Resources.Load<GameObject>("UI/EvacuationHUD");
+            if (prefab != null)
+            {
+                var go = Instantiate(prefab);
+                go.name = "EvacuationHUD";
+                var hud = go.GetComponent<EvacuationHUD>() ?? go.AddComponent<EvacuationHUD>();
+                Instance = hud;
+                return hud;
+            }
+
+            Debug.LogWarning("[EvacuationHUD] Không tìm thấy Prefab tại Resources/UI/EvacuationHUD!");
+            return null;
+        }
 
         private void Awake()
         {
+            if (Instance == null)
+            {
+                Instance = this;
+            }
+            else if (Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
             if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
             EnsureScreenCanvas();
             SetVisible(false);
         }
 
+        private const int DedicatedSortingOrder = 92;
+        private Canvas _dedicatedCanvas;
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         private void EnsureScreenCanvas()
         {
-            Canvas parentCanvas = GetComponentInParent<Canvas>();
-            if (parentCanvas == null || parentCanvas.renderMode == RenderMode.WorldSpace)
+            // Nếu đã nằm trong Canvas độc lập riêng của EvacuationHUD -> chỉ đảm bảo cấu hình đúng
+            if (_dedicatedCanvas != null && transform.parent == _dedicatedCanvas.transform)
             {
-                // Tìm canvas của người chơi (ScreenSpaceOverlay)
-                Canvas screenCanvas = null;
-                var allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-                foreach (var c in allCanvases)
-                {
-                    if (c.renderMode == RenderMode.ScreenSpaceOverlay && c.gameObject.name.Contains("PlayerStatusCanvas"))
-                    {
-                        screenCanvas = c;
-                        break;
-                    }
-                }
-                if (screenCanvas == null)
-                {
-                    foreach (var c in allCanvases)
-                    {
-                        if (c.renderMode == RenderMode.ScreenSpaceOverlay && !c.name.Contains("TaskNavigation"))
-                        {
-                            screenCanvas = c;
-                            break;
-                        }
-                    }
-                }
-
-                if (screenCanvas != null)
-                {
-                    transform.SetParent(screenCanvas.transform, false);
-                    ResetRectTransform();
-                }
-                else
-                {
-                    // Nếu không có Canvas Screen nào thì tự nâng cấp thành Canvas ScreenSpaceOverlay
-                    transform.SetParent(null, false);
-                    var canvas = gameObject.GetComponent<Canvas>() ?? gameObject.AddComponent<Canvas>();
-                    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                    canvas.sortingOrder = 92;
-
-                    var scaler = gameObject.GetComponent<CanvasScaler>() ?? gameObject.AddComponent<CanvasScaler>();
-                    scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                    scaler.referenceResolution = new Vector2(1920, 1080);
-                    scaler.matchWidthOrHeight = 0.5f;
-
-                    if (gameObject.GetComponent<GraphicRaycaster>() == null)
-                        gameObject.AddComponent<GraphicRaycaster>();
-
-                    ResetRectTransform();
-                }
+                _dedicatedCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                _dedicatedCanvas.overrideSorting = true;
+                _dedicatedCanvas.sortingOrder = DedicatedSortingOrder;
+                return;
             }
+
+            // Tạo Canvas ScreenSpaceOverlay độc lập ở top-level (sortingOrder = 160, trên QuizCanvas 155)
+            // để EvacuationHUD giữ nguyên kích thước 580x110 và không bị tắt khi ẩn PlayerStatusCanvas/PlayerHUDCanvas.
+            GameObject canvasObj = new GameObject("EvacuationHUD_Canvas");
+            Canvas canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = DedicatedSortingOrder;
+
+            CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            canvasObj.AddComponent<GraphicRaycaster>();
+
+            _dedicatedCanvas = canvas;
+            transform.SetParent(canvasObj.transform, false);
+            ResetRectTransform();
         }
 
         private void ResetRectTransform()
@@ -165,27 +199,36 @@ namespace Outbreak.UI
 
         private void UpdateHUDDisplays(TaskManager tm)
         {
-            string padName = tm.SelectedHelipadIndex == 0 ? "ALPHA (CỔNG TÂY)" : 
-                            (tm.SelectedHelipadIndex == 1 ? "BETA (CỔNG ĐÔNG)" : "ĐANG CHỜ DCA CHỈ ĐỊNH");
+            string padName = tm.SelectedHelipadIndex == 0 ? "ALPHA (WEST GATE)" : 
+                            (tm.SelectedHelipadIndex == 1 ? "BETA (EAST GATE)" : "WAITING DCA DECISION");
+
+            if (tm.CurrentEvacState != EvacSubState.ChoosingHelipad)
+            {
+                _helipadChoiceSent = false;
+            }
 
             switch (tm.CurrentEvacState)
             {
                 case EvacSubState.ChoosingHelipad:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "GIAI ĐOẠN SƠ TÁN · CHỈ ĐỊNH ĐIỂM ĐÁP";
+                    if (textPhaseTitle != null) textPhaseTitle.text = "EVOCATION PHASE · DESIGNATION OF LANDING POINT";
                     bool hasDCAInRoom = PlayerState.AllPlayers.Exists(p => p != null && p.IsDCA);
-                    bool isLocalDCA = (_localPlayer != null && _localPlayer.IsDCA) || (!hasDCAInRoom && _localPlayer != null && !_localPlayer.IsInfected);
+                    bool isLocalDCA = _localPlayer != null && _localPlayer.IsDCA;
+                    bool isFallbackChooser = !hasDCAInRoom && _localPlayer != null && !_localPlayer.IsInfected;
                     if (textStatusBadge != null)
                     {
-                        if (isLocalDCA)
+                        if (hasDCAInRoom && isLocalDCA)
                         {
-                            textStatusBadge.text = "[DCA] BẤM PHÍM [Z]: BÃI ALPHA (CỔNG TÂY)  |  PHÍM [X]: BÃI BETA (CỔNG ĐÔNG)";
-                            textStatusBadge.color = colorWaitingVaccine;
+                            textStatusBadge.text = "DCA PLEASE ACCESS DEVICE TO SELECT A REGION";
+                        }
+                        else if (isFallbackChooser)
+                        {
+                            textStatusBadge.text = "[Z]: ALPHA BEACH | [X]: BETA BEACH";
                         }
                         else
                         {
-                            textStatusBadge.text = "ĐANG CHỜ DCA LỰA CHỌN BÃI ĐÁP...";
-                            textStatusBadge.color = colorWaitingVaccine;
+                            textStatusBadge.text = "WAITING FOR DCA TO ACCESS THE ZONE SELECTION DEVICE...";
                         }
+                        textStatusBadge.color = colorWaitingVaccine;
                     }
                     if (textTimerCountdown != null)
                     {
@@ -194,43 +237,46 @@ namespace Outbreak.UI
                     }
                     if (sliderDefenseProgress != null) sliderDefenseProgress.value = 0f;
 
-                    // Chỉ cho phép DCA (hoặc Survivor khi không có ai là DCA) bấm phím Z hoặc X trực tiếp trên bàn phím
-                    if (isLocalDCA)
+                    // Khi có DCA trong phòng, KHÔNG bắt phím Z/X từ EvacuationHUD (DCA chọn trực tiếp qua thiết bị DCA Tablet).
+                    // Chỉ giữ phím tắt Z/X fallback cho Survivor khi phòng không có DCA để tránh kẹt game.
+                    if (isFallbackChooser && !_helipadChoiceSent && tm.SelectedHelipadIndex == -1)
                     {
                         var kb = UnityEngine.InputSystem.Keyboard.current;
                         if (kb != null)
                         {
                             if (kb.zKey.wasPressedThisFrame)
                             {
+                                _helipadChoiceSent = true;
                                 tm.SetSelectedHelipad(0);
-                                Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Alpha (Cổng Tây) bằng phím Z!");
+                                Debug.Log("[EvacuationHUD] Survivor (fallback, no DCA) selected Helipad Alpha (West Gate) via Z key!");
                             }
                             else if (kb.xKey.wasPressedThisFrame)
                             {
+                                _helipadChoiceSent = true;
                                 tm.SetSelectedHelipad(1);
-                                Debug.Log("[EvacuationHUD] DCA đã chọn Bãi đáp Beta (Cổng Đông) bằng phím X!");
+                                Debug.Log("[EvacuationHUD] Survivor (fallback, no DCA) selected Helipad Beta (East Gate) via X key!");
                             }
                         }
                     }
                     break;
 
                 case EvacSubState.InboundToHelipad:
-                    if (textPhaseTitle != null) textPhaseTitle.text = $"GIAI ĐOẠN SƠ TÁN · BÃI ĐÁP {padName}";
+                    if (textPhaseTitle != null) textPhaseTitle.text = $"EVACUATION PHASE · HELIPAD {padName}";
                     if (textStatusBadge != null)
                     {
-                        textStatusBadge.text = "MANG VẮC-XIN ĐẾN BÃI ĐÁP ĐỂ GỌI TRỰC THĂNG!";
+                        textStatusBadge.text = "BRING THE VACCINE TO THE HELIPAD TO CALL THE HELI!";
                         textStatusBadge.color = colorWaitingVaccine;
                     }
                     if (textTimerCountdown != null)
                     {
-                        textTimerCountdown.text = "CHỜ VẮC-XIN";
+                        textTimerCountdown.text = "WAITING VACCHINE";
                         textTimerCountdown.color = colorWaitingVaccine;
                     }
                     if (sliderDefenseProgress != null) sliderDefenseProgress.value = 0f;
                     break;
 
                 case EvacSubState.DefendingZone:
-                    if (textPhaseTitle != null) textPhaseTitle.text = $"PHÒNG THỦ BÃI ĐÁP · {padName}";
+                    if (textPhaseTitle != null) textPhaseTitle.text = $"DEFEDING HELIPAD · {padName}";
 
                     float defenseTime = tm.EvacDefenseTimer;
                     int min = Mathf.FloorToInt(defenseTime / 60f);
@@ -244,12 +290,12 @@ namespace Outbreak.UI
                         Color blinkColor = (Mathf.Sin(_blinkTimer) > 0f) ? colorContested : Color.white;
                         if (textStatusBadge != null)
                         {
-                            textStatusBadge.text = "[!] VẮC-XIN BỊ RƠI KHỎI BÃI ĐÁP! ĐỒNG HỒ TẠM DỪNG";
+                            textStatusBadge.text = "[!] VACCINE OUTSIDE LANDING ZONE! TIMER PAUSED";
                             textStatusBadge.color = blinkColor;
                         }
                         if (textTimerCountdown != null)
                         {
-                            textTimerCountdown.text = $"{timerStr} (TẠM DỪNG)";
+                            textTimerCountdown.text = $"{timerStr} (PAUSED)";
                             textTimerCountdown.color = colorContested;
                         }
                     }
@@ -260,12 +306,12 @@ namespace Outbreak.UI
                         Color blinkColor = (Mathf.Sin(_blinkTimer) > 0f) ? colorContested : Color.white;
                         if (textStatusBadge != null)
                         {
-                            textStatusBadge.text = "[!] KHU VỰC BỊ TRANH CHẤP! TIÊU DIỆT QUÁI VẬT";
+                            textStatusBadge.text = "[!] AREA CONTESTED! ELIMINATE THE INFECTED";
                             textStatusBadge.color = blinkColor;
                         }
                         if (textTimerCountdown != null)
                         {
-                            textTimerCountdown.text = $"{timerStr} (TRANH CHẤP)";
+                            textTimerCountdown.text = $"{timerStr} (CONTESTED)";
                             textTimerCountdown.color = colorContested;
                         }
                     }
@@ -274,7 +320,7 @@ namespace Outbreak.UI
                         // Phòng thủ an toàn
                         if (textStatusBadge != null)
                         {
-                            textStatusBadge.text = "[PHÒNG THỦ] ĐANG BẢO VỆ VẮC-XIN (TRỰC THĂNG ĐANG TỚI)";
+                            textStatusBadge.text = "PROTECTING THE VACCINE (HELICOPTER INBOUND)";
                             textStatusBadge.color = colorDefending;
                         }
                         if (textTimerCountdown != null)
@@ -295,10 +341,10 @@ namespace Outbreak.UI
                     break;
 
                 case EvacSubState.BoardingWindow:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "TRỰC THĂNG ĐÃ HẠ CÁNH! LÊN MÁY BAY!";
+                    if (textPhaseTitle != null) textPhaseTitle.text = "HELICOPTER HAS LANDED! GET ON THE HELI!";
                     if (textStatusBadge != null)
                     {
-                        textStatusBadge.text = "[KHẨN CẤP] TOÀN ĐỘI CẦM VẮC-XIN BƯỚC LÊN TRỰC THĂNG NGAY!";
+                        textStatusBadge.text = "[URGENT] FULL TEAM HOLDS THE VACCINE. GET ON THE HELI NOW!";
                         textStatusBadge.color = colorBoarding;
                     }
                     if (textTimerCountdown != null)
@@ -312,19 +358,19 @@ namespace Outbreak.UI
                     break;
 
                 case EvacSubState.EvacSuccess:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "SƠ TÁN THÀNH CÔNG!";
+                    if (textPhaseTitle != null) textPhaseTitle.text = "EVOCATION SUCCESSFUL!";
                     if (textStatusBadge != null)
                     {
-                        textStatusBadge.text = "[THẮNG] TOÀN ĐỘI ĐÃ ĐƯỢC CỨU THOÁT CÙNG VẮC-XIN!";
+                        textStatusBadge.text = "[WIN] THE WHOLE TEAM WAS SAVED WITH THE VACCINE!";
                         textStatusBadge.color = colorDefending;
                     }
                     break;
 
                 case EvacSubState.EvacFailed:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "SƠ TÁN THẤT BẠI!";
+                    if (textPhaseTitle != null) textPhaseTitle.text = "EVACUATION FAILED!";
                     if (textStatusBadge != null)
                     {
-                        textStatusBadge.text = "[THẤT BẠI] DỊCH BỆNH ĐÃ BAO TRÙM CƠ SỞ!";
+                        textStatusBadge.text = "[FAIL] THE EPIDEMIC HAS COVER THE FACILITY!";
                         textStatusBadge.color = colorContested;
                     }
                     break;

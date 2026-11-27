@@ -251,7 +251,7 @@ public class PlayerTalkingIndicator : MonoBehaviour
         nameRT.offsetMax = new Vector2(-8f, 0f);
 
         nameLabel = nameGO.AddComponent<TextMeshProUGUI>();
-        nameLabel.text = "Đồng Đội";
+        nameLabel.text = "Teammate";
         nameLabel.fontSize = 15;
         nameLabel.fontStyle = FontStyles.Bold;
         nameLabel.color = Color.white;

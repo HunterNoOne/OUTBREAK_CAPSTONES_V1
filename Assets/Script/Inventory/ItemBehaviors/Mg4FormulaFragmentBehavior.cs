@@ -1,11 +1,10 @@
 using Outbreak.Game;
 using Outbreak.UI;
-using OUTBREAK.Game;
 using UnityEngine;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>Right-click / F: xem lại một mảnh phiếu công thức từ túi (không tiêu hao).</summary>
+    /// <summary>Right-click / F: read a formula fragment from inventory (non-consumable).</summary>
     public sealed class Mg4FormulaFragmentBehavior : IItemBehavior
     {
         private readonly int _pageNumber;
@@ -27,12 +26,12 @@ namespace Outbreak.Inventory.ItemBehaviors
             ChemicalMixingStation station = Object.FindFirstObjectByType<ChemicalMixingStation>();
             if (station == null)
             {
-                ItemToastNotificationUI.ShowNotification("Không tìm thấy bàn pha chế để đọc phiếu.");
+                ItemToastNotificationUI.ShowNotification("Chemical mixing station not found.");
                 return false;
             }
 
-            Outbreak.UI.InventoryUIManager invUi = Outbreak.UI.InventoryUIManager.EnsureInstanceInScene();
-            if (invUi != null && Outbreak.UI.InventoryUIManager.IsBagOpen)
+            InventoryUIManager invUi = InventoryUIManager.EnsureInstanceInScene();
+            if (invUi != null && InventoryUIManager.IsBagOpen)
                 invUi.CloseBag();
 
             station.OpenFormulaFromInventory(player, _pageNumber);
