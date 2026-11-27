@@ -41,6 +41,7 @@ public class LoginUIController : MonoBehaviour
     [SerializeField] private string nextSceneName = "Trieu_Lobby_V3";
 
     private Coroutine _otpCooldownCoroutine;
+    private bool _isSubmitting;
 
     // ── Lifecycle ──────────────────────────────────────────────────────────
 
@@ -64,10 +65,13 @@ public class LoginUIController : MonoBehaviour
         FirebaseAuthManager.OnRegisterSuccess -= HandleRegisterSuccess;
         FirebaseAuthManager.OnRegisterFailed  -= HandleAuthFailed;
         SessionManager.OnSessionKicked        -= HandleSessionKicked;
+        _otpCooldownCoroutine = null;
+        _isSubmitting = false;
     }
 
     private void HandleSessionKicked(string reason)
     {
+        _isSubmitting = false;
         SetStatus(reason, Color.red);
         SetButtonsInteractable(true);
     }
@@ -193,7 +197,10 @@ public class LoginUIController : MonoBehaviour
         if (loginPasswordField != null && loginSubmitBtn != null)
         {
             loginPasswordField.onSubmit.RemoveAllListeners();
-            loginPasswordField.onSubmit.AddListener((val) => loginSubmitBtn.onClick.Invoke());
+            loginPasswordField.onSubmit.AddListener((val) =>
+            {
+                if (loginSubmitBtn.interactable) loginSubmitBtn.onClick.Invoke();
+            });
         }
         if (regUsernameField != null && regPasswordField != null)
         {
@@ -203,7 +210,10 @@ public class LoginUIController : MonoBehaviour
         if (regPasswordField != null && regSubmitBtn != null)
         {
             regPasswordField.onSubmit.RemoveAllListeners();
-            regPasswordField.onSubmit.AddListener((val) => regSubmitBtn.onClick.Invoke());
+            regPasswordField.onSubmit.AddListener((val) =>
+            {
+                if (regSubmitBtn.interactable) regSubmitBtn.onClick.Invoke();
+            });
         }
     }
 
@@ -300,6 +310,8 @@ public class LoginUIController : MonoBehaviour
 
     private void OnLoginSubmitClicked()
     {
+        if (_isSubmitting) return;
+
         string identifier = loginEmailField ? loginEmailField.text.Trim() : "";
         string pass       = loginPasswordField ? loginPasswordField.text : "";
 
@@ -309,7 +321,14 @@ public class LoginUIController : MonoBehaviour
             return;
         }
 
-        SetStatus("Authenticating account..", new Color(0f, 0.96f, 1f, 1f));
+        if (FirebaseAuthManager.Instance == null)
+        {
+            SetStatus("Authentication service is not ready. Please try again.", new Color(1f, 0.35f, 0.35f, 1f));
+            return;
+        }
+
+        _isSubmitting = true;
+        SetStatus("Authenticating account...", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "AUTHENTICATING...";
         FirebaseAuthManager.Instance.LoginWithEmail(identifier, pass);
@@ -317,6 +336,15 @@ public class LoginUIController : MonoBehaviour
 
     private void OnGoogleLoginClicked()
     {
+        if (_isSubmitting) return;
+
+        if (FirebaseAuthManager.Instance == null)
+        {
+            SetStatus("Authentication service is not ready. Please try again.", new Color(1f, 0.35f, 0.35f, 1f));
+            return;
+        }
+
+        _isSubmitting = true;
         Debug.Log("[LoginUIController] Google Login button clicked! Opening browser...");
         SetStatus("Opening browser for Google login...", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
@@ -334,6 +362,12 @@ public class LoginUIController : MonoBehaviour
             return;
         }
 
+        if (FirebaseAuthManager.Instance == null)
+        {
+            SetStatus("Authentication service is not ready. Please try again.", new Color(1f, 0.35f, 0.35f, 1f));
+            return;
+        }
+
         SetStatus("Checking email and sending OTP code...", new Color(0f, 0.96f, 1f, 1f));
         if (sendOtpBtn) sendOtpBtn.interactable = false;
         FirebaseAuthManager.Instance.SendRegisterOtp(email, username);
@@ -341,18 +375,14 @@ public class LoginUIController : MonoBehaviour
 
     private void OnRegisterSubmitClicked()
     {
-        string username = regUsernameField ? regUsernameField.text.Trim() : "";
-        string pass     = regPasswordField ? regPasswordField.text : "";
+        if (_isSubmitting) return;
 
-        if (string.IsNullOrWhiteSpace(username))
-        {
-            SetStatus("Please enter Account Name.", new Color(1f, 0.35f, 0.35f, 1f));
-            return;
-        }
+        string rawUsername = regUsernameField ? regUsernameField.text : "";
+        string pass        = regPasswordField ? regPasswordField.text : "";
 
-        if (username.Length < 3)
+        if (!FirebaseAuthManager.ValidateRegistrationUsername(rawUsername, out string username, out string usernameError))
         {
-            SetStatus("Account name must have at least 3 characters.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus(usernameError, new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
@@ -362,7 +392,14 @@ public class LoginUIController : MonoBehaviour
             return;
         }
 
-        SetStatus("Creating Account.....", new Color(0f, 0.96f, 1f, 1f));
+        if (FirebaseAuthManager.Instance == null)
+        {
+            SetStatus("Authentication service is not ready. Please try again.", new Color(1f, 0.35f, 0.35f, 1f));
+            return;
+        }
+
+        _isSubmitting = true;
+        SetStatus("Creating Account...", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.RegisterWithUsernamePassword(username, pass);
     }
@@ -371,14 +408,14 @@ public class LoginUIController : MonoBehaviour
 
     private void HandleLoginSuccess(UserProfileData profile)
     {
-        SetStatus($"Assess Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        SetStatus($"Access Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "SUCCESS // READY";
         StartCoroutine(LoadNextScene(1.0f));
     }
 
     private void HandleRegisterSuccess(UserProfileData profile)
     {
-        SetStatus($"Registered Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        SetStatus($"Registration Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
         StartCoroutine(LoadNextScene(1.0f));
     }
 
@@ -392,6 +429,7 @@ public class LoginUIController : MonoBehaviour
 
     private void HandleAuthFailed(string error)
     {
+        _isSubmitting = false;
         SetStatus(error, new Color(1f, 0.35f, 0.35f, 1f));
         SetButtonsInteractable(true);
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "ACCESS STATION // LOGIN";
@@ -403,6 +441,29 @@ public class LoginUIController : MonoBehaviour
 
     private void SetStatus(string message, Color color)
     {
+        bool isRegisterActive = registerTab != null && registerTab.activeSelf;
+        bool isLoginActive    = loginTab != null && loginTab.activeSelf;
+
+        if (isRegisterActive)
+        {
+            if (regStatusText != null)
+            {
+                regStatusText.text  = message;
+                regStatusText.color = color;
+            }
+            return;
+        }
+
+        if (isLoginActive)
+        {
+            if (statusText != null)
+            {
+                statusText.text  = message;
+                statusText.color = color;
+            }
+            return;
+        }
+
         if (statusText != null)
         {
             statusText.text  = message;
@@ -420,6 +481,8 @@ public class LoginUIController : MonoBehaviour
         if (loginSubmitBtn) loginSubmitBtn.interactable = value;
         if (googleLoginBtn) googleLoginBtn.interactable = value;
         if (regSubmitBtn)   regSubmitBtn.interactable   = value;
+        if (tabLoginBtn)    tabLoginBtn.interactable    = value;
+        if (tabRegisterBtn) tabRegisterBtn.interactable = value;
     }
 
     private IEnumerator StartOtpCooldown(int seconds)

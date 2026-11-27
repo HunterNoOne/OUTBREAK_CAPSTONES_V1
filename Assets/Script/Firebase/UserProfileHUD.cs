@@ -31,7 +31,7 @@ public class UserProfileHUD : MonoBehaviour
     [SerializeField] private Button logoutBtn;
 
     [Header("Scene Transition")]
-    [SerializeField] private string loginSceneName = "Phuc_Login";
+    [SerializeField] private string loginSceneName = "Khoa_Login";
 
     private void Start()
     {
@@ -41,16 +41,18 @@ public class UserProfileHUD : MonoBehaviour
 
     private void OnEnable()
     {
-        FirebaseAuthManager.OnLoginSuccess += OnProfileUpdated;
-        FirebaseAuthManager.OnLogout       += OnLoggedOut;
+        FirebaseAuthManager.OnLoginSuccess    += OnProfileUpdated;
+        FirebaseAuthManager.OnRegisterSuccess += OnProfileUpdated;
+        FirebaseAuthManager.OnLogout          += OnLoggedOut;
         PlayerProfileManager.OnNicknameChanged += OnNicknameChanged;
         RefreshProfile();
     }
 
     private void OnDisable()
     {
-        FirebaseAuthManager.OnLoginSuccess -= OnProfileUpdated;
-        FirebaseAuthManager.OnLogout       -= OnLoggedOut;
+        FirebaseAuthManager.OnLoginSuccess    -= OnProfileUpdated;
+        FirebaseAuthManager.OnRegisterSuccess -= OnProfileUpdated;
+        FirebaseAuthManager.OnLogout          -= OnLoggedOut;
         PlayerProfileManager.OnNicknameChanged -= OnNicknameChanged;
     }
 
@@ -66,10 +68,7 @@ public class UserProfileHUD : MonoBehaviour
 
     private void OnLoggedOut()
     {
-        string target = string.IsNullOrEmpty(loginSceneName) || loginSceneName.Equals("Login", StringComparison.OrdinalIgnoreCase)
-            ? "Phuc_Login"
-            : loginSceneName;
-        SceneManager.LoadScene(target);
+        SceneManager.LoadScene(FirebaseAuthManager.ResolveLoginSceneName(loginSceneName));
     }
 
     /// <summary>
@@ -117,17 +116,16 @@ public class UserProfileHUD : MonoBehaviour
         else
         {
             GameSession.Clear();
-            string target = string.IsNullOrEmpty(loginSceneName) || loginSceneName.Equals("Login", StringComparison.OrdinalIgnoreCase)
-                ? "Phuc_Login"
-                : loginSceneName;
-            SceneManager.LoadScene(target);
+            SceneManager.LoadScene(FirebaseAuthManager.ResolveLoginSceneName(loginSceneName));
         }
     }
 
     private IEnumerator LoadAvatarCoroutine(string url)
     {
         using UnityWebRequest req = UnityWebRequestTexture.GetTexture(url);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
 
         yield return req.SendWebRequest();
 

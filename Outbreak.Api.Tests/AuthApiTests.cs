@@ -1,6 +1,8 @@
 using System;
+using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Outbreak.Api.Controllers;
 using Outbreak.Api.DTOs.Auth;
@@ -215,6 +217,38 @@ public class AuthApiTests
         Assert.NotNull(badRequest.Value);
         string message = badRequest.Value.ToString() ?? "";
         Assert.Contains("Vui lòng đợi thêm", message);
+    }
+
+    [Theory]
+    [InlineData(nameof(AuthController.RegisterSendOtp), "auth-otp")]
+    [InlineData(nameof(AuthController.RegisterConfirm), "auth-otp")]
+    [InlineData(nameof(AuthController.Login), "auth-general")]
+    [InlineData(nameof(AuthController.Verify), "auth-general")]
+    [InlineData(nameof(AuthController.GoogleLogin), "auth-general")]
+    public void AuthEndpoints_MustHaveEnableRateLimitingAttribute(string methodName, string expectedPolicy)
+    {
+        var method = typeof(AuthController).GetMethod(methodName);
+        Assert.NotNull(method);
+
+        var rateLimitAttr = method!.GetCustomAttribute<EnableRateLimitingAttribute>();
+        Assert.NotNull(rateLimitAttr);
+        Assert.Equal(expectedPolicy, rateLimitAttr!.PolicyName);
+    }
+
+    [Fact]
+    public async Task RegisterSendOtp_WithEmptyEmail_ReturnsBadRequest()
+    {
+        var result = await _authController.RegisterSendOtp(new RegisterSendOtpRequest("   ", "Player"));
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains("Email không được để trống", badRequest.Value?.ToString() ?? "");
+    }
+
+    [Fact]
+    public async Task Verify_WithEmptyIdToken_ReturnsBadRequest()
+    {
+        var result = await _authController.Verify(new AuthVerifyRequest(""));
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains("idToken is required", badRequest.Value?.ToString() ?? "");
     }
 }
 

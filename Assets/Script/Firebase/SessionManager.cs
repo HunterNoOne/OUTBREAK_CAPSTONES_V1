@@ -20,7 +20,7 @@ public class SessionManager : MonoBehaviour
     [SerializeField] private float checkInterval = 5f;
 
     [Tooltip("Scene name to load when session is invalidated.")]
-    [SerializeField] private string loginSceneName = "Phuc_Login";
+    [SerializeField] private string loginSceneName = "Khoa_Login";
 
     /// <summary>
     /// Event triggered when session is invalidated from another device.
@@ -49,14 +49,16 @@ public class SessionManager : MonoBehaviour
 
     private void OnEnable()
     {
-        FirebaseAuthManager.OnLoginSuccess += OnUserLoggedIn;
-        FirebaseAuthManager.OnLogout       += OnUserLoggedOut;
+        FirebaseAuthManager.OnLoginSuccess    += OnUserLoggedIn;
+        FirebaseAuthManager.OnRegisterSuccess += OnUserLoggedIn;
+        FirebaseAuthManager.OnLogout          += OnUserLoggedOut;
     }
 
     private void OnDisable()
     {
-        FirebaseAuthManager.OnLoginSuccess -= OnUserLoggedIn;
-        FirebaseAuthManager.OnLogout       -= OnUserLoggedOut;
+        FirebaseAuthManager.OnLoginSuccess    -= OnUserLoggedIn;
+        FirebaseAuthManager.OnRegisterSuccess -= OnUserLoggedIn;
+        FirebaseAuthManager.OnLogout          -= OnUserLoggedOut;
     }
 
     private void OnUserLoggedIn(UserProfileData profile)
@@ -127,7 +129,10 @@ public class SessionManager : MonoBehaviour
                 req.uploadHandler   = new UploadHandlerRaw(Encoding.UTF8.GetBytes(jsonBody));
                 req.downloadHandler = new DownloadHandlerBuffer();
                 req.SetRequestHeader("Content-Type", "application/json");
+                req.timeout = 15;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 req.certificateHandler = new AcceptAllCertificates();
+#endif
 
                 yield return req.SendWebRequest();
 
@@ -190,9 +195,7 @@ public class SessionManager : MonoBehaviour
         }
 
         // Explicitly reload Login Scene to ensure kicked player is returned immediately
-        string targetScene = string.IsNullOrEmpty(loginSceneName) || loginSceneName.Equals("Login", StringComparison.OrdinalIgnoreCase)
-            ? "Phuc_Login"
-            : loginSceneName;
+        string targetScene = FirebaseAuthManager.ResolveLoginSceneName(loginSceneName);
 
         Debug.Log($"[SessionManager] Loading {targetScene} scene...");
         SceneManager.LoadScene(targetScene);

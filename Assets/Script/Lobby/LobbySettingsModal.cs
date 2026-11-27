@@ -829,7 +829,7 @@ namespace OUTBREAK.Lobby
         {
             Close();
             if (FirebaseAuthManager.Instance != null) FirebaseAuthManager.Instance.Logout();
-            SceneManager.LoadScene("Trieu_Login");
+            SceneManager.LoadScene(FirebaseAuthManager.ResolveLoginSceneName());
         }
 
         public void OnQuitGameClicked()

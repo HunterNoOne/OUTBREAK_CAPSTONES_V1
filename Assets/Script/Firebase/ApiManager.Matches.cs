@@ -110,7 +110,9 @@ public partial class ApiManager
     private static async Task<string> SendMatchRequestAsync(UnityWebRequest req)
     {
         ApplyMatchAuthHeaders(req);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         req.certificateHandler = new AcceptAllCertificates();
+#endif
         req.timeout = MatchRequestTimeoutSeconds;
 
         try
