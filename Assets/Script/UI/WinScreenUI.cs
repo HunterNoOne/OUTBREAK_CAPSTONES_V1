@@ -278,7 +278,7 @@ namespace Outbreak.UI
             NetWorkManager net = NetWorkManager.Instance;
             if (net == null || net.runner == null)
             {
-                Debug.LogWarning("[WinScreenUI] Không có NetWorkManager/runner — không thể thoát về Lobby.");
+                Debug.LogWarning("[WinScreenUI] No NetworkManager/runner — unable to return to the lobby.");
                 _exitRequested = false;
                 WireExitButtons();
                 return;
@@ -312,12 +312,12 @@ namespace Outbreak.UI
 
             if (titleText != null)
             {
-                titleText.text = "CHIẾN THẮNG!";
+                titleText.text = "WIN!";
                 titleText.color = winTitleColor;
             }
             if (subtitleText != null)
                 subtitleText.text = string.IsNullOrEmpty(subtitle)
-                    ? "Tất cả nhiệm vụ đã hoàn tất!\nSurvivor và DCA đã chiến thắng!"
+                    ? "All tasks completed!\r\nSurvivor and DCA have won!"
                     : subtitle;
 
             _countdownCoroutine = StartCoroutine(CountdownCoroutine(countdownText, delay));
@@ -336,7 +336,7 @@ namespace Outbreak.UI
             }
             if (loseSubtitleText != null)
                 loseSubtitleText.text = string.IsNullOrEmpty(subtitle)
-                    ? "Vaccine đã được điều chế...\nInfected đã bị khống chế!"
+                    ? "The vaccine has been developed... The infected have been brought under control!"
                     : subtitle;
 
             _countdownCoroutine = StartCoroutine(CountdownCoroutine(loseCountdownText, delay));
@@ -365,19 +365,19 @@ namespace Outbreak.UI
             if (infectedTitleText != null)
             {
                 infectedTitleText.gameObject.SetActive(!infectedBackgroundHasTitle);
-                infectedTitleText.text = "INFECTED CHIẾN THẮNG";
+                infectedTitleText.text = "INFECTED WIN";
                 infectedTitleText.color = infectedAccentColor;
             }
             if (infectedRoleText != null)
             {
                 infectedRoleText.text = localIsInfected
-                    ? "DỊCH BỆNH ĐÃ LAN TRÀN — PHE BẠN ĐÃ CHIẾN THẮNG!"
-                    : "BẠN ĐÃ THẤT BẠI — CƠ SỞ ĐÃ THẤT THỦ";
+                    ? "THE EPIDEMIC HAS SPREAD — YOUR SIDE HAS WON!"
+                    : "YOU HAVE FAILED — THE FACILITY HAS FALLEN";
                 infectedRoleText.color = localIsInfected ? infectedAccentColor : loseTitleColor;
             }
             if (infectedSubtitleText != null)
                 infectedSubtitleText.text = string.IsNullOrEmpty(subtitle)
-                    ? "Nhiễm bệnh đã lan tràn...\nSurvivor và DCA đã thất bại!"
+                    ? "The infection has spread... \nSurvivor and the DCA have failed!"
                     : subtitle;
 
             _lobbyDelay = delay;
@@ -408,8 +408,8 @@ namespace Outbreak.UI
             audioSource.Play();
 
             if (clip.length - audioSource.time < _lobbyDelay)
-                Debug.LogWarning($"[WinScreenUI] '{clip.name}' bắt đầu ở {track.startAtSeconds:0.#}s chỉ còn " +
-                                 $"{clip.length - audioSource.time:0.#}s nhạc, ngắn hơn {_lobbyDelay:0.#}s chờ về Lobby → sẽ có khoảng lặng.");
+                Debug.LogWarning($"[WinScreenUI] '{clip.name}' start at {track.startAtSeconds:0.#}s only have " +
+                                 $"{clip.length - audioSource.time:0.#}s music, shorter {_lobbyDelay:0.#}s waiting to return to the Lobby → there will be a moment of silence.");
         }
 
         /// <summary>
@@ -568,14 +568,14 @@ namespace Outbreak.UI
             while (remaining > 0f)
             {
                 if (countdownLabel != null)
-                    countdownLabel.text = $"Đang trở về Lobby: {Mathf.CeilToInt(remaining)}s";
+                    countdownLabel.text = $"Returning to Lobby: {Mathf.CeilToInt(remaining)}s";
 
                 yield return new WaitForSecondsRealtime(1f);
                 remaining -= 1f;
             }
 
             if (countdownLabel != null)
-                countdownLabel.text = "Đang tải Lobby...";
+                countdownLabel.text = "Loading Lobby...";
         }
 
         // ── Runtime UI building (khi panel chưa được gán trong Inspector) ──

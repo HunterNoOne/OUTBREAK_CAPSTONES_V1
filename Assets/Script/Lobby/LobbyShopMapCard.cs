@@ -166,12 +166,12 @@ namespace OUTBREAK.Lobby
                 if (txtBuyStatus != null)
                 {
                     txtBuyStatus.text = "COLLECTED";
-                    txtBuyStatus.color = new Color(0.85f, 0.95f, 0.9f, 1f);
+                    txtBuyStatus.color = new Color(1f, 1f, 1f, 1f);
                 }
 
                 if (imgButtonBg != null)
                 {
-                    imgButtonBg.color = new Color(0.18f, 0.38f, 0.28f, 0.9f); // Màu xanh rêu tối báo hiệu đã sở hữu
+                    imgButtonBg.color = new Color(0f, 1f, 1f, 1f);
                 }
 
                 if (badgeOwned != null)
@@ -184,7 +184,7 @@ namespace OUTBREAK.Lobby
                 // Trạng thái: CHƯA MUA
                 if (txtPrice != null)
                 {
-                    txtPrice.text = $"Cost: <color=#FFD700>{price:N0}</color> Coins";
+                    txtPrice.text = $"Cost: <color=#FFD700>{price:N0}</color>";
                 }
 
                 if (badgeOwned != null)
@@ -208,8 +208,8 @@ namespace OUTBREAK.Lobby
                 if (imgButtonBg != null)
                 {
                     imgButtonBg.color = canAfford
-                        ? new Color(0.06f, 0.73f, 0.69f, 1f)     // Cyber Teal (#0FB9B1)
-                        : new Color(0.35f, 0.35f, 0.35f, 0.85f); // Gray disabled
+                        ? new Color(0.06f, 0.73f, 1f, 1f)     // Cyber Teal (#0FB9B1)
+                        : new Color(0.35f, 0.35f, 1f, 1f); // Gray disabled
                 }
             }
         }
@@ -222,7 +222,7 @@ namespace OUTBREAK.Lobby
 
         private void HandleBuyClicked()
         {
-            Debug.Log($"<color=#00FFA3>[LobbyShopMapCard] Player click buy {defaultMapTitle} ({price:COIN} Xu)...</color>");
+            Debug.Log($"<color=#00FFA3>[LobbyShopMapCard] Player click buy {defaultMapTitle} ({price:COIN})...</color>");
             bool success = LobbyShopManager.TryPurchaseMap(mapIndex, price);
             if (success)
             {

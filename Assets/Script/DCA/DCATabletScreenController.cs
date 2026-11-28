@@ -143,7 +143,7 @@ namespace OUTBREAK.DCA
                 }
             }
 
-            Debug.LogWarning("[DCATabletScreenController] Không tìm thấy Prefab tại Resources/UI/DCA_TabletScreenCanvas!");
+            Debug.LogWarning("[DCATabletScreenController] Prefab not found at Resources/UI/DCA_TabletScreenCanvas!");
             return null;
         }
 
@@ -568,7 +568,7 @@ namespace OUTBREAK.DCA
                         if (viewMiniMap != null) viewMiniMap.SetActive(true);
                         RefreshDoorButtons();
                         UpdateDoorSelectionHighlight();
-                        LogMessage("Click trực tiếp để thao tác | [E] hoặc [ESC] Đóng");
+                        LogMessage("Click to interact| [E] or [ESC] to Close");
                         break;
 
                     case TabletView.BioRadar:
@@ -578,18 +578,18 @@ namespace OUTBREAK.DCA
                             var scanner = viewRadar.GetComponentInChildren<ItemRadarScanner>(true);
                             if (scanner != null) scanner.SetRadarActive(true);
                         }
-                        LogMessage("Bio-Radar 40m đang hoạt động | [ESC] Đóng");
+                        LogMessage("Bio-Radar 40m is activating | [ESC] Close");
                         break;
 
                     case TabletView.GeneratorStatus:
                         if (viewGeneratorStatus != null) viewGeneratorStatus.SetActive(true);
-                        LogMessage("Trạng thái lưới điện & máy phát | [ESC] Đóng");
+                        LogMessage("Power grid & generator status | [ESC] Close");
                         break;
 
                     case TabletView.RobotControl:
                         if (viewRobotControl != null) viewRobotControl.SetActive(true);
                         UpdateRobotControlDisplay();
-                        LogMessage("[Q]/[E] Đổi Robot | [J]/[L] Chọn tuyến | [SPACE] Xác nhận");
+                        LogMessage("[Q]/[E] Switch Robot | [J]/[L] Select route | [SPACE] Confirm");
                         break;
                 }
             }
@@ -628,12 +628,12 @@ namespace OUTBREAK.DCA
 
             switch (view)
             {
-                case TabletView.MiniMap: textCurrentMode.text = "BẢN ĐỒ & CỬA"; break;
+                case TabletView.MiniMap: textCurrentMode.text = "MAP AND DOOR"; break;
                 case TabletView.CCTV: textCurrentMode.text = "CAMERA CCTV"; break;
                 case TabletView.BioRadar: textCurrentMode.text = "BIO-RADAR 40M"; break;
-                case TabletView.GeneratorStatus: textCurrentMode.text = "MÁY PHÁT ĐIỆN"; break;
-                case TabletView.RobotControl: textCurrentMode.text = "ĐIỀU KHIỂN ROBOT"; break;
-                case TabletView.Evacuation: textCurrentMode.text = "CHỌN VÙNG SƠ TÁN"; break;
+                case TabletView.GeneratorStatus: textCurrentMode.text = "GENERATOR"; break;
+                case TabletView.RobotControl: textCurrentMode.text = "ROBOT CONTROL"; break;
+                case TabletView.Evacuation: textCurrentMode.text = "CHOOST THE EVACUATE AREA"; break;
             }
         }
 
@@ -651,8 +651,8 @@ namespace OUTBREAK.DCA
             if (tm != null)
             {
                 tm.SetSelectedHelipad(index);
-                string padName = index == 0 ? "VÙNG A - ALPHA (CỔNG TÂY)" : "VÙNG B - BETA (CỔNG ĐÔNG)";
-                LogMessage($"[DCA] Đã chỉ định bãi đáp trực thăng: {padName}!");
+                string padName = index == 0 ? "ZONE A - ALPHA (WEST GATE)" : "ZONE - BETA (EAST GATE)";
+                LogMessage($"[DCA] Helicopter landing site designated: {padName}!");
             }
 
             _evacuationView?.RefreshState(true);
@@ -894,15 +894,15 @@ namespace OUTBREAK.DCA
                     {
                         bioBtn.AutoBindDoorsIfEmpty();
                         if (bioBtn.AllAreClosed())
-                            LogMessage($"[CỬA {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName}: ĐANG KHÓA ({bioBtn.MaxRemainingLockdownTime():F0}s)");
+                            LogMessage($"[DOOR {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName}: LOCKING ({bioBtn.MaxRemainingLockdownTime():F0}s)");
                         else if (bioBtn.AnyOnCooldown() && !bioBtn.AnyCanLockdown())
-                            LogMessage($"[CỬA {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName}: HỒI CHIÊU ({bioBtn.MaxRemainingCooldown():F0}s)");
+                            LogMessage($"[DOOR {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName}: COOLDOWN ({bioBtn.MaxRemainingCooldown():F0}s)");
                         else
-                            LogMessage($"[CỬA {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName}: SẴN SÀNG | [SPACE]: Khóa 45s");
+                            LogMessage($"[DOOR {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName}: READY | [SPACE]: Locked 45s");
                     }
                     else
                     {
-                        LogMessage($"[CỬA {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName} | [SPACE]: Khóa/Mở");
+                        LogMessage($"[DOOR {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName} | [SPACE]: Locked/Unclocked");
                     }
                 }
             }
@@ -944,7 +944,7 @@ namespace OUTBREAK.DCA
             }
 
             string doorName = GetDoorDisplayName(targetBtn);
-            LogMessage($"► ĐÃ PHÁT LỆNH KHÓA CỬA 45S: {doorName}");
+            LogMessage($"► LOCKDOWN ORDER ISSUED 45S: {doorName}");
 
             var outline = targetBtn.GetComponent<Outline>();
             if (outline != null)
@@ -970,7 +970,7 @@ namespace OUTBREAK.DCA
 
         private static string GetDoorDisplayName(Button btn)
         {
-            if (btn == null) return "CỬA";
+            if (btn == null) return "DOOR";
             string rawName = btn.gameObject.name;
             if (rawName.StartsWith("Btn_BioDoor_", StringComparison.OrdinalIgnoreCase))
                 rawName = rawName.Substring("Btn_BioDoor_".Length);
@@ -1102,7 +1102,7 @@ namespace OUTBREAK.DCA
             else
                 currentRobot.AssignNewPath(targetPath);
 
-            LogMessage($"[DCA] Đã điều động '{currentRobot.RobotName}' đến '{targetPath.PathName}'!");
+            LogMessage($"[DCA] Dispatched '{currentRobot.RobotName}' to '{targetPath.PathName}'!");
             UpdateRobotControlDisplay();
         }
 
@@ -1118,9 +1118,9 @@ namespace OUTBREAK.DCA
             if (robots == null || robots.Count == 0)
             {
                 var sbEmpty = new System.Text.StringBuilder();
-                sbEmpty.AppendLine("<size=120%><b><color=#00F0FF>=== BẢNG ĐIỀU ĐỘNG NPC_ROBOT CHIẾN THUẬT ===</color></b></size>");
-                sbEmpty.AppendLine("<color=#FFCC00><b>[TRẠNG THÁI] CHƯA PHÁT HIỆN NPC_ROBOT TRONG KHU VỰC</b></color>");
-                sbEmpty.AppendLine("• <b>[Q] / [E]</b>: Đổi Robot  |  <b>[J] / [L]</b>: Chọn tuyến  |  <b>[SPACE]</b>: Xác nhận");
+                sbEmpty.AppendLine("<size=120%><b><color=#00F0FF>=== TACTICAL NPC_ROBOT DISPATCH PANEL ===</color></b></size>");
+                sbEmpty.AppendLine("<color=#FFCC00><b>[STATUS] NO NPC_ROBOTS DETECTED IN THE AREA </b></color>");
+                sbEmpty.AppendLine("• <b>[Q] / [E]</b>: Switch Robot  |  <b>[J] / [L]</b>: Select Path  |  <b>[SPACE]</b>: Confirm");
                 textRobotControlStatus.text = sbEmpty.ToString();
                 return;
             }
@@ -1130,15 +1130,15 @@ namespace OUTBREAK.DCA
             var availablePaths = GetAvailablePaths(robot, mgr);
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("<size=120%><b><color=#00F0FF>=== BẢNG ĐIỀU ĐỘNG NPC_ROBOT CHIẾN THUẬT ===</color></b></size>");
+            sb.AppendLine("<size=120%><b><color=#00F0FF>=== TACTICAL NPC_ROBOT DEPLOYMENT PANEL ===</color></b></size>");
             sb.AppendLine($"Robot [{_selectedRobotIndex + 1}/{robots.Count}]: <b><color=#FFFF00>{robot.RobotName}</color></b> ([Q]/[E])");
-            sb.AppendLine($"Trạng thái: <b>{robot.CurrentState}</b> | Hồi chiêu: <b>{(robot.IsInCooldown ? $"{Mathf.CeilToInt(robot.RemainingCooldown)}s" : "<color=#00FF88>SẴN SÀNG</color>")}</b>");
-            sb.AppendLine($"Tuyến hiện tại: <b><color=#FF9900>{(robot.CurrentPath != null ? robot.CurrentPath.PathName : "Chưa có")}</color></b>");
-            sb.AppendLine("<color=#00FFFF>CHỌN TUYẾN ĐƯỜNG ĐIỀU ĐỘNG:</color>");
+            sb.AppendLine($"Status: <b>{robot.CurrentState}</b> | Cooldown: <b>{(robot.IsInCooldown ? $"{Mathf.CeilToInt(robot.RemainingCooldown)}s" : "<color=#00FF88>READY</color>")}</b>");
+            sb.AppendLine($"Currect Route: <b><color=#FF9900>{(robot.CurrentPath != null ? robot.CurrentPath.PathName : "not have yet")}</color></b>");
+            sb.AppendLine("<color=#00FFFF>SELECTING A ROUTE FOR DEPLOYMENT:</color>");
 
             if (availablePaths.Count == 0)
             {
-                sb.AppendLine("<color=#AAAAAA>(Không có tuyến đường thay thế khả dụng)</color>");
+                sb.AppendLine("<color=#AAAAAA>(No alternative route available)</color>");
             }
             else
             {
@@ -1149,11 +1149,11 @@ namespace OUTBREAK.DCA
                     string prefix = isCursor ? "► <color=#00FF88><b>" : "   <color=#FFFFFF>";
                     string suffix = isCursor ? "</b></color>" : "</color>";
                     float dist = Vector3.Distance(robot.transform.position, p.transform.position);
-                    sb.AppendLine($"{prefix}Tuyến {i + 1}: {p.PathName} (~{dist:F0}m){suffix}");
+                    sb.AppendLine($"{prefix}Route {i + 1}: {p.PathName} (~{dist:F0}m){suffix}");
                 }
             }
 
-            sb.AppendLine("<size=85%><color=#88CCFF>[J]/[L]: Chọn tuyến → [SPACE]: Xác nhận điều động.</color></size>");
+            sb.AppendLine("<size=85%><color=#88CCFF>[J]/[L]: Select route → [SPACE]: Confirm deployment.</color></size>");
             textRobotControlStatus.text = sb.ToString();
         }
     }
