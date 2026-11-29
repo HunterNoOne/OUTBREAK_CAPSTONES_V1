@@ -89,7 +89,7 @@ namespace Outbreak.Game
             InventoryManager inventory = player.Inventory;
             if (inventory == null || !inventory.HasItem(emptyPhialItemId))
             {
-                _feedback = $"Cần {EmptyPhialDisplayName} trong túi để đưa vào bàn.";
+                _feedback = $"Need {EmptyPhialDisplayName} in inventory to put on the table.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return false;
             }
@@ -103,7 +103,7 @@ namespace Outbreak.Game
             {
                 if (!inventory.RemoveItemById(emptyPhialItemId, 1))
                 {
-                    _feedback = $"Cần {EmptyPhialDisplayName} trong túi để đưa vào bàn.";
+                    _feedback = $"Need {EmptyPhialDisplayName} in inventory to put on the table.";
                     RefreshChemicalUI(_chemicalTaskUI);
                     return false;
                 }
@@ -112,7 +112,7 @@ namespace Outbreak.Game
             else if (player.Object != null)
             {
                 RPC_RequestLoadEmptyPhials(player.Object.Id, next);
-                _feedback = $"Đang đưa {EmptyPhialDisplayName} vào bàn.";
+                _feedback = $"Inserting {EmptyPhialDisplayName} onto bench.";
                 RefreshWorldVialVisuals();
                 RefreshChemicalUI(_chemicalTaskUI);
                 return true;
@@ -123,8 +123,8 @@ namespace Outbreak.Game
             }
 
             _feedback = EmptyPhialsLoaded
-                ? "Đã lắp đủ 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1)."
-                : $"Đã đưa {EmptyPhialDisplayName} vào bàn ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
+                ? "All 3 empty phials inserted. Ready to measure (Step 1)."
+                : $"Inserted {EmptyPhialDisplayName} onto bench ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
             RefreshWorldVialVisuals();
             RefreshChemicalUI(_chemicalTaskUI);
             return true;
@@ -168,7 +168,7 @@ namespace Outbreak.Game
             if (!_isOpen || _isFormulaView || vialIndex < 0 || vialIndex > 2) return;
             if (!EmptyPhialsLoaded)
             {
-                _feedback = $"Cần đưa đủ {RequiredEmptyPhials} lọ rỗng vào bàn trước khi đong.";
+                _feedback = $"You need to place {RequiredEmptyPhials} empty vials on the table before filling them.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }
@@ -182,12 +182,12 @@ namespace Outbreak.Game
                 int amount = vialIndex == 0 ? CurA : vialIndex == 1 ? CurB : CurC;
                 if (amount <= 0)
                 {
-                    _feedback = $"Lọ {VaccineSynthesisPuzzle.VialName(vialIndex)} đang rỗng, hãy chọn lọ có dung dịch làm lọ nguồn.";
+                    _feedback = $"Vial {VaccineSynthesisPuzzle.VialName(vialIndex)} is empty; please select a vial containing a solution to serve as the source vial..";
                     RefreshChemicalUI(_chemicalTaskUI);
                     return;
                 }
                 _selectedSourceVial = vialIndex;
-                _feedback = $"Đã chọn Lọ {VaccineSynthesisPuzzle.VialName(vialIndex)} làm nguồn. Hãy bấm vào lọ đích cần rót sang.";
+                _feedback = $"Selected vial {VaccineSynthesisPuzzle.VialName(vialIndex)} as the source. Please click on the target vial to pour into.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }
@@ -195,7 +195,7 @@ namespace Outbreak.Game
             if (_selectedSourceVial == vialIndex)
             {
                 _selectedSourceVial = -1;
-                _feedback = "Đã hủy chọn lọ nguồn.";
+                _feedback = "Chosen Vial Cancelled.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }
@@ -248,14 +248,14 @@ namespace Outbreak.Game
             // Đã xuất rồi và vẫn còn ống trên người → không nhân bản.
             if (PreparedVialExported && inventory.HasItem(preparedVialItemId))
             {
-                _feedback = $"Bạn đã có {NearStableDisplayName}. Mang sang máy picpod2 để gắn.";
+                _feedback = $"You already have {NearStableDisplayName}. Take it to your PicPod 2 to attach it.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return true;
             }
 
             if (!inventory.AddItemToToolbarAndSelect(preparedVialItemId, 1))
             {
-                _feedback = $"Túi/toolbar đầy — không thể lấy {NearStableDisplayName}. Hãy dọn chỗ rồi thử lại.";
+                _feedback = $"Inventory/toolbar full — unable to collect {NearStableDisplayName}. Please clear some space and try again.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return false;
             }
@@ -269,7 +269,7 @@ namespace Outbreak.Game
                 RPC_RequestExportPreparedVial(player.Object.Id);
             }
 
-            _feedback = $"Đã lấy {NearStableDisplayName}. Mang sang máy picpod2 để gắn vào khoang.";
+            _feedback = $"Retrieved {NearStableDisplayName}. Moving it to the picpod2 machine to install into the bay.";
             RefreshWorldVialVisuals();
             RefreshChemicalUI(_chemicalTaskUI);
             return true;
@@ -309,11 +309,11 @@ namespace Outbreak.Game
             if (_localPlayer == null) return;
             if (!TryInsertPreparedVial(_localPlayer))
             {
-                _feedback = $"Cần cầm {NearStableDisplayName} trong túi rồi mới đặt vào máy.";
+                _feedback = $"Need {NearStableDisplayName} in inventory to insert.";
             }
             else
             {
-                _feedback = $"Đã đặt {NearStableDisplayName} vào máy. Lọ đã mất khỏi túi.";
+                _feedback = $"Inserted {NearStableDisplayName} into machine. Phial removed from bag.";
             }
             RefreshWorldVialVisuals();
             RefreshChemicalUI(_chemicalTaskUI);
@@ -338,7 +338,7 @@ namespace Outbreak.Game
             if (!IsNetworkValid)
             {
                 ApplyResetVialsOnAuthority();
-                _feedback = "Đã đặt lại 3 lọ về trạng thái ban đầu.";
+                _feedback = "Vials reset to initial state.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }
@@ -388,7 +388,7 @@ namespace Outbreak.Game
             {
                 SynthesisStage = StageVialReadyToInsert;
                 _feedback =
-                    $"Chính xác! Lọ C đã có đúng {TargetC} ml. Hãy bấm [LẤY {NearStableDisplayName.ToUpperInvariant()}].";
+                    $"Exact! Vial C has exactly {TargetC} ml. Click [TAKE {NearStableDisplayName.ToUpperInvariant()}].";
                 return;
             }
 
@@ -399,11 +399,11 @@ namespace Outbreak.Game
                 CurB = 0;
                 CurC = 0;
                 PoursUsed = 0;
-                _feedback = "Đã hết lượt rót giới hạn! Dung dịch được trả về Lọ A để đong lại.";
+                _feedback = "Out of pour attempts! Liquid reset to Vial A.";
             }
             else
             {
-                _feedback = $"Đã rót {poured} ml từ Lọ {VaccineSynthesisPuzzle.VialName(sourceIndex)} sang Lọ {VaccineSynthesisPuzzle.VialName(targetIndex)}.";
+                _feedback = $"Poured {poured} ml from Vial {VaccineSynthesisPuzzle.VialName(sourceIndex)} to Vial {VaccineSynthesisPuzzle.VialName(targetIndex)}.";
             }
         }
 
@@ -446,8 +446,8 @@ namespace Outbreak.Game
             CurrentTemp = StartTemp;
             ThermalMovesUsed = 0;
             _feedback =
-                $"Đã gắn {NearStableDisplayName} vào picpod2! " +
-                "Điều nhiệt 3 khoang về đúng 50 (cần bản chính thức).";
+                $"Inserted {NearStableDisplayName} into picpod2! " +
+                "Calibrate 3 chambers to 50.";
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]

@@ -93,7 +93,7 @@ LightmapSettings:
     m_ExportTrainingData: 0
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
-  m_LightingDataAsset: {fileID: 112000000, guid: d0a1368b2cdf50e48ad22fa0608ceeb6, type: 2}
+  m_LightingDataAsset: {fileID: 112000000, guid: 91ce245ebdf5afd44a432c64dc4f7524, type: 2}
   m_LightingSettings: {fileID: 4890085278179872738, guid: ce83c8e4c7fdc814fb63d20ad8b56538, type: 2}
 --- !u!196 &4
 NavMeshSettings:
@@ -924,7 +924,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3130619065
+  SortKey: 2511679883
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -1236,7 +1236,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1764663966
+  SortKey: 1145724784
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -2322,7 +2322,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3868390077
+  SortKey: 3249450895
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -3009,7 +3009,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 288444837
+      value: 3964472951
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -3521,31 +3521,31 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.25
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.25
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.25
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 23.70092
+      value: -1.6218987
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.5687959
+      value: 0.082
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -16.516457
+      value: -20.125511
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -0.10529838
+      value: -0.20851193
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalRotation.x
@@ -3553,7 +3553,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.9944407
+      value: -0.97801983
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalRotation.z
@@ -3565,11 +3565,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: -192.089
+      value: -204.07
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       propertyPath: m_Name
@@ -3611,7 +3615,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1402706941
+  SortKey: 783767759
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -4039,7 +4043,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1296703545456353738, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
       propertyPath: SortKey
-      value: 2131111394
+      value: 1512172212
       objectReference: {fileID: 0}
     - target: {fileID: 4923818849633979086, guid: e25486ce1356a1941bec82eef0f10b74, type: 3}
       propertyPath: m_Name
@@ -6268,7 +6272,7 @@ GameObject:
   - component: {fileID: 129658748}
   - component: {fileID: 129658749}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho nguy\xEAn li\u1EC7u  "
+  m_Name: "PropSpawnPoint_Material Storage  "
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6350,7 +6354,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2962310568
+  SortKey: 2343371386
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -6904,7 +6908,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1060124016
+  SortKey: 441184834
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -8343,7 +8347,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3546719802
+  SortKey: 2927780620
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -10374,7 +10378,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 2.2132691e-38, y: 2.2040853e-38, z: 2.2683701e-38, w: 2.1765342e-38}
+  m_BoundingSphereOverride: {x: 1e-45, y: 3e-45, z: 4e-45, w: 6e-45}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -10513,7 +10517,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1429225402586922263, guid: a0e2bf6bb6b8bc846b6b5ea39496cad4, type: 3}
       propertyPath: SortKey
-      value: 2212673731
+      value: 1593734549
       objectReference: {fileID: 0}
     - target: {fileID: 1699364958506849014, guid: a0e2bf6bb6b8bc846b6b5ea39496cad4, type: 3}
       propertyPath: m_LocalPosition.y
@@ -10900,7 +10904,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3104505921
+  SortKey: 2485566739
   ObjectInterest: 1
   Flags: 262145
   NestedObjects:
@@ -11360,7 +11364,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1872471405
+  SortKey: 1253532223
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -12110,7 +12114,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6575.8
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 3e-45, y: 1.83675e-40, z: 4.59187e-40, w: 3.67346e-40}
+  m_BoundingSphereOverride: {x: 0, y: 3e-45, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -13420,7 +13424,7 @@ GameObject:
   - component: {fileID: 275310266}
   - component: {fileID: 275310267}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho nguy\xEAn li\u1EC7u   (4)"
+  m_Name: "PropSpawnPoint_Material Storage   (4)"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -14596,7 +14600,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2465913632
+  SortKey: 1846974450
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -15669,7 +15673,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2965090458
+  SortKey: 2346151276
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -15890,7 +15894,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #4"
+  m_text: "CIRCUIT #4"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -17892,7 +17896,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1228593030
+  SortKey: 609653848
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -18396,7 +18400,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "KHO TRANG B\u1ECA  <size=85%><color=#8492A6>[B]</color></size>"
+  m_text: "ARMORY  <size=85%><color=#8492A6>[B]</color></size>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -18701,7 +18705,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1363540986
+  SortKey: 744601804
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -19117,7 +19121,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 589417142
+  SortKey: 4265445256
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -19874,7 +19878,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 3431741381
+      value: 2812802199
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -22984,7 +22988,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3026061463
+  SortKey: 2407122281
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -24265,7 +24269,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3645900091
+  SortKey: 3026960909
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -24327,7 +24331,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2385271471
+  SortKey: 1766332289
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -24365,7 +24369,7 @@ GameObject:
   - component: {fileID: 510176853}
   - component: {fileID: 510176857}
   m_Layer: 0
-  m_Name: May phat dien so 2
+  m_Name: Transformer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -24383,7 +24387,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1636137781
+  SortKey: 1017198599
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -24516,7 +24520,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4652407429669387629, guid: 95b62d68cda111c4c950ab624e7b63fc, type: 3}
       propertyPath: SortKey
-      value: 3567140459
+      value: 2948201277
       objectReference: {fileID: 0}
     - target: {fileID: 4689821802793364149, guid: 95b62d68cda111c4c950ab624e7b63fc, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -25107,7 +25111,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 471618781
+  SortKey: 4147646895
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -25399,7 +25403,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1320711675
+  SortKey: 701772493
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -25555,7 +25559,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 19838472
+  SortKey: 3695866586
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -26223,7 +26227,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 7117
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_BoundingSphereOverride: {x: 2.112247e-39, y: 2.295921e-39, z: 2.204088e-39, w: 2.479595e-39}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -26765,7 +26769,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 90309.375
+  phase: 91038.79
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -27078,7 +27082,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1119218198
+  SortKey: 500279016
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -28068,7 +28072,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2137813435
+  SortKey: 1518874253
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -28988,7 +28992,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 707911650
+  SortKey: 88972468
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -29722,7 +29726,7 @@ GameObject:
   m_Component:
   - component: {fileID: 638616792}
   m_Layer: 0
-  m_Name: "Kho n\xF4ng nghi\u1EC7p"
+  m_Name: "Agricultural Storage"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -30069,7 +30073,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 727821380
+  SortKey: 108882198
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -30245,8 +30249,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a83d2f7ae04ab6f4f99b0d85377be998, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.ProbeVolumePerSceneData
-  serializedBakingSet: {fileID: 11400000, guid: 0c697c50d58b14b42b0647bc7f109584, type: 2}
-  sceneGUID: 5a457d965c5751b4caad9591fa60e9a3
+  serializedBakingSet: {fileID: 11400000, guid: 7fc9921f2186fdb4cad3d81b7224eb17, type: 2}
+  sceneGUID: f80dc9555674ef14dbd8aaea0c77e3e0
   obsoleteAsset: {fileID: 0}
   obsoleteCellSharedDataAsset: {fileID: 0}
   obsoleteCellSupportDataAsset: {fileID: 0}
@@ -30741,7 +30745,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 1931559653
+      value: 1312620471
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -31623,7 +31627,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1296703545456353999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
       propertyPath: SortKey
-      value: 4249415999
+      value: 3630476817
       objectReference: {fileID: 0}
     - target: {fileID: 4923818849633979999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
       propertyPath: m_Name
@@ -33135,7 +33139,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 8.724515e-39, y: 9.459195e-39, z: 9.183695e-39, w: 9.55103e-39}
+  m_BoundingSphereOverride: {x: 2.112247e-39, y: 2.295921e-39, z: 2.204088e-39, w: 2.479595e-39}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -33178,7 +33182,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2748707319
+  SortKey: 2129768137
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -34502,7 +34506,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
       propertyPath: SortKey
-      value: 3332545954
+      value: 2713606772
       objectReference: {fileID: 0}
     - target: {fileID: 3060718100142058481, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -35385,7 +35389,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 1678670475
+      value: 1059731293
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -35423,7 +35427,7 @@ GameObject:
   - component: {fileID: 760963541}
   - component: {fileID: 760963542}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho n\xF4ng nghi\u1EC7p (1)"
+  m_Name: "PropSpawnPoint_Agricultural Storage (1)"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -36248,7 +36252,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 7117
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 2.4099163e-37, y: 2.4980793e-37, z: 2.5274653e-37, w: 2.468692e-37}
+  m_BoundingSphereOverride: {x: 1, y: 4.2e-44, z: 0, w: 1.18e-43}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -37481,7 +37485,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2140921098
+  SortKey: 1521981916
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -38492,7 +38496,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3090605226
+  SortKey: 2471666044
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -39018,7 +39022,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 517247339
+      value: 4193275453
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -39675,7 +39679,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 615584365
+  SortKey: 4291612479
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -39972,7 +39976,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 1868489770
+      value: 1249550588
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -40260,7 +40264,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 3.6976346e+9, y: 2.0865963e+11, z: 1.4646063e+19, w: 8.944481e+11}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -40818,7 +40822,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3619984458
+  SortKey: 3001045276
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -41343,7 +41347,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 1983336262
+      value: 1364397080
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -42435,7 +42439,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2646381364631840645, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
       propertyPath: SortKey
-      value: 3027865355
+      value: 2408926173
       objectReference: {fileID: 0}
     - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -44738,7 +44742,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1529651626
+  SortKey: 910712444
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -45786,7 +45790,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 2521454182
+      value: 1902515000
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -47603,7 +47607,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 7117
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.4234712e-38, y: 1.395921e-38, z: 1.386737e-38, w: 1.3775539e-38}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -47705,7 +47709,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #1"
+  m_text: "CIRCUIT #1"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -48121,7 +48125,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 4.132645e-39, y: 4.40817e-39, z: 4.132662e-39, w: 4.224499e-39}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -49573,7 +49577,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 803360859
+  SortKey: 184421677
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -49866,7 +49870,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #5"
+  m_text: "CIRCUIT #5"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -50207,7 +50211,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 3.6976346e+9, y: 2.0865963e+11, z: 1.4646063e+19, w: 8.944481e+11}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -51302,7 +51306,7 @@ GameObject:
   - component: {fileID: 1073043886}
   - component: {fileID: 1073043887}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho nguy\xEAn li\u1EC7u   (3)"
+  m_Name: "PropSpawnPoint_Material Storage   (3)"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -52490,6 +52494,38 @@ PrefabInstance:
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
+    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
+      propertyPath: m_Pivot.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -32
+      objectReference: {fileID: 0}
+    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 32
+      objectReference: {fileID: 0}
     - target: {fileID: 510948490091752112, guid: aea8ba9faddb9024c91ff3b6ecb98761, type: 3}
       propertyPath: m_Color.a
       value: 0.88
@@ -52725,38 +52761,6 @@ PrefabInstance:
     - target: {fileID: 9100000000000000052, guid: aea8ba9faddb9024c91ff3b6ecb98761, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
-      propertyPath: m_Pivot.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
-      propertyPath: m_Pivot.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
-      propertyPath: m_AnchorMax.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
-      propertyPath: m_AnchorMin.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
-      propertyPath: m_AnchorMin.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: -32
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151851056387330755, guid: 90cc6f291023b3f4994c146c9a54bae9, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 32
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -53294,7 +53298,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3579615723
+  SortKey: 2960676541
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -53941,7 +53945,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 663750863
+  SortKey: 44811681
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -54504,7 +54508,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: -50
   isOn: 0
-  switchLabel: "M\u1EA0CH #6"
+  switchLabel: "CIRCUIT #6"
   button: {fileID: 1145097812}
   backgroundImage: {fileID: 1145097813}
   statusLed: {fileID: 417148681}
@@ -54648,7 +54652,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3356865367
+  SortKey: 2737926185
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -55082,7 +55086,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3517451501
+  SortKey: 2898512319
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -55561,7 +55565,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 90309.375
+  phase: 91038.79
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -56301,7 +56305,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 3854781090
+      value: 3235841908
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -56795,7 +56799,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2599471014
+  SortKey: 1980531832
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -57415,7 +57419,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1671932096
+  SortKey: 1052992914
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -57647,7 +57651,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3046098952
+  SortKey: 2427159770
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -58158,7 +58162,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1325593330
+  SortKey: 706654148
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -59021,7 +59025,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 7.438783e-39, y: 7.071452e-39, z: 7.530623e-39, w: 7.346959e-39}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -59204,7 +59208,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1959411185
+  SortKey: 1340472003
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -59533,7 +59537,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1987017888
+  SortKey: 1368078706
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -59801,7 +59805,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 4.867353e-39, y: 3.397972e-39, z: 3.857162e-39, w: 4.95919e-39}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -60411,7 +60415,7 @@ GameObject:
   - component: {fileID: 1310771310}
   - component: {fileID: 1310771309}
   m_Layer: 5
-  m_Name: "T\xCCM CH\u1ED6 NG\u1ED2I!"
+  m_Name: "FIND A SEAT!"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -60969,7 +60973,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1862063203
+  SortKey: 1243124021
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -61738,7 +61742,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 2.810246e-38, y: 2.2224524e-38, z: 2.8102402e-38, w: 2.4979922e-38}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -62040,7 +62044,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2432832112
+  SortKey: 1813892930
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -62740,7 +62744,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1918717501
+  SortKey: 1299778319
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -62761,10 +62765,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_mg4_formula_2
-  itemName: "T\xE0i Li\u1EC7u S\u1ED1 2"
+  itemName: "USB_Document 2"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -62791,7 +62795,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 202
   taskId: 
-  displayName: "T\xE0i li\u1EC7u s\u1ED1 2"
+  displayName: "USB_Document 2"
   taskIcon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21303, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -63338,7 +63342,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2466089039
+  SortKey: 1847149857
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -63501,7 +63505,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #2"
+  m_text: "CIRCUIT #2"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -63591,7 +63595,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1875187780263386781, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
       propertyPath: SortKey
-      value: 4002154438
+      value: 3383215256
       objectReference: {fileID: 0}
     - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
       propertyPath: m_LocalPosition.x
@@ -64220,7 +64224,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 999488935
+  SortKey: 380549753
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -64241,10 +64245,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_mg4_formula_3
-  itemName: "T\xE0i Li\u1EC7u S\u1ED1 3"
+  itemName: "USB_Document 3"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -64271,7 +64275,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 203
   taskId: 
-  displayName: "T\xE0i li\u1EC7u s\u1ED1 3"
+  displayName: "USB_Document 3"
   taskIcon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21304, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -65275,7 +65279,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1403291610}
   m_Layer: 0
-  m_Name: "Kho nguy\xEAn li\u1EC7u"
+  m_Name: "Material Storage"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -65333,7 +65337,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3847106704
+  SortKey: 3228167522
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -66310,7 +66314,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 477940699
+  SortKey: 4153968813
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -67781,7 +67785,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #6"
+  m_text: "CIRCUIT #6"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -68596,7 +68600,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1494501524}
   m_Layer: 0
-  m_Name: "V\u0169 kh\xED"
+  m_Name: "Weapons"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -68843,7 +68847,7 @@ GameObject:
   - component: {fileID: 1498651581}
   - component: {fileID: 1498651582}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho n\xF4ng nghi\u1EC7p (2)"
+  m_Name: "PropSpawnPoint_Agricultural Storage (2)"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -70285,7 +70289,7 @@ Light:
   m_BounceIntensity: 0.1
   m_ColorTemperature: 7117
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 2.6156043e-37, y: 1.4400455e-37, z: 1.4180049e-37, w: 1.4253518e-37}
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -70571,7 +70575,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2646381364631840645, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
       propertyPath: SortKey
-      value: 1212430736
+      value: 593491554
       objectReference: {fileID: 0}
     - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -71023,7 +71027,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3001698487
+  SortKey: 2382759305
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -71044,10 +71048,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_mg4_formula_1
-  itemName: "T\xE0i Li\u1EC7u S\u1ED1 1"
+  itemName: "USB_Document 1"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -71074,7 +71078,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 201
   taskId: 
-  displayName: "T\xE0i li\u1EC7u s\u1ED1 1"
+  displayName: "USB_Document 1"
   taskIcon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21302, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -72260,7 +72264,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4176896559
+  SortKey: 3557957377
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -72420,7 +72424,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #3"
+  m_text: "CIRCUIT #3"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -72634,7 +72638,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2646381364631840645, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
       propertyPath: SortKey
-      value: 2437195223
+      value: 1818256041
       objectReference: {fileID: 0}
     - target: {fileID: 2673552625332400675, guid: 909e74ad47682d34f9b5bf693de93e66, type: 3}
       propertyPath: m_LocalPosition.x
@@ -74068,7 +74072,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: 40
   isOn: 0
-  switchLabel: "M\u1EA0CH #3"
+  switchLabel: "CIRCUIT #3"
   button: {fileID: 1599933323}
   backgroundImage: {fileID: 1599933324}
   statusLed: {fileID: 632506804}
@@ -75287,7 +75291,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 253667158
+  SortKey: 3929695272
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -75921,7 +75925,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2914153633
+  SortKey: 2295214451
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -76444,7 +76448,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1620731769
+  SortKey: 1001792587
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -77012,7 +77016,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1540103561
+  SortKey: 921164379
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -77407,7 +77411,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2261238350
+  SortKey: 1642299168
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -77700,7 +77704,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: 100
   isOn: 0
-  switchLabel: "M\u1EA0CH #1"
+  switchLabel: "CIRCUIT #1"
   button: {fileID: 1699040788}
   backgroundImage: {fileID: 1699040789}
   statusLed: {fileID: 1738689096}
@@ -78071,7 +78075,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.92857e-39, y: 1.653066e-39, z: 2.020409e-39, w: 1.836737e-39}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 1.44e-43, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -78427,7 +78431,7 @@ GameObject:
   - component: {fileID: 1715984039}
   - component: {fileID: 1715984040}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho n\xF4ng nghi\u1EC7p (3)"
+  m_Name: "PropSpawnPoint_Agricultural Storage (3)"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -78749,7 +78753,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: 80
   isOn: 0
-  switchLabel: "M\u1EA0CH #2"
+  switchLabel: "CIRCUIT #2"
   button: {fileID: 1720124924}
   backgroundImage: {fileID: 1720124925}
   statusLed: {fileID: 1612457738}
@@ -79362,7 +79366,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2646381364631840645, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
       propertyPath: SortKey
-      value: 1444893586
+      value: 825954404
       objectReference: {fileID: 0}
     - target: {fileID: 2673552625332400675, guid: a10f78c1c0e64256b6d983fc93a2130c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -80319,7 +80323,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 9.459091e-39, y: 2.29603e-39, z: 2.296032e-39, w: 9.550928e-39}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 1.58e-43, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -80593,7 +80597,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 3794465441
+      value: 3175526259
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -80841,7 +80845,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 694837993
+  SortKey: 75898811
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -83641,7 +83645,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 7117
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: -1.114e-42, y: 0, z: 0, w: NaN}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 1.51e-43, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -85410,7 +85414,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3045937652
+  SortKey: 2426998470
   ObjectInterest: 1
   Flags: 1
   NestedObjects: []
@@ -85804,7 +85808,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2443009635877455608, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
       propertyPath: SortKey
-      value: 1271889135
+      value: 652949953
       objectReference: {fileID: 0}
     - target: {fileID: 3060718100142058481, guid: 4106df7542c641e39a93765b3b5e7388, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -86096,7 +86100,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 811682239
+      value: 192743057
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -86599,7 +86603,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6355295997301748481, guid: fc863d87498c1b846aa6fc57b609089b, type: 3}
       propertyPath: SortKey
-      value: 1864993193
+      value: 1246054011
       objectReference: {fileID: 0}
     - target: {fileID: 7552731339268595562, guid: fc863d87498c1b846aa6fc57b609089b, type: 3}
       propertyPath: m_CastShadows
@@ -87394,7 +87398,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1669240776
+  SortKey: 1050301594
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -90319,7 +90323,7 @@ GameObject:
   - component: {fileID: 1897469936}
   - component: {fileID: 1897469935}
   m_Layer: 0
-  m_Name: "M\xE1y Ph\xE2n T\xEDch"
+  m_Name: "Medical Analyzer"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -95828,7 +95832,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 151429524
+  SortKey: 3827457638
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -96888,6 +96892,14 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 42
       objectReference: {fileID: 0}
+    - target: {fileID: 2760082831951021137, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 82
+      objectReference: {fileID: 0}
+    - target: {fileID: 2760082831951021137, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -10
+      objectReference: {fileID: 0}
     - target: {fileID: 4664709933283618231, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
       propertyPath: m_Name
       value: EvacuationHUD
@@ -97001,6 +97013,22 @@ PrefabInstance:
       value: 15
       objectReference: {fileID: 0}
     - target: {fileID: 8079660567768682723, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
+      propertyPath: m_margin.w
+      value: -22.781738
+      objectReference: {fileID: 0}
+    - target: {fileID: 8079660567768682723, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
+      propertyPath: m_margin.x
+      value: 58.510376
+      objectReference: {fileID: 0}
+    - target: {fileID: 8079660567768682723, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
+      propertyPath: m_margin.y
+      value: -30.47284
+      objectReference: {fileID: 0}
+    - target: {fileID: 8079660567768682723, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
+      propertyPath: m_margin.z
+      value: -18.57129
+      objectReference: {fileID: 0}
+    - target: {fileID: 8079660567768682723, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
       propertyPath: m_fontSizeBase
       value: 15
       objectReference: {fileID: 0}
@@ -97011,6 +97039,10 @@ PrefabInstance:
     - target: {fileID: 8079660567768682723, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 8079660567768682723, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 8493993924339066376, guid: a2f6d31e903c82543a79968c800c5106, type: 3}
       propertyPath: m_fontSize
@@ -97055,7 +97087,7 @@ MonoBehaviour:
   smokeRateOverTime: 48
   smokeMinSize: 1
   smokeMaxSize: 1
-  smokeAlpha: 0.55
+  smokeAlpha: 0.734
   smokeNoiseStrength: 0.35
   smokeHdrIntensity: 3
 --- !u!114 &1984726302
@@ -97339,7 +97371,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 3.6295083e-37, y: 3.688284e-37, z: 3.6295097e-37, w: 3.6735902e-37}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -97509,7 +97541,7 @@ GameObject:
   - component: {fileID: 1986868985}
   - component: {fileID: 1986868986}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho nguy\xEAn li\u1EC7u   (2)"
+  m_Name: "PropSpawnPoint_Material Storage   (2)"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -97663,7 +97695,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2739097158
+  SortKey: 2120157976
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -98348,7 +98380,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8789951475933810070, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: SortKey
-      value: 561385009
+      value: 4237413123
       objectReference: {fileID: 0}
     - target: {fileID: 8807990964593914165, guid: ea01bcbf5d5d2184aafc05923fa9090a, type: 3}
       propertyPath: m_StaticEditorFlags
@@ -99102,7 +99134,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2540090597
+  SortKey: 1921151415
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -99370,7 +99402,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.1112256e-38, y: 1.1387772e-38, z: 1.1204092e-38, w: 1.1204104e-38}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 1.72e-43, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -99488,7 +99520,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1941097999
+  SortKey: 1322158817
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -99825,7 +99857,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: 60
   isOn: 0
-  switchLabel: "M\u1EA0CH #4"
+  switchLabel: "CIRCUIT #4"
   button: {fileID: 2037342967}
   backgroundImage: {fileID: 2037342968}
   statusLed: {fileID: 1785126097}
@@ -101358,7 +101390,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1804898357
+  SortKey: 1185959175
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -101399,7 +101431,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 88007814
+  SortKey: 3764035928
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -101417,7 +101449,7 @@ GameObject:
   - component: {fileID: 2070871457}
   - component: {fileID: 2070871458}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho nguy\xEAn li\u1EC7u   (5)"
+  m_Name: "PropSpawnPoint_Material Storage   (5)"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -102727,7 +102759,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 923561173
+  SortKey: 304621991
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -102971,7 +103003,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: -30
   isOn: 0
-  switchLabel: "M\u1EA0CH #5"
+  switchLabel: "CIRCUIT #5"
   button: {fileID: 2093141413}
   backgroundImage: {fileID: 2093141414}
   statusLed: {fileID: 898921675}
@@ -104719,7 +104751,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 982843149
+  SortKey: 363903967
   ObjectInterest: 1
   Flags: 262145
   NestedObjects:
@@ -104947,7 +104979,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1099521652
+  SortKey: 480582470
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -105115,7 +105147,7 @@ GameObject:
   - component: {fileID: 2126155585}
   - component: {fileID: 2126155586}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho n\xF4ng nghi\u1EC7p"
+  m_Name: "PropSpawnPoint_Agricultural Storage"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -105159,7 +105191,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1296703545456353999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
       propertyPath: SortKey
-      value: 1292019276
+      value: 673080094
       objectReference: {fileID: 0}
     - target: {fileID: 4923818849633979999, guid: 2a29d4eeac0eb0d4f9408a52a1e75f75, type: 3}
       propertyPath: m_Name
@@ -105226,7 +105258,7 @@ GameObject:
   - component: {fileID: 2132515712}
   - component: {fileID: 2132515713}
   m_Layer: 0
-  m_Name: "PropSpawnPoint_Kho nguy\xEAn li\u1EC7u   (1)"
+  m_Name: "PropSpawnPoint_Material Storage   (1)"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -106699,7 +106731,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_BoundingSphereOverride: {x: 2.56e-43, y: NaN, z: 2.1e-44, w: 4.5918e-41}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -109889,7 +109921,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 6.3919944e-38, y: 6.6858887e-38, z: 6.6491343e-38, w: 6.6124203e-38}
+  m_BoundingSphereOverride: {x: 1.9363059e+31, y: 1.8989584e+28, z: 9.107926e-12, w: 1.3555899e-19}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -112574,7 +112606,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.83682e-40, y: 1.010204e-39, z: 7.34691e-40, w: 4.59191e-40}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -115481,7 +115513,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.0377585e-38, y: 1.0653082e-38, z: 1.001023e-38, w: 1.0561246e-38}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -116489,7 +116521,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.322451e-38, y: 1.3040844e-38, z: 1.3224515e-38, w: 1.3500009e-38}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -124678,7 +124710,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 3.7056182e-35, y: 3.5175406e-35, z: 3.762042e-35, w: 3.7808504e-35}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -141495,7 +141527,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 0, y: 9.415434e-38, z: 9.41773e-38, w: 0}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -141624,7 +141656,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wiring"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -141643,7 +141675,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wiring"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -141662,7 +141694,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wiring"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -141681,7 +141713,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wiring"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -141700,7 +141732,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wiring"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -141719,7 +141751,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wiring"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -145441,7 +145473,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 4.2796345e-38, y: 4.2612665e-38, z: 4.279636e-38, w: 4.334735e-38}
+  m_BoundingSphereOverride: {x: 1.469393e-39, y: 1.469395e-39, z: 1.7449e-39, w: 1.469396e-39}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -150853,7 +150885,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3043999365
+  SortKey: 2425060183
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -153094,7 +153126,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.5612267e-38, y: 1.5244926e-38, z: 1.5336763e-38, w: 1.5704108e-38}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -161170,7 +161202,7 @@ GameObject:
   - component: {fileID: 3992526807752897939}
   - component: {fileID: 3992526807752897941}
   m_Layer: 0
-  m_Name: "M\xE1y c\u1EA5p \u0111i\u1EC7n"
+  m_Name: "Power Supply Unit"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -167051,7 +167083,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3974970539
+  SortKey: 3356031357
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -180406,7 +180438,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 0, y: 1e-45, z: 0, w: 0}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -186034,7 +186066,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 399034574
+  SortKey: 4075062688
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -194068,7 +194100,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 5.510212e-39, y: 5.693889e-39, z: 5.785719e-39, w: 5.510224e-39}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 1.47e-43, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -201220,7 +201252,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1102473075
+  SortKey: 483533893
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -205123,7 +205155,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 0, y: 1.83733e-40, z: 6.1852e-41, w: 1e-45}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 2.48e-43, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -208684,7 +208716,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.0010209e-38, y: 1.0744907e-38, z: 9.826538e-39, w: 9.183704e-39}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 4.8083743e+30, z: 5.86e-43, w: 1.2739294e+33}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -211174,7 +211206,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2917434357
+  SortKey: 2298495175
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -212289,7 +212321,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 0, y: 1e-45, z: 0, w: 0}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 96.871704, z: 0, w: 3.5966666e-20}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -216612,7 +216644,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.3919905e-35, y: 1.4013943e-35, z: 1.4107986e-35, w: 1.354374e-35}
+  m_BoundingSphereOverride: {x: 0, y: 2.63e-43, z: 0, w: 1.2144384e+33}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -217410,7 +217442,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 1.8183704e-38, y: 1.5612309e-38, z: 1.8275545e-38, w: 1.845921e-38}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -218532,7 +218564,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2285948125
+  SortKey: 1667008943
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -222109,7 +222141,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1150124644
+  SortKey: 531185462
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -222362,7 +222394,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 6.33675e-39, y: 6.612262e-39, z: 6.887766e-39, w: 6.520434e-39}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 1.85e-43, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -222560,7 +222592,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 4217231871
+  SortKey: 3598292689
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -225986,7 +226018,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 4.408174e-39, y: 4.68368e-39, z: 4.867354e-39, w: 4.775521e-39}
+  m_BoundingSphereOverride: {x: 5.86e-43, y: 8e-44, z: 0, w: 4.3e-44}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -230432,7 +230464,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1425972100
+  SortKey: 807032918
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -237017,7 +237049,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 191949741
+  SortKey: 3867977855
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -245373,7 +245405,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3282677998
+  SortKey: 2663738816
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -249406,7 +249438,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3599416738
+  SortKey: 2980477556
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -250641,7 +250673,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 2711362526
+  SortKey: 2092423344
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -252993,7 +253025,7 @@ GameObject:
   - component: {fileID: 8771091789486564886}
   - component: {fileID: 8771091789486564887}
   m_Layer: 0
-  m_Name: May phat so 1
+  m_Name: Transformer 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -253301,7 +253333,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1705243932
+  SortKey: 1086304750
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -255880,7 +255912,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 2.0596825e-35, y: 2.0878951e-35, z: 2.2007424e-35, w: 2.0972992e-35}
+  m_BoundingSphereOverride: {x: 2.720083e+23, y: 2.720083e+23, z: 2.720083e+23, w: 2.720083e+23}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -256379,7 +256411,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 562719553
+  SortKey: 4238747667
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []
@@ -257536,7 +257568,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 1
-  m_BoundingSphereOverride: {x: 0, y: 1.83733e-40, z: 6.2127e-41, w: 1e-45}
+  m_BoundingSphereOverride: {x: 1.9363059e+31, y: 1.8989584e+28, z: 9.107926e-12, w: 1.3555899e-19}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -259937,7 +259969,7 @@ MonoBehaviour:
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 3507599485
+  SortKey: 2888660303
   ObjectInterest: 1
   Flags: 262145
   NestedObjects: []

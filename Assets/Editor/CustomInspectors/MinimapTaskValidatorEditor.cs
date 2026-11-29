@@ -403,31 +403,31 @@ namespace Outbreak.Editor
                 {
                     taskId = 201,
                     taskKey = "TASK_DOC_1",
-                    displayName = "Tài liệu số 1",
+                    displayName = "USB_Document 1",
                     roomId = "HUB",
                     assignedAct = MatchAct.Act2_Labs,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 4,
-                    description = "Thu thập trang công thức tài liệu 1 tại phòng HUB."
+                    description = "Retrieve formula USB document 1 in Main Research."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 202,
                     taskKey = "TASK_DOC_2",
-                    displayName = "Tài liệu số 2",
+                    displayName = "USB_Document 2",
                     roomId = "MAIN_RESEARCH",
                     assignedAct = MatchAct.Act2_Labs,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 5,
-                    description = "Thu thập trang công thức tài liệu 2 tại phòng Nghiên Cứu Chính."
+                    description = "Retrieve formula USB document 2 in Cold Storage."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 203,
                     taskKey = "TASK_DOC_3",
-                    displayName = "Tài liệu số 3",
+                    displayName = "USB_Document 3",
                     roomId = "TECHNOLOGY",
                     assignedAct = MatchAct.Act2_Labs,
                     category = TaskCategory.MainObjective,

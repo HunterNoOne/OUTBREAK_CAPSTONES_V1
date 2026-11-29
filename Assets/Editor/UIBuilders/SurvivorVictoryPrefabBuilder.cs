@@ -71,10 +71,10 @@ namespace Outbreak.EditorTools
             bgImage.preserveAspect = false;
 
             // 3. Nút Cố Định Ẩn/Hiện Bảng (Nằm trên Root Canvas - Không bao giờ bị biến mất!)
-            var (btnToggle, txtToggle) = CreateButtonWithLabel("Btn_ToggleHideUI_TopRight", rootGO, font, "👁️ ẨN BẢNG", new Color(0.10f, 0.16f, 0.24f, 0.88f), new Color(0f, 0.95f, 1f, 1f), new Vector2(0.80f, 0.92f), new Vector2(0.97f, 0.97f));
+            var (btnToggle, txtToggle) = CreateButtonWithLabel("Btn_ToggleHideUI_TopRight", rootGO, font, "👁️ HIDE BOARD", new Color(0.10f, 0.16f, 0.24f, 0.88f), new Color(0f, 0.95f, 1f, 1f), new Vector2(0.80f, 0.92f), new Vector2(0.97f, 0.97f));
 
             // 4. Nút Nổi Hình Viên Thuốc (Xuất hiện ở giữa dưới khi bảng đang ẩn)
-            var (btnUnhide, _) = CreateButtonWithLabel("Btn_UnhideFloating", rootGO, font, "👁️ NHẤP VÀO ĐÂY HOẶC BẤM [H] ĐỂ HIỆN LẠI BẢNG THÀNH TÍCH", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.26f, 0.04f), new Vector2(0.74f, 0.10f));
+            var (btnUnhide, _) = CreateButtonWithLabel("Btn_UnhideFloating", rootGO, font, "👁️ CLICK HERE OR PRESS [H] TO SHOW THE BOARD AGAIN", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.26f, 0.04f), new Vector2(0.74f, 0.10f));
             btnUnhide.gameObject.SetActive(false);
 
             // 5. Content Container (Vùng thông tin & thành tích ở nửa dưới màn hình)
@@ -102,10 +102,10 @@ namespace Outbreak.EditorTools
             ovRect.offsetMin = Vector2.zero;
             ovRect.offsetMax = Vector2.zero;
 
-            var txtLocation = CreateText("Text_MissionLocation", ovGO, font, "ĐIỂM SƠ TÁN: BÃI ĐÁP ALPHA (CỔNG TÂY)", 16, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0.75f), new Vector2(1, 1f));
-            var txtTime = CreateText("Text_MissionTime", ovGO, font, "THỜI GIAN HOÀN THÀNH: 08:42", 15, FontStyles.Normal, new Color(1f, 0.85f, 0.2f, 1f), new Vector2(0, 0.50f), new Vector2(1, 0.75f));
-            var txtVaccine = CreateText("Text_VaccineStatus", ovGO, font, "MẪU VẬT VẮC-XIN: NGUYÊN VẸN 100%", 15, FontStyles.Normal, new Color(0f, 1f, 0.65f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
-            var txtTeam = CreateText("Text_TeamStatus", ovGO, font, "TÌNH TRẠNG: TẨU THOÁT THÀNH CÔNG KHỎI TRẠM BIO-LAB", 14, FontStyles.Normal, Color.white, new Vector2(0, 0f), new Vector2(1, 0.25f));
+            var txtLocation = CreateText("Text_MissionLocation", ovGO, font, "EVACUATE POINT: PAD ALPHA (WEST GATE)", 16, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0.75f), new Vector2(1, 1f));
+            var txtTime = CreateText("Text_MissionTime", ovGO, font, "COMPLETING TIME: 08:42", 15, FontStyles.Normal, new Color(1f, 0.85f, 0.2f, 1f), new Vector2(0, 0.50f), new Vector2(1, 0.75f));
+            var txtVaccine = CreateText("Text_VaccineStatus", ovGO, font, "VACCINE MATERIALS/ INTACT 100%", 15, FontStyles.Normal, new Color(0f, 1f, 0.65f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
+            var txtTeam = CreateText("Text_TeamStatus", ovGO, font, "STATUS: SUCCESSFULLY ESCAPED FROM BIO-LAB STATION", 14, FontStyles.Normal, Color.white, new Vector2(0, 0f), new Vector2(1, 0.25f));
 
             // 7. Cột 2: Bảng vinh danh người chơi (Panel_Debrief)
             GameObject dbGO = new GameObject("Panel_Debrief");
@@ -116,9 +116,9 @@ namespace Outbreak.EditorTools
             dbRect.offsetMin = Vector2.zero;
             dbRect.offsetMax = Vector2.zero;
 
-            var txtSummary = CreateText("Text_PlayerSummary", dbGO, font, "• <b>[DCA Chỉ Huy]</b> Lê Văn Đạt - Tẩu Thoát Thành Công\n• <b>Trạng thái:</b> Sống sót trọn vẹn, giải cứu mẫu vật.", 15, FontStyles.Normal, Color.white, new Vector2(0, 0.50f), new Vector2(1, 1f));
-            var txtMvp = CreateText("Text_MvpTitle", dbGO, font, "VINH DANH: <b>KHẮC TINH DỊCH BỆNH (VACCINE DELIVERER)</b>", 16, FontStyles.Bold, new Color(1f, 0.85f, 0.15f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
-            var txtExp = CreateText("Text_ExpReward", dbGO, font, "ĐIỂM THƯỞNG: +650 EXP (CHIẾN DỊCH XUẤT SẮC - HẠNG S)", 15, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0f), new Vector2(1, 0.25f));
+            var txtSummary = CreateText("Text_PlayerSummary", dbGO, font, "•<b>[DCA Commander]</b> Player - Successful Escape\n• <b>Status: </b> Fully survived, specimen rescued.", 15, FontStyles.Normal, Color.white, new Vector2(0, 0.50f), new Vector2(1, 1f));
+            var txtMvp = CreateText("Text_MvpTitle", dbGO, font, "HONOR: <b>VACCINE DELIVERER</b>", 16, FontStyles.Bold, new Color(1f, 0.85f, 0.15f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
+            var txtExp = CreateText("Text_ExpReward", dbGO, font, "REWARD: +10 COINS (EXCELLENT BATTLE - RANK S)", 15, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0f), new Vector2(1, 0.25f));
 
             // 8. Thanh đáy nút bấm (Footer_Buttons)
             GameObject footerGO = new GameObject("Footer_Buttons");
@@ -133,10 +133,10 @@ namespace Outbreak.EditorTools
             CreateText("Text_ProjectBranding", footerGO, font, "OUTBREAK · SU26SE490 · BIO-CONTAINMENT SUCCESS", 13, FontStyles.Normal, new Color(0.6f, 0.7f, 0.8f, 0.8f), new Vector2(0, 0), new Vector2(0.38f, 1f));
 
             // Nút 1: Về sảnh chờ (Chính, Neon Cyan)
-            var btnReturn = CreateButton("Btn_ReturnLobby", footerGO, font, "VỀ SẢNH CHỜ", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.78f, 0.08f), new Vector2(0.99f, 0.92f));
+            var btnReturn = CreateButton("Btn_ReturnLobby", footerGO, font, "BACK TO LOBBY", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.78f, 0.08f), new Vector2(0.99f, 0.92f));
 
             // Nút 2: Chi tiết trận đấu (Phụ, Kính mờ)
-            var btnDetails = CreateButton("Btn_MatchDetails", footerGO, font, "CHI TIẾT TRẬN ĐẤU", new Color(0.12f, 0.20f, 0.30f, 0.90f), Color.white, new Vector2(0.58f, 0.08f), new Vector2(0.76f, 0.92f));
+            var btnDetails = CreateButton("Btn_MatchDetails", footerGO, font, "MATCH BOARD", new Color(0.12f, 0.20f, 0.30f, 0.90f), Color.white, new Vector2(0.58f, 0.08f), new Vector2(0.76f, 0.92f));
 
             // Nút 3: Ẩn/Hiện bảng trong footer
             var btnFooterHide = CreateButton("Btn_FooterHideUI", footerGO, font, "ẨN BẢNG", new Color(0.12f, 0.15f, 0.22f, 0.70f), new Color(0.8f, 0.8f, 0.8f, 0.9f), new Vector2(0.42f, 0.08f), new Vector2(0.56f, 0.92f));
@@ -156,8 +156,8 @@ namespace Outbreak.EditorTools
             popupOutline.effectColor = new Color(0f, 0.95f, 1f, 0.8f);
             popupOutline.effectDistance = new Vector2(2f, -2f);
 
-            var txtDetails = CreateText("Text_DetailsContent", popupGO, font, "CHI TIẾT BÁO CÁO NHIỆM VỤ", 15, FontStyles.Normal, Color.white, new Vector2(0.08f, 0.18f), new Vector2(0.92f, 0.92f));
-            var btnClose = CreateButton("Btn_CloseDetails", popupGO, font, "ĐÓNG", new Color(0.8f, 0.2f, 0.2f, 0.95f), Color.white, new Vector2(0.38f, 0.04f), new Vector2(0.62f, 0.15f));
+            var txtDetails = CreateText("Text_DetailsContent", popupGO, font, "DETAILS CONTENT", 15, FontStyles.Normal, Color.white, new Vector2(0.08f, 0.18f), new Vector2(0.92f, 0.92f));
+            var btnClose = CreateButton("Btn_CloseDetails", popupGO, font, "CLOSE", new Color(0.8f, 0.2f, 0.2f, 0.95f), Color.white, new Vector2(0.38f, 0.04f), new Vector2(0.62f, 0.15f));
             popupGO.SetActive(false);
 
             // 10. Gán các biến SerializedField vào script SurvivorVictoryUI

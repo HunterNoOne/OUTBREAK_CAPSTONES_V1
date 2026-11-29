@@ -555,7 +555,7 @@ namespace Outbreak.Game
                     {
                         CurrentEvacState = EvacSubState.BoardingWindow;
                         EvacBoardingTimer = evacBoardingDuration;
-                        Debug.Log("<color=#00FFA3>[TaskManager] === PHÒNG THỦ HOÀN TẤT! === Trực thăng đã hạ cánh! 15s để lên máy bay!</color>");
+                        Debug.Log("<color=#00FFA3>[TaskManager] === DEFENSE COMPLETE! === The helicopter has landed! 15 seconds to board!</color>");
                         OnEvacStateChanged?.Invoke(CurrentEvacState);
                     }
                     break;
@@ -580,7 +580,7 @@ namespace Outbreak.Game
                     {
                         CurrentEvacState = EvacSubState.EvacFailed;
                         OnEvacStateChanged?.Invoke(CurrentEvacState);
-                        TriggerInfectedWin("Hết 15 giây lên máy bay! Trực thăng đã cất cánh rút lui.", Outbreak.Game.MatchEndReason.TimeUp);
+                        TriggerInfectedWin("Boarding time expired (15s)! The extraction helicopter has retreated.", Outbreak.Game.MatchEndReason.TimeUp);
                     }
                     break;
             }

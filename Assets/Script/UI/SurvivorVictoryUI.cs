@@ -257,7 +257,7 @@ namespace Outbreak.UI
             ovRect.offsetMin = Vector2.zero;
             ovRect.offsetMax = Vector2.zero;
 
-            ui.textMissionLocation = CreateTextElement("Text_MissionLocation", ovGO, font, "EVACUATE POINT: PAD ALPHA (CỔNG TÂY)", 16, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0.75f), new Vector2(1, 1f));
+            ui.textMissionLocation = CreateTextElement("Text_MissionLocation", ovGO, font, "EVACUATE POINT: PAD ALPHA (WEST GATE)", 16, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0.75f), new Vector2(1, 1f));
             ui.textMissionTime = CreateTextElement("Text_MissionTime", ovGO, font, "TIME COMPLETING: 08:42", 15, FontStyles.Normal, new Color(1f, 0.85f, 0.2f, 1f), new Vector2(0, 0.50f), new Vector2(1, 0.75f));
             ui.textVaccineStatus = CreateTextElement("Text_VaccineStatus", ovGO, font, "VACCINE MATERIALS/ INTACT 100%", 15, FontStyles.Normal, new Color(0f, 1f, 0.65f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
             ui.textTeamStatus = CreateTextElement("Text_TeamStatus", ovGO, font, "STATUS: SUCCESSFULLY ESCAPED FROM BIO-LAB STATION", 14, FontStyles.Normal, Color.white, new Vector2(0, 0f), new Vector2(1, 0.25f));
@@ -273,7 +273,7 @@ namespace Outbreak.UI
 
             ui.textPlayerSummary = CreateTextElement("Text_PlayerSummary", dbGO, font, "•<b>[DCA Commander]</b> Player - Successful Escape\n• <b>Status: </b> Fully survived, specimen rescued. ", 15, FontStyles.Normal, Color.white, new Vector2(0, 0.50f), new Vector2(1, 1f));
             ui.textMvpTitle = CreateTextElement("Text_MvpTitle", dbGO, font, "HONOR: <b>VACCINE DELIVERER</b>", 16, FontStyles.Bold, new Color(1f, 0.85f, 0.15f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
-            ui.textExpReward = CreateTextElement("Text_ExpReward", dbGO, font, "REWARD: +650 EXP & +10 COINS (EXCELLENT BATTLE - RANK S)", 15, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0f), new Vector2(1, 0.25f));
+            ui.textExpReward = CreateTextElement("Text_ExpReward", dbGO, font, "REWARD: +10 COINS (EXCELLENT BATTLE - RANK S)", 15, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0f), new Vector2(1, 0.25f));
 
             // Footer Buttons
             GameObject footerGO = new GameObject("Footer_Buttons");
@@ -443,7 +443,7 @@ namespace Outbreak.UI
 
             // Thưởng EXP
             if (textExpReward != null)
-                textExpReward.text = "REWARD POINTS: +650 EXP AND +10 COINS (OUTSTANDING CAMPAIGN - RANK S)";
+                textExpReward.text = "REWARD: +10 COINS (OUTSTANDING CAMPAIGN - RANK S)";
 
             // Phát nhạc chiến thắng hào hùng Heroes Theme
             PlayVictoryMusic();

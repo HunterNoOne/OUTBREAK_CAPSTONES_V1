@@ -1295,7 +1295,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'REWARD: +650 EXP & +10 COINS (EXCELLENT BATTLE - RANK S)'
+  m_text: 'REWARD: +10 COINS (EXCELLENT BATTLE - RANK S)'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -3024,8 +3024,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\U0001F441\uFE0F NH\u1EA4P V\xC0O \u0110\xC2Y HO\u1EB6C B\u1EA4M [H] \u0110\u1EC2
-    HI\u1EC6N L\u1EA0I B\u1EA2NG TH\xC0NH T\xCDCH"
+  m_text: CLICK HERE OR PRESS [H] TO SHOW THE BOARD AGAIN
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}

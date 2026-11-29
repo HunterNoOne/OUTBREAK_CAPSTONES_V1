@@ -60,25 +60,25 @@ namespace Outbreak.Game.Editor
                     new Vector2(440f, 440f), Color.white);
 
                 GameObject formulaControls = CreateContainer("FormulaControls", panel.transform);
-                Button collectPage = CreateButton("CollectPageButton", "NHẶT PHIẾU", formulaControls.transform,
+                Button collectPage = CreateButton("CollectPageButton", "COLLECT DOCUMENT", formulaControls.transform,
                     font, new Vector2(0f, -347f), new Vector2(360f, 54f), AccentColor);
-                Button formulaClose = CreateButton("FormulaCloseButton", "ĐÓNG (ESC)", formulaControls.transform,
+                Button formulaClose = CreateButton("FormulaCloseButton", "CLOSE (ESC)", formulaControls.transform,
                     font, new Vector2(0f, -386f), new Vector2(220f, 42f), new Color(0.20f, 0.28f, 0.26f, 1f));
 
                 GameObject stationControls = CreateContainer("StationControls", panel.transform);
-                Button reagentA = CreateButton("ReagentAButton", "MẪU A", stationControls.transform, font,
+                Button reagentA = CreateButton("ReagentAButton", "SAMPLE A", stationControls.transform, font,
                     new Vector2(-300f, -104f), new Vector2(250f, 56f), AccentColor);
-                Button reagentB = CreateButton("ReagentBButton", "MẪU B", stationControls.transform, font,
+                Button reagentB = CreateButton("ReagentBButton", "SAMPLE B", stationControls.transform, font,
                     new Vector2(0f, -104f), new Vector2(250f, 56f), AccentColor);
-                Button reagentC = CreateButton("ReagentCButton", "MẪU C", stationControls.transform, font,
+                Button reagentC = CreateButton("ReagentCButton", "SAMPLE C", stationControls.transform, font,
                     new Vector2(300f, -104f), new Vector2(250f, 56f), AccentColor);
-                Button clear = CreateButton("ClearSelectionButton", "XÓA LỰA CHỌN", stationControls.transform, font,
+                Button clear = CreateButton("ClearSelectionButton", "CLEAR SELECTION", stationControls.transform, font,
                     new Vector2(-180f, -185f), new Vector2(300f, 52f), new Color(0.29f, 0.36f, 0.34f, 1f));
-                Button mix = CreateButton("MixButton", "PHA CHẾ VACCINE", stationControls.transform, font,
+                Button mix = CreateButton("MixButton", "SYNTHESIZE VACCINE", stationControls.transform, font,
                     new Vector2(180f, -185f), new Vector2(360f, 52f), new Color(0.08f, 0.42f, 0.31f, 1f));
-                Button roleAction = CreateButton("RoleActionButton", "KIỂM TRA THIẾT BỊ", stationControls.transform, font,
+                Button roleAction = CreateButton("RoleActionButton", "CHECK EQUIPMENT", stationControls.transform, font,
                     new Vector2(0f, -263f), new Vector2(420f, 50f), new Color(0.63f, 0.35f, 0.12f, 1f));
-                Button stationClose = CreateButton("StationCloseButton", "ĐÓNG (ESC)", stationControls.transform, font,
+                Button stationClose = CreateButton("StationCloseButton", "CLOSE (ESC)", stationControls.transform, font,
                     new Vector2(0f, -347f), new Vector2(220f, 42f), new Color(0.20f, 0.28f, 0.26f, 1f));
 
                 ChemicalTaskUI ui = canvasObject.AddComponent<ChemicalTaskUI>();

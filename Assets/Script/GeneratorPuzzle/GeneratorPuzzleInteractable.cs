@@ -139,16 +139,17 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
             // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt và chưa từng hoàn thành thì báo trạng thái
             var taskObj = GetComponent<GameTaskObject>();
+            string dName = (taskObj != null && !string.IsNullOrEmpty(taskObj.displayName)) ? taskObj.displayName : gameObject.name;
             if (taskObj != null && TaskManager.Instance != null && !taskObj.IsTaskActive && !taskObj.IsCompleted && !IsRepaired)
             {
-                return $"⚠️ {gameObject.name} Locked";
+                return $"⚠️ {dName} Locked";
             }
 
             if (IsRepaired)
             {
-                return $"{gameObject.name} Operational (100%)";
+                return $"{dName} Operational (100%)";
             }
-            return $"Press [E] Calibrate / Repair {gameObject.name}";
+            return $"Press [E] Calibrate / Repair {dName}";
         }
 
         public override bool CanInteract(PlayerController player)

@@ -448,42 +448,42 @@ namespace Outbreak.UI
             // 1. Nhóm Súng điện tê liệt
             if (idLower.Contains("electric_pistol") || idLower.Contains("taser"))
             {
-                return "<color=#25D9CD>[Chuột Trái] Bắn Tê Liệt (4s)  •  [R] Nạp Pin</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                return "<color=#25D9CD>[Left Mouse] Stun Gun (4s)  •  [R] Reload</color>  <color=#8492A6>•  [I] Details</color>";
             }
 
             // 2. Nhóm Đèn pin (Phải đặt TRƯỚC kiểm tra ItemType.Weapon vì item_flashlight có itemType=1)
             if (idLower.Contains("flashlight"))
             {
-                return "<color=#25D9CD>[F] Bật / Tắt Đèn pin</color>  <color=#8492A6>•  [I] Xem thông tin</color>";
+                return "<color=#25D9CD>[F] Toggle Flashlight</color>  <color=#8492A6>•  [I] View Info</color>";
             }
 
             // 3. Nhóm Radar & Máy tính bảng DCA
             if (idLower.Contains("radar") || idLower.Contains("scanner"))
             {
-                return "<color=#25D9CD>[F] Bật / Tắt Radar quét</color>  <color=#8492A6>•  [I] Xem thông tin</color>";
+                return "<color=#25D9CD>[F] Toggle Radar</color>  <color=#8492A6>•  [I] View Info</color>";
             }
             if (idLower.Contains("dca_tablet") || idLower.Contains("tablet"))
             {
-                return "<color=#25D9CD>[Z]/[X] Chọn & Mở Menu  •  [Q]/[E]/[Space] Điều khiển Cửa</color>";
+                return "<color=#25D9CD>[Z]/[X] Select & Open Menu  •  [Q]/[E]/[Space] Door Control</color>";
             }
 
             // 4. Nhóm Vũ khí cận chiến (Gậy gỗ)
             if (idLower.Contains("walking_stick") || idLower.Contains("stick") || idLower.Contains("cane") ||
                 (itemData != null && itemData.itemType == ItemType.Weapon && !idLower.Contains("repair_tool")))
             {
-                return "<color=#25D9CD>[Chuột Trái] Tấn công / Vung đập</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                return "<color=#25D9CD>[Left Mouse] Attack / Swing</color>  <color=#8492A6>•  [I] Details</color>";
             }
 
             // 5. Nhóm Dụng cụ sửa chữa (Tua vít, Kính camera)
             if (idLower.Contains("repair_tool") || idLower.Contains("camera_glass"))
             {
-                return "<color=#25D9CD>[E] Tương tác sửa chữa thiết bị</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                return "<color=#25D9CD>[E] Repair Equipment</color>  <color=#8492A6>•  [I] Details</color>";
             }
 
             // 6. Nhóm Trang bị bảo hộ (Găng tay, Khẩu trang)
             if (idLower.Contains("gloves") || idLower.Contains("mask"))
             {
-                return "<color=#25D9CD>[Giữ F] Đeo trang bị bảo hộ</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                return "<color=#25D9CD>[Hold F] Equip Gear</color>  <color=#8492A6>•  [I] Details</color>";
             }
 
             // 7. Nhóm Dược phẩm tiêu hao (Medkit, Adrenaline, Paracetamol, Vaccine...)
@@ -492,15 +492,15 @@ namespace Outbreak.UI
                 idLower.Contains("adrenaline") || idLower.Contains("paracetamol") || idLower.Contains("vitamin") || idLower.Contains("vaccine"))
             {
                 if (idLower.Contains("vaccine_ultra"))
-                    return "<color=#25D9CD>[E] Tiêm giải cứu đồng đội gục (Cự ly gần)</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                    return "<color=#25D9CD>[E] Revive Downed Teammate (Close Range)</color>  <color=#8492A6>•  [I] Details</color>";
 
-                return "<color=#25D9CD>[Giữ F] Sử dụng vật phẩm</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                return "<color=#25D9CD>[Hold F] Use Item</color>  <color=#8492A6>•  [I] Details</color>";
             }
 
             // 8. Nhóm Hạt giống & Cây trồng (Nông nghiệp)
             if (idLower.Contains("seed"))
             {
-                return "<color=#25D9CD>[E] Gieo hạt tại Chậu Cây</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                return "<color=#25D9CD>[E] Plant Seeds in Pot</color>  <color=#8492A6>•  [I] Details</color>";
             }
 
             // 9. Nhóm Nguyên liệu & Phế phẩm (Crafting / Scrap — Thụ động -> #8492A6)
@@ -510,7 +510,7 @@ namespace Outbreak.UI
                 idLower.Contains("gold_coin") || idLower.Contains("coin") ||
                 idLower.Contains("plant_"))
             {
-                return "<color=#8492A6>Nguyên liệu dùng tại bàn Chế tạo (Crafting)  •  [I] Chi tiết</color>";
+                return "<color=#8492A6>Crafting Material  •  [I] Details</color>";
             }
 
             // 10. Nhóm Chìa khóa & Nhiệm vụ / Mục tiêu (Key, Core, Formula...)
@@ -524,15 +524,15 @@ namespace Outbreak.UI
             }
             if ((itemData != null && itemData.itemType == ItemType.Key) || idLower.Contains("key"))
             {
-                return "<color=#25D9CD>[E] Mở khóa khi lại gần cửa</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                return "<color=#25D9CD>[E] Unlock Door</color>  <color=#8492A6>•  [I] Details</color>";
             }
             if (idLower.Contains("core") || idLower.Contains("energy"))
             {
-                return "<color=#25D9CD>[E] Nạp nhiên liệu tại máy phát điện</color>  <color=#8492A6>•  [I] Chi tiết</color>";
+                return "<color=#25D9CD>[E] Refuel Generator</color>  <color=#8492A6>•  [I] Details</color>";
             }
 
             // Mặc định cho các đồ nhiệm vụ thụ động khác
-            return "<color=#8492A6>Vật phẩm phục vụ nhiệm vụ  •  [I] Xem mô tả</color>";
+            return "<color=#8492A6>Mission Item  •  [I] View Details</color>";
         }
 
         /// <summary>

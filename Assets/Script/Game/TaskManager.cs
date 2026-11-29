@@ -207,7 +207,7 @@ namespace Outbreak.Game
                 // 4. Kiểm tra điều kiện hết giờ trận đấu (25:00)
                 if (MatchTimer <= 0f)
                 {
-                    TriggerInfectedWin("Hết 25 phút! Trực thăng không thể tiếp cận viện nghiên cứu.", Outbreak.Game.MatchEndReason.TimeUp);
+                    TriggerInfectedWin("25 Minutes are up! The helicopter cannot reach the research facility.", Outbreak.Game.MatchEndReason.TimeUp);
                 }
 
                 // 5. Kiểm tra nếu tất cả Survivor gục (chạy theo chu kỳ để tối ưu CPU)
@@ -287,7 +287,7 @@ namespace Outbreak.Game
                 {
                     _overdueTickTimer = 0f;
                     AddExpToAllInfected(10f);
-                    Debug.Log($"<color=#FF5555>[TaskManager] Trễ hạn Hồi {(int)CurrentAct}! Đã cộng +10 EXP cho Infected.</color>");
+                    Debug.Log($"<color=#FF5555>[TaskManager] Round {(int)CurrentAct} Overdue! +10 EXP awarded to the Infected.</color>");
                 }
             }
             else
@@ -322,7 +322,7 @@ namespace Outbreak.Game
 
             if (survivors == 0 && _maxSurvivorsSeen > 0)
             {
-                TriggerInfectedWin("Tất cả Survivor đã bị chuyển hoá thành Infected!");
+                TriggerInfectedWin("All Survivors have been transformed into Infected!");
             }
         }
 
@@ -362,7 +362,7 @@ namespace Outbreak.Game
             // Thưởng +60 EXP cho Infected để cân bằng sức mạnh
             AddExpToAllInfected(60f);
 
-            Debug.Log($"<color=#00FFA3>[TaskManager] === BƯỚC SANG {GetActTitle(CurrentAct)}! Thưởng +60 EXP cho Infected. ===</color>");
+            Debug.Log($"<color=#00FFA3>[TaskManager] === REACH TO {GetActTitle(CurrentAct)}! GAIN 60 EXP To Infected. ===</color>");
 
             if (CurrentAct == MatchAct.Evacuation)
             {
@@ -400,7 +400,7 @@ namespace Outbreak.Game
             IsGameWon = true;
             CurrentAct = MatchAct.End;
             CompletedTasks = 4;
-            Debug.Log("<color=#00FFA3>>>> NGĂN DỊCH CHIẾN THẮNG! Trực thăng đã cứu toàn đội! <<<</color>");
+            Debug.Log("<color=#00FFA3>>>> STOP THE OUTBREAK AND WIN! A helicopter saved the entire team! <<<</color>");
             MatchStatsTracker.GetOrCreate()
                 .SubmitMatchResultOnce(MatchResult.ContainmentWin, MatchEndReason.VaccineDelivered, ElapsedTime);
         }
@@ -417,7 +417,7 @@ namespace Outbreak.Game
             VictoryTrackIndex = WinScreenUI.ChooseVictoryTrackIndex(); // Host chọn 1 bài → mọi máy phát cùng bài
             IsGameLost = true;
             CurrentAct = MatchAct.End;
-            Debug.Log($"<color=#FF5555>>>> DỊCH BỆNH CHIẾN THẮNG! Lý do: {reason} <<<</color>");
+            Debug.Log($"<color=#FF5555>>>> DEFEATING THE PANDEMIC! The reasons {reason} <<<</color>");
         }
 
         private void OnGameWonLocal()

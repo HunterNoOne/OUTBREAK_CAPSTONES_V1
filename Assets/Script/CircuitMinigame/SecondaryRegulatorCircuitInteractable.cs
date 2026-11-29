@@ -79,14 +79,17 @@ namespace Outbreak.CircuitMinigame
         {
             PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _);
 
+            if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
+            string dName = (_taskObj != null && !string.IsNullOrEmpty(_taskObj.displayName)) ? _taskObj.displayName : gameObject.name;
+
             // Xử lý quái vật Infected
             if (state != null && state.IsInfected)
             {
                 if (stunned) return string.Empty;
-                if (IsBioLeaking) return $"{gameObject.name} Bio-Leak Active";
-                if (!IsRepaired) return $"{gameObject.name} Inactive";
-                if (SabotageCooldownRemaining > 0f) return $"⏳ {gameObject.name} Protected ({Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
-                return $"Press [Q] Bio-Sabotage {gameObject.name} (+15 EXP)";
+                if (IsBioLeaking) return $"{dName} Bio-Leak Active";
+                if (!IsRepaired) return $"{dName} Inactive";
+                if (SabotageCooldownRemaining > 0f) return $"⏳ {dName} Protected ({Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
+                return $"Press [Q] Bio-Sabotage {dName} (+15 EXP)";
             }
 
             // Xử lý DCA / Survivor
@@ -97,17 +100,16 @@ namespace Outbreak.CircuitMinigame
 
             if (IsRepaired)
             {
-                return $"{gameObject.name} Balanced (100%)";
+                return $"{dName} Balanced (100%)";
             }
 
             // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt và chưa từng hoàn thành thì báo trạng thái
-            if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
-            if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive && !_taskObj.IsCompleted && !IsRepaired)
+            if (TaskManager.Instance != null && !_taskObj.IsTaskActive && !_taskObj.IsCompleted && !IsRepaired)
             {
-                return $"⚠️ {gameObject.name} Locked";
+                return $"⚠️ {dName} Locked";
             }
 
-            return $"Press [E] Repair Circuit {gameObject.name}";
+            return $"Press [E] Repair Circuit {dName}";
         }
 
         public override bool CanInteract(PlayerController player)

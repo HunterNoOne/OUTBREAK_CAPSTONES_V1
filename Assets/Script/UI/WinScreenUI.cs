@@ -80,7 +80,7 @@ namespace Outbreak.UI
         [Header("Exit Button")]
         [Tooltip("Nút thoát về Lobby (gán sẵn nếu tự thiết kế; panel dựng runtime tự có nút riêng).")]
         [SerializeField] private Button[] exitButtons;
-        [SerializeField] private string exitButtonLabel = "THOÁT VỀ LOBBY";
+        [SerializeField] private string exitButtonLabel = "RETURN TO LOBBY";
 
         [Header("Settings")]
         [Tooltip("Màn Infected thắng: phải cao hơn mọi HUD/menu khác (một số HUD dùng 999).")]
@@ -353,7 +353,7 @@ namespace Outbreak.UI
             if (infectedBackground != null && infectedBackground.texture == null)
                 infectedBackground.texture = infectedBackgroundTexture != null
                     ? infectedBackgroundTexture
-                    : Resources.Load<Texture2D>(ResourceFolder + "InfectedVictory_BG");
+                    : Resources.Load<Texture2D>(ResourceFolder + "Infected Victory Announce Art");
 
 
             if (infectedBottomShade != null && infectedBottomShade.texture == null)
