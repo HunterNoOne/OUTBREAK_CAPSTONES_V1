@@ -3591,7 +3591,7 @@ PrefabInstance:
       addedObject: {fileID: 93400620}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 93400619}
+      addedObject: {fileID: 93400622}
   m_SourcePrefab: {fileID: 100100000, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
 --- !u!4 &93400617 stripped
 Transform:
@@ -3603,24 +3603,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 0c2749ee0d03f924b9d05f646ff59a69, type: 3}
   m_PrefabInstance: {fileID: 93400616}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &93400619
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 93400618}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
-  SortKey: 1555633800
-  ObjectInterest: 1
-  Flags: 262145
-  NestedObjects: []
-  NetworkedBehaviours: []
-  ForceRemoteRenderTimeframe: 0
 --- !u!114 &93400620
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3662,6 +3644,25 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.57882655, y: 0.45296723, z: 0.55321854}
   m_Center: {x: 0.064168185, y: 0.2735114, z: -0.024918927}
+--- !u!114 &93400622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 93400618}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 24031269
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 93400620}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &93793010
 GameObject:
   m_ObjectHideFlags: 0
@@ -5613,6 +5614,7 @@ GameObject:
   m_Component:
   - component: {fileID: 122070465}
   - component: {fileID: 122070466}
+  - component: {fileID: 122070467}
   m_Layer: 0
   m_Name: RoomPowerZone_ColdStorage
   m_TagString: Untagged
@@ -5674,6 +5676,25 @@ MonoBehaviour:
     _value: 0
   _NetworkedIsPasswordUnlocked:
     _value: 0
+--- !u!114 &122070467
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 122070464}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 3244241556
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 122070466}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &122268529
 GameObject:
   m_ObjectHideFlags: 0
@@ -10883,7 +10904,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
-  taskIdInt: 0
+  taskIdInt: 301
   taskId: 
   displayName: Synthesize Master Vaccine
   taskIcon: {fileID: 21300000, guid: e1a333300d2844c48bce853cc32ba701, type: 3}
@@ -26769,7 +26790,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 90964.26
+  phase: 91200.65
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -55565,7 +55586,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 90964.26
+  phase: 91200.65
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -55995,7 +56016,7 @@ MonoBehaviour:
     m_Top: 10
     m_Bottom: 10
   m_ChildAlignment: 0
-  m_Spacing: 20
+  m_Spacing: 8
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 1
@@ -62558,6 +62579,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1352052366}
   - component: {fileID: 1352052367}
+  - component: {fileID: 1352052368}
   m_Layer: 0
   m_Name: RoomPowerZone_TechRoom
   m_TagString: Untagged
@@ -62619,6 +62641,25 @@ MonoBehaviour:
     _value: 0
   _NetworkedIsPasswordUnlocked:
     _value: 0
+--- !u!114 &1352052368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1352052365}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 2461177833
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 1352052367}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &1355305672
 GameObject:
   m_ObjectHideFlags: 0
@@ -104171,6 +104212,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2113232458}
   - component: {fileID: 2113232459}
+  - component: {fileID: 2113232460}
   m_Layer: 0
   m_Name: RoomPowerZone_VaccineLab
   m_TagString: Untagged
@@ -104233,6 +104275,25 @@ MonoBehaviour:
     _value: 0
   _NetworkedIsPasswordUnlocked:
     _value: 0
+--- !u!114 &2113232460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2113232457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 1371040523
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 2113232459}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &2115227304
 GameObject:
   m_ObjectHideFlags: 0

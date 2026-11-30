@@ -6,10 +6,6 @@ using Outbreak.WireTask;
 
 namespace Outbreak.Game
 {
-    /// <summary>
-    /// Quản lý phân hệ Phá hoại E-Box (Infected Sabotage) & Đấu dây điện cứu hộ (Wire Task).
-    /// Tách biệt từ TaskManager theo nguyên lý Single Responsibility Principle (SRP).
-    /// </summary>
     public partial class TaskManager
     {
         public const float EBoxCutCooldown = 45f;
@@ -17,9 +13,8 @@ namespace Outbreak.Game
 
         private readonly HashSet<int> _boxesBeingWired = new HashSet<int>();
         private readonly HashSet<int> _sabotagedBoxes = new HashSet<int>();
+        private readonly HashSet<int> _fixedBoxes = new HashSet<int>();
         private readonly Dictionary<int, float> _eboxCutReadyAt = new Dictionary<int, float>();
-
-        // ── Wire Session Synchronization ───────────────────────────────────
 
         public void NotifyWireSession(GameTaskObject task, bool open)
         {
@@ -49,8 +44,6 @@ namespace Outbreak.Game
             TaskAtSortedIndex(taskIndex)?.GetComponent<EBoxInteraction>()?.SetBeingWorked(open);
         }
 
-        // ── Infected Sabotage (E-Box Cut) ───────────────────────────────────
-
         public void RequestEBoxCut(GameTaskObject task, NetworkObject actor)
         {
             if (task == null || actor == null || !actor.IsValid) return;
@@ -61,6 +54,7 @@ namespace Outbreak.Game
                 if (task.IsCompleted)
                     task.Reopen();
                 task.GetComponent<EBoxInteraction>()?.ApplyCutLocal();
+                RoomPowerZone.EvaluateAllRoomsFromGrid();
                 return;
             }
 
@@ -79,7 +73,6 @@ namespace Outbreak.Game
             PerformEBoxCut(taskIndex, obj.GetComponent<PlayerState>());
         }
 
-        /// <summary>Host: Infected có được phá E-Box này không. Dùng lúc bắt đầu và trong suốt lúc đập.</summary>
         public bool CanInfectedCutEBox(int taskIndex, NetworkObject obj)
         {
             if (!HasStateAuthority || obj == null || !obj.IsValid) return false;
@@ -100,7 +93,6 @@ namespace Outbreak.Game
             return task.IsTaskActive || task.IsCompleted || _boxesBeingWired.Contains(taskIndex);
         }
 
-        /// <summary>Host: giật dây thành công — mở lại task, cộng EP, gây ồn và mất điện ngắn.</summary>
         public void PerformEBoxCut(int taskIndex, PlayerState state)
         {
             if (!HasStateAuthority) return;
@@ -111,6 +103,8 @@ namespace Outbreak.Game
                 ReopenTask(task);
 
             _boxesBeingWired.Remove(taskIndex);
+            _fixedBoxes.Remove(taskIndex);
+            _completedTaskIndices.Remove(taskIndex);
             _sabotagedBoxes.Add(taskIndex);
             _eboxCutReadyAt[taskIndex] = Time.time + EBoxCutCooldown;
             state?.AddEvolutionPoints(EBoxCutExp);
@@ -126,6 +120,16 @@ namespace Outbreak.Game
             if (registeredIndex >= 0)
                 _completedTaskIndices.Remove(registeredIndex);
 
+            int sortedIndex = SortedTaskIndex(task);
+            if (sortedIndex >= 0)
+            {
+                _completedTaskIndices.Remove(sortedIndex);
+                _fixedBoxes.Remove(sortedIndex);
+            }
+
+            if (task.TaskIdInt > 0)
+                _completedTaskIds.Remove(task.TaskIdInt);
+
             if (CompletedTasks > 0)
                 CompletedTasks -= 1;
 
@@ -134,7 +138,6 @@ namespace Outbreak.Game
             OnTaskReopened?.Invoke(task);
             OnLocalTaskReopened?.Invoke(task, roomId);
 
-            int sortedIndex = SortedTaskIndex(task);
             if (Object != null && Object.IsValid && HasStateAuthority && sortedIndex >= 0)
                 RPC_NotifyTaskReopened(sortedIndex);
         }
@@ -146,6 +149,12 @@ namespace Outbreak.Game
 
             GameTaskObject task = TaskAtSortedIndex(taskIndex);
             if (task == null) return;
+
+            _completedTaskIndices.Remove(taskIndex);
+            _fixedBoxes.Remove(taskIndex);
+            if (task.TaskIdInt > 0)
+                _completedTaskIds.Remove(task.TaskIdInt);
+
             task.Reopen();
             string roomId = GetRoomIdForTask(task);
             OnTaskReopened?.Invoke(task);
@@ -155,16 +164,136 @@ namespace Outbreak.Game
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_ApplyEBoxCut(int taskIndex)
         {
+            _fixedBoxes.Remove(taskIndex);
+            _completedTaskIndices.Remove(taskIndex);
+            _sabotagedBoxes.Add(taskIndex);
             TaskAtSortedIndex(taskIndex)?.GetComponent<EBoxInteraction>()?.ApplyCutLocal();
+            RoomPowerZone.EvaluateAllRoomsFromGrid();
             PowerZoneController.Instance?.PulseOutage(4f);
         }
 
         public void ClearEBoxSabotage(GameTaskObject task)
         {
+            MarkEBoxRepaired(task);
+        }
+
+        public void MarkEBoxRepaired(GameTaskObject task)
+        {
             EBoxInteraction box = task != null ? task.GetComponent<EBoxInteraction>() : null;
             if (box == null) return;
-            _sabotagedBoxes.Remove(SortedTaskIndex(task));
+
+            int taskIndex = SortedTaskIndex(task);
+            if (taskIndex >= 0)
+            {
+                _sabotagedBoxes.Remove(taskIndex);
+                _fixedBoxes.Add(taskIndex);
+            }
+
             box.SetSabotaged(false);
+            box.SetFixedState(true);
+            RoomPowerZone.EvaluateAllRoomsFromGrid();
+        }
+
+        public void SyncEBoxOperationalState(EBoxInteraction box, bool isFixed)
+        {
+            if (box == null) return;
+            if (Object != null && Object.IsValid && !HasStateAuthority) return;
+
+            GameTaskObject task = box.GetComponent<GameTaskObject>();
+            int taskIndex = SortedTaskIndex(task);
+            if (taskIndex < 0 && task != null)
+            {
+                taskIndex = _allTasks.IndexOf(task);
+            }
+
+            ApplyEBoxOperationalStateLocal(task, box, taskIndex, isFixed);
+
+            if (Object != null && Object.IsValid && HasStateAuthority && taskIndex >= 0)
+            {
+                RPC_SyncEBoxFixedState(taskIndex, isFixed);
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_SyncEBoxFixedState(int taskIndex, NetworkBool isFixed)
+        {
+            if (HasStateAuthority) return;
+
+            GameTaskObject task = TaskAtSortedIndex(taskIndex);
+            if (task == null && taskIndex >= 0 && taskIndex < _allTasks.Count)
+            {
+                task = _allTasks[taskIndex];
+            }
+
+            EBoxInteraction box = task != null ? task.GetComponent<EBoxInteraction>() : null;
+            ApplyEBoxOperationalStateLocal(task, box, taskIndex, isFixed);
+        }
+
+        internal void ApplyEBoxOperationalStateLocal(GameTaskObject task, EBoxInteraction box, int taskIndex, bool isFixed)
+        {
+            if (taskIndex >= 0)
+            {
+                if (isFixed)
+                {
+                    _fixedBoxes.Add(taskIndex);
+                    _sabotagedBoxes.Remove(taskIndex);
+                }
+                else
+                {
+                    _fixedBoxes.Remove(taskIndex);
+                    _sabotagedBoxes.Add(taskIndex);
+                }
+            }
+
+            if (task != null && IsRoomInfrastructureTask(task))
+            {
+                if (isFixed)
+                {
+                    task.AcknowledgeCompleted();
+                }
+                else
+                {
+                    if (task.IsCompleted)
+                        task.Reopen();
+                    else
+                        task.Activate();
+                }
+            }
+
+            if (box != null)
+            {
+                box.SetSabotaged(!isFixed);
+                box.SetFixedState(isFixed);
+            }
+
+            RoomPowerZone.EvaluateAllRoomsFromGrid();
+        }
+
+        internal void SyncAllRoomPowerZoneEBoxes()
+        {
+            if (RoomPowerZone.AllRooms == null) return;
+
+            for (int i = 0; i < RoomPowerZone.AllRooms.Count; i++)
+            {
+                RoomPowerZone zone = RoomPowerZone.AllRooms[i];
+                if (zone == null) continue;
+
+                if (zone.EBox1 != null)
+                    SyncEBoxOperationalState(zone.EBox1, zone.EBox1.IsFixed);
+
+                if (zone.EBox2 != null)
+                    SyncEBoxOperationalState(zone.EBox2, zone.EBox2.IsFixed);
+
+                if (zone.AdditionalEBoxes != null)
+                {
+                    for (int j = 0; j < zone.AdditionalEBoxes.Count; j++)
+                    {
+                        EBoxInteraction extraBox = zone.AdditionalEBoxes[j];
+                        if (extraBox != null)
+                            SyncEBoxOperationalState(extraBox, extraBox.IsFixed);
+                    }
+                }
+            }
         }
 
         private void SetBoxBeingWorked(int taskIndex, bool open)

@@ -6,15 +6,14 @@ using Fusion;
 using UnityEngine;
 using OUTBREAK.Game;
 using Outbreak.WireTask;
+using Outbreak.PasswordDoor;
 
 namespace Outbreak.Game
 {
-    /// <summary>
-    /// Quản lý danh mục nhiệm vụ (Task Registry), kích hoạt theo Hồi, kiểm tra điều kiện tiên quyết (Prerequisites)
-    /// và đồng bộ mạng đa người chơi chuẩn quyền uy (Server/Host Authority).
-    /// </summary>
     public partial class TaskManager
     {
+        private const int StoragePasscodeTaskId = 204;
+
         private List<GameTaskObject> _allTasks = new List<GameTaskObject>();
         private readonly HashSet<int> _completedTaskIndices = new HashSet<int>();
         private readonly HashSet<int> _completedTaskIds = new HashSet<int>();
@@ -43,17 +42,29 @@ namespace Outbreak.Game
 
         private static List<GameTaskObject> SortedTasks()
         {
-            if (_sortedTasksCache == null || _sortedTasksCache.Count == 0)
+            if (_sortedTasksCache == null || _sortedTasksCache.Count == 0 || _sortedTasksCache[0] == null)
             {
+                // Deterministic tie-breakers ensure Host and Clients always map the exact same taskIndex.
                 _sortedTasksCache = FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                    .OrderBy(t => t.gameObject.name)
-                    .ThenBy(t => t.transform.position.x)
+                    .OrderBy(t => t.gameObject.name, StringComparer.Ordinal)
+                    .ThenBy(t => Mathf.RoundToInt(t.transform.position.x * 100f))
+                    .ThenBy(t => Mathf.RoundToInt(t.transform.position.y * 100f))
+                    .ThenBy(t => Mathf.RoundToInt(t.transform.position.z * 100f))
+                    .ThenBy(t => t.TaskIdInt)
                     .ToList();
             }
             return _sortedTasksCache;
         }
 
-        // ── Khởi tạo & Đồng bộ ban đầu ──────────────────────────────────────
+        private static bool IsRoomInfrastructureTask(GameTaskObject task)
+        {
+            return task != null && (task.category == TaskCategory.RoomInfrastructure || task.GetComponent<EBoxInteraction>() != null);
+        }
+
+        private static bool IsPasswordKeypadTask(GameTaskObject task)
+        {
+            return task != null && (task.TaskIdInt == StoragePasscodeTaskId || task.GetComponent<DoorPasswordBoard>() != null);
+        }
 
         private IEnumerator WaitAndInitMatchTasks()
         {
@@ -62,7 +73,6 @@ namespace Outbreak.Game
             InvalidateSortedTasksCache();
             _allTasks = SortedTasks().ToList();
 
-            // Khởi tạo phòng cho tất cả task
             foreach (var t in _allTasks)
             {
                 if (t != null)
@@ -72,16 +82,17 @@ namespace Outbreak.Game
                 }
             }
 
+            SyncAllRoomPowerZoneEBoxes();
+
             Debug.Log($"[TaskManager] Tìm thấy {_allTasks.Count} GameTaskObject(s). Khởi động Hồi 1.");
             TasksIndexed = true;
 
             if (!IsPhaseMode)
             {
                 string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-                Outbreak.Game.MatchStatsTracker.EnsureStarted(sceneName, sceneName);
+                MatchStatsTracker.EnsureStarted(sceneName, sceneName);
             }
 
-            // Chế độ theo giai đoạn: MatchFlowManager tự chọn task cho từng giai đoạn
             if (IsPhaseMode)
             {
                 Debug.Log("[TaskManager] Có MatchFlowManager → chế độ giai đoạn, không chạy UpdateActTasks mặc định.");
@@ -97,13 +108,17 @@ namespace Outbreak.Game
             int retries = 0;
             while (retries < 10 && (ActiveTasks == null || ActiveTasks.Count == 0))
             {
+                if (MatchFlowManager.Instance != null && MatchFlowManager.Instance.State == MatchState.Briefing)
+                {
+                    yield return new WaitForSeconds(1.0f);
+                    continue;
+                }
+
                 RPC_RequestTaskSync();
                 yield return new WaitForSeconds(1.0f);
                 retries++;
             }
         }
-
-        // ── Kích hoạt & Phân bổ nhiệm vụ theo Hồi ────────────────────────────
 
         public void UpdateActTasks(MatchAct act)
         {
@@ -124,22 +139,20 @@ namespace Outbreak.Game
                 var t = _allTasks[i];
                 if (t == null) continue;
 
+                if (IsRoomInfrastructureTask(t))
+                {
+                    if (!t.IsCompleted)
+                        t.Activate();
+                    continue;
+                }
+
                 if (_completedTaskIndices.Contains(i) || (t.TaskIdInt > 0 && _completedTaskIds.Contains(t.TaskIdInt)))
                 {
                     continue;
                 }
 
-                // 1. Hạ tầng phòng (E-Boxes, cầu dao...): Luôn luôn active trong mọi Hồi
-                if (t.category == TaskCategory.RoomInfrastructure || t.GetComponent<EBoxInteraction>() != null)
-                {
-                    t.Activate();
-                    continue;
-                }
-
-                // 2. Kiểm tra xem Task có thuộc về Hồi hiện tại hay không qua bộ lọc OOP ActTaskMatcher
                 if (ActTaskMatcher.MatchesAct(t, act))
                 {
-                    // Kiểm tra điều kiện tiên quyết (Prerequisites) trong cùng Hồi (không khóa bởi task của Hồi trước đã qua)
                     if (ArePrerequisitesMetForAct(t, act))
                     {
                         t.Activate();
@@ -156,6 +169,8 @@ namespace Outbreak.Game
                 }
             }
 
+            RecalculateActProgressCounters();
+
             Debug.Log($"[TaskManager] Đã kích hoạt {ActiveTasks.Count} nhiệm vụ cho {act}");
             OnTasksActivated?.Invoke(ActiveTasks);
             OnLocalTasksChanged?.Invoke(ActiveTasks);
@@ -170,6 +185,50 @@ namespace Outbreak.Game
                 }
                 RPC_SyncActiveTasks(activeIndices.ToArray(), _completedTaskIndices.ToArray());
             }
+        }
+
+        public List<GameTaskObject> GetTasksForCurrentAct()
+        {
+            var source = (_allTasks != null && _allTasks.Count > 0) ? _allTasks : SortedTasks();
+            var result = new List<GameTaskObject>();
+            MatchAct act = CurrentAct;
+
+            for (int i = 0; i < source.Count; i++)
+            {
+                var task = source[i];
+                if (task == null || IsRoomInfrastructureTask(task)) continue;
+                if (ActTaskMatcher.MatchesAct(task, act))
+                    result.Add(task);
+            }
+
+            result.Sort((a, b) =>
+            {
+                int idA = a.TaskIdInt > 0 ? a.TaskIdInt : int.MaxValue;
+                int idB = b.TaskIdInt > 0 ? b.TaskIdInt : int.MaxValue;
+                int cmp = idA.CompareTo(idB);
+                return cmp != 0 ? cmp : string.CompareOrdinal(a.gameObject.name, b.gameObject.name);
+            });
+
+            return result;
+        }
+
+        private void RecalculateActProgressCounters()
+        {
+            if (IsPhaseMode) return;
+
+            var actTasks = GetTasksForCurrentAct();
+            int completed = 0;
+            for (int i = 0; i < actTasks.Count; i++)
+            {
+                var task = actTasks[i];
+                bool isDone = task.IsCompleted
+                    || (task.TaskIdInt > 0 && _completedTaskIds.Contains(task.TaskIdInt))
+                    || _completedTaskIndices.Contains(SortedTaskIndex(task));
+                if (isDone) completed++;
+            }
+
+            RequiredTotalTasks = actTasks.Count;
+            CompletedTasks = completed;
         }
 
         public void SetPhaseTasks(List<GameTaskObject> tasks, int requiredCount)
@@ -210,12 +269,14 @@ namespace Outbreak.Game
             var sourceList = (_allTasks != null && _allTasks.Count > 0) ? _allTasks : SortedTasks();
             var mandatory = sourceList.FindAll(t => t != null && t.isMandatory && ActTaskMatcher.MatchesAct(t, CurrentAct));
             if (mandatory.Count == 0) return true;
-            return mandatory.TrueForAll(t => t.IsCompleted);
+            return mandatory.TrueForAll(t => t.IsCompleted || (t.TaskIdInt > 0 && _completedTaskIds.Contains(t.TaskIdInt)));
         }
 
         private bool ArePrerequisitesMetForAct(GameTaskObject task, MatchAct currentAct)
         {
             if (task == null) return false;
+            if (IsPasswordKeypadTask(task)) return true;
+
             int[] prereqs = task.PrerequisiteTaskIds;
             if (prereqs == null || prereqs.Length == 0) return true;
 
@@ -224,8 +285,6 @@ namespace Outbreak.Game
                 int reqId = prereqs[i];
                 if (_completedTaskIds.Contains(reqId)) continue;
 
-                // Khi trận đấu đã bước sang Hồi mới (vd: Hồi 3), không khóa task của Hồi hiện tại
-                // chỉ vì prerequisite thuộc Hồi trước (vd: 201/202/203 của Hồi 2) chưa nằm trong _completedTaskIds.
                 MatchAct reqAct = ResolveActForTaskId(reqId);
                 if (reqAct != MatchAct.Lobby && reqAct < currentAct)
                     continue;
@@ -263,9 +322,6 @@ namespace Outbreak.Game
             return MatchAct.Lobby;
         }
 
-        /// <summary>
-        /// Mở khóa các task có điều kiện tiên quyết vừa được thỏa mãn sau khi một task hoàn thành.
-        /// </summary>
         private void CheckAndActivateUnlockedPrerequisiteTasks()
         {
             bool anyNew = false;
@@ -285,7 +341,7 @@ namespace Outbreak.Game
 
             if (anyNew)
             {
-                Debug.Log($"[TaskManager] Đã mở khóa thêm nhiệm vụ tiếp theo theo điều kiện tiên quyết!");
+                Debug.Log("[TaskManager] Đã mở khóa thêm nhiệm vụ tiếp theo theo điều kiện tiên quyết!");
                 OnTasksActivated?.Invoke(ActiveTasks);
                 OnLocalTasksChanged?.Invoke(ActiveTasks);
 
@@ -302,12 +358,6 @@ namespace Outbreak.Game
             }
         }
 
-        // ── Xử lý hoàn thành nhiệm vụ & Đồng bộ mạng ─────────────────────────
-
-        /// <summary>
-        /// Gọi khi người chơi local hoàn thành một trạm nhiệm vụ.
-        /// Tuân thủ nguyên tắc Server Authority: Client KHÔNG tự cập nhật trạng thái mà gửi RPC lên Host duyệt.
-        /// </summary>
         public void CompleteTask(GameTaskObject task)
         {
             if (task == null) return;
@@ -317,13 +367,11 @@ namespace Outbreak.Game
 
             if (Object != null && Object.IsValid && !HasStateAuthority)
             {
-                // Client gửi yêu cầu lên Host để kiểm tra hợp lệ
-                if (taskIndex >= 0)
+                if (taskIndex >= 0 || task.TaskIdInt > 0)
                     RPC_ReportTaskCompleted(taskIndex, task.TaskIdInt);
                 return;
             }
 
-            // Host hoặc chế độ offline test
             InternalCompleteTask(task, taskIndex, Runner != null ? Runner.LocalPlayer : PlayerRef.None);
         }
 
@@ -334,12 +382,18 @@ namespace Outbreak.Game
             if (task == null && taskIndex >= 0 && taskIndex < _allTasks.Count)
                 task = _allTasks[taskIndex];
 
-            if (task == null && taskId > 0)
-                task = _allTasks.Find(t => t != null && t.TaskIdInt == taskId);
+            if (taskId > 0 && (task == null || (task.TaskIdInt > 0 && task.TaskIdInt != taskId)))
+            {
+                GameTaskObject matchedById = _allTasks.Find(t => t != null && t.TaskIdInt == taskId);
+                if (matchedById != null)
+                {
+                    task = matchedById;
+                    taskIndex = SortedTaskIndex(task);
+                }
+            }
 
             if (task != null)
             {
-                // Xác thực an toàn trên Host: kiểm tra khoảng cách hợp lý của người gửi tới trạm nhiệm vụ
                 if (info.Source != PlayerRef.None && Runner != null)
                 {
                     var playerObj = Runner.GetPlayerObject(info.Source);
@@ -352,7 +406,6 @@ namespace Outbreak.Game
                             return;
                         }
 
-                        // Kiểm tra vai trò: cấm Infected gian lận hoàn thành task
                         var pState = playerObj.GetComponent<PlayerState>();
                         if (pState != null && pState.IsInfected)
                         {
@@ -362,7 +415,6 @@ namespace Outbreak.Game
                     }
                 }
 
-                // Kiểm tra điều kiện tiên quyết
                 if (!ArePrerequisitesMetForAct(task, CurrentAct))
                 {
                     Debug.LogWarning($"[TaskManager] Từ chối hoàn thành task '{task.displayName}': Chưa thỏa mãn các task điều kiện tiên quyết!");
@@ -376,10 +428,10 @@ namespace Outbreak.Game
         private void InternalCompleteTask(GameTaskObject task, int taskIndex, PlayerRef completer = default)
         {
             if (task == null) return;
-            if (taskIndex >= 0 && _completedTaskIndices.Contains(taskIndex)) return; // Tránh cộng trùng
+            if (taskIndex >= 0 && _completedTaskIndices.Contains(taskIndex)) return;
 
             if (completer != PlayerRef.None)
-                Outbreak.Game.MatchStatsTracker.Instance?.RecordTaskCompleted(completer);
+                MatchStatsTracker.Instance?.RecordTaskCompleted(completer);
 
             string n = (task.displayName + " " + task.gameObject.name).ToLower();
 
@@ -389,18 +441,21 @@ namespace Outbreak.Game
             else if (n.Contains("biến áp") || n.Contains("transformer")) PowerGridManager.Instance?.SetTransformerRepaired(true);
 
             task.MarkComplete();
-            ClearEBoxSabotage(task);
+            MarkEBoxRepaired(task);
 
             if (taskIndex >= 0)
                 _completedTaskIndices.Add(taskIndex);
             if (task.TaskIdInt > 0)
                 _completedTaskIds.Add(task.TaskIdInt);
 
-            // Chỉ tăng biến đếm tiến độ Hồi hiện tại nếu task này thuộc về Hồi hiện tại
-            bool matchesCurrentAct = ActTaskMatcher.MatchesAct(task, CurrentAct) || task.category == TaskCategory.RoomInfrastructure;
-            if (matchesCurrentAct)
+            if (IsPhaseMode)
             {
-                CompletedTasks += 1;
+                if (!IsRoomInfrastructureTask(task))
+                    CompletedTasks += 1;
+            }
+            else
+            {
+                RecalculateActProgressCounters();
             }
 
             ActiveTasks.Remove(task);
@@ -408,7 +463,6 @@ namespace Outbreak.Game
             OnTaskCompleted?.Invoke(task);
             OnLocalTaskCompleted?.Invoke(task, roomId);
 
-            // Mở khóa các task tiếp theo nếu thỏa mãn điều kiện
             CheckAndActivateUnlockedPrerequisiteTasks();
 
             if (CurrentAct == MatchAct.Act1_Power && AreAllMandatoryTasksDoneForCurrentAct())
@@ -442,18 +496,17 @@ namespace Outbreak.Game
 
             if (task != null)
             {
-                task.MarkComplete();
-                ClearEBoxSabotage(task);
                 if (taskIndex >= 0) _completedTaskIndices.Add(taskIndex);
                 if (task.TaskIdInt > 0) _completedTaskIds.Add(task.TaskIdInt);
+                task.MarkComplete();
+                MarkEBoxRepaired(task);
                 ActiveTasks.Remove(task);
+                RecalculateActProgressCounters();
                 string roomId = GetRoomIdForTask(task);
                 OnTaskCompleted?.Invoke(task);
                 OnLocalTaskCompleted?.Invoke(task, roomId);
             }
         }
-
-        // ── RPCs Đồng bộ danh sách nhiệm vụ ──────────────────────────────────
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_SyncActiveTasks(int[] activeTaskIndices, int[] completedTaskIndices)
@@ -470,7 +523,7 @@ namespace Outbreak.Game
             List<int> active = new List<int>();
             for (int i = 0; i < _allTasks.Count; i++)
             {
-                if (_allTasks[i] != null && _allTasks[i].IsTaskActive && !_completedTaskIndices.Contains(i))
+                if (_allTasks[i] != null && _allTasks[i].IsTaskActive && !_completedTaskIndices.Contains(i) && !IsRoomInfrastructureTask(_allTasks[i]))
                     active.Add(i);
             }
 
@@ -493,7 +546,7 @@ namespace Outbreak.Game
             _completedTaskIds.Clear();
             foreach (int idx in completedTaskIndices)
             {
-                if (idx >= 0 && idx < _allTasks.Count)
+                if (idx >= 0 && idx < _allTasks.Count && _allTasks[idx] != null)
                 {
                     _allTasks[idx].AcknowledgeCompleted();
                     _completedTaskIndices.Add(idx);
@@ -501,33 +554,53 @@ namespace Outbreak.Game
                     {
                         _completedTaskIds.Add(_allTasks[idx].TaskIdInt);
                     }
+                    MarkEBoxRepaired(_allTasks[idx]);
                 }
             }
 
             ActiveTasks.Clear();
             for (int i = 0; i < _allTasks.Count; i++)
             {
+                GameTaskObject task = _allTasks[i];
+                if (task == null) continue;
+
+                if (!_completedTaskIndices.Contains(i) && task.IsCompleted)
+                {
+                    task.Reopen();
+                }
+
                 if (activeTaskIndices.Contains(i))
                 {
-                    _allTasks[i].Activate();
-                    ActiveTasks.Add(_allTasks[i]);
+                    task.Activate();
+                    ActiveTasks.Add(task);
+                }
+                else if (IsRoomInfrastructureTask(task))
+                {
+                    if (!_completedTaskIndices.Contains(i))
+                        task.Activate();
                 }
                 else
                 {
-                    _allTasks[i].Deactivate();
+                    task.Deactivate();
                 }
             }
 
             foreach (int idx in sabotagedBoxIndices)
-                TaskAtSortedIndex(idx)?.GetComponent<EBoxInteraction>()?.SetSabotaged(true);
+            {
+                GameTaskObject sabotagedTask = TaskAtSortedIndex(idx);
+                EBoxInteraction sabotagedBox = sabotagedTask != null ? sabotagedTask.GetComponent<EBoxInteraction>() : null;
+                if (sabotagedBox != null)
+                {
+                    ApplyEBoxOperationalStateLocal(sabotagedTask, sabotagedBox, idx, false);
+                }
+            }
 
+            RoomPowerZone.EvaluateAllRoomsFromGrid();
+            RecalculateActProgressCounters();
             OnTasksActivated?.Invoke(ActiveTasks);
             OnLocalTasksChanged?.Invoke(ActiveTasks);
         }
 
-        /// <summary>
-        /// Xác định phòng của task thông qua: trường targetRoomId -> TaskMarker -> TaskDatabaseSO -> MinimapController.
-        /// </summary>
         public string GetRoomIdForTask(GameTaskObject task)
         {
             if (task == null) return null;
@@ -564,8 +637,6 @@ namespace Outbreak.Game
             return null;
         }
 
-        // ── Legacy Compatibility ───────────────────────────────────────────
-
         public void RegisterTask(GameTaskObject task)
         {
             if (!_allTasks.Contains(task))
@@ -579,20 +650,15 @@ namespace Outbreak.Game
         public void AddNewTask(int taskValue = 1) { }
     }
 
-    /// <summary>
-    /// Bộ so khớp OOP phân loại nhiệm vụ cho từng Hồi một cách tường minh, dễ bảo trì.
-    /// </summary>
     public static class ActTaskMatcher
     {
         public static bool MatchesAct(GameTaskObject t, MatchAct act)
         {
             if (t == null) return false;
 
-            // picpod2 là buồng điều nhiệt phụ của ChemicalMixingStation, không phải task độc lập
             if (t.GetComponent<VaccineSynthesisPod>() != null)
                 return false;
 
-            // Hồi 1 chỉ gồm nguồn điện & biến áp; không bao giờ chứa tài liệu mảnh phiếu hay trạm pha chế
             if (act == MatchAct.Act1_Power)
             {
                 if (t.GetComponent<ChemicalMixingStation>() != null)
@@ -603,13 +669,11 @@ namespace Outbreak.Game
                     return false;
             }
 
-            // Nếu đã được gán tường minh trong Inspector (khác Lobby = Tự Động Nhận Diện)
             if (t.assignedAct != MatchAct.Lobby)
             {
                 return t.assignedAct == MatchAct.All || t.assignedAct == act;
             }
 
-            // Chỉ fallback nhận diện theo tên khi assignedAct == MatchAct.Lobby (Tự Động Nhận Diện)
             string n = (t.displayName + " " + t.gameObject.name).ToLower();
 
             return act switch

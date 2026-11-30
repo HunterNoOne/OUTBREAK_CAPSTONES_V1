@@ -145,12 +145,14 @@ namespace Outbreak.Game
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             base.Despawned(runner, hasState);
+            InvalidateSortedTasksCache();
             if (Instance == this) Instance = null;
         }
 
         public override void Spawned()
         {
             Debug.Log($"[TaskManager] Spawned! HasStateAuthority: {HasStateAuthority}");
+            InvalidateSortedTasksCache();
             _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
 
             if (HasStateAuthority)
@@ -340,7 +342,6 @@ namespace Outbreak.Game
             }
 
             CurrentAct = nextAct;
-            CompletedTasks = (int)nextAct - 1;
 
             // Khi bước sang Hồi 2: Điện tổng kế thừa từ Hồi 1 và random E-Box phòng Tech Room
             if (nextAct == MatchAct.Act2_Labs)

@@ -98,7 +98,8 @@ public partial class PlayerController
                 moveInput = Vector2.zero;
                 isMoving = false;
                 canRun = false;
-                RPC_PlayInfectedJumpAnimation();
+                if (HasStateAuthority)
+                    RPC_PlayInfectedJumpAnimation();
             }
             else
                 verticalVelocity = jumpForce;

@@ -613,7 +613,7 @@ namespace Outbreak.UI
                 }
                 else
                 {
-                    NetWorkManager.Instance.runner.Shutdown();
+                    NetWorkManager.Instance.Disconnect();
                 }
             }
             else

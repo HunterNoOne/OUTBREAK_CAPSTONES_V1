@@ -21,6 +21,7 @@ namespace Outbreak.Inventory.ItemBehaviors
         public const float StaminaCost = 35f;
         public const float AttackCooldownSeconds = 1.0f;
         public const float StunDuration = 1.0f;
+        public const float DamageToInfected = 25f;
 
         private static readonly Dictionary<int, float> _nextAttackTimes = new Dictionary<int, float>();
 
@@ -32,11 +33,19 @@ namespace Outbreak.Inventory.ItemBehaviors
             float now = Time.time;
             var playerCtrl = user.GetComponent<PlayerController>() ?? user.GetComponentInChildren<PlayerController>();
 
+            // Chỉ Host (StateAuthority) hoặc chế độ offline mới xử lý trúng đòn & đồng bộ mạng
+            bool isAuthoritative = playerCtrl == null || playerCtrl.Object == null || !playerCtrl.Object.IsValid || playerCtrl.HasStateAuthority;
+            if (!isAuthoritative)
+            {
+                return true;
+            }
+
             // 1. Kiểm tra Cooldown 1.0s giữa các đòn đánh
             if (_nextAttackTimes.TryGetValue(userId, out float nextTime) && now < nextTime)
             {
                 float remain = Mathf.Max(0.1f, nextTime - now);
-                ItemToastNotificationUI.ShowNotification($"Swing on cooldown ({remain:F1}s)!");
+                if (playerCtrl == null || playerCtrl.HasInputAuthority)
+                    ItemToastNotificationUI.ShowNotification($"Swing on cooldown ({remain:F1}s)!");
                 return false;
             }
 
@@ -46,16 +55,15 @@ namespace Outbreak.Inventory.ItemBehaviors
             {
                 if (stamina.CurrentStamina < StaminaCost)
                 {
-                    ItemToastNotificationUI.ShowNotification("Not enough Stamina to swing (Requires 35 Stamina)!");
+                    if (playerCtrl == null || playerCtrl.HasInputAuthority)
+                        ItemToastNotificationUI.ShowNotification("Not enough Stamina to swing (Requires 35 Stamina)!");
                     return false;
                 }
                 stamina.ConsumeStamina(StaminaCost);
             }
 
-            // Ghi nhận mốc hồi chiêu 1.0s
             _nextAttackTimes[userId] = now + AttackCooldownSeconds;
 
-            // 3. Chơi animation vung vũ khí
             if (playerCtrl != null)
             {
                 playerCtrl.RPC_PlayWeaponAttack();
@@ -63,7 +71,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             PlaySwingSFX(user);
 
-            // 4. Quét đòn đánh cự ly 2.5m phía trước mặt của CHÍNH người chơi vung gậy (không dùng Camera.main của Host)
+            // Quét đúng PhysicsScene của người chơi để không bị lệch trong Multiplayer Play Mode
             Vector3 origin = user.transform.position + Vector3.up * 1.5f;
             Vector3 forward = user.transform.forward;
 
@@ -88,14 +96,22 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
             }
 
+            PhysicsScene physicsScene = user.scene.GetPhysicsScene();
             List<Collider> detectedColliders = new List<Collider>();
-            foreach (var h in Physics.SphereCastAll(origin, AttackRadius, forward, AttackRange, ~0, QueryTriggerInteraction.Ignore))
+            RaycastHit[] sphereHits = new RaycastHit[32];
+            int castCount = physicsScene.SphereCast(origin, AttackRadius, forward, sphereHits, AttackRange, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < castCount; i++)
             {
-                if (h.collider != null && !detectedColliders.Contains(h.collider))
-                    detectedColliders.Add(h.collider);
+                Collider col = sphereHits[i].collider;
+                if (col != null && !detectedColliders.Contains(col))
+                    detectedColliders.Add(col);
             }
-            foreach (var col in Physics.OverlapSphere(origin + forward * 0.8f, AttackRadius + 0.35f, ~0, QueryTriggerInteraction.Ignore))
+
+            Collider[] overlapCols = new Collider[32];
+            int overlapCount = physicsScene.OverlapSphere(origin + forward * 0.8f, AttackRadius + 0.35f, overlapCols, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < overlapCount; i++)
             {
+                Collider col = overlapCols[i];
                 if (col != null && !detectedColliders.Contains(col))
                     detectedColliders.Add(col);
             }
@@ -104,7 +120,7 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             foreach (var col in detectedColliders)
             {
-                if (col == null || col.gameObject == user) continue;
+                if (col == null || col.transform == user.transform || col.transform.IsChildOf(user.transform)) continue;
 
                 var targetPlayer = col.GetComponentInParent<PlayerController>();
                 var targetInfectedCtrl = col.GetComponentInParent<Outbreak.Infected.InfectedController>();
@@ -118,11 +134,13 @@ namespace Outbreak.Inventory.ItemBehaviors
                 if (targetInfectedCtrl != null && targetInfectedCtrl.gameObject != user)
                 {
                     targetInfectedCtrl.ApplyKnockback(knockDir * 4.5f, StunDuration);
+                    targetState?.ApplyInfectedDamage(DamageToInfected);
                     hitInfected = true;
                 }
                 else if (targetPlayer != null && targetPlayer.gameObject != user && targetState != null && targetState.IsInfected)
                 {
                     targetPlayer.ApplyKnockback(knockDir * 4.5f, StunDuration);
+                    targetState.ApplyInfectedDamage(DamageToInfected);
                     hitInfected = true;
                 }
 
@@ -133,7 +151,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
             }
 
-            // Gửi thông báo đến chính client của người vung gậy (hỗ trợ cả Host lẫn Client)
             if (playerCtrl != null)
             {
                 playerCtrl.RPC_NotifyAttackerHit(hitInfected);
@@ -151,14 +168,16 @@ namespace Outbreak.Inventory.ItemBehaviors
 
         private void PlaySwingSFX(GameObject user)
         {
-            var audioSource = user.GetComponent<AudioSource>() ?? user.AddComponent<AudioSource>();
+            var audioSource = user.GetComponent<AudioSource>();
+            if (audioSource == null) return;
             var clip = Resources.Load<AudioClip>("Audio/Swing") ?? Resources.Load<AudioClip>("Audio/Melee");
             if (clip != null) audioSource.PlayOneShot(clip);
         }
 
         private void PlayHitWoodSFX(GameObject user)
         {
-            var audioSource = user.GetComponent<AudioSource>() ?? user.AddComponent<AudioSource>();
+            var audioSource = user.GetComponent<AudioSource>();
+            if (audioSource == null) return;
             var clip = Resources.Load<AudioClip>("Audio/WoodHit") ?? Resources.Load<AudioClip>("Dùng Băng Gạc");
             if (clip != null) audioSource.PlayOneShot(clip);
         }

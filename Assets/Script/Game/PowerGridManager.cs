@@ -125,6 +125,16 @@ namespace Outbreak.Game
                 }
                 EvaluateGrid();
             }
+            else
+            {
+                NotifyLocalGridChanged();
+            }
+        }
+
+        public override void FixedUpdateNetwork()
+        {
+            if (!HasStateAuthority) return;
+            PollGridState();
         }
 
         public override void Render()
@@ -145,6 +155,12 @@ namespace Outbreak.Game
         }
 
         private void Update()
+        {
+            if (Object != null && Object.IsValid) return;
+            PollGridState();
+        }
+
+        private void PollGridState()
         {
             // 1. Kiểm tra GỐC CÂY: Máy cấp điện chính (FuelGenerator)
             bool isGenBroken = mainGenerator != null && mainGenerator.IsBroken;

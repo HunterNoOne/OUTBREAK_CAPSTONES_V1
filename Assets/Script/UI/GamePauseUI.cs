@@ -226,7 +226,7 @@ namespace OUTBREAK.UI
             {
                 btnLeaveMatch.interactable = false;
                 var txt = btnLeaveMatch.GetComponentInChildren<TextMeshProUGUI>();
-                if (txt != null) txt.text = "LEAVING MATCH...";
+                if (txt != null) txt.text = "ĐANG RỜI TRẬN...";
             }
             if (btnResume != null) btnResume.interactable = false;
             if (btnSettings != null) btnSettings.interactable = false;
@@ -250,7 +250,7 @@ namespace OUTBREAK.UI
             }
             else
             {
-                string targetScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V3") ? "Trieu_Lobby_V3" : "Trieu_Lobby_V2";
+                string targetScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V3") ? "Trieu_Lobby_V3" : "Dat_Lobby";
                 UnityEngine.SceneManagement.SceneManager.LoadScene(targetScene);
             }
         }

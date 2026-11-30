@@ -4,11 +4,11 @@ using Outbreak.Inventory;
 
 public partial class PlayerController
 {
-    private float _useItemHoldTimer;
+    [Networked] private float _useItemHoldTimer { get; set; }
     private const float UseItemHoldDuration = 1.3f;
 
-    public float UseItemHoldProgress => Mathf.Clamp01(_useItemHoldTimer / UseItemHoldDuration);
-    public bool IsHoldingUseItem => _useItemHoldTimer > 0f;
+    public float UseItemHoldProgress => (Object != null && Object.IsValid) ? Mathf.Clamp01(_useItemHoldTimer / UseItemHoldDuration) : 0f;
+    public bool IsHoldingUseItem => Object != null && Object.IsValid && _useItemHoldTimer > 0f;
 
     private void UpdateInventoryInputs(NetworkInputData inputData)
     {
@@ -69,7 +69,8 @@ public partial class PlayerController
                         {
                             if (inputData.Attack && _weaponAttackCooldown.ExpiredOrNotRunning(Runner))
                             {
-                                RPC_PlayWeaponAttack();
+                                if (HasStateAuthority)
+                                    RPC_PlayWeaponAttack();
                                 _weaponAttackCooldown = TickTimer.CreateFromSeconds(Runner, 0.5f);
 
                                 // Nếu vũ khí có hành vi riêng (ví dụ: Gậy Gỗ Phòng Vệ) -> Gọi qua Dispatcher

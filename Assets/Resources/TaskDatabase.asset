@@ -87,7 +87,7 @@ MonoBehaviour:
     category: 0
     isMandatory: 1
     sortOrder: 7
-    prerequisiteTaskIds: 650000006600000067000000
+    prerequisiteTaskIds: 
     description: "T\u01B0\u01A1ng t\xE1c v\u1EDBi b\u1EA3ng m\xE3 s\u1ED1 (Keypad)
       t\u1EA1i ph\xF2ng K\u1EF9 Thu\u1EADt, gi\u1EA3i \u0111\xFAng 3 l\u01B0\u1EE3t
       ph\xE9p t\xEDnh \u0111\u1EC3 m\u1EDF kh\xF3a c\u1EEDa kho."

@@ -47,6 +47,7 @@ namespace Outbreak.UI
 
         private Dictionary<GameTaskObject, TaskEntryUI> _entries = new Dictionary<GameTaskObject, TaskEntryUI>();
         private CanvasGroup _visibility;
+        private Image _panelBackground;
         private PlayerState _localPlayer;
         private TaskManager _taskManager;
         private float _nextPlayerSearch;
@@ -66,8 +67,6 @@ namespace Outbreak.UI
                 drawerRectTransform = GetComponent<RectTransform>();
 
             _visibility = GetComponent<CanvasGroup>();
-            if (_visibility == null)
-                _visibility = gameObject.AddComponent<CanvasGroup>();
 
             _isExpanded = startExpanded;
             _lastExpandedTextState = _isExpanded;
@@ -79,18 +78,19 @@ namespace Outbreak.UI
             }
 
             // Áp dụng Design System cho Panel nền kính mờ #0B1118 (75%) + Viền mảnh 1px #1E293B (40%)
-            var panelBg = GetComponent<Image>();
-            if (panelBg != null)
+            _panelBackground = GetComponent<Image>();
+            if (_panelBackground != null)
             {
-                panelBg.color = TokenPanelBg;
-                panelBg.raycastTarget = false;
+                _panelBackground.color = TokenPanelBg;
+                _panelBackground.raycastTarget = false;
             }
 
             var outline = GetComponent<Outline>();
-            if (outline == null)
-                outline = gameObject.AddComponent<Outline>();
-            outline.effectColor = TokenBorderDefault;
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            if (outline != null)
+            {
+                outline.effectColor = TokenBorderDefault;
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+            }
 
             // Tự động liên kết thanh tiến độ (Header_Divider) nếu chưa gán trên Inspector
             if (progressBarFill == null && counterText != null)
@@ -206,7 +206,7 @@ namespace Outbreak.UI
 
         private void SetVisible(bool visible)
         {
-            if (_lastVisibleState == visible && _visibility != null)
+            if (_lastVisibleState == visible)
                 return;
 
             _lastVisibleState = visible;
@@ -214,7 +214,17 @@ namespace Outbreak.UI
             {
                 _visibility.alpha = visible ? 1f : 0f;
                 _visibility.interactable = visible;
-                _visibility.blocksRaycasts = false; // Không chặn raycast chuột khi ngắm bắn
+                _visibility.blocksRaycasts = false;
+            }
+
+            if (_panelBackground != null)
+            {
+                _panelBackground.enabled = visible;
+            }
+
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                transform.GetChild(i).gameObject.SetActive(visible);
             }
         }
 
@@ -239,10 +249,16 @@ namespace Outbreak.UI
             UpdateActHeader();
 
             // Nếu TaskManager đã khởi tạo xong task trước khi script này chạy
-            if (_taskManager.ActiveTasks != null && _taskManager.ActiveTasks.Count > 0)
+            List<GameTaskObject> initialTasks = !_taskManager.IsPhaseMode
+                ? _taskManager.GetTasksForCurrentAct()
+                : _taskManager.ActiveTasks;
+            if ((initialTasks == null || initialTasks.Count == 0) && _taskManager.ActiveTasks != null)
+                initialTasks = _taskManager.ActiveTasks;
+
+            if (initialTasks != null && initialTasks.Count > 0)
             {
-                Debug.Log($"[TaskListUI] TaskManager đã có {TaskManager.Instance.ActiveTasks.Count} tasks, gọi HandleTasksActivated ngay lập tức!");
-                HandleTasksActivated(_taskManager.ActiveTasks);
+                Debug.Log($"[TaskListUI] TaskManager đã có {initialTasks.Count} tasks, gọi HandleTasksActivated ngay lập tức!");
+                HandleTasksActivated(initialTasks);
             }
             else
             {
@@ -276,9 +292,20 @@ namespace Outbreak.UI
             }
             _entries.Clear();
 
-            // Tạo UI mới
-            foreach (var task in activeTasks)
+            List<GameTaskObject> tasksToDisplay = activeTasks;
+            if (_taskManager != null && !_taskManager.IsPhaseMode)
             {
+                var actTasks = _taskManager.GetTasksForCurrentAct();
+                if (actTasks != null && actTasks.Count > 0)
+                    tasksToDisplay = actTasks;
+            }
+
+            if (tasksToDisplay == null) return;
+
+            // Tạo UI mới
+            foreach (var task in tasksToDisplay)
+            {
+                if (task == null) continue;
                 if (taskEntryPrefab == null || taskListContainer == null)
                 {
                     Debug.LogError("[TaskListUI] THIẾU PREFAB HOẶC CONTAINER! Vui lòng kéo thả taskEntryPrefab và taskListContainer vào script trong Inspector.");

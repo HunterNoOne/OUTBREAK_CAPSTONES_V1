@@ -11,38 +11,406 @@ using TMPro;
 
 namespace Outbreak.PasswordDoor
 {
-    /// <summary>
-    /// Gắn lên Prefab DoorPasswordBoard / KeyPadTrue.
-    /// Kéo prefab này làm con của bất kỳ LAB3_Door... (ví dụ: LAB3_Door_11_HUB.001).
-    /// 
-    /// - Cả 3 role (Survivor, DCA, Infected) đều có thể tiếp cận. Survivor/DCA bấm E để nhập mật khẩu.
-    /// - Hiển thị 100% trên màn hình 3D của KeyPadTrue trong thế giới (KHÔNG dùng Canvas).
-    /// - Cơ chế phép tính cộng trừ nhân chia cơ bản (+, -, ×, ÷), 3 lượt tính đúng (1/3, 2/3, 3/3).
-    /// - Nhập sai cho phép làm lại phép tính; nếu sai 3 lần thì reset về lượt 1 và khóa 10 giây (Delay 10s).
-    /// - Tủ phải có điện thông qua E-Box; phòng có nhiều E-Box chỉ cần 1 trong các E-Box nối dây là hoạt động được.
-    /// - Khi hoàn thành 3 lượt, mở cùng lúc các cửa được cấu hình trong targetDoors.
-    /// </summary>
+    public readonly struct KeypadMathProblem
+    {
+        public string QuestionText { get; }
+        public int Answer { get; }
+
+        public KeypadMathProblem(string questionText, int answer)
+        {
+            QuestionText = questionText;
+            Answer = answer;
+        }
+    }
+
+    public enum KeypadAnswerResult
+    {
+        CorrectNextRound,
+        CorrectCompleted,
+        WrongRetry,
+        WrongLockedOut
+    }
+
+    public class KeypadMathChallenge
+    {
+        private const int RequiredRounds = 3;
+        private const int MaxWrongAttemptsBeforeLockout = 3;
+        private const float PenaltyLockoutDuration = 10f;
+
+        private int _currentRound = 1;
+        private int _wrongAttempts = 0;
+        private float _lockoutTimer = 0f;
+        private int _lastDisplayedLockoutSeconds = -1;
+        private KeypadMathProblem _currentProblem;
+
+        private bool _isInitialized = false;
+
+        public int CurrentRound => _currentRound;
+        public int TotalRounds => RequiredRounds;
+        public int WrongAttempts => _wrongAttempts;
+        public float RemainingLockoutTime => _lockoutTimer;
+        public int RemainingLockoutSeconds => Mathf.CeilToInt(_lockoutTimer);
+        public bool IsLockedOut => _lockoutTimer > 0f;
+        public string CurrentQuestion => _currentProblem.QuestionText ?? "";
+        public int ExpectedAnswer => _currentProblem.Answer;
+
+        public void EnsureInitialized()
+        {
+            if (!_isInitialized)
+            {
+                Reset();
+            }
+        }
+
+        public void Reset()
+        {
+            _currentRound = 1;
+            _wrongAttempts = 0;
+            _lockoutTimer = 0f;
+            _lastDisplayedLockoutSeconds = -1;
+            _isInitialized = true;
+            GenerateNewProblem();
+        }
+
+        public void GenerateNewProblem()
+        {
+            _isInitialized = true;
+            _currentProblem = CreateRandomProblem();
+        }
+
+        public bool TickLockout(float deltaTime, out bool secondsChanged)
+        {
+            secondsChanged = false;
+            if (_lockoutTimer <= 0f)
+            {
+                return false;
+            }
+
+            _lockoutTimer -= deltaTime;
+            if (_lockoutTimer <= 0f)
+            {
+                _lockoutTimer = 0f;
+                _lastDisplayedLockoutSeconds = -1;
+                return true;
+            }
+
+            int ceilSeconds = Mathf.CeilToInt(_lockoutTimer);
+            if (ceilSeconds != _lastDisplayedLockoutSeconds)
+            {
+                _lastDisplayedLockoutSeconds = ceilSeconds;
+                secondsChanged = true;
+            }
+
+            return false;
+        }
+
+        public KeypadAnswerResult EvaluateAnswer(int enteredVal)
+        {
+            if (enteredVal == _currentProblem.Answer)
+            {
+                if (_currentRound < RequiredRounds)
+                {
+                    _currentRound++;
+                    _wrongAttempts = 0;
+                    GenerateNewProblem();
+                    return KeypadAnswerResult.CorrectNextRound;
+                }
+
+                return KeypadAnswerResult.CorrectCompleted;
+            }
+
+            _wrongAttempts++;
+            if (_wrongAttempts >= MaxWrongAttemptsBeforeLockout)
+            {
+                _currentRound = 1;
+                _wrongAttempts = 0;
+                _lockoutTimer = PenaltyLockoutDuration;
+                _lastDisplayedLockoutSeconds = Mathf.CeilToInt(_lockoutTimer);
+                GenerateNewProblem();
+                return KeypadAnswerResult.WrongLockedOut;
+            }
+
+            return KeypadAnswerResult.WrongRetry;
+        }
+
+        private static KeypadMathProblem CreateRandomProblem()
+        {
+            int operationType = Random.Range(0, 4);
+            int a;
+            int b;
+            int answer;
+            string text;
+
+            switch (operationType)
+            {
+                case 0:
+                    a = Random.Range(5, 50);
+                    b = Random.Range(3, 40);
+                    answer = a + b;
+                    text = $"{a} + {b}";
+                    break;
+
+                case 1:
+                    a = Random.Range(10, 60);
+                    b = Random.Range(2, a);
+                    answer = a - b;
+                    text = $"{a} - {b}";
+                    break;
+
+                case 2:
+                    a = Random.Range(2, 10);
+                    b = Random.Range(2, 10);
+                    answer = a * b;
+                    text = $"{a} x {b}";
+                    break;
+
+                case 3:
+                default:
+                    b = Random.Range(2, 10);
+                    answer = Random.Range(2, 10);
+                    a = b * answer;
+                    text = $"{a} : {b}";
+                    break;
+            }
+
+            return new KeypadMathProblem(text, answer);
+        }
+    }
+
+    public static class KeypadButtonScanner
+    {
+        public static string ScanHoveredButton(Transform keypadRoot, PlayerController player, float maxDistance)
+        {
+            if (player == null || keypadRoot == null) return null;
+
+            Camera playerCamera = GetPlayerCamera(player);
+            if (playerCamera == null) return null;
+
+            Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            RaycastHit[] hits = Physics.RaycastAll(ray, maxDistance + 2f);
+            if (hits == null || hits.Length == 0) return null;
+
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            Transform playerTransform = player.transform;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                RaycastHit hit = hits[i];
+                if (hit.collider == null || hit.collider.isTrigger) continue;
+                if (hit.transform == playerTransform || hit.transform.IsChildOf(playerTransform)) continue;
+
+                if (hit.transform == keypadRoot || hit.transform.IsChildOf(keypadRoot))
+                {
+                    string hitName = hit.transform.name.ToUpper();
+                    if (hitName.Contains("BTN_") || hitName.Contains("BUTTON_"))
+                    {
+                        string buttonId = ExtractButtonId(hitName);
+                        if (!string.IsNullOrEmpty(buttonId))
+                        {
+                            return buttonId;
+                        }
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        public static string ExtractButtonId(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            string upper = name.ToUpper();
+            if (upper.Contains("CLEAR") || upper.Contains("CLR")) return "CLEAR";
+            if (upper.Contains("ENTER") || upper.Contains("ENT")) return "ENTER";
+            if (upper.Contains("0")) return "0";
+            if (upper.Contains("1")) return "1";
+            if (upper.Contains("2")) return "2";
+            if (upper.Contains("3")) return "3";
+            if (upper.Contains("4")) return "4";
+            if (upper.Contains("5")) return "5";
+            if (upper.Contains("6")) return "6";
+            if (upper.Contains("7")) return "7";
+            if (upper.Contains("8")) return "8";
+            if (upper.Contains("9")) return "9";
+            return null;
+        }
+
+        public static string GetButtonDisplayName(string buttonId)
+        {
+            if (buttonId == "CLEAR") return "CLEAR";
+            if (buttonId == "ENTER") return "ENTER";
+            return buttonId;
+        }
+
+        private static Camera GetPlayerCamera(PlayerController player)
+        {
+            var pc = player.GetComponent<PlayerCamera>();
+            if (pc != null && pc.Camera != null) return pc.Camera;
+            if (Camera.main != null) return Camera.main;
+            return null;
+        }
+    }
+
+    public static class KeypadInputReader
+    {
+        public static bool IsEscapePressed()
+        {
+            try
+            {
+                if (UnityEngine.InputSystem.Keyboard.current != null &&
+                    UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+                {
+                    return true;
+                }
+            }
+            catch { }
+
+            try
+            {
+                return Input.GetKeyDown(KeyCode.Escape);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool IsActionButtonPressed()
+        {
+            try
+            {
+                if (UnityEngine.InputSystem.Mouse.current != null &&
+                    UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
+                {
+                    return true;
+                }
+            }
+            catch { }
+
+            try
+            {
+                if (UnityEngine.InputSystem.Keyboard.current != null &&
+                    UnityEngine.InputSystem.Keyboard.current.eKey.wasPressedThisFrame)
+                {
+                    return true;
+                }
+            }
+            catch { }
+
+            try
+            {
+                if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.E))
+                {
+                    return true;
+                }
+            }
+            catch { }
+
+            return false;
+        }
+
+        public static bool TryGetDigitInput(out string digit)
+        {
+            digit = null;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) { digit = "0"; return true; }
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) { digit = "1"; return true; }
+                if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) { digit = "2"; return true; }
+                if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) { digit = "3"; return true; }
+                if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) { digit = "4"; return true; }
+                if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) { digit = "5"; return true; }
+                if (kb.digit6Key.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) { digit = "6"; return true; }
+                if (kb.digit7Key.wasPressedThisFrame || kb.numpad7Key.wasPressedThisFrame) { digit = "7"; return true; }
+                if (kb.digit8Key.wasPressedThisFrame || kb.numpad8Key.wasPressedThisFrame) { digit = "8"; return true; }
+                if (kb.digit9Key.wasPressedThisFrame || kb.numpad9Key.wasPressedThisFrame) { digit = "9"; return true; }
+            }
+
+            try
+            {
+                for (int i = 0; i <= 9; i++)
+                {
+                    if (Input.GetKeyDown(KeyCode.Alpha0 + i) || Input.GetKeyDown(KeyCode.Keypad0 + i))
+                    {
+                        digit = i.ToString();
+                        return true;
+                    }
+                }
+            }
+            catch { }
+
+            return false;
+        }
+
+        public static bool IsEnterPressed()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
+            {
+                return true;
+            }
+
+            try
+            {
+                return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool IsBackspacePressed()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.backspaceKey.wasPressedThisFrame)
+            {
+                return true;
+            }
+
+            try
+            {
+                return Input.GetKeyDown(KeyCode.Backspace);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool IsClearPressed()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && (kb.deleteKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame))
+            {
+                return true;
+            }
+
+            try
+            {
+                return Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.C);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
     public class DoorPasswordBoard : MonoBehaviour, IInteractable, ILocalClientInteractable
     {
         [Header("Target Door References")]
-        [Tooltip("Danh sách tất cả các cửa sẽ mở khi nhập đúng mật khẩu (tùy chọn theo user, có thể mở cùng lúc nhiều cửa).")]
         [SerializeField] private List<BioAutoDoorController> targetDoors = new List<BioAutoDoorController>();
-
-        [Tooltip("BioAutoDoorController của cửa cần mở (tương thích ngược). Để trống sẽ tự động tìm trên GameObject cha.")]
         [SerializeField] private BioAutoDoorController targetDoorController;
-
-        [Tooltip("Animator của cửa. Để trống sẽ tự động tìm trên cửa.")]
         [SerializeField] private Animator targetDoorAnimator;
 
         [Header("Power / E-Box Requirements (Tùy chọn)")]
-        [Tooltip("Danh sách các E-Box cấp nguồn cho KeyPad (ví dụ: E-Box (4), E-Box (5)...). Chỉ cần 1 trong các E-Box này nối dây là KeyPad hoạt động được.")]
         [SerializeField] private List<EBoxInteraction> requiredEBoxes = new List<EBoxInteraction>();
 
         [Header("Interaction Settings")]
         [SerializeField] private string interactionPrompt = "Enter Door Password";
-#pragma warning disable CS0414
         [SerializeField] private float maxInteractDistance = 3.0f;
-#pragma warning restore CS0414
 
         [Header("Audio (Tùy chọn)")]
         [SerializeField] private AudioSource audioSource;
@@ -54,22 +422,17 @@ namespace Outbreak.PasswordDoor
         [SerializeField] private KeypadScreenView screenView;
 
         [Header("Legacy 3D Screen Display (Optional Fallback)")]
-        [Tooltip("TextMesh 3D hiển thị phép tính ngay trên màn hình KeyPadTrue (Không dùng Canvas)")]
         [SerializeField] private TextMesh screenTextMesh;
-
-        [Tooltip("TextMeshPro 3D hiển thị phép tính ngay trên màn hình KeyPadTrue (Không dùng Canvas)")]
         [SerializeField] private TextMeshPro screenTMP;
 
         private bool _isUnlocked = false;
         private bool _isPowered = false;
+        private bool _isExecutingUnlockDoors = false;
+        private bool _lastRenderedPoweredState = false;
+        private bool _lastRenderedUnlockedState = false;
 
-        // ── Trạng Thái Toán Học 3 Lượt (Direct In-World Math Mechanism) ───────────
-        private int _currentRound = 1;
-        private string _currentMathQuestion = "";
-        private int _currentExpectedAnswer = 0;
-        private int _wrongAttempts = 0;
-        private float _lockoutTimer = 0f;
-        private int _lastDisplayedLockoutSeconds = -1;
+        private KeypadMathChallenge _mathChallenge;
+        private KeypadMathChallenge MathChallenge => _mathChallenge ??= new KeypadMathChallenge();
         private string _currentInput = "";
         private bool _isInteracting = false;
         private int _openedFrame = -1;
@@ -94,8 +457,9 @@ namespace Outbreak.PasswordDoor
 
                     if (_cachedZone == null && RoomPowerZone.AllRooms != null)
                     {
-                        foreach (var z in RoomPowerZone.AllRooms)
+                        for (int i = 0; i < RoomPowerZone.AllRooms.Count; i++)
                         {
+                            var z = RoomPowerZone.AllRooms[i];
                             if (z == null) continue;
                             if (z.PasswordBoard == this) { _cachedZone = z; break; }
                             if (targetDoorController != null && z.RoomDoors != null && z.RoomDoors.Contains(targetDoorController)) { _cachedZone = z; break; }
@@ -105,8 +469,10 @@ namespace Outbreak.PasswordDoor
 
                     if (_cachedZone == null)
                     {
-                        foreach (var z in FindObjectsByType<RoomPowerZone>(FindObjectsSortMode.None))
+                        var allZones = FindObjectsByType<RoomPowerZone>(FindObjectsSortMode.None);
+                        for (int i = 0; i < allZones.Length; i++)
                         {
+                            var z = allZones[i];
                             if (z == null) continue;
                             if (z.PasswordBoard == this) { _cachedZone = z; break; }
                             if (targetDoorController != null && z.RoomDoors != null && z.RoomDoors.Contains(targetDoorController)) { _cachedZone = z; break; }
@@ -126,16 +492,14 @@ namespace Outbreak.PasswordDoor
         public bool IsUnlocked => _isUnlocked || (targetDoorController != null && targetDoorController.IsPasswordUnlocked);
         public float MaxInteractDistance => maxInteractDistance;
 
-        public bool IsLockedOut => _lockoutTimer > 0f || (targetDoorController != null && targetDoorController.IsLockedOut);
-        public float RemainingLockoutTime => _lockoutTimer > 0f ? _lockoutTimer : (targetDoorController != null ? targetDoorController.RemainingLockoutTime : 0f);
-        public int WrongAttempts => _wrongAttempts;
+        public bool IsLockedOut => MathChallenge.IsLockedOut || (targetDoorController != null && targetDoorController.IsLockedOut);
+        public float RemainingLockoutTime => MathChallenge.IsLockedOut ? MathChallenge.RemainingLockoutTime : (targetDoorController != null ? targetDoorController.RemainingLockoutTime : 0f);
+        public int WrongAttempts => MathChallenge.WrongAttempts;
 
         public bool IsPowered
         {
             get
             {
-                // Cây nguồn điện (Power Hierarchy): Gốc (Nguồn tổng) -> Thân (Biến áp/Điều áp) -> Cành (E-Box phòng) -> Quả (Keypad & Cửa)
-                // 1. Nếu GỐC (Máy phát/Máy cấp điện) hoặc THÂN (Biến áp/Điều áp) chết -> Keypad mất điện ngay lập tức!
                 if (PowerGridManager.Instance != null)
                 {
                     if (!PowerGridManager.Instance.IsMainPowerOnline) return false;
@@ -143,36 +507,34 @@ namespace Outbreak.PasswordDoor
                         return false;
                 }
 
-                // 2. Nếu bảng thuộc về RoomPowerZone trong Scene -> Tuân thủ nghiêm ngặt trạng thái điện của phòng (Gốc + Thân + Cành E-Box)
                 if (Zone != null)
                 {
                     return Zone.IsRoomPowered;
                 }
 
-                // 3. Nếu có targetDoorController được quản lý điện
                 if (targetDoorController != null)
                 {
                     return targetDoorController.IsPowered;
                 }
 
-                // 4. Nếu có danh sách E-Box riêng
                 if (requiredEBoxes != null && requiredEBoxes.Count > 0)
                 {
-                    foreach (var eb in requiredEBoxes)
+                    for (int i = 0; i < requiredEBoxes.Count; i++)
                     {
+                        var eb = requiredEBoxes[i];
                         if (eb != null && (eb.IsFixed || (eb.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
                             return true;
                     }
                     return false;
                 }
 
-                // 5. Fallback theo biến _isPowered
                 return _isPowered;
             }
         }
 
         public void SetPowered(bool powered)
         {
+            bool wasPowered = _isPowered;
             _isPowered = powered;
             if (!powered)
             {
@@ -180,22 +542,18 @@ namespace Outbreak.PasswordDoor
                 {
                     StopDirectKeypadInput();
                 }
-                UpdateScreenDisplay();
             }
             else
             {
-                // Khi có điện trở lại: Nếu trước đó đã giải mã xong, tự động mở cửa!
-                if (_isUnlocked)
+                if (_isUnlocked && !wasPowered)
                 {
                     ExecuteUnlockDoors();
                 }
-                UpdateScreenDisplay();
             }
+            _lastRenderedPoweredState = IsPowered;
+            UpdateScreenDisplay();
         }
 
-        /// <summary>
-        /// Cửa có đang đóng do DCA đóng hoặc do khóa từ đầu trận.
-        /// </summary>
         public bool IsDoorCurrentlyClosed
         {
             get
@@ -207,7 +565,6 @@ namespace Outbreak.PasswordDoor
             }
         }
 
-        // ── IInteractable Implementation ──────────────────────────────────────────
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration => 0f;
 
@@ -235,35 +592,30 @@ namespace Outbreak.PasswordDoor
                 return $"[Keypad locked {RemainingLockoutTime:F0}s] Please wait...";
             }
 
-            // Khi chưa bấm [E]: Giữ nguyên prompt theo đúng yêu cầu user
             if (!_isInteracting)
             {
                 return "[E] " + interactionPrompt;
             }
 
-            // Khi đang tương tác: Nếu chấm đỏ nhắm vào nút nào, hiển thị prompt bấm nút đó
             if (!string.IsNullOrEmpty(_hoveredButton))
             {
-                return $"[Left Click / E] Press: [ {GetButtonDisplayName(_hoveredButton)} ] | [ESC] Exit";
+                return $"[Left Click / E] Press: [ {KeypadButtonScanner.GetButtonDisplayName(_hoveredButton)} ] | [ESC] Exit";
             }
 
+            MathChallenge.EnsureInitialized();
             string ans = string.IsNullOrEmpty(_currentInput) ? "_" : _currentInput;
             if (!string.IsNullOrEmpty(_statusFeedback))
-                return $"[{_statusFeedback}] Round {_currentRound}/3: {_currentMathQuestion} = [{ans}] | [ESC] Exit";
-            return $"[Entering] Round {_currentRound}/3: {_currentMathQuestion} = [{ans}] | [ESC] Exit";
+                return $"[{_statusFeedback}] Round {MathChallenge.CurrentRound}/3: {MathChallenge.CurrentQuestion} = [{ans}] | [ESC] Exit";
+            return $"[Entering] Round {MathChallenge.CurrentRound}/3: {MathChallenge.CurrentQuestion} = [{ans}] | [ESC] Exit";
         }
 
         public bool CanInteract(PlayerController player)
         {
             if (player == null) return false;
-            if (IsWaitingForPhase) return false;
             if (!IsPowered) return false;
             if (IsUnlocked) return false;
-
-            // Chỉ tương tác mở bảng mã khi cửa đang bị đóng
             if (!IsDoorCurrentlyClosed) return false;
 
-            // Chỉ chặn Infected hoặc role không hợp lệ khi đã vào mạng
             var state = player.GetComponent<PlayerState>();
             if (state != null)
             {
@@ -271,25 +623,11 @@ namespace Outbreak.PasswordDoor
                 if (state.IsNetworkReady && !state.IsSurvivor && !state.IsDCA) return false;
             }
 
-            // Đo khoảng cách gần (bù trừ độ cao từ sàn tới bảng điều khiển trên tường)
             Vector3 diff = transform.position - player.transform.position;
             diff.y = Mathf.Max(0f, Mathf.Abs(diff.y) - 1.5f);
             if (diff.magnitude > maxInteractDistance) return false;
 
             return true;
-        }
-
-        /// <summary>
-        /// Cửa là nhiệm vụ của 1 giai đoạn (VD: Kho Mật) nhưng chưa tới giai đoạn đó.
-        /// Mở sớm thì task không bao giờ được tính → trận bị kẹt, nên chặn nhập mã.
-        /// </summary>
-        private bool IsWaitingForPhase
-        {
-            get
-            {
-                if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
-                return _taskObj != null && !_taskObj.IsTaskActive;
-            }
         }
 
         public void OnInteract(PlayerController player)
@@ -307,54 +645,6 @@ namespace Outbreak.PasswordDoor
             targetDoorController = door;
         }
 
-        // ── Direct In-World Math Mechanism (3 Lượt - Basic Arithmetic) ─────────────
-        private struct MathProblem
-        {
-            public string QuestionText;
-            public int Answer;
-        }
-
-        private MathProblem GenerateMathProblem()
-        {
-            int op = Random.Range(0, 4); // 0: +, 1: -, 2: x, 3: :
-            int a, b, answer;
-            string text;
-
-            switch (op)
-            {
-                case 0: // Cộng (+)
-                    a = Random.Range(5, 50);
-                    b = Random.Range(3, 40);
-                    answer = a + b;
-                    text = $"{a} + {b}";
-                    break;
-
-                case 1: // Trừ (-)
-                    a = Random.Range(10, 60);
-                    b = Random.Range(2, a); // Luôn đảm bảo đáp án dương
-                    answer = a - b;
-                    text = $"{a} - {b}";
-                    break;
-
-                case 2: // Nhân (x)
-                    a = Random.Range(2, 10);
-                    b = Random.Range(2, 10);
-                    answer = a * b;
-                    text = $"{a} x {b}";
-                    break;
-
-                case 3: // Chia (:)
-                default:
-                    b = Random.Range(2, 10);
-                    answer = Random.Range(2, 10);
-                    a = b * answer; // Luôn chia hết
-                    text = $"{a} : {b}";
-                    break;
-            }
-
-            return new MathProblem { QuestionText = text, Answer = answer };
-        }
-
         public void StartDirectKeypadInput(PlayerController player)
         {
             if (!CanInteract(player)) return;
@@ -367,14 +657,7 @@ namespace Outbreak.PasswordDoor
             _statusFeedback = "";
             _hoveredButton = null;
 
-            if (string.IsNullOrEmpty(_currentMathQuestion))
-            {
-                _currentRound = 1;
-                _wrongAttempts = 0;
-                var p = GenerateMathProblem();
-                _currentMathQuestion = p.QuestionText;
-                _currentExpectedAnswer = p.Answer;
-            }
+            MathChallenge.EnsureInitialized();
 
             UpdateScreenDisplay();
         }
@@ -387,17 +670,12 @@ namespace Outbreak.PasswordDoor
             _currentInput = "";
             _hoveredButton = null;
 
-            _activePlayer = null;
-            UpdateScreenDisplay();
-        }
-
-        private void SetPlayerInputLocked(bool locked)
-        {
-            // Để người chơi tự do lia chuột nhằm ngắm chấm tròn đỏ vào từng nút phím
-            if (!locked && _activePlayer != null)
+            if (_activePlayer != null)
             {
                 PlayerInputLockScope.ForceUnlockPlayer(_activePlayer);
             }
+            _activePlayer = null;
+            UpdateScreenDisplay();
         }
 
         private void EnsureScreenView()
@@ -422,17 +700,13 @@ namespace Outbreak.PasswordDoor
             {
                 screenView.ShowUnpowered();
             }
-            else if (IsWaitingForPhase)
-            {
-                screenView.ShowWaitingPhase();
-            }
             else if (IsUnlocked)
             {
                 screenView.ShowUnlocked();
             }
-            else if (_lockoutTimer > 0f)
+            else if (MathChallenge.IsLockedOut)
             {
-                screenView.ShowLockout(Mathf.CeilToInt(_lockoutTimer));
+                screenView.ShowLockout(MathChallenge.RemainingLockoutSeconds);
             }
             else if (!_isInteracting)
             {
@@ -440,35 +714,16 @@ namespace Outbreak.PasswordDoor
             }
             else
             {
+                MathChallenge.EnsureInitialized();
                 string inputDisplay = string.IsNullOrEmpty(_currentInput) ? "____" : _currentInput;
-                screenView.ShowActiveRound(_currentRound, 3, _currentMathQuestion, inputDisplay, _statusFeedback);
+                screenView.ShowActiveRound(
+                    MathChallenge.CurrentRound,
+                    MathChallenge.TotalRounds,
+                    MathChallenge.CurrentQuestion,
+                    inputDisplay,
+                    _statusFeedback
+                );
             }
-        }
-
-        private string ExtractButtonId(string objName)
-        {
-            if (string.IsNullOrEmpty(objName)) return null;
-            objName = objName.ToUpper();
-            if (objName.Contains("CLEAR") || objName.Contains("CLR")) return "CLEAR";
-            if (objName.Contains("ENTER") || objName.Contains("ENT")) return "ENTER";
-            if (objName.Contains("1")) return "1";
-            if (objName.Contains("2")) return "2";
-            if (objName.Contains("3")) return "3";
-            if (objName.Contains("4")) return "4";
-            if (objName.Contains("5")) return "5";
-            if (objName.Contains("6")) return "6";
-            if (objName.Contains("7")) return "7";
-            if (objName.Contains("8")) return "8";
-            if (objName.Contains("9")) return "9";
-            if (objName.Contains("0")) return "0";
-            return null;
-        }
-
-        private string GetButtonDisplayName(string btnId)
-        {
-            if (btnId == "CLEAR") return "CLEAR";
-            if (btnId == "ENTER") return "ENTER";
-            return btnId;
         }
 
         private void ExecuteButtonAction(string btnId)
@@ -479,8 +734,7 @@ namespace Outbreak.PasswordDoor
             {
                 _currentInput = "";
                 _statusFeedback = "";
-                if (audioSource != null && sfxButtonClick != null)
-                    audioSource.PlayOneShot(sfxButtonClick);
+                PlayAudio(sfxButtonClick);
                 UpdateScreenDisplay();
                 return;
             }
@@ -492,170 +746,66 @@ namespace Outbreak.PasswordDoor
             }
 
             AddDigit(btnId);
-            if (audioSource != null && sfxButtonClick != null)
-                audioSource.PlayOneShot(sfxButtonClick);
-        }
-
-        private string CheckHoveredButton(PlayerController player)
-        {
-            if (player == null) return null;
-
-            Camera cam = null;
-            var pc = player.GetComponent<PlayerCamera>();
-            if (pc != null) cam = pc.Camera;
-            if (cam == null) cam = Camera.main;
-            if (cam == null) return null;
-
-            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            RaycastHit[] hits = Physics.RaycastAll(ray, maxInteractDistance + 2f);
-            if (hits != null && hits.Length > 0)
-            {
-                System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-                foreach (var hit in hits)
-                {
-                    if (hit.collider == null || hit.collider.isTrigger) continue;
-                    if (player != null && (hit.transform == player.transform || hit.transform.IsChildOf(player.transform))) continue;
-
-                    if (hit.transform == transform || hit.transform.IsChildOf(transform))
-                    {
-                        string hitName = hit.transform.name.ToUpper();
-                        if (hitName.Contains("BTN_") || hitName.Contains("BUTTON_"))
-                        {
-                            string id = ExtractButtonId(hitName);
-                            if (!string.IsNullOrEmpty(id)) return id;
-                        }
-                    }
-                }
-            }
-            return null;
+            PlayAudio(sfxButtonClick);
         }
 
         private void Update()
         {
-            // Đếm ngược khóa bàn phím khi bị phạt Delay 10 giây
-            if (_lockoutTimer > 0f)
+            bool currentPowered = IsPowered;
+            bool currentUnlocked = IsUnlocked;
+            if (currentPowered != _lastRenderedPoweredState || currentUnlocked != _lastRenderedUnlockedState)
             {
-                _lockoutTimer -= Time.deltaTime;
-                if (_lockoutTimer <= 0f)
+                _lastRenderedPoweredState = currentPowered;
+                _lastRenderedUnlockedState = currentUnlocked;
+                UpdateScreenDisplay();
+            }
+
+            if (MathChallenge.IsLockedOut)
+            {
+                bool unlockedNow = MathChallenge.TickLockout(Time.deltaTime, out bool secondsChanged);
+                if (unlockedNow)
                 {
-                    _lockoutTimer = 0f;
-                    _lastDisplayedLockoutSeconds = -1;
                     _statusFeedback = "Keypad unlocked! Enter answer:";
                     UpdateScreenDisplay();
                 }
-                else
+                else if (secondsChanged)
                 {
-                    int ceilSeconds = Mathf.CeilToInt(_lockoutTimer);
-                    if (ceilSeconds != _lastDisplayedLockoutSeconds)
-                    {
-                        _lastDisplayedLockoutSeconds = ceilSeconds;
-                        UpdateScreenDisplay();
-                    }
+                    UpdateScreenDisplay();
                 }
             }
 
             if (!_isInteracting) return;
 
-            // Mất điện đột ngột
             if (!IsPowered)
             {
                 StopDirectKeypadInput();
                 return;
             }
 
-            // Quét an toàn và khoảng cách (Audit TaskManager)
             _dangerScanTimer += Time.deltaTime;
             if (_dangerScanTimer >= 0.2f)
             {
                 _dangerScanTimer = 0f;
-                if (_activePlayer == null)
+                if (ShouldAbortActiveInteraction())
                 {
                     StopDirectKeypadInput();
                     return;
                 }
-
-                var pState = _activePlayer.GetComponent<PlayerState>();
-                if (pState != null && pState.IsIncapacitated)
-                {
-                    StopDirectKeypadInput();
-                    return;
-                }
-
-                Vector3 diff = transform.position - _activePlayer.transform.position;
-                diff.y = Mathf.Max(0f, Mathf.Abs(diff.y) - 1.5f);
-                if (diff.magnitude > maxInteractDistance + 1.2f)
-                {
-                    StopDirectKeypadInput();
-                    return;
-                }
-
-                foreach (var p in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
-                {
-                    if (p == null || p == _activePlayer) continue;
-                    var ps = p.GetComponent<PlayerState>();
-                    if (ps != null && ps.IsInfected && !ps.IsIncapacitated)
-                    {
-                        if (Vector3.Distance(_activePlayer.transform.position, p.transform.position) < 7.0f)
-                        {
-                            StopDirectKeypadInput();
-                            return;
-                        }
-                    }
-                }
             }
 
-            // Thoát bằng ESC
-            bool escPressed = false;
-            try
-            {
-                if (UnityEngine.InputSystem.Keyboard.current != null)
-                    escPressed = UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame;
-            }
-            catch { }
-            if (!escPressed)
-            {
-                try { escPressed = Input.GetKeyDown(KeyCode.Escape); } catch { }
-            }
-            if (escPressed)
+            if (KeypadInputReader.IsEscapePressed())
             {
                 StopDirectKeypadInput();
                 return;
             }
 
-            if (_lockoutTimer > 0f) return;
+            if (MathChallenge.IsLockedOut) return;
 
-            // Quét nút được chấm tròn đỏ ngắm vào
-            _hoveredButton = CheckHoveredButton(_activePlayer);
+            _hoveredButton = KeypadButtonScanner.ScanHoveredButton(transform, _activePlayer, maxInteractDistance);
 
-            // Bỏ qua kích hoạt nút / phím trong chính frame vừa mở bảng để tránh bấm nhầm phím E
             if (Time.frameCount == _openedFrame) return;
 
-            // Bấm nút bằng Chuột Trái hoặc phím E
-            bool clickPressed = false;
-            try
-            {
-                if (UnityEngine.InputSystem.Mouse.current != null)
-                    clickPressed = UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame;
-            }
-            catch { }
-            if (!clickPressed)
-            {
-                try { clickPressed = Input.GetMouseButtonDown(0); } catch { }
-            }
-
-            bool ePressed = false;
-            try
-            {
-                if (UnityEngine.InputSystem.Keyboard.current != null)
-                    ePressed = UnityEngine.InputSystem.Keyboard.current.eKey.wasPressedThisFrame;
-            }
-            catch { }
-            if (!ePressed)
-            {
-                try { ePressed = Input.GetKeyDown(KeyCode.E); } catch { }
-            }
-
-            if ((clickPressed || ePressed) && !string.IsNullOrEmpty(_hoveredButton))
+            if (KeypadInputReader.IsActionButtonPressed() && !string.IsNullOrEmpty(_hoveredButton))
             {
                 ExecuteButtonAction(_hoveredButton);
                 return;
@@ -664,82 +814,72 @@ namespace Outbreak.PasswordDoor
             HandleKeypadInput();
         }
 
+        private bool ShouldAbortActiveInteraction()
+        {
+            if (_activePlayer == null) return true;
+
+            var pState = _activePlayer.GetComponent<PlayerState>();
+            if (pState != null && pState.IsIncapacitated)
+            {
+                return true;
+            }
+
+            Vector3 diff = transform.position - _activePlayer.transform.position;
+            diff.y = Mathf.Max(0f, Mathf.Abs(diff.y) - 1.5f);
+            if (diff.magnitude > maxInteractDistance + 1.2f)
+            {
+                return true;
+            }
+
+            var allPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+            for (int i = 0; i < allPlayers.Length; i++)
+            {
+                var p = allPlayers[i];
+                if (p == null || p == _activePlayer) continue;
+                var ps = p.GetComponent<PlayerState>();
+                if (ps != null && ps.IsInfected && !ps.IsIncapacitated)
+                {
+                    if (Vector3.Distance(_activePlayer.transform.position, p.transform.position) < 7.0f)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         private void HandleKeypadInput()
         {
-            var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null)
+            if (KeypadInputReader.IsEnterPressed())
             {
-                if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
-                {
-                    SubmitMathAnswer();
-                    return;
-                }
-
-                if (kb.backspaceKey.wasPressedThisFrame)
-                {
-                    if (_currentInput.Length > 0)
-                    {
-                        _currentInput = _currentInput.Substring(0, _currentInput.Length - 1);
-                        _statusFeedback = "";
-                        UpdateScreenDisplay();
-                    }
-                    return;
-                }
-
-                if (kb.deleteKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame)
-                {
-                    _currentInput = "";
-                    _statusFeedback = "";
-                    UpdateScreenDisplay();
-                    return;
-                }
-
-                if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) { AddDigit("0"); return; }
-                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) { AddDigit("1"); return; }
-                if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) { AddDigit("2"); return; }
-                if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) { AddDigit("3"); return; }
-                if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) { AddDigit("4"); return; }
-                if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) { AddDigit("5"); return; }
-                if (kb.digit6Key.wasPressedThisFrame || kb.numpad6Key.wasPressedThisFrame) { AddDigit("6"); return; }
-                if (kb.digit7Key.wasPressedThisFrame || kb.numpad7Key.wasPressedThisFrame) { AddDigit("7"); return; }
-                if (kb.digit8Key.wasPressedThisFrame || kb.numpad8Key.wasPressedThisFrame) { AddDigit("8"); return; }
-                if (kb.digit9Key.wasPressedThisFrame || kb.numpad9Key.wasPressedThisFrame) { AddDigit("9"); return; }
+                SubmitMathAnswer();
+                return;
             }
 
-            try
+            if (KeypadInputReader.IsBackspacePressed())
             {
-                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+                if (_currentInput.Length > 0)
                 {
-                    SubmitMathAnswer();
-                    return;
-                }
-                if (Input.GetKeyDown(KeyCode.Backspace))
-                {
-                    if (_currentInput.Length > 0)
-                    {
-                        _currentInput = _currentInput.Substring(0, _currentInput.Length - 1);
-                        _statusFeedback = "";
-                        UpdateScreenDisplay();
-                    }
-                    return;
-                }
-                if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.C))
-                {
-                    _currentInput = "";
+                    _currentInput = _currentInput.Substring(0, _currentInput.Length - 1);
                     _statusFeedback = "";
                     UpdateScreenDisplay();
-                    return;
                 }
-                for (int i = 0; i <= 9; i++)
-                {
-                    if (Input.GetKeyDown(KeyCode.Alpha0 + i) || Input.GetKeyDown(KeyCode.Keypad0 + i))
-                    {
-                        AddDigit(i.ToString());
-                        return;
-                    }
-                }
+                return;
             }
-            catch { }
+
+            if (KeypadInputReader.IsClearPressed())
+            {
+                _currentInput = "";
+                _statusFeedback = "";
+                UpdateScreenDisplay();
+                return;
+            }
+
+            if (KeypadInputReader.TryGetDigitInput(out string digit))
+            {
+                AddDigit(digit);
+            }
         }
 
         private void AddDigit(string digit)
@@ -766,92 +906,161 @@ namespace Outbreak.PasswordDoor
                 return;
             }
 
-            if (enteredVal == _currentExpectedAnswer)
+            MathChallenge.EnsureInitialized();
+            KeypadAnswerResult result = MathChallenge.EvaluateAnswer(enteredVal);
+            switch (result)
             {
-                if (audioSource != null && sfxSuccess != null)
-                    audioSource.PlayOneShot(sfxSuccess);
-
-                if (_currentRound < 3)
-                {
-                    _currentRound++;
+                case KeypadAnswerResult.CorrectNextRound:
+                    PlayAudio(sfxSuccess);
                     _currentInput = "";
-                    _wrongAttempts = 0;
-                    var nextProb = GenerateMathProblem();
-                    _currentMathQuestion = nextProb.QuestionText;
-                    _currentExpectedAnswer = nextProb.Answer;
-                    _statusFeedback = $"CORRECT! ROUND {_currentRound}/3";
+                    _statusFeedback = $"CORRECT! ROUND {MathChallenge.CurrentRound}/3";
                     UpdateScreenDisplay();
-                }
-                else
-                {
+                    break;
+
+                case KeypadAnswerResult.CorrectCompleted:
+                    PlayAudio(sfxSuccess);
                     _statusFeedback = "CORRECT! OPENING DOOR...";
                     UpdateScreenDisplay();
                     UnlockDoor();
                     StopDirectKeypadInput();
-                }
-            }
-            else
-            {
-                _wrongAttempts++;
-                if (audioSource != null && sfxWrong != null)
-                    audioSource.PlayOneShot(sfxWrong);
+                    break;
 
-                _currentInput = "";
+                case KeypadAnswerResult.WrongRetry:
+                    PlayAudio(sfxWrong);
+                    _currentInput = "";
+                    _statusFeedback = $"INCORRECT! RETRY ({MathChallenge.WrongAttempts}/3)";
+                    UpdateScreenDisplay();
+                    break;
 
-                if (_wrongAttempts >= 3)
-                {
-                    // Sai 3 lần: Reset về lượt 1, Delay 10 giây, sinh câu hỏi mới
-                    _currentRound = 1;
-                    _wrongAttempts = 0;
-                    _lockoutTimer = 10f;
-                    _lastDisplayedLockoutSeconds = Mathf.CeilToInt(_lockoutTimer);
-                    var newProb = GenerateMathProblem();
-                    _currentMathQuestion = newProb.QuestionText;
-                    _currentExpectedAnswer = newProb.Answer;
+                case KeypadAnswerResult.WrongLockedOut:
+                    PlayAudio(sfxWrong);
+                    _currentInput = "";
                     _statusFeedback = "3 WRONG ATTEMPTS! LOCKED 10s";
                     UpdateScreenDisplay();
-                }
-                else
+                    break;
+            }
+        }
+
+        private void PlayAudio(AudioClip clip)
+        {
+            if (audioSource != null && clip != null)
+            {
+                audioSource.PlayOneShot(clip);
+            }
+        }
+
+        private void SubscribeEBox(EBoxInteraction eb)
+        {
+            if (eb != null)
+            {
+                eb.OnEBoxFixedStateChanged -= HandleEBoxFixedStateChanged;
+                eb.OnEBoxFixedStateChanged += HandleEBoxFixedStateChanged;
+            }
+        }
+
+        private void UnsubscribeEBox(EBoxInteraction eb)
+        {
+            if (eb != null)
+            {
+                eb.OnEBoxFixedStateChanged -= HandleEBoxFixedStateChanged;
+            }
+        }
+
+        private void SubscribeEBoxEvents()
+        {
+            if (requiredEBoxes != null)
+            {
+                for (int i = 0; i < requiredEBoxes.Count; i++)
                 {
-                    // Sai < 3 lần: Cho phép làm lại phép tính hiện tại
-                    _statusFeedback = $"INCORRECT! RETRY ({_wrongAttempts}/3)";
-                    UpdateScreenDisplay();
+                    SubscribeEBox(requiredEBoxes[i]);
+                }
+            }
+
+            if (Zone != null)
+            {
+                SubscribeEBox(Zone.EBox1);
+                SubscribeEBox(Zone.EBox2);
+                if (Zone.AdditionalEBoxes != null)
+                {
+                    for (int i = 0; i < Zone.AdditionalEBoxes.Count; i++)
+                    {
+                        SubscribeEBox(Zone.AdditionalEBoxes[i]);
+                    }
                 }
             }
         }
 
-        // ── Unity Lifecycle ───────────────────────────────────────────────────────
+        private void UnsubscribeEBoxEvents()
+        {
+            if (requiredEBoxes != null)
+            {
+                for (int i = 0; i < requiredEBoxes.Count; i++)
+                {
+                    UnsubscribeEBox(requiredEBoxes[i]);
+                }
+            }
+
+            if (Zone != null)
+            {
+                UnsubscribeEBox(Zone.EBox1);
+                UnsubscribeEBox(Zone.EBox2);
+                if (Zone.AdditionalEBoxes != null)
+                {
+                    for (int i = 0; i < Zone.AdditionalEBoxes.Count; i++)
+                    {
+                        UnsubscribeEBox(Zone.AdditionalEBoxes[i]);
+                    }
+                }
+            }
+        }
 
         private void OnEnable()
         {
             BioAutoDoorController.OnPasswordDoorUnlocked += HandlePasswordDoorUnlocked;
+            SubscribeEBoxEvents();
         }
 
         private void OnDisable()
         {
             BioAutoDoorController.OnPasswordDoorUnlocked -= HandlePasswordDoorUnlocked;
+            UnsubscribeEBoxEvents();
             if (_isInteracting)
             {
                 StopDirectKeypadInput();
             }
         }
 
+        private void HandleEBoxFixedStateChanged(EBoxInteraction ebox, bool isFixed)
+        {
+            _lastRenderedPoweredState = IsPowered;
+            UpdateScreenDisplay();
+        }
+
         private void HandlePasswordDoorUnlocked(BioAutoDoorController door)
         {
-            if (targetDoorController == null
+            bool isRelevantDoor = targetDoorController == null
                 || door == targetDoorController
-                || (targetDoors != null && targetDoors.Contains(door)))
+                || (targetDoors != null && targetDoors.Contains(door))
+                || (Zone != null && Zone.RoomDoors != null && Zone.RoomDoors.Contains(door))
+                || (Zone != null && Zone.RoomDoor == door);
+
+            if (isRelevantDoor)
             {
                 _isUnlocked = true;
+                if (_isInteracting)
+                {
+                    StopDirectKeypadInput();
+                }
+                _lastRenderedUnlockedState = true;
                 UpdateScreenDisplay();
             }
         }
 
         private void Awake()
         {
+            MathChallenge.EnsureInitialized();
             FindTargetDoor();
 
-            // Tự động tìm Animator nếu chưa gán
             if (targetDoorAnimator == null)
             {
                 if (targetDoorController != null)
@@ -862,7 +1071,6 @@ namespace Outbreak.PasswordDoor
                     targetDoorAnimator = GetComponentInChildren<Animator>();
             }
 
-            // Đảm bảo có Collider để PlayerInteractionDetector quét được
             var col = GetComponent<Collider>();
             if (col == null)
                 col = GetComponentInChildren<Collider>();
@@ -880,12 +1088,11 @@ namespace Outbreak.PasswordDoor
                 else
                 {
                     var box = gameObject.AddComponent<BoxCollider>();
-                    box.size = new Vector3(1f, 1f, 1f);
+                    box.size = Vector3.one;
                     box.isTrigger = true;
                 }
             }
 
-            // Tự động tìm các E-Box anh em (sibling) hoặc trong cùng phòng nếu inspector chưa kéo thả
             if (requiredEBoxes == null || requiredEBoxes.Count == 0)
             {
                 if (transform.parent != null)
@@ -899,23 +1106,17 @@ namespace Outbreak.PasswordDoor
                 }
             }
 
-            // Đảm bảo targetDoorController cũng có trong targetDoors nếu chưa có
+            SubscribeEBoxEvents();
+
             if (targetDoorController != null && (targetDoors == null || !targetDoors.Contains(targetDoorController)))
             {
                 if (targetDoors == null) targetDoors = new List<BioAutoDoorController>();
                 targetDoors.Add(targetDoorController);
             }
 
-            if (string.IsNullOrEmpty(_currentMathQuestion))
-            {
-                var p = GenerateMathProblem();
-                _currentMathQuestion = p.QuestionText;
-                _currentExpectedAnswer = p.Answer;
-                _currentRound = 1;
-                _wrongAttempts = 0;
-            }
-
             EnsureScreenView();
+            _lastRenderedPoweredState = IsPowered;
+            _lastRenderedUnlockedState = IsUnlocked;
             UpdateScreenDisplay();
 
             _taskObj = GetComponent<GameTaskObject>();
@@ -928,19 +1129,21 @@ namespace Outbreak.PasswordDoor
                 FindTargetDoor();
             }
 
-            // Nếu cửa được bảo vệ bằng mật khẩu và chưa được mở khóa, đảm bảo cửa ở trạng thái đóng khóa lúc bắt đầu
             if (targetDoorController != null && !IsUnlocked)
             {
                 targetDoorController.SetPasswordBoard(this);
                 targetDoorController.LockDoorClosed();
             }
 
+            SubscribeEBoxEvents();
+
+            _lastRenderedPoweredState = IsPowered;
+            _lastRenderedUnlockedState = IsUnlocked;
             UpdateScreenDisplay();
         }
 
         public void FindTargetDoor()
         {
-            // Tự động tìm BioAutoDoorController trên cha nếu chưa gán
             if (targetDoorController == null)
             {
                 targetDoorController = GetComponentInParent<BioAutoDoorController>();
@@ -948,13 +1151,14 @@ namespace Outbreak.PasswordDoor
                     targetDoorController = GetComponentInChildren<BioAutoDoorController>();
             }
 
-            // Nếu không nằm trong cùng hierarchy, quét tìm cửa mật mã hoặc cửa gần nhất trong bán kính 10m
             if (targetDoorController == null)
             {
                 BioAutoDoorController closestDoor = null;
                 float closestDist = 10f;
-                foreach (var door in FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None))
+                var allDoors = FindObjectsByType<BioAutoDoorController>(FindObjectsSortMode.None);
+                for (int i = 0; i < allDoors.Length; i++)
                 {
+                    var door = allDoors[i];
                     if (door == null) continue;
                     if (door.PasswordBoard == this)
                     {
@@ -985,26 +1189,21 @@ namespace Outbreak.PasswordDoor
             }
         }
 
-        // ── Mở Cửa Khi Giải Mã Đúng ──────────────────────────────────────────────
-
         public void UnlockDoor()
         {
             if (_isUnlocked || (targetDoorController != null && targetDoorController.IsPasswordUnlocked))
                 return;
 
             _isUnlocked = true;
+            _lastRenderedUnlockedState = true;
 
-            // Báo cáo hoàn thành nhiệm vụ nếu có GameTaskObject gắn trên bảng
             if (_taskObj == null) _taskObj = GetComponent<GameTaskObject>();
             if (_taskObj != null)
             {
                 _taskObj.ReportComplete();
             }
 
-            if (audioSource != null && sfxSuccess != null)
-            {
-                audioSource.PlayOneShot(sfxSuccess);
-            }
+            PlayAudio(sfxSuccess);
 
             if (!IsPowered)
             {
@@ -1017,37 +1216,45 @@ namespace Outbreak.PasswordDoor
 
         private void ExecuteUnlockDoors()
         {
-            // 1. Mở danh sách tất cả các cửa được chọn (Tùy chọn theo user, mở cùng lúc nhiều cửa)
-            if (targetDoors != null && targetDoors.Count > 0)
+            if (_isExecutingUnlockDoors) return;
+
+            _isExecutingUnlockDoors = true;
+            try
             {
-                foreach (var door in targetDoors)
+                if (targetDoors != null)
                 {
-                    if (door != null)
+                    for (int i = 0; i < targetDoors.Count; i++)
                     {
-                        door.ForceUnlockAndOpen();
+                        var door = targetDoors[i];
+                        if (door != null)
+                        {
+                            door.ForceUnlockAndOpen();
+                        }
                     }
                 }
-            }
 
-            // 2. Mở ĐỒNG LOẠT TẤT CẢ CỬA thuộc phòng này nếu có RoomPowerZone
-            if (Zone != null)
-            {
-                Zone.UnlockAndOpenAllRoomDoors();
-            }
-            // 3. Fallback nếu chỉ liên kết với 1 cửa đơn lẻ ngoài phòng
-            else if (targetDoorController != null && (targetDoors == null || !targetDoors.Contains(targetDoorController)))
-            {
-                targetDoorController.ForceUnlockAndOpen();
-            }
-            // 4. Fallback nếu cửa chỉ dùng Animator đơn thuần
-            else if (targetDoorAnimator != null)
-            {
-                targetDoorAnimator.enabled = true;
-                targetDoorAnimator.SetTrigger("Open");
-                targetDoorAnimator.Play("Bio_AutoDoor_Open");
-            }
+                if (targetDoorController != null && (targetDoors == null || !targetDoors.Contains(targetDoorController)))
+                {
+                    targetDoorController.ForceUnlockAndOpen();
+                }
 
-            Debug.Log($"[DoorPasswordBoard] ĐÃ MỞ CỬA THÀNH CÔNG: {(targetDoorController != null ? targetDoorController.name : gameObject.name)}");
+                if (Zone != null)
+                {
+                    Zone.UnlockAndOpenAllRoomDoors();
+                }
+                else if (targetDoorAnimator != null)
+                {
+                    targetDoorAnimator.enabled = true;
+                    targetDoorAnimator.SetTrigger("Open");
+                    targetDoorAnimator.Play("Bio_AutoDoor_Open");
+                }
+
+                Debug.Log($"[DoorPasswordBoard] ĐÃ MỞ CỬA THÀNH CÔNG: {(targetDoorController != null ? targetDoorController.name : gameObject.name)}");
+            }
+            finally
+            {
+                _isExecutingUnlockDoors = false;
+            }
         }
     }
 }

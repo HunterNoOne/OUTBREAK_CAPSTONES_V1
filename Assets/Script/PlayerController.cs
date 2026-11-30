@@ -105,20 +105,12 @@ public partial class PlayerController : CharacterControllerBase
         if (HasInputAuthority)
         {
             LocalPlayer = this;
-        }
-
-        if (HasInputAuthority || (HasStateAuthority && Runner != null && Runner.IsServer))
-        {
             string myName = PlayerProfileManager.GetNickname();
 
             if (HasStateAuthority)
-            {
                 PlayerName = myName;
-            }
             else
-            {
                 RPC_SetPlayerName(myName);
-            }
         }
 
 
@@ -201,7 +193,8 @@ public partial class PlayerController : CharacterControllerBase
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     public void RPC_SetSelectedMap(int mapIndex)
     {
-        SelectedMapIndex = mapIndex;
+        if (HasStateAuthority)
+            SelectedMapIndex = mapIndex;
         var mapMod = FindAnyObjectByType<OUTBREAK.Lobby.LobbyMapModule>();
         if (mapMod != null) mapMod.SetMapIndex(mapIndex);
     }
