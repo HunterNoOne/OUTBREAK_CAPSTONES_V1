@@ -317,7 +317,7 @@ public class QuizUIController : MonoBehaviour
         BindButtonEvents();
         PlayOpenAnimation();
 
-        if (txtQuestion != null) txtQuestion.text = "Đang tải câu hỏi...";
+        if (txtQuestion != null) txtQuestion.text = "Loading questions...";
         
         _session = ApiManager.Instance != null
             ? await ApiManager.Instance.GetQuizSessionAsync(category)
@@ -349,7 +349,7 @@ public class QuizUIController : MonoBehaviour
         if (tm == null || tm.CurrentAct != Outbreak.Game.MatchAct.Evacuation ||
             tm.CurrentEvacState != Outbreak.Game.EvacSubState.DefendingZone)
         {
-            Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đưa Vắc-xin tới bãi đáp để kích hoạt Quiz Sơ Tán!");
+            Outbreak.UI.ItemToastNotificationUI.ShowNotification("Bring the Vaccine to the helipad to activate the Evacuation Quiz!");
             return;
         }
 
@@ -430,8 +430,8 @@ public class QuizUIController : MonoBehaviour
         int displayNum = (submissionIndex % poolCount) + 1;
         int loopPass = (submissionIndex / poolCount) + 1;
         string header = loopPass > 1
-            ? $"Câu {displayNum} / {poolCount} (Vòng {loopPass})"
-            : $"Câu {displayNum} / {poolCount}";
+            ? $"Question {displayNum} / {poolCount} (Round {loopPass})"
+            : $"Question {displayNum} / {poolCount}";
 
         DisplayQuestionContent(q, header);
     }
@@ -448,7 +448,7 @@ public class QuizUIController : MonoBehaviour
             return;
         }
 
-        DisplayQuestionContent(_questions[index], $"Câu {index + 1} / {_questions.Length}");
+        DisplayQuestionContent(_questions[index], $"Question {index + 1} / {_questions.Length}");
     }
 
     private void DisplayQuestionContent(QuizQuestionData q, string headerText)
@@ -559,12 +559,12 @@ public class QuizUIController : MonoBehaviour
         panelFeedback.SetActive(true);
         if (selectedIndex < 0)
         {
-            txtFeedbackResult.text = "Hết giờ!";
+            txtFeedbackResult.text = "Time's up!";
             txtFeedbackResult.color = ColorTimerRed;
         }
         else
         {
-            txtFeedbackResult.text  = correct ? "Chính xác!" : "Chưa đúng";
+            txtFeedbackResult.text  = correct ? "Correct!" : "Incorrect";
             txtFeedbackResult.color = correct ? ColorBtnCorrect : ColorBtnWrong;
         }
         txtFeedbackExplanation.text = q.explanation;
@@ -628,26 +628,26 @@ public class QuizUIController : MonoBehaviour
         panelFeedback.SetActive(false);
         panelResult.SetActive(true);
 
-        txtResultScore.text = $"Đạt: {result.correctCount}/{result.totalCount} Câu Đúng";
+        txtResultScore.text = $"Score: {result.correctCount}/{result.totalCount} Correct";
 
         if (result.passed)
         {
-            txtResultTitle.text = "XUẤT SẮC!";
+            txtResultTitle.text = "EXCELLENT!";
             if (panelPassedReward != null) panelPassedReward.SetActive(true);
             if (panelFailedAdvice != null) panelFailedAdvice.SetActive(false);
             if (txtRewardNotification != null)
-                txtRewardNotification.text = "Hoàn thành đánh giá kiến thức y tế!";
+                txtRewardNotification.text = "Medical knowledge assessment completed!";
 
             onQuizCompleted?.Invoke();
         }
         else
         {
-            txtResultTitle.text = "TỔNG KẾT ĐÁNH GIÁ";
+            txtResultTitle.text = "ASSESSMENT SUMMARY";
             if (panelPassedReward != null) panelPassedReward.SetActive(false);
             if (panelFailedAdvice != null) panelFailedAdvice.SetActive(true);
 
             if (txtFailedAdvice != null)
-                txtFailedAdvice.text = $"Bạn đúng {result.correctCount}/{result.totalCount} câu.\nCần đạt tối thiểu {PassThreshold}/{result.totalCount} để vượt qua đánh giá. Hãy ôn tập thêm!";
+                txtFailedAdvice.text = $"You got {result.correctCount}/{result.totalCount} correct.\nAt least {PassThreshold}/{result.totalCount} required to pass. Keep studying!";
         }
     }
 
@@ -779,8 +779,8 @@ public class QuizUIController : MonoBehaviour
         if (txtEvacDefenseTimer != null)
         {
             txtEvacDefenseTimer.text = vaccineInZone
-                ? $"TRỰC THĂNG\n{min:D2}:{sec:D2}"
-                : $"TRỰC THĂNG\n{min:D2}:{sec:D2} (DỪNG)";
+                ? $"HELICOPTER\n{min:D2}:{sec:D2}"
+                : $"HELICOPTER\n{min:D2}:{sec:D2} (PAUSED)";
             txtEvacDefenseTimer.color = vaccineInZone
                 ? new Color(0f, 0.95f, 0.65f, 1f)
                 : new Color(1f, 0.72f, 0.2f, 1f);
@@ -789,8 +789,8 @@ public class QuizUIController : MonoBehaviour
         if (txtEvacVaccineStatus != null)
         {
             txtEvacVaccineStatus.text = vaccineInZone
-                ? "VẮC-XIN: TRONG VÙNG"
-                : "VẮC-XIN: NGOÀI VÙNG!";
+                ? "VACCINE: IN ZONE"
+                : "VACCINE: OUT OF ZONE!";
             txtEvacVaccineStatus.color = vaccineInZone
                 ? new Color(0f, 0.95f, 0.65f, 1f)
                 : new Color(1f, 0.25f, 0.25f, 1f);

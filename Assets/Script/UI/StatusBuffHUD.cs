@@ -344,7 +344,7 @@ namespace Outbreak.UI
                     maskIcon,
                     0f,
                     0f,
-                    "KHÁNG"
+                    "IMMUNE"
                 );
                 currentSlotIndex++;
             }

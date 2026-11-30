@@ -93,7 +93,7 @@ public class LoginUIController : MonoBehaviour
                 var ph = loginEmailField.GetComponentInChildren<TextMeshProUGUI>(true);
                 if (ph != null && (ph.name.Contains("Placeholder") || ph.text.Contains("Email")))
                 {
-                    ph.text = "Username hoặc Email";
+                    ph.text = "Username or Email";
                     ph.textWrappingMode = TextWrappingModes.NoWrap;
                 }
             }

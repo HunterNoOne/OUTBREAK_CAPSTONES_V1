@@ -26,11 +26,15 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
     private TMP_Text _notice;
     private float _noticeUntil;
     private readonly System.Collections.Generic.List<GameObject> _noisePulses = new();
-    private const float SlotScale = 0.5f;
+    [SerializeField, Range(0.3f, 1.5f)] private float slotScale = 0.75f;
+    [SerializeField, Range(0.2f, 1.2f)] private float innateScale = 0.5f;
+
+    private float SlotScale => slotScale;
+    private float InnateScale => innateScale;
+
     private const float SlotWidth = 148f;
     private const float SlotHeight = 176f;
     private const float SlotGap = 8f;
-    private const float InnateScale = 0.32f;
 
     public static InfectedAbilityHUD Create(InfectedAbilityController source, InfectedAbilityHUD prefab)
     {
@@ -160,13 +164,13 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
         }
         if (PlaceSlot(incubationSlot, incubation, ref cursor, SlotScale))
         {
-            incubationSlot.SetCaption("Vệt Lây");
+            incubationSlot.SetCaption("Blight Trail");
             incubationSlot.SetIcon(source.IncubationIcon);
             incubationSlot.Refresh(source.ContaminateCooldownRemaining, source.ContaminateCooldown, source.TrailCasting);
         }
         if (PlaceSlot(paralysisSlot, paralysis, ref cursor, SlotScale))
         {
-            paralysisSlot.SetCaption("Tê Liệt");
+            paralysisSlot.SetCaption("Paralyze");
             if (source.ParalysisArmed)
                 paralysisSlot.Refresh(source.ParalysisReadyRemaining, 4f, true);
             else
@@ -174,7 +178,7 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
         }
         if (PlaceSlot(outbreakSlot, outbreak, ref cursor, SlotScale))
         {
-            outbreakSlot.SetCaption("Bùng Phát");
+            outbreakSlot.SetCaption("Outbreak");
             if (source.IsOutbreakActive)
                 outbreakSlot.Refresh(source.OutbreakActiveRemaining, source.OutbreakDuration, true,
                     source.OutbreakActiveRemaining / Mathf.Max(0.1f, source.OutbreakDuration));
@@ -288,7 +292,7 @@ public sealed class InfectedAbilityHUD : MonoBehaviour
         Color color = powerBack || noise.Type == NoiseType.GeneratorRepairing ? new Color(1f, 0.86f, 0.25f)
             : noise.Type == NoiseType.DoorInteract ? new Color(1f, 0.45f, 0.1f) : new Color(1f, 0.18f, 0.1f);
         if (powerBack)
-            ShowNotice("Điện đã bật lại", color);
+            ShowNotice("Power restored", color);
         _noisePulses.Add(InfectedAbilityVisuals.CreatePulse(noise.Position, color, 2f,
             Mathf.Lerp(1.5f, 3.5f, noise.Intensity)));
     }

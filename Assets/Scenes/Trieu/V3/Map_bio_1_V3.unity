@@ -1170,10 +1170,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_mg4_empty_phial
-  itemName: "L\u1ECD R\u1ED7ng"
+  itemName: "Empty Vial"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -2560,7 +2560,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 202
   taskId: 
-  displayName: "T\xE0i li\u1EC7u s\u1ED1 2"
+  displayName: "Document #2"
   taskIcon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21303, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -2600,10 +2600,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_mg4_formula_2
-  itemName: "T\xE0i Li\u1EC7u S\u1ED1 2"
+  itemName: "Document #2"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -4070,7 +4070,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: HUB
-  roomName: "Ph\xF2ng Trung T\xE2m (HUB)"
+  roomName: "Central Hub (HUB)"
   targetSlot: {fileID: 854127818}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -5962,7 +5962,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.RoomPowerZone
   roomID: ColdStorage
-  roomDisplayName: "Ph\xF2ng \u0110\xF4ng L\u1EA1nh (Cold Storage)"
+  roomDisplayName: "Cold Storage"
   requiresSecondaryRegulator: 0
   eBox1: {fileID: 2262304137449585155}
   eBox2: {fileID: 2262304136374376652}
@@ -7439,8 +7439,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "THI\u1EBEU \u0110I\u1EC6N \xC1P: C\u1EA6N TH\xCAM +220V \u0110\u1EC2 \u0110\u1EA0T
-    220V"
+  m_text: "LOW VOLTAGE: NEED +220V MORE TO REACH 220V"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -9040,7 +9039,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "[ESC] \u0110\xD3NG"
+  m_text: "[ESC] CLOSE"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -11270,7 +11269,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 0
   taskId: 
-  displayName: "Pha Ch\u1EBF \u1ED0ng Vaccine G\u1ED1c"
+  displayName: "Synthesize Base Vaccine Vial"
   taskIcon: {fileID: 21300000, guid: e1a333300d2844c48bce853cc32ba701, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -11496,7 +11495,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Khu Th\u1EED Nghi\u1EC7m Beta"
+  m_text: "Beta Test Zone"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -11633,7 +11632,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\xE3 n\u1EA1p: 1/3"
+  m_text: "Loaded: 1/3"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -13119,7 +13118,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: STORAGE
-  roomName: "Kho L\u01B0u Tr\u1EEF (Storage)"
+  roomName: "Storage"
   targetSlot: {fileID: 1156514055}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -14139,8 +14138,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "CH\u1ECCN LINH KI\u1EC6N \u2794 CLICK \xD4 TR\u1ED0NG TR\xCAN B\xC0N \u0110\u1EC2
-    G\u1EAEN  |  [CHU\u1ED8T PH\u1EA2I] \u0110\u1EC2 THU H\u1ED2I"
+  m_text: "SELECT COMPONENT ➔ CLICK EMPTY SLOT TO PLACE  |  [RIGHT CLICK] TO REMOVE"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -15425,7 +15423,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -16945,7 +16943,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #4"
+  m_text: "CIRCUIT #4"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -17177,7 +17175,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Kho L\u01B0u Tr\u1EEF (Storage)"
+  m_text: "Storage"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -18177,7 +18175,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\xE1y Ph\xE1t \u0110i\u1EC7n Ch\xEDnh"
+  m_text: "Main Generator"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -18589,7 +18587,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "MENU \u0110I\u1EC0U KHI\u1EC2N TR\u1EACN \u0110\u1EA4U"
+  m_text: "MATCH CONTROL MENU"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -20027,7 +20025,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "KHO TRANG B\u1ECA  <size=85%><color=#8492A6>[B]</color></size>"
+  m_text: "INVENTORY  <size=85%><color=#8492A6>[B]</color></size>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -20689,7 +20687,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: SECRET_LAB
-  roomName: "Ph\xF2ng Th\xED Nghi\u1EC7m B\xED M\u1EADt"
+  roomName: "Secret Lab"
   targetSlot: {fileID: 115952723}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -21939,7 +21937,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\u1EA0M D\u1EEANG"
+  m_text: "PAUSED"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -23006,7 +23004,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\u1EA6N S\u1ED0 (Hz)"
+  m_text: "FREQUENCY (Hz)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -23244,7 +23242,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "BI\xCAN \u0110\u1ED8 (V)"
+  m_text: "AMPLITUDE (V)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -23381,7 +23379,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -23596,7 +23594,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Kho V\u0169 Kh\xED (Armory)"
+  m_text: "Armory"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -24344,8 +24342,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "V\xD2NG 3/3 // \u0110\u1ED2NG B\u1ED8 T\u1EA6N S\u1ED0 S\xD3NG M\xC1Y
-    PH\xC1T"
+  m_text: "STAGE 3/3 // SYNC GENERATOR WAVE FREQUENCY"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -25907,7 +25904,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "TH\u1EDCI GIAN C\xD2N L\u1EA0I: 25:00"
+  m_text: "TIME REMAINING: 25:00"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: b150dc76e6020634f9da477be05c2689, type: 2}
@@ -26044,7 +26041,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "R\u1EDCI TR\u1EACN \u0110\u1EA4U"
+  m_text: "LEAVE MATCH"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -26915,10 +26912,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_mg4_empty_phial
-  itemName: "L\u1ECD R\u1ED7ng"
+  itemName: "Empty Vial"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -27149,7 +27146,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   generatorPuzzleUIPanel: {fileID: 803670306}
   _NetworkedIsRepaired:
@@ -27171,7 +27168,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 102
   taskId: 
-  displayName: "M\xE1y bi\u1EBFn \xE1p"
+  displayName: "Transformer"
   taskIcon: {fileID: -1699705297, guid: 85896c2dc80d74646a5197c6b8167a32, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -27900,7 +27897,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -28506,7 +28503,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -30056,7 +30053,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "GH\xC9P C\xD4NG TH\u1EE8C (3 L\u1EDAP)"
+  m_text: "COMBINE FORMULA (3 LAYERS)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -30632,7 +30629,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -32144,7 +32141,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 201
   taskId: 
-  displayName: "T\xE0i li\u1EC7u s\u1ED1 1"
+  displayName: "Document #1"
   taskIcon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21302, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -32184,10 +32181,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_mg4_formula_1
-  itemName: "T\xE0i Li\u1EC7u S\u1ED1 1"
+  itemName: "Document #1"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -33404,7 +33401,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: MEDICAL
-  roomName: "Ph\xF2ng Y T\u1EBF (Medical)"
+  roomName: "Medical Bay"
   targetSlot: {fileID: 1244291689}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -34147,7 +34144,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -34315,7 +34312,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ph\xF2ng Sinh H\u1ECDc (Biology)"
+  m_text: "Biology Lab"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -36619,7 +36616,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "[E] T\u01B0\u01A1ng t\xE1c"
+  m_text: "[E] Interact"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -37508,7 +37505,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ph\xF2ng K\u1EF9 Thu\u1EADt"
+  m_text: "Tech Room"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -37645,7 +37642,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -37823,7 +37820,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Tho\xE1t Tr\u1EADn"
+  m_text: "Leave Match"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -39739,7 +39736,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: QUARANTINE
-  roomName: "Khu C\xE1ch Ly (Quarantine)"
+  roomName: "Quarantine Zone"
   targetSlot: {fileID: 312564872}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -44683,7 +44680,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Nghi\xEAn C\u1EE9u Ch\xEDnh"
+  m_text: "Main Research"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -45166,7 +45163,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -46152,7 +46149,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ph\xF2ng Thi\u1EBFt B\u1ECB (Equipment)"
+  m_text: "Equipment Room"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -47212,7 +47209,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 203
   taskId: 
-  displayName: "T\xE0i li\u1EC7u s\u1ED1 3"
+  displayName: "Document #3"
   taskIcon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21304, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -47252,10 +47249,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_mg4_formula_3
-  itemName: "T\xE0i Li\u1EC7u S\u1ED1 3"
+  itemName: "Document #3"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -47955,9 +47952,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.SingleDrawerInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
-  drawerName: "Ng\u0103n K\xE9o Tr\xEAn"
+  drawerName: "Top Drawer"
   targetAnimator: {fileID: 2116728189}
   animatorBoolParam: TopOpen
   openSound: {fileID: 0}
@@ -48376,7 +48373,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: WORKSHOP
-  roomName: "X\u01B0\u1EDFng K\u1EF9 Thu\u1EADt (Workshop)"
+  roomName: "Workshop"
   targetSlot: {fileID: 483380806}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -51634,7 +51631,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.EvacuationHelipad
   helipadIndex: 0
-  helipadDisplayName: "Helipad Alpha (C\u1ED5ng T\xE2y)"
+  helipadDisplayName: "Helipad Alpha (West Gate)"
   zoneRadius: 7
   zoneHeightTolerance: 3.5
   zoneCollider: {fileID: 967603997}
@@ -51857,7 +51854,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Kho Ti\u1EBFp T\u1EBF (Supply)"
+  m_text: "Supply Room"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -52900,7 +52897,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -54103,7 +54100,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #1"
+  m_text: "CIRCUIT #1"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -55165,7 +55162,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2605 CHU\u1EA8N L\u01AF\u1EDAI \u0110I\u1EC6N (TARGET)"
+  m_text: "★ GRID TARGET"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -56524,7 +56521,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #5"
+  m_text: "CIRCUIT #5"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -57557,7 +57554,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -58600,7 +58597,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -61782,7 +61779,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: -50
   isOn: 0
-  switchLabel: "M\u1EA0CH #6"
+  switchLabel: "CIRCUIT #6"
   button: {fileID: 1145097812}
   backgroundImage: {fileID: 1145097813}
   statusLed: {fileID: 417148681}
@@ -62984,8 +62981,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "C\xC2N CH\u1EC8NH T\u1EA6N S\u1ED0 V\xC0 BI\xCAN \u0110\u1ED8 \u0110\u1EC2
-    KH\u1EDAP \u0110\u01AF\u1EDCNG S\xD3NG CHU\u1EA8N"
+  m_text: "ADJUST FREQUENCY AND AMPLITUDE TO MATCH THE TARGET WAVE"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -63411,8 +63407,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "[CLICK CHU\u1ED8T TR\xC1I] XOAY M\u1EA0CH  |  [R] \u0110\u1EB6T L\u1EA0I 
-    |  [ESC] THO\xC1T"
+  m_text: "[LEFT CLICK] ROTATE CIRCUIT  |  [R] RESET  |  [ESC] EXIT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -64204,7 +64199,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: TECHNOLOGY
-  roomName: "Ph\xF2ng K\u1EF9 Thu\u1EADt"
+  roomName: "Tech Room"
   targetSlot: {fileID: 1962836680}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -64643,7 +64638,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "V\xD2NG 2/3 // C\xC2N B\u1EB0NG \u0110I\u1EC6N \xC1P M\xC1Y PH\xC1T (220V)"
+  m_text: "STAGE 2/3 // BALANCE GENERATOR VOLTAGE (220V)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -65921,7 +65916,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110ANG HO\u1EA0T \u0110\u1ED8NG"
+  m_text: "ACTIVE"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -67960,7 +67955,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 204
   taskId: 
-  displayName: "Nh\u1EADp M\u1EADt Kh\u1EA9u C\u1EEDa Kho K\u1EF9 Thu\u1EADt"
+  displayName: "Enter Tech Storage Door Password"
   taskIcon: {fileID: 21300000, guid: 2c8359ee400e447ca96e36e7ccd35d6b, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -69204,7 +69199,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: BIOLOGY
-  roomName: "Ph\xF2ng Sinh H\u1ECDc (Biology)"
+  roomName: "Biology Lab"
   targetSlot: {fileID: 1389877422}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -69837,7 +69832,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: MAIN_RESEARCH
-  roomName: "Nghi\xEAn C\u1EE9u Ch\xEDnh"
+  roomName: "Main Research"
   targetSlot: {fileID: 1173591503}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -70496,7 +70491,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.RoomPowerZone
   roomID: TechRoom
-  roomDisplayName: "Ph\xF2ng K\u1EF9 Thu\u1EADt (Tech Room)"
+  roomDisplayName: "Tech Room"
   requiresSecondaryRegulator: 1
   eBox1: {fileID: 2262304137012876438}
   eBox2: {fileID: 2262304137386408759}
@@ -71110,7 +71105,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemDispenserInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_battery
   itemName: Pin
@@ -71252,7 +71247,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Khu C\xE1ch Ly (Quarantine)"
+  m_text: "Quarantine Zone"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -71389,7 +71384,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #2"
+  m_text: "CIRCUIT #2"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -71592,7 +71587,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\xCCM CH\u1ED6 NG\u1ED2I!"
+  m_text: "FIND A SEAT!"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -74036,7 +74031,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: GEN_AUX
-  roomName: "M\xE1y Ph\xE1t \u0110i\u1EC7n Ph\u1EE5"
+  roomName: "Auxiliary Generator"
   targetSlot: {fileID: 776757301}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -76307,7 +76302,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #6"
+  m_text: "CIRCUIT #6"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -76444,7 +76439,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\U0001F4CD DANH S\xC1CH KHU V\u1EF0C <color=#38BDF8>/ MAP LEGEND</color>"
+  m_text: "\U0001F4CD ZONE LIST <color=#38BDF8>/ MAP LEGEND</color>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -77597,7 +77592,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "V\xD2NG 1/3 // KH\xD4I PH\u1EE4C M\u1EA0CH D\u1EAAN N\u0102NG L\u01AF\u1EE2NG"
+  m_text: "STAGE 1/3 // RESTORE POWER CIRCUIT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -78451,7 +78446,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: POI_BETA
-  roomName: "Khu Th\u1EED Nghi\u1EC7m Beta"
+  roomName: "Beta Test Zone"
   targetSlot: {fileID: 986953292}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -80739,10 +80734,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemPickupInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_mg4_empty_phial
-  itemName: "L\u1ECD R\u1ED7ng"
+  itemName: "Empty Vial"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:
@@ -80927,7 +80922,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EA0CH #3"
+  m_text: "CIRCUIT #3"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -81300,7 +81295,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ph\xF2ng H\xF3a Ch\u1EA5t (Chemical)"
+  m_text: "Chemical Lab"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -81751,7 +81746,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -82712,7 +82707,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "TI\u1EBEP T\u1EE4C"
+  m_text: "RESUME"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -82986,7 +82981,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: 40
   isOn: 0
-  switchLabel: "M\u1EA0CH #3"
+  switchLabel: "CIRCUIT #3"
   button: {fileID: 1599933323}
   backgroundImage: {fileID: 1599933324}
   statusLed: {fileID: 632506804}
@@ -83447,7 +83442,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -83645,7 +83640,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: POI_ALPHA
-  roomName: "Khu Th\u1EED Nghi\u1EC7m Alpha"
+  roomName: "Alpha Test Zone"
   targetSlot: {fileID: 41372166}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -84002,7 +83997,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "C\xC0I \u0110\u1EB6T"
+  m_text: "SETTINGS"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -84527,7 +84522,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110I\u1EC6N \xC1P HI\u1EC6N T\u1EA0I (ACTUAL)"
+  m_text: "CURRENT VOLTAGE (ACTUAL)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -84956,7 +84951,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ph\xF2ng An Ninh (Security)"
+  m_text: "Security Room"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -85503,7 +85498,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: ARMORY
-  roomName: "Kho V\u0169 Kh\xED (Armory)"
+  roomName: "Armory"
   targetSlot: {fileID: 425622508}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -85784,7 +85779,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 103
   taskId: 
-  displayName: "M\xE1y bi\u1EBFn \xE1p 2"
+  displayName: "Transformer 2"
   taskIcon: {fileID: -1699705297, guid: 85896c2dc80d74646a5197c6b8167a32, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -86012,7 +86007,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: GEN_MAIN
-  roomName: "M\xE1y Ph\xE1t \u0110i\u1EC7n Ch\xEDnh"
+  roomName: "Main Generator"
   targetSlot: {fileID: 1903771033}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -87212,7 +87207,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: 100
   isOn: 0
-  switchLabel: "M\u1EA0CH #1"
+  switchLabel: "CIRCUIT #1"
   button: {fileID: 1699040788}
   backgroundImage: {fileID: 1699040789}
   statusLed: {fileID: 1738689096}
@@ -87649,8 +87644,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "XOAY C\xC1C \u0110O\u1EA0N M\u1EA0CH \u0110\u1EC2 K\u1EBET N\u1ED0I D\xD2NG
-    \u0110I\u1EC6N T\u1EEA NGU\u1ED2N [IN] T\u1EDAI \u0110\xCDCH [OUT]"
+  m_text: "ROTATE CIRCUIT SEGMENTS TO CONNECT POWER FROM [IN] TO [OUT]"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -88262,7 +88256,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ph\xF2ng Y T\u1EBF (Medical)"
+  m_text: "Medical Bay"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -88399,7 +88393,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: 80
   isOn: 0
-  switchLabel: "M\u1EA0CH #2"
+  switchLabel: "CIRCUIT #2"
   button: {fileID: 1720124924}
   backgroundImage: {fileID: 1720124925}
   statusLed: {fileID: 1612457738}
@@ -90477,7 +90471,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -90795,7 +90789,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: EQUIPMENT
-  roomName: "Ph\xF2ng Thi\u1EBFt B\u1ECB (Equipment)"
+  roomName: "Equipment Room"
   targetSlot: {fileID: 108696846}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -91746,7 +91740,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: SUPPLY
-  roomName: "Kho Ti\u1EBFp T\u1EBF (Supply)"
+  roomName: "Supply Room"
   targetSlot: {fileID: 171550866}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -91829,7 +91823,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Khu Th\u1EED Nghi\u1EC7m Alpha"
+  m_text: "Alpha Test Zone"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -91966,7 +91960,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -95080,7 +95074,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -96716,7 +96710,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ph\xF2ng Trung T\xE2m (HUB)"
+  m_text: "Central Hub (HUB)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -96854,7 +96848,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "NHI\u1EC6M V\u1EE4"
+  m_text: "TASKS"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: b150dc76e6020634f9da477be05c2689, type: 2}
@@ -101530,7 +101524,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\xE1y Ph\xE1t \u0110i\u1EC7n Ph\u1EE5"
+  m_text: "Auxiliary Generator"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -101667,7 +101661,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "[ H\u1ED2I 1: KH\xD4I PH\u1EE4C L\u01AF\u1EDAI \u0110I\u1EC6N ]"
+  m_text: "[ ACT 1: RESTORE POWER GRID ]"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: b150dc76e6020634f9da477be05c2689, type: 2}
@@ -102666,9 +102660,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<color=#38BDF8>\u25CF Player:</color> V\u1ECB tr\xED ng\u01B0\u1EDDi ch\u01A1i\n<color=#F59E0B>!
-    Objective:</color> M\u1EE5c ti\xEAu nhi\u1EC7m v\u1EE5\n<color=#EF4444>\u2716
-    Danger / Alert:</color> Khu v\u1EF1c c\u1EA3nh b\xE1o"
+  m_text: "<color=#38BDF8>● Player:</color> Player position\n<color=#F59E0B>! Objective:</color> Task objective\n<color=#EF4444>✖ Danger / Alert:</color> Alert zone"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -102880,7 +102872,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "X\u01B0\u1EDFng K\u1EF9 Thu\u1EADt (Workshop)"
+  m_text: "Workshop"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -105087,7 +105079,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "[ESC] \u0110\xD3NG"
+  m_text: "[ESC] CLOSE"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -106772,8 +106764,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "H\u1EC6 TH\u1ED0NG KH\u1EDEI \u0110\u1ED8NG M\xC1Y PH\xC1T // BIO-LAB
-    TERMINAL V3"
+  m_text: "GENERATOR STARTUP SYSTEM // BIO-LAB TERMINAL V3"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -110827,7 +110818,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.RoomZone
   roomId: SECURITY
-  roomName: "Ph\xF2ng An Ninh (Security)"
+  roomName: "Security Room"
   targetSlot: {fileID: 1065364550}
   gizmoColor: {r: 0, g: 0.85, b: 1, a: 0.25}
   gizmoWireColor: {r: 0, g: 1, b: 0.8, a: 0.85}
@@ -112111,7 +112102,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: 60
   isOn: 0
-  switchLabel: "M\u1EA0CH #4"
+  switchLabel: "CIRCUIT #4"
   button: {fileID: 2037342967}
   backgroundImage: {fileID: 2037342968}
   statusLed: {fileID: 1785126097}
@@ -112504,7 +112495,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.EvacuationHelipad
   helipadIndex: 1
-  helipadDisplayName: "Helipad Beta (C\u1ED5ng \u0110\xF4ng)"
+  helipadDisplayName: "Helipad Beta (East Gate)"
   zoneRadius: 7
   zoneHeightTolerance: 3.5
   zoneCollider: {fileID: 2039214211}
@@ -113880,7 +113871,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "CH\xDA GI\u1EA2I <color=#38BDF8>[LEGEND]</color>"
+  m_text: "LEGEND <color=#38BDF8>[MAP]</color>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -114757,7 +114748,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ph\xF2ng Th\xED Nghi\u1EC7m B\xED M\u1EADt"
+  m_text: "Secret Lab"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -115877,7 +115868,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.GeneratorPuzzle.VoltageSwitch
   voltageValue: -30
   isOn: 0
-  switchLabel: "M\u1EA0CH #5"
+  switchLabel: "CIRCUIT #5"
   button: {fileID: 2093141413}
   backgroundImage: {fileID: 2093141414}
   statusLed: {fileID: 898921675}
@@ -116729,7 +116720,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25C6 V\xD2NG 1 / 3 \u25C6"
+  m_text: "◆ STAGE 1 / 3 ◆"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -117004,7 +116995,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.RoomPowerZone
   roomID: VaccineLab
-  roomDisplayName: "Ph\xF2ng Pha Ch\u1EBF (Vaccine Lab)"
+  roomDisplayName: "Vaccine Lab"
   requiresSecondaryRegulator: 0
   eBox1: {fileID: 2262304136293401946}
   eBox2: {fileID: 2262304136274931650}
@@ -117519,7 +117510,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.CabinetDrawerInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   animator: {fileID: 2116728189}
   legacyAnimation: {fileID: 0}
@@ -117571,9 +117562,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.SingleDrawerInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
-  drawerName: "Ng\u0103n K\xE9o D\u01B0\u1EDBi"
+  drawerName: "Bottom Drawer"
   targetAnimator: {fileID: 2116728189}
   animatorBoolParam: BottomOpen
   openSound: {fileID: 0}
@@ -118153,7 +118144,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -118720,7 +118711,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u25CF \u0110ANG \u1EDE"
+  m_text: "● CURRENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -154839,7 +154830,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wires"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -154858,7 +154849,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wires"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -154877,7 +154868,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wires"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -154896,7 +154887,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wires"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -154915,7 +154906,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wires"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -154934,7 +154925,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 469062925}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wires"
   interactionDistance: 3
   warningLight: {fileID: 0}
   warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
@@ -164089,7 +164080,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemDispenserInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_energy
   itemName: Than
@@ -180287,7 +180278,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.FuelGeneratorInteractable
   interactionType: 1
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   requiredItemId: item_energy
   maxFuelNeeded: 3
@@ -180351,7 +180342,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 101
   taskId: 
-  displayName: "M\xE1y c\u1EA5p \u0111i\u1EC7n"
+  displayName: "Power Supply"
   taskIcon: {fileID: -1699705297, guid: 85896c2dc80d74646a5197c6b8167a32, type: 3}
   targetRoomId: 
   isMandatory: 1
@@ -199234,7 +199225,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 6
   cameraCode: CAM 07
-  roomName: "M\xE1y ph\xE1t \u0111i\u1EC7n 1"
+  roomName: "Generator 1"
   worldTVTarget: {fileID: 85693893}
   camComponent: {fileID: 0}
 --- !u!114 &5198956197860874476
@@ -214420,7 +214411,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 4
   cameraCode: CAM 05
-  roomName: "Khu ch\u1EBF t\u1EA1o"
+  roomName: "Crafting Zone"
   worldTVTarget: {fileID: 0}
   camComponent: {fileID: 0}
 --- !u!114 &6165627473089875330
@@ -231732,7 +231723,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 2
   cameraCode: CAM 03
-  roomName: "Kho t\xE0i nguy\xEAn 2"
+  roomName: "Resource Storage 2"
   worldTVTarget: {fileID: 0}
   camComponent: {fileID: 0}
 --- !u!114 &7129422387354481389
@@ -235309,7 +235300,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 5
   cameraCode: CAM 06
-  roomName: "Khu y t\u1EBF "
+  roomName: "Medical Zone"
   worldTVTarget: {fileID: 1338225716}
   camComponent: {fileID: 0}
 --- !u!114 &7308415898734708176
@@ -235760,7 +235751,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 9
   cameraCode: CAM 10
-  roomName: "S\u1EA3nh ph\u1EE5"
+  roomName: "Side Hall"
   worldTVTarget: {fileID: 1205175472}
   camComponent: {fileID: 0}
 --- !u!114 &7325083070810866495
@@ -250253,7 +250244,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.Interaction.ClassroomConsoleInteractable
   interactionType: 1
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   requiredItemId: item_document
 --- !u!65 &8070743991644358038
@@ -252780,7 +252771,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 0
   taskId: 
-  displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  displayName: "Connect Wires"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
   isMandatory: 0
@@ -252801,7 +252792,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 0
   taskId: 
-  displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  displayName: "Connect Wires"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
   isMandatory: 0
@@ -252822,7 +252813,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 0
   taskId: 
-  displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  displayName: "Connect Wires"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
   isMandatory: 0
@@ -252843,7 +252834,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 0
   taskId: 
-  displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  displayName: "Connect Wires"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
   isMandatory: 0
@@ -252864,7 +252855,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 0
   taskId: 
-  displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  displayName: "Connect Wires"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
   isMandatory: 0
@@ -252885,7 +252876,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskIdInt: 0
   taskId: 
-  displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  displayName: "Connect Wires"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   targetRoomId: 
   isMandatory: 0
@@ -258573,7 +258564,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 0
   cameraCode: CAM 01
-  roomName: "S\u1EA3nh ch\xEDnh "
+  roomName: "Main Hall"
   worldTVTarget: {fileID: 0}
   camComponent: {fileID: 0}
 --- !u!114 &8430411609489538089
@@ -262606,7 +262597,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 7
   cameraCode: CAM 08
-  roomName: "Khu nghi\xEAm c\u1EE9u"
+  roomName: "Research Zone"
   worldTVTarget: {fileID: 1108090705}
   camComponent: {fileID: 0}
 --- !u!114 &8625343792506422284
@@ -263841,7 +263832,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 3
   cameraCode: CAM 04
-  roomName: "Khu n\u1EA1p nguy\xEAn li\u1EC7u"
+  roomName: "Fueling Zone"
   worldTVTarget: {fileID: 609794450}
   camComponent: {fileID: 0}
 --- !u!114 &8673190142910328927
@@ -265322,7 +265313,7 @@ PrefabInstance:
       objectReference: {fileID: 337556894}
     - target: {fileID: 4858582976196361258, guid: 5a65f12b67c14724db55c7d6d33cc246, type: 3}
       propertyPath: m_text
-      value: "\u0110\xD3NG B\u1EA2N \u0110\u1ED2 <color=#38BDF8>[M]</color>"
+      value: "CLOSE MAP <color=#38BDF8>[M]</color>"
       objectReference: {fileID: 0}
     - target: {fileID: 4876112982197236024, guid: 5a65f12b67c14724db55c7d6d33cc246, type: 3}
       propertyPath: m_text
@@ -266292,7 +266283,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.SecondaryRegulatorCircuitInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   minigameManager: {fileID: 1237379341}
   playMode: 0
@@ -266544,7 +266535,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 8
   cameraCode: CAM 09
-  roomName: "H\xE0nh lang"
+  roomName: "Corridor"
   worldTVTarget: {fileID: 0}
   camComponent: {fileID: 0}
 --- !u!114 &8778438608780355544
@@ -269622,7 +269613,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraPoint
   cameraIndex: 1
   cameraCode: CAM 02
-  roomName: "Kho t\xE0i nguy\u1EC1n"
+  roomName: "Resource Storage"
   worldTVTarget: {fileID: 109849653}
   camComponent: {fileID: 0}
 --- !u!114 &8919755941814128159
@@ -273216,7 +273207,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.ItemDispenserInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "T\u01B0\u01A1ng t\xE1c"
+  promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_energy
   itemName: Than

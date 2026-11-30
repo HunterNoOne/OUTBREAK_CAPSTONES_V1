@@ -40,13 +40,13 @@ namespace Outbreak.Game
     public class MatchPhaseDefinition
     {
         [Tooltip("VD: 'KHÔI PHỤC ĐIỆN'")]
-        public string title = "GIAI ĐOẠN";
+        public string title = "PHASE";
 
         [Tooltip("Mục tiêu hiện cho Survivor & DCA")]
-        [TextArea(1, 3)] public string survivorObjective = "Hoàn thành nhiệm vụ";
+        [TextArea(1, 3)] public string survivorObjective = "Complete objectives";
 
         [Tooltip("Mục tiêu hiện cho Infected")]
-        [TextArea(1, 3)] public string infectedObjective = "Ngăn chặn Survivor";
+        [TextArea(1, 3)] public string infectedObjective = "Stop the Survivors";
 
         [Tooltip("Câu dẫn truyện hiện trên banner khi giai đoạn bắt đầu")]
         [TextArea(1, 3)] public string storyLine = "";
@@ -106,8 +106,8 @@ namespace Outbreak.Game
         [SerializeField] private float extractionHoldSeconds = 20f;
         [Tooltip("Tốc độ mất tiến độ thoát khi không còn ai giữ vùng (giây tiến độ / giây).")]
         [SerializeField] private float extractionDecayPerSecond = 0.5f;
-        [TextArea(1, 3)] [SerializeField] private string extractionSurvivorObjective = "Mang Vaccine tới Điểm Sơ Tán và giữ vùng";
-        [TextArea(1, 3)] [SerializeField] private string extractionInfectedObjective = "Chặn người mang Vaccine trước khi họ sơ tán";
+        [TextArea(1, 3)] [SerializeField] private string extractionSurvivorObjective = "Bring the Vaccine to the Extraction Point and hold the zone";
+        [TextArea(1, 3)] [SerializeField] private string extractionInfectedObjective = "Stop the Vaccine carrier before they extract";
         [SerializeField] private UnityEvent onExtractionStarted = new UnityEvent();
 
         [Header("Lose Conditions")]
@@ -479,16 +479,16 @@ namespace Outbreak.Game
             switch (EndReason)
             {
                 case MatchEndReason.VaccineDelivered:
-                    reasonLine = "Mẫu Vaccine đã được sơ tán an toàn. Dịch bệnh đã được khống chế!";
-                    insight = "Phối hợp nhanh giữa đội phản ứng và cơ quan kiểm soát dịch giúp rút ngắn thời gian có vaccine.";
+                    reasonLine = "The Vaccine sample has been safely extracted. The outbreak is contained!";
+                    insight = "Rapid coordination between responders and disease control shortens the time to a vaccine.";
                     break;
                 case MatchEndReason.AllSurvivorsDown:
-                    reasonLine = "Không còn Survivor nào đứng vững. Dịch bệnh đã lan khắp cơ sở.";
-                    insight = "Cứu chữa kịp thời người bị nhiễm giúp cắt đứt chuỗi lây lan.";
+                    reasonLine = "No Survivors remain standing. The outbreak has spread across the facility.";
+                    insight = "Prompt treatment of infected individuals breaks the chain of transmission.";
                     break;
                 case MatchEndReason.TimeUp:
-                    reasonLine = "Hết giờ! Dịch bệnh đã vượt khỏi tầm kiểm soát.";
-                    insight = "Trong ứng phó dịch, thời gian là yếu tố quyết định — chậm trễ khiến dịch lan rộng.";
+                    reasonLine = "Time's up! The outbreak has spiraled out of control.";
+                    insight = "In an outbreak response, time is critical — delays allow the disease to spread.";
                     break;
                 default:
                     return string.Empty;
@@ -496,7 +496,7 @@ namespace Outbreak.Game
 
             int minutes = Mathf.FloorToInt(StatMatchSeconds / 60f);
             int seconds = Mathf.FloorToInt(StatMatchSeconds % 60f);
-            return $"{reasonLine}\n<size=80%>Thời gian: {minutes:00}:{seconds:00} · Survivor bị chuyển hoá: {StatSurvivorsConverted}/{StartingSurvivorCount}</size>\n<size=75%><i>💡 {insight}</i></size>";
+            return $"{reasonLine}\n<size=80%>Time: {minutes:00}:{seconds:00} · Survivors Converted: {StatSurvivorsConverted}/{StartingSurvivorCount}</size>\n<size=75%><i>💡 {insight}</i></size>";
         }
 
         /// <summary>Mục tiêu hiển thị cho người chơi theo vai.</summary>
@@ -505,7 +505,7 @@ namespace Outbreak.Game
             switch (State)
             {
                 case MatchState.Briefing:
-                    return isInfected ? "Chuẩn bị săn mồi..." : "Chuẩn bị... Lắng nghe chỉ thị";
+                    return isInfected ? "Prepare to hunt..." : "Get ready... Listen to instructions";
                 case MatchState.Playing:
                     MatchPhaseDefinition p = CurrentPhase;
                     if (p == null) return string.Empty;

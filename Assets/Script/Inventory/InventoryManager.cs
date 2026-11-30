@@ -1335,28 +1335,28 @@ namespace Outbreak.Inventory
             if (idLower.Contains("adrenaline"))
             {
                 Outbreak.UI.StatusBuffHUD.TriggerAdrenalineBuff(10f);
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Injected Adrenaline Syringe! (+100% Stamina)");
             }
             else if (idLower.Contains("gloves"))
             {
                 Outbreak.UI.StatusBuffHUD.TriggerGlovesBuff();
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Equipped Sterile Gloves! (+30% Repair Speed)");
             }
             else if (idLower.Contains("sedative") || idLower.Contains("pill"))
             {
                 Outbreak.UI.StatusBuffHUD.TriggerSedativeBuff(30f);
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã uống Thuốc An Thần! (Giảm căng thẳng)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Took Sedative! (Reduces stress)");
             }
             else if (idLower.Contains("mask"))
             {
                 Outbreak.UI.StatusBuffHUD.TriggerMaskBuff();
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã đeo Khẩu Trang Y Tế! (Bảo hộ)");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Equipped Medical Mask! (Protection)");
             }
             else
             {
                 ItemData d = itemDatabase != null ? itemDatabase.GetById(itemId) : null;
                 string name = d != null ? d.itemName : itemId;
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"Đã sử dụng {name}!");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"Used {name}!");
             }
         }
 

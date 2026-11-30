@@ -470,7 +470,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: SECRET_LAB
-  roomName: "Ph\xF2ng Th\xED Nghi\u1EC7m B\xED M\u1EADt"
+  roomName: "Secret Lab"
   playerMarker: {fileID: 4347898931057446443}
   playerMarkerImage: {fileID: 5901610844121186017}
   taskMarker: {fileID: 8872113476742675402}
@@ -1019,7 +1019,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: MEDICAL
-  roomName: "Ph\xF2ng Y T\u1EBF (Medical)"
+  roomName: "Medical Bay"
   playerMarker: {fileID: 9000276861064948834}
   playerMarkerImage: {fileID: 7445369645192263512}
   taskMarker: {fileID: 1597774288302954636}
@@ -1366,7 +1366,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: TECHNOLOGY
-  roomName: "Ph\xF2ng K\u1EF9 Thu\u1EADt"
+  roomName: "Tech Room"
   playerMarker: {fileID: 2815709691029235252}
   playerMarkerImage: {fileID: 2749035959962483300}
   taskMarker: {fileID: 6042785586917095658}
@@ -2045,7 +2045,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: EQUIPMENT
-  roomName: "Ph\xF2ng Thi\u1EBFt B\u1ECB (Equipment)"
+  roomName: "Equipment Room"
   playerMarker: {fileID: 4289396486669498901}
   playerMarkerImage: {fileID: 2530722723885148749}
   taskMarker: {fileID: 2693312891022357787}
@@ -2390,7 +2390,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: SECURITY
-  roomName: "Ph\xF2ng An Ninh (Security)"
+  roomName: "Security Room"
   playerMarker: {fileID: 921139400471713596}
   playerMarkerImage: {fileID: 589825645537937289}
   taskMarker: {fileID: 7499047755713272566}
@@ -4045,7 +4045,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: STORAGE
-  roomName: "Kho L\u01B0u Tr\u1EEF (Storage)"
+  roomName: "Storage"
   playerMarker: {fileID: 7823625220497294121}
   playerMarkerImage: {fileID: 2337273008259777045}
   taskMarker: {fileID: 8238726067826015718}
@@ -4104,7 +4104,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: GEN_MAIN
-  roomName: "M\xE1y Ph\xE1t \u0110i\u1EC7n Ch\xEDnh"
+  roomName: "Main Generator"
   playerMarker: {fileID: 5422886198296390365}
   playerMarkerImage: {fileID: 8393276062177367412}
   taskMarker: {fileID: 3047059412373158361}
@@ -6804,7 +6804,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: BIOLOGY
-  roomName: "Ph\xF2ng Sinh H\u1ECDc (Biology)"
+  roomName: "Biology Lab"
   playerMarker: {fileID: 7074659029771755507}
   playerMarkerImage: {fileID: 4631655457329827326}
   taskMarker: {fileID: 7799611346823468164}
@@ -8751,7 +8751,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: ARMORY
-  roomName: "Kho V\u0169 Kh\xED (Armory)"
+  roomName: "Armory"
   playerMarker: {fileID: 1633658123677956235}
   playerMarkerImage: {fileID: 2409300721860051275}
   taskMarker: {fileID: 6638959715145428392}
@@ -12006,7 +12006,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: POI_ALPHA
-  roomName: "Khu Th\u1EED Nghi\u1EC7m Alpha"
+  roomName: "Alpha Test Zone"
   playerMarker: {fileID: 5983023276223001487}
   playerMarkerImage: {fileID: 2074884958428890699}
   taskMarker: {fileID: 8777629759704106232}
@@ -12382,7 +12382,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: GEN_AUX
-  roomName: "M\xE1y Ph\xE1t \u0110i\u1EC7n Ph\u1EE5"
+  roomName: "Auxiliary Generator"
   playerMarker: {fileID: 4274606834875732934}
   playerMarkerImage: {fileID: 5325723833914772573}
   taskMarker: {fileID: 7426705882600323773}
@@ -13347,7 +13347,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: SUPPLY
-  roomName: "Kho Ti\u1EBFp T\u1EBF (Supply)"
+  roomName: "Supply Room"
   playerMarker: {fileID: 4996061036808948632}
   playerMarkerImage: {fileID: 4976513477229313194}
   taskMarker: {fileID: 429768368250022646}
@@ -15250,7 +15250,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: WORKSHOP
-  roomName: "X\u01B0\u1EDFng K\u1EF9 Thu\u1EADt (Workshop)"
+  roomName: "Workshop"
   playerMarker: {fileID: 7487101314218284635}
   playerMarkerImage: {fileID: 9132097577801757623}
   taskMarker: {fileID: 5138842516773816353}
@@ -16606,7 +16606,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: MAIN_RESEARCH
-  roomName: "Nghi\xEAn C\u1EE9u Ch\xEDnh"
+  roomName: "Main Research"
   playerMarker: {fileID: 892012765323310215}
   playerMarkerImage: {fileID: 3628568755602102963}
   taskMarker: {fileID: 6562936727445169296}
@@ -18627,7 +18627,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: QUARANTINE
-  roomName: "Khu C\xE1ch Ly (Quarantine)"
+  roomName: "Quarantine Zone"
   playerMarker: {fileID: 3046393821716086006}
   playerMarkerImage: {fileID: 2681705314269368579}
   taskMarker: {fileID: 4236420148992955202}
@@ -23206,7 +23206,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: POI_BETA
-  roomName: "Khu Th\u1EED Nghi\u1EC7m Beta"
+  roomName: "Beta Test Zone"
   playerMarker: {fileID: 5531105305284696172}
   playerMarkerImage: {fileID: 5918084269693610513}
   taskMarker: {fileID: 6070681116936038131}
@@ -23265,7 +23265,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Minimap.MinimapRoomSlot
   roomId: HUB
-  roomName: "Ph\xF2ng Trung T\xE2m (HUB)"
+  roomName: "Central Hub (HUB)"
   playerMarker: {fileID: 8018979596065190658}
   playerMarkerImage: {fileID: 1941452732382176552}
   taskMarker: {fileID: 1768367278565113851}

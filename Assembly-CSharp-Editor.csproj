@@ -100,6 +100,7 @@
     <Compile Include="Assets\Editor\GameplayBuilders\DCATabletItemBuilder.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\GameTaskObjectEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\CreateCleanLoginUI.cs" />
+    <Compile Include="Assets\Editor\MapBioV4AudioSetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ScrapItemsBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\CraftingContentPreview.cs" />
     <Compile Include="Assets\Editor\UIBuilders\UserProfileHUDSetup.cs" />
@@ -154,6 +155,7 @@
     <Compile Include="Assets\Editor\UIBuilders\OutbreakGraphicsSettingsSetup.cs" />
     <Compile Include="Assets\Editor\Utilities\FixTMPFontAssetNames.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\CraftingContentBuilder.cs" />
+    <Compile Include="Assets\Editor\Windows\MapV4PropSpawnPointSetupTool.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\StrongHealSetup.cs" />
   </ItemGroup>
   <ItemGroup>

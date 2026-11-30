@@ -154,7 +154,7 @@ namespace Outbreak.PasswordDoor
             textObj.transform.localPosition = new Vector3(0f, 0.6f, 0f);
 
             var tmp = textObj.AddComponent<TextMeshPro>();
-            tmp.text = "CẢNH BÁO: KHO MẬT!";
+            tmp.text = "ALERT: SECRET VAULT!";
             tmp.fontSize = 4;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = Color.red;

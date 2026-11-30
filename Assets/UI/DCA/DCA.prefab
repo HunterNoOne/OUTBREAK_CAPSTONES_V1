@@ -135,9 +135,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &595792251798821295
 GameObject:
   m_ObjectHideFlags: 0
@@ -272,9 +272,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &858045960901868888
 GameObject:
   m_ObjectHideFlags: 0
@@ -409,9 +409,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &1133186149177705137
 GameObject:
   m_ObjectHideFlags: 0
@@ -546,9 +546,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &1467314222828391857
 GameObject:
   m_ObjectHideFlags: 0
@@ -683,9 +683,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &1552016233760763172
 GameObject:
   m_ObjectHideFlags: 0
@@ -826,9 +826,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &2319816657410738586
 GameObject:
   m_ObjectHideFlags: 0
@@ -962,9 +962,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &3389453405151119849
 GameObject:
   m_ObjectHideFlags: 0
@@ -1099,9 +1099,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &4781284498919674038
 GameObject:
   m_ObjectHideFlags: 0
@@ -1235,9 +1235,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &5151259510529161179
 GameObject:
   m_ObjectHideFlags: 0
@@ -1371,9 +1371,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &5641384512062318875
 GameObject:
   m_ObjectHideFlags: 0
@@ -1564,9 +1564,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &6867875219380836279
 GameObject:
   m_ObjectHideFlags: 0
@@ -1702,9 +1702,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &7401286519742961114
 GameObject:
   m_ObjectHideFlags: 0
@@ -1840,9 +1840,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &7748396937288005725
 GameObject:
   m_ObjectHideFlags: 0
@@ -1978,9 +1978,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &8340846706728887902
 GameObject:
   m_ObjectHideFlags: 0
@@ -2116,9 +2116,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &8710143300583339548
 GameObject:
   m_ObjectHideFlags: 0
@@ -2253,9 +2253,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1 &9011347573272707759
 GameObject:
   m_ObjectHideFlags: 0
@@ -2392,9 +2392,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!1001 &590826135692596491
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2497,7 +2497,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4372464707520071884, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: m_text
-      value: "\"M\xC1Y PH\xC1T \u0110I\u1EC6N HO\xC0N TH\xC0NH: 0/3\"\n"
+      value: "\"GENERATORS COMPLETED: 0/3\"\n"
       objectReference: {fileID: 0}
     - target: {fileID: 4372464707520071884, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: m_fontSize
@@ -2749,7 +2749,7 @@ PrefabInstance:
       objectReference: {fileID: 21300000, guid: 1b42689ad46b4b8ead3fe1387b92c297, type: 3}
     - target: {fileID: 8718731807553951890, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: m_text
-      value: "\u0110\xD3NG DASHBOARD [C]\n"
+      value: "CLOSE DASHBOARD [C]\n"
       objectReference: {fileID: 0}
     - target: {fileID: 8718731807553951890, guid: 73745d0b7d2d9f74283b6834f0799c39, type: 3}
       propertyPath: m_fontSize

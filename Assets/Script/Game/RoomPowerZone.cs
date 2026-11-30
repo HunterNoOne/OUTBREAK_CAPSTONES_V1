@@ -14,7 +14,7 @@ namespace Outbreak.Game
 
         [Header("Room Identity")]
         [SerializeField] private string roomID = "ColdStorage";
-        [SerializeField] private string roomDisplayName = "Phòng Đông Lạnh";
+        [SerializeField] private string roomDisplayName = "Cold Storage";
 
         [Header("Power Requirements")]
         [Tooltip("Nếu bật, phòng này yêu cầu CẢ máy biến áp chính LẪN máy điều áp thứ cấp (Phòng Kỹ Thuật)")]

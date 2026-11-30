@@ -433,7 +433,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
             Debug.LogError($"[NetWorkManager] Host failed exception: {ex.Message}");
             ClearRunnerReference(runner);
-            OnHostFailed?.Invoke($"Thất bại: {ex.Message}");
+            OnHostFailed?.Invoke($"Failed: {ex.Message}");
         }
         finally
         {
@@ -504,7 +504,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
             Debug.LogError($"[JOIN FAILED] {ex.Message}");
             ClearRunnerReference(runner);
-            OnJoinFailed?.Invoke($"Thất bại: {ex.Message}");
+            OnJoinFailed?.Invoke($"Failed: {ex.Message}");
         }
         finally
         {

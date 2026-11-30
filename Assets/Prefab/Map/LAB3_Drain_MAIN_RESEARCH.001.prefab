@@ -652,7 +652,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.DrainCleanTask.DrainInteraction
   drainCleanTaskUI: {fileID: 0}
-  customPrompt: "D\u1ECDn c\u1ED1ng tho\xE1t kh\xED"
+  customPrompt: "Clean air vent"
   interactionDistance: 3
   isActiveDrain: 1
 --- !u!65 &1537859992931230221
@@ -689,6 +689,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskId: 
-  displayName: "D\u1ECDn C\u1ED1ng Tho\xE1t Kh\xED"
+  displayName: "Clean Air Vent"
   taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
   isMandatory: 1

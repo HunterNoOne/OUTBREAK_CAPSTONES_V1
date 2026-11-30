@@ -470,7 +470,7 @@ public class VivoxVoiceManager : NetworkBehaviour
             return $"Player_{Runner.LocalPlayer.PlayerId}";
         }
 
-        return "Người Chơi";
+        return "Player";
     }
 
     #endregion

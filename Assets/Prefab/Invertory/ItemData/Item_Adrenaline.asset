@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Item_Adrenaline
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_adrenaline
-  itemName: "Adrenaline Syringe"
-  description: "Instantly restores 100% Stamina and boosts movement speed temporarily."
+  itemName: Adrenaline Syringe
+  description: Instantly restores 100% Stamina and boosts movement speed temporarily.
   icon: {fileID: 21300000, guid: d1a7b003a1b2c3d4e5f6000000000003, type: 3}
   maxStack: 3
   itemType: 0

@@ -162,7 +162,7 @@ namespace Outbreak.UI
 
                 if (txtTimer != null)
                 {
-                    txtTimer.text = $"Tỉnh lại sau: {secondsCeil} giây";
+                    txtTimer.text = $"Recovering in: {secondsCeil}s";
                 }
 
                 if (txtTitle != null)
@@ -170,19 +170,19 @@ namespace Outbreak.UI
                     // Nếu thời gian dài > 2.5s (Súng điện tê liệt 4s)
                     if (timeRemaining > 2.5f)
                     {
-                        txtTitle.text = "TÊ LIỆT ĐIỆN";
+                        txtTitle.text = "ELECTROCUTED";
                         txtTitle.color = colorParalysis;
                     }
                     else
                     {
-                        txtTitle.text = "BỊ CHOÁNG";
+                        txtTitle.text = "STUNNED";
                         txtTitle.color = colorStunWarning;
                     }
                 }
 
                 if (txtSubHint != null)
                 {
-                    txtSubHint.text = "Không thể di chuyển hoặc tấn công!";
+                    txtSubHint.text = "Cannot move or attack!";
                 }
             }
         }

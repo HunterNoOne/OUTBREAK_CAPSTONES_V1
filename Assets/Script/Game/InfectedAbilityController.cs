@@ -211,9 +211,9 @@ namespace OUTBREAK.Game
         };
         public string FeverDisplayName => FeverForm switch
         {
-            1 => "Xung Hô Hấp",
-            2 => "Lao Suy Nhược",
-            _ => "Cơn Sốt"
+            1 => "Respiratory Surge",
+            2 => "Weakening Lunge",
+            _ => "Fever"
         };
         public byte FeverForm => _state == null ? (byte)0 : BranchOf(_state, InfectedSkillId.Fever);
         public bool IsFeverCasting => FeverCasting;
@@ -425,7 +425,7 @@ namespace OUTBREAK.Game
 
         public string GetTrackedTargetLabel()
         {
-            return TrackedTarget == PlayerRef.None ? "Không có mục tiêu" : $"Player {TrackedTarget.PlayerId}";
+            return TrackedTarget == PlayerRef.None ? "No target" : $"Player {TrackedTarget.PlayerId}";
         }
 
         public bool TryGetTrackedTargetPosition(out Vector3 position)
@@ -529,7 +529,7 @@ namespace OUTBREAK.Game
             if (_hud == null)
                 EnsureHud();
             if (_hud != null)
-                _hud.ShowNotice("Không phát hiện mục tiêu");
+                _hud.ShowNotice("No target detected");
         }
 
     }

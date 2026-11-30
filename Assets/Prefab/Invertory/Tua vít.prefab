@@ -156,7 +156,7 @@ MonoBehaviour:
   promptMessage: "Interact"
   maxInteractionDistance: 3
   itemId: item_repair_tool
-  itemName: "Tua v\xEDt "
+  itemName: "Screwdriver"
   amount: 1
   simulatePhysicsOnSpawn: 0
   _NetworkItemId:

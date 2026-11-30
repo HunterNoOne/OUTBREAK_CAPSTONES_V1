@@ -182,31 +182,31 @@ namespace Outbreak.CameraRepairTask
                 {
                     // Phím [Q] hiện trên keycap nên câu nhắc không ghi phím.
                     if (!SecurityCameraManager.CanBeSlimed(SlimeCameraIndex)) return string.Empty;
-                    if (IsSlimed()) return "Ống kính đã bị che";
+                    if (IsSlimed()) return "Lens is already covered";
                     if (TaskManager.Instance == null || TaskManager.Instance.Object == null
                         || !TaskManager.Instance.Object.IsValid)
-                        return "Hệ thống camera chưa sẵn sàng";
-                    if (actorState.IsIncapacitated) return "Không thể chọi chất nhờn lúc này";
+                        return "Camera system not ready";
+                    if (actorState.IsIncapacitated) return "Cannot throw slime right now";
                     if (PlayerInteractionDetector.TryResolveActor(player, out _, out _, out bool stunned, out _)
-                        && stunned) return "Đang choáng, chưa thể chọi chất nhờn";
+                        && stunned) return "Stunned, cannot throw slime";
                     float cooldown = TaskManager.Instance.CameraSlimeCooldownRemaining;
-                    if (cooldown > 0f) return $"Chất nhờn đang hồi ({Mathf.CeilToInt(cooldown)}s)";
+                    if (cooldown > 0f) return $"Slime on cooldown ({Mathf.CeilToInt(cooldown)}s)";
                     SecurityCameraPoint point = SecurityCameraManager.Instance.GetCameraPoint(SlimeCameraIndex);
-                    return point != null ? $"Chọi chất nhờn · {point.cameraCode} ({point.roomName.Trim()})"
-                        : "Chọi chất nhờn vào camera";
+                    return point != null ? $"Throw slime · {point.cameraCode} ({point.roomName.Trim()})"
+                        : "Throw slime at camera";
                 }
                 if (IsSlimed() && CanCleanSlime(actorState))
                 {
                     SecurityCameraPoint point = SecurityCameraManager.Instance != null
                         ? SecurityCameraManager.Instance.GetCameraPoint(SlimeCameraIndex) : null;
                     string key = actorState.IsDCA ? "Z" : "E";
-                    return point != null ? $"Giữ [{key}] Lau chất nhờn · {point.cameraCode}"
-                        : $"Giữ [{key}] Lau chất nhờn trên camera";
+                    return point != null ? $"Hold [{key}] Clean slime · {point.cameraCode}"
+                        : $"Hold [{key}] Clean slime off camera";
                 }
             }
 
             if (!isBroken) return string.Empty;
-            if (isRepaired) return "[E] Camera đã được sửa chữa ✓";
+            if (isRepaired) return "[E] Camera repaired ✓";
 
             var state = player != null ? player.GetComponent<PlayerState>() : null;
             if (state != null && state.IsNetworkReady && !state.IsSurvivor && !state.IsDCA)
@@ -219,10 +219,10 @@ namespace Outbreak.CameraRepairTask
 
             if (!hasTool || !hasGlass)
             {
-                return "[E] Cần phải có đồ nghề và lớp kính camera";
+                return "[E] Requires toolkit and camera lens";
             }
 
-            return $"Giữ [E] Tiến hành sửa camera";
+            return $"Hold [E] Repair camera";
         }
 
         public override void OnInteract(PlayerController player)

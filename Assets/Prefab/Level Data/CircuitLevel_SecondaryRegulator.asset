@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: CircuitLevel_SecondaryRegulator
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
   levelId: Level_SecondaryRegulator_TechRoom
-  levelTitle: "M\xE1y \u0110i\u1EC1u \xC1p Ph\u1EE5 - Ph\xF2ng K\u1EF9 Thu\u1EADt"
-  description: "C\xE2n b\u1EB1ng \u0111i\u1EC7n \xE1p t\u1EEB 24V v\u1EC1 \u0111\xFAng
-    15V \u0111\u1EC3 c\u1EA5p \u0111i\u1EC7n cho Ph\xF2ng K\u1EF9 Thu\u1EADt v\xE0
-    C\xE1nh Tay Robot."
+  levelTitle: "Secondary Regulator - Tech Room"
+  description: "Balance voltage from 24V to 15V to power the Tech Room and Robotic Arm."
   rows: 4
   cols: 4
   sourceVoltage: 24

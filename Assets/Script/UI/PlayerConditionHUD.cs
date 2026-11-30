@@ -33,7 +33,7 @@ public sealed class PlayerConditionHUD : MonoBehaviour
         downedGroup.alpha = valid ? downedBlend : 0f;
         downedGroup.blocksRaycasts = false;
         if (!valid) { HideSlots(); hitFlash.color = Color.clear; return; }
-        downedTimer.text = $"GỤC NGÃ  ·  {Mathf.CeilToInt(Mathf.Max(0f, Source.IncapacitationTimer))}s";
+        downedTimer.text = $"DOWNED  ·  {Mathf.CeilToInt(Mathf.Max(0f, Source.IncapacitationTimer))}s";
         bool hit = _sequence >= 0 && _sequence != Source.StatusHitSequence;
         _sequence = Source.StatusHitSequence;
         if (hit && !Source.IsInfected)
@@ -52,7 +52,7 @@ public sealed class PlayerConditionHUD : MonoBehaviour
             {
                 var view = slots[used++];
                 view.gameObject.SetActive(true);
-                string label = Source.CurrentDisease switch { DiseaseType.Weakness => "SUY NHƯỢC", DiseaseType.Paralysis => "TÊ LIỆT", DiseaseType.Bleeding => "CHẢY MÁU", _ => "KÍCH ĐỘNG" };
+                string label = Source.CurrentDisease switch { DiseaseType.Weakness => "WEAKENED", DiseaseType.Paralysis => "PARALYZED", DiseaseType.Bleeding => "BLEEDING", _ => "AGITATED" };
                 view.Refresh(100 + (int)Source.CurrentDisease, tier.icon, label, index + 1,
                     new Color(1f, 0.45f, 0.25f), true, 0f, 0f, hit && Source.LastStatusHit == TemporaryStatusEffect.None);
             }

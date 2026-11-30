@@ -108,7 +108,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskId: 
-  displayName: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  displayName: "Connect Wires"
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
   isMandatory: 1
 --- !u!114 &2262304137595665848
@@ -124,7 +124,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 0}
-  customPrompt: "N\u1ED1i D\xE2y \u0110i\u1EC7n"
+  customPrompt: "Connect Wires"
   interactionDistance: 3
 --- !u!114 &9174378643911970663
 MonoBehaviour:

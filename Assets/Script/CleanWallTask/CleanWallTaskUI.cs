@@ -477,7 +477,7 @@ namespace Outbreak.CleanWallTask
             int percent = Mathf.RoundToInt(progress * 100f);
 
             if (progressText != null)
-                progressText.text = $"Tiến độ: {percent}%";
+                progressText.text = $"Progress: {percent}%";
 
             if (progressBar != null)
                 progressBar.value = progress;
@@ -492,7 +492,7 @@ namespace Outbreak.CleanWallTask
             {
                 completedPanel.SetActive(true);
                 if (completedText != null)
-                    completedText.text = "✓ HOÀN THÀNH!\nTường đã được lau sạch bóng.";
+                    completedText.text = "✓ COMPLETED!\nThe wall is sparkling clean.";
             }
 
             // Gọi callback báo cáo hoàn thành cho DirtAreaInteraction
@@ -511,10 +511,10 @@ namespace Outbreak.CleanWallTask
         private void SetupUI()
         {
             if (titleText != null)
-                titleText.text = "Nhiệm Vụ: Lau Sạch Tường";
+                titleText.text = "Task: Clean the Wall";
 
             if (instructionText != null)
-                instructionText.text = "Nhấp và kéo chuột (khăn lau) để chà sạch mọi vết bẩn trên tường!";
+                instructionText.text = "Click and drag the cloth to scrub all stains off the wall!";
 
             if (completedPanel != null)
                 completedPanel.SetActive(false);

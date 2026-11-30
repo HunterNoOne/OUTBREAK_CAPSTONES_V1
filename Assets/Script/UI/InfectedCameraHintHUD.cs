@@ -133,8 +133,8 @@ public class InfectedCameraHintHUD : MonoBehaviour
                 marker.State = CameraRepairInteraction.IsWithinSlimeRange(feet, target.transform)
                     ? CameraState.Ready : CameraState.Far;
                 marker.Label.text = marker.State == CameraState.Ready
-                    ? $"{marker.Title}\n<size=75%>Ngắm vào + giữ [{(_localPlayer.IsDCA ? "Z" : "E")}] để lau</size>"
-                    : $"{marker.Title}\n<size=75%>Bị che · {Mathf.RoundToInt(marker.Distance)}m</size>";
+                    ? $"{marker.Title}\n<size=75%>Aim + hold [{(_localPlayer.IsDCA ? "Z" : "E")}] to wipe</size>"
+                    : $"{marker.Title}\n<size=75%>Blocked · {Mathf.RoundToInt(marker.Distance)}m</size>";
                 Color cleanColor = marker.State == CameraState.Ready ? ReadyColor : FarColor;
                 marker.IconImage.color = cleanColor;
                 marker.Label.color = cleanColor;
@@ -148,9 +148,9 @@ public class InfectedCameraHintHUD : MonoBehaviour
 
             marker.Label.text = marker.State switch
             {
-                CameraState.Slimed => $"{marker.Title}\n<size=75%>Đã che</size>",
-                CameraState.Ready => $"{marker.Title}\n<size=75%>Ngắm vào + [Q] để chọi</size>",
-                CameraState.Cooldown => $"{marker.Title}\n<size=75%>Chất nhờn hồi {Mathf.CeilToInt(cooldown)}s</size>",
+                CameraState.Slimed => $"{marker.Title}\n<size=75%>Blocked</size>",
+                CameraState.Ready => $"{marker.Title}\n<size=75%>Aim + [Q] to spit</size>",
+                CameraState.Cooldown => $"{marker.Title}\n<size=75%>Slime cooldown {Mathf.CeilToInt(cooldown)}s</size>",
                 _ => $"{marker.Title}\n<size=75%>{Mathf.RoundToInt(marker.Distance)}m</size>"
             };
             Color color = marker.State switch

@@ -89,21 +89,21 @@ public sealed partial class StaminaHUD
     private string GetStateLabel()
     {
         if (IsSprintBlockedByStatus())
-            return playerState != null && playerState.IsIncapacitated ? "GỤC NGÃ" : "CHỈ ĐI BỘ";
+            return playerState != null && playerState.IsIncapacitated ? "DOWNED" : "WALK ONLY";
 
         if (source.IsExhausted)
-            return "KIỆT SỨC";
+            return "EXHAUSTED";
 
         switch (source.State)
         {
             case MovementState.Running:
-                return "ĐANG CHẠY";
+                return "SPRINTING";
             case MovementState.SlowWalking:
-                return "ĐI CHẬM  |  IM LẶNG";
+                return "CROUCH  |  SILENT";
             case MovementState.Walking:
-                return source.CurrentStamina < source.MaxStamina ? "ĐANG HỒI PHỤC" : "DI CHUYỂN";
+                return source.CurrentStamina < source.MaxStamina ? "RECOVERING" : "MOVING";
             default:
-                return source.CurrentStamina < source.MaxStamina ? "ĐANG HỒI PHỤC" : "ĐỨNG YÊN";
+                return source.CurrentStamina < source.MaxStamina ? "RECOVERING" : "IDLE";
         }
     }
 

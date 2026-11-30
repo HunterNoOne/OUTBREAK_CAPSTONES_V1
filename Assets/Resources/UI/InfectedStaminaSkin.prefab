@@ -265,7 +265,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u0110\u1EE8NG Y\xCAN"
+  m_Text: "IDLE"
 --- !u!114 &8726353533852651020
 MonoBehaviour:
   m_ObjectHideFlags: 0

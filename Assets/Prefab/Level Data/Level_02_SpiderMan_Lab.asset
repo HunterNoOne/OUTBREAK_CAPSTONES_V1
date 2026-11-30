@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: Level_02_SpiderMan_Lab
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
   levelId: Level_02_SpiderMan_Lab
-  levelTitle: "Level 2: Th\xED Nghi\u1EC7m Spider-Man (8V \u2794 5V)"
-  description: "T\u1EF1 tay l\u1EAFp r\xE1p linh ki\u1EC7n t\u1EEB khay v\xE0o c\xE1c
-    \u1ED5 c\u1EAFm m\u1EDD (Ghost Sockets) \u0111\u1EC3 gi\u1EA3m \u0111i\u1EC7n
-    \xE1p t\u1EEB 8V v\u1EC1 5V."
+  levelTitle: "Level 2: Spider-Man Lab (8V ➔ 5V)"
+  description: "Place components from the tray into the Ghost Sockets to reduce voltage from 8V to 5V."
   rows: 4
   cols: 4
   sourceVoltage: 8

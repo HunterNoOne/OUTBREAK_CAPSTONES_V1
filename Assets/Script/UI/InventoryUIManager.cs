@@ -334,7 +334,7 @@ namespace Outbreak.UI
                     var tmp = headerTxt.GetComponent<TextMeshProUGUI>() ?? headerTxt.GetComponentInChildren<TextMeshProUGUI>();
                     if (tmp != null)
                     {
-                        tmp.text = "KHO TRANG BỊ  <size=85%><color=#8492A6>[B]</color></size>";
+                        tmp.text = "INVENTORY  <size=85%><color=#8492A6>[B]</color></size>";
                         tmp.color = new Color(0.863f, 0.898f, 0.922f, 1.00f); // #DCE5EB
                         tmp.fontSize = 14f;
                         tmp.fontStyle = FontStyles.Bold;
@@ -655,7 +655,7 @@ namespace Outbreak.UI
                             string name = d != null ? d.itemName : it.ItemId.ToString();
 
                             _inventorySource.RequestDropItemAtSlot(dropIndex, isThrow: false);
-                            ItemToastNotificationUI.ShowNotification($"Đã thả {name} xuống đất!");
+                            ItemToastNotificationUI.ShowNotification($"Dropped {name}!");
                         }
                     }
                 }
@@ -734,7 +734,7 @@ namespace Outbreak.UI
 
                 _inventorySource.RequestSwapItems(fromIndex, targetToolbarSlot);
                 SelectSlot(targetToolbarSlot);
-                ItemToastNotificationUI.ShowNotification($"Đã đưa {itemName} lên thanh phím tắt (Ô {targetToolbarSlot + 1})!");
+                ItemToastNotificationUI.ShowNotification($"Assigned {itemName} to hotbar (Slot {targetToolbarSlot + 1})!");
             }
             else
             {
@@ -752,11 +752,11 @@ namespace Outbreak.UI
                 if (targetBagSlot != -1)
                 {
                     _inventorySource.RequestSwapItems(fromIndex, targetBagSlot);
-                    ItemToastNotificationUI.ShowNotification($"Đã cất {itemName} vào túi đồ!");
+                    ItemToastNotificationUI.ShowNotification($"Stored {itemName} in inventory!");
                 }
                 else
                 {
-                    ItemToastNotificationUI.ShowNotification("Túi đồ đã đầy!");
+                    ItemToastNotificationUI.ShowNotification("Inventory is full!");
                 }
             }
         }
@@ -781,35 +781,35 @@ namespace Outbreak.UI
                     if (data != null)
                     {
                         string itemIdLower = data.itemId.ToLower();
-                        string useMsg = $"Đã sử dụng {data.itemName}!";
+                        string useMsg = $"Used {data.itemName}!";
                         if (itemIdLower.Contains("adrenaline"))
                         {
-                            useMsg = "Đã tiêm Ống Tiêm Adrenaline! (+100% Thể Lực)";
+                            useMsg = "Injected Adrenaline Syringe! (+100% Stamina)";
                             StatusBuffHUD.TriggerAdrenalineBuff(10f);
                         }
                         else if (itemIdLower.Contains("gloves"))
                         {
-                            useMsg = "Đã đeo Găng Tay Tiệt Trùng! (+30% Sửa máy)";
+                            useMsg = "Equipped Sterile Gloves! (+30% Repair Speed)";
                             StatusBuffHUD.TriggerGlovesBuff();
                         }
                         else if (itemIdLower.Contains("sedative") || itemIdLower.Contains("pill"))
                         {
-                            useMsg = "Đã uống Thuốc An Thần! (Giảm căng thẳng)";
+                            useMsg = "Took Sedative! (Stress reduced)";
                             StatusBuffHUD.TriggerSedativeBuff(30f);
                         }
                         else if (itemIdLower.Contains("mask"))
                         {
-                            useMsg = "Đã đeo Khẩu Trang Y Tế! (Bảo hộ)";
+                            useMsg = "Equipped Medical Mask! (Protection)";
                             StatusBuffHUD.TriggerMaskBuff();
                         }
                         else if (itemIdLower.Contains("vitamin") || itemIdLower.Contains("immunity"))
                         {
-                            useMsg = "+ Đã dùng Vitamin C! (Tăng 50% đề kháng, chống lây nhiễm 3 phút)";
+                            useMsg = "+ Used Vitamin C! (+50% immunity, blocks infection for 3 min)";
                             StatusBuffHUD.TriggerImmunityBuff(180f);
                         }
                         else if (itemIdLower.Contains("vaccine_fever"))
                         {
-                            useMsg = "+ Đã tiêm Ống Tiêm Hạ Sốt! (Ổn định thân nhiệt, phòng ngừa sốt 60s, +25 Thể Lực)";
+                            useMsg = "+ Injected Fever Vaccine! (Stabilizes temperature, prevents fever 60s, +25 Stamina)";
                             StatusBuffHUD.TriggerFeverReliefBuff(60f);
                         }
 

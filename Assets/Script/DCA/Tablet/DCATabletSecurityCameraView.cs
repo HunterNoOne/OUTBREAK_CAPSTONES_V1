@@ -37,7 +37,7 @@ namespace OUTBREAK.DCA
 
         protected override void OnViewEntered()
         {
-            Log("Camera an ninh (CCTV) | [E] hoặc [ESC] Đóng");
+            Log("Security Cameras (CCTV) | [E] or [ESC] Close");
 
             int slotCount = _rawImages != null && _rawImages.Length > 0 ? _rawImages.Length : DefaultSlotCount;
             var camMgr = ResolveCameraManager();

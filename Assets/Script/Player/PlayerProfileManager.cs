@@ -93,20 +93,20 @@ namespace OUTBREAK
         {
             if (string.IsNullOrWhiteSpace(name))
             {
-                errorMessage = "Biệt danh không được để trống!";
+                errorMessage = "Nickname cannot be empty!";
                 return false;
             }
 
             string trimmed = name.Trim();
             if (trimmed.Length < MIN_NICKNAME_LENGTH)
             {
-                errorMessage = $"Biệt danh phải có tối thiểu {MIN_NICKNAME_LENGTH} ký tự!";
+                errorMessage = $"Nickname must be at least {MIN_NICKNAME_LENGTH} characters!";
                 return false;
             }
 
             if (trimmed.Length > MAX_NICKNAME_LENGTH)
             {
-                errorMessage = $"Biệt danh không được vượt quá {MAX_NICKNAME_LENGTH} ký tự!";
+                errorMessage = $"Nickname cannot exceed {MAX_NICKNAME_LENGTH} characters!";
                 return false;
             }
 
@@ -114,7 +114,7 @@ namespace OUTBREAK
             {
                 if (!char.IsLetterOrDigit(c) && c != '_' && c != '-' && c != ' ')
                 {
-                    errorMessage = "Chỉ được dùng chữ cái, chữ số, khoảng trắng, '_' hoặc '-'!";
+                    errorMessage = "Only letters, numbers, spaces, '_' or '-' are allowed!";
                     return false;
                 }
             }

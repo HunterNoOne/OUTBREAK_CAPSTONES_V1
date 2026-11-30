@@ -24,7 +24,7 @@ namespace Outbreak.DrainCleanTask
 
         [Header("Interaction Settings")]
         [Tooltip("Prompt hiển thị khi người chơi lại gần nắp cống")]
-        [SerializeField] private string customPrompt = "Dọn cống thoát khí";
+        [SerializeField] private string customPrompt = "Clean vent drain";
 
         [Tooltip("Khoảng cách tối đa để tương tác (mét)")]
         [SerializeField] private float interactionDistance = 4.5f;
@@ -215,7 +215,7 @@ namespace Outbreak.DrainCleanTask
         public string GetInteractionPrompt(PlayerController player)
         {
             if (_taskDone)
-                return "Cống thoát khí đã được dọn sạch [OK]";
+                return "Vent drain cleaned [OK]";
 
             // Nếu cống này không được chọn trong trận -> không hiện prompt E
             if (!isActiveDrain)
@@ -225,7 +225,7 @@ namespace Outbreak.DrainCleanTask
             Fusion.PlayerRef localRef = (player != null && player.Runner != null) ? player.Runner.LocalPlayer : Fusion.PlayerRef.None;
             if (_taskObj != null && TaskManager.Instance != null && TaskManager.Instance.IsTaskBeingWorkedByOther(_taskObj, localRef))
             {
-                return "Đang có đồng đội dọn dẹp...";
+                return "A teammate is cleaning...";
             }
 
             return $"[E] {customPrompt}";

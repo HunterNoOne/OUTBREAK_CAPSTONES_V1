@@ -22,9 +22,9 @@ namespace OUTBREAK.DCA
         [Header("UI Label (Tùy chọn)")]
         [SerializeField] private TextMeshProUGUI btnLabel;
 
-        [SerializeField] private string labelWhenOpen   = "🔒 KHÓA BIO DOOR";
-        [SerializeField] private string labelWhenClosed = "⏳ ĐANG KHÓA...";
-        [SerializeField] private string labelCooldown   = "⏳ HỒI CHIÊU...";
+        [SerializeField] private string labelWhenOpen   = "🔒 LOCK BIO DOOR";
+        [SerializeField] private string labelWhenClosed = "⏳ LOCKING...";
+        [SerializeField] private string labelCooldown   = "⏳ COOLDOWN...";
 
         private const float BindingRetryInterval = 1f;
         private const float StatusRefreshInterval = 0.2f;
@@ -307,7 +307,7 @@ namespace OUTBREAK.DCA
             // Kiểm tra quyền DCA qua Dashboard (nếu có)
             if (DCADashboardController.Instance != null)
             {
-                if (!DCADashboardController.Instance.TryPerformDCAAction($"Khóa Bio Doors ({gameObject.name})"))
+                if (!DCADashboardController.Instance.TryPerformDCAAction($"Lock Bio Doors ({gameObject.name})"))
                     return;
             }
 
@@ -410,10 +410,10 @@ namespace OUTBREAK.DCA
             if (Outbreak.Game.PowerGridManager.Instance != null && !Outbreak.Game.PowerGridManager.Instance.IsMainPowerOnline)
             {
                 if (!Outbreak.Game.PowerGridManager.Instance.IsMainGeneratorOnline)
-                    return "[!] HẾT NHIÊN LIỆU PHÁT ĐIỆN";
+                    return "[!] GENERATOR OUT OF FUEL";
                 if (!Outbreak.Game.PowerGridManager.Instance.IsMainTransformerOnline)
-                    return "[!] HỎNG BIẾN ÁP CHÍNH";
-                return "[!] MẤT ĐIỆN TỔNG";
+                    return "[!] MAIN TRANSFORMER DAMAGED";
+                return "[!] MAIN POWER OUTAGE";
             }
 
             if (bioAutoDoors != null)
@@ -424,17 +424,17 @@ namespace OUTBREAK.DCA
                     {
                         if (door.Zone.RequiresSecondaryRegulator && Outbreak.Game.PowerGridManager.Instance != null && !Outbreak.Game.PowerGridManager.Instance.IsSecondaryRegulatorOnline)
                         {
-                            return "[!] HỎNG BIẾN ÁP PHỤ (TECH)";
+                            return "[!] SECONDARY REGULATOR DAMAGED (TECH)";
                         }
                         if (door.Zone.HasEBoxes && !door.Zone.IsRoomPowered)
                         {
-                            return "[!] HỎNG HỘP E-BOX PHÒNG";
+                            return "[!] ROOM E-BOX DAMAGED";
                         }
                     }
                 }
             }
 
-            return "[!] CỬA MẤT ĐIỆN";
+            return "[!] DOOR UNPOWERED";
         }
     }
 }

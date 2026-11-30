@@ -96,12 +96,12 @@ namespace Outbreak.CameraRepairTask
 
         public static string GetFriendlyCameraLocation(string camName)
         {
-            if (string.IsNullOrEmpty(camName)) return "Khu Vực";
+            if (string.IsNullOrEmpty(camName)) return "Area";
             if (camName.Contains("STORAGE")) return "Kho";
-            if (camName.Contains("GEN_AUX")) return "Máy Phát";
-            if (camName.Contains("MEDICAL")) return "Y Tế";
-            if (camName.Contains("SECRET_LAB")) return "Lab Kín";
-            if (camName.Contains("BIOLOGY")) return "Sinh Học";
+            if (camName.Contains("GEN_AUX")) return "Aux Generator";
+            if (camName.Contains("MEDICAL")) return "Medical";
+            if (camName.Contains("SECRET_LAB")) return "Secret Lab";
+            if (camName.Contains("BIOLOGY")) return "Biology";
             if (camName.Contains("POI_ALPHA")) return "Khu Alpha";
             return camName;
         }
@@ -324,7 +324,7 @@ namespace Outbreak.CameraRepairTask
                 if (brokenCameraIndex >= 0 && brokenCameraIndex < cameraList.Count)
                 {
                     string loc = GetFriendlyCameraLocation(cameraList[brokenCameraIndex].cameraName);
-                    taskObject.displayName = $"Sửa Camera ({loc})";
+                    taskObject.displayName = $"Repair Camera ({loc})";
                 }
                 taskObject.Activate();
             }

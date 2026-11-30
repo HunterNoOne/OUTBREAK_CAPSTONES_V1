@@ -233,7 +233,7 @@ namespace Outbreak.Infected
             if (Object == null || !Object.IsValid || !HasInputAuthority) return;
             if (_playerState != null && _playerState.IsNetworkReady && !_playerState.IsInfected) return;
 
-            DrawNPCDetentionPanel("BỊ TRÓI VÀ NHỐT");
+            DrawNPCDetentionPanel("RESTRAINED & DETAINED");
         }
 
         public void ApplyKnockback(Vector3 force, float stunDuration = 0.5f)

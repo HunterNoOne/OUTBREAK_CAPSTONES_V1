@@ -538,10 +538,10 @@ namespace Outbreak.DrainCleanTask
                 completedPanel.SetActive(true);
 
             if (completedText != null)
-                completedText.text = "ĐÃ DỌN SẠCH CỐNG THOÁT KHÍ! [OK]";
+                completedText.text = "VENT DRAIN CLEANED! [OK]";
 
             if (instructionText != null)
-                instructionText.text = "Nhiệm vụ hoàn thành!";
+                instructionText.text = "Task completed!";
 
             // Gọi callback kết quả minigame
             var cb = _minigameResultCallback;
@@ -569,24 +569,24 @@ namespace Outbreak.DrainCleanTask
         private void UpdateUI()
         {
             if (titleText != null)
-                titleText.text = "DỌN CỐNG THOÁT KHÍ";
+                titleText.text = "CLEAN VENT DRAIN";
 
             if (!_isLidOpened)
             {
                 if (instructionText != null)
-                    instructionText.text = "Bấm vào nắp cống (LabDrain) để mở!";
+                    instructionText.text = "Click the drain cover (LabDrain) to open!";
 
                 if (trashRemainingText != null)
-                    trashRemainingText.text = "Nắp cống đang đóng";
+                    trashRemainingText.text = "Drain cover is closed";
             }
             else if (!_isCompleted)
             {
                 int remaining = Mathf.Max(0, _totalTrashCount - _cleanedTrashCount);
                 if (instructionText != null)
-                    instructionText.text = "Bấm vào các rác bên trong để dọn dẹp!";
+                    instructionText.text = "Click the debris inside to clear it!";
 
                 if (trashRemainingText != null)
-                    trashRemainingText.text = $"Rác còn lại: {remaining}/{_totalTrashCount}";
+                    trashRemainingText.text = $"Debris remaining: {remaining}/{_totalTrashCount}";
             }
         }
 

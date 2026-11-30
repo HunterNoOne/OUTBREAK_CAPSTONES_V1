@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: Level_01_Basics
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
   levelId: Level_01_Basics
-  levelTitle: "Level 1: C\u01A1 B\u1EA3n (24V \u2794 15V)"
-  description: "Xoay c\xE1c \u0111o\u1EA1n m\u1EA1ch tr\xEAn b\xE0n \u0111\u1EC3
-    d\u1EABn ngu\u1ED3n 24V qua c\xE1c b\u1ED9 gi\u1EA3m \xE1p (-5V, -4V) v\u1EC1
-    \u0111\xFAng 15V."
+  levelTitle: "Level 1: Basics (24V ➔ 15V)"
+  description: "Rotate circuit segments to route 24V through step-down reducers (-5V, -4V) to 15V."
   rows: 4
   cols: 4
   sourceVoltage: 24

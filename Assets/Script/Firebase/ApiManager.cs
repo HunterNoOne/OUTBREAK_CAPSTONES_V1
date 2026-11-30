@@ -127,9 +127,9 @@ public partial class ApiManager : MonoBehaviour
                 if (directProfile != null && !string.IsNullOrEmpty(directProfile.uid))
                 {
                     GameSession.CurrentUser = directProfile;
-                    return (true, "Đăng nhập thành công!", directProfile);
+                    return (true, "Login successful!", directProfile);
                 }
-                return (false, "Phản hồi dữ liệu từ máy chủ không hợp lệ.", null);
+                return (false, "Invalid data response from server.", null);
             }
 
             UserProfileData profile = loginData.profile;
@@ -137,11 +137,11 @@ public partial class ApiManager : MonoBehaviour
             GameSession.FirebaseIdToken = loginData.idToken;
 
             Debug.Log($"[ApiManager] Login success: uid={profile.uid}, username={profile.username}");
-            return (true, "Đăng nhập thành công!", profile);
+            return (true, "Login successful!", profile);
         }
         catch (Exception ex)
         {
-            return (false, $"Lỗi parse profile: {ex.Message}", null);
+            return (false, $"Failed to parse profile: {ex.Message}", null);
         }
     }
 
@@ -209,7 +209,7 @@ public partial class ApiManager : MonoBehaviour
         }
 
         Debug.Log($"[ApiManager] SendOtp success: {responseText}");
-        return (true, "Mã xác thực OTP đã được gửi đến email của bạn.");
+        return (true, "An OTP verification code has been sent to your email.");
     }
 
     /// <summary>
@@ -256,16 +256,16 @@ public partial class ApiManager : MonoBehaviour
             UserProfileData profile = JsonUtility.FromJson<UserProfileData>(responseText);
             if (profile == null || string.IsNullOrEmpty(profile.uid))
             {
-                return (false, "Phản hồi dữ liệu người dùng từ máy chủ không hợp lệ.", null);
+                return (false, "Invalid user data response from server.", null);
             }
 
             GameSession.CurrentUser = profile;
             Debug.Log($"[ApiManager] RegisterConfirm success: uid={profile.uid}, username={profile.username}");
-            return (true, "Đăng ký tài khoản thành công!", profile);
+            return (true, "Account registered successfully!", profile);
         }
         catch (Exception ex)
         {
-            return (false, $"Lỗi parse dữ liệu người dùng: {ex.Message}", null);
+            return (false, $"Failed to parse user data: {ex.Message}", null);
         }
     }
 
@@ -279,7 +279,7 @@ public partial class ApiManager : MonoBehaviour
         if (string.IsNullOrEmpty(uid) || string.IsNullOrEmpty(sessionId))
         {
             Debug.LogWarning($"[ApiManager] ValidateSession skipped: uid='{uid}', sessionId='{sessionId}'");
-            return (false, "UID hoặc SessionId rỗng.");
+            return (false, "UID or SessionId is empty.");
         }
 
         string url  = $"{GetBaseUrl()}/api/auth/validate-session";
@@ -317,7 +317,7 @@ public partial class ApiManager : MonoBehaviour
             bool isValid = responseText.IndexOf("\"isValid\":true", StringComparison.OrdinalIgnoreCase) >= 0
                         || responseText.IndexOf("\"isValid\": true", StringComparison.OrdinalIgnoreCase) >= 0;
             Debug.Log($"[ApiManager] ValidateSession isValid={isValid}");
-            return (isValid, isValid ? "OK" : "Session không hợp lệ.");
+            return (isValid, isValid ? "OK" : "Invalid session.");
         }
         catch (Exception ex)
         {
@@ -334,7 +334,7 @@ public partial class ApiManager : MonoBehaviour
         string idToken = GameSession.FirebaseIdToken;
         if (string.IsNullOrEmpty(idToken))
         {
-            return new PurchaseMapResponseData { success = false, error = "Chưa đăng nhập hoặc thiếu token xác thực." };
+            return new PurchaseMapResponseData { success = false, error = "Not logged in or missing auth token." };
         }
 
         string body = JsonUtility.ToJson(new PurchaseMapRequestData { mapId = mapId });

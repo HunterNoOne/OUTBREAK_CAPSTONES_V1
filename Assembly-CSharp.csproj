@@ -410,6 +410,7 @@
     <Compile Include="Assets\Script\NPC\StunVFX.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemDispenserInteractable.cs" />
+    <Compile Include="Assets\Script\Audio\MapBioAmbientAudioController.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\FuelGeneratorInteractable.cs" />
     <Compile Include="Assets\Script\Game\TaskManager.Acts.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />

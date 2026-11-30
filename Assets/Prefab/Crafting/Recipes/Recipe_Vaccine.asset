@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Recipe_Vaccine
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Crafting.CraftingRecipe
   recipeId: recipe_vaccine
-  displayName: "\u1ED0ng Ti\xEAm Vaccine"
-  description: "Ch\u1EBF t\u1EEB m\u1EABu c\xE2y thu ho\u1EA1ch. D\xF9ng \u0111\u1EC3 c\u1EE9u v\xE0 gi\u1EA3i \u0111\u1ED9c."
+  displayName: "Vaccine Syringe"
+  description: "Crafted from harvested plant samples. Used to heal and cure infection."
   icon: {fileID: 21300000, guid: d1a7b002a1b2c3d4e5f6000000000002, type: 3}
   stationType: 0
   ingredients:

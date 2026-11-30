@@ -76,7 +76,7 @@ namespace Outbreak.Game.Workflow
             var state = _trackedPlayer.GetComponent<PlayerState>();
             if (state != null && state.IsIncapacitated)
             {
-                TriggerThreat("Người chơi đã bị tấn công hạ gục!");
+                TriggerThreat("Player was attacked and incapacitated!");
                 return;
             }
 
@@ -102,7 +102,7 @@ namespace Outbreak.Game.Workflow
                 float dist = Vector3.Distance(ps.transform.position, playerPos);
                 if (dist <= dangerRadius)
                 {
-                    TriggerThreat($"⚠️ CẢNH BÁO: Phát hiện Infected đang áp sát ({dist:F1}m)!");
+                    TriggerThreat($"⚠️ WARNING: Infected approaching ({dist:F1}m)!");
                     return;
                 }
             }

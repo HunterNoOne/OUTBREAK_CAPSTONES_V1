@@ -625,8 +625,8 @@ namespace OUTBREAK.Lobby
             Debug.Log($"<color=#FFD700>[LobbyCoordinator] PHƯƠNG ÁN 2: Host đã ngắt kết nối! Bắt đầu chuyển giao phòng {roomCode} lên làm Chủ phòng mới...</color>");
 
             OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading(
-                "Chuyển Giao Chủ Phòng",
-                "Chủ phòng trước đã rời phòng.\nĐang tự động chuyển giao quyền Chủ phòng cho bạn..."
+                "Host Migration",
+                "The previous host has left the room.\nAutomatically transferring host privileges to you..."
             );
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();

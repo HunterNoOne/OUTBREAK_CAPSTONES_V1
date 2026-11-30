@@ -106,7 +106,7 @@ namespace Outbreak.Character
         }
 
         /// <summary>Draws the shared IMGUI countdown panel when detained by an NPC.</summary>
-        protected void DrawNPCDetentionPanel(string title = "BỊ TRÓI")
+        protected void DrawNPCDetentionPanel(string title = "RESTRAINED")
         {
             if (NPCDetentionPanelTimeRemaining <= 0f) return;
 
@@ -135,7 +135,7 @@ namespace Outbreak.Character
                 normal = { textColor = Color.white }
             };
             GUI.Label(new Rect(panel.x, panel.y + 49f, panel.width, 30f),
-                $"Được thả sau: {Mathf.CeilToInt(NPCDetentionPanelTimeRemaining)} giây", timerStyle);
+                $"Released in: {Mathf.CeilToInt(NPCDetentionPanelTimeRemaining)}s", timerStyle);
         }
     }
 }

@@ -460,7 +460,7 @@ namespace Outbreak.CircuitMinigame
         {
             if (CircuitMinigameManager.Instance != null && CircuitMinigameManager.Instance.IsOpen)
             {
-                CircuitMinigameManager.Instance.ClosePuzzle(false, "Người chơi hủy tương tác");
+                CircuitMinigameManager.Instance.ClosePuzzle(false, "Player cancelled interaction");
             }
         }
 

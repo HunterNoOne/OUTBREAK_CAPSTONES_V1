@@ -114,7 +114,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (escPressed)
             {
                 Debug.Log("[GeneratorPuzzle] Người chơi nhấn ESC để đóng bảng điều khiển.");
-                ClosePuzzle(false, "Người chơi chủ động đóng bằng phím ESC");
+                ClosePuzzle(false, "Player closed panel with ESC");
             }
         }
 
@@ -134,7 +134,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (playerState != null && playerState.IsIncapacitated)
             {
                 Debug.LogWarning("[GeneratorPuzzle] Người chơi bị hạ gục! Tự động thoát bảng điều khiển.");
-                ClosePuzzle(true, "Người chơi bị tấn công / gục ngã");
+                ClosePuzzle(true, "Player attacked / incapacitated");
                 return;
             }
 
@@ -165,7 +165,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 if (dist <= infectedDangerRadius)
                 {
                     Debug.LogWarning($"<color=red><b>[GeneratorPuzzle] NGUY HIỂM!</b></color> Phát hiện Infected ({ps.name}) ở cự ly {dist:F1}m! Tự động thoát khẩn cấp!");
-                    ClosePuzzle(true, $"Phát hiện Infected áp sát ({dist:F1}m)");
+                    ClosePuzzle(true, $"Infected approaching ({dist:F1}m)");
                     break;
                 }
             }
@@ -391,7 +391,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
         private void AutoCloseOnComplete()
         {
-            ClosePuzzle(false, "Hoàn thành toàn bộ minigame");
+            ClosePuzzle(false, "Minigame completed");
         }
 
         public void FailPuzzle()
@@ -399,7 +399,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             Debug.LogWarning("[GeneratorPuzzle] Giải sai! Máy phát chập điện.");
             currentStage = PuzzleStage.None;
             OnPuzzleFailed?.Invoke();
-            ClosePuzzle(false, "Thất bại");
+            ClosePuzzle(false, "Failed");
         }
 
         private GeneratorPuzzleInteractable FindNearestGenerator(Vector3 pos)

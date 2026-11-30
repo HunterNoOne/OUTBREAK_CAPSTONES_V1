@@ -58,7 +58,7 @@ namespace Outbreak.PasswordDoor
             if (!string.IsNullOrEmpty(feedback))
             {
                 display = $"[{feedback}]\n{question} = {input}";
-                col = (feedback.Contains("CORRECT") || feedback.Contains("ĐÚNG")) ? colorSuccess : colorError;
+                col = (feedback.Contains("CORRECT") || feedback.Contains("CORRECT")) ? colorSuccess : colorError;
             }
             else
             {

@@ -182,7 +182,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.DCA.AutoDoorController
   roomName: Room_Default
-  doorDisplayName: "C\u1EEDa T\u1EF1 \u0110\u1ED9ng"
+  doorDisplayName: "Auto Door"
   doorAnimator: {fileID: 0}
   closedBoolParam: IsClosed
   doorLeft: {fileID: 0}

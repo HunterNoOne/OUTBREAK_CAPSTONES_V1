@@ -14,7 +14,7 @@ namespace OUTBREAK.DCA
         [Header("Room & Door Info")]
         [Tooltip("Tên phòng hoặc mã nhận diện cửa (ví dụ: Room_LabA, Room_MainHall)")]
         [SerializeField] private string roomName = "Room_Default";
-        [SerializeField] private string doorDisplayName = "Cửa Tự Động";
+        [SerializeField] private string doorDisplayName = "Auto Door";
 
         [Header("Animator Setup (BẮT BUỘC)")]
         [SerializeField] private Animator doorAnimator;

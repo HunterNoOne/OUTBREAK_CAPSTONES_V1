@@ -209,13 +209,13 @@ public class FirebaseAuthManager : MonoBehaviour
         }
         else
         {
-            OnLoginFailed?.Invoke("Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau.");
+            OnLoginFailed?.Invoke("Unable to connect to authentication server. Please try again later.");
         }
         }
         catch (Exception ex)
         {
             Debug.LogError($"[FirebaseAuthManager] LoginWithEmail exception: {ex.Message}");
-            OnLoginFailed?.Invoke("Đăng nhập thất bại do lỗi hệ thống. Vui lòng thử lại.");
+            OnLoginFailed?.Invoke("Login failed due to a system error. Please try again.");
         }
     }
 
@@ -233,7 +233,7 @@ public class FirebaseAuthManager : MonoBehaviour
         if (GoogleAuthHelper.Instance == null)
         {
             Debug.LogError("[FirebaseAuthManager] GoogleAuthHelper component missing.");
-            OnLoginFailed?.Invoke("Tính năng đăng nhập Google chưa sẵn sàng.");
+            OnLoginFailed?.Invoke("Google Sign-In is not ready yet.");
             return;
         }
 
@@ -242,7 +242,7 @@ public class FirebaseAuthManager : MonoBehaviour
 
         if (string.IsNullOrEmpty(googleIdToken))
         {
-            OnLoginFailed?.Invoke("Đăng nhập Google đã bị hủy hoặc hết thời gian.");
+            OnLoginFailed?.Invoke("Google Sign-In was cancelled or timed out.");
             return;
         }
 
@@ -321,7 +321,7 @@ public class FirebaseAuthManager : MonoBehaviour
         catch (Exception ex)
         {
             Debug.LogError($"[FirebaseAuthManager] LoginWithGoogle exception: {ex.Message}");
-            OnLoginFailed?.Invoke("Đăng nhập Google thất bại do lỗi hệ thống. Vui lòng thử lại.");
+            OnLoginFailed?.Invoke("Google Sign-In failed due to a system error. Please try again.");
         }
     }
 
@@ -333,13 +333,13 @@ public class FirebaseAuthManager : MonoBehaviour
     {
         if (_auth == null || _auth.CurrentUser == null)
         {
-            onComplete?.Invoke(false, "Chưa đăng nhập vào tài khoản.");
+            onComplete?.Invoke(false, "Not signed in to an account.");
             return;
         }
 
         if (GoogleAuthHelper.Instance == null)
         {
-            onComplete?.Invoke(false, "Tính năng liên kết Google chưa sẵn sàng.");
+            onComplete?.Invoke(false, "Google account linking is not ready yet.");
             return;
         }
 
@@ -349,7 +349,7 @@ public class FirebaseAuthManager : MonoBehaviour
             string googleIdToken = await GoogleAuthHelper.Instance.StartGoogleSignInAsync();
             if (string.IsNullOrEmpty(googleIdToken))
             {
-                onComplete?.Invoke(false, "Đã hủy liên kết Google hoặc hết thời gian.");
+                onComplete?.Invoke(false, "Google account linking was cancelled or timed out.");
                 return;
             }
 
@@ -595,7 +595,7 @@ public class FirebaseAuthManager : MonoBehaviour
         {
             if (ApiManager.Instance == null)
             {
-                OnOtpSendFailed?.Invoke("Máy chủ chưa sẵn sàng. Vui lòng thử lại.");
+                OnOtpSendFailed?.Invoke("Server is not ready. Please try again.");
                 return;
             }
 
@@ -612,7 +612,7 @@ public class FirebaseAuthManager : MonoBehaviour
         catch (Exception ex)
         {
             Debug.LogError($"[FirebaseAuthManager] SendRegisterOtp exception: {ex.Message}");
-            OnOtpSendFailed?.Invoke("Không thể gửi mã OTP. Vui lòng thử lại.");
+            OnOtpSendFailed?.Invoke("Unable to send OTP code. Please try again.");
         }
     }
 
@@ -625,7 +625,7 @@ public class FirebaseAuthManager : MonoBehaviour
         {
             if (ApiManager.Instance == null)
             {
-                OnRegisterFailed?.Invoke("Máy chủ chưa sẵn sàng. Vui lòng thử lại.");
+                OnRegisterFailed?.Invoke("Server is not ready. Please try again.");
                 return;
             }
 
@@ -663,13 +663,13 @@ public class FirebaseAuthManager : MonoBehaviour
             }
             else
             {
-                OnRegisterFailed?.Invoke(string.IsNullOrEmpty(message) ? "Đăng ký thất bại." : message);
+                OnRegisterFailed?.Invoke(string.IsNullOrEmpty(message) ? "Registration failed." : message);
             }
         }
         catch (Exception ex)
         {
             Debug.LogError($"[FirebaseAuthManager] ConfirmRegisterWithOtp exception: {ex.Message}");
-            OnRegisterFailed?.Invoke("Đăng ký thất bại do lỗi hệ thống. Vui lòng thử lại.");
+            OnRegisterFailed?.Invoke("Registration failed due to a system error. Please try again.");
         }
     }
 
@@ -775,19 +775,19 @@ public class FirebaseAuthManager : MonoBehaviour
     {
         return ex.ErrorCode switch
         {
-            (int)AuthError.CredentialAlreadyInUse => "Tài khoản Google này đã được liên kết với một tài khoản game khác. Vui lòng chọn tài khoản Google khác hoặc đăng nhập trực tiếp bằng Google.",
-            (int)AuthError.EmailAlreadyInUse      => "Email của tài khoản Google này đã tồn tại trên hệ thống. Không thể liên kết vào tài khoản hiện tại.",
-            (int)AuthError.ProviderAlreadyLinked  => "Tài khoản game này đã được liên kết với một tài khoản Google rồi.",
-            (int)AuthError.InvalidCredential      => "Thông tin xác thực Google không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
-            (int)AuthError.NetworkRequestFailed   => "Lỗi kết nối mạng khi liên kết tài khoản. Kiểm tra kết nối internet.",
-            _                                     => $"Lỗi liên kết: {ex.Message}"
+            (int)AuthError.CredentialAlreadyInUse => "This Google account is already linked to another game account. Please choose another Google account or sign in directly with Google.",
+            (int)AuthError.EmailAlreadyInUse      => "This Google account's email is already registered. Cannot link to the current account.",
+            (int)AuthError.ProviderAlreadyLinked  => "This game account is already linked to a Google account.",
+            (int)AuthError.InvalidCredential      => "Google credentials are invalid or expired. Please try again.",
+            (int)AuthError.NetworkRequestFailed   => "Network error while linking account. Please check your internet connection.",
+            _                                     => $"Linking error: {ex.Message}"
         };
     }
 
     private bool AssertReady()
     {
         if (_firebaseReady) return true;
-        const string msg = "Firebase chưa sẵn sàng. Vui lòng đợi trong giây lát.";
+        const string msg = "Firebase is not ready yet. Please wait a moment.";
         Debug.LogWarning($"[FirebaseAuthManager] {msg}");
         OnLoginFailed?.Invoke(msg);
         return false;
@@ -797,14 +797,14 @@ public class FirebaseAuthManager : MonoBehaviour
     {
         return ex.ErrorCode switch
         {
-            (int)AuthError.WrongPassword         => "Mật khẩu không đúng. Vui lòng thử lại.",
-            (int)AuthError.UserNotFound          => "Tài khoản không tồn tại.",
-            (int)AuthError.InvalidEmail          => "Địa chỉ email không hợp lệ.",
-            (int)AuthError.EmailAlreadyInUse     => "Tài khoản hoặc Email này đã tồn tại. Vui lòng chọn tên khác.",
-            (int)AuthError.WeakPassword          => "Mật khẩu quá yếu (tối thiểu 6 ký tự).",
-            (int)AuthError.TooManyRequests       => "Quá nhiều yêu cầu. Vui lòng thử lại sau.",
-            (int)AuthError.NetworkRequestFailed  => "Lỗi kết nối mạng. Kiểm tra internet.",
-            _                                    => $"Lỗi: {ex.Message}"
+            (int)AuthError.WrongPassword         => "Incorrect password. Please try again.",
+            (int)AuthError.UserNotFound          => "Account does not exist.",
+            (int)AuthError.InvalidEmail          => "Invalid email address.",
+            (int)AuthError.EmailAlreadyInUse     => "This username or email already exists. Please choose another.",
+            (int)AuthError.WeakPassword          => "Password is too weak (minimum 6 characters).",
+            (int)AuthError.TooManyRequests       => "Too many requests. Please try again later.",
+            (int)AuthError.NetworkRequestFailed  => "Network error. Please check your internet connection.",
+            _                                    => $"Error: {ex.Message}"
         };
     }
 }

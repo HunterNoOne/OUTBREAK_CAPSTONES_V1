@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: Level_04_HighVoltage
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
   levelId: Level_04_HighVoltage
-  levelTitle: "Level 4: \u0110i\u1EC7n Cao Th\u1EBF (36V \u2794 18V)"
-  description: "H\u1EA1 \xE1p t\u1EEB ngu\u1ED3n ph\xE1t 36V v\u1EC1 18V an to\xE0n
-    b\u1EB1ng c\xE1c c\u1EE5m bi\u1EBFn \xE1p c\xF4ng su\u1EA5t l\u1EDBn (-10V, -8V)."
+  levelTitle: "Level 4: High Voltage (36V ➔ 18V)"
+  description: "Step down 36V to a safe 18V using high-capacity transformers (-10V, -8V)."
   rows: 4
   cols: 4
   sourceVoltage: 36

@@ -41,13 +41,13 @@ namespace OUTBREAK.Core
 
         public static readonly string[] PTTKeyLabels = new string[]
         {
-            "Phím V",
-            "Phím B",
-            "Phím C",
-            "Phím T",
+            "Key V",
+            "Key B",
+            "Key C",
+            "Key T",
             "Caps Lock",
             "Left Alt",
-            "Phím X"
+            "Key X"
         };
 
         public float CurrentVoiceVolume { get; private set; } = 1.0f;
