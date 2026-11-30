@@ -403,37 +403,37 @@ namespace Outbreak.Editor
                 {
                     taskId = 201,
                     taskKey = "TASK_DOC_1",
-                    displayName = "USB_Document 1",
+                    displayName = "Document 1",
                     roomId = "HUB",
                     assignedAct = MatchAct.Act2_Labs,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 4,
-                    description = "Retrieve formula USB document 1 in Main Research."
+                    description = "Retrieve formula fragment 1 in HUB."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 202,
                     taskKey = "TASK_DOC_2",
-                    displayName = "USB_Document 2",
+                    displayName = "Document 2",
                     roomId = "MAIN_RESEARCH",
                     assignedAct = MatchAct.Act2_Labs,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 5,
-                    description = "Retrieve formula USB document 2 in Cold Storage."
+                    description = "Retrieve formula fragment 2 in Research."
                 },
                 new TaskDefinitionEntry
                 {
                     taskId = 203,
                     taskKey = "TASK_DOC_3",
-                    displayName = "USB_Document 3",
+                    displayName = "Document 3",
                     roomId = "TECHNOLOGY",
                     assignedAct = MatchAct.Act2_Labs,
                     category = TaskCategory.MainObjective,
                     isMandatory = true,
                     sortOrder = 6,
-                    description = "Thu thập trang công thức tài liệu 3 tại Phòng Kỹ Thuật (TECHNOLOGY)."
+                    description = "Retrieve formula fragment 3 in Technology."
                 },
                 new TaskDefinitionEntry
                 {

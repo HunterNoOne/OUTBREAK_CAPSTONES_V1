@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_mg4_formula_frag_2
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_formula_2
-  itemName: "USB_Document 2"
-  description: "Fragment 2/3 — thermal stabilization vectors."
+  itemName: Formula Fragment 2/3
+  description: "Fragment 2/3 \u2014 thermal stabilization vectors."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21303, type: 3}
   maxStack: 1
   itemType: 4

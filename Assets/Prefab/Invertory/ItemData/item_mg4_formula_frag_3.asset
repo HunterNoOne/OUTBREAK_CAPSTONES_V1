@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: item_mg4_formula_frag_3
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_mg4_formula_3
-  itemName: "USB_Document 3"
-  description: "Fragment 3/3 — biological safety protocol."
+  itemName: Formula Fragment 3/3
+  description: "Fragment 3/3 \u2014 biological safety protocol."
   icon: {fileID: 21300000, guid: a10f78c1c0e64256b6d983fc93a21304, type: 3}
   maxStack: 1
   itemType: 4

@@ -15,81 +15,82 @@ MonoBehaviour:
   tasks:
   - taskId: 101
     taskKey: TASK_GEN_MAIN
-    displayName: "Power Supply Unit"
+    displayName: Power Supply Unit
     roomId: GEN_AUX
     assignedAct: 1
     category: 0
     isMandatory: 1
     sortOrder: 1
     prerequisiteTaskIds: 
-    description: "Start the main generator in GEN_MAIN room."
+    description: Start the main generator in GEN_MAIN room.
   - taskId: 102
     taskKey: TASK_TRANSFORMER_1
-    displayName: "Transformer"
+    displayName: Transformer
     roomId: GEN_MAIN
     assignedAct: 1
     category: 0
     isMandatory: 1
     sortOrder: 2
     prerequisiteTaskIds: 
-    description: "Repair and activate transformer 1 in Workshop."
+    description: Repair and activate transformer 1 in Workshop.
   - taskId: 103
     taskKey: TASK_TRANSFORMER_2
-    displayName: "Transformer 2"
+    displayName: Transformer 2
     roomId: SECRET_LAB
     assignedAct: 1
     category: 0
     isMandatory: 1
     sortOrder: 3
     prerequisiteTaskIds: 
-    description: "Activate auxiliary transformer 2 in SECRET_LAB."
+    description: Activate auxiliary transformer 2 in SECRET_LAB.
   - taskId: 201
     taskKey: TASK_DOC_1
-    displayName: "USB_Document 1"
+    displayName: Document 1
     roomId: HUB
     assignedAct: 2
     category: 0
     isMandatory: 1
     sortOrder: 4
     prerequisiteTaskIds: 
-    description: "Retrieve formula USB document 1 in Main Research."
+    description: Retrieve formula USB document 1 in Main Research.
   - taskId: 202
     taskKey: TASK_DOC_2
-    displayName: "USB_Document 2"
+    displayName: Document 2
     roomId: MAIN_RESEARCH
     assignedAct: 2
     category: 0
     isMandatory: 1
     sortOrder: 5
     prerequisiteTaskIds: 
-    description: "Retrieve formula USB document 2 in Cold Storage."
+    description: Retrieve formula USB document 2 in Cold Storage.
   - taskId: 203
     taskKey: TASK_DOC_3
-    displayName: "USB_Document 3"
+    displayName: Document 3
     roomId: TECHNOLOGY
     assignedAct: 2
     category: 0
     isMandatory: 1
     sortOrder: 6
     prerequisiteTaskIds: 
-    description: "Retrieve formula USB document 3 in Secret Lab."
+    description: Retrieve formula USB document 3 in Secret Lab.
   - taskId: 204
     taskKey: TASK_OPEN_PASS
-    displayName: "Enter Storage Passcode"
+    displayName: Enter Storage Passcode
     roomId: TECHNOLOGY
     assignedAct: 2
     category: 0
     isMandatory: 1
     sortOrder: 7
     prerequisiteTaskIds: 650000006600000067000000
-    description: "Interact with Keypad in Technology room to unlock the storage door."
+    description: Interact with Keypad in Technology room to unlock the storage door.
   - taskId: 301
     taskKey: TASK_VACCINE_SYNTHESIS
-    displayName: "Refine Master Vaccine"
+    displayName: Refine Master Vaccine
     roomId: MAIN_RESEARCH
     assignedAct: 3
     category: 0
     isMandatory: 1
     sortOrder: 8
     prerequisiteTaskIds: c9000000ca000000cb000000
-    description: "Synthesize and refine vaccine at Chemical station after collecting 3 formula documents."
+    description: Synthesize and refine vaccine at Chemical station after collecting
+      3 formula documents.

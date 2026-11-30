@@ -719,7 +719,7 @@ public static class ChemicalTaskSceneInstaller
     {
         GameTaskObject task = paper.GetComponent<GameTaskObject>();
         if (task == null) task = paper.AddComponent<GameTaskObject>();
-        task.displayName = "USB_Document " + page;
+        task.displayName = "Document " + page;
         task.isMandatory = true;
         task.category = TaskCategory.MainObjective;
         task.assignedAct = MatchAct.Act2_Labs;
