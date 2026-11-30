@@ -197,7 +197,7 @@ public class AuthService : IAuthService
         }
 
         DocumentSnapshot finalSnap = await targetDocRef.GetSnapshotAsync();
-        return await BuildUserProfileFromSnapshotAsync(finalSnap, finalSnap.Id, isNewUser, newSessionId);
+        return await BuildUserProfileFromSnapshotAsync(finalSnap, identity.Uid, isNewUser, newSessionId);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -469,7 +469,8 @@ public class AuthService : IAuthService
             ? um
             : new List<int> { 0 };
 
-        await SyncRoleCustomClaimAsync(claimUid, role);
+        string email = snap.TryGetValue<string>("email", out var em) ? em ?? "" : "";
+        await SyncRoleCustomClaimAsync(claimUid, role, email);
 
         return new UserProfileDto(
             snap.GetValue<string>("uid"),
@@ -574,12 +575,27 @@ public class AuthService : IAuthService
         });
     }
 
-    private async Task SyncRoleCustomClaimAsync(string uid, string role)
+    private async Task SyncRoleCustomClaimAsync(string uid, string role, string? fallbackEmail = null)
     {
+        var claims = new Dictionary<string, object> { { "role", role.ToLowerInvariant() } };
         try
         {
-            var claims = new Dictionary<string, object> { { "role", role.ToLowerInvariant() } };
             await FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
+        }
+        catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound && !string.IsNullOrWhiteSpace(fallbackEmail))
+        {
+            try
+            {
+                UserRecord authUser = await FirebaseAuth.DefaultInstance.GetUserByEmailAsync(fallbackEmail);
+                await FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(authUser.Uid, claims);
+                _logger.LogInformation("Synced Firebase custom claim role={Role} via email fallback for email={Email} (firebaseUid={FirebaseUid})",
+                    role, fallbackEmail, authUser.Uid);
+            }
+            catch (Exception fallbackEx)
+            {
+                _logger.LogWarning("Failed to sync Firebase custom claim for uid={Uid} (and email fallback={Email}): {Message}",
+                    uid, fallbackEmail, fallbackEx.Message);
+            }
         }
         catch (Exception ex)
         {
