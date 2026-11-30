@@ -24,7 +24,7 @@ namespace Outbreak.Crafting
         [Header("Cây thu hoạch")]
         [SerializeField] private int cropIndex;
         [SerializeField] private string harvestItemId = "item_plant_mint";
-        [SerializeField] private string cropName = "Bạc hà";
+        [SerializeField] private string cropName = "Mint";
         [SerializeField] private GameObject seedVisual;
         [SerializeField] private GameObject sproutVisual;
         [SerializeField] private GameObject youngVisual;

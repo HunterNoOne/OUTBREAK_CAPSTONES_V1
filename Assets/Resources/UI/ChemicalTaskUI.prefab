@@ -406,7 +406,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "PHA CH\u1EBE VACCINE"
+  m_text: "VACCINE SYNTHESIS"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -884,7 +884,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\xD3NG (ESC)"
+  m_text: "CLOSE (ESC)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -1158,7 +1158,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EAAU A"
+  m_text: "SAMPLE A"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -1295,7 +1295,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EAAU B"
+  m_text: "SAMPLE B"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -2049,7 +2049,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "KI\u1EC2M TRA THI\u1EBET B\u1ECA"
+  m_text: "CHECK EQUIPMENT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -2418,7 +2418,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\xD3NG (ESC)"
+  m_text: "CLOSE (ESC)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -2555,7 +2555,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EAAU C"
+  m_text: "SAMPLE C"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -2692,7 +2692,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "NH\u1EB6T PHI\u1EBEU"
+  m_text: "PICK UP SLIP"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -3071,7 +3071,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "X\xD3A L\u1EF0A CH\u1ECCN"
+  m_text: "CLEAR SELECTION"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}

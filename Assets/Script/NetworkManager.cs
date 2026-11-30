@@ -33,6 +33,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     private NetworkPrefabRef infectedPrefab;
     private int _pendingInfectedButtons;
     private bool _isStartingSession;
+    private bool _isDisconnecting;
 
     private float _gKeyHoldTimer = -1f;
     private bool _pendingDrop = false;
@@ -48,7 +49,12 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         runner = null;
         try { old.RemoveCallbacks(this); } catch { /* ignore */ }
         if (old != null)
-            Destroy(old);
+        {
+            if (old.gameObject != gameObject)
+                Destroy(old.gameObject);
+            else
+                Destroy(old);
+        }
     }
 
     private void Update()
@@ -183,28 +189,37 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
     public async void Disconnect()
     {
-        await ShutdownRunnerSafe();
-        OnDisconnectedFromRoom?.Invoke();
-        Debug.Log("[NetWorkManager] Disconnected from room.");
-
-        // Giải phóng con trỏ chuột an toàn
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
-        string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        string safeLobbyScene = ResolveSafeLobbyScene();
-
-        if (!activeScene.Contains("Lobby", StringComparison.OrdinalIgnoreCase) && !activeScene.Equals(safeLobbyScene, StringComparison.OrdinalIgnoreCase))
+        if (_isDisconnecting) return;
+        _isDisconnecting = true;
+        try
         {
-            Debug.Log($"[NetWorkManager] Đang chuyển về Scene Sảnh an toàn: '{safeLobbyScene}' (từ scene '{activeScene}')...");
-            try
+            ResetMatchStateForLobby();
+            await ShutdownRunnerSafe();
+            OnDisconnectedFromRoom?.Invoke();
+            Debug.Log("[NetWorkManager] Disconnected from room.");
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            string safeLobbyScene = ResolveSafeLobbyScene();
+
+            if (!activeScene.Contains("Lobby", StringComparison.OrdinalIgnoreCase) && !activeScene.Equals(safeLobbyScene, StringComparison.OrdinalIgnoreCase))
             {
-                UnityEngine.SceneManagement.SceneManager.LoadScene(safeLobbyScene);
+                Debug.Log($"[NetWorkManager] Đang chuyển về Scene Sảnh an toàn: '{safeLobbyScene}' (từ scene '{activeScene}')...");
+                try
+                {
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(safeLobbyScene);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError($"[NetWorkManager] Lỗi khi LoadScene('{safeLobbyScene}'): {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Debug.LogError($"[NetWorkManager] Lỗi khi LoadScene('{safeLobbyScene}'): {ex.Message}");
-            }
+        }
+        finally
+        {
+            _isDisconnecting = false;
         }
     }
 
@@ -283,12 +298,30 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         Debug.Log($"[NetWorkManager] Host đang chuyển tất cả players về Lobby (scene index {lobbyIndex})...");
-        
+
+        // Clear previous match role assignments before returning to Lobby
+        ResetMatchStateForLobby();
+
         // Lưu room code và bật flag để Lobby biết là đang quay về phòng chờ
         OUTBREAK.Lobby.LobbyUIManager.ReturnedFromGame = true;
         OUTBREAK.Lobby.LobbyUIManager.LastRoomCode = runner.SessionInfo.Name;
         
         runner.LoadScene(SceneRef.FromIndex(lobbyIndex));
+    }
+
+    private static bool IsLobbyScene(string sceneName)
+    {
+        return !string.IsNullOrEmpty(sceneName) &&
+               sceneName.IndexOf("Lobby", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private void ResetMatchStateForLobby()
+    {
+        OUTBREAK.Game.PlayerRoleRegistry.Clear();
+        _pendingInfectedButtons = 0;
+        _pendingDrop = false;
+        _pendingThrow = false;
+        _gKeyHoldTimer = -1f;
     }
 
     public static NetWorkManager Instance { get; private set; }
@@ -400,7 +433,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
             Debug.LogError($"[NetWorkManager] Host failed exception: {ex.Message}");
             ClearRunnerReference(runner);
-            OnHostFailed?.Invoke($"Thất bại: {ex.Message}");
+            OnHostFailed?.Invoke($"Failed: {ex.Message}");
         }
         finally
         {
@@ -471,7 +504,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading();
             Debug.LogError($"[JOIN FAILED] {ex.Message}");
             ClearRunnerReference(runner);
-            OnJoinFailed?.Invoke($"Thất bại: {ex.Message}");
+            OnJoinFailed?.Invoke($"Failed: {ex.Message}");
         }
         finally
         {
@@ -488,12 +521,15 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         if (!runner.IsServer) return;
 
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        var (spawnPos, spawnRot) = (currentScene.Contains("GameScene") || currentScene.Contains("Game"))
+        bool isLobby = IsLobbyScene(currentScene);
+        var (spawnPos, spawnRot) = (!isLobby && (currentScene.Contains("GameScene") || currentScene.Contains("Game")))
             ? GetSpawnTransform(player)
             : (new Vector3(0f, 1f, 0f), Quaternion.identity);
 
-        OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
-        NetworkPrefabRef prefabToSpawn = (role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)
+        OUTBREAK.Core.PlayerRole role = isLobby
+            ? OUTBREAK.Core.PlayerRole.Survivor
+            : OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
+        NetworkPrefabRef prefabToSpawn = (!isLobby && role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)
             ? infectedPrefab
             : playerPrefab;
 
@@ -536,28 +572,6 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         return (fallbackPos, Quaternion.identity);
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     //================================================================================================
 
     public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player)
@@ -581,6 +595,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
         Debug.Log($"[NetWorkManager] OnShutdown: {shutdownReason}");
+        ResetMatchStateForLobby();
         ClearRunnerReference(runner);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -597,10 +612,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             }
         }
 
+        if (_isDisconnecting) return;
+
         string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (!activeScene.Contains("Lobby") && activeScene != lobbySceneName)
+        string safeLobbyScene = ResolveSafeLobbyScene();
+        if (!activeScene.Contains("Lobby", StringComparison.OrdinalIgnoreCase) && !activeScene.Equals(safeLobbyScene, StringComparison.OrdinalIgnoreCase))
         {
-            UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
+            UnityEngine.SceneManagement.SceneManager.LoadScene(safeLobbyScene);
         }
     }
 
@@ -608,25 +626,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         Debug.Log($"[NetWorkManager] OnDisconnectedFromServer: {reason}");
         OUTBREAK.Core.OutbreakLog.NetworkDisconnected(reason.ToString());
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
-        PlayerCamera.RestoreSceneCamera();
-        if (OUTBREAK.Lobby.LobbyCoordinator.Instance != null)
-        {
-            OUTBREAK.Lobby.LobbyCoordinator.Instance.EnsureSceneCameraActive();
-            if (OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom && !OUTBREAK.Lobby.LobbyCoordinator.Instance.IsHost)
-            {
-                OUTBREAK.Lobby.LobbyCoordinator.Instance.HandleHostDisconnected();
-                return;
-            }
-        }
-
-        string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (!activeScene.Contains("Lobby") && activeScene != lobbySceneName)
-        {
-            UnityEngine.SceneManagement.SceneManager.LoadScene(lobbySceneName);
-        }
+        // Cleanup and scene transition are handled once in OnShutdown to avoid double-firing.
     }
 
     public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token)
@@ -737,7 +737,6 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 data.EvolveHold = true;
 
             // Phím 1-5: chọn ô toolbar
-            data.SelectedToolbarSlot = -1; // không đổi nếu không nhấn
             if (Keyboard.current.digit1Key.wasPressedThisFrame)
             {
                 data.SelectedToolbarSlot = 0;
@@ -846,6 +845,12 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         // Hide loading screen smoothly
         OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.5f);
 
+        bool isLobby = IsLobbyScene(currentScene);
+        if (isLobby)
+        {
+            ResetMatchStateForLobby();
+        }
+
         // Spawn player characters if we are Server/Host (cho cả Game và Lobby)
         if (runner.IsServer)
         {
@@ -868,8 +873,10 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             {
                 var (spawnPos, spawnRot) = GetSpawnTransform(player);
                 
-                OUTBREAK.Core.PlayerRole role = OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
-                NetworkPrefabRef prefabToSpawn = (role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)
+                OUTBREAK.Core.PlayerRole role = isLobby
+                    ? OUTBREAK.Core.PlayerRole.Survivor
+                    : OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
+                NetworkPrefabRef prefabToSpawn = (!isLobby && role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)
                     ? infectedPrefab
                     : playerPrefab;
 
@@ -899,45 +906,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         OUTBREAK.Core.OutbreakLog.NetworkSceneLoadStart(currentScene);
 
-        // Auto-create a minimal LoadingScreen if none was setup in the Lobby scene
-        if (OUTBREAK.Game.LoadingScreenManager.Instance == null)
-        {
-            Debug.LogWarning("[NetWorkManager] LoadingScreenManager not found in the scene! Please run OUTBREAK > 2. Setup Lobby & Loading Screen UI to set it up correctly.");
-
-            // Create a simple fullscreen overlay as fallback
-            var canvas = new UnityEngine.GameObject("[LoadingScreen_Auto]");
-            var c = canvas.AddComponent<UnityEngine.Canvas>();
-            c.renderMode = UnityEngine.RenderMode.ScreenSpaceOverlay;
-            c.sortingOrder = 999;
-            canvas.AddComponent<UnityEngine.UI.CanvasScaler>();
-            canvas.AddComponent<UnityEngine.UI.GraphicRaycaster>();
-            UnityEngine.Object.DontDestroyOnLoad(canvas);
-
-            var overlay = new UnityEngine.GameObject("LoadingOverlay");
-            overlay.transform.SetParent(canvas.transform, false);
-            var overlayRect = overlay.AddComponent<UnityEngine.RectTransform>();
-            overlayRect.anchorMin = UnityEngine.Vector2.zero;
-            overlayRect.anchorMax = UnityEngine.Vector2.one;
-            overlayRect.sizeDelta = UnityEngine.Vector2.zero;
-            var img = overlay.AddComponent<UnityEngine.UI.Image>();
-            img.color = new UnityEngine.Color(0.04f, 0.05f, 0.08f, 1f);
-            var cg = overlay.AddComponent<UnityEngine.CanvasGroup>();
-
-            var mgr = overlay.AddComponent<OUTBREAK.Game.LoadingScreenManager>();
-
-            // Short delay before Show so Awake runs first
-            StartCoroutine(AutoShowLoading(mgr));
-        }
-        else
-        {
-            OUTBREAK.Game.LoadingScreenManager.Instance.ShowLoading("Entering Match...", "Preparing the combat zone and synchronizing Role positions.");
-        }
-    }
-
-    private System.Collections.IEnumerator AutoShowLoading(OUTBREAK.Game.LoadingScreenManager mgr)
-    {
-        yield return null; // Wait one frame for Awake()
-        mgr.ShowLoading("Entering Match...", "Preparing the combat zone and synchronizing Role positions.");
+        OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Entering Match...", "Preparing the combat zone and synchronizing Role positions.");
     }
 }
 

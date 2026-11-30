@@ -65,7 +65,7 @@ namespace OUTBREAK.Game
                 var ps = GetComponent<PlayerState>() ?? GetComponentInChildren<PlayerState>();
                 if (ps != null) ps.EquipMask();
                 Outbreak.UI.StatusBuffHUD.TriggerMaskBuff();
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Đã trang bị Khẩu Trang Y Tế bảo hộ!");
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Equipped protective Medical Mask!");
             }
 
             Debug.Log($"[PlayerEquipmentManager] Đã trang bị: {data.itemName} vào slot {data.equipSlot}");

@@ -284,7 +284,7 @@ namespace OUTBREAK.Lobby
             UpdateCurrencyBadge();
         }
 
-        public void HandleExitClicked()
+        public async void HandleExitClicked()
         {
             if (LobbyCoordinator.Instance != null && LobbyCoordinator.Instance.IsInRoom)
             {
@@ -295,7 +295,7 @@ namespace OUTBREAK.Lobby
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net != null && net.runner != null)
             {
-                net.runner.Shutdown();
+                await net.ShutdownRunnerSafe();
             }
             string loginScene = FirebaseAuthManager.ResolveLoginSceneName();
             UnityEngine.SceneManagement.SceneManager.LoadScene(loginScene);

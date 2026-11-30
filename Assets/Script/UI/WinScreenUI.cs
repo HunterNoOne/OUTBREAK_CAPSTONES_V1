@@ -51,7 +51,7 @@ namespace Outbreak.UI
         [Tooltip("Key art hiện tại đã in sẵn chữ 'INFECTED CHIẾN THẮNG' → ẩn tiêu đề TMP. Bỏ tick nếu đổi sang ảnh không chữ.")]
         [SerializeField] private bool infectedBackgroundHasTitle = true;
         [SerializeField] private TextMeshProUGUI infectedTitleText;
-        [SerializeField] private TextMeshProUGUI infectedRoleText;     // "Phe bạn đã chiến thắng" / "Bạn đã thất bại"
+        [SerializeField] private TextMeshProUGUI infectedRoleText;     // "Your team won" / "You were defeated"
         [SerializeField] private TextMeshProUGUI infectedSubtitleText; // Lý do + thống kê + Educational Insight
         [SerializeField] private TextMeshProUGUI infectedCountdownText;
         [SerializeField] private Image infectedFadeImage;              // Màn đen phủ lúc mở, mờ dần
@@ -80,7 +80,7 @@ namespace Outbreak.UI
         [Header("Exit Button")]
         [Tooltip("Nút thoát về Lobby (gán sẵn nếu tự thiết kế; panel dựng runtime tự có nút riêng).")]
         [SerializeField] private Button[] exitButtons;
-        [SerializeField] private string exitButtonLabel = "THOÁT VỀ LOBBY";
+        [SerializeField] private string exitButtonLabel = "RETURN TO LOBBY";
 
         [Header("Settings")]
         [Tooltip("Màn Infected thắng: phải cao hơn mọi HUD/menu khác (một số HUD dùng 999).")]
@@ -312,12 +312,12 @@ namespace Outbreak.UI
 
             if (titleText != null)
             {
-                titleText.text = "CHIẾN THẮNG!";
+                titleText.text = "VICTORY!";
                 titleText.color = winTitleColor;
             }
             if (subtitleText != null)
                 subtitleText.text = string.IsNullOrEmpty(subtitle)
-                    ? "Tất cả nhiệm vụ đã hoàn tất!\nSurvivor và DCA đã chiến thắng!"
+                    ? "All objectives completed!\nSurvivors and DCA win!"
                     : subtitle;
 
             _countdownCoroutine = StartCoroutine(CountdownCoroutine(countdownText, delay));
@@ -331,12 +331,12 @@ namespace Outbreak.UI
 
             if (loseTitleText != null)
             {
-                loseTitleText.text = "THẤT BẠI!";
+                loseTitleText.text = "DEFEAT!";
                 loseTitleText.color = loseTitleColor;
             }
             if (loseSubtitleText != null)
                 loseSubtitleText.text = string.IsNullOrEmpty(subtitle)
-                    ? "Vaccine đã được điều chế...\nInfected đã bị khống chế!"
+                    ? "The Vaccine was synthesized...\nThe Infected has been contained!"
                     : subtitle;
 
             _countdownCoroutine = StartCoroutine(CountdownCoroutine(loseCountdownText, delay));
@@ -365,19 +365,19 @@ namespace Outbreak.UI
             if (infectedTitleText != null)
             {
                 infectedTitleText.gameObject.SetActive(!infectedBackgroundHasTitle);
-                infectedTitleText.text = "INFECTED CHIẾN THẮNG";
+                infectedTitleText.text = "INFECTED VICTORY";
                 infectedTitleText.color = infectedAccentColor;
             }
             if (infectedRoleText != null)
             {
                 infectedRoleText.text = localIsInfected
-                    ? "DỊCH BỆNH ĐÃ LAN TRÀN — PHE BẠN ĐÃ CHIẾN THẮNG!"
-                    : "BẠN ĐÃ THẤT BẠI — CƠ SỞ ĐÃ THẤT THỦ";
+                    ? "THE OUTBREAK SPREAD — YOUR TEAM WINS!"
+                    : "DEFEAT — THE FACILITY HAS FALLEN";
                 infectedRoleText.color = localIsInfected ? infectedAccentColor : loseTitleColor;
             }
             if (infectedSubtitleText != null)
                 infectedSubtitleText.text = string.IsNullOrEmpty(subtitle)
-                    ? "Nhiễm bệnh đã lan tràn...\nSurvivor và DCA đã thất bại!"
+                    ? "The infection has overrun the facility...\nSurvivors and DCA are defeated!"
                     : subtitle;
 
             _lobbyDelay = delay;
@@ -568,14 +568,14 @@ namespace Outbreak.UI
             while (remaining > 0f)
             {
                 if (countdownLabel != null)
-                    countdownLabel.text = $"Đang trở về Lobby: {Mathf.CeilToInt(remaining)}s";
+                    countdownLabel.text = $"Returning to Lobby: {Mathf.CeilToInt(remaining)}s";
 
                 yield return new WaitForSecondsRealtime(1f);
                 remaining -= 1f;
             }
 
             if (countdownLabel != null)
-                countdownLabel.text = "Đang tải Lobby...";
+                countdownLabel.text = "Loading Lobby...";
         }
 
         // ── Runtime UI building (khi panel chưa được gán trong Inspector) ──

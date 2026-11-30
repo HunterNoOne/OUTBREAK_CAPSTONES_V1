@@ -252,7 +252,7 @@ namespace Outbreak.PasswordDoor
                 if (!_isProcessingResult)
                 {
                     _isProcessingResult = true;
-                    SetFeedback("⚠️ MẤT ĐIỆN PHÒNG! BÀN PHÍM BỊ NGẮT NGUỒN.", errorColor);
+                    SetFeedback("⚠️ ROOM POWER LOST! KEYPAD OFFLINE.", errorColor);
                     CancelInvoke(nameof(Close));
                     Invoke(nameof(Close), 1.0f);
                 }
@@ -273,7 +273,7 @@ namespace Outbreak.PasswordDoor
                     _currentMathQuestion = p.QuestionText;
                     _currentExpectedAnswer = p.Answer;
                     _currentInput = "";
-                    _statusFeedback = "Bàn phím đã mở khóa! Hãy nhập đáp án:";
+                    _statusFeedback = "Keypad unlocked! Enter the answer:";
                     _statusColor = normalColor;
                 }
                 UpdateDisplay();
@@ -438,7 +438,7 @@ namespace Outbreak.PasswordDoor
         {
             if (_activeBoard != null && !_activeBoard.IsPowered)
             {
-                SetFeedback("⚠️ BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX.", errorColor);
+                SetFeedback("⚠️ KEYPAD HAS NO POWER! WIRE THE E-BOX FIRST.", errorColor);
                 return;
             }
 
@@ -455,13 +455,13 @@ namespace Outbreak.PasswordDoor
 
             if (_activeBoard != null && !_activeBoard.IsPowered)
             {
-                SetFeedback("⚠️ BÀN PHÍM CHƯA CÓ ĐIỆN! CẦN NỐI DÂY Ở HỘP E-BOX.", errorColor);
+                SetFeedback("⚠️ KEYPAD HAS NO POWER! WIRE THE E-BOX FIRST.", errorColor);
                 return;
             }
 
             if (_currentInput.Length == 0)
             {
-                _statusFeedback = "VUI LÒNG NHẬP ĐÁP ÁN RỒI BẤM ENTER!";
+                _statusFeedback = "PLEASE ENTER THE ANSWER AND PRESS ENTER!";
                 _statusColor = errorColor;
                 UpdateDisplay();
                 return;
@@ -485,7 +485,7 @@ namespace Outbreak.PasswordDoor
 
             PlaySound(sfxButtonClick);
             _currentInput = "";
-            _statusFeedback = "ĐÃ XÓA. HÃY NHẬP LẠI ĐÁP ÁN RỒI BẤM ENTER.";
+            _statusFeedback = "CLEARED. RE-ENTER THE ANSWER AND PRESS ENTER.";
             _statusColor = normalColor;
             UpdateDisplay();
         }
@@ -508,7 +508,7 @@ namespace Outbreak.PasswordDoor
                     _currentMathQuestion = nextP.QuestionText;
                     _currentExpectedAnswer = nextP.Answer;
 
-                    _statusFeedback = $"✓ ĐÚNG! CHUYỂN SANG LƯỢT {_currentRound}/{TOTAL_ROUNDS}...";
+                    _statusFeedback = $"✓ CORRECT! MOVING TO ROUND {_currentRound}/{TOTAL_ROUNDS}...";
                     _statusColor = successColor;
                     UpdateDisplay();
                 }
@@ -516,7 +516,7 @@ namespace Outbreak.PasswordDoor
                 {
                     // Hoàn thành cả 3 lượt!
                     _isProcessingResult = true;
-                    _statusFeedback = "🎉 CHÍNH XÁC CẢ 3 LƯỢT! ĐANG MỞ CỬA...";
+                    _statusFeedback = "🎉 ALL 3 ROUNDS CORRECT! OPENING DOOR...";
                     _statusColor = successColor;
                     UpdateDisplay();
 
@@ -539,7 +539,7 @@ namespace Outbreak.PasswordDoor
                 if (_wrongAttempts < 3)
                 {
                     // "nếu bấm sai làm lại phép tính"
-                    _statusFeedback = $"✗ SAI ĐÁP ÁN! Làm lại phép tính (Sai {_wrongAttempts}/3)";
+                    _statusFeedback = $"✗ WRONG ANSWER! Try again (Mistakes {_wrongAttempts}/3)";
                     _statusColor = errorColor;
                     UpdateDisplay();
                 }
@@ -553,7 +553,7 @@ namespace Outbreak.PasswordDoor
                     _currentExpectedAnswer = resetP.Answer;
                     _lockoutRemaining = 10.0f; // Delay đúng 10 giây!
 
-                    _statusFeedback = "⚠️ SAI 3 LẦN! RESET VỀ LƯỢT 1 & KHÓA 10 GIÂY!";
+                    _statusFeedback = "⚠️ 3 MISTAKES! RESETTING TO ROUND 1 & LOCKED FOR 10s!";
                     _statusColor = errorColor;
                     UpdateDisplay();
                 }
@@ -570,20 +570,20 @@ namespace Outbreak.PasswordDoor
         {
             if (_activeBoard != null && !_activeBoard.IsPowered)
             {
-                SetFeedback("⚠️ BÀN PHÍM CHƯA CÓ ĐIỆN!\nCẦN NỐI DÂY Ở HỘP E-BOX CỦA PHÒNG.", errorColor);
+                SetFeedback("⚠️ KEYPAD HAS NO POWER!\nWIRE THE ROOM'S E-BOX FIRST.", errorColor);
                 ClearDigitTexts();
                 return;
             }
 
             if (_lockoutRemaining > 0f)
             {
-                SetFeedback($"⚠️ SAI 3 LẦN! BÀN PHÍM BỊ KHÓA: {Mathf.CeilToInt(_lockoutRemaining)}s\n(Sẽ đổi phép tính mới ở Lượt 1/3)", errorColor);
+                SetFeedback($"⚠️ 3 MISTAKES! KEYPAD LOCKED: {Mathf.CeilToInt(_lockoutRemaining)}s\n(New equation will load at Round 1/3)", errorColor);
                 ClearDigitTexts();
                 return;
             }
 
-            string header = $"[LƯỢT {_currentRound}/{TOTAL_ROUNDS}]  {_currentMathQuestion} = ?";
-            string msg = string.IsNullOrEmpty(_statusFeedback) ? "Nhập đáp án rồi bấm ENTER" : _statusFeedback;
+            string header = $"[ROUND {_currentRound}/{TOTAL_ROUNDS}]  {_currentMathQuestion} = ?";
+            string msg = string.IsNullOrEmpty(_statusFeedback) ? "Enter answer and press ENTER" : _statusFeedback;
             SetFeedback($"{header}\n{msg}", _statusColor);
 
             if (inputDigitTexts != null)

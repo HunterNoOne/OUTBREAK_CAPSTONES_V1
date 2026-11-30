@@ -7,17 +7,8 @@ using Outbreak.Game;
 
 namespace OUTBREAK.DCA
 {
-    /// <summary>
-    /// Điều khiển Bio_AutoDoor – cửa 1 tấm trượt theo trục Y (localPosition.y).
-    /// Hỗ trợ cả chơi mạng (Fusion NetworkBehaviour) và chơi đơn/offline test.
-    /// - Quản lý đóng/mở/khóa DCA và khóa mật mã cửa Keypad (Hồi 2).
-    /// - Tích hợp chặt chẽ với RoomPowerZone: khi mất điện cửa đóng và khóa bảng mã.
-    /// - Tối ưu hóa: Cache Animator Hash, cache Zone/PasswordBoard, loại bỏ FindObjectsByType mỗi frame.
-    /// </summary>
     public class BioAutoDoorController : NetworkBehaviour
     {
-        // ─── Inspector ────────────────────────────────────────────────────────────
-
         [Header("Door Info")]
         [Tooltip("Tên hiển thị trên nút bấm DCA Dashboard")]
         [SerializeField] private string doorDisplayName = "Bio Door";
@@ -59,13 +50,11 @@ namespace OUTBREAK.DCA
         [Tooltip("Bảng nhập mật khẩu gắn trên cửa này (nếu có). Cửa có mật khẩu sẽ luôn đóng khóa và không tự mở khi có điện.")]
         [SerializeField] private DoorPasswordBoard passwordBoard;
 
-        // ─── Events cho Cửa Mật Khẩu (Keypad PIN) ─────────────────────────────────
         public static event System.Action<BioAutoDoorController> OnPasswordDoorUnlocked;
         public static event System.Action<BioAutoDoorController, int> OnPasswordCodeChanged;
         public static event System.Action<bool, int, float> OnPasswordSubmitResult;
         public static event System.Action<Vector3, float> OnPasswordAlarmTriggered;
 
-        // ─── Networked State (Fusion) ─────────────────────────────────────────────
         [Networked] public NetworkBool NetworkedIsClosed { get; set; }
         [Networked] public NetworkBool NetworkedIsPowered { get; set; } = true;
         [Networked] public float NetworkedRemainingTimer { get; set; }
@@ -75,32 +64,29 @@ namespace OUTBREAK.DCA
         [Networked] public float NetworkedLockoutTimer { get; set; }
         [Networked] public NetworkBool NetworkedIsPasswordUnlocked { get; set; }
 
-        // ─── Local State (Editor / Offline Test) ─────────────────────────────────
-        private bool   _localIsClosed;
-        private bool   _localIsPowered = true;
-        private float  _localRemainingTimer;
-        private float  _localCooldownTimer;
-        private int    _localPasswordCode = -1;
-        private int    _localWrongAttempts = 0;
-        private float  _localLockoutTimer = 0f;
-        private bool   _localIsPasswordUnlocked = false;
+        private bool _localIsClosed;
+        private bool _localIsPowered = true;
+        private float _localRemainingTimer;
+        private float _localCooldownTimer;
+        private int _localPasswordCode = -1;
+        private int _localWrongAttempts = 0;
+        private float _localLockoutTimer = 0f;
+        private bool _localIsPasswordUnlocked = false;
 
-        // ─── Cache & Optimization Flags ──────────────────────────────────────────
         private float _originX;
         private float _originZ;
-        private bool  _originCached;
-        private bool  _passwordBoardSearched;
-        private bool  _zoneSearched;
+        private bool _originCached;
+        private bool _passwordBoardSearched;
+        private bool _zoneSearched;
         private RoomPowerZone _cachedZone;
         private int _zoneRegistryVersion = -1;
         private int _zoneSceneHandle = -1;
-        private int   _hashTriggerClose;
-        private int   _hashTriggerOpen;
+        private int _hashTriggerClose;
+        private int _hashTriggerOpen;
         private bool? _lastAppliedClosed = null;
         private bool _initialClosedStateRequested;
+        private bool _isUnlockingAndOpening;
         private Coroutine _freezeCoroutine;
-
-        // ─── Properties ──────────────────────────────────────────────────────────
 
         public string DoorDisplayName => doorDisplayName;
 
@@ -205,6 +191,14 @@ namespace OUTBREAK.DCA
             InvalidateZoneCache();
         }
 
+        private void RefreshPowerStateFromZone()
+        {
+            if (Zone != null)
+            {
+                Zone.EvaluatePowerFromGrid();
+            }
+        }
+
         public bool IsPowered
         {
             get
@@ -253,8 +247,6 @@ namespace OUTBREAK.DCA
 
         public bool CanLockdown => IsPowered && !IsClosed && RemainingCooldown <= 0f;
 
-        // ─── Unity Lifecycle ──────────────────────────────────────────────────────
-
         private void Awake()
         {
             if (doorAnimator == null)
@@ -264,13 +256,12 @@ namespace OUTBREAK.DCA
                 doorAnimator.applyRootMotion = false;
 
             _hashTriggerClose = !string.IsNullOrEmpty(triggerClose) ? Animator.StringToHash(triggerClose) : 0;
-            _hashTriggerOpen  = !string.IsNullOrEmpty(triggerOpen)  ? Animator.StringToHash(triggerOpen)  : 0;
+            _hashTriggerOpen = !string.IsNullOrEmpty(triggerOpen) ? Animator.StringToHash(triggerOpen) : 0;
 
-            _originX      = transform.localPosition.x;
-            _originZ      = transform.localPosition.z;
+            _originX = transform.localPosition.x;
+            _originZ = transform.localPosition.z;
             _originCached = true;
 
-            // Tìm sẵn passwordBoard nếu có
             if (passwordBoard == null)
             {
                 passwordBoard = GetComponentInChildren<DoorPasswordBoard>(true) ?? GetComponentInParent<DoorPasswordBoard>(true);
@@ -314,8 +305,6 @@ namespace OUTBREAK.DCA
             }
         }
 
-        // ─── Fusion Network Lifecycle ─────────────────────────────────────────────
-
         private void OnNetworkedPasswordChanged()
         {
             if (NetworkedPasswordCode >= 0)
@@ -350,14 +339,13 @@ namespace OUTBREAK.DCA
 
                 if (startLockedForPassword)
                 {
-                    NetworkedIsClosed       = true;
+                    NetworkedIsClosed = true;
                     NetworkedRemainingTimer = float.MaxValue;
                     ApplyAnimatorState(true, instant: true);
                 }
             }
             else
             {
-                // Client / Late-joiner: Nhận mã đã sinh trước đó từ StateAuthority
                 if (NetworkedPasswordCode >= 0)
                 {
                     OnPasswordCodeChanged?.Invoke(this, NetworkedPasswordCode);
@@ -367,6 +355,10 @@ namespace OUTBREAK.DCA
             if (NetworkedIsPasswordUnlocked)
             {
                 _localIsPasswordUnlocked = true;
+                if (Zone != null)
+                {
+                    Zone.IsPasswordUnlocked = true;
+                }
                 OnPasswordDoorUnlocked?.Invoke(this);
             }
 
@@ -377,8 +369,6 @@ namespace OUTBREAK.DCA
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority) return;
-
-            // FREEZE STATE: Đóng băng bộ đếm thời gian khi phòng mất điện
             if (!IsPowered) return;
 
             if (NetworkedLockoutTimer > 0f)
@@ -400,9 +390,9 @@ namespace OUTBREAK.DCA
                             return;
                         }
 
-                        NetworkedIsClosed       = false;
+                        NetworkedIsClosed = false;
                         NetworkedRemainingTimer = 0f;
-                        NetworkedCooldownTimer  = actionCooldown;
+                        NetworkedCooldownTimer = actionCooldown;
                         RPC_SyncOpenSound();
                         Debug.Log($"[BioAutoDoor:{doorDisplayName}] Hết {lockdownDuration}s → Tự động MỞ lại.");
                     }
@@ -425,13 +415,9 @@ namespace OUTBREAK.DCA
             ApplyAnimatorState(shouldBeClosed);
         }
 
-        // ─── Local / Offline Update ───────────────────────────────────────────────
-
         private void Update()
         {
             if (Object != null && Object.IsValid) return;
-
-            // FREEZE STATE: Đóng băng khi mất điện (Offline / Test)
             if (!IsPowered) return;
 
             if (_localLockoutTimer > 0f)
@@ -451,9 +437,9 @@ namespace OUTBREAK.DCA
                         return;
                     }
 
-                    _localIsClosed       = false;
+                    _localIsClosed = false;
                     _localRemainingTimer = 0f;
-                    _localCooldownTimer  = actionCooldown;
+                    _localCooldownTimer = actionCooldown;
                     PlaySFX(false);
                     ApplyAnimatorState(false);
                     Debug.Log($"[BioAutoDoor:{doorDisplayName}] Hết {lockdownDuration}s → Tự động MỞ lại (Local).");
@@ -466,23 +452,28 @@ namespace OUTBREAK.DCA
             }
         }
 
-        // ─── Public Control API ───────────────────────────────────────────────────
+        private bool? _lastLoggedPoweredState = null;
 
         public void SetPowerState(bool powered)
         {
+            bool changed = _lastLoggedPoweredState != powered;
+            _lastLoggedPoweredState = powered;
             IsPowered = powered;
             if (!powered)
             {
-                // FREEZE STATE: Giữ nguyên trạng thái hiện tại của cửa khi mất điện!
-                // Cửa đang MỞ -> Giữ nguyên MỞ, không tự sập xuống đóng.
-                // Cửa đang ĐÓNG -> Giữ nguyên ĐÓNG, không tự bung mở.
-                Debug.Log($"[BioAutoDoor:{doorDisplayName}] Mất điện: Freeze State (Cửa đang {(IsClosed ? "ĐÓNG" : "MỞ")}).");
+                if (changed)
+                {
+                    Debug.Log($"[BioAutoDoor:{doorDisplayName}] Mất điện: Freeze State (Cửa đang {(IsClosed ? "ĐÓNG" : "MỞ")}).");
+                }
             }
             else
             {
                 if (IsPasswordProtected && !IsPasswordUnlocked)
                 {
-                    Debug.Log($"[BioAutoDoor:{doorDisplayName}] Có điện trở lại: Cửa có bảng mật mã giữ nguyên khóa đóng.");
+                    if (changed)
+                    {
+                        Debug.Log($"[BioAutoDoor:{doorDisplayName}] Có điện trở lại: Cửa có bảng mật mã giữ nguyên khóa đóng.");
+                    }
                     return;
                 }
 
@@ -515,6 +506,7 @@ namespace OUTBREAK.DCA
 
         public void RequestLockdownFromDCA()
         {
+            RefreshPowerStateFromZone();
             if (!IsPowered)
             {
                 Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa đang mất điện, không thể điều khiển từ DCA.");
@@ -540,7 +532,7 @@ namespace OUTBREAK.DCA
             }
             else
             {
-                _localIsClosed       = true;
+                _localIsClosed = true;
                 _localRemainingTimer = lockdownDuration;
                 PlaySFX(true);
                 ApplyAnimatorState(true);
@@ -563,9 +555,9 @@ namespace OUTBREAK.DCA
             }
             else
             {
-                _localIsClosed       = false;
+                _localIsClosed = false;
                 _localRemainingTimer = 0f;
-                _localCooldownTimer  = 0f;
+                _localCooldownTimer = 0f;
                 PlaySFX(false);
                 ApplyAnimatorState(false);
                 Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ MỞ CỬA (Local).");
@@ -574,27 +566,43 @@ namespace OUTBREAK.DCA
 
         public void ForceUnlockAndOpen()
         {
-            if (!IsPowered)
-            {
-                Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa chưa có điện (E-Box chưa được nối dây), không thể mở cửa!");
-                return;
-            }
+            if (_isUnlockingAndOpening) return;
+            if (IsPasswordUnlocked && !IsClosed) return;
 
-            if (Object != null && Object.IsValid)
+            _isUnlockingAndOpening = true;
+            try
             {
-                if (HasStateAuthority) ExecuteNetworkedUnlockAndOpen();
-                else RPC_RequestForceUnlockAndOpen();
+                RefreshPowerStateFromZone();
+                if (!IsPowered)
+                {
+                    Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa chưa có điện (E-Box chưa được nối dây), không thể mở cửa!");
+                    return;
+                }
+
+                if (Object != null && Object.IsValid)
+                {
+                    if (HasStateAuthority) ExecuteNetworkedUnlockAndOpen();
+                    else RPC_RequestForceUnlockAndOpen();
+                }
+                else
+                {
+                    _localIsPasswordUnlocked = true;
+                    _localIsClosed = false;
+                    _localRemainingTimer = 0f;
+                    _localCooldownTimer = 0f;
+                    PlaySFX(false);
+                    ApplyAnimatorState(false);
+                    if (Zone != null)
+                    {
+                        Zone.IsPasswordUnlocked = true;
+                    }
+                    OnPasswordDoorUnlocked?.Invoke(this);
+                    Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ MỞ KHÓA VÀ MỞ CỬA (Local).");
+                }
             }
-            else
+            finally
             {
-                _localIsPasswordUnlocked = true;
-                _localIsClosed       = false;
-                _localRemainingTimer = 0f;
-                _localCooldownTimer  = 0f;
-                PlaySFX(false);
-                ApplyAnimatorState(false);
-                OnPasswordDoorUnlocked?.Invoke(this);
-                Debug.Log($"[BioAutoDoor:{doorDisplayName}] ĐÃ MỞ KHÓA VÀ MỞ CỬA (Local).");
+                _isUnlockingAndOpening = false;
             }
         }
 
@@ -607,7 +615,7 @@ namespace OUTBREAK.DCA
             }
             else
             {
-                _localIsClosed       = true;
+                _localIsClosed = true;
                 _localRemainingTimer = float.MaxValue;
                 PlaySFX(true);
                 ApplyAnimatorState(true);
@@ -656,6 +664,7 @@ namespace OUTBREAK.DCA
                 return;
             }
 
+            RefreshPowerStateFromZone();
             if (!IsPowered)
             {
                 Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] Cửa chưa có điện (E-Box chưa được nối dây), không thể nhận mật mã!");
@@ -689,7 +698,7 @@ namespace OUTBREAK.DCA
                     expected = EnsurePasswordGenerated();
                 }
 
-                bool match = (code >= 0 && (code == expected || inputCode.Trim() == expected.ToString("D4")));
+                bool match = code >= 0 && (code == expected || inputCode.Trim() == expected.ToString("D4"));
                 Debug.Log($"[BioAutoDoor:{doorDisplayName}] Kiểm tra mã Offline: Nhập '{inputCode}' (parsed: {code:D4}) | Mã cửa: {expected:D4} | Khớp: {match}");
 
                 if (match)
@@ -742,11 +751,9 @@ namespace OUTBREAK.DCA
             OnPasswordSubmitResult?.Invoke(isCorrect, wrongCount, lockoutDuration);
         }
 
-        // ─── Networked StateAuthority Execution Helpers ───────────────────────────
-
         private void ExecuteNetworkedClose(float duration)
         {
-            NetworkedIsClosed       = true;
+            NetworkedIsClosed = true;
             NetworkedRemainingTimer = duration;
             RPC_SyncCloseSound();
             ApplyAnimatorState(true);
@@ -755,9 +762,9 @@ namespace OUTBREAK.DCA
 
         private void ExecuteNetworkedOpen()
         {
-            NetworkedIsClosed       = false;
+            NetworkedIsClosed = false;
             NetworkedRemainingTimer = 0f;
-            NetworkedCooldownTimer  = 0f;
+            NetworkedCooldownTimer = 0f;
             RPC_SyncOpenSound();
             ApplyAnimatorState(false);
             Debug.Log($"[BioAutoDoor:{doorDisplayName}] StateAuthority: ĐÃ MỞ CỬA.");
@@ -766,9 +773,9 @@ namespace OUTBREAK.DCA
         private void ExecuteNetworkedUnlockAndOpen()
         {
             NetworkedIsPasswordUnlocked = true;
-            NetworkedIsClosed        = false;
-            NetworkedRemainingTimer  = 0f;
-            NetworkedCooldownTimer   = 0f;
+            NetworkedIsClosed = false;
+            NetworkedRemainingTimer = 0f;
+            NetworkedCooldownTimer = 0f;
             RPC_SyncOpenSound();
             ApplyAnimatorState(false);
             RPC_BroadcastPasswordDoorUnlocked();
@@ -782,7 +789,7 @@ namespace OUTBREAK.DCA
 
         private void ExecuteNetworkedLockClosed()
         {
-            NetworkedIsClosed       = true;
+            NetworkedIsClosed = true;
             NetworkedRemainingTimer = float.MaxValue;
             RPC_SyncCloseSound();
             ApplyAnimatorState(true);
@@ -801,8 +808,6 @@ namespace OUTBREAK.DCA
             }
         }
 
-        // ─── Fusion RPCs ──────────────────────────────────────────────────────────
-
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_RequestClose()
         {
@@ -820,6 +825,7 @@ namespace OUTBREAK.DCA
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_RequestForceUnlockAndOpen()
         {
+            RefreshPowerStateFromZone();
             if (!IsPowered) return;
             ExecuteNetworkedUnlockAndOpen();
         }
@@ -833,6 +839,7 @@ namespace OUTBREAK.DCA
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_SubmitPassword(int codeInput, PlayerRef sender)
         {
+            RefreshPowerStateFromZone();
             if (!IsPowered)
             {
                 RPC_ReplyPasswordSubmit(sender, false, NetworkedWrongAttempts, 0f);
@@ -853,13 +860,13 @@ namespace OUTBREAK.DCA
                     EnsurePasswordGenerated();
             }
 
-            bool match = (codeInput >= 0 && (codeInput == NetworkedPasswordCode || (NetworkedPasswordCode >= 0 && (codeInput == _localPasswordCode || codeInput.ToString("D4") == NetworkedPasswordCode.ToString("D4")))));
+            bool match = codeInput >= 0 && (codeInput == NetworkedPasswordCode || (NetworkedPasswordCode >= 0 && (codeInput == _localPasswordCode || codeInput.ToString("D4") == NetworkedPasswordCode.ToString("D4"))));
             Debug.Log($"[BioAutoDoor:{doorDisplayName}] Host xác thực mã từ {sender}: Nhận {codeInput:D4} | NetPass: {NetworkedPasswordCode:D4} | LocalPass: {_localPasswordCode:D4} | Khớp: {match}");
 
             if (match)
             {
-                NetworkedWrongAttempts   = 0;
-                NetworkedLockoutTimer    = 0f;
+                NetworkedWrongAttempts = 0;
+                NetworkedLockoutTimer = 0f;
                 _localIsPasswordUnlocked = true;
 
                 ExecuteNetworkedUnlockAndOpen();
@@ -897,6 +904,10 @@ namespace OUTBREAK.DCA
         private void RPC_BroadcastPasswordDoorUnlocked()
         {
             _localIsPasswordUnlocked = true;
+            if (Zone != null)
+            {
+                Zone.IsPasswordUnlocked = true;
+            }
             OnPasswordDoorUnlocked?.Invoke(this);
         }
 
@@ -916,14 +927,11 @@ namespace OUTBREAK.DCA
             }
         }
 
-
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_SyncCloseSound() => PlaySFX(true);
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_SyncOpenSound() => PlaySFX(false);
-
-        // ─── Animator Helpers ─────────────────────────────────────────────────────
 
         private void ApplyAnimatorState(bool closed, bool instant = false)
         {
@@ -943,7 +951,6 @@ namespace OUTBREAK.DCA
 
             if (instant)
             {
-                // Khởi tạo ngay lập tức pose cuối (dùng cho Spawned hoặc Late-join)
                 if (!string.IsNullOrEmpty(targetState))
                 {
                     doorAnimator.Play(targetState, 0, 1.0f);
@@ -953,7 +960,6 @@ namespace OUTBREAK.DCA
                 return;
             }
 
-            // Chuyển trạng thái animation thông thường trong gameplay
             if (!string.IsNullOrEmpty(targetState))
             {
                 doorAnimator.Play(targetState, 0, 0f);
@@ -966,10 +972,8 @@ namespace OUTBREAK.DCA
         {
             if (doorAnimator == null) yield break;
 
-            // Chờ tối thiểu để Mecanim thoát khỏi frame đầu tiên của lệnh Play
             yield return null;
 
-            // Bước 1: Chờ Animator chuyển thành công vào đúng State đích (hoặc đang transition vào State đó)
             float enterLimit = 2f;
             float elapsed = 0f;
             bool enteredState = false;
@@ -998,7 +1002,6 @@ namespace OUTBREAK.DCA
                 yield break;
             }
 
-            // Bước 2: Chờ State transition hoàn tất và Clip đích phát đạt tối thiểu 95%
             float clipLimit = 3f;
             elapsed = 0f;
             bool clipCompleted = false;

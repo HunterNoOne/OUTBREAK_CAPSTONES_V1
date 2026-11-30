@@ -222,13 +222,13 @@ namespace Outbreak.UI
             ui.backgroundArtImage = bgImg;
 
             // 2. Nút Cố Định Ẩn/Hiện Bảng (Nằm trên Root Canvas - Không bao giờ bị biến mất!)
-            var (btnToggle, txtToggle) = CreateButtonWithLabel("Btn_ToggleHideUI_TopRight", root, font, "ẨN BẢNG [H]", new Color(0.10f, 0.16f, 0.24f, 0.88f), new Color(0f, 0.95f, 1f, 1f), new Vector2(0.80f, 0.92f), new Vector2(0.97f, 0.97f));
+            var (btnToggle, txtToggle) = CreateButtonWithLabel("Btn_ToggleHideUI_TopRight", root, font, "HIDE PANEL [H]", new Color(0.10f, 0.16f, 0.24f, 0.88f), new Color(0f, 0.95f, 1f, 1f), new Vector2(0.80f, 0.92f), new Vector2(0.97f, 0.97f));
             ui.btnToggleHideUI = btnToggle;
             ui.textToggleHideUI = txtToggle;
             btnToggle.onClick.AddListener(ui.OnClickToggleHideUI);
 
             // 3. Nút Nổi Hình Viên Thuốc (Xuất hiện ở giữa dưới khi bảng đang ẩn)
-            var (btnUnhide, _) = CreateButtonWithLabel("Btn_UnhideFloating", root, font, "NHẤP VÀO ĐÂY HOẶC BẤM [H] ĐỂ HIỆN LẠI BẢNG THÀNH TÍCH", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.26f, 0.04f), new Vector2(0.74f, 0.10f));
+            var (btnUnhide, _) = CreateButtonWithLabel("Btn_UnhideFloating", root, font, "CLICK HERE OR PRESS [H] TO SHOW RESULTS PANEL", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.26f, 0.04f), new Vector2(0.74f, 0.10f));
             btnUnhide.onClick.AddListener(ui.OnClickToggleHideUI);
             btnUnhide.gameObject.SetActive(false);
             ui.btnUnhideFloating = btnUnhide;
@@ -257,10 +257,10 @@ namespace Outbreak.UI
             ovRect.offsetMin = Vector2.zero;
             ovRect.offsetMax = Vector2.zero;
 
-            ui.textMissionLocation = CreateTextElement("Text_MissionLocation", ovGO, font, "ĐIỂM SƠ TÁN: BÃI ĐÁP ALPHA (CỔNG TÂY)", 16, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0.75f), new Vector2(1, 1f));
-            ui.textMissionTime = CreateTextElement("Text_MissionTime", ovGO, font, "THỜI GIAN HOÀN THÀNH: 08:42", 15, FontStyles.Normal, new Color(1f, 0.85f, 0.2f, 1f), new Vector2(0, 0.50f), new Vector2(1, 0.75f));
-            ui.textVaccineStatus = CreateTextElement("Text_VaccineStatus", ovGO, font, "MẪU VẬT VẮC-XIN: NGUYÊN VẸN 100%", 15, FontStyles.Normal, new Color(0f, 1f, 0.65f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
-            ui.textTeamStatus = CreateTextElement("Text_TeamStatus", ovGO, font, "TÌNH TRẠNG: TẨU THOÁT THÀNH CÔNG KHỎI TRẠM BIO-LAB", 14, FontStyles.Normal, Color.white, new Vector2(0, 0f), new Vector2(1, 0.25f));
+            ui.textMissionLocation = CreateTextElement("Text_MissionLocation", ovGO, font, "EVACUATION POINT: HELIPAD ALPHA (WEST GATE)", 16, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0.75f), new Vector2(1, 1f));
+            ui.textMissionTime = CreateTextElement("Text_MissionTime", ovGO, font, "COMPLETION TIME: 08:42", 15, FontStyles.Normal, new Color(1f, 0.85f, 0.2f, 1f), new Vector2(0, 0.50f), new Vector2(1, 0.75f));
+            ui.textVaccineStatus = CreateTextElement("Text_VaccineStatus", ovGO, font, "VACCINE SAMPLE: 100% INTACT", 15, FontStyles.Normal, new Color(0f, 1f, 0.65f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
+            ui.textTeamStatus = CreateTextElement("Text_TeamStatus", ovGO, font, "STATUS: SUCCESSFULLY EVACUATED BIO-LAB FACILITY", 14, FontStyles.Normal, Color.white, new Vector2(0, 0f), new Vector2(1, 0.25f));
 
             // Panel Debrief (Cột phải)
             GameObject dbGO = new GameObject("Panel_Debrief");
@@ -271,9 +271,9 @@ namespace Outbreak.UI
             dbRect.offsetMin = Vector2.zero;
             dbRect.offsetMax = Vector2.zero;
 
-            ui.textPlayerSummary = CreateTextElement("Text_PlayerSummary", dbGO, font, "• <b>[DCA Chỉ Huy]</b> Player - Tẩu Thoát Thành Công\n• <b>Trạng thái:</b> Sống sót trọn vẹn, giải cứu mẫu vật.", 15, FontStyles.Normal, Color.white, new Vector2(0, 0.50f), new Vector2(1, 1f));
-            ui.textMvpTitle = CreateTextElement("Text_MvpTitle", dbGO, font, "VINH DANH: <b>KHẮC TINH DỊCH BỆNH (VACCINE DELIVERER)</b>", 16, FontStyles.Bold, new Color(1f, 0.85f, 0.15f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
-            ui.textExpReward = CreateTextElement("Text_ExpReward", dbGO, font, "ĐIỂM THƯỞNG: +650 EXP (CHIẾN DỊCH XUẤT SẮC - HẠNG S)", 15, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0f), new Vector2(1, 0.25f));
+            ui.textPlayerSummary = CreateTextElement("Text_PlayerSummary", dbGO, font, "• <b>[DCA Commander]</b> Player - Evacuated Successfully\n• <b>Status:</b> Survived intact, vaccine sample secured.", 15, FontStyles.Normal, Color.white, new Vector2(0, 0.50f), new Vector2(1, 1f));
+            ui.textMvpTitle = CreateTextElement("Text_MvpTitle", dbGO, font, "HONOR: <b>OUTBREAK BANE (VACCINE DELIVERER)</b>", 16, FontStyles.Bold, new Color(1f, 0.85f, 0.15f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
+            ui.textExpReward = CreateTextElement("Text_ExpReward", dbGO, font, "REWARD: +650 EXP (OUTSTANDING OPERATION - RANK S)", 15, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0f), new Vector2(1, 0.25f));
 
             // Footer Buttons
             GameObject footerGO = new GameObject("Footer_Buttons");
@@ -286,13 +286,13 @@ namespace Outbreak.UI
 
             CreateTextElement("Text_ProjectBranding", footerGO, font, "OUTBREAK · SU26SE490 · BIO-CONTAINMENT SUCCESS", 13, FontStyles.Normal, new Color(0.6f, 0.7f, 0.8f, 0.8f), new Vector2(0, 0), new Vector2(0.38f, 1f));
 
-            ui.btnReturnLobby = CreateButtonElement("Btn_ReturnLobby", footerGO, font, "VỀ SẢNH CHỜ", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.78f, 0.08f), new Vector2(0.99f, 0.92f));
+            ui.btnReturnLobby = CreateButtonElement("Btn_ReturnLobby", footerGO, font, "RETURN TO LOBBY", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.78f, 0.08f), new Vector2(0.99f, 0.92f));
             ui.btnReturnLobby.onClick.AddListener(ui.OnClickReturnToLobby);
 
-            ui.btnMatchDetails = CreateButtonElement("Btn_MatchDetails", footerGO, font, "CHI TIẾT TRẬN ĐẤU", new Color(0.12f, 0.20f, 0.30f, 0.90f), Color.white, new Vector2(0.58f, 0.08f), new Vector2(0.76f, 0.92f));
+            ui.btnMatchDetails = CreateButtonElement("Btn_MatchDetails", footerGO, font, "MATCH DETAILS", new Color(0.12f, 0.20f, 0.30f, 0.90f), Color.white, new Vector2(0.58f, 0.08f), new Vector2(0.76f, 0.92f));
             ui.btnMatchDetails.onClick.AddListener(ui.OnClickToggleDetails);
 
-            ui.btnFooterHideUI = CreateButtonElement("Btn_FooterHideUI", footerGO, font, "ẨN BẢNG", new Color(0.12f, 0.15f, 0.22f, 0.70f), new Color(0.8f, 0.8f, 0.8f, 0.9f), new Vector2(0.42f, 0.08f), new Vector2(0.56f, 0.92f));
+            ui.btnFooterHideUI = CreateButtonElement("Btn_FooterHideUI", footerGO, font, "HIDE PANEL", new Color(0.12f, 0.15f, 0.22f, 0.70f), new Color(0.8f, 0.8f, 0.8f, 0.9f), new Vector2(0.42f, 0.08f), new Vector2(0.56f, 0.92f));
             ui.btnFooterHideUI.onClick.AddListener(ui.OnClickToggleHideUI);
 
             // Popup Details
@@ -310,8 +310,8 @@ namespace Outbreak.UI
             popupOutline.effectColor = new Color(0f, 0.95f, 1f, 0.8f);
             popupOutline.effectDistance = new Vector2(2f, -2f);
 
-            ui.textDetailsContent = CreateTextElement("Text_DetailsContent", popupGO, font, "CHI TIẾT BÁO CÁO NHIỆM VỤ", 15, FontStyles.Normal, Color.white, new Vector2(0.08f, 0.18f), new Vector2(0.92f, 0.92f));
-            ui.btnCloseDetails = CreateButtonElement("Btn_CloseDetails", popupGO, font, "ĐÓNG", new Color(0.8f, 0.2f, 0.2f, 0.95f), Color.white, new Vector2(0.38f, 0.04f), new Vector2(0.62f, 0.15f));
+            ui.textDetailsContent = CreateTextElement("Text_DetailsContent", popupGO, font, "MISSION REPORT DETAILS", 15, FontStyles.Normal, Color.white, new Vector2(0.08f, 0.18f), new Vector2(0.92f, 0.92f));
+            ui.btnCloseDetails = CreateButtonElement("Btn_CloseDetails", popupGO, font, "CLOSE", new Color(0.8f, 0.2f, 0.2f, 0.95f), Color.white, new Vector2(0.38f, 0.04f), new Vector2(0.62f, 0.15f));
             ui.btnCloseDetails.onClick.AddListener(ui.OnClickToggleDetails);
             popupGO.SetActive(false);
             ui.panelDetailsPopup = popupGO;
@@ -421,29 +421,29 @@ namespace Outbreak.UI
             LockLocalPlayerControls();
 
             // Cập nhật thông tin địa điểm bãi đáp
-            string padName = (helipadIndex == 1) ? "BÃI ĐÁP BETA (CỔNG ĐÔNG)" : "BÃI ĐÁP ALPHA (CỔNG TÂY)";
+            string padName = (helipadIndex == 1) ? "HELIPAD BETA (EAST GATE)" : "HELIPAD ALPHA (WEST GATE)";
             if (textMissionLocation != null)
-                textMissionLocation.text = $"ĐIỂM SƠ TÁN: {padName}";
+                textMissionLocation.text = $"EVACUATION POINT: {padName}";
 
             // Cập nhật thời gian chiến dịch
             int minutes = Mathf.FloorToInt(elapsedSeconds / 60f);
             int seconds = Mathf.FloorToInt(elapsedSeconds % 60f);
             if (textMissionTime != null)
-                textMissionTime.text = $"THỜI GIAN HOÀN THÀNH: {minutes:00}:{seconds:00}";
+                textMissionTime.text = $"COMPLETION TIME: {minutes:00}:{seconds:00}";
 
             // Tình trạng Vaccine và Đội
             if (textVaccineStatus != null)
-                textVaccineStatus.text = "MẪU VẬT VẮC-XIN: BẢO VỆ NGUYÊN VẸN (100%)";
+                textVaccineStatus.text = "VACCINE SAMPLE: SECURED INTACT (100%)";
 
             if (textTeamStatus != null)
-                textTeamStatus.text = "KẾT QUẢ: TẨU THOÁT THÀNH CÔNG KHỎI TRẠM BIO-LAB";
+                textTeamStatus.text = "RESULT: SUCCESSFULLY EVACUATED BIO-LAB FACILITY";
 
             // Danh sách thành viên và MVP
             BuildPlayerSummary();
 
             // Thưởng EXP
             if (textExpReward != null)
-                textExpReward.text = "ĐIỂM THƯỞNG: +650 EXP (CHIẾN DỊCH XUẤT SẮC - HẠNG S)";
+                textExpReward.text = "REWARD: +650 EXP (OUTSTANDING OPERATION - RANK S)";
 
             // Phát nhạc chiến thắng hào hùng Heroes Theme
             PlayVictoryMusic();
@@ -518,28 +518,28 @@ namespace Outbreak.UI
             var localPlayer = PlayerState.FindLocalPlayer();
             if (localPlayer != null)
             {
-                localRole = localPlayer.IsDCA ? "DCA Chỉ Huy" : "Survivor";
+                localRole = localPlayer.IsDCA ? "DCA Commander" : "Survivor";
             }
 
             if (textPlayerSummary != null)
             {
-                textPlayerSummary.text = $"• <b>[{localRole}]</b> {localName} - <color=#00FFA3>Tẩu Thoát Thành Công</color>\n" +
-                                         $"• <b>Trạng thái:</b> Sống sót trọn vẹn, hoàn tất bảo vệ bãi đáp.";
+                textPlayerSummary.text = $"• <b>[{localRole}]</b> {localName} - <color=#00FFA3>Evacuated Successfully</color>\n" +
+                                         $"• <b>Status:</b> Survived intact, helipad defense complete.";
             }
 
             if (textMvpTitle != null)
             {
-                textMvpTitle.text = "VINH DANH: <b>KHẮC TINH DỊCH BỆNH (VACCINE DELIVERER)</b>";
+                textMvpTitle.text = "HONOR: <b>OUTBREAK BANE (VACCINE DELIVERER)</b>";
             }
 
             if (textDetailsContent != null)
             {
-                textDetailsContent.text = "<b>CHI TIẾT THỐNG KÊ CHIẾN DỊCH:</b>\n\n" +
-                                          $"• Bãi đáp tiếp cận: {(TaskManager.Instance != null && TaskManager.Instance.SelectedHelipadIndex == 1 ? "Beta (Cổng Đông)" : "Alpha (Cổng Tây)")}\n" +
-                                          $"• Tiến trình bảo vệ bãi đáp: 100% / 120 giây\n" +
-                                          $"• Tình trạng nguồn điện: Cấp điện ổn định\n" +
-                                          $"• Mẫu Vắc-xin tổng hợp: Thành công\n" +
-                                          $"• Đơn vị cứu hộ: Trực thăng giải cứu số 01 đã cất cánh an toàn.\n";
+                textDetailsContent.text = "<b>OPERATION STATISTICS:</b>\n\n" +
+                                          $"• Evacuation Helipad: {(TaskManager.Instance != null && TaskManager.Instance.SelectedHelipadIndex == 1 ? "Beta (Cổng Đông)" : "Alpha (Cổng Tây)")}\n" +
+                                          $"• Helipad Defense Progress: 100% / 120s\n" +
+                                          $"• Power Grid Status: Stable\n" +
+                                          $"• Vaccine Synthesis: Successful\n" +
+                                          $"• Rescue Unit: Rescue Helicopter 01 departed safely.\n";
             }
         }
 
@@ -613,7 +613,7 @@ namespace Outbreak.UI
                 }
                 else
                 {
-                    NetWorkManager.Instance.runner.Shutdown();
+                    NetWorkManager.Instance.Disconnect();
                 }
             }
             else
@@ -651,7 +651,7 @@ namespace Outbreak.UI
         {
             if (textToggleHideUI != null)
             {
-                textToggleHideUI.text = _isContentHidden ? "HIỆN BẢNG [H]" : "ẨN BẢNG [H]";
+                textToggleHideUI.text = _isContentHidden ? "SHOW PANEL [H]" : "HIDE PANEL [H]";
             }
 
             if (btnToggleHideUI != null)

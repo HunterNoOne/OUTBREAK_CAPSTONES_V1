@@ -124,7 +124,7 @@ namespace Outbreak.PasswordDoor
 
             if (isDCA)
             {
-                string msg = $"[GỢI Ý KHẨN CẤP] MÃ CỬA KHO MẬT: {code:D4}";
+                string msg = $"[EMERGENCY HINT] SECRET VAULT CODE: {code:D4}";
                 if (DCATabletScreenController.Instance != null)
                 {
                     DCATabletScreenController.Instance.SetSystemLog(msg);
@@ -135,13 +135,13 @@ namespace Outbreak.PasswordDoor
 
         private void DeliverMinute10AutoOpen()
         {
-            string notice = "HỆ THỐNG: CỬA KHO MẬT ĐÃ TỰ ĐỘNG MỞ DO QUÁ THỜI GIAN (10:00)!";
+            string notice = "SYSTEM: SECRET VAULT DOOR AUTO-OPENED DUE TO TIMEOUT (10:00)!";
             Debug.Log($"<color=yellow>[OUTBREAK] {notice}</color>");
             
             // Cập nhật log cho DCA Tablet
             if (DCATabletScreenController.Instance != null)
             {
-                DCATabletScreenController.Instance.SetSystemLog("[CỬA KHO MẬT ĐÃ MỞ]");
+                DCATabletScreenController.Instance.SetSystemLog("[SECRET VAULT DOOR OPENED]");
             }
         }
     }

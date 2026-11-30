@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: Level_05_ComplexGrid
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
   levelId: Level_05_ComplexGrid
-  levelTitle: "Level 5: Vi X\u1EED L\xFD Trung T\xE2m (24V \u2794 15V)"
-  description: "M\u1EA1ch \u0111i\u1EC7n ph\u1EE9c h\u1EE3p k\u1EBFt h\u1EE3p b\xF9
-    \xE1p (+3V) v\xE0 h\u1EA1 \xE1p (-12V) \u0111\u1EC3 \u0111\u1EA1t \u0111\xFAng
-    \u0111i\u1EC7n \xE1p chu\u1EA9n 15V."
+  levelTitle: "Level 5: Central Processor (24V ➔ 15V)"
+  description: "Complex circuit combining boost (+3V) and step-down (-12V) to reach 15V."
   rows: 4
   cols: 4
   sourceVoltage: 24

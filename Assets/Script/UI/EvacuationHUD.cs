@@ -358,7 +358,7 @@ namespace Outbreak.UI
                     break;
 
                 case EvacSubState.EvacSuccess:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "EVOCATION SUCCESSFUL!";
+                    if (textPhaseTitle != null) textPhaseTitle.text = "SUCCESSFUL!";
                     if (textStatusBadge != null)
                     {
                         textStatusBadge.text = "[WIN] THE WHOLE TEAM WAS SAVED WITH THE VACCINE!";
@@ -367,7 +367,7 @@ namespace Outbreak.UI
                     break;
 
                 case EvacSubState.EvacFailed:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "EVACUATION FAILED!";
+                    if (textPhaseTitle != null) textPhaseTitle.text = "FAILED!";
                     if (textStatusBadge != null)
                     {
                         textStatusBadge.text = "[FAIL] THE EPIDEMIC HAS COVER THE FACILITY!";

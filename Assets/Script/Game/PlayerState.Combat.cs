@@ -117,7 +117,7 @@ namespace OUTBREAK.Game
                 var inv = GetComponent<InventoryManager>();
                 if (inv != null) inv.RemoveItemById("Mask", 1);
                 // Code này chạy trên Host → gửi toast về đúng máy nạn nhân, không hiện trên màn Host.
-                RPC_ShowOwnerNotification("Khẩu trang đã lọc bỏ đòn khí độc!");
+                RPC_ShowOwnerNotification("Mask filtered out the toxic gas attack!");
                 return; // Triệt tiêu hoàn toàn đòn lây nhiễm!
             }
 

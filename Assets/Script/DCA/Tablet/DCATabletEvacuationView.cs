@@ -25,7 +25,7 @@ namespace OUTBREAK.DCA
         private string _lastStatusText;
 
         public override DCATabletScreenController.TabletView ViewType => DCATabletScreenController.TabletView.Evacuation;
-        public override string ModeLabel => "CHỌN VÙNG SƠ TÁN";
+        public override string ModeLabel => "SELECT EVAC ZONE";
 
         public DCATabletEvacuationView(
             GameObject panelEvacChoice,
@@ -124,17 +124,17 @@ namespace OUTBREAK.DCA
             if (_lastDisplayedTimer != remaining)
             {
                 _lastDisplayedTimer = remaining;
-                Log($"[SƠ TÁN] Nhấn mục [SƠ TÁN] để chọn vùng sơ tán ({remaining}s)");
+                Log($"[EVAC] Open [EVAC] tab to choose evacuation zone ({remaining}s)");
             }
         }
 
         private void ShowLockedState(bool forceLog)
         {
             SetChoiceButtonsInteractable(false);
-            SetTitleText("CHƯA TỚI GIAI ĐOẠN SƠ TÁN\n<size=70%>Hoàn thành điều chế Vắc-xin để kích hoạt</size>");
+            SetTitleText("EVACUATION NOT ACTIVE YET\n<size=70%>Complete Vaccine Synthesis to unlock</size>");
             if (forceLog)
             {
-                Log("Chưa tới giai đoạn Sơ Tán | [E] hoặc [ESC] Đóng");
+                Log("Evacuation not active yet | [E] or [ESC] Close");
             }
         }
 
@@ -142,12 +142,12 @@ namespace OUTBREAK.DCA
         {
             SetChoiceButtonsInteractable(true);
             int remaining = Mathf.CeilToInt(tm.EvacChoiceTimer);
-            SetTitleText($"CHỌN VÙNG SƠ TÁN ({remaining}s)");
+            SetTitleText($"SELECT EVAC ZONE ({remaining}s)");
 
             if (forceLog || _lastDisplayedTimer != remaining)
             {
                 _lastDisplayedTimer = remaining;
-                Log($"[SƠ TÁN] Chọn [A] (Alpha) hoặc [B] (Beta) ({remaining}s)");
+                Log($"[EVAC] Choose [A] (Alpha) or [B] (Beta) ({remaining}s)");
             }
         }
 
@@ -161,7 +161,7 @@ namespace OUTBREAK.DCA
             if (forceLog || _lastStatusText != statusText)
             {
                 _lastStatusText = statusText;
-                Log($"{statusText} | [E] hoặc [ESC] Đóng");
+                Log($"{statusText} | [E] or [ESC] Close");
             }
         }
 
@@ -170,28 +170,28 @@ namespace OUTBREAK.DCA
             switch (tm.CurrentEvacState)
             {
                 case EvacSubState.InboundToHelipad:
-                    return $"ĐÃ CHỌN VÙNG {padLetter} · ĐANG CHỜ VẮC-XIN";
+                    return $"ZONE {padLetter} SELECTED · AWAITING VACCINE";
 
                 case EvacSubState.DefendingZone:
                     float defenseTime = Mathf.Max(0f, tm.EvacDefenseTimer);
                     int min = Mathf.FloorToInt(defenseTime / 60f);
                     int sec = Mathf.FloorToInt(defenseTime % 60f);
                     string suffix = !tm.IsVaccineInZone
-                        ? " (TẠM DỪNG)"
-                        : (tm.IsEvacContested ? " (TRANH CHẤP)" : string.Empty);
-                    return $"PHÒNG THỦ VÙNG {padLetter} · {min:D2}:{sec:D2}{suffix}";
+                        ? " (PAUSED)"
+                        : (tm.IsEvacContested ? " (CONTESTED)" : string.Empty);
+                    return $"DEFEND ZONE {padLetter} · {min:D2}:{sec:D2}{suffix}";
 
                 case EvacSubState.BoardingWindow:
-                    return $"TRỰC THĂNG HẠ CÁNH VÙNG {padLetter} · {Mathf.CeilToInt(tm.EvacBoardingTimer)}s";
+                    return $"HELICOPTER LANDING AT ZONE {padLetter} · {Mathf.CeilToInt(tm.EvacBoardingTimer)}s";
 
                 case EvacSubState.EvacSuccess:
-                    return "SƠ TÁN THÀNH CÔNG!";
+                    return "EVACUATION SUCCESSFUL!";
 
                 case EvacSubState.EvacFailed:
-                    return "SƠ TÁN THẤT BẠI!";
+                    return "EVACUATION FAILED!";
 
                 default:
-                    return $"ĐÃ CHỌN VÙNG {padLetter}";
+                    return $"ZONE {padLetter} SELECTED";
             }
         }
 

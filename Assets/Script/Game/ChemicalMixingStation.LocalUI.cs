@@ -221,7 +221,7 @@ namespace Outbreak.Game
                     else
                         ApplyResetVialsOnAuthority();
 
-                    Outbreak.UI.ItemToastNotificationUI.ShowNotification("Bị tấn công khi đang đong! Lọ C bị vỡ — đã lấy lọ mới trên giá.");
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification("Attacked while measuring! Vial C shattered — grabbed a spare from the rack.");
                     CloseLocal();
                     return;
                 }
@@ -261,15 +261,15 @@ namespace Outbreak.Game
             if (AttemptsUsed > _lastSeenAttempts)
             {
                 _feedback = AttemptsUsed >= 3
-                    ? "⚠ Quá nhiệt phát nổ! Survivor bị thương. Thiết bị cần ổn định trước khi thử lại."
-                    : $"⚠ Điều nhiệt vượt ngưỡng [0..80]! Hỏng mẫu, còn {3 - AttemptsUsed} lần thử.";
+                    ? "⚠ Overheat explosion! Survivor injured. Equipment needs to stabilize before retrying."
+                    : $"⚠ Thermal control exceeded [0..80]! Sample ruined, {3 - AttemptsUsed} attempts left.";
             }
             _lastSeenAttempts = AttemptsUsed;
 
             if (SpareVialsLeft != _lastSeenSpareVials)
             {
                 _lastSeenSpareVials = SpareVialsLeft;
-                _feedback = $"Lọ C bị vỡ! Đã lấy lọ mới từ giá (còn {SpareVialsLeft} lọ).";
+                _feedback = $"Vial C shattered! Grabbed a spare from the rack ({SpareVialsLeft} left).";
             }
 
             if (SynthesisStage != _lastSeenStage)
@@ -283,8 +283,8 @@ namespace Outbreak.Game
                 _lastSeenEmptyPhialsMask = EmptyPhialsInsertedMask;
                 _lastSeenEmptyPhialsLoaded = EmptyPhialsLoaded;
                 _feedback = EmptyPhialsLoaded
-                    ? "Đã lắp đủ 3 lọ rỗng lên bàn. Bắt đầu đong dung dịch (Bước 1)."
-                    : $"Đã đưa {EmptyPhialDisplayName} vào bàn ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
+                    ? "All 3 empty phials placed on the bench. Begin measuring solution (Step 1)."
+                    : $"Placed {EmptyPhialDisplayName} on the bench ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
             }
 
             if (_isFormulaView)

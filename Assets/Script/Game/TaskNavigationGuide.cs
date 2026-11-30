@@ -530,7 +530,7 @@ namespace Outbreak.Game
             badgeRect.offsetMax = new Vector2(-6f, -3f);
 
             _badgeText = badgeGO.AddComponent<TextMeshProUGUI>();
-            _badgeText.text = "▶ MỤC TIÊU ĐANG CHỌN";
+            _badgeText.text = "▶ ACTIVE OBJECTIVE";
             _badgeText.fontSize = 11;
             _badgeText.fontStyle = FontStyles.Bold;
             _badgeText.color = badgeColor;
@@ -546,7 +546,7 @@ namespace Outbreak.Game
             nameRect.offsetMax = new Vector2(-6f, 0f);
 
             _nameText = nameGO.AddComponent<TextMeshProUGUI>();
-            _nameText.text = "Nhiệm Vụ";
+            _nameText.text = "Objective";
             _nameText.fontSize = 14;
             _nameText.fontStyle = FontStyles.Bold;
             _nameText.color = Color.white;
@@ -645,7 +645,7 @@ namespace Outbreak.Game
             }
 
             // Cập nhật nội dung hiển thị
-            _nameText.text = string.IsNullOrEmpty(_selectedTask.displayName) ? "Nhiệm Vụ" : _selectedTask.displayName;
+            _nameText.text = string.IsNullOrEmpty(_selectedTask.displayName) ? "Objective" : _selectedTask.displayName;
             _distanceText.text = $"[{Mathf.RoundToInt(distance)}m]";
 
             if (_selectedTask.taskIcon != null && _iconImage != null)

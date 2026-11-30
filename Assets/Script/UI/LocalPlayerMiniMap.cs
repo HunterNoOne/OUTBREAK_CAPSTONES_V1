@@ -783,7 +783,7 @@ namespace OUTBREAK.UI
                 toggleButton = toggleObj.AddComponent<Button>();
                 toggleButton.targetGraphic = toggleObj.GetComponent<Image>();
 
-                GameObject labelObj = CreateText("Label", toggleObj.transform, "Hiện bản đồ", 13, TextAnchor.MiddleCenter);
+                GameObject labelObj = CreateText("Label", toggleObj.transform, "Show Map", 13, TextAnchor.MiddleCenter);
                 toggleLabel = labelObj.GetComponent<Text>();
                 RectTransform labelRect = labelObj.GetComponent<RectTransform>();
                 labelRect.anchorMin = Vector2.zero;
@@ -979,7 +979,7 @@ namespace OUTBREAK.UI
         private void UpdateToggleLabel()
         {
             bool isShowing = mapPanel != null && mapPanel.activeSelf;
-            string text = isShowing ? "Ẩn bản đồ" : "Hiện bản đồ";
+            string text = isShowing ? "Hide Map" : "Show Map";
             if (toggleLabel != null) toggleLabel.text = text;
             if (toggleLabelTMP != null) toggleLabelTMP.text = text;
         }

@@ -171,7 +171,8 @@ namespace OUTBREAK.Game
                 HashSet<PlayerState> contactsThisStep = new();
                 Collider[] hits = new Collider[128];
                 PhysicsScene scene = gameObject.scene.GetPhysicsScene();
-                int count = scene.OverlapSphere(transform.position, _radius, hits, 1 << 3, QueryTriggerInteraction.Ignore);
+                int zoneMask = MeleeAttackQuery.IncludeLocalPlayerLayer(1 << 3);
+                int count = scene.OverlapSphere(transform.position, _radius, hits, zoneMask, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < count; i++)
                 {
                     Collider col = hits[i];

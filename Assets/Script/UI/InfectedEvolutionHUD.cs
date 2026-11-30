@@ -56,11 +56,11 @@ public sealed class InfectedEvolutionHUD : MonoBehaviour
         if (pointsText != null)
             pointsText.text = hasNext
                 ? ready
-                    ? $"{Mathf.FloorToInt(_source.EvolutionPoints)} EP · SẴN SÀNG"
+                    ? $"{Mathf.FloorToInt(_source.EvolutionPoints)} EP · READY"
                     : $"{Mathf.FloorToInt(_source.EvolutionPoints)} / {Mathf.FloorToInt(next.PointsToEnter)} EP"
                 : $"{Mathf.FloorToInt(_source.EvolutionPoints)} EP";
         if (nextText != null)
-            nextText.text = hasNext ? $"Tiếp theo  ·  {next.Title}" : "Đã đạt Chủng Trội";
+            nextText.text = hasNext ? $"Next  ·  {next.Title}" : "Apex Strain Reached";
 
         if (holdGroup != null)
             holdGroup.SetActive(ready);

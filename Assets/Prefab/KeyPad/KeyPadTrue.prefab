@@ -987,7 +987,7 @@ MonoBehaviour:
   requiredEBoxes:
   - {fileID: 0}
   - {fileID: 0}
-  interactionPrompt: "Nh\u1EADp M\u1EADt Kh\u1EA9u C\u1EEDa"
+  interactionPrompt: "Enter Door Password"
   maxInteractDistance: 3
   audioSource: {fileID: 0}
   sfxSuccess: {fileID: 0}

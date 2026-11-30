@@ -553,7 +553,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "S\u0103n L\xF9ng"
+  m_Text: "Hunt"
 --- !u!1 &910000000000200020
 GameObject:
   m_ObjectHideFlags: 0
@@ -1658,7 +1658,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "T\xCA LI\u1EC6T"
+  m_Text: "PARALYSIS"
 --- !u!1 &3398123768659808713
 GameObject:
   m_ObjectHideFlags: 0
@@ -2221,23 +2221,6 @@ MonoBehaviour:
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 0
---- !u!114 &910000000000300001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4155851650439266704}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
-  m_IgnoreReversedGraphics: 1
-  m_BlockingObjects: 0
-  m_BlockingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
 --- !u!225 &875266657565776609
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -2274,6 +2257,25 @@ MonoBehaviour:
   outbreakEdges:
   - {fileID: 8294173650604913990}
   - {fileID: 8053425128899220331}
+  noticeText: {fileID: 0}
+  useManualLayout: 1
+--- !u!114 &910000000000300001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4155851650439266704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
+  m_IgnoreReversedGraphics: 1
+  m_BlockingObjects: 0
+  m_BlockingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &4232426502777653270
 GameObject:
   m_ObjectHideFlags: 0
@@ -2427,7 +2429,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "K\u1EF8 N\u0102NG"
+  m_Text: "SKILLS"
 --- !u!1 &4569103709538027011
 GameObject:
   m_ObjectHideFlags: 0
@@ -2769,7 +2771,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "V\u1EC6T L\xC2Y"
+  m_Text: "CONTAGION"
 --- !u!1 &5498051612224294071
 GameObject:
   m_ObjectHideFlags: 0
@@ -3228,7 +3230,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "B\xD9NG PH\xC1T"
+  m_Text: "OUTBREAK"
 --- !u!1 &6920612009333125840
 GameObject:
   m_ObjectHideFlags: 0
@@ -4032,7 +4034,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "C\u01A0N S\u1ED0T"
+  m_Text: "FEVER"
 --- !u!1 &8698343349213132382
 GameObject:
   m_ObjectHideFlags: 0

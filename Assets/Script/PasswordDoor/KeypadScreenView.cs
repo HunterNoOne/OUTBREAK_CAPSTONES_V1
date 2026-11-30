@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace Outbreak.PasswordDoor
 {
-    /// <summary>
-    /// View component responsible for rendering the keypad screen via a World Space Canvas and TextMeshProUGUI.
-    /// Expects <see cref="worldCanvas"/> and <see cref="displayText"/> to be wired in the prefab/scene.
-    /// </summary>
     public class KeypadScreenView : MonoBehaviour
     {
         [Header("Canvas & Display Elements")]
@@ -23,58 +19,37 @@ namespace Outbreak.PasswordDoor
         [SerializeField] private TextMesh legacyTextMesh;
         [SerializeField] private TextMeshPro legacyTMP;
 
-        /// <summary>
-        /// Binds optional legacy 3D text fallbacks if they were assigned on the board.
-        /// </summary>
         public void Initialize(TextMesh textMesh, TextMeshPro tmp)
         {
             if (textMesh != null) legacyTextMesh = textMesh;
             if (tmp != null) legacyTMP = tmp;
         }
 
-        /// <summary>
-        /// Displays the unpowered state message.
-        /// </summary>
         public void ShowUnpowered()
         {
             SetText("[NO POWER]\nNEED E-BOX", colorError);
         }
 
-        /// <summary>
-        /// Displays the waiting-for-phase state message.
-        /// </summary>
         public void ShowWaitingPhase()
         {
             SetText("[LOCKED]\nWRONG ACT", colorLockout);
         }
 
-        /// <summary>
-        /// Displays the unlocked state message.
-        /// </summary>
         public void ShowUnlocked()
         {
             SetText("[ACCESS GRANTED]\nDOOR OPEN", colorSuccess);
         }
 
-        /// <summary>
-        /// Displays the lockout countdown in seconds.
-        /// </summary>
         public void ShowLockout(int remainingSeconds)
         {
             SetText($"[LOCKED 10S]\nWAIT {remainingSeconds}s", colorLockout);
         }
 
-        /// <summary>
-        /// Displays the idle prompt when no player is actively interacting.
-        /// </summary>
         public void ShowIdle()
         {
             SetText("[NUMERIC KEYPAD]\nPRESS [E] TO ENTER", colorNormal);
         }
 
-        /// <summary>
-        /// Displays the active math round, current input, and optional feedback status.
-        /// </summary>
         public void ShowActiveRound(int round, int totalRounds, string question, string input, string feedback)
         {
             string display;
@@ -83,7 +58,7 @@ namespace Outbreak.PasswordDoor
             if (!string.IsNullOrEmpty(feedback))
             {
                 display = $"[{feedback}]\n{question} = {input}";
-                col = (feedback.Contains("CORRECT") || feedback.Contains("ĐÚNG")) ? colorSuccess : colorError;
+                col = (feedback.Contains("CORRECT") || feedback.Contains("CORRECT")) ? colorSuccess : colorError;
             }
             else
             {
@@ -93,9 +68,6 @@ namespace Outbreak.PasswordDoor
             SetText(display, col);
         }
 
-        /// <summary>
-        /// Sets the screen text and color on the wired World Space Canvas TextMeshProUGUI (and any legacy fallback).
-        /// </summary>
         public void SetText(string message, Color color)
         {
             if (displayText != null && (worldCanvas == null || worldCanvas.enabled))

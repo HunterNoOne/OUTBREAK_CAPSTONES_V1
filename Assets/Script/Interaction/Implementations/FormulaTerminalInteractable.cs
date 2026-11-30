@@ -1,4 +1,5 @@
 using System;
+using Fusion;
 using Outbreak.Game;
 using Outbreak.Inventory;
 using Outbreak.UI;
@@ -6,7 +7,7 @@ using UnityEngine;
 
 namespace Outbreak.Interaction
 {
-    public class FormulaTerminalInteractable : MonoBehaviour, ILocalClientInteractable
+    public class FormulaTerminalInteractable : NetworkBehaviour, ILocalClientInteractable
     {
         [Header("Formula Terminal Config")]
         [SerializeField] private string[] requiredUsbIds =
@@ -20,11 +21,24 @@ namespace Outbreak.Interaction
         [SerializeField] private ChemicalMixingStation mixingStation;
         [SerializeField] private float interactDistance = 3f;
 
-        private int _insertedMask;
-        private bool _isDecoded;
+        [Networked] private int NetworkedInsertedMask { get; set; }
+        [Networked] private NetworkBool NetworkedIsDecoded { get; set; }
+
+        private int _localInsertedMask;
+        private bool _localIsDecoded;
+
+        private bool HasValidNetworkObject => Object != null && Object.IsValid;
+        private int EffectiveInsertedMask => HasValidNetworkObject ? (NetworkedInsertedMask | _localInsertedMask) : _localInsertedMask;
+        private bool EffectiveIsDecoded => HasValidNetworkObject ? ((bool)NetworkedIsDecoded || _localIsDecoded) : _localIsDecoded;
 
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration => 0f;
+
+        public override void Spawned()
+        {
+            _localInsertedMask = NetworkedInsertedMask;
+            _localIsDecoded = NetworkedIsDecoded;
+        }
 
         public bool CanInteract(PlayerController player)
         {
@@ -48,7 +62,7 @@ namespace Outbreak.Interaction
                 return $"[E] Plug in Formula USB ({inserted}/{total})";
             }
 
-            if (allMask != 0 && (_insertedMask & allMask) == allMask)
+            if (allMask != 0 && (EffectiveInsertedMask & allMask) == allMask)
             {
                 return $"[E] Decode Formula ({total}/{total} USBs)";
             }
@@ -72,14 +86,19 @@ namespace Outbreak.Interaction
 
             if (IsDecoded(inventory))
             {
-                _isDecoded = true;
+                SyncDecodedState();
                 OpenAssembledOverlay(station);
                 return;
             }
 
             int allMask = GetAllRequiredMask(out int total);
-            int newlyInserted = InsertHeldUsbs(inventory, allMask);
-            int currentMask = _insertedMask & allMask;
+            int newlyInsertedMask = InsertHeldUsbs(inventory, allMask, out int newlyInsertedCount);
+            if (newlyInsertedMask != 0)
+            {
+                SyncInsertedUsbs(newlyInsertedMask);
+            }
+
+            int currentMask = (EffectiveInsertedMask | newlyInsertedMask) & allMask;
 
             if (currentMask == 0)
             {
@@ -91,7 +110,7 @@ namespace Outbreak.Interaction
             {
                 Action onSolved = () =>
                 {
-                    _isDecoded = true;
+                    SyncDecodedState();
                     if (inventory != null && !string.IsNullOrEmpty(decodedItemId))
                     {
                         inventory.RequestGrantDecodedFormula(decodedItemId);
@@ -101,9 +120,9 @@ namespace Outbreak.Interaction
                 return;
             }
 
-            if (newlyInserted > 0)
+            if (newlyInsertedCount > 0)
             {
-                int inserted = CountInserted(allMask);
+                int inserted = CountBits(currentMask);
                 ItemToastNotificationUI.ShowNotification($"Plugged in Formula USB ({inserted}/{total}).");
             }
 
@@ -116,9 +135,61 @@ namespace Outbreak.Interaction
 
         public void OnCancelInteract(PlayerController player) { }
 
+        private void SyncInsertedUsbs(int addedMask)
+        {
+            if (addedMask == 0) return;
+
+            _localInsertedMask |= addedMask;
+
+            if (!HasValidNetworkObject) return;
+
+            if (HasStateAuthority)
+            {
+                NetworkedInsertedMask |= addedMask;
+            }
+            else
+            {
+                RPC_ReportInsertedUsbs(addedMask);
+            }
+        }
+
+        private void SyncDecodedState()
+        {
+            _localIsDecoded = true;
+
+            if (!HasValidNetworkObject) return;
+
+            if (HasStateAuthority)
+            {
+                NetworkedIsDecoded = true;
+            }
+            else
+            {
+                RPC_ReportDecoded();
+            }
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ReportInsertedUsbs(int addedMask)
+        {
+            int allMask = GetAllRequiredMask(out _);
+            int validAdded = addedMask & allMask;
+            if (validAdded == 0) return;
+
+            NetworkedInsertedMask |= validAdded;
+            _localInsertedMask = NetworkedInsertedMask;
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ReportDecoded()
+        {
+            NetworkedIsDecoded = true;
+            _localIsDecoded = true;
+        }
+
         private bool IsDecoded(InventoryManager inventory)
         {
-            if (_isDecoded) return true;
+            if (EffectiveIsDecoded) return true;
             if (inventory == null || string.IsNullOrEmpty(decodedItemId)) return false;
             return inventory.HasItem(decodedItemId);
         }
@@ -143,12 +214,16 @@ namespace Outbreak.Interaction
 
         private int CountInserted(int allMask)
         {
-            int active = _insertedMask & allMask;
+            return CountBits(EffectiveInsertedMask & allMask);
+        }
+
+        private static int CountBits(int mask)
+        {
             int count = 0;
-            while (active != 0)
+            while (mask != 0)
             {
-                count += active & 1;
-                active >>= 1;
+                count += mask & 1;
+                mask >>= 1;
             }
 
             return count;
@@ -158,11 +233,12 @@ namespace Outbreak.Interaction
         {
             if (inventory == null || requiredUsbIds == null) return false;
 
+            int currentMask = EffectiveInsertedMask;
             int count = Mathf.Min(requiredUsbIds.Length, 31);
             for (int i = 0; i < count; i++)
             {
                 int bit = 1 << i;
-                if ((allMask & bit) == 0 || (_insertedMask & bit) != 0) continue;
+                if ((allMask & bit) == 0 || (currentMask & bit) != 0) continue;
 
                 if (inventory.HasItem(requiredUsbIds[i]))
                 {
@@ -173,26 +249,28 @@ namespace Outbreak.Interaction
             return false;
         }
 
-        private int InsertHeldUsbs(InventoryManager inventory, int allMask)
+        private int InsertHeldUsbs(InventoryManager inventory, int allMask, out int newlyInsertedCount)
         {
+            newlyInsertedCount = 0;
             if (inventory == null || requiredUsbIds == null) return 0;
 
-            int newlyInserted = 0;
+            int currentMask = EffectiveInsertedMask;
+            int addedMask = 0;
             int count = Mathf.Min(requiredUsbIds.Length, 31);
             for (int i = 0; i < count; i++)
             {
                 int bit = 1 << i;
-                if ((allMask & bit) == 0 || (_insertedMask & bit) != 0) continue;
+                if ((allMask & bit) == 0 || (currentMask & bit) != 0) continue;
 
                 string usbId = requiredUsbIds[i];
                 if (!inventory.HasItem(usbId)) continue;
 
                 inventory.RequestRemoveItemById(usbId, 1);
-                _insertedMask |= bit;
-                newlyInserted++;
+                addedMask |= bit;
+                newlyInsertedCount++;
             }
 
-            return newlyInserted;
+            return addedMask;
         }
 
         private ChemicalMixingStation ResolveMixingStation()

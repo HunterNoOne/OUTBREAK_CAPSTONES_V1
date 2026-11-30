@@ -7,13 +7,6 @@ using OUTBREAK.DCA;
 
 namespace Outbreak.Game
 {
-    /// <summary>
-    /// Quản lý trạng thái điện độc lập cho từng căn phòng:
-    /// - 2 E-Box độc lập (chỉ cần 1 trong 2 hoạt động là phòng có điện).
-    /// - Cửa tự động (BioAutoDoorController) & Bảng mật khẩu (DoorPasswordBoard).
-    /// - Thiết bị làm task trong phòng (labEquipment).
-    /// - Đèn chọn được (roomLights): Tự cấu hình danh sách đèn riêng của phòng, hiệu ứng khi mất điện (TurnOff / Flicker / EmergencyRed).
-    /// </summary>
     public class RoomPowerZone : NetworkBehaviour
     {
         public static List<RoomPowerZone> AllRooms { get; private set; } = new List<RoomPowerZone>();
@@ -21,7 +14,7 @@ namespace Outbreak.Game
 
         [Header("Room Identity")]
         [SerializeField] private string roomID = "ColdStorage";
-        [SerializeField] private string roomDisplayName = "Phòng Đông Lạnh";
+        [SerializeField] private string roomDisplayName = "Cold Storage";
 
         [Header("Power Requirements")]
         [Tooltip("Nếu bật, phòng này yêu cầu CẢ máy biến áp chính LẪN máy điều áp thứ cấp (Phòng Kỹ Thuật)")]
@@ -40,7 +33,7 @@ namespace Outbreak.Game
         [Header("Room Doors & Security (Hỗ trợ 1 hoặc nhiều cửa)")]
         [Tooltip("Danh sách tất cả các cửa tự động thuộc căn phòng này")]
         [SerializeField] private List<BioAutoDoorController> roomDoors = new List<BioAutoDoorController>();
-        [SerializeField] private BioAutoDoorController roomDoor; // Legacy fallback nếu chỉ gán 1 cửa
+        [SerializeField] private BioAutoDoorController roomDoor;
         [SerializeField] private DoorPasswordBoard passwordBoard;
 
         [Header("Lab / Task Equipment")]
@@ -57,31 +50,36 @@ namespace Outbreak.Game
         [SerializeField] private Color emergencyColor = new Color(1f, 0.15f, 0.15f);
         [SerializeField] private float flickerSpeed = 12f;
 
-        // ── Networked State ────────────────────────────────────────────────────────
         [Networked] public NetworkBool NetworkedIsRoomPowered { get; set; } = false;
         [Networked] public NetworkBool NetworkedEBox1Fixed { get; set; }
         [Networked] public NetworkBool NetworkedEBox2Fixed { get; set; }
         [Networked] public NetworkBool NetworkedIsPasswordUnlocked { get; set; }
+
         private bool _localIsRoomPowered = false;
         private bool _localIsPasswordUnlocked = false;
-
-        public bool IsPasswordUnlocked
-        {
-            get => (Object != null && Object.IsValid) ? (bool)NetworkedIsPasswordUnlocked : _localIsPasswordUnlocked;
-            set
-            {
-                if (Object != null && Object.IsValid && HasStateAuthority)
-                    NetworkedIsPasswordUnlocked = value;
-                else
-                    _localIsPasswordUnlocked = value;
-            }
-        }
-
         private float[] _originalIntensities;
         private Color[] _originalColors;
         private float _flickerOffset;
         private bool _initialDoorStateApplied;
         private bool _randomizingEBoxStates;
+        private bool _isEvaluatingPower;
+        private bool _isUnlockingRoomDoors;
+        private ChangeDetector _changeDetector;
+
+        private bool IsNetworkObjectValid => Object != null && Object.IsValid;
+
+        public bool IsPasswordUnlocked
+        {
+            get => IsNetworkObjectValid ? (bool)NetworkedIsPasswordUnlocked : _localIsPasswordUnlocked;
+            set
+            {
+                _localIsPasswordUnlocked = value;
+                if (IsNetworkObjectValid && HasStateAuthority)
+                {
+                    NetworkedIsPasswordUnlocked = value;
+                }
+            }
+        }
 
         public string RoomID => roomID;
         public string RoomDisplayName => roomDisplayName;
@@ -89,44 +87,66 @@ namespace Outbreak.Game
         public List<BioAutoDoorController> RoomDoors => roomDoors;
         public BioAutoDoorController RoomDoor => roomDoor;
         public DoorPasswordBoard PasswordBoard => passwordBoard;
-        public bool HasEBoxes => (eBox1 != null || eBox2 != null);
+        public bool HasEBoxes => eBox1 != null || eBox2 != null || (additionalEBoxes != null && additionalEBoxes.Count > 0);
         public bool RequiresSecondaryRegulator => requiresSecondaryRegulator;
         public EBoxInteraction EBox1 => eBox1;
         public EBoxInteraction EBox2 => eBox2;
         public List<EBoxInteraction> AdditionalEBoxes => additionalEBoxes;
+
         public bool IsAnyEBoxFixed
         {
             get
             {
-                if (eBox1 == null && eBox2 == null && (additionalEBoxes == null || additionalEBoxes.Count == 0)) return true;
-                bool b1 = (eBox1 != null && (eBox1.IsFixed || (eBox1.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
-                       || (Object != null && Object.IsValid && (bool)NetworkedEBox1Fixed);
-                bool b2 = (eBox2 != null && (eBox2.IsFixed || (eBox2.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
-                       || (Object != null && Object.IsValid && (bool)NetworkedEBox2Fixed);
-                if (b1 || b2) return true;
+                if (!HasEBoxes) return true;
+
+                bool box1Fixed = IsEBoxOperational(eBox1) || (IsNetworkObjectValid && (bool)NetworkedEBox1Fixed);
+                bool box2Fixed = IsEBoxOperational(eBox2) || (IsNetworkObjectValid && (bool)NetworkedEBox2Fixed);
+                if (box1Fixed || box2Fixed) return true;
 
                 if (additionalEBoxes != null)
                 {
-                    foreach (var eb in additionalEBoxes)
+                    for (int i = 0; i < additionalEBoxes.Count; i++)
                     {
-                        if (eb != null && (eb.IsFixed || (eb.GetComponent<GameTaskObject>()?.IsCompleted ?? false)))
+                        if (IsEBoxOperational(additionalEBoxes[i]))
                             return true;
                     }
                 }
+
                 return false;
             }
         }
 
         public bool IsRoomPowered
         {
-            get => (Object != null && Object.IsValid) ? (bool)NetworkedIsRoomPowered : _localIsRoomPowered;
+            get => IsNetworkObjectValid ? (bool)NetworkedIsRoomPowered : _localIsRoomPowered;
             private set
             {
-                if (Object != null && Object.IsValid && HasStateAuthority)
+                _localIsRoomPowered = value;
+                if (IsNetworkObjectValid && HasStateAuthority)
+                {
                     NetworkedIsRoomPowered = value;
-                else
-                    _localIsRoomPowered = value;
+                }
             }
+        }
+
+        private static bool IsEBoxOperational(EBoxInteraction box)
+        {
+            if (box == null) return false;
+            if (box.IsFixed) return true;
+            if (box.IsSabotaged) return false;
+            GameTaskObject taskObj = box.GetComponent<GameTaskObject>();
+            return taskObj != null && taskObj.IsCompleted;
+        }
+
+        private bool IsAuthoritativeContext()
+        {
+            if (IsNetworkObjectValid)
+                return HasStateAuthority;
+            if (TaskManager.Instance != null && TaskManager.Instance.Object != null && TaskManager.Instance.Object.IsValid)
+                return TaskManager.Instance.HasStateAuthority;
+            if (PowerGridManager.Instance != null && PowerGridManager.Instance.Object != null && PowerGridManager.Instance.Object.IsValid)
+                return PowerGridManager.Instance.HasStateAuthority;
+            return true;
         }
 
         private void Awake()
@@ -139,49 +159,25 @@ namespace Outbreak.Game
 
             _flickerOffset = Random.Range(0f, 100f);
 
-            // Tự động tìm passwordBoard nếu chưa gán
-            if (passwordBoard == null)
-            {
-                passwordBoard = GetComponentInChildren<DoorPasswordBoard>();
-                if (passwordBoard == null && roomDoor != null)
-                {
-                    passwordBoard = roomDoor.GetComponentInChildren<DoorPasswordBoard>();
-                }
-            }
-
-            // Đồng bộ passwordBoard cho tất cả các cửa thuộc phòng
-            if (passwordBoard != null && roomDoors != null)
-            {
-                foreach (var d in roomDoors)
-                {
-                    if (d != null && d.PasswordBoard == null)
-                    {
-                        d.SetPasswordBoard(passwordBoard);
-                    }
-                }
-            }
-
-            // Lưu trữ cường độ và màu sắc gốc của đèn phòng
+            ResolvePasswordBoardReference();
+            BindPasswordBoardToRoomDoors();
             CacheLightSettings();
-
-            // Đăng ký sự kiện từ 2 E-Box
             SubscribeEBoxEvents();
-
-            // Đánh giá trạng thái điện ngay khi khởi tạo scene
             EvaluatePowerFromGrid();
         }
 
         private void Start()
         {
-            if (Object == null || !Object.IsValid)
+            if (!IsNetworkObjectValid && IsAuthoritativeContext())
             {
                 if (randomizeEBoxesOnStart && eBox1 != null && eBox2 != null)
                 {
                     RandomizeEBoxStates();
                 }
             }
+
             EvaluatePowerFromGrid();
-            if ((Object == null || !Object.IsValid || HasStateAuthority) && !IsRoomPowered)
+            if (IsAuthoritativeContext() && !IsRoomPowered)
             {
                 InitializeRoomDoorsClosed();
             }
@@ -204,6 +200,30 @@ namespace Outbreak.Game
         public static void NotifyZoneConfigurationChanged()
         {
             RegistryVersion++;
+        }
+
+        private void ResolvePasswordBoardReference()
+        {
+            if (passwordBoard != null) return;
+
+            passwordBoard = GetComponentInChildren<DoorPasswordBoard>();
+            if (passwordBoard == null && roomDoor != null)
+            {
+                passwordBoard = roomDoor.GetComponentInChildren<DoorPasswordBoard>();
+            }
+        }
+
+        private void BindPasswordBoardToRoomDoors()
+        {
+            if (passwordBoard == null || roomDoors == null) return;
+
+            foreach (var door in roomDoors)
+            {
+                if (door != null && door.PasswordBoard == null)
+                {
+                    door.SetPasswordBoard(passwordBoard);
+                }
+            }
         }
 
         public void CacheLightSettings()
@@ -254,7 +274,7 @@ namespace Outbreak.Game
         {
             int boxIndex = (box == eBox1) ? 1 : (box == eBox2 ? 2 : 0);
 
-            if (Object != null && Object.IsValid)
+            if (IsNetworkObjectValid)
             {
                 if (HasStateAuthority)
                 {
@@ -297,7 +317,7 @@ namespace Outbreak.Game
             EvaluatePowerFromGrid();
         }
 
-        private void EvaluatePowerFromGrid()
+        public void EvaluatePowerFromGrid()
         {
             if (PowerGridManager.Instance != null)
             {
@@ -309,7 +329,42 @@ namespace Outbreak.Game
             }
         }
 
-        private ChangeDetector _changeDetector;
+        public static void EvaluateAllRoomsFromGrid()
+        {
+            if (PowerGridManager.Instance != null)
+            {
+                EvaluateAllRooms(PowerGridManager.Instance.IsMainPowerOnline, PowerGridManager.Instance.IsTechRoomPowerAvailable);
+            }
+            else
+            {
+                EvaluateAllRooms(true, true);
+            }
+        }
+
+        public bool ComputeCurrentPowerState()
+        {
+            bool mainPower = PowerGridManager.Instance == null || PowerGridManager.Instance.IsMainPowerOnline;
+            bool techPower = PowerGridManager.Instance == null || PowerGridManager.Instance.IsTechRoomPowerAvailable;
+            return ComputeCurrentPowerState(mainPower, techPower);
+        }
+
+        public bool ComputeCurrentPowerState(bool mainPowerOnline, bool techRoomPowerAvailable)
+        {
+            if (PowerGridManager.Instance != null)
+            {
+                mainPowerOnline = PowerGridManager.Instance.IsMainPowerOnline;
+                techRoomPowerAvailable = PowerGridManager.Instance.IsTechRoomPowerAvailable;
+            }
+
+            bool secondaryPower = techRoomPowerAvailable;
+            if (PowerGridManager.Instance == null || PowerGridManager.Instance.SecondaryRegulator == null)
+            {
+                secondaryPower = mainPowerOnline;
+            }
+
+            bool sourceAvailable = requiresSecondaryRegulator ? secondaryPower : mainPowerOnline;
+            return sourceAvailable && IsAnyEBoxFixed;
+        }
 
         public override void Spawned()
         {
@@ -369,6 +424,7 @@ namespace Outbreak.Game
                             eBox1.SetFixedState(NetworkedEBox1Fixed);
                             eBox1.SetSabotaged(!(bool)NetworkedEBox1Fixed);
                         }
+                        EvaluatePowerFromGrid();
                         break;
                     case nameof(NetworkedEBox2Fixed):
                         if (eBox2 != null && eBox2.IsFixed != (bool)NetworkedEBox2Fixed)
@@ -376,6 +432,7 @@ namespace Outbreak.Game
                             eBox2.SetFixedState(NetworkedEBox2Fixed);
                             eBox2.SetSabotaged(!(bool)NetworkedEBox2Fixed);
                         }
+                        EvaluatePowerFromGrid();
                         break;
                     case nameof(NetworkedIsPasswordUnlocked):
                         if ((bool)NetworkedIsPasswordUnlocked && !_localIsPasswordUnlocked)
@@ -387,12 +444,6 @@ namespace Outbreak.Game
             }
         }
 
-        /// <summary>
-        /// Ngẫu nhiên hóa trạng thái hỏng của 2 E-Box khi bắt đầu ván/Hồi:
-        /// - 20%: E-Box 1 hỏng, E-Box 2 sống
-        /// - 20%: E-Box 1 sống, E-Box 2 hỏng
-        /// - 60%: Cả 2 E-Box đều hỏng
-        /// </summary>
         public void RandomizeEBoxStates()
         {
             if (eBox1 == null || eBox2 == null) return;
@@ -401,7 +452,7 @@ namespace Outbreak.Game
             bool fixed1 = roll >= 20 && roll < 40;
             bool fixed2 = roll < 20;
 
-            if (Object != null && Object.IsValid && HasStateAuthority)
+            if (IsNetworkObjectValid && HasStateAuthority)
             {
                 NetworkedEBox1Fixed = fixed1;
                 NetworkedEBox2Fixed = fixed2;
@@ -426,6 +477,12 @@ namespace Outbreak.Game
                 _randomizingEBoxStates = false;
             }
 
+            if (TaskManager.Instance != null)
+            {
+                TaskManager.Instance.SyncEBoxOperationalState(eBox1, fixed1);
+                TaskManager.Instance.SyncEBoxOperationalState(eBox2, fixed2);
+            }
+
             string outcomeName = roll < 20
                 ? "E-Box 1 HỎNG, E-Box 2 SỐNG (20%)"
                 : roll < 40
@@ -438,55 +495,51 @@ namespace Outbreak.Game
 
         private void Update()
         {
-            // Hiệu ứng đèn khi mất điện
+            if (!IsNetworkObjectValid || HasStateAuthority)
+            {
+                if (ComputeCurrentPowerState() != IsRoomPowered)
+                {
+                    EvaluatePowerFromGrid();
+                }
+            }
+
             if (!IsRoomPowered && roomLights != null && roomLights.Count > 0)
             {
                 UpdateUnpoweredLights();
             }
         }
 
-        /// <summary>
-        /// Đánh giá lại trạng thái có điện của phòng này
-        /// </summary>
         public void EvaluatePower(bool mainPowerOnline, bool techRoomPowerAvailable)
         {
-            // Lấy trực tiếp từ PowerGridManager (Gốc + Thân 2 Biến áp)
-            if (PowerGridManager.Instance != null)
+            if (_isEvaluatingPower) return;
+
+            _isEvaluatingPower = true;
+            try
             {
-                mainPowerOnline = PowerGridManager.Instance.IsMainPowerOnline;
-                techRoomPowerAvailable = PowerGridManager.Instance.IsTechRoomPowerAvailable;
-            }
+                bool newPowerState = ComputeCurrentPowerState(mainPowerOnline, techRoomPowerAvailable);
 
-            bool secPower = techRoomPowerAvailable;
-            if (PowerGridManager.Instance == null || PowerGridManager.Instance.SecondaryRegulator == null)
-            {
-                secPower = mainPowerOnline;
-            }
-
-            // Nguồn cấp cho phòng: Nếu phòng yêu cầu máy biến áp/điều áp thứ cấp (Tech Room) thì cần secPower, ngược lại chỉ cần mainPower
-            bool sourceAvailable = requiresSecondaryRegulator ? secPower : mainPowerOnline;
-
-            // Kiểm tra 2 E-Box: Nếu chưa gán E-Box nào thì fallback theo nguồn cấp
-            bool eBoxGood = IsAnyEBoxFixed;
-
-            bool newPowerState = sourceAvailable && eBoxGood;
-            if (!_initialDoorStateApplied && Object != null && Object.IsValid && HasStateAuthority)
-            {
-                _initialDoorStateApplied = true;
-                if (!newPowerState)
+                if (!_initialDoorStateApplied && IsNetworkObjectValid && HasStateAuthority)
                 {
-                    InitializeRoomDoorsClosed();
+                    _initialDoorStateApplied = true;
+                    if (!newPowerState)
+                    {
+                        InitializeRoomDoorsClosed();
+                    }
+                }
+
+                bool stateChanged = newPowerState != IsRoomPowered;
+                IsRoomPowered = newPowerState;
+
+                ApplyEffects(IsRoomPowered);
+
+                if (stateChanged)
+                {
+                    Debug.Log($"[RoomPowerZone:{roomDisplayName}] Điện phòng: {(IsRoomPowered ? "<color=#00FFA3>CÓ ĐIỆN</color>" : "<color=#FF5555>MẤT ĐIỆN</color>")}");
                 }
             }
-
-            bool stateChanged = (newPowerState != IsRoomPowered);
-            IsRoomPowered = newPowerState;
-
-            ApplyEffects(IsRoomPowered);
-
-            if (stateChanged)
+            finally
             {
-                Debug.Log($"[RoomPowerZone:{roomDisplayName}] Điện phòng: {(IsRoomPowered ? "<color=#00FFA3>CÓ ĐIỆN</color>" : "<color=#FF5555>MẤT ĐIỆN</color>")}");
+                _isEvaluatingPower = false;
             }
         }
 
@@ -510,15 +563,13 @@ namespace Outbreak.Game
 
         private void ApplyEffects(bool powered)
         {
-            // 1. Áp dụng lên đèn phòng
             ApplyLightsState(powered);
 
-            // 2. Áp dụng lên các cửa phòng (hỗ trợ nhiều cửa)
             if (roomDoors != null)
             {
-                foreach (var d in roomDoors)
+                foreach (var door in roomDoors)
                 {
-                    if (d != null) d.SetPowerState(powered);
+                    if (door != null) door.SetPowerState(powered);
                 }
             }
             if (roomDoor != null && (roomDoors == null || !roomDoors.Contains(roomDoor)))
@@ -526,13 +577,11 @@ namespace Outbreak.Game
                 roomDoor.SetPowerState(powered);
             }
 
-            // 3. Áp dụng lên bảng mật khẩu
             if (passwordBoard != null)
             {
                 passwordBoard.SetPowered(powered);
             }
 
-            // 4. Áp dụng lên máy móc trong phòng
             if (labEquipment != null)
             {
                 labEquipment.SetActive(powered);
@@ -545,7 +594,6 @@ namespace Outbreak.Game
 
             if (powered)
             {
-                // Khôi phục đèn sáng bình thường
                 for (int i = 0; i < roomLights.Count; i++)
                 {
                     if (roomLights[i] != null && i < _originalIntensities.Length)
@@ -599,39 +647,48 @@ namespace Outbreak.Game
             }
         }
 
-        /// <summary>
-        /// Mở đồng loạt tất cả các cánh cửa thuộc phòng này khi mật khẩu được xác thực chính xác
-        /// </summary>
         public void UnlockAndOpenAllRoomDoors()
         {
-            if (!IsRoomPowered)
-            {
-                Debug.LogWarning($"[RoomPowerZone:{roomDisplayName}] Phòng chưa có điện, không thể mở khóa các cửa!");
-                return;
-            }
+            if (_isUnlockingRoomDoors) return;
 
-            IsPasswordUnlocked = true;
-
-            if (Object != null && Object.IsValid)
+            _isUnlockingRoomDoors = true;
+            try
             {
-                if (HasStateAuthority)
+                EvaluatePowerFromGrid();
+                if (!IsRoomPowered)
                 {
-                    ExecuteUnlockAndOpenAllDoors();
+                    Debug.LogWarning($"[RoomPowerZone:{roomDisplayName}] Phòng chưa có điện, không thể mở khóa các cửa!");
+                    return;
+                }
+
+                IsPasswordUnlocked = true;
+
+                if (IsNetworkObjectValid)
+                {
+                    if (HasStateAuthority)
+                    {
+                        ExecuteUnlockAndOpenAllDoors();
+                    }
+                    else
+                    {
+                        RPC_RequestUnlockAndOpenAllDoors();
+                    }
                 }
                 else
                 {
-                    RPC_RequestUnlockAndOpenAllDoors();
+                    ExecuteUnlockAndOpenAllDoors();
                 }
             }
-            else
+            finally
             {
-                ExecuteUnlockAndOpenAllDoors();
+                _isUnlockingRoomDoors = false;
             }
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_RequestUnlockAndOpenAllDoors()
         {
+            EvaluatePowerFromGrid();
             if (!IsRoomPowered) return;
             NetworkedIsPasswordUnlocked = true;
             ExecuteUnlockAndOpenAllDoors();
@@ -643,11 +700,11 @@ namespace Outbreak.Game
 
             if (roomDoors != null)
             {
-                foreach (var d in roomDoors)
+                foreach (var door in roomDoors)
                 {
-                    if (d != null)
+                    if (door != null)
                     {
-                        d.ForceUnlockAndOpen();
+                        door.ForceUnlockAndOpen();
                     }
                 }
             }
@@ -660,9 +717,6 @@ namespace Outbreak.Game
             Debug.Log($"<color=#00FFA3>[RoomPowerZone:{roomDisplayName}] ĐÃ MỞ ĐỒNG LOẠT TẤT CẢ CỬA THUỘC PHÒNG ({roomDoors?.Count ?? 0} cửa)!</color>");
         }
 
-        /// <summary>
-        /// Duyệt và cập nhật cho tất cả các phòng
-        /// </summary>
         public static void EvaluateAllRooms(bool mainPower, bool techPower)
         {
             for (int i = AllRooms.Count - 1; i >= 0; i--)

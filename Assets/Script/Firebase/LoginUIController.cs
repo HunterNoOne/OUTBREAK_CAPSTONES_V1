@@ -41,7 +41,6 @@ public class LoginUIController : MonoBehaviour
     [SerializeField] private string nextSceneName = "Trieu_Lobby_V3";
 
     private Coroutine _otpCooldownCoroutine;
-    private bool _isSubmitting;
 
     // ── Lifecycle ──────────────────────────────────────────────────────────
 
@@ -65,13 +64,10 @@ public class LoginUIController : MonoBehaviour
         FirebaseAuthManager.OnRegisterSuccess -= HandleRegisterSuccess;
         FirebaseAuthManager.OnRegisterFailed  -= HandleAuthFailed;
         SessionManager.OnSessionKicked        -= HandleSessionKicked;
-        _otpCooldownCoroutine = null;
-        _isSubmitting = false;
     }
 
     private void HandleSessionKicked(string reason)
     {
-        _isSubmitting = false;
         SetStatus(reason, Color.red);
         SetButtonsInteractable(true);
     }
@@ -97,7 +93,7 @@ public class LoginUIController : MonoBehaviour
                 var ph = loginEmailField.GetComponentInChildren<TextMeshProUGUI>(true);
                 if (ph != null && (ph.name.Contains("Placeholder") || ph.text.Contains("Email")))
                 {
-                    ph.text = "Username hoặc Email";
+                    ph.text = "Username or Email";
                     ph.textWrappingMode = TextWrappingModes.NoWrap;
                 }
             }
@@ -197,10 +193,7 @@ public class LoginUIController : MonoBehaviour
         if (loginPasswordField != null && loginSubmitBtn != null)
         {
             loginPasswordField.onSubmit.RemoveAllListeners();
-            loginPasswordField.onSubmit.AddListener((val) =>
-            {
-                if (loginSubmitBtn.interactable) loginSubmitBtn.onClick.Invoke();
-            });
+            loginPasswordField.onSubmit.AddListener((val) => loginSubmitBtn.onClick.Invoke());
         }
         if (regUsernameField != null && regPasswordField != null)
         {
@@ -210,10 +203,7 @@ public class LoginUIController : MonoBehaviour
         if (regPasswordField != null && regSubmitBtn != null)
         {
             regPasswordField.onSubmit.RemoveAllListeners();
-            regPasswordField.onSubmit.AddListener((val) =>
-            {
-                if (regSubmitBtn.interactable) regSubmitBtn.onClick.Invoke();
-            });
+            regPasswordField.onSubmit.AddListener((val) => regSubmitBtn.onClick.Invoke());
         }
     }
 
@@ -310,8 +300,6 @@ public class LoginUIController : MonoBehaviour
 
     private void OnLoginSubmitClicked()
     {
-        if (_isSubmitting) return;
-
         string identifier = loginEmailField ? loginEmailField.text.Trim() : "";
         string pass       = loginPasswordField ? loginPasswordField.text : "";
 
@@ -321,14 +309,7 @@ public class LoginUIController : MonoBehaviour
             return;
         }
 
-        if (FirebaseAuthManager.Instance == null)
-        {
-            SetStatus("Authentication service is not ready. Please try again.", new Color(1f, 0.35f, 0.35f, 1f));
-            return;
-        }
-
-        _isSubmitting = true;
-        SetStatus("Authenticating account...", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Authenticating account..", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "AUTHENTICATING...";
         FirebaseAuthManager.Instance.LoginWithEmail(identifier, pass);
@@ -336,15 +317,6 @@ public class LoginUIController : MonoBehaviour
 
     private void OnGoogleLoginClicked()
     {
-        if (_isSubmitting) return;
-
-        if (FirebaseAuthManager.Instance == null)
-        {
-            SetStatus("Authentication service is not ready. Please try again.", new Color(1f, 0.35f, 0.35f, 1f));
-            return;
-        }
-
-        _isSubmitting = true;
         Debug.Log("[LoginUIController] Google Login button clicked! Opening browser...");
         SetStatus("Opening browser for Google login...", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
@@ -362,12 +334,6 @@ public class LoginUIController : MonoBehaviour
             return;
         }
 
-        if (FirebaseAuthManager.Instance == null)
-        {
-            SetStatus("Authentication service is not ready. Please try again.", new Color(1f, 0.35f, 0.35f, 1f));
-            return;
-        }
-
         SetStatus("Checking email and sending OTP code...", new Color(0f, 0.96f, 1f, 1f));
         if (sendOtpBtn) sendOtpBtn.interactable = false;
         FirebaseAuthManager.Instance.SendRegisterOtp(email, username);
@@ -375,14 +341,18 @@ public class LoginUIController : MonoBehaviour
 
     private void OnRegisterSubmitClicked()
     {
-        if (_isSubmitting) return;
+        string username = regUsernameField ? regUsernameField.text.Trim() : "";
+        string pass     = regPasswordField ? regPasswordField.text : "";
 
-        string rawUsername = regUsernameField ? regUsernameField.text : "";
-        string pass        = regPasswordField ? regPasswordField.text : "";
-
-        if (!FirebaseAuthManager.ValidateRegistrationUsername(rawUsername, out string username, out string usernameError))
+        if (string.IsNullOrWhiteSpace(username))
         {
-            SetStatus(usernameError, new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Please enter Account Name.", new Color(1f, 0.35f, 0.35f, 1f));
+            return;
+        }
+
+        if (username.Length < 3)
+        {
+            SetStatus("Account name must have at least 3 characters.", new Color(1f, 0.35f, 0.35f, 1f));
             return;
         }
 
@@ -392,14 +362,7 @@ public class LoginUIController : MonoBehaviour
             return;
         }
 
-        if (FirebaseAuthManager.Instance == null)
-        {
-            SetStatus("Authentication service is not ready. Please try again.", new Color(1f, 0.35f, 0.35f, 1f));
-            return;
-        }
-
-        _isSubmitting = true;
-        SetStatus("Creating Account...", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Creating Account.....", new Color(0f, 0.96f, 1f, 1f));
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.RegisterWithUsernamePassword(username, pass);
     }
@@ -408,14 +371,14 @@ public class LoginUIController : MonoBehaviour
 
     private void HandleLoginSuccess(UserProfileData profile)
     {
-        SetStatus($"Access Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        SetStatus($"Assess Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "SUCCESS // READY";
         StartCoroutine(LoadNextScene(1.0f));
     }
 
     private void HandleRegisterSuccess(UserProfileData profile)
     {
-        SetStatus($"Registration Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        SetStatus($"Registered Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
         StartCoroutine(LoadNextScene(1.0f));
     }
 
@@ -429,7 +392,6 @@ public class LoginUIController : MonoBehaviour
 
     private void HandleAuthFailed(string error)
     {
-        _isSubmitting = false;
         SetStatus(error, new Color(1f, 0.35f, 0.35f, 1f));
         SetButtonsInteractable(true);
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "ACCESS STATION // LOGIN";
@@ -441,29 +403,6 @@ public class LoginUIController : MonoBehaviour
 
     private void SetStatus(string message, Color color)
     {
-        bool isRegisterActive = registerTab != null && registerTab.activeSelf;
-        bool isLoginActive    = loginTab != null && loginTab.activeSelf;
-
-        if (isRegisterActive)
-        {
-            if (regStatusText != null)
-            {
-                regStatusText.text  = message;
-                regStatusText.color = color;
-            }
-            return;
-        }
-
-        if (isLoginActive)
-        {
-            if (statusText != null)
-            {
-                statusText.text  = message;
-                statusText.color = color;
-            }
-            return;
-        }
-
         if (statusText != null)
         {
             statusText.text  = message;
@@ -481,8 +420,6 @@ public class LoginUIController : MonoBehaviour
         if (loginSubmitBtn) loginSubmitBtn.interactable = value;
         if (googleLoginBtn) googleLoginBtn.interactable = value;
         if (regSubmitBtn)   regSubmitBtn.interactable   = value;
-        if (tabLoginBtn)    tabLoginBtn.interactable    = value;
-        if (tabRegisterBtn) tabRegisterBtn.interactable = value;
     }
 
     private IEnumerator StartOtpCooldown(int seconds)
@@ -504,10 +441,7 @@ public class LoginUIController : MonoBehaviour
     {
         yield return new WaitForSeconds(delay);
         
-        string target = string.IsNullOrEmpty(nextSceneName) 
-            || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) 
-            || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase)
-            || nextSceneName.Equals("Trieu_Lobby_V2", System.StringComparison.OrdinalIgnoreCase)
+        string target = string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase)
             ? "Trieu_Lobby_V3"
             : nextSceneName;
 
@@ -560,10 +494,7 @@ public class LoginUIController : MonoBehaviour
         if (!statusText) statusText = root.Find("Panel_LoginCard/Form_Login/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
         if (!regStatusText) regStatusText = root.Find("Panel_LoginCard/Form_Register/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
 
-        if (string.IsNullOrEmpty(nextSceneName) 
-            || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) 
-            || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase)
-            || nextSceneName.Equals("Trieu_Lobby_V2", System.StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase))
             nextSceneName = "Trieu_Lobby_V3";
     }
 

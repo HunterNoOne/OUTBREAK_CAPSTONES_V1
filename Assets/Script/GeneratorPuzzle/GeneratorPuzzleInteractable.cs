@@ -443,7 +443,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         {
             if (GeneratorPuzzleManager.Instance != null && GeneratorPuzzleManager.Instance.IsActive)
             {
-                GeneratorPuzzleManager.Instance.ClosePuzzle(false, "Người chơi hủy tương tác");
+                GeneratorPuzzleManager.Instance.ClosePuzzle(false, "Player cancelled interaction");
             }
         }
 

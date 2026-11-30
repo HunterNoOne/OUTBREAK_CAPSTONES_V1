@@ -72,11 +72,11 @@ namespace OUTBREAK.Game
 
         public static readonly InfectedEvolutionStep[] Steps =
         {
-            new InfectedEvolutionStep(InfectedEvolutionStage.Dormant, "TIỀM PHỤC", "Sinh vật đang tỉnh dậy", 0f, 0f, 3.6f, 5.8f, 0.7f, 1.3f, 18f, 0.55f),
-            new InfectedEvolutionStep(InfectedEvolutionStage.Awakened, "MỚI THỨC TỈNH", "Tìm dấu vết, cắn và rút lui", 0f, 0f, 3.6f, 5.8f, 0.7f, 1.3f, 18f, 0.55f),
-            new InfectedEvolutionStep(InfectedEvolutionStage.Adapted, "THÍCH NGHI", "Chọn cách săn mồi", 60f, 0f, 4.6f, 7.4f, 0.85f, 1.12f, 26f, 0.75f),
-            new InfectedEvolutionStep(InfectedEvolutionStage.Mutated, "BIẾN DỊ", "Kiểm soát nhịp giữa trận", 150f, 7f, 5.6f, 9f, 1f, 1f, 32f, 0.95f),
-            new InfectedEvolutionStep(InfectedEvolutionStage.Apex, "CHỦNG TRỘI", "Mối đe dọa cuối trận", 260f, 13f, 6.4f, 10.5f, 1.12f, 0.92f, 40f, 1.1f)
+            new InfectedEvolutionStep(InfectedEvolutionStage.Dormant, "DORMANT", "The creature is awakening", 0f, 0f, 3.6f, 5.8f, 0.7f, 1.3f, 18f, 0.55f),
+            new InfectedEvolutionStep(InfectedEvolutionStage.Awakened, "AWAKENED", "Track trails, bite, and retreat", 0f, 0f, 3.6f, 5.8f, 0.7f, 1.3f, 18f, 0.55f),
+            new InfectedEvolutionStep(InfectedEvolutionStage.Adapted, "ADAPTED", "Choose your hunting style", 60f, 0f, 4.6f, 7.4f, 0.85f, 1.12f, 26f, 0.75f),
+            new InfectedEvolutionStep(InfectedEvolutionStage.Mutated, "MUTATED", "Control the mid-match pace", 150f, 7f, 5.6f, 9f, 1f, 1f, 32f, 0.95f),
+            new InfectedEvolutionStep(InfectedEvolutionStage.Apex, "APEX", "Endgame apex threat", 260f, 13f, 6.4f, 10.5f, 1.12f, 0.92f, 40f, 1.1f)
         };
 
         public static InfectedEvolutionStep Get(InfectedEvolutionStage stage)

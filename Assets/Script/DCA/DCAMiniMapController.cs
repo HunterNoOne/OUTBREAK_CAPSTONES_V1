@@ -70,7 +70,7 @@ namespace OUTBREAK.DCA
                 currentPowerCooldown -= Time.deltaTime;
                 if (textPowerStatus != null)
                 {
-                    textPowerStatus.text = $"LƯỚI ĐIỆN: HỒI CHIÊU ({currentPowerCooldown:F0}s)";
+                    textPowerStatus.text = $"POWER GRID: COOLDOWN ({currentPowerCooldown:F0}s)";
                 }
                 if (btnToggleEmergencyPower != null)
                 {
@@ -85,7 +85,7 @@ namespace OUTBREAK.DCA
                 }
                 if (textPowerStatus != null)
                 {
-                    textPowerStatus.text = isPowerOverloadActive ? "LƯỚI ĐIỆN: ĐANG BÁO ĐỘNG" : "LƯỚI ĐIỆN: HOẠT ĐỘNG BÌNH THƯỜNG";
+                    textPowerStatus.text = isPowerOverloadActive ? "POWER GRID: ALERT ACTIVE" : "POWER GRID: NORMAL";
                 }
             }
         }
@@ -158,7 +158,7 @@ namespace OUTBREAK.DCA
             // Kiểm tra chống spam qua Dashboard Controller
             if (DCADashboardController.Instance != null)
             {
-                if (!DCADashboardController.Instance.TryPerformDCAAction($"Đóng cửa khu vực {roomEntry.roomName}"))
+                if (!DCADashboardController.Instance.TryPerformDCAAction($"Lock doors in {roomEntry.roomName}"))
                 {
                     return;
                 }
@@ -167,9 +167,9 @@ namespace OUTBREAK.DCA
             if (!roomEntry.CanLockdown)
             {
                 if (roomEntry.IsClosed)
-                    DCADashboardController.Instance?.ShowAlert($"Khu vực {roomEntry.roomName} đang bị khóa khẩn cấp!");
+                    DCADashboardController.Instance?.ShowAlert($"{roomEntry.roomName} is under emergency lockdown!");
                 else
-                    DCADashboardController.Instance?.ShowAlert($"Khu vực {roomEntry.roomName} đang hồi chiêu ({roomEntry.RemainingCooldown:F1}s)!");
+                    DCADashboardController.Instance?.ShowAlert($"{roomEntry.roomName} is on cooldown ({roomEntry.RemainingCooldown:F1}s)!");
                 return;
             }
 
@@ -191,7 +191,7 @@ namespace OUTBREAK.DCA
                 {
                     // Đang đóng: Màu Đỏ, đếm ngược 45s
                     if (entry.label != null)
-                        entry.label.text = $"[ĐÓNG 45s] {entry.roomName} ({entry.RemainingLockdownTime:F0}s)";
+                        entry.label.text = $"[LOCKED 45s] {entry.roomName} ({entry.RemainingLockdownTime:F0}s)";
                     if (entry.background != null)
                         entry.background.color = new Color(0.85f, 0.2f, 0.2f, 0.9f); // Đỏ
                 }
@@ -199,7 +199,7 @@ namespace OUTBREAK.DCA
                 {
                     // Đang hồi chiêu: Màu Vàng
                     if (entry.label != null)
-                        entry.label.text = $"[HỒI CHIÊU] {entry.roomName} ({entry.RemainingCooldown:F0}s)";
+                        entry.label.text = $"[COOLDOWN] {entry.roomName} ({entry.RemainingCooldown:F0}s)";
                     if (entry.background != null)
                         entry.background.color = new Color(0.85f, 0.65f, 0.15f, 0.9f); // Vàng
                 }
@@ -207,7 +207,7 @@ namespace OUTBREAK.DCA
                 {
                     // Sẵn sàng: Màu Xanh Cyan/Teal
                     if (entry.label != null)
-                        entry.label.text = $"[MỞ - SẴN SÀNG] {entry.roomName}";
+                        entry.label.text = $"[OPEN - READY] {entry.roomName}";
                     if (entry.background != null)
                         entry.background.color = new Color(0.16f, 0.61f, 0.56f, 0.9f); // DCA Teal
                 }
@@ -226,7 +226,7 @@ namespace OUTBREAK.DCA
         {
             if (DCADashboardController.Instance != null)
             {
-                if (!DCADashboardController.Instance.TryPerformDCAAction("Quá tải Lưới Điện / Báo Động Môi Trường"))
+                if (!DCADashboardController.Instance.TryPerformDCAAction("Power Grid Overload / Environmental Alert"))
                 {
                     return;
                 }

@@ -507,31 +507,31 @@ public class NPCCubePatrol : MonoBehaviour
         {
             case NPCState.Patrol:
                 ApplyMaterialColor(patrolColor);
-                SetOverheadText("[TUẦN TRA] 🚶", patrolColor);
+                SetOverheadText("[PATROL] 🚶", patrolColor);
                 SetSpeed(moveSpeed);
                 break;
 
             case NPCState.Alert:
                 ApplyMaterialColor(alertColor);
-                SetOverheadText("[BÁO ĐỘNG!] ❓", alertColor);
+                SetOverheadText("[ALERT!] ❓", alertColor);
                 SetSpeed(moveSpeed * 1.2f);
                 break;
 
             case NPCState.Flee:
                 ApplyMaterialColor(fleeColor);
-                SetOverheadText("[NÉ TRỐN!] ⚠️", fleeColor);
+                SetOverheadText("[FLEEING!] ⚠️", fleeColor);
                 SetSpeed(fleeSpeed);
                 break;
 
             case NPCState.TakeCover:
                 ApplyMaterialColor(fleeColor);
-                SetOverheadText("[TÌM CHỖ NẤP] 🛡️", alertColor);
+                SetOverheadText("[TAKING COVER] 🛡️", alertColor);
                 SetSpeed(fleeSpeed * 1.1f);
                 break;
 
             case NPCState.Hidden:
                 ApplyMaterialColor(hiddenColor);
-                SetOverheadText("[ĐÃ TRỐN AN TOÀN] 🤫", hiddenColor);
+                SetOverheadText("[HIDDEN SAFELY] 🤫", hiddenColor);
                 SetSpeed(0f);
                 _hideTimer = hideWaitDuration;
                 break;
@@ -1075,7 +1075,7 @@ public class NPCCubePatrol : MonoBehaviour
         textObj.transform.localPosition = new Vector3(0, 1.4f, 0);
 
         _overheadTextMesh = textObj.AddComponent<TextMesh>();
-        _overheadTextMesh.text = "[TUẦN TRA]";
+        _overheadTextMesh.text = "[PATROL]";
         _overheadTextMesh.fontSize = 24;
         _overheadTextMesh.characterSize = 0.08f;
         _overheadTextMesh.alignment = TextAlignment.Center;

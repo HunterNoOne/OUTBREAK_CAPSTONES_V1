@@ -157,7 +157,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Ch\u1EDD \u0111\u1ED3ng \u0111\u1ED9i c\u1EE9u"
+  m_Text: "Waiting for rescue"
 --- !u!1 &452011785394124197
 GameObject:
   m_ObjectHideFlags: 0
@@ -2054,7 +2054,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "G\u1EE4C NG\xC3"
+  m_Text: "DOWNED"
 --- !u!1 &5356535829011867714
 GameObject:
   m_ObjectHideFlags: 0

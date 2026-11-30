@@ -278,7 +278,7 @@ namespace OUTBREAK.Lobby
 
             var slot0 = playerSlots[0];
             if (slot0.rootSlot != null) slot0.rootSlot.SetActive(true);
-            if (slot0.txtPlayerName != null) slot0.txtPlayerName.text = $"{myName} (Chủ phòng)";
+            if (slot0.txtPlayerName != null) slot0.txtPlayerName.text = $"{myName} (Host)";
             if (slot0.txtStatus != null) slot0.txtStatus.text = "<color=#00FF88>READYED</color>";
             if (slot0.badgeHost != null) slot0.badgeHost.SetActive(true);
 

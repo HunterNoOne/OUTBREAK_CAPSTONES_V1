@@ -2381,8 +2381,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "[Q] Camera Tr\u01B0\u1EDBc  |  [E] Camera K\u1EBF Ti\u1EBFp | [C] V\u1EC1
-    M\xE0n H\xECnh TV | [F] V\u1EC1 Dashboard"
+  m_text: "[Q] Prev Camera  |  [E] Next Camera | [C] Back to TV | [F] Back to Dashboard"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

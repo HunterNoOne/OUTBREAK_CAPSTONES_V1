@@ -477,7 +477,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EADt Kh\u1EA9u"
+  m_text: "Password"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -983,7 +983,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\xEAn ng\u01B0\u1EDDi d\xF9ng"
+  m_text: "Username"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -1775,7 +1775,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\u1EA0O T\xC0I KHO\u1EA2N"
+  m_text: "CREATE ACCOUNT"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 1122626262}
@@ -2214,7 +2214,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\u0103ng nh\u1EADp v\u1EDBi Google"
+  m_text: "Sign in with Google"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -3351,7 +3351,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\u0102NG NH\u1EACP"
+  m_text: "LOGIN"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -3983,7 +3983,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\u0102NG K\xDD"
+  m_text: "REGISTER"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -5567,7 +5567,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "M\u1EADt kh\u1EA9u"
+  m_text: "Password"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -6306,7 +6306,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Email \u0111\u0103ng k\xFD"
+  m_text: "Registration email"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 7115312867428006291, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
@@ -6717,7 +6717,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\u0102NG NH\u1EACP"
+  m_text: "LOGIN"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e3e5be6c88e21404389b8507c1e35a20, type: 2}
   m_sharedMaterial: {fileID: 506240188}

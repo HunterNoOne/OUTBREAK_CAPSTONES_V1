@@ -27,4 +27,4 @@ MonoBehaviour:
     AuthMode: 0
     EnableLobbyStatistics: 0
     encryptionMode: 0
-    emptyRoomTtl: 0
+    emptyRoomTtl: 15000

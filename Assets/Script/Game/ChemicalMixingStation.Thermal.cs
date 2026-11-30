@@ -192,7 +192,7 @@ namespace Outbreak.Game
             if (!IsNetworkValid)
             {
                 ApplyResetThermalOnAuthority();
-                _feedback = "Đã đưa 3 khoang về nhiệt độ khởi điểm.";
+                _feedback = "Reset all 3 chambers to initial temperature.";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }
@@ -221,7 +221,7 @@ namespace Outbreak.Game
             // Kiểm tra vượt biên [0, 80] -> hỏng mẫu, về giá trị đầu, mất 1 lần thử
             if (!VaccineSynthesisPuzzle.IsWithinThermalBounds(next))
             {
-                HandleThermalAttemptFailed(player, $"Nhiệt độ vượt ngưỡng an toàn [0..80] ({next.x} / {next.y} / {next.z})! Hỏng mẫu, mất 1 lần thử.");
+                HandleThermalAttemptFailed(player, $"Temperature exceeded safe range [0..80] ({next.x} / {next.y} / {next.z})! Sample ruined, lost 1 attempt.");
                 return;
             }
 
@@ -239,17 +239,17 @@ namespace Outbreak.Game
             // Quá số lượt bấm tối đa mà chưa về (50, 50, 50)
             if (ThermalMovesUsed >= MaxThermalMoves)
             {
-                HandleThermalAttemptFailed(player, $"Đã hết {MaxThermalMoves} nhịp điều nhiệt mà chưa đạt 50/50/50! Mẫu bị đặt lại, mất 1 lần thử.");
+                HandleThermalAttemptFailed(player, $"Used all {MaxThermalMoves} thermal steps without reaching 50/50/50! Sample reset, lost 1 attempt.");
                 return;
             }
 
-            _feedback = $"Đã bấm [{ButtonName(buttonIndex)}]: Nhiệt độ 3 khoang hiện tại là {CurrentTemp.x} / {CurrentTemp.y} / {CurrentTemp.z}.";
+            _feedback = $"Pressed [{ButtonName(buttonIndex)}]: Current chamber temps are {CurrentTemp.x} / {CurrentTemp.y} / {CurrentTemp.z}.";
         }
 
         private void BeginThermalSettle(PlayerController player)
         {
             float settle = Mathf.Max(0.5f, thermalSettleSeconds);
-            _feedback = "Đạt 50/50/50 — mẫu đang ổn định, chuẩn bị xuất Ống Vaccine Gốc…";
+            _feedback = "Reached 50/50/50 — stabilizing sample, preparing Base Vaccine Vial…";
 
             if (!IsNetworkValid)
             {
@@ -270,14 +270,14 @@ namespace Outbreak.Game
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_NotifyThermalSettling(NetworkId playerId)
         {
-            _feedback = "Đạt 50/50/50 — mẫu đang ổn định, chuẩn bị xuất Ống Vaccine Gốc…";
+            _feedback = "Reached 50/50/50 — stabilizing sample, preparing Base Vaccine Vial…";
             RefreshChemicalUI(_chemicalTaskUI);
         }
 
         private void FinishVaccineSynthesisOnAuthority(PlayerController player)
         {
             CompleteVaccineSynthesis(player);
-            _feedback = "Hoàn thành! Ống Vaccine Gốc đã vào tay — mang đi cứu Survivor.";
+            _feedback = "Complete! Base Vaccine Vial obtained — bring it to save the Survivors.";
             if (IsNetworkValid)
                 RPC_NotifyVaccineComplete(player != null && player.Object != null ? player.Object.Id : default);
             else
@@ -290,7 +290,7 @@ namespace Outbreak.Game
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_NotifyVaccineComplete(NetworkId playerId)
         {
-            _feedback = "Hoàn thành! Ống Vaccine Gốc đã vào tay — mang đi cứu Survivor.";
+            _feedback = "Complete! Base Vaccine Vial obtained — bring it to save the Survivors.";
             if (Runner != null && Runner.TryFindObject(playerId, out NetworkObject po))
             {
                 PlayerController pc = po.GetComponent<PlayerController>();

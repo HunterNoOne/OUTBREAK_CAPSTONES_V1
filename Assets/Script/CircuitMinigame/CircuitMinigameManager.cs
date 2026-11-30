@@ -99,7 +99,7 @@ namespace Outbreak.CircuitMinigame
 
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
 
-            if (closeButton != null) closeButton.onClick.AddListener(() => ClosePuzzle(false, "Bấm nút đóng [X]"));
+            if (closeButton != null) closeButton.onClick.AddListener(() => ClosePuzzle(false, "Clicked close button [X]"));
             if (resetButton != null) resetButton.onClick.AddListener(ResetPuzzle);
 
             if (boardUI != null)
@@ -192,7 +192,7 @@ namespace Outbreak.CircuitMinigame
 
             if (escPressed)
             {
-                ClosePuzzle(false, "Người chơi bấm phím ESC");
+                ClosePuzzle(false, "Player pressed ESC");
             }
         }
 
@@ -209,7 +209,7 @@ namespace Outbreak.CircuitMinigame
             var playerState = ActivePlayer.GetComponent<PlayerState>();
             if (playerState != null && playerState.IsIncapacitated)
             {
-                ClosePuzzle(true, "Người chơi bị hạ gục");
+                ClosePuzzle(true, "Player was incapacitated");
                 return;
             }
 
@@ -233,7 +233,7 @@ namespace Outbreak.CircuitMinigame
                 float dist = Vector3.Distance(ps.transform.position, playerPos);
                 if (dist <= infectedDangerRadius)
                 {
-                    ClosePuzzle(true, $"Phát hiện Infected áp sát ({dist:F1}m)");
+                    ClosePuzzle(true, $"Infected detected nearby ({dist:F1}m)");
                     break;
                 }
             }
@@ -557,7 +557,7 @@ namespace Outbreak.CircuitMinigame
             _onCompleteCallback?.Invoke();
             _onCompleteCallback = null;
 
-            ClosePuzzle(false, "Hoàn thành cân bằng điện áp thành công!");
+            ClosePuzzle(false, "Voltage calibration completed!");
         }
 
         private void SetPlayerControlsLocked(bool locked)

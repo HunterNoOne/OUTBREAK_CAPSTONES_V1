@@ -80,7 +80,7 @@ public class UserProfileHUD : MonoBehaviour
         string nickname = PlayerProfileManager.GetNickname();
 
         if (usernameText != null)
-            usernameText.text = string.IsNullOrEmpty(nickname) ? "Chiến Binh" : nickname;
+            usernameText.text = string.IsNullOrEmpty(nickname) ? "Survivor" : nickname;
 
         if (avatarFallbackText != null)
         {

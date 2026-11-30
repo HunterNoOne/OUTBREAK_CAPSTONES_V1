@@ -190,7 +190,7 @@ public class GoogleAuthHelper : MonoBehaviour
                 }
                 else if (!string.IsNullOrEmpty(idToken))
                 {
-                    string successHtml = "<!DOCTYPE html><html><body style='background:#121212;color:#fff;text-align:center;font-family:sans-serif;padding:50px;'><h2 style='color:#2A9D8F;'>✅ Đăng nhập Google thành công!</h2><p>Vui lòng quay trở lại game OUTBREAK.</p></body></html>";
+                    string successHtml = "<!DOCTYPE html><html><body style='background:#121212;color:#fff;text-align:center;font-family:sans-serif;padding:50px;'><h2 style='color:#2A9D8F;'>✅ Google Sign-In successful!</h2><p>Please return to OUTBREAK.</p></body></html>";
                     byte[] buffer = Encoding.UTF8.GetBytes(successHtml);
                     res.ContentType = "text/html; charset=utf-8";
                     res.ContentLength64 = buffer.Length;

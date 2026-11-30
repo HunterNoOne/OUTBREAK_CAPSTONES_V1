@@ -80,14 +80,14 @@ namespace Outbreak.UI
         {
             if (_flow.State == MatchState.Briefing)
             {
-                _timerText.text = $"BẮT ĐẦU SAU {Mathf.CeilToInt(_flow.RemainingBriefingSeconds)}";
+                _timerText.text = $"STARTING IN {Mathf.CeilToInt(_flow.RemainingBriefingSeconds)}";
                 _timerText.color = Color.white;
                 return;
             }
 
             if (_flow.IsOvertime)
             {
-                _timerText.text = "HIỆP PHỤ";
+                _timerText.text = "OVERTIME";
                 _timerText.color = infectedColor;
                 return;
             }
@@ -109,14 +109,14 @@ namespace Outbreak.UI
                 case MatchState.Playing:
                     MatchPhaseDefinition phase = _flow.CurrentPhase;
                     phaseLabel = phase != null
-                        ? $"GIAI ĐOẠN {_flow.PhaseIndex + 1}/{_flow.PhaseCount} · {phase.title}"
+                        ? $"PHASE {_flow.PhaseIndex + 1}/{_flow.PhaseCount} · {phase.title}"
                         : string.Empty;
                     break;
                 case MatchState.Extraction:
-                    phaseLabel = "GIAI ĐOẠN CUỐI · SƠ TÁN";
+                    phaseLabel = "FINAL PHASE · EVACUATION";
                     break;
                 default:
-                    phaseLabel = "CHUẨN BỊ";
+                    phaseLabel = "PREPARATION";
                     break;
             }
 
@@ -162,11 +162,11 @@ namespace Outbreak.UI
                 case MatchState.Briefing:
                     string roleName = local == null ? "" : local.IsInfected ? "INFECTED" : local.IsDCA ? "DCA" : "SURVIVOR";
                     string roleGoal = local == null ? "" : local.IsInfected
-                        ? "Lây nhiễm toàn bộ Survivor hoặc cầm chân họ tới khi hết giờ."
+                        ? "Infect all Survivors or stall them until time runs out."
                         : local.IsDCA
-                            ? "Dùng camera, bản đồ và cửa tự động để dẫn đường cho Survivor. Thắng cùng Survivor."
-                            : "Khôi phục cơ sở, tìm công thức, điều chế Vaccine và sơ tán trước khi hết giờ.";
-                    ShowBanner($"BẠN LÀ {roleName}", roleGoal, RoleColor(local));
+                            ? "Use cameras, minimap, and auto-doors to guide Survivors. Win with Survivors."
+                            : "Restore facility power, find the formula, synthesize the Vaccine, and evacuate before time runs out.";
+                    ShowBanner($"YOU ARE {roleName}", roleGoal, RoleColor(local));
                     break;
 
                 case MatchState.Playing:
@@ -175,11 +175,11 @@ namespace Outbreak.UI
                     string body = string.IsNullOrEmpty(phase.storyLine)
                         ? _flow.GetObjectiveFor(isInfected)
                         : $"{phase.storyLine}\n<size=80%>{_flow.GetObjectiveFor(isInfected)}</size>";
-                    ShowBanner($"GIAI ĐOẠN {_flow.PhaseIndex + 1} · {phase.title}", body, RoleColor(local));
+                    ShowBanner($"PHASE {_flow.PhaseIndex + 1} · {phase.title}", body, RoleColor(local));
                     break;
 
                 case MatchState.Extraction:
-                    ShowBanner("VACCINE ĐÃ SẴN SÀNG!", _flow.GetObjectiveFor(isInfected), RoleColor(local));
+                    ShowBanner("VACCINE IS READY!", _flow.GetObjectiveFor(isInfected), RoleColor(local));
                     break;
             }
         }

@@ -22,25 +22,25 @@ namespace OUTBREAK.Lobby
             new MapInfo
             {
                 MapId = 0,
-                MapName = "Map 1: Cơ Sở Thí Nghiệm & Sơ Tán (Dat 1 V3)",
+                MapName = "Map 1: Research Lab & Evacuation (Dat 1 V3)",
                 ScenePath = "Assets/Scenes/Trieu/V3/Map_bio_1_V4.unity",
-                Description = "Bản hợp nhất hoàn thiện nhất: Trạm pha chế Blender NV8, Vaccine Syringe, 2 Bãi đáp Trực thăng Helipad Alpha/Beta & Hệ thống Sơ tán Act 4.",
+                Description = "Complete merged build: Blender NV8 Mixing Station, Vaccine Syringe, 2 Helipads (Alpha/Beta) & Act 4 Evacuation System.",
                 ThemeColor = new Color(0.15f, 0.4f, 0.7f, 1f)
             },
             new MapInfo
             {
                 MapId = 1,
-                MapName = "Map 2: Rừng Rậm",
+                MapName = "Map 2: Forest",
                 ScenePath = "Assets/Scenes/Khoa/Map_Forest.unity",
-                Description = "Vùng cách ly khẩn cấp trên rừng rậm.",
+                Description = "Emergency quarantine zone in the forest.",
                 ThemeColor = new Color(0.2f, 0.45f, 0.65f, 1f)
             },
             new MapInfo
             {
                 MapId = 2,
-                MapName = "Map 3: Viện Nghiên Cứu (Dat)",
+                MapName = "Map 3: Research Institute (Dat)",
                 ScenePath = "Assets/Scenes/Dat 1/V3/Map_bio_1_V3.unity",
-                Description = "Khu nghiên cứu công nghệ sinh học và trạm điều phối lưới điện.",
+                Description = "Biotech research facility and power grid control station.",
                 ThemeColor = new Color(0.7f, 0.2f, 0.2f, 1f)
             }
         };

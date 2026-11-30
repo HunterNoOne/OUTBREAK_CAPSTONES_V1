@@ -274,9 +274,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &5471686337389255722
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -499,9 +499,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &6273733310074271094
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -651,9 +651,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &5867877215981432609
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1061,9 +1061,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &6820457243710546291
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1213,9 +1213,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &4541319017334188873
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1572,9 +1572,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &8990599433555219307
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1731,9 +1731,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &5131991706456751421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1884,9 +1884,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &7231749963318135449
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2512,9 +2512,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &2077072473221817085
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2755,9 +2755,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &7731209518601843999
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2909,9 +2909,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &4351841251622611036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3062,9 +3062,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &6565429227929840335
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3253,9 +3253,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &4984829379967407384
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3412,9 +3412,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &3254133780242045237
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3703,9 +3703,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &6294149365260596830
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4350,9 +4350,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &1295172423435149115
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4662,9 +4662,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &1233232235681854781
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4855,9 +4855,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &3639918537592847510
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5144,9 +5144,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &7077464759525484732
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5297,9 +5297,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &324264756041034436
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5759,9 +5759,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &6658580606279114191
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6149,9 +6149,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &613621277674444205
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6575,9 +6575,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &4016502778987073789
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6728,9 +6728,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &4585110197951828200
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7021,9 +7021,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &1152077098811598553
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7176,9 +7176,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &2050454853098282777
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7329,9 +7329,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &8515578158514246805
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7481,9 +7481,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &9130914249923622294
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7635,9 +7635,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &9124577971479997010
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7787,9 +7787,9 @@ MonoBehaviour:
   bioAutoDoors:
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &9106277533740037860
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8031,9 +8031,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &595164142380461889
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8184,9 +8184,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &8266500312889260045
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9106,9 +9106,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &5184297692758349653
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9396,9 +9396,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   btnLabel: {fileID: 0}
-  labelWhenOpen: "\U0001F512 KH\xD3A BIO DOOR"
-  labelWhenClosed: "\u23F3 \u0110ANG KH\xD3A..."
-  labelCooldown: "\u23F3 H\u1ED2I CHI\xCAU..."
+  labelWhenOpen: "\U0001F512 LOCK BIO DOOR"
+  labelWhenClosed: "⏳ LOCKING..."
+  labelCooldown: "⏳ COOLDOWN..."
 --- !u!114 &7188396727090705354
 MonoBehaviour:
   m_ObjectHideFlags: 0

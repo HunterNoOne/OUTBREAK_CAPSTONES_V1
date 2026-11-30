@@ -141,7 +141,7 @@ namespace Outbreak.CircuitMinigame.Editor
             stageImg.color = new Color(0.08f, 0.22f, 0.32f, 0.95f);
 
             Transform stageTxtTrans = stageGo.transform.Find("StageText");
-            TextMeshProUGUI stageTmp = stageTxtTrans != null ? stageTxtTrans.GetComponent<TextMeshProUGUI>() : CreateTMPText(stageGo.transform, "StageText", "VÒNG 1 / 3", 12, FontStyles.Bold, new Color(0f, 1f, 0.65f, 1f), TextAlignmentOptions.Center);
+            TextMeshProUGUI stageTmp = stageTxtTrans != null ? stageTxtTrans.GetComponent<TextMeshProUGUI>() : CreateTMPText(stageGo.transform, "StageText", "ROUND 1 / 3", 12, FontStyles.Bold, new Color(0f, 1f, 0.65f, 1f), TextAlignmentOptions.Center);
             RectTransform stageTxtRt = stageTmp.GetComponent<RectTransform>();
             StretchAll(stageTxtRt);
             manager.stageIndicatorText = stageTmp;
@@ -327,7 +327,7 @@ namespace Outbreak.CircuitMinigame.Editor
             trayUI.slotsContainer = scRt2;
 
             // Hint Text
-            var trayHintTmp = CreateTMPText(trayGo.transform, "TrayHintText", "CHỌN LINH KIỆN -> CLICK Ô TRỐNG TRÊN BÀN ĐỂ GẮN  |  [CHUỘT PHẢI] ĐỂ THU HỒI", 11, FontStyles.Bold, new Color(0.45f, 0.75f, 0.85f), TextAlignmentOptions.Center);
+            var trayHintTmp = CreateTMPText(trayGo.transform, "TrayHintText", "SELECT COMPONENT -> CLICK EMPTY SLOT TO PLACE  |  [RIGHT CLICK] TO REMOVE", 11, FontStyles.Bold, new Color(0.45f, 0.75f, 0.85f), TextAlignmentOptions.Center);
             RectTransform thRt = trayHintTmp.GetComponent<RectTransform>();
             thRt.anchorMin = new Vector2(0f, 0f);
             thRt.anchorMax = new Vector2(1f, 0f);
@@ -374,7 +374,7 @@ namespace Outbreak.CircuitMinigame.Editor
             manager.resetButton = resetBtn;
 
             // Hướng dẫn phím
-            var hintTmp = CreateTMPText(footerGo.transform, "HintText", "[CLICK CHUỘT TRÁI] XOAY MẠCH  |  [R] ĐẶT LẠI  |  [ESC] THOÁT", 13, FontStyles.Bold, new Color(0.45f, 0.65f, 0.8f), TextAlignmentOptions.Right);
+            var hintTmp = CreateTMPText(footerGo.transform, "HintText", "[LEFT CLICK] ROTATE  |  [R] RESET  |  [ESC] EXIT", 13, FontStyles.Bold, new Color(0.45f, 0.65f, 0.8f), TextAlignmentOptions.Right);
             RectTransform hintRt = hintTmp.GetComponent<RectTransform>();
             hintRt.anchorMin = new Vector2(0.35f, 0.5f);
             hintRt.anchorMax = new Vector2(1f, 0.5f);
@@ -600,8 +600,8 @@ namespace Outbreak.CircuitMinigame.Editor
             var l1 = SaveOrCreateLevelAsset($"{folder}/Level_01_Basics.asset", lvl =>
             {
                 lvl.levelId = "Level_01_Basics";
-                lvl.levelTitle = "Level 1: Cơ Bản (24V ➔ 15V)";
-                lvl.description = "Xoay các đoạn mạch trên bàn để dẫn nguồn 24V qua các bộ giảm áp (-5V, -4V) về đúng 15V.";
+                lvl.levelTitle = "Level 1: Basics (24V ➔ 15V)";
+                lvl.description = "Rotate circuit tiles to route 24V power through step-down regulators (-5V, -4V) to 15V.";
                 lvl.rows = 4;
                 lvl.cols = 4;
                 lvl.sourceVoltage = 24;
@@ -631,8 +631,8 @@ namespace Outbreak.CircuitMinigame.Editor
             var l2 = SaveOrCreateLevelAsset($"{folder}/Level_02_SpiderMan_Lab.asset", lvl =>
             {
                 lvl.levelId = "Level_02_SpiderMan_Lab";
-                lvl.levelTitle = "Level 2: Thí Nghiệm Spider-Man (8V ➔ 5V)";
-                lvl.description = "Tự tay lắp ráp linh kiện từ khay vào các ổ cắm mờ (Ghost Sockets) để giảm điện áp từ 8V về 5V.";
+                lvl.levelTitle = "Level 2: Lab Experiment (8V ➔ 5V)";
+                lvl.description = "Place components from the tray into Ghost Sockets to step down voltage from 8V to 5V.";
                 lvl.rows = 4;
                 lvl.cols = 4;
                 lvl.sourceVoltage = 8;
@@ -665,8 +665,8 @@ namespace Outbreak.CircuitMinigame.Editor
             var l3 = SaveOrCreateLevelAsset($"{folder}/Level_03_TechBranch.asset", lvl =>
             {
                 lvl.levelId = "Level_03_TechBranch";
-                lvl.levelTitle = "Level 3: Phân Phối Kỹ Thuật (20V ➔ 12V)";
-                lvl.description = "Dùng 2 bộ giảm áp (-4V) và các đoạn rẽ góc để kết nối nguồn 20V về đích 12V.";
+                lvl.levelTitle = "Level 3: Power Distribution (20V ➔ 12V)";
+                lvl.description = "Use two step-down regulators (-4V) and corner conduits to route 20V to the 12V target.";
                 lvl.rows = 4;
                 lvl.cols = 4;
                 lvl.sourceVoltage = 20;
@@ -697,8 +697,8 @@ namespace Outbreak.CircuitMinigame.Editor
             var l4 = SaveOrCreateLevelAsset($"{folder}/Level_04_HighVoltage.asset", lvl =>
             {
                 lvl.levelId = "Level_04_HighVoltage";
-                lvl.levelTitle = "Level 4: Điện Cao Thế (36V ➔ 18V)";
-                lvl.description = "Hạ áp từ nguồn phát 36V về 18V an toàn bằng các cụm biến áp công suất lớn (-10V, -8V).";
+                lvl.levelTitle = "Level 4: High Voltage (36V ➔ 18V)";
+                lvl.description = "Step down 36V power to a safe 18V using heavy-duty transformers (-10V, -8V).";
                 lvl.rows = 4;
                 lvl.cols = 4;
                 lvl.sourceVoltage = 36;
@@ -732,8 +732,8 @@ namespace Outbreak.CircuitMinigame.Editor
             var l5 = SaveOrCreateLevelAsset($"{folder}/Level_05_ComplexGrid.asset", lvl =>
             {
                 lvl.levelId = "Level_05_ComplexGrid";
-                lvl.levelTitle = "Level 5: Vi Xử Lý Trung Tâm (24V ➔ 15V)";
-                lvl.description = "Mạch điện phức hợp kết hợp bù áp (+3V) và hạ áp (-12V) để đạt đúng điện áp chuẩn 15V.";
+                lvl.levelTitle = "Level 5: Central Processor (24V ➔ 15V)";
+                lvl.description = "Complex circuit combining boost (+3V) and step-down (-12V) to reach exactly 15V.";
                 lvl.rows = 4;
                 lvl.cols = 4;
                 lvl.sourceVoltage = 24;

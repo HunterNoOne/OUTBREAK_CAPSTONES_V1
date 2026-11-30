@@ -278,28 +278,28 @@ namespace OUTBREAK.UI
 
                 if (!isConnected)
                 {
-                    if (statusText != null) statusText.text = "Voice: Mất kết nối";
+                    if (statusText != null) statusText.text = "Voice: Disconnected";
                 }
                 else
                 {
                     switch (mode)
                     {
                         case VivoxVoiceManager.MicMode.PushToTalk:
-                            if (statusText != null) statusText.text = talking ? "Đang nói..." : $"Giữ [{activeKey}] để nói";
+                            if (statusText != null) statusText.text = talking ? "Speaking..." : $"Hold [{activeKey}] to talk";
                             break;
                         case VivoxVoiceManager.MicMode.Toggle:
                             isMuted = !talking;
-                            if (statusText != null) statusText.text = talking ? $"Mic BẬT [{activeKey} tắt]" : $"Mic TẮT [{activeKey} bật]";
+                            if (statusText != null) statusText.text = talking ? $"Mic ON [{activeKey} mute]" : $"Mic OFF [{activeKey} unmute]";
                             break;
                         case VivoxVoiceManager.MicMode.VoiceActivity:
-                            if (statusText != null) statusText.text = talking ? "Đang nói..." : "Mic Tự Động (Voice)";
+                            if (statusText != null) statusText.text = talking ? "Speaking..." : "Auto Mic (Voice)";
                             break;
                     }
                 }
             }
             else
             {
-                if (statusText != null) statusText.text = "Voice: Đang khởi tạo...";
+                if (statusText != null) statusText.text = "Voice: Initializing...";
             }
 
             // Cập nhật trạng thái hiển thị gạch chéo Muted (nếu có muteSlashImage)
@@ -468,7 +468,7 @@ namespace OUTBREAK.UI
 
             TextMeshProUGUI nameTxt = txtGO.AddComponent<TextMeshProUGUI>();
             string sName = vm.SpeakerName.ToString();
-            nameTxt.text = string.IsNullOrEmpty(sName) ? "Đồng Đội" : sName;
+            nameTxt.text = string.IsNullOrEmpty(sName) ? "Teammate" : sName;
             nameTxt.fontSize = 13;
             nameTxt.fontStyle = FontStyles.Bold;
             nameTxt.color = Color.white;

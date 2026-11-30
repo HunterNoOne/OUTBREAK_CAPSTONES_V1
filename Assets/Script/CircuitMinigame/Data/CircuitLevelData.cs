@@ -73,9 +73,9 @@ namespace Outbreak.CircuitMinigame
     {
         [Header("Thông Tin Màn Chơi")]
         public string levelId = "Level_SecondaryRegulator_TechRoom";
-        public string levelTitle = "Máy Điều Áp Phụ - Phòng Kỹ Thuật";
+        public string levelTitle = "Secondary Regulator - Engineering Room";
         [TextArea(2, 4)]
-        public string description = "Hiệu chỉnh điện áp từ trạm nguồn 24V về đúng 15V để cấp điện cho Phòng Kỹ Thuật và kích hoạt Cánh Tay Robot.";
+        public string description = "Calibrate voltage from the 24V power source to 15V to power the Engineering Room and activate the Robotic Arm.";
 
         [Header("Kích Thước Bàn Mạch")]
         [Range(2, 8)]
@@ -191,8 +191,8 @@ namespace Outbreak.CircuitMinigame
         public void SetupDefaultSecondaryRegulatorPreset()
         {
             levelId = "Level_SecondaryRegulator_TechRoom";
-            levelTitle = "Máy Điều Áp Phụ - Phòng Kỹ Thuật";
-            description = "Cân bằng điện áp từ 24V về đúng 15V để cấp điện cho Phòng Kỹ Thuật và Cánh Tay Robot.";
+            levelTitle = "Secondary Regulator - Engineering Room";
+            description = "Balance voltage from 24V to 15V to power the Engineering Room and Robotic Arm.";
             rows = 4;
             cols = 4;
             sourceVoltage = 24;
@@ -259,7 +259,7 @@ namespace Outbreak.CircuitMinigame
         {
             levelId = "Level_SpiderMan_Lab_Circuit";
             levelTitle = "SPIDER-MAN LAB CIRCUIT PUZZLE";
-            description = "Xoay các khối vi mạch bát giác để dẫn dòng điện từ Nguồn Pin qua các nút điều áp và cấp điện an toàn tới Vi Xử Lý Đích.";
+            description = "Rotate the octagonal circuit tiles to route power from the Battery Source through voltage nodes safely to the Target Processor.";
             rows = 4;
             cols = 4;
             sourceVoltage = 8;

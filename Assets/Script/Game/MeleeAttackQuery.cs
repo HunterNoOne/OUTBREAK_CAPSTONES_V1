@@ -27,12 +27,38 @@ namespace OUTBREAK.Game
                 || Vector3.Angle(forward, direction) <= angle * 0.5f;
         }
 
-        public static bool HasLineOfSight(PhysicsScene scene, Vector3 origin, Vector3 point, int playerMask)
+        public static bool HasLineOfSight(PhysicsScene scene, Vector3 origin, Vector3 point, int playerMask,
+            Transform attackerRoot = null, Transform targetRoot = null)
         {
             Vector3 delta = point - origin;
-            if (delta.sqrMagnitude < 0.001f) return true;
+            float distance = delta.magnitude;
+            if (distance < 0.001f) return true;
+
             int blockers = Physics.DefaultRaycastLayers & ~playerMask & ~(1 << 5);
-            return !scene.Raycast(origin, delta.normalized, delta.magnitude, blockers, QueryTriggerInteraction.Ignore);
+            RaycastHit[] hits = new RaycastHit[16];
+            int hitCount = scene.Raycast(origin, delta / distance, hits, distance, blockers, QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                Transform hitTransform = hits[i].transform;
+                if (hitTransform == null) continue;
+                if (attackerRoot != null && (hitTransform == attackerRoot || hitTransform.IsChildOf(attackerRoot))) continue;
+                if (targetRoot != null && (hitTransform == targetRoot || hitTransform.IsChildOf(targetRoot))) continue;
+                return false;
+            }
+
+            return true;
+        }
+
+        public static int IncludeLocalPlayerLayer(int playerMask)
+        {
+            int mask = playerMask != 0 ? playerMask : ~0;
+            int localPlayerLayer = LayerMask.NameToLayer("LocalPlayer");
+            if (localPlayerLayer >= 0)
+            {
+                mask |= 1 << localPlayerLayer;
+            }
+            return mask;
         }
 
         public static bool Resolve(PlayerState attacker, PlayerStats stats, CombatProfile profile,
@@ -42,7 +68,8 @@ namespace OUTBREAK.Game
             if (attacker == null || !attacker.HasStateAuthority || attacker.IsIncapacitated) return false;
             PhysicsScene scene = attacker.gameObject.scene.GetPhysicsScene();
             Collider[] colliders = new Collider[128];
-            int count = scene.OverlapSphere(origin, reach, colliders, playerMask, QueryTriggerInteraction.Ignore);
+            int queryMask = IncludeLocalPlayerLayer(playerMask);
+            int count = scene.OverlapSphere(origin, reach, colliders, queryMask, QueryTriggerInteraction.Ignore);
             var processed = new HashSet<PlayerState>();
             bool hitAny = false;
             float angle = profile != null ? profile.attackAngle : 120f;
@@ -54,11 +81,12 @@ namespace OUTBREAK.Game
                 Collider collider = colliders[i];
                 PlayerState target = collider.GetComponentInParent<PlayerState>();
                 if (target == null || target == attacker || target.Object == null || !target.Object.IsValid
-                    || target.Runner != attacker.Runner || target.IsIncapacitated || processed.Contains(target)) continue;
+                    || target.Runner != attacker.Runner || processed.Contains(target)) continue;
                 bool canHit = profile != null ? profile.CanHitRole(target.CurrentRole)
                     : target.IsSurvivor || target.IsDCA;
-                if (!canHit || !IsWithinCone(attacker.transform.position, forward, target.transform.position, angle)) continue;
-                if (!HasLineOfSight(scene, bodyCenter, collider.ClosestPoint(origin), playerMask)) continue;
+                bool inCone = IsWithinCone(attacker.transform.position, forward, target.transform.position, angle);
+                bool hasLos = HasLineOfSight(scene, bodyCenter, collider.ClosestPoint(origin), queryMask, attacker.transform, target.transform);
+                if (target.IsIncapacitated || !canHit || !inCone || !hasLos) continue;
 
                 processed.Add(target);
                 hitAny = true;

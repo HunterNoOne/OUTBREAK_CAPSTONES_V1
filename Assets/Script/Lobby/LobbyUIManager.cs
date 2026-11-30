@@ -101,14 +101,14 @@ namespace OUTBREAK.Lobby
         {
             currentRoomCode = code;
             ShowRoomPanel(code);
-            ShowStatus($"Phòng đã tạo! Mã: {code}", Color.green);
+            ShowStatus($"Room created! Code: {code}", Color.green);
         }
 
         private void OnRoomJoinedHandler(string code)
         {
             currentRoomCode = code;
             ShowRoomPanel(code);
-            ShowStatus($"Đã vào phòng {code}!", Color.green);
+            ShowStatus($"Joined room {code}!", Color.green);
         }
 
         private void ShowError(string msg) => ShowStatus(msg, Color.red);

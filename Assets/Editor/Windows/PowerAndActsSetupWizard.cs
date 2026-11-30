@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using Fusion;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -50,7 +51,6 @@ namespace Outbreak.Editor
 
             EditorGUILayout.Space(10);
 
-            // ── NÚT TỔNG: 1-CLICK SETUP TOÀN BỘ ───────────────────────────────────
             GUI.backgroundColor = new Color(0.3f, 1f, 0.5f);
             if (GUILayout.Button("🚀 [1-CLICK] TỰ ĐỘNG THIẾT LẬP TOÀN BỘ HỆ THỐNG TRONG SCENE", GUILayout.Height(40)))
             {
@@ -69,29 +69,24 @@ namespace Outbreak.Editor
             EditorGUILayout.Space(15);
             EditorGUILayout.LabelField("🛠️ CÁC BƯỚC THIẾT LẬP CHI TIẾT (TÙY CHỈNH TỪNG PHẦN)", EditorStyles.boldLabel);
 
-            // ── BƯỚC 1: POWER GRID MANAGER ──
             DrawStepBox("Bước 1: Quản Lý Nguồn Điện Chính (PowerGridManager)",
                 "Tạo hoặc kiểm tra [PowerGridManager] trong Scene để quản lý Máy phát điện chính, Máy biến áp chính và Biến áp phụ.",
                 "⚡ Thiết Lập PowerGridManager", () => SetupPowerGridManager());
 
-            // ── BƯỚC 2: TASKLIST UI (HEADER & TIMER) ──
             DrawStepBox("Bước 2: Bảng Nhiệm Vụ & Đồng Hồ (TaskListUI)",
                 "Tự động thêm tiêu đề Hồi (e.g. HỒI 1: KHÔI PHỤC LƯỚI ĐIỆN) và đồng hồ đếm ngược 25:00 vào TaskListUI trên Canvas.",
                 "📋 Nâng Cấp TaskListUI (Header + Timer)", () => UpgradeTaskListUI());
 
-            // ── BƯỚC 3: CÁC PHÒNG ĐIỆN (ROOM POWER ZONES) ──
             DrawStepBox("Bước 3: Vùng Điện Từng Phòng (RoomPowerZones)",
                 "Tạo các vùng quản lý điện cho 3 phòng trọng tâm: Phòng Đông Lạnh, Phòng Kỹ Thuật (yêu cầu biến áp phụ) và Phòng Pha Chế.",
                 "🏢 Tạo Các RoomPowerZone Trọng Tâm", () => SetupKeyRoomPowerZones());
 
-            // ── BƯỚC 4: GẮN NHÃN HỒI (AUTO-TAG TASKS) ──
             DrawStepBox("Bước 4: Gắn Nhãn Hồi Cho Mọi Nhiệm Vụ (Auto-Tag Tasks)",
                 "Tự động gán assignedAct (Hồi 1, Hồi 2, Hồi 3, Sơ tán) và category (Mục tiêu chính / Hạ tầng E-Box) vào Inspector của toàn bộ GameTaskObjects trong Scene để mở rộng dễ dàng.",
                 "🏷️ Tự Động Gắn Nhãn Tasks Theo Hồi", () => AutoTagAllTasksInScene());
 
             EditorGUILayout.Space(15);
 
-            // ── DIAGNOSTICS & STATUS ─────────────────────────────────────────────
             EditorGUILayout.LabelField("🔍 KIỂM TRA TRẠNG THÁI HIỆN TẠI TRONG SCENE", EditorStyles.boldLabel);
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             DrawDiagnostics();
@@ -125,9 +120,6 @@ namespace Outbreak.Editor
             EditorGUILayout.Space(5);
         }
 
-        // ──────────────────────────────────────────────────────────────────────────
-        // 1. RUN FULL SETUP
-        // ──────────────────────────────────────────────────────────────────────────
         public static void RunFullSetup()
         {
             SetupPowerGridManager();
@@ -146,9 +138,6 @@ namespace Outbreak.Editor
                 "Tuyệt vời");
         }
 
-        // ──────────────────────────────────────────────────────────────────────────
-        // 2. SETUP POWER GRID MANAGER
-        // ──────────────────────────────────────────────────────────────────────────
         public static PowerGridManager SetupPowerGridManager()
         {
             var pgm = Object.FindFirstObjectByType<PowerGridManager>();
@@ -164,14 +153,12 @@ namespace Outbreak.Editor
                 Debug.Log("<color=#FFFF55>[Setup] PowerGridManager đã tồn tại trong Scene.</color>");
             }
 
-            // Tự động tìm và serialize các liên kết
             SerializedObject so = new SerializedObject(pgm);
             var mainGenProp = so.FindProperty("mainGenerator");
             var mainTransProp = so.FindProperty("mainTransformer");
             var mainTransformersProp = so.FindProperty("mainTransformers");
             var secRegProp = so.FindProperty("secondaryRegulator");
 
-            // 1. Máy cấp điện (FuelGeneratorInteractable)
             var fuelGen = Object.FindFirstObjectByType<FuelGeneratorInteractable>(FindObjectsInactive.Include);
             if (fuelGen != null)
             {
@@ -189,7 +176,6 @@ namespace Outbreak.Editor
                 }
             }
 
-            // 2. Các máy biến áp / máy phát Hồi 1 (Máy 1 & Máy 2)
             var allTasks = Object.FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             var puzzles = Object.FindObjectsByType<Outbreak.Interaction.GeneratorPuzzle.GeneratorPuzzleInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
@@ -215,7 +201,6 @@ namespace Outbreak.Editor
                 }
             }
 
-            // 3. Máy Điều Áp (Phòng Kỹ Thuật - Hồi 2): Tìm Máy 3 hoặc máy điều áp
             GameTaskObject regObj = null;
             foreach (var t in allTasks)
             {
@@ -264,9 +249,6 @@ namespace Outbreak.Editor
             return pgm;
         }
 
-        // ──────────────────────────────────────────────────────────────────────────
-        // 3. UPGRADE TASKLIST UI
-        // ──────────────────────────────────────────────────────────────────────────
         public static void UpgradeTaskListUI()
         {
             var taskList = Object.FindFirstObjectByType<TaskListUI>();
@@ -282,7 +264,6 @@ namespace Outbreak.Editor
 
             Transform rootT = taskList.transform;
 
-            // 1. Tìm hoặc tạo ActTitleText
             Transform actTitleT = rootT.Find("ActTitleHeader");
             TextMeshProUGUI actTmp = null;
             if (actTitleT != null)
@@ -309,11 +290,10 @@ namespace Outbreak.Editor
                 actTmp.fontSize = 17;
                 actTmp.fontStyle = FontStyles.Bold;
                 actTmp.alignment = TextAlignmentOptions.Center;
-                actTmp.color = new Color(0.2f, 1f, 0.8f); // Cyan neon
+                actTmp.color = new Color(0.2f, 1f, 0.8f);
             }
             actTitleProp.objectReferenceValue = actTmp;
 
-            // 2. Tìm hoặc tạo TimerText
             Transform timerT = rootT.Find("MatchTimerText");
             TextMeshProUGUI timerTmp = null;
             if (timerT != null)
@@ -340,18 +320,17 @@ namespace Outbreak.Editor
                 timerTmp.fontSize = 14;
                 timerTmp.fontStyle = FontStyles.Bold;
                 timerTmp.alignment = TextAlignmentOptions.Center;
-                timerTmp.color = new Color(1f, 0.9f, 0.4f); // Vàng ấm
+                timerTmp.color = new Color(1f, 0.9f, 0.4f);
             }
             timerProp.objectReferenceValue = timerTmp;
 
-            // Đẩy phần ScrollView xuống để không bị header đè lên
             Transform scrollT = rootT.Find("Scroll View");
             if (scrollT != null)
             {
                 RectTransform srt = scrollT.GetComponent<RectTransform>();
                 if (srt != null)
                 {
-                    srt.offsetMax = new Vector2(0, -60); // Chừa 60px cho 2 dòng header
+                    srt.offsetMax = new Vector2(0, -60);
                 }
             }
 
@@ -364,12 +343,8 @@ namespace Outbreak.Editor
             Debug.Log("<color=#00FFA3>[Setup] Đã nâng cấp TaskListUI với Tiêu Đề Hồi và Đồng Hồ 25:00!</color>");
         }
 
-        // ──────────────────────────────────────────────────────────────────────────
-        // 4. SETUP KEY ROOM POWER ZONES
-        // ──────────────────────────────────────────────────────────────────────────
         public static void SetupKeyRoomPowerZones()
         {
-            // Tạo thư mục cha để gọn gàng Hierarchy
             var root = GameObject.Find("--- [ROOM POWER ZONES] ---");
             if (root == null)
             {
@@ -413,7 +388,6 @@ namespace Outbreak.Editor
             var unpoweredProp = so.FindProperty("whenUnpowered");
             if (unpoweredProp != null) unpoweredProp.enumValueIndex = (int)effect;
 
-            // Tự động tìm 2 E-Box gần nhất nếu chưa gán
             var eBox1Prop = so.FindProperty("eBox1");
             var eBox2Prop = so.FindProperty("eBox2");
             if (eBox1Prop != null && eBox2Prop != null)
@@ -435,7 +409,6 @@ namespace Outbreak.Editor
                 }
             }
 
-            // Tự động tìm Cửa và Bảng mã nếu chưa gán
             var allDoors = Object.FindObjectsByType<BioAutoDoorController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             var doorsList = zone.RoomDoors;
             if (doorsList != null && allDoors.Length > 0)
@@ -476,9 +449,6 @@ namespace Outbreak.Editor
             EditorUtility.SetDirty(zone);
         }
 
-        // ──────────────────────────────────────────────────────────────────────────
-        // 5. AUTO-TAG ALL TASKS IN SCENE
-        // ──────────────────────────────────────────────────────────────────────────
         public static void AutoTagAllTasksInScene()
         {
             var allTasks = Object.FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -493,8 +463,7 @@ namespace Outbreak.Editor
 
                 string n = (t.displayName + " " + t.gameObject.name).ToLower();
 
-                // 1. Hạ tầng E-Box
-                if (n.Contains("e-box") || n.Contains("ebox") || n.Contains("dây điện") || n.Contains("hộp điện") || t.GetComponent<Outbreak.WireTask.EBoxInteraction>() != null)
+                if (n.Contains("e-box") || n.Contains("ebox") || n.Contains("dây điện") || n.Contains("hộp điện") || t.GetComponent<EBoxInteraction>() != null)
                 {
                     if (catProp != null) catProp.enumValueIndex = (int)TaskCategory.RoomInfrastructure;
                     if (actProp != null) actProp.enumValueIndex = (int)MatchAct.All;
@@ -536,16 +505,11 @@ namespace Outbreak.Editor
             Debug.Log($"<color=#00FFA3>[Setup] Đã tự động gắn nhãn (Auto-Tag) cho {count} GameTaskObject trong Scene!</color>");
         }
 
-        // ──────────────────────────────────────────────────────────────────────────
-        // 6. DIAGNOSTICS & SYSTEM VALIDATION
-        // ──────────────────────────────────────────────────────────────────────────
         private void DrawDiagnostics()
         {
-            // 1. PowerGridManager
             var pgm = Object.FindFirstObjectByType<PowerGridManager>();
             DrawStatusRow("PowerGridManager", pgm != null, pgm != null ? "Sẵn sàng" : "Chưa có trong Scene! (Bấm Bước 1)");
 
-            // 2. TaskListUI
             var taskList = Object.FindFirstObjectByType<TaskListUI>();
             bool taskListReady = false;
             string taskListMsg = "Chưa có TaskListUI";
@@ -559,7 +523,6 @@ namespace Outbreak.Editor
             }
             DrawStatusRow("TaskListUI", taskListReady, taskListMsg);
 
-            // 3. RoomPowerZones
             var zones = Object.FindObjectsByType<RoomPowerZone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             bool zonesOk = zones.Length > 0;
             DrawStatusRow("RoomPowerZones", zonesOk, zonesOk ? $"Đã tạo {zones.Length} phòng" : "Chưa có phòng nào (Bấm Bước 3)");
@@ -573,7 +536,6 @@ namespace Outbreak.Editor
                 EditorGUILayout.LabelField($"   • {z.RoomDisplayName}: {lightStatus}, {doorStatus}", EditorStyles.miniLabel);
             }
 
-            // 4. TaskManager
             var tm = Object.FindFirstObjectByType<TaskManager>();
             DrawStatusRow("TaskManager", tm != null, tm != null ? "Sẵn sàng (NetworkBehaviour)" : "Chưa có trong Scene (Thường được NetworkRunner spawn)");
         }

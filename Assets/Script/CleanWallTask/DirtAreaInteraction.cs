@@ -23,7 +23,7 @@ namespace Outbreak.CleanWallTask
 
         [Header("Interaction Settings")]
         [Tooltip("Prompt hiển thị khi người chơi nhìn / lại gần vết bẩn")]
-        [SerializeField] private string customPrompt = "Lau Sạch Tường";
+        [SerializeField] private string customPrompt = "Clean the Wall";
 
         [Tooltip("Khoảng cách tối đa để tương tác (mét)")]
         [SerializeField] private float interactionDistance = 3.5f;
@@ -132,7 +132,7 @@ namespace Outbreak.CleanWallTask
         public string GetInteractionPrompt(PlayerController player)
         {
             if (_taskDone)
-                return "Tường đã được lau sạch [OK]";
+                return "Wall cleaned [OK]";
 
             // Bỏ qua check active khi TaskManager chưa có (test offline / độc lập)
             if (_taskObj != null && TaskManager.Instance != null && !_taskObj.IsTaskActive)
@@ -142,7 +142,7 @@ namespace Outbreak.CleanWallTask
             Fusion.PlayerRef localRef = (player != null && player.Runner != null) ? player.Runner.LocalPlayer : Fusion.PlayerRef.None;
             if (_taskObj != null && TaskManager.Instance != null && TaskManager.Instance.IsTaskBeingWorkedByOther(_taskObj, localRef))
             {
-                return "Đang có đồng đội dọn dẹp...";
+                return "A teammate is cleaning...";
             }
 
             return $"[E] {customPrompt}";

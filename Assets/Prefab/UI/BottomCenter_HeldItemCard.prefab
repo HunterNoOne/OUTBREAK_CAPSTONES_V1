@@ -436,7 +436,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "G\u1EACY G\u1ED6 PH\u00D2NG V\u1EC6"
+  m_text: "DEFENSE BATON"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -573,7 +573,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<color=#25D9CD>[Chu\u1ED9t Tr\u00E1i] T\u1EA5n c\u00F4ng / Vung \u0111\u1EADp</color>  <color=#8492A6>\u2022  [I] Chi ti\u1EBFt</color>"
+  m_text: "<color=#25D9CD>[Left Click] Attack / Swing</color>  <color=#8492A6>•  [I] Details</color>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
@@ -710,7 +710,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "V\u0169 kh\u00ED c\u1EADn chi\u1EBFn c\u1EA7m tay. G\u00E2y cho\u00E1ng Infected v\u00E0 ti\u00EAu hao 35 Th\u1EC3 l\u1EF1c."
+  m_text: "Handheld melee weapon. Stuns Infected and costs 35 Stamina."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}

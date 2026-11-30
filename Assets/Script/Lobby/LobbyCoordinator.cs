@@ -396,35 +396,6 @@ namespace OUTBREAK.Lobby
                     }
                 }
             }
-
-            // Phím ESC: Bỏ bắt phím ESC để mở cài đặt (tránh trùng logic thoát khóa con trỏ chuột theo yêu cầu)
-            /*
-            bool escPressed = false;
-            try
-            {
-                if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
-                    escPressed = true;
-            }
-            catch { }
-
-            if (!escPressed)
-            {
-                try
-                {
-                    if (Input.GetKeyDown(KeyCode.Escape))
-                        escPressed = true;
-                }
-                catch { }
-            }
-
-            if (escPressed)
-            {
-                if (settingsModal != null && settingsModal.gameObject.activeSelf)
-                {
-                    settingsModal.Close();
-                }
-            }
-            */
         }
 
         private void OnEnable()
@@ -451,7 +422,9 @@ namespace OUTBREAK.Lobby
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net != null)
             {
+                net.OnPlayerJoinedEvent -= HandlePlayerJoinedNetwork;
                 net.OnPlayerJoinedEvent += HandlePlayerJoinedNetwork;
+                net.OnRoomJoined -= HandleRoomJoinedNetwork;
                 net.OnRoomJoined += HandleRoomJoinedNetwork;
             }
         }
@@ -558,15 +531,10 @@ namespace OUTBREAK.Lobby
                 // Khóa chuột để người chơi điều khiển xoay camera và di chuyển trong Lobby (giữ Alt để mở chuột bấm UI)
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
-
-                // Polling liên tục làm mới danh sách người chơi phòng khi Client vừa kết nối vào
-                StopCoroutine("RoutineAutoRefreshRoster");
-                StartCoroutine(RoutineAutoRefreshRoster());
             }
             else
             {
                 isMigratingHost = false;
-                StopCoroutine("RoutineAutoRefreshRoster");
 
                 if (roomActionsModule != null && !isLeavingRoomIntentionally)
                 {
@@ -657,18 +625,20 @@ namespace OUTBREAK.Lobby
             Debug.Log($"<color=#FFD700>[LobbyCoordinator] PHƯƠNG ÁN 2: Host đã ngắt kết nối! Bắt đầu chuyển giao phòng {roomCode} lên làm Chủ phòng mới...</color>");
 
             OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading(
-                "Chuyển Giao Chủ Phòng",
-                "Chủ phòng trước đã rời phòng.\nĐang tự động chuyển giao quyền Chủ phòng cho bạn..."
+                "Host Migration",
+                "The previous host has left the room.\nAutomatically transferring host privileges to you..."
             );
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
-            if (net != null && net.runner != null)
+            int localPlayerId = (net != null && net.runner != null) ? net.runner.LocalPlayer.PlayerId : 0;
+            if (net != null)
             {
-                try { await net.runner.Shutdown(); } catch { }
+                await net.ShutdownRunnerSafe();
             }
 
-            // Chờ một chút để Cloud giải phóng session cũ
-            await System.Threading.Tasks.Task.Delay(1000);
+            // Stagger by PlayerId so remaining clients don't collide trying to recreate the same room code.
+            int staggerMs = Mathf.Clamp(localPlayerId, 0, 10) * 400;
+            await System.Threading.Tasks.Task.Delay(1000 + staggerMs);
 
             if (this == null) return;
 
@@ -766,18 +736,6 @@ namespace OUTBREAK.Lobby
 
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-        }
-
-        private System.Collections.IEnumerator RoutineAutoRefreshRoster()
-        {
-            while (IsInRoom)
-            {
-                if (rosterModule != null)
-                {
-                    rosterModule.RefreshRoster();
-                }
-                yield return new WaitForSeconds(0.5f);
-            }
         }
 
         private void HandleSettingsClicked()

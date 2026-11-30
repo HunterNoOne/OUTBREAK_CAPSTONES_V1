@@ -128,7 +128,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
   taskId: 
-  displayName: "Lau T\u01B0\u1EDDng"
+  displayName: "Clean Wall"
   taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
   isMandatory: 1
 --- !u!114 &8713448197291409366
@@ -144,5 +144,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CleanWallTask.DirtAreaInteraction
   cleanWallTaskUI: {fileID: 0}
-  customPrompt: "Lau S\u1EA1ch T\u01B0\u1EDDng"
+  customPrompt: "Clean the Wall"
   interactionDistance: 3.5

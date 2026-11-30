@@ -98,7 +98,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
         {
             if (!HasInputAuthority) return;
 
-            ProcessInteraction(Runner != null ? Runner.DeltaTime : Time.deltaTime);
+            ProcessInteraction(Time.deltaTime);
         }
     }
 

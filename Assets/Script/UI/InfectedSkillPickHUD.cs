@@ -181,21 +181,21 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
         InfectedAbilityController abilities = _source.GetComponent<InfectedAbilityController>();
         if (abilities == null)
             return;
-        SetButtonFace("BtnFever", abilities.FeverIcon, "Cơn Sốt", "Chọi dịch gây Cơn Sốt. Hồi 12s");
-        SetButtonFace("BtnIncubation", abilities.IncubationIcon, "Vệt Lây", "Vệt mầm bệnh 6 giây. Hồi 22s");
-        SetButtonFace("BtnParalysis", abilities.ParalysisIcon, "Tê Liệt", "Nhát kế làm chậm. Hồi 16s");
+        SetButtonFace("BtnFever", abilities.FeverIcon, "Fever", "Spit venom causing Fever. CD 12s");
+        SetButtonFace("BtnIncubation", abilities.IncubationIcon, "Blight Trail", "6s pathogen trail. CD 22s");
+        SetButtonFace("BtnParalysis", abilities.ParalysisIcon, "Paralyze", "Next strike slows target. CD 16s");
         Sprite primaryIcon = IconFor(abilities, _source.PrimarySkill);
         SetButtonFace("BtnBranchA", primaryIcon, BranchTitle(_source.PrimarySkill, true), BranchText(_source.PrimarySkill, true));
         SetButtonFace("BtnBranchB", primaryIcon, BranchTitle(_source.PrimarySkill, false), BranchText(_source.PrimarySkill, false));
         byte left = RemainingSkill(false);
         byte right = RemainingSkill(true);
-        SetButtonFace("BtnSecondLeft", IconFor(abilities, (InfectedSkillId)left), SkillName(left), "Chiêu phụ");
-        SetButtonFace("BtnSecondRight", IconFor(abilities, (InfectedSkillId)right), SkillName(right), "Chiêu phụ");
+        SetButtonFace("BtnSecondLeft", IconFor(abilities, (InfectedSkillId)left), SkillName(left), "Secondary Skill");
+        SetButtonFace("BtnSecondRight", IconFor(abilities, (InfectedSkillId)right), SkillName(right), "Secondary Skill");
         Sprite secondIcon = IconFor(abilities, _source.SecondarySkill);
         SetButtonFace("BtnSecondBranchA", secondIcon, BranchTitle(_source.SecondarySkill, true), BranchText(_source.SecondarySkill, true));
         SetButtonFace("BtnSecondBranchB", secondIcon, BranchTitle(_source.SecondarySkill, false), BranchText(_source.SecondarySkill, false));
-        SetButtonFace("BtnRage", abilities.OutbreakIcon, "Bùng Phát", "10 giây săn. Tích 100");
-        SetButtonFace("BtnTide", abilities.OutbreakIcon, "Bùng Phát", "10 giây săn. Tích 100");
+        SetButtonFace("BtnRage", abilities.OutbreakIcon, "Outbreak", "10s hunt mode. Charge 100");
+        SetButtonFace("BtnTide", abilities.OutbreakIcon, "Outbreak", "10s hunt mode. Charge 100");
     }
 
     private static Sprite IconFor(InfectedAbilityController abilities, InfectedSkillId skill)
@@ -215,12 +215,12 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
             return strong ? "Respiratory Burst" : "Exhaustion Lunge";
         string name = skill switch
         {
-            InfectedSkillId.Fever => "Cơn Sốt",
-            InfectedSkillId.Incubation => "Vệt Lây",
-            InfectedSkillId.Paralysis => "Tê Liệt",
-            _ => "Chiêu"
+            InfectedSkillId.Fever => "Fever",
+            InfectedSkillId.Incubation => "Blight Trail",
+            InfectedSkillId.Paralysis => "Paralyze",
+            _ => "Skill"
         };
-        return strong ? name + " · Mạnh" : name + " · Nhẹ";
+        return strong ? name + " · Heavy" : name + " · Light";
     }
 
     private static string BranchText(InfectedSkillId skill, bool strong)
@@ -228,11 +228,11 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
         return skill switch
         {
             InfectedSkillId.Fever => strong
-                ? "Xung 6m, nón 55°. 5 máu. Hồi 15s"
-                : "Lao 3.5m. 12 máu. Hồi 16s",
-            InfectedSkillId.Incubation => "Vệt 6 giây, tồn tại 10 giây. Hồi 22s",
-            InfectedSkillId.Paralysis => "Vẫn làm chậm. Hồi 16s",
-            _ => strong ? "Nhánh A" : "Nhánh B"
+                ? "6m pulse, 55° cone. 5 DMG. CD 15s"
+                : "3.5m lunge. 12 DMG. CD 16s",
+            InfectedSkillId.Incubation => "6s trail, lasts 10s. CD 22s",
+            InfectedSkillId.Paralysis => "Applies slow. CD 16s",
+            _ => strong ? "Branch A" : "Branch B"
         };
     }
 
@@ -258,15 +258,15 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
     private string Prompt(InfectedEvolutionStage stage)
     {
         if (stage == InfectedEvolutionStage.Adapted)
-            return "Chọn chiêu đầu tiên";
+            return "Choose first skill";
         if (stage == InfectedEvolutionStage.Mutated)
             return _source != null && _source.PrimaryBranch != 0
-                ? "Chọn chiêu phụ"
-                : "Chọn nhánh cho chiêu chính";
+                ? "Choose secondary skill"
+                : "Choose primary skill branch";
         if (stage == InfectedEvolutionStage.Apex)
             return _source != null && _source.SecondaryBranch != 0
-                ? "Chọn dạng Bùng Phát"
-                : "Chọn nhánh cho chiêu phụ";
+                ? "Choose Outbreak form"
+                : "Choose secondary skill branch";
         return string.Empty;
     }
 
@@ -274,9 +274,9 @@ public sealed class InfectedSkillPickHUD : MonoBehaviour
     {
         return skill switch
         {
-            1 => "Cơn Sốt",
-            2 => "Vệt Lây",
-            3 => "Tê Liệt",
+            1 => "Fever",
+            2 => "Blight Trail",
+            3 => "Paralyze",
             _ => string.Empty
         };
     }

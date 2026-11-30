@@ -152,7 +152,7 @@ public class SessionManager : MonoBehaviour
                 if (!isValid)
                 {
                     Debug.LogWarning("[SessionManager] Session INVALIDATED! Kicking user back to Login scene...");
-                    HandleSessionKicked("Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.");
+                    HandleSessionKicked("Your account has been signed in from another device.");
                     yield break;
                 }
                 else
@@ -178,7 +178,7 @@ public class SessionManager : MonoBehaviour
         StopMonitoring();
 
         string msg = string.IsNullOrEmpty(reason)
-            ? "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác."
+            ? "Your account has been signed in from another device."
             : reason;
 
         // Fire kick event for any UI popup to subscribe

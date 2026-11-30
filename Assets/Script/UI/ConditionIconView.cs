@@ -26,7 +26,7 @@ public sealed class ConditionIconView : MonoBehaviour
         title.text = label;
         levelText.text = Roman[Mathf.Clamp(level, 0, 4)];
         levelText.color = color;
-        timeText.text = active ? (remaining > 0f ? $"{remaining:0.0}s" : string.Empty) : "TÍCH LŨY";
+        timeText.text = active ? (remaining > 0f ? $"{remaining:0.0}s" : string.Empty) : "STACKS";
         timeFill.anchorMax = new Vector2(duration > 0f ? Mathf.Clamp01(remaining / duration) : 0f, 0f);
         float flash = Mathf.Clamp01((_flashUntil - Time.unscaledTime) / 0.4f);
         float pulse = active && level >= 3 ? 0.15f + Mathf.Sin(Time.unscaledTime * 3f) * 0.1f : 0f;

@@ -30,11 +30,11 @@ namespace Outbreak.Game
             bool networked = Object != null && Object.IsValid;
             string reason = networked ? InfectedWinReason.ToString() : string.Empty;
             int trackIndex = networked ? VictoryTrackIndex : -1;
-            if (string.IsNullOrEmpty(reason)) reason = "Dịch bệnh đã lan khắp cơ sở.";
+            if (string.IsNullOrEmpty(reason)) reason = "The outbreak has spread across the facility.";
 
             string subtitle =
                 $"{reason}\n" +
-                "<size=75%><i>Mỗi người bị nhiễm lại trở thành một nguồn lây mới — chuỗi lây lan không bị cắt đứt sẽ biến thành đại dịch.</i></size>";
+                "<size=75%><i>Every infected person becomes a new source of transmission — an unbroken chain turns into a pandemic.</i></size>";
 
             WinScreenUI.GetOrCreate().Show(MatchOutcome.OutbreakWin, subtitle, outbreakReturnToLobbyDelay, trackIndex);
 

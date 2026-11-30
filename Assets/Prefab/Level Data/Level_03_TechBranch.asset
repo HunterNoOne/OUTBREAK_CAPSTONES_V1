@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: Level_03_TechBranch
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
   levelId: Level_03_TechBranch
-  levelTitle: "Level 3: Ph\xE2n Ph\u1ED1i K\u1EF9 Thu\u1EADt (20V \u2794 12V)"
-  description: "D\xF9ng 2 b\u1ED9 gi\u1EA3m \xE1p (-4V) v\xE0 c\xE1c \u0111o\u1EA1n
-    r\u1EBD g\xF3c \u0111\u1EC3 k\u1EBFt n\u1ED1i ngu\u1ED3n 20V v\u1EC1 \u0111\xEDch
-    12V."
+  levelTitle: "Level 3: Tech Distribution (20V ➔ 12V)"
+  description: "Use two -4V reducers and corner segments to route 20V to the 12V target."
   rows: 4
   cols: 4
   sourceVoltage: 20

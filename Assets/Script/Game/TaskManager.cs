@@ -145,12 +145,14 @@ namespace Outbreak.Game
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             base.Despawned(runner, hasState);
+            InvalidateSortedTasksCache();
             if (Instance == this) Instance = null;
         }
 
         public override void Spawned()
         {
             Debug.Log($"[TaskManager] Spawned! HasStateAuthority: {HasStateAuthority}");
+            InvalidateSortedTasksCache();
             _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
 
             if (HasStateAuthority)
@@ -207,7 +209,7 @@ namespace Outbreak.Game
                 // 4. Kiểm tra điều kiện hết giờ trận đấu (25:00)
                 if (MatchTimer <= 0f)
                 {
-                    TriggerInfectedWin("Hết 25 phút! Trực thăng không thể tiếp cận viện nghiên cứu.", Outbreak.Game.MatchEndReason.TimeUp);
+                    TriggerInfectedWin("25 minutes elapsed! The helicopter can no longer reach the research facility.", Outbreak.Game.MatchEndReason.TimeUp);
                 }
 
                 // 5. Kiểm tra nếu tất cả Survivor gục (chạy theo chu kỳ để tối ưu CPU)
@@ -322,7 +324,7 @@ namespace Outbreak.Game
 
             if (survivors == 0 && _maxSurvivorsSeen > 0)
             {
-                TriggerInfectedWin("Tất cả Survivor đã bị chuyển hoá thành Infected!");
+                TriggerInfectedWin("All Survivors have been converted into Infected!");
             }
         }
 
@@ -340,7 +342,6 @@ namespace Outbreak.Game
             }
 
             CurrentAct = nextAct;
-            CompletedTasks = (int)nextAct - 1;
 
             // Khi bước sang Hồi 2: Điện tổng kế thừa từ Hồi 1 và random E-Box phòng Tech Room
             if (nextAct == MatchAct.Act2_Labs)

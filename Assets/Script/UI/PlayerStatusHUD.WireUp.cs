@@ -91,11 +91,11 @@ public partial class PlayerStatusHUD
         if (healthyStatusIcon == null)
             healthyStatusIcon = LoadDiseaseIcon("None");
 
-        UpsertDiseaseDefinition(DiseaseType.None, "Khỏe mạnh", "None");
-        UpsertDiseaseDefinition(DiseaseType.Weakness, "Suy nhược", "Weakness");
-        UpsertDiseaseDefinition(DiseaseType.Paralysis, "Tê liệt", "Paralysis");
-        UpsertDiseaseDefinition(DiseaseType.Bleeding, "Chảy máu", "Bleeding");
-        UpsertDiseaseDefinition(DiseaseType.Frenzy, "Kích động", "Frenzy");
+        UpsertDiseaseDefinition(DiseaseType.None, "Healthy", "None");
+        UpsertDiseaseDefinition(DiseaseType.Weakness, "Weakened", "Weakness");
+        UpsertDiseaseDefinition(DiseaseType.Paralysis, "Paralyzed", "Paralysis");
+        UpsertDiseaseDefinition(DiseaseType.Bleeding, "Bleeding", "Bleeding");
+        UpsertDiseaseDefinition(DiseaseType.Frenzy, "Agitated", "Frenzy");
 
         BuildDiseaseDictionary();
     }

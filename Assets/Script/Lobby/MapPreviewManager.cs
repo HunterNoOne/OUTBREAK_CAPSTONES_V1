@@ -172,7 +172,7 @@ namespace OUTBREAK.Lobby
             var btnTxtGo = new GameObject("Text");
             btnTxtGo.transform.SetParent(btnGo.transform, false);
             var btnTxt = btnTxtGo.AddComponent<TextMeshProUGUI>();
-            btnTxt.text = "QUAY LẠI";
+            btnTxt.text = "BACK";
             btnTxt.fontSize = 16;
             btnTxt.fontStyle = FontStyles.Bold;
             btnTxt.color = Color.white;
@@ -187,7 +187,7 @@ namespace OUTBREAK.Lobby
             var txtGo = new GameObject("Txt_Hint");
             txtGo.transform.SetParent(canvasGo.transform, false);
             var txt = txtGo.AddComponent<TextMeshProUGUI>();
-            txt.text = $"{previewMapTitle}  •  WASD/QE: Bay  •  Chuột phải: Xoay  •  Shift: Nhanh  •  ESC: Thoát";
+            txt.text = $"{previewMapTitle}  •  WASD/QE: Fly  •  Right-Click: Rotate  •  Shift: Fast  •  ESC: Exit";
             txt.fontSize = 15;
             txt.color = new Color(1f, 1f, 1f, 0.8f);
             txt.alignment = TextAlignmentOptions.Center;
