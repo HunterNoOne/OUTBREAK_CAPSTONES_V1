@@ -80,6 +80,7 @@
     <Compile Include="Assets\Editor\GameplayBuilders\GameSceneSetup.cs" />
     <Compile Include="Assets\Editor\Tests\IconCaptureTest.cs" />
     <Compile Include="Assets\Script\Editor\PipeTileEditor.cs" />
+    <Compile Include="Assets\Editor\Tests\Report5\TC07_VaccineSynthesisTests.cs" />
     <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\InfectedDogMigration.cs" />
     <Compile Include="Assets\Script\Editor\NV8BlenderStationSetup.cs" />
@@ -95,9 +96,11 @@
     <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
     <Compile Include="Assets\Editor\UIBuilders\WinScreenPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\Utilities\FixVietnameseFont.cs" />
+    <Compile Include="Assets\Editor\Tests\Report5\TC07_CircuitMinigameTests.cs" />
     <Compile Include="Assets\Editor\UIBuilders\LoginUIAlignmentFixer.cs" />
     <Compile Include="Assets\Editor\UIBuilders\TacticalMinimapBuilderEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\DCATabletItemBuilder.cs" />
+    <Compile Include="Assets\Editor\Tests\Report5\PureLogicGuardsTests.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\GameTaskObjectEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\CreateCleanLoginUI.cs" />
     <Compile Include="Assets\Editor\MapBioV4AudioSetup.cs" />
@@ -121,6 +124,7 @@
     <Compile Include="Assets\Editor\UIBuilders\InfectedVitalsV2Builder.cs" />
     <Compile Include="Assets\Script\Editor\ItemIconGenerator.cs" />
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
+    <Compile Include="Assets\Editor\Tests\Report5\TC06_RoleAssignmentTests.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\SingleDrawerInteractableEditor.cs" />
     <Compile Include="Assets\Polytope Studio\Editor\FixPolytopeHDRPMaterials.cs" />
     <Compile Include="Assets\Script\Editor\ElectricPistolAmmoHUDBuilderEditor.cs" />
@@ -138,12 +142,14 @@
     <Compile Include="Assets\Editor\GameplayBuilders\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Script\Editor\AutoSnapToFloor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\FourNewItemsBuilder.cs" />
+    <Compile Include="Assets\Editor\Tests\Report5\TC12_SabotageCooldownTests.cs" />
     <Compile Include="Assets\Editor\UIBuilders\QTEUISetup.cs" />
     <Compile Include="Assets\Script\Editor\UIItemInteractionBuilderEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InfectedHudPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\SecurityCameraSetupEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\Mg4FormulaItemsBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\NicknamePrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\Tests\Report5\TC09_MatchFlowIdempotencyTests.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\MinimapCleanupEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\SettingsModalBuilderEditor.cs" />
     <Compile Include="Assets\Editor\Windows\TaskFlowTestControllerWindow.cs" />

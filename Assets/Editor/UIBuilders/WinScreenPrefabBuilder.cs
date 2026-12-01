@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
+using System.IO;
 using Outbreak.UI;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -8,8 +10,8 @@ namespace Outbreak.Game.Editor
 {
     /// <summary>
     /// Dựng prefab màn kết thúc trận (Win / Lose / Infected thắng) vào Assets/Resources/UI/WinScreen/,
-    /// gán sẵn key art + nhạc thắng của Infected. WinScreenUI.GetOrCreate() tự dùng prefab này
-    /// khi scene chưa có WinScreenUI.
+    /// cấu trúc & layout đồng nhất với SurvivorVictoryScreen.prefab, gán sẵn key art + nhạc thắng của Infected.
+    /// WinScreenUI.GetOrCreate() tự dùng prefab này khi scene chưa có WinScreenUI.
     /// </summary>
     public static class WinScreenPrefabBuilder
     {
@@ -17,6 +19,7 @@ namespace Outbreak.Game.Editor
         private const string PrefabPath = Folder + "/WinScreenUI.prefab";
         private const string BackgroundPath = Folder + "/InfectedVictory_BG.png";
         private const string PlaylistPath = Folder + "/InfectedVictoryPlaylist.asset";
+        private const string FontPath = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
 
         [MenuItem("Outbreak/UI Builders/Build WinScreenUI Prefab", priority = 100)]
         public static void BuildPrefab()
@@ -27,10 +30,13 @@ namespace Outbreak.Game.Editor
                     "Dựng lại", "Huỷ"))
                 return;
 
+            if (!Directory.Exists(Folder)) Directory.CreateDirectory(Folder);
+
             var background = AssetDatabase.LoadAssetAtPath<Texture2D>(BackgroundPath);
             if (background == null) Debug.LogWarning($"[WinScreenPrefabBuilder] Không tìm thấy ảnh {BackgroundPath}");
             var playlist = AssetDatabase.LoadAssetAtPath<VictoryPlaylist>(PlaylistPath);
             if (playlist == null) Debug.LogWarning($"[WinScreenPrefabBuilder] Không tìm thấy playlist {PlaylistPath}");
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
 
             var root = new GameObject("WinScreenUI", typeof(RectTransform));
             try
@@ -46,7 +52,7 @@ namespace Outbreak.Game.Editor
                 so.FindProperty("audioSource").objectReferenceValue = audio;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
-                ui.BuildMissingPanels();
+                ui.BuildMissingPanels(font);
 
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath, out bool success);
                 if (!success)
@@ -64,7 +70,7 @@ namespace Outbreak.Game.Editor
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             EditorGUIUtility.PingObject(prefab);
             Selection.activeObject = prefab;
-            Debug.Log($"[WinScreenPrefabBuilder] Đã tạo prefab: {PrefabPath}");
+            Debug.Log($"[WinScreenPrefabBuilder] Đã tạo prefab (đồng nhất layout SurvivorVictoryScreen): {PrefabPath}");
         }
 
         [MenuItem("Outbreak/UI Builders/Add WinScreenUI To Current Scene", priority = 101)]

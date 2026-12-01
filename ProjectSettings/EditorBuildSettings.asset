@@ -5,7 +5,7 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 0
+  - enabled: 1
     path: Assets/Scenes/Trieu/V3/Trieu_Login_V2.unity
     guid: 597d2d994eff4304c8c8230b3102b482
   - enabled: 1

@@ -150,6 +150,7 @@
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_Report5_PlayModeFunctional.cs" />
     <Compile Include="Assets\Script\DrainCleanTask\DrainCleanTaskManager.cs" />
     <Compile Include="Assets\Script\Player\FlashlightController.cs" />
     <Compile Include="Assets\Script\Infected\InfectedController.cs" />
@@ -189,6 +190,7 @@
     <Compile Include="Assets\Script\Lobby\LobbyRoomActionsModule.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC06_3_PlayerSpawnValidation.cs" />
     <Compile Include="Assets\Script\UI\ChemicalTaskUI.cs" />
+    <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_Report5_ManualHardware.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.Matches.cs" />
     <Compile Include="Assets\Script\UI\FlashlightBatteryUI.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.TemporaryStatus.cs" />
