@@ -62,16 +62,35 @@ namespace OUTBREAK.QA.Harness
         public void RegisterDefaultScenarios()
         {
             _scenarios.Clear();
+            _scenarios.Add(new Scenario_TC01_1_HostRoomInit());
+            _scenarios.Add(new Scenario_TC01_2_RelayPingLatency());
+            _scenarios.Add(new Scenario_TC02_1_ClientJoinByCode());
+            _scenarios.Add(new Scenario_TC02_2_InvalidRoomCode());
+            _scenarios.Add(new Scenario_TC03_1_PlayerReadySync());
+            _scenarios.Add(new Scenario_TC03_2_MatchStartLock());
+            _scenarios.Add(new Scenario_TC04_1_SurvivorLocomotion());
+            _scenarios.Add(new Scenario_TC04_2_StaminaConsumption());
+            _scenarios.Add(new Scenario_TC04_3_WorldCollision());
+            _scenarios.Add(new Scenario_TC05_1_DamageAndIncapacitated());
+            _scenarios.Add(new Scenario_TC05_2_TeammateRescueRevive());
+            _scenarios.Add(new Scenario_TC06_1_NetworkSceneSync());
             _scenarios.Add(new Scenario_TC06_2_RoleAssignmentLogic());
             _scenarios.Add(new Scenario_TC06_3_PlayerSpawnValidation());
+            _scenarios.Add(new Scenario_TC06_4_BaselinePerformance());
             _scenarios.Add(new Scenario_TC07_1_GeneratorProgression());
             _scenarios.Add(new Scenario_TC07_1_CircuitPuzzleLogic());
             _scenarios.Add(new Scenario_TC07_3_VaccineSynthesisLogic());
             _scenarios.Add(new Scenario_TC08_1_ItemPickupAndUsage());
+            _scenarios.Add(new Scenario_TC08_2_InventoryCapacityAndRole());
             _scenarios.Add(new Scenario_TC08_3_ConcurrentPickupAntiDuplication());
+            _scenarios.Add(new Scenario_TC08_4_ItemUseSpamCooldown());
             _scenarios.Add(new Scenario_TC09_1_ContainmentWinCondition());
+            _scenarios.Add(new Scenario_TC09_2_InfectionWinTransition());
+            _scenarios.Add(new Scenario_TC09_3_MatchTimeoutTransition());
             _scenarios.Add(new Scenario_TC09_4_MatchFlowIdempotency());
             _scenarios.Add(new Scenario_TC10_1_ClientDisconnectHandling());
+            _scenarios.Add(new Scenario_TC10_2_HostMigrationSessionClose());
+            _scenarios.Add(new Scenario_TC12_1_SabotageCooldown());
             _scenarios.Add(new Scenario_E2E_FullMatchFlow());
             _scenarios.Add(new Scenario_Regression_FootprintPlacementPhysics());
             _scenarios.Add(new Scenario_Regression_InfectedStaminaAndMovement());

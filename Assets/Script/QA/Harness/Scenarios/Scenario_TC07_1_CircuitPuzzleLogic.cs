@@ -7,7 +7,7 @@ namespace OUTBREAK.QA.Harness.Scenarios
 {
     public class Scenario_TC07_1_CircuitPuzzleLogic : ITestScenario
     {
-        public string TcId => "TC-07.1";
+        public string TcId => "TC-07.2";
         public string ScenarioName => "Circuit minigame algorithms (Bitmask, BFS shortest path, Voltage limits)";
         public string ExpectedResult => "Các thuật toán xoay bitmask, kiểm tra cổng đối diện, giải thuật BFS tìm đường và kiểm soát điện áp hoạt động chính xác.";
         public float TimeoutSeconds => 5.0f;

@@ -54,9 +54,23 @@ namespace Outbreak.UI
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip victoryBgm;
 
+        [Header("Toggle Hide UI (Optional Inspector Overrides)")]
+        [SerializeField] private string showPanelLabel = "SHOW PANEL [H]";
+        [SerializeField] private bool overrideToggleColorsWhenHidden = false;
+        [SerializeField] private Color hiddenToggleBgColor = new Color(0f, 0.95f, 1f, 0.95f);
+        [SerializeField] private Color hiddenToggleTextColor = Color.black;
+
+        public const string PrefabResourcePath = "UI/SurvivorVictoryScreen";
+
         private Coroutine _fadeCoroutine;
         private bool _isContentHidden = false;
         private readonly List<Canvas> _suppressedCanvases = new List<Canvas>();
+
+        private string _initialToggleLabel;
+        private Color _initialToggleBgColor;
+        private bool _hasInitialToggleBgColor;
+        private Color _initialToggleTextColor;
+        private bool _hasInitialToggleTextColor;
 
         private void Awake()
         {
@@ -70,6 +84,23 @@ namespace Outbreak.UI
 
             if (audioSource == null)
                 audioSource = GetComponent<AudioSource>();
+
+            // Lưu lại cấu hình Inspector gốc của nút Ẩn/Hiện để không ghi đè chỉnh sửa thủ công
+            if (textToggleHideUI != null)
+            {
+                _initialToggleLabel = textToggleHideUI.text;
+                _initialToggleTextColor = textToggleHideUI.color;
+                _hasInitialToggleTextColor = true;
+            }
+            if (btnToggleHideUI != null)
+            {
+                var img = btnToggleHideUI.GetComponent<Image>();
+                if (img != null)
+                {
+                    _initialToggleBgColor = img.color;
+                    _hasInitialToggleBgColor = true;
+                }
+            }
 
             // Gán sự kiện cho các nút bấm
             if (btnReturnLobby != null)
@@ -149,6 +180,7 @@ namespace Outbreak.UI
         /// <summary>
         /// Đảm bảo luôn có 1 instance SurvivorVictoryUI sẵn sàng.
         /// Tìm trong Scene trước, nếu chưa có thì nạp từ Prefab trong Resources.
+        /// Không tự sinh UI bằng code để tôn trọng tuyệt đối Prefab chỉnh sửa thủ công trong Unity.
         /// </summary>
         public static SurvivorVictoryUI EnsureInstance()
         {
@@ -162,231 +194,21 @@ namespace Outbreak.UI
                 return found;
             }
 
-            var prefab = Resources.Load<GameObject>("UI/SurvivorVictoryScreen");
+            var prefab = Resources.Load<GameObject>(PrefabResourcePath);
             if (prefab != null)
             {
                 var go = Object.Instantiate(prefab);
                 go.name = "SurvivorVictoryScreen";
                 Instance = go.GetComponent<SurvivorVictoryUI>();
+                if (Instance == null)
+                {
+                    Debug.LogError($"[SurvivorVictoryUI] Prefab tại 'Assets/Resources/{PrefabResourcePath}.prefab' thiếu component SurvivorVictoryUI!");
+                }
                 return Instance;
             }
 
-            // Fallback an toàn nếu chưa bấm tạo Prefab trong Editor
-            return CreateRuntimeFallbackInstance();
-        }
-
-        private static SurvivorVictoryUI CreateRuntimeFallbackInstance()
-        {
-            var existing = Object.FindFirstObjectByType<SurvivorVictoryUI>(FindObjectsInactive.Include);
-            if (existing != null) return existing;
-
-            GameObject root = new GameObject("SurvivorVictoryScreen");
-            var canvas = root.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.overrideSorting = true;
-            canvas.sortingOrder = 32000; // Đặt layer cao nhất game để đè sạch UI cũ
-
-            var scaler = root.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
-
-            root.AddComponent<GraphicRaycaster>();
-            var cg = root.AddComponent<CanvasGroup>();
-            cg.alpha = 0f;
-
-            var audioSrc = root.AddComponent<AudioSource>();
-            audioSrc.playOnAwake = false;
-            audioSrc.loop = true;
-            audioSrc.volume = 0.85f;
-
-            var ui = root.AddComponent<SurvivorVictoryUI>();
-            ui.canvasGroup = cg;
-            ui.audioSource = audioSrc;
-
-            var art = Resources.Load<Sprite>("UI/SurvivorVictoryArt");
-            var font = Resources.Load<TMP_FontAsset>("Fonts/SVN-Avo_Bold_SDF");
-            var bgm = Resources.Load<AudioClip>("Audio/Heroes Theme");
-            ui.victoryBgm = bgm;
-
-            // 1. Background Image (Chiếm trọn màn hình)
-            GameObject bgGO = new GameObject("Background_Art");
-            bgGO.transform.SetParent(root.transform, false);
-            var bgRect = bgGO.AddComponent<RectTransform>();
-            bgRect.anchorMin = Vector2.zero;
-            bgRect.anchorMax = Vector2.one;
-            bgRect.sizeDelta = Vector2.zero;
-            var bgImg = bgGO.AddComponent<Image>();
-            bgImg.sprite = art;
-            bgImg.color = Color.white;
-            ui.backgroundArtImage = bgImg;
-
-            // 2. Nút Cố Định Ẩn/Hiện Bảng (Nằm trên Root Canvas - Không bao giờ bị biến mất!)
-            var (btnToggle, txtToggle) = CreateButtonWithLabel("Btn_ToggleHideUI_TopRight", root, font, "HIDE PANEL [H]", new Color(0.10f, 0.16f, 0.24f, 0.88f), new Color(0f, 0.95f, 1f, 1f), new Vector2(0.80f, 0.92f), new Vector2(0.97f, 0.97f));
-            ui.btnToggleHideUI = btnToggle;
-            ui.textToggleHideUI = txtToggle;
-            btnToggle.onClick.AddListener(ui.OnClickToggleHideUI);
-
-            // 3. Nút Nổi Hình Viên Thuốc (Xuất hiện ở giữa dưới khi bảng đang ẩn)
-            var (btnUnhide, _) = CreateButtonWithLabel("Btn_UnhideFloating", root, font, "CLICK HERE OR PRESS [H] TO SHOW RESULTS PANEL", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.26f, 0.04f), new Vector2(0.74f, 0.10f));
-            btnUnhide.onClick.AddListener(ui.OnClickToggleHideUI);
-            btnUnhide.gameObject.SetActive(false);
-            ui.btnUnhideFloating = btnUnhide;
-
-            // 4. Content Container (Vùng thông tin & thành tích ở nửa dưới màn hình)
-            GameObject contentGO = new GameObject("Content_Container");
-            contentGO.transform.SetParent(root.transform, false);
-            var contentRect = contentGO.AddComponent<RectTransform>();
-            contentRect.anchorMin = new Vector2(0.04f, 0.04f);
-            contentRect.anchorMax = new Vector2(0.96f, 0.44f);
-            contentRect.offsetMin = Vector2.zero;
-            contentRect.offsetMax = Vector2.zero;
-            var contentImg = contentGO.AddComponent<Image>();
-            contentImg.color = new Color(0.03f, 0.06f, 0.10f, 0.88f);
-            var outline = contentGO.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0.95f, 1f, 0.4f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-            ui.contentContainer = contentGO;
-
-            // Panel Overview (Cột trái)
-            GameObject ovGO = new GameObject("Panel_Overview");
-            ovGO.transform.SetParent(contentGO.transform, false);
-            var ovRect = ovGO.AddComponent<RectTransform>();
-            ovRect.anchorMin = new Vector2(0.03f, 0.28f);
-            ovRect.anchorMax = new Vector2(0.48f, 0.94f);
-            ovRect.offsetMin = Vector2.zero;
-            ovRect.offsetMax = Vector2.zero;
-
-            ui.textMissionLocation = CreateTextElement("Text_MissionLocation", ovGO, font, "EVACUATION POINT: HELIPAD ALPHA (WEST GATE)", 16, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0.75f), new Vector2(1, 1f));
-            ui.textMissionTime = CreateTextElement("Text_MissionTime", ovGO, font, "COMPLETION TIME: 08:42", 15, FontStyles.Normal, new Color(1f, 0.85f, 0.2f, 1f), new Vector2(0, 0.50f), new Vector2(1, 0.75f));
-            ui.textVaccineStatus = CreateTextElement("Text_VaccineStatus", ovGO, font, "VACCINE SAMPLE: 100% INTACT", 15, FontStyles.Normal, new Color(0f, 1f, 0.65f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
-            ui.textTeamStatus = CreateTextElement("Text_TeamStatus", ovGO, font, "STATUS: SUCCESSFULLY EVACUATED BIO-LAB FACILITY", 14, FontStyles.Normal, Color.white, new Vector2(0, 0f), new Vector2(1, 0.25f));
-
-            // Panel Debrief (Cột phải)
-            GameObject dbGO = new GameObject("Panel_Debrief");
-            dbGO.transform.SetParent(contentGO.transform, false);
-            var dbRect = dbGO.AddComponent<RectTransform>();
-            dbRect.anchorMin = new Vector2(0.52f, 0.28f);
-            dbRect.anchorMax = new Vector2(0.97f, 0.94f);
-            dbRect.offsetMin = Vector2.zero;
-            dbRect.offsetMax = Vector2.zero;
-
-            ui.textPlayerSummary = CreateTextElement("Text_PlayerSummary", dbGO, font, "• <b>[DCA Commander]</b> Player - Evacuated Successfully\n• <b>Status:</b> Survived intact, vaccine sample secured.", 15, FontStyles.Normal, Color.white, new Vector2(0, 0.50f), new Vector2(1, 1f));
-            ui.textMvpTitle = CreateTextElement("Text_MvpTitle", dbGO, font, "HONOR: <b>OUTBREAK BANE (VACCINE DELIVERER)</b>", 16, FontStyles.Bold, new Color(1f, 0.85f, 0.15f, 1f), new Vector2(0, 0.25f), new Vector2(1, 0.50f));
-            ui.textExpReward = CreateTextElement("Text_ExpReward", dbGO, font, "REWARD: +650 EXP (OUTSTANDING OPERATION - RANK S)", 15, FontStyles.Bold, new Color(0f, 0.95f, 1f, 1f), new Vector2(0, 0f), new Vector2(1, 0.25f));
-
-            // Footer Buttons
-            GameObject footerGO = new GameObject("Footer_Buttons");
-            footerGO.transform.SetParent(contentGO.transform, false);
-            var footerRect = footerGO.AddComponent<RectTransform>();
-            footerRect.anchorMin = new Vector2(0.03f, 0.04f);
-            footerRect.anchorMax = new Vector2(0.97f, 0.24f);
-            footerRect.offsetMin = Vector2.zero;
-            footerRect.offsetMax = Vector2.zero;
-
-            CreateTextElement("Text_ProjectBranding", footerGO, font, "OUTBREAK · SU26SE490 · BIO-CONTAINMENT SUCCESS", 13, FontStyles.Normal, new Color(0.6f, 0.7f, 0.8f, 0.8f), new Vector2(0, 0), new Vector2(0.38f, 1f));
-
-            ui.btnReturnLobby = CreateButtonElement("Btn_ReturnLobby", footerGO, font, "RETURN TO LOBBY", new Color(0f, 0.95f, 1f, 0.95f), Color.black, new Vector2(0.78f, 0.08f), new Vector2(0.99f, 0.92f));
-            ui.btnReturnLobby.onClick.AddListener(ui.OnClickReturnToLobby);
-
-            ui.btnMatchDetails = CreateButtonElement("Btn_MatchDetails", footerGO, font, "MATCH DETAILS", new Color(0.12f, 0.20f, 0.30f, 0.90f), Color.white, new Vector2(0.58f, 0.08f), new Vector2(0.76f, 0.92f));
-            ui.btnMatchDetails.onClick.AddListener(ui.OnClickToggleDetails);
-
-            ui.btnFooterHideUI = CreateButtonElement("Btn_FooterHideUI", footerGO, font, "HIDE PANEL", new Color(0.12f, 0.15f, 0.22f, 0.70f), new Color(0.8f, 0.8f, 0.8f, 0.9f), new Vector2(0.42f, 0.08f), new Vector2(0.56f, 0.92f));
-            ui.btnFooterHideUI.onClick.AddListener(ui.OnClickToggleHideUI);
-
-            // Popup Details
-            GameObject popupGO = new GameObject("Panel_DetailsPopup");
-            popupGO.transform.SetParent(root.transform, false);
-            var popupRect = popupGO.AddComponent<RectTransform>();
-            popupRect.anchorMin = new Vector2(0.25f, 0.25f);
-            popupRect.anchorMax = new Vector2(0.75f, 0.75f);
-            popupRect.offsetMin = Vector2.zero;
-            popupRect.offsetMax = Vector2.zero;
-
-            var popupBg = popupGO.AddComponent<Image>();
-            popupBg.color = new Color(0.04f, 0.08f, 0.14f, 0.96f);
-            var popupOutline = popupGO.AddComponent<Outline>();
-            popupOutline.effectColor = new Color(0f, 0.95f, 1f, 0.8f);
-            popupOutline.effectDistance = new Vector2(2f, -2f);
-
-            ui.textDetailsContent = CreateTextElement("Text_DetailsContent", popupGO, font, "MISSION REPORT DETAILS", 15, FontStyles.Normal, Color.white, new Vector2(0.08f, 0.18f), new Vector2(0.92f, 0.92f));
-            ui.btnCloseDetails = CreateButtonElement("Btn_CloseDetails", popupGO, font, "CLOSE", new Color(0.8f, 0.2f, 0.2f, 0.95f), Color.white, new Vector2(0.38f, 0.04f), new Vector2(0.62f, 0.15f));
-            ui.btnCloseDetails.onClick.AddListener(ui.OnClickToggleDetails);
-            popupGO.SetActive(false);
-            ui.panelDetailsPopup = popupGO;
-
-            Instance = ui;
-            return ui;
-        }
-
-        private static TextMeshProUGUI CreateTextElement(string name, GameObject parent, TMP_FontAsset font, string initialText, float fontSize, FontStyles style, Color color, Vector2 anchorMin, Vector2 anchorMax)
-        {
-            GameObject go = new GameObject(name);
-            go.transform.SetParent(parent.transform, false);
-            var rect = go.AddComponent<RectTransform>();
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            var tmp = go.AddComponent<TextMeshProUGUI>();
-            if (font != null) tmp.font = font;
-            tmp.text = initialText;
-            tmp.fontSize = fontSize;
-            tmp.fontStyle = style;
-            tmp.color = color;
-            tmp.alignment = TextAlignmentOptions.Left;
-            tmp.overflowMode = TextOverflowModes.Ellipsis;
-            return tmp;
-        }
-
-        private static Button CreateButtonElement(string name, GameObject parent, TMP_FontAsset font, string labelText, Color bgColor, Color textColor, Vector2 anchorMin, Vector2 anchorMax)
-        {
-            var (btn, _) = CreateButtonWithLabel(name, parent, font, labelText, bgColor, textColor, anchorMin, anchorMax);
-            return btn;
-        }
-
-        private static (Button, TextMeshProUGUI) CreateButtonWithLabel(string name, GameObject parent, TMP_FontAsset font, string labelText, Color bgColor, Color textColor, Vector2 anchorMin, Vector2 anchorMax)
-        {
-            GameObject go = new GameObject(name);
-            go.transform.SetParent(parent.transform, false);
-            var rect = go.AddComponent<RectTransform>();
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            var img = go.AddComponent<Image>();
-            img.color = bgColor;
-
-            var outline = go.AddComponent<Outline>();
-            outline.effectColor = new Color(bgColor.r * 1.2f, bgColor.g * 1.2f, bgColor.b * 1.2f, 0.9f);
-            outline.effectDistance = new Vector2(1f, -1f);
-
-            var btn = go.AddComponent<Button>();
-            var colors = btn.colors;
-            colors.highlightedColor = new Color(bgColor.r * 1.15f, bgColor.g * 1.15f, bgColor.b * 1.15f, 1f);
-            colors.pressedColor = new Color(bgColor.r * 0.8f, bgColor.g * 0.8f, bgColor.b * 0.8f, 1f);
-            btn.colors = colors;
-
-            GameObject textGO = new GameObject("Label");
-            textGO.transform.SetParent(go.transform, false);
-            var textRect = textGO.AddComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = Vector2.zero;
-            textRect.offsetMax = Vector2.zero;
-
-            var tmp = textGO.AddComponent<TextMeshProUGUI>();
-            if (font != null) tmp.font = font;
-            tmp.text = labelText;
-            tmp.fontSize = 15;
-            tmp.fontStyle = FontStyles.Bold;
-            tmp.color = textColor;
-            tmp.alignment = TextAlignmentOptions.Center;
-
-            return (btn, tmp);
+            Debug.LogError($"[SurvivorVictoryUI] Không tìm thấy Prefab tại 'Assets/Resources/{PrefabResourcePath}.prefab' và không có instance nào trong Scene. Hãy đặt Prefab vào Resources/UI hoặc dùng menu 'Outbreak/UI Builders/Build Survivor Victory UI' để tạo mới.");
+            return null;
         }
 
         /// <summary>
@@ -547,16 +369,19 @@ namespace Outbreak.UI
         {
             if (audioSource == null) return;
 
-            if (victoryBgm == null)
+            // Tôn trọng AudioClip, volume và loop mà người dùng đã chỉnh trên Prefab/Inspector
+            AudioClip clipToPlay = victoryBgm != null ? victoryBgm : audioSource.clip;
+            if (clipToPlay == null)
             {
-                victoryBgm = Resources.Load<AudioClip>("Audio/Heroes Theme");
+                clipToPlay = Resources.Load<AudioClip>("Audio/Heroes Theme");
             }
 
-            if (victoryBgm != null)
+            if (clipToPlay != null)
             {
-                audioSource.clip = victoryBgm;
-                audioSource.loop = true;
-                audioSource.volume = 0.85f;
+                if (audioSource.clip != clipToPlay)
+                {
+                    audioSource.clip = clipToPlay;
+                }
                 audioSource.Play();
             }
         }
@@ -651,22 +476,25 @@ namespace Outbreak.UI
         {
             if (textToggleHideUI != null)
             {
-                textToggleHideUI.text = _isContentHidden ? "SHOW PANEL [H]" : "HIDE PANEL [H]";
+                string defaultLabel = !string.IsNullOrEmpty(_initialToggleLabel) ? _initialToggleLabel : "HIDE PANEL [H]";
+                string hiddenLabel = !string.IsNullOrEmpty(showPanelLabel) ? showPanelLabel : "SHOW PANEL [H]";
+                textToggleHideUI.text = _isContentHidden ? hiddenLabel : defaultLabel;
             }
 
-            if (btnToggleHideUI != null)
+            if (overrideToggleColorsWhenHidden)
             {
-                var img = btnToggleHideUI.GetComponent<Image>();
-                if (img != null)
+                if (btnToggleHideUI != null && _hasInitialToggleBgColor)
                 {
-                    img.color = _isContentHidden
-                        ? new Color(0f, 0.95f, 1f, 0.95f) // Đổi thành màu Neon Cyan sáng khi đang ẩn để đập ngay vào mắt người chơi
-                        : new Color(0.10f, 0.16f, 0.24f, 0.88f);
+                    var img = btnToggleHideUI.GetComponent<Image>();
+                    if (img != null)
+                    {
+                        img.color = _isContentHidden ? hiddenToggleBgColor : _initialToggleBgColor;
+                    }
                 }
 
-                if (textToggleHideUI != null)
+                if (textToggleHideUI != null && _hasInitialToggleTextColor)
                 {
-                    textToggleHideUI.color = _isContentHidden ? Color.black : new Color(0f, 0.95f, 1f, 1f);
+                    textToggleHideUI.color = _isContentHidden ? hiddenToggleTextColor : _initialToggleTextColor;
                 }
             }
 

@@ -8,7 +8,6 @@ using Outbreak.UI;
 
 namespace Outbreak.EditorTools
 {
-    [InitializeOnLoad]
     public static class SurvivorVictoryPrefabBuilder
     {
         public const string PrefabPath = "Assets/Resources/UI/SurvivorVictoryScreen.prefab";
@@ -16,20 +15,18 @@ namespace Outbreak.EditorTools
         private const string AudioPath = "Assets/Resources/Audio/Heroes Theme.mp3";
         private const string FontPath = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
 
-        static SurvivorVictoryPrefabBuilder()
-        {
-            EditorApplication.delayCall += () =>
-            {
-                if (!File.Exists(PrefabPath))
-                {
-                    BuildSurvivorVictoryPrefab();
-                }
-            };
-        }
-
         [MenuItem("Outbreak/UI Builders/Build Survivor Victory UI", false, 10)]
         public static void BuildSurvivorVictoryPrefab()
         {
+            if (File.Exists(PrefabPath))
+            {
+                bool overwrite = EditorUtility.DisplayDialog(
+                    "Overwrite Survivor Victory Prefab?",
+                    $"Prefab already exists at:\n{PrefabPath}\n\nRebuilding will overwrite your manual Unity edits. Continue?",
+                    "Overwrite",
+                    "Cancel");
+                if (!overwrite) return;
+            }
             // 1. Root Canvas
             GameObject rootGO = new GameObject("SurvivorVictoryScreen");
             var canvas = rootGO.AddComponent<Canvas>();
