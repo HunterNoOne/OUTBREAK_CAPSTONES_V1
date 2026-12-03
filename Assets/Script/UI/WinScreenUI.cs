@@ -135,27 +135,23 @@ namespace Outbreak.UI
         private const string BuilderMenuPath = "Outbreak/UI Builders/Build WinScreenUI Prefab";
 
         /// <summary>
-        /// Thứ tự: WinScreenUI có sẵn trong scene → prefab trong Resources/UI/WinScreen/WinScreenUI.
-        /// Không tự dựng UI lúc runtime; nếu thiếu prefab sẽ báo lỗi hướng dẫn tạo prefab bằng Editor menu.
+        /// Thứ tự: WinScreenUI có sẵn trong scene → Prefab đã gắn thủ công qua Inspector (SerializeField).
+        /// Không dùng Resources.Load theo đường dẫn cứng và không tự AddComponent lúc runtime.
         /// </summary>
-        public static WinScreenUI GetOrCreate()
+        public static WinScreenUI GetOrCreate(WinScreenUI prefabOverride = null)
         {
             var existing = FindFirstObjectByType<WinScreenUI>(FindObjectsInactive.Include);
             if (existing != null) return existing;
 
-            var prefab = Resources.Load<WinScreenUI>(PrefabResourcePath);
-            if (prefab != null)
+            if (prefabOverride != null)
             {
-                WinScreenUI instance = Instantiate(prefab);
-                instance.name = prefab.name;
+                WinScreenUI instance = Instantiate(prefabOverride);
+                instance.name = prefabOverride.name;
                 return instance;
             }
 
-            Debug.LogError(
-                $"[WinScreenUI] Không tìm thấy Prefab tại '{PrefabAssetPath}' (Resources path: '{PrefabResourcePath}'). " +
-                $"Hãy chạy menu '{BuilderMenuPath}' trong Unity Editor để tạo Prefab và chỉnh sửa thủ công.");
-            var go = new GameObject("WinScreenUI (Missing Prefab)");
-            return go.AddComponent<WinScreenUI>();
+            Debug.LogError("[WinScreenUI] Chưa gán 'infectedWinPrefab' trong Inspector của TaskManager và không có instance nào trong Scene!");
+            return null;
         }
 
         /// <summary>

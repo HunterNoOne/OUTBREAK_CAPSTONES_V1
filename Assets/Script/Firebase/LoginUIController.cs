@@ -1,15 +1,18 @@
+using System;
 using System.Collections;
+using OUTBREAK.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Controller for the Login and OTP Registration UI.
-/// Manages Tab switching, Email OTP countdown, Google Sign-In, and feedback messages.
-/// </summary>
 public class LoginUIController : MonoBehaviour
 {
+    private static readonly Color ColorError = new Color(1f, 0.35f, 0.35f, 1f);
+    private static readonly Color ColorInfo = new Color(0f, 0.96f, 1f, 1f);
+    private static readonly Color ColorSuccess = new Color(0f, 1f, 0.65f, 1f);
+
     [Header("Tabs")]
     [SerializeField] private GameObject loginTab;
     [SerializeField] private GameObject registerTab;
@@ -42,7 +45,28 @@ public class LoginUIController : MonoBehaviour
 
     private Coroutine _otpCooldownCoroutine;
 
-    // ── Lifecycle ──────────────────────────────────────────────────────────
+    private void Awake()
+    {
+        EnsureReferences();
+        UpdateLoginEmailPlaceholder();
+    }
+
+    private void Start()
+    {
+        EnsureReferences();
+        BindButtonListeners();
+        UpdateLoginEmailPlaceholder();
+
+        AttachPasswordToggle(togglePasswordBtn, loginPasswordField);
+        if (regPasswordField != null)
+            AttachPasswordToggle(regPasswordField.GetComponentInChildren<Button>(true), regPasswordField);
+
+        AlignRegisterForm();
+        ShowLoginTab();
+        SetStatus("", Color.white);
+
+        StartCoroutine(AutoWarmUpBackendRoutine());
+    }
 
     private void OnEnable()
     {
@@ -66,148 +90,66 @@ public class LoginUIController : MonoBehaviour
         SessionManager.OnSessionKicked        -= HandleSessionKicked;
     }
 
-    private void HandleSessionKicked(string reason)
-    {
-        SetStatus(reason, Color.red);
-        SetButtonsInteractable(true);
-    }
-
-    private void Awake()
-    {
-        EnsureReferences();
-        UpdateLoginEmailPlaceholder();
-    }
-
     public void UpdateLoginEmailPlaceholder()
     {
-        EnsureReferences();
-        if (loginEmailField != null)
+        if (loginEmailField == null) return;
+
+        if (loginEmailField.placeholder is TextMeshProUGUI emailPlaceholder)
         {
-            if (loginEmailField.placeholder is TextMeshProUGUI emailPlaceholder)
-            {
-                emailPlaceholder.text = "Username or Email";
-                emailPlaceholder.textWrappingMode = TextWrappingModes.NoWrap;
-            }
-            else
-            {
-                var ph = loginEmailField.GetComponentInChildren<TextMeshProUGUI>(true);
-                if (ph != null && (ph.name.Contains("Placeholder") || ph.text.Contains("Email")))
-                {
-                    ph.text = "Username or Email";
-                    ph.textWrappingMode = TextWrappingModes.NoWrap;
-                }
-            }
-        }
-    }
-
-    private void Start()
-    {
-        EnsureReferences();
-        BindButtonListeners();
-        Debug.Log($"[LoginUIController] LoginUIController STARTED on '{gameObject.name}'! GoogleBtn={googleLoginBtn != null}, SubmitBtn={loginSubmitBtn != null}");
-
-        UpdateLoginEmailPlaceholder();
-
-        // Password visibility toggle for Login
-        if (togglePasswordBtn != null && loginPasswordField != null)
-        {
-            var toggle = togglePasswordBtn.GetComponent<OUTBREAK.UI.PasswordVisibilityToggle>();
-            if (toggle == null)
-            {
-                toggle = togglePasswordBtn.gameObject.AddComponent<OUTBREAK.UI.PasswordVisibilityToggle>();
-            }
-            toggle.SetTarget(loginPasswordField, togglePasswordBtn.GetComponent<Image>());
+            emailPlaceholder.text = "Username or Email";
+            emailPlaceholder.textWrappingMode = TextWrappingModes.NoWrap;
+            return;
         }
 
-        // Password visibility toggle for Register
-        if (regPasswordField != null)
+        var ph = loginEmailField.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (ph != null && (ph.name.Contains("Placeholder") || ph.text.Contains("Email")))
         {
-            var regToggleBtn = regPasswordField.transform.Find("Btn_EyeToggle")?.GetComponent<Button>()
-                ?? regPasswordField.transform.Find("Icon_Right_Toggle")?.GetComponent<Button>();
-            if (regToggleBtn != null)
-            {
-                var toggle = regToggleBtn.GetComponent<OUTBREAK.UI.PasswordVisibilityToggle>();
-                if (toggle == null)
-                {
-                    toggle = regToggleBtn.gameObject.AddComponent<OUTBREAK.UI.PasswordVisibilityToggle>();
-                }
-                toggle.SetTarget(regPasswordField, regToggleBtn.GetComponent<Image>());
-            }
+            ph.text = "Username or Email";
+            ph.textWrappingMode = TextWrappingModes.NoWrap;
         }
-
-        // Default to Login Tab
-        AlignRegisterForm();
-        ShowLoginTab();
-        SetStatus("", Color.white);
-
-        StartCoroutine(AutoWarmUpBackendRoutine());
     }
 
     public void BindButtonListeners()
     {
-        if (tabLoginBtn != null)
-        {
-            tabLoginBtn.onClick.RemoveListener(ShowLoginTab);
-            tabLoginBtn.onClick.AddListener(ShowLoginTab);
-        }
-        if (tabRegisterBtn != null)
-        {
-            tabRegisterBtn.onClick.RemoveListener(ShowRegisterTab);
-            tabRegisterBtn.onClick.AddListener(ShowRegisterTab);
-        }
-        if (loginSubmitBtn != null)
-        {
-            loginSubmitBtn.onClick.RemoveListener(OnLoginSubmitClicked);
-            loginSubmitBtn.onClick.AddListener(OnLoginSubmitClicked);
-        }
+        BindButton(tabLoginBtn, ShowLoginTab);
+        BindButton(tabRegisterBtn, ShowRegisterTab);
+        BindButton(loginSubmitBtn, OnLoginSubmitClicked);
+        BindButton(sendOtpBtn, OnSendOtpClicked);
+        BindButton(regSubmitBtn, OnRegisterSubmitClicked);
+
         if (googleLoginBtn != null)
         {
             googleLoginBtn.interactable = true;
-            googleLoginBtn.onClick.RemoveListener(OnGoogleLoginClicked);
-            googleLoginBtn.onClick.AddListener(OnGoogleLoginClicked);
+            BindButton(googleLoginBtn, OnGoogleLoginClicked);
 
-            // Ensure child text and icons do not block raycast
             foreach (var g in googleLoginBtn.GetComponentsInChildren<Graphic>(true))
             {
                 if (g.gameObject != googleLoginBtn.gameObject)
                     g.raycastTarget = false;
             }
         }
-        if (sendOtpBtn != null)
-        {
-            sendOtpBtn.onClick.RemoveListener(OnSendOtpClicked);
-            sendOtpBtn.onClick.AddListener(OnSendOtpClicked);
-        }
-        if (regSubmitBtn != null)
-        {
-            regSubmitBtn.onClick.RemoveListener(OnRegisterSubmitClicked);
-            regSubmitBtn.onClick.AddListener(OnRegisterSubmitClicked);
-        }
 
-        // Enter key navigation on PC Desktop
         if (loginEmailField != null && loginPasswordField != null)
         {
             loginEmailField.onSubmit.RemoveAllListeners();
-            loginEmailField.onSubmit.AddListener((val) => loginPasswordField.Select());
+            loginEmailField.onSubmit.AddListener(_ => loginPasswordField.Select());
         }
         if (loginPasswordField != null && loginSubmitBtn != null)
         {
             loginPasswordField.onSubmit.RemoveAllListeners();
-            loginPasswordField.onSubmit.AddListener((val) => loginSubmitBtn.onClick.Invoke());
+            loginPasswordField.onSubmit.AddListener(_ => loginSubmitBtn.onClick.Invoke());
         }
         if (regUsernameField != null && regPasswordField != null)
         {
             regUsernameField.onSubmit.RemoveAllListeners();
-            regUsernameField.onSubmit.AddListener((val) => regPasswordField.Select());
+            regUsernameField.onSubmit.AddListener(_ => regPasswordField.Select());
         }
         if (regPasswordField != null && regSubmitBtn != null)
         {
             regPasswordField.onSubmit.RemoveAllListeners();
-            regPasswordField.onSubmit.AddListener((val) => regSubmitBtn.onClick.Invoke());
+            regPasswordField.onSubmit.AddListener(_ => regSubmitBtn.onClick.Invoke());
         }
     }
-
-    // ── Tab Navigation ─────────────────────────────────────────────────────
 
     public void ShowLoginTab()
     {
@@ -226,62 +168,12 @@ public class LoginUIController : MonoBehaviour
 
     public void AlignRegisterForm()
     {
-        if (regEmailField != null)
-        {
-            regEmailField.gameObject.SetActive(false);
-        }
+        if (regEmailField != null) regEmailField.gameObject.SetActive(false);
 
-        if (regUsernameField != null)
-        {
-            var rt = regUsernameField.GetComponent<RectTransform>();
-            if (rt != null && rt.sizeDelta.x > 450f)
-            {
-                rt.anchorMin = new Vector2(0.5f, 1f);
-                rt.anchorMax = new Vector2(0.5f, 1f);
-                rt.pivot = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -18f);
-                rt.sizeDelta = new Vector2(420f, 52f);
-            }
-        }
-
-        if (regPasswordField != null)
-        {
-            var rt = regPasswordField.GetComponent<RectTransform>();
-            if (rt != null && rt.sizeDelta.x > 450f)
-            {
-                rt.anchorMin = new Vector2(0.5f, 1f);
-                rt.anchorMax = new Vector2(0.5f, 1f);
-                rt.pivot = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -85f);
-                rt.sizeDelta = new Vector2(420f, 52f);
-            }
-        }
-
-        if (regSubmitBtn != null)
-        {
-            var rt = regSubmitBtn.GetComponent<RectTransform>();
-            if (rt != null && rt.sizeDelta.x > 450f)
-            {
-                rt.anchorMin = new Vector2(0.5f, 1f);
-                rt.anchorMax = new Vector2(0.5f, 1f);
-                rt.pivot = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -160f);
-                rt.sizeDelta = new Vector2(420f, 56f);
-            }
-        }
-
-        if (regStatusText != null)
-        {
-            var rt = regStatusText.GetComponent<RectTransform>();
-            if (rt != null && rt.sizeDelta.x > 450f)
-            {
-                rt.anchorMin = new Vector2(0.5f, 1f);
-                rt.anchorMax = new Vector2(0.5f, 1f);
-                rt.pivot = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -230f);
-                rt.sizeDelta = new Vector2(420f, 28f);
-            }
-        }
+        AlignTopCenterRect(regUsernameField, -18f, 52f);
+        AlignTopCenterRect(regPasswordField, -85f, 52f);
+        AlignTopCenterRect(regSubmitBtn, -160f, 56f);
+        AlignTopCenterRect(regStatusText, -230f, 28f);
 
         if (registerTab != null)
         {
@@ -296,20 +188,32 @@ public class LoginUIController : MonoBehaviour
         }
     }
 
-    // ── Action Handlers ────────────────────────────────────────────────────
+    public void EnsureReferences()
+    {
+        if (!loginSubmitBtnText && loginSubmitBtn != null)
+            loginSubmitBtnText = loginSubmitBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+        nextSceneName = ResolveNextSceneName();
+    }
+
+    private void HandleSessionKicked(string reason)
+    {
+        SetStatus(reason, Color.red);
+        SetButtonsInteractable(true);
+    }
 
     private void OnLoginSubmitClicked()
     {
         string identifier = loginEmailField ? loginEmailField.text.Trim() : "";
-        string pass       = loginPasswordField ? loginPasswordField.text : "";
+        string pass = loginPasswordField ? loginPasswordField.text : "";
 
         if (string.IsNullOrWhiteSpace(identifier) || string.IsNullOrWhiteSpace(pass))
         {
-            SetStatus("Please enter your account/email and password.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Please enter your account/email and password.", ColorError);
             return;
         }
 
-        SetStatus("Authenticating account..", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Authenticating account..", ColorInfo);
         SetButtonsInteractable(false);
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "AUTHENTICATING...";
         FirebaseAuthManager.Instance.LoginWithEmail(identifier, pass);
@@ -317,24 +221,23 @@ public class LoginUIController : MonoBehaviour
 
     private void OnGoogleLoginClicked()
     {
-        Debug.Log("[LoginUIController] Google Login button clicked! Opening browser...");
-        SetStatus("Opening browser for Google login...", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Opening browser for Google login...", ColorInfo);
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.LoginWithGoogle();
     }
 
     private void OnSendOtpClicked()
     {
-        string email    = regEmailField ? regEmailField.text.Trim() : "";
+        string email = regEmailField ? regEmailField.text.Trim() : "";
         string username = regUsernameField ? regUsernameField.text.Trim() : "";
 
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
         {
-            SetStatus("Please enter a valid email address to receive the OTP code.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Please enter a valid email address to receive the OTP code.", ColorError);
             return;
         }
 
-        SetStatus("Checking email and sending OTP code...", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Checking email and sending OTP code...", ColorInfo);
         if (sendOtpBtn) sendOtpBtn.interactable = false;
         FirebaseAuthManager.Instance.SendRegisterOtp(email, username);
     }
@@ -342,49 +245,47 @@ public class LoginUIController : MonoBehaviour
     private void OnRegisterSubmitClicked()
     {
         string username = regUsernameField ? regUsernameField.text.Trim() : "";
-        string pass     = regPasswordField ? regPasswordField.text : "";
+        string pass = regPasswordField ? regPasswordField.text : "";
 
         if (string.IsNullOrWhiteSpace(username))
         {
-            SetStatus("Please enter Account Name.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Please enter Account Name.", ColorError);
             return;
         }
 
         if (username.Length < 3)
         {
-            SetStatus("Account name must have at least 3 characters.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Account name must have at least 3 characters.", ColorError);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(pass) || pass.Length < 6)
         {
-            SetStatus("Password must have at least 6 characters.", new Color(1f, 0.35f, 0.35f, 1f));
+            SetStatus("Password must have at least 6 characters.", ColorError);
             return;
         }
 
-        SetStatus("Creating Account.....", new Color(0f, 0.96f, 1f, 1f));
+        SetStatus("Creating Account.....", ColorInfo);
         SetButtonsInteractable(false);
         FirebaseAuthManager.Instance.RegisterWithUsernamePassword(username, pass);
     }
 
-    // ── Event Callbacks ────────────────────────────────────────────────────
-
     private void HandleLoginSuccess(UserProfileData profile)
     {
-        SetStatus($"Assess Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        SetStatus($"Assess Successful! Welcome {profile.username}.", ColorSuccess);
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "SUCCESS // READY";
         StartCoroutine(LoadNextScene(1.0f));
     }
 
     private void HandleRegisterSuccess(UserProfileData profile)
     {
-        SetStatus($"Registered Successful! Welcome {profile.username}.", new Color(0f, 1f, 0.65f, 1f));
+        SetStatus($"Registered Successful! Welcome {profile.username}.", ColorSuccess);
         StartCoroutine(LoadNextScene(1.0f));
     }
 
     private void HandleOtpSent(string message)
     {
-        SetStatus(message, new Color(0f, 1f, 0.65f, 1f));
+        SetStatus(message, ColorSuccess);
         if (sendOtpBtn) sendOtpBtn.interactable = false;
         if (_otpCooldownCoroutine != null) StopCoroutine(_otpCooldownCoroutine);
         _otpCooldownCoroutine = StartCoroutine(StartOtpCooldown(60));
@@ -392,25 +293,23 @@ public class LoginUIController : MonoBehaviour
 
     private void HandleAuthFailed(string error)
     {
-        SetStatus(error, new Color(1f, 0.35f, 0.35f, 1f));
+        SetStatus(error, ColorError);
         SetButtonsInteractable(true);
         if (loginSubmitBtnText != null) loginSubmitBtnText.text = "ACCESS STATION // LOGIN";
         if (sendOtpBtn && _otpCooldownCoroutine == null)
             sendOtpBtn.interactable = true;
     }
 
-    // ── Helpers ────────────────────────────────────────────────────────────
-
     private void SetStatus(string message, Color color)
     {
         if (statusText != null)
         {
-            statusText.text  = message;
+            statusText.text = message;
             statusText.color = color;
         }
         if (regStatusText != null)
         {
-            regStatusText.text  = message;
+            regStatusText.text = message;
             regStatusText.color = color;
         }
     }
@@ -420,6 +319,15 @@ public class LoginUIController : MonoBehaviour
         if (loginSubmitBtn) loginSubmitBtn.interactable = value;
         if (googleLoginBtn) googleLoginBtn.interactable = value;
         if (regSubmitBtn)   regSubmitBtn.interactable   = value;
+    }
+
+    private string ResolveNextSceneName()
+    {
+        return string.IsNullOrEmpty(nextSceneName)
+               || nextSceneName.Equals("LobbyScene", StringComparison.OrdinalIgnoreCase)
+               || nextSceneName.Equals("Dat_Lobby", StringComparison.OrdinalIgnoreCase)
+            ? "Trieu_Lobby_V3"
+            : nextSceneName;
     }
 
     private IEnumerator StartOtpCooldown(int seconds)
@@ -440,12 +348,8 @@ public class LoginUIController : MonoBehaviour
     private IEnumerator LoadNextScene(float delay)
     {
         yield return new WaitForSeconds(delay);
-        
-        string target = string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase)
-            ? "Trieu_Lobby_V3"
-            : nextSceneName;
-
-        Debug.Log($"[LoginUIController] ➡️ Changing scene '{target}'...");
+        string target = ResolveNextSceneName();
+        Debug.Log($"[LoginUIController] Changing scene '{target}'...");
         SceneManager.LoadScene(target);
     }
 
@@ -454,60 +358,42 @@ public class LoginUIController : MonoBehaviour
         yield return new WaitForSeconds(0.2f);
         if (ApiManager.Instance != null)
         {
-            Debug.Log("[LoginUIController] Pinging backend to warm up Render server container...");
             var task = ApiManager.Instance.WarmUpBackendAsync();
             while (!task.IsCompleted) yield return null;
             Debug.Log($"[LoginUIController] Backend warm-up complete: Ready={task.Result}");
         }
     }
 
-    public void EnsureReferences()
+    private static void BindButton(Button button, UnityAction action)
     {
-        Transform root = transform;
-        var canvas = GetComponentInParent<Canvas>() ?? GetComponent<Canvas>();
-        if (canvas != null) root = canvas.transform;
-        else
-        {
-            var foundCanvas = GameObject.Find("[NEW]_Canvas_Login");
-            if (foundCanvas != null) root = foundCanvas.transform;
-        }
+        if (button == null) return;
+        button.onClick.RemoveListener(action);
+        button.onClick.AddListener(action);
+    }
 
-        if (!loginTab) loginTab = root.Find("Panel_LoginCard/Form_Login")?.gameObject;
-        if (!registerTab) registerTab = root.Find("Panel_LoginCard/Form_Register")?.gameObject;
+    private static void AttachPasswordToggle(Button toggleBtn, TMP_InputField field)
+    {
+        if (toggleBtn == null || field == null) return;
+        var toggle = toggleBtn.GetComponent<PasswordVisibilityToggle>() ?? toggleBtn.gameObject.AddComponent<PasswordVisibilityToggle>();
+        toggle.SetTarget(field, toggleBtn.GetComponent<Image>());
+    }
 
-        if (!tabLoginBtn) tabLoginBtn = root.Find("Panel_LoginCard/HeaderTabs/Tab_Login")?.GetComponent<Button>();
-        if (!tabRegisterBtn) tabRegisterBtn = root.Find("Panel_LoginCard/HeaderTabs/Tab_Register")?.GetComponent<Button>();
+    private static void AlignTopCenterRect(Component comp, float yPos, float height)
+    {
+        if (comp == null) return;
+        var rt = comp.GetComponent<RectTransform>();
+        if (rt == null || rt.sizeDelta.x <= 450f) return;
 
-        if (!loginEmailField) loginEmailField = root.Find("Panel_LoginCard/Form_Login/Input_Email")?.GetComponent<TMP_InputField>();
-        if (!loginPasswordField) loginPasswordField = root.Find("Panel_LoginCard/Form_Login/Input_Password")?.GetComponent<TMP_InputField>();
-        if (!loginSubmitBtn) loginSubmitBtn = root.Find("Panel_LoginCard/Form_Login/Btn_SubmitLogin")?.GetComponent<Button>();
-        if (!loginSubmitBtnText && loginSubmitBtn != null) loginSubmitBtnText = loginSubmitBtn.GetComponentInChildren<TextMeshProUGUI>();
-        if (!googleLoginBtn) googleLoginBtn = root.Find("Panel_LoginCard/Form_Login/Btn_GoogleLogin")?.GetComponent<Button>();
-        if (!togglePasswordBtn && loginPasswordField != null) 
-            togglePasswordBtn = loginPasswordField.transform.Find("Icon_Right_Toggle")?.GetComponent<Button>();
-
-        if (!regEmailField) regEmailField = root.Find("Panel_LoginCard/Form_Register/Input_RegEmail")?.GetComponent<TMP_InputField>();
-        if (!regUsernameField) regUsernameField = root.Find("Panel_LoginCard/Form_Register/Input_RegUsername")?.GetComponent<TMP_InputField>();
-        if (!regPasswordField) regPasswordField = root.Find("Panel_LoginCard/Form_Register/Input_RegPassword")?.GetComponent<TMP_InputField>();
-        if (!regSubmitBtn) regSubmitBtn = root.Find("Panel_LoginCard/Form_Register/Btn_SubmitRegister")?.GetComponent<Button>();
-
-        if (!statusText) statusText = root.Find("Panel_LoginCard/Form_Login/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
-        if (!regStatusText) regStatusText = root.Find("Panel_LoginCard/Form_Register/Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>();
-
-        if (string.IsNullOrEmpty(nextSceneName) || nextSceneName.Equals("LobbyScene", System.StringComparison.OrdinalIgnoreCase) || nextSceneName.Equals("Dat_Lobby", System.StringComparison.OrdinalIgnoreCase))
-            nextSceneName = "Trieu_Lobby_V3";
+        rt.anchorMin = new Vector2(0.5f, 1f);
+        rt.anchorMax = new Vector2(0.5f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, yPos);
+        rt.sizeDelta = new Vector2(420f, height);
     }
 
 #if UNITY_EDITOR
-    private void OnValidate()
-    {
-        UpdateLoginEmailPlaceholder();
-    }
-
-    private void Reset()
-    {
-        AutoWireReferences();
-    }
+    private void OnValidate() => UpdateLoginEmailPlaceholder();
+    private void Reset() => AutoWireReferences();
 
     [ContextMenu("Auto-Wire UI References")]
     public void AutoWireReferences()

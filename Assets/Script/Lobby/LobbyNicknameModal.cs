@@ -5,12 +5,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Popup Đặt / Đổi Biệt Danh (Nickname Modal) phong cách Sci-Fi Glassmorphism.
-    /// Cho phép người chơi nhập biệt danh mới, kiểm tra độ dài và định dạng,
-    /// lưu bền vững vào PlayerPrefs và đồng bộ qua mạng Fusion (Lobby & Ingame).
-    /// Hỗ trợ kéo thả chỉnh sửa 100% trong Inspector hoặc Prefab Mode.
-    /// </summary>
     public class LobbyNicknameModal : MonoBehaviour
     {
         public static LobbyNicknameModal Instance { get; private set; }
@@ -36,7 +30,6 @@ namespace OUTBREAK.Lobby
         private void Awake()
         {
             Instance = this;
-            EnsureUIStructure();
             EnsureCanvasGroup();
         }
 
@@ -65,7 +58,6 @@ namespace OUTBREAK.Lobby
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
 
-            EnsureUIStructure();
             EnsureCanvasGroup();
             BindListeners();
 
@@ -149,10 +141,8 @@ namespace OUTBREAK.Lobby
             string cleanName = rawInput.Trim();
             PlayerProfileManager.SetNickname(cleanName);
 
-            // Đồng bộ sang nhân vật 3D trong phòng sảnh nếu đang kết nối phòng
             SyncWithNetworkLobby(cleanName);
 
-            // Cập nhật Header góc trên bên phải
             if (LobbyCoordinator.Instance != null)
             {
                 LobbyCoordinator.Instance.UpdateAccountProfile();
@@ -250,7 +240,7 @@ namespace OUTBREAK.Lobby
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
-                float ease = 1f - Mathf.Pow(1f - t, 3); // Cubic Ease Out
+                float ease = 1f - Mathf.Pow(1f - t, 3);
 
                 dialogCard.localScale = Vector3.LerpUnclamped(Vector3.one * 0.95f, Vector3.one, ease);
                 if (dialogCanvasGroup != null)
@@ -267,12 +257,6 @@ namespace OUTBREAK.Lobby
 
         private void EnsureCanvasGroup()
         {
-            if (dialogCard == null)
-            {
-                Transform card = transform.Find("Dialog_Card");
-                if (card != null) dialogCard = card.GetComponent<RectTransform>();
-            }
-
             if (dialogCard != null && dialogCanvasGroup == null)
             {
                 dialogCanvasGroup = dialogCard.GetComponent<CanvasGroup>();
@@ -281,62 +265,6 @@ namespace OUTBREAK.Lobby
                     dialogCanvasGroup = dialogCard.gameObject.AddComponent<CanvasGroup>();
                 }
             }
-        }
-
-        public void EnsureUIStructure()
-        {
-            if (dialogCard == null)
-            {
-                Transform card = transform.Find("Dialog_Card");
-                if (card != null) dialogCard = card.GetComponent<RectTransform>();
-            }
-
-            if (dimBackground == null)
-            {
-                Transform dim = transform.Find("Dim_Background") ?? transform.Find("Overlay_Dark");
-                if (dim != null) dimBackground = dim.gameObject;
-            }
-
-            if (dialogCard != null)
-            {
-                if (inputNickname == null)
-                {
-                    Transform t = dialogCard.Find("Input_Nickname") ?? dialogCard.Find("InputField");
-                    if (t != null) inputNickname = t.GetComponentInChildren<TMP_InputField>(true);
-                }
-
-                if (txtCurrentName == null)
-                {
-                    Transform t = dialogCard.Find("Txt_CurrentName");
-                    if (t != null) txtCurrentName = t.GetComponent<TextMeshProUGUI>();
-                }
-
-                if (txtErrorFeedback == null)
-                {
-                    Transform t = dialogCard.Find("Txt_ErrorFeedback") ?? dialogCard.Find("Txt_Error");
-                    if (t != null) txtErrorFeedback = t.GetComponent<TextMeshProUGUI>();
-                }
-
-                if (btnConfirm == null)
-                {
-                    Transform t = dialogCard.Find("Btn_Confirm") ?? dialogCard.Find("Btn_Save");
-                    if (t != null) btnConfirm = t.GetComponent<Button>();
-                }
-
-                if (btnCancel == null)
-                {
-                    Transform t = dialogCard.Find("Btn_Cancel");
-                    if (t != null) btnCancel = t.GetComponent<Button>();
-                }
-
-                if (btnCloseX == null)
-                {
-                    Transform t = dialogCard.Find("Btn_CloseX") ?? dialogCard.Find("Header_Bar/Btn_CloseX");
-                    if (t != null) btnCloseX = t.GetComponent<Button>();
-                }
-            }
-
-            EnsureCanvasGroup();
         }
     }
 }

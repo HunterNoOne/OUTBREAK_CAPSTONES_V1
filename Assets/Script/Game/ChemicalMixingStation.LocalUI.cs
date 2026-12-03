@@ -39,8 +39,8 @@ namespace Outbreak.Game
             _lastSeenAttempts = AttemptsUsed;
             _lastSeenStage = SynthesisStage;
             _lastSeenSpareVials = SpareVialsLeft;
-            _lastSeenEmptyPhialsMask = CanReadNetworkedState() ? EmptyPhialsInsertedMask : 0;
-            _lastSeenEmptyPhialsLoaded = CanReadNetworkedState() && EmptyPhialsLoaded;
+            _lastSeenEmptyPhialsMask = GetEmptyPhialsMask();
+            _lastSeenEmptyPhialsLoaded = GetEmptyPhialsLoaded();
             PlayerState state = player.GetComponent<PlayerState>();
             _playerDamageAtOpen = state != null ? state.DamagePercentage : 0f;
             _feedback = string.Empty;
@@ -123,7 +123,8 @@ namespace Outbreak.Game
             if (IsCoolingDown)
                 cooldownSeconds = Mathf.CeilToInt(RetryTimer.RemainingTime(Runner) ?? 0f);
 
-            bool showEmpty = !EmptyPhialsLoaded && SynthesisStage <= StageVialReadyToInsert;
+            bool emptyLoaded = GetEmptyPhialsLoaded();
+            bool showEmpty = !emptyLoaded && SynthesisStage <= StageVialReadyToInsert;
             return StationStatusBuilder.BuildStatus(new StationStatusBuilder.StatusSnapshot
             {
                 IsComplete = IsComplete,
@@ -136,9 +137,10 @@ namespace Outbreak.Game
                 IsThermalSettling = IsThermalSettling,
                 SettleSeconds = IsThermalSettling ? Mathf.CeilToInt(ThermalSettleRemainingSeconds) : 0,
                 Feedback = _feedback,
-                EmptyPhialsLoaded = EmptyPhialsLoaded,
+                EmptyPhialsLoaded = emptyLoaded,
                 Stage = SynthesisStage,
                 EmptyPhialsInInventory = showEmpty ? CountEmptyPhialsInInventory(_localPlayer) : 0,
+                EmptyPhialsInserted = showEmpty ? CountInsertedEmptyPhials() : RequiredEmptyPhials,
                 TargetC = TargetC,
                 PoursUsed = PoursUsed,
                 MaxPours = MaxPours,
@@ -278,11 +280,13 @@ namespace Outbreak.Game
                 _selectedSourceVial = -1;
             }
 
-            if (EmptyPhialsInsertedMask != _lastSeenEmptyPhialsMask || (bool)EmptyPhialsLoaded != _lastSeenEmptyPhialsLoaded)
+            int currentMask = GetEmptyPhialsMask();
+            bool currentLoaded = GetEmptyPhialsLoaded();
+            if (currentMask != _lastSeenEmptyPhialsMask || currentLoaded != _lastSeenEmptyPhialsLoaded)
             {
-                _lastSeenEmptyPhialsMask = EmptyPhialsInsertedMask;
-                _lastSeenEmptyPhialsLoaded = EmptyPhialsLoaded;
-                _feedback = EmptyPhialsLoaded
+                _lastSeenEmptyPhialsMask = currentMask;
+                _lastSeenEmptyPhialsLoaded = currentLoaded;
+                _feedback = currentLoaded
                     ? "All 3 empty phials placed on the bench. Begin measuring solution (Step 1)."
                     : $"Placed {EmptyPhialDisplayName} on the bench ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
             }
@@ -347,8 +351,8 @@ namespace Outbreak.Game
             else
             {
                 showInserted = false;
-                loaded = false;
-                insertedMask = 0;
+                loaded = _offlineEmptyPhialsLoaded;
+                insertedMask = _offlineEmptyPhialsMask;
                 exported = false;
             }
 

@@ -5,9 +5,6 @@ using TMPro;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Represents a player in the 3D Lobby. Synchronizes Name, Role, Ready status, and Selected Map.
-    /// </summary>
     public class LobbyPlayer3D : NetworkBehaviour
     {
         [Networked, OnChangedRender(nameof(OnPlayerInfoChanged))]
@@ -59,7 +56,6 @@ namespace OUTBREAK.Lobby
         {
             if (Object.HasInputAuthority || (Object.HasStateAuthority && Runner != null && Runner.IsServer))
             {
-                // I am the local player
                 string myName = PlayerProfileManager.GetNickname();
                 bool hasMap2 = LobbyShopManager.IsMapPurchased(1);
 
@@ -75,7 +71,6 @@ namespace OUTBREAK.Lobby
                 }
             }
 
-            // Nếu là Client mới kết nối vào phòng, tự động đồng bộ map hiện tại từ Host
             if (!Object.HasStateAuthority)
             {
                 var hostPlayer = GetHostPlayer();
@@ -84,7 +79,6 @@ namespace OUTBREAK.Lobby
                     var mapMod = FindAnyObjectByType<LobbyMapModule>();
                     if (mapMod != null) mapMod.SetMapIndex(hostPlayer.SelectedMapIndex);
                 }
-
             }
             
             UpdateUI();

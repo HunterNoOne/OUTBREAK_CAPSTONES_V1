@@ -1,14 +1,8 @@
-using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 
 namespace Outbreak.Interaction
 {
-    /// <summary>
-    /// Component gắn riêng trên từng ngăn kéo / khay đồ (ví dụ: Top-Drawer_3, Bottom-Drawer_0).
-    /// Cho phép người chơi mở/đóng TỪNG KHAY RIÊNG BIỆT bằng phím [E].
-    /// Đồ vật đặt bên trong khay sẽ trượt ra/vào theo khay và tự động bảo vệ khi đóng.
-    /// </summary>
     [SelectionBase]
     public class SingleDrawerInteractable : NetworkInteractableObject
     {
@@ -236,16 +230,12 @@ namespace Outbreak.Interaction
             }
         }
 
-        /// <summary>
-        /// Bật/tắt Collider của tất cả các món đồ bên trong ngăn kéo khi đóng/mở
-        /// </summary>
         public void UpdateInnerItemColliders(bool open)
         {
             if (!disableInnerItemsWhenClosed) return;
 
             Transform rootContainer = itemsContainer != null ? itemsContainer : transform;
 
-            // Tìm tất cả item pickup bên trong khay
             var itemPickups = rootContainer.GetComponentsInChildren<ItemPickupInteractable>(true);
             foreach (var item in itemPickups)
             {
@@ -260,9 +250,6 @@ namespace Outbreak.Interaction
             }
         }
 
-        /// <summary>
-        /// Khi vật phẩm rơi vào khay hoặc người chơi đặt đồ vào khay, tự động nhận làm con của khay
-        /// </summary>
         private void OnCollisionEnter(Collision collision)
         {
             AttachItemIfDropped(collision.collider);
@@ -326,9 +313,6 @@ namespace Outbreak.Interaction
 
         public bool IsEditorPulledOut => _isEditorPulledOut;
 
-        /// <summary>
-        /// Kéo khay ra ngoài trong Scene Editor để nhà thiết kế dễ dàng nhìn thấy lòng khay và xếp đồ vào
-        /// </summary>
         public void EditorPullOut(float distance = 0.36f)
         {
             if (!_hasRecordedOriginalPos)
@@ -341,9 +325,6 @@ namespace Outbreak.Interaction
             _isEditorPulledOut = true;
         }
 
-        /// <summary>
-        /// Đẩy khay trở lại vị trí đóng ban đầu sau khi xếp đồ xong
-        /// </summary>
         public void EditorPushIn()
         {
             if (_hasRecordedOriginalPos)

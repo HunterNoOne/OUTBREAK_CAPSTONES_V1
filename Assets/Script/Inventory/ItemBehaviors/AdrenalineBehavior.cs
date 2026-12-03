@@ -1,15 +1,9 @@
 using UnityEngine;
-using Outbreak.Inventory;
 using OUTBREAK.Game;
 using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Hành vi kích hoạt của Ống Tiêm Adrenaline (item_adrenaline).
-    /// Hồi 100% Stamina ngay lập tức, xóa trạng thái kiệt sức và phát âm thanh tiêm thuốc.
-    /// Hiển thị Toast thông báo nổi và kích hoạt dải Status Buff HUD.
-    /// </summary>
     public class AdrenalineBehavior : IItemBehavior
     {
         public const string ItemIdValue = "item_adrenaline";
@@ -19,7 +13,6 @@ namespace Outbreak.Inventory.ItemBehaviors
         {
             if (user == null) return false;
 
-            // 1. Kiểm tra tham chiếu quản lý thể lực
             var stamina = user.GetComponent<PlayerStamina>();
             var playerState = user.GetComponent<PlayerState>();
 
@@ -29,8 +22,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 return false;
             }
 
-            // 2. Hồi phục ngay lập tức 100% thanh Stamina
-            // 3. Xóa bỏ hoàn toàn trạng thái Kiệt Sức (IsExhausted = false)
             if (stamina != null)
             {
                 stamina.ResetStamina();
@@ -43,14 +34,12 @@ namespace Outbreak.Inventory.ItemBehaviors
                     playerState.PublishStamina();
                 }
 
-                // Dọn dẹp trạng thái kiệt sức tạm thời nếu có
                 if (playerState.HasTemporaryStatus(TemporaryStatusEffect.Exhaustion))
                 {
                     playerState.ClearTemporaryStatus(TemporaryStatusEffect.Exhaustion);
                 }
             }
 
-            // Kích hoạt buff Adrenaline Rush nếu có trong cấu hình item
             var statusManager = user.GetComponent<PlayerStatusManager>();
             if (statusManager != null && itemData != null && itemData.effects != null)
             {
@@ -60,13 +49,9 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
             }
 
-            // 4. Phát SFX tiêm thuốc
             PlayInjectionSFX(user);
-
-            // 5. Kích hoạt Status Buff HUD ngay lập tức
             StatusBuffHUD.TriggerAdrenalineBuff(10f);
 
-            // 6. Hiển thị Toast thông báo nổi tức thì
             string toastMsg = "Injected Adrenaline Syringe! (+100% Stamina)";
             ItemToastNotificationUI.ShowNotification(toastMsg);
             ItemToastNotificationUI.ShowToast(toastMsg, itemData != null ? itemData.icon : null);

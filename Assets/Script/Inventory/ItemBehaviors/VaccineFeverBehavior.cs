@@ -4,10 +4,6 @@ using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Hành vi sử dụng Ống Tiêm Hạ Sốt (item_vaccine_fever).
-    /// Xóa ngay lập tức mọi cấp độ Cơn Sốt (Fever), đưa thể lực và tiêu hao Stamina về bình thường.
-    /// </summary>
     public class VaccineFeverBehavior : IItemBehavior
     {
         public const string ItemIdValue = "item_vaccine_fever";
@@ -20,11 +16,9 @@ namespace Outbreak.Inventory.ItemBehaviors
             var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
             if (playerState == null) return false;
 
-            // Kiểm tra trạng thái sốt
             bool isFeverish = playerState.HasTemporaryStatus(TemporaryStatusEffect.Fever) 
                               || playerState.GetTemporaryLevel(TemporaryStatusEffect.Fever) > 0;
 
-            // Xóa sạch toàn bộ cấp độ Cơn Sốt nếu đang bị sốt
             if (isFeverish)
             {
                 playerState.ClearTemporaryStatus(TemporaryStatusEffect.Fever);
@@ -36,11 +30,9 @@ namespace Outbreak.Inventory.ItemBehaviors
                 statusMgr.ClearNegativeStatuses();
             }
 
-            // Hồi phục 25 điểm Thể lực (Stamina)
             var stamina = user.GetComponent<PlayerStamina>() ?? user.GetComponentInChildren<PlayerStamina>();
             if (stamina != null) stamina.RestoreStamina(25f);
 
-            // Kích hoạt dải Status Buff HUD đếm ngược 60s
             StatusBuffHUD.TriggerFeverReliefBuff(60f);
 
             PlayInjectionSFX(user);

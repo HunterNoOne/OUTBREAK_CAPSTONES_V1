@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>Right-click / F: read a formula fragment from inventory (non-consumable).</summary>
     public sealed class Mg4FormulaFragmentBehavior : IItemBehavior
     {
         private readonly int _pageNumber;

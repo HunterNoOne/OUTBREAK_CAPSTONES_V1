@@ -1,7 +1,8 @@
+using System.Collections.Generic;
 using Fusion;
 using Outbreak.Character;
+using OUTBREAK.Game;
 using UnityEngine;
-using OUTBREAK.Game; // Namespace cho PlayerState, PlayerStats
 
 namespace Outbreak.Infected
 {
@@ -18,10 +19,14 @@ namespace Outbreak.Infected
 
         [Networked] private NetworkBool _jumpInputHeld { get; set; }
         [Networked] private TickTimer _jumpAnimationLockTimer { get; set; }
+        [Networked] private float AnimSpeed { get; set; }
+        [Networked] public float SpeedMultiplier { get; set; } = 1f;
 
         public override bool IsStunned => _stunTimeRemaining > 0f || _npcDetentionPanelTimeRemaining > 0f;
         public bool IsSlowWalking => playerStamina != null && playerStamina.State == MovementState.SlowWalking;
-        // Components
+
+        public static readonly List<InfectedController> AllInfected = new List<InfectedController>();
+
         private InfectedAbilityController _abilities;
         private InfectedSabotage _sabotage;
         private Animator _animator;
@@ -30,14 +35,6 @@ namespace Outbreak.Infected
         private static readonly int AnimJumpHash = Animator.StringToHash("Jump");
         private static readonly int AnimFallHash = Animator.StringToHash("Fall");
         private static readonly int AnimStunHash = Animator.StringToHash("Stun");
-
-        [Networked] private float AnimSpeed { get; set; }
-        [Networked] public float SpeedMultiplier { get; set; } = 1f;
-
-        /// <summary>
-        /// Danh sách toàn bộ InfectedController đang active trong scene (Zero-GC registry cho AI/Radar).
-        /// </summary>
-        public static readonly System.Collections.Generic.List<InfectedController> AllInfected = new System.Collections.Generic.List<InfectedController>();
 
         private void OnEnable()
         {
@@ -66,7 +63,6 @@ namespace Outbreak.Infected
 
             if (!GetInput(out NetworkInputData inputData)) return;
 
-            // Phải gồm cả NPC detention — ApplyNPCDetention chỉ ghi _npcDetentionPanelTimeRemaining
             bool isStunned = IsStunned;
             bool isIncapacitated = false;
             float staminaDrainMult = 1f;
@@ -83,22 +79,23 @@ namespace Outbreak.Infected
             bool outbreakActive = outbreak != null && outbreak.IsOutbreakActive;
             bool feverLocked = outbreak != null && outbreak.FeverLocksMovement;
             bool jumpAnimationLocked = !_jumpAnimationLockTimer.ExpiredOrNotRunning(Runner);
-            // Đang đập E-Box: đứng yên, camera vẫn xoay tự do
             bool sabotaging = _sabotage != null && _sabotage.IsSwinging;
-            Vector2 moveInput = isStunned || jumpAnimationLocked || outbreakWindup || feverLocked || sabotaging ? Vector2.zero : inputData.Move;
+
+            Vector2 moveInput = isStunned || jumpAnimationLocked || outbreakWindup || feverLocked || sabotaging
+                ? Vector2.zero
+                : inputData.Move;
             bool isMoving = moveInput.sqrMagnitude > 0.001f;
             bool slowRequested = (bool)inputData.SlowWalk;
             bool runRequested = (bool)inputData.Sprint && !slowRequested && !isIncapacitated
                 && (_playerState == null || !_playerState.IsNetworkReady || !_playerState.CurrentTierBlocksSprint);
 
-            bool canRun = false;
+            bool canRun;
             if (playerStamina != null)
             {
-                if (Runner.IsForward)
-                    canRun = playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime, staminaDrainMult, staminaRegenMult, outbreakActive);
-                else
-                    canRun = runRequested && isMoving && !slowRequested
-                        && (!playerStamina.IsExhausted || outbreakActive) && playerStamina.CurrentStamina > 0f;
+                canRun = Runner.IsForward
+                    ? playerStamina.UpdateStamina(runRequested, slowRequested, isMoving, Runner.DeltaTime, staminaDrainMult, staminaRegenMult, outbreakActive)
+                    : runRequested && isMoving && !slowRequested
+                      && (!playerStamina.IsExhausted || outbreakActive) && playerStamina.CurrentStamina > 0f;
             }
             else
             {
@@ -140,7 +137,6 @@ namespace Outbreak.Infected
             if (outbreak != null && outbreak.FeverRecoverSlow)
                 baseMoveSpeed *= 0.45f;
 
-            // Áp dụng SpeedMultiplier từ kỹ năng Howl
             baseMoveSpeed *= SpeedMultiplier;
 
             DecayKnockbackVelocity(Runner.DeltaTime, isStunned);
@@ -150,7 +146,6 @@ namespace Outbreak.Infected
             Quaternion bodyFacing = cameraFacing;
             if (sabotaging && _sabotage.Target != null)
             {
-                // Thân quay vào hộp, không theo camera
                 Vector3 toBox = _sabotage.Target.position - transform.position;
                 toBox.y = 0f;
                 if (toBox.sqrMagnitude > 0.0001f)
@@ -179,23 +174,18 @@ namespace Outbreak.Infected
                 transform.position += finalVelocity * Runner.DeltaTime + lunge;
 
             _playerState?.ReportGroundContact(characterController != null && characterController.isGrounded && verticalVelocity <= 0f);
-            // Xử lý Animation
+
             float targetAnimSpeed;
-            if (isStunned || isIncapacitated) targetAnimSpeed = 0f;
-            else if (!isMoving) targetAnimSpeed = 0f;
+            if (isStunned || isIncapacitated || !isMoving) targetAnimSpeed = 0f;
             else if (canRun) targetAnimSpeed = 1f;
             else if (slowRequested) targetAnimSpeed = 0.25f;
             else targetAnimSpeed = 0.5f;
 
             AnimSpeed = targetAnimSpeed;
-            
+
             if (_animator != null)
             {
-                if (!isGrounded && verticalVelocity < -2f)
-                    _animator.SetBool(AnimFallHash, true);
-                else
-                    _animator.SetBool(AnimFallHash, false);
-                    
+                _animator.SetBool(AnimFallHash, !isGrounded && verticalVelocity < -2f);
                 _animator.SetBool(AnimStunHash, isStunned);
             }
         }
@@ -221,8 +211,7 @@ namespace Outbreak.Infected
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_PlayJumpAnimation()
         {
-            if (_animator == null)
-                return;
+            if (_animator == null) return;
 
             _animator.ResetTrigger(AnimJumpHash);
             _animator.SetTrigger(AnimJumpHash);
@@ -253,10 +242,7 @@ namespace Outbreak.Infected
             _stunTimeRemaining = Mathf.Clamp(stunDuration, 0.05f, 1.5f);
             _knockbackImmunityTimer = TickTimer.CreateFromSeconds(Runner, knockbackImmunityDuration);
         }
-        
-        /// <summary>
-        /// Áp dụng hiệu ứng stun từ NPC_Attack_Cube + HUD "BỊ CHOÁNG".
-        /// </summary>
+
         public void ApplyNPCStun(float duration)
         {
             if (Object == null || !Object.IsValid) return;
@@ -272,9 +258,6 @@ namespace Outbreak.Infected
             RPC_PlayStunVFX(clamped);
         }
 
-        /// <summary>
-        /// Áp dụng hiệu ứng detention (trói) từ NPC_Attack_Cube + HUD "BỊ TRÓI VÀ NHỐT".
-        /// </summary>
         public void ApplyNPCDetention(float duration)
         {
             if (Object == null || !Object.IsValid) return;
@@ -289,10 +272,6 @@ namespace Outbreak.Infected
             _npcDetentionPanelTimeRemaining = Mathf.Max(_npcDetentionPanelTimeRemaining, clamped);
         }
 
-        /// <summary>
-        /// Gọi từ NPCCubeAttack (host/server) — áp dụng detention + teleport về điểm giam
-        /// trong một RPC duy nhất, đảm bảo cả hai hành động xảy ra đồng thời trên StateAuthority.
-        /// </summary>
         public void ApplyNPCDetentionAndTeleport(float duration, Vector3 position)
         {
             if (Object == null || !Object.IsValid) return;
@@ -302,37 +281,11 @@ namespace Outbreak.Infected
                 return;
             }
 
-            // Áp dụng detention
             float clamped = Mathf.Clamp(duration, 0.1f, 60f);
             _stunTimeRemaining = Mathf.Max(_stunTimeRemaining, clamped);
             _npcDetentionPanelTimeRemaining = Mathf.Max(_npcDetentionPanelTimeRemaining, clamped);
 
-            // Teleport ngay về điểm giam
             TeleportCharacter(position);
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_ApplyKnockback(Vector3 force, float stunDuration)
-        {
-            ApplyKnockback(force, stunDuration);
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_ApplyNPCStun(float duration)
-        {
-            ApplyNPCStun(duration);
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_ApplyNPCDetention(float duration)
-        {
-            ApplyNPCDetention(duration);
-        }
-
-        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_ApplyNPCDetentionAndTeleport(float duration, Vector3 position)
-        {
-            ApplyNPCDetentionAndTeleport(duration, position);
         }
 
         public void TeleportByNPC(Vector3 position)
@@ -348,9 +301,18 @@ namespace Outbreak.Infected
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_TeleportByNPC(Vector3 position)
-        {
-            TeleportByNPC(position);
-        }
+        private void RPC_ApplyKnockback(Vector3 force, float stunDuration) => ApplyKnockback(force, stunDuration);
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ApplyNPCStun(float duration) => ApplyNPCStun(duration);
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ApplyNPCDetention(float duration) => ApplyNPCDetention(duration);
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ApplyNPCDetentionAndTeleport(float duration, Vector3 position) => ApplyNPCDetentionAndTeleport(duration, position);
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_TeleportByNPC(Vector3 position) => TeleportByNPC(position);
     }
 }

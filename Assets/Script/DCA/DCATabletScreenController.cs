@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.InputSystem;
@@ -90,8 +91,10 @@ namespace OUTBREAK.DCA
 
         private readonly List<Button> _doorButtons = new List<Button>();
         private readonly Dictionary<Button, Vector3> _originalDoorScales = new Dictionary<Button, Vector3>();
+        private readonly HashSet<Button> _hoverBoundDoorButtons = new HashSet<Button>();
         private readonly List<Canvas> _hiddenExternalCanvases = new List<Canvas>();
-        private int _selectedDoorIndex;
+        private Button _hoveredDoorButton;
+        private Button _flashedDoorButton;
 
         private TabletView _currentView = TabletView.MiniMap;
         private global::PlayerController _ownerPlayer;
@@ -187,6 +190,9 @@ namespace OUTBREAK.DCA
                     cg.interactable = true;
                     cg.blocksRaycasts = true;
                 }
+
+                var raycaster = GetComponent<GraphicRaycaster>();
+                if (raycaster != null) raycaster.ignoreReversedGraphics = false;
             }
         }
 
@@ -320,10 +326,13 @@ namespace OUTBREAK.DCA
                 canvas.overrideSorting = true;
                 canvas.sortingOrder = OverlaySortingOrder;
             }
-            if (GetComponent<GraphicRaycaster>() == null)
+            var raycaster = GetComponent<GraphicRaycaster>();
+            if (raycaster == null)
             {
-                gameObject.AddComponent<GraphicRaycaster>();
+                raycaster = gameObject.AddComponent<GraphicRaycaster>();
             }
+            // Some door buttons on the minimap use negative Y scale; allow mouse clicks on them.
+            raycaster.ignoreReversedGraphics = false;
             if (btnCloseDashboard != null && !btnCloseDashboard.gameObject.activeSelf)
             {
                 btnCloseDashboard.gameObject.SetActive(true);
@@ -479,14 +488,7 @@ namespace OUTBREAK.DCA
 
             if (kb == null) return;
 
-            if (_currentView == TabletView.MiniMap)
-            {
-                if (kb.qKey.wasPressedThisFrame)
-                    SelectPreviousDoor();
-                else if (kb.spaceKey.wasPressedThisFrame)
-                    ExecuteSelectedDoor();
-            }
-            else if (_currentView == TabletView.RobotControl)
+            if (_currentView == TabletView.RobotControl)
             {
                 HandleRobotControlInput(kb);
             }
@@ -567,8 +569,7 @@ namespace OUTBREAK.DCA
                     case TabletView.MiniMap:
                         if (viewMiniMap != null) viewMiniMap.SetActive(true);
                         RefreshDoorButtons();
-                        UpdateDoorSelectionHighlight();
-                        LogMessage("Click directly to interact | [E] or [ESC] Close");
+                        LogMessage("Hover a room and click to lock (45s) | [E] or [ESC] Close");
                         break;
 
                     case TabletView.BioRadar:
@@ -784,10 +785,6 @@ namespace OUTBREAK.DCA
             return null;
         }
 
-        // ─────────────────────────────────────────────────────────────────
-        // Door Buttons Navigation (MiniMap: Q, E, Space + direct click)
-        // ─────────────────────────────────────────────────────────────────
-
         public void RefreshDoorButtons()
         {
             _doorButtons.Clear();
@@ -832,16 +829,99 @@ namespace OUTBREAK.DCA
 
             foreach (var btn in _doorButtons)
             {
-                if (btn != null && !_originalDoorScales.ContainsKey(btn))
+                if (btn == null) continue;
+                if (!_originalDoorScales.ContainsKey(btn))
                     _originalDoorScales[btn] = btn.transform.localScale;
+                BindDoorHoverEvents(btn);
             }
+        }
 
-            if (_doorButtons.Count > 0)
-                _selectedDoorIndex = Mathf.Clamp(_selectedDoorIndex, 0, _doorButtons.Count - 1);
+        private void BindDoorHoverEvents(Button btn)
+        {
+            if (btn == null || !_hoverBoundDoorButtons.Add(btn)) return;
+
+            var trigger = btn.GetComponent<EventTrigger>() ?? btn.gameObject.AddComponent<EventTrigger>();
+
+            var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enterEntry.callback.AddListener(_ => OnDoorPointerEnter(btn));
+            trigger.triggers.Add(enterEntry);
+
+            var exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exitEntry.callback.AddListener(_ => OnDoorPointerExit(btn));
+            trigger.triggers.Add(exitEntry);
+        }
+
+        private void OnDoorPointerEnter(Button btn)
+        {
+            if (btn == null) return;
+
+            if (_hoveredDoorButton != null && _hoveredDoorButton != btn)
+                RestoreDoorButtonVisual(_hoveredDoorButton);
+
+            _hoveredDoorButton = btn;
+
+            if (!_originalDoorScales.TryGetValue(btn, out Vector3 baseScale))
+            {
+                baseScale = btn.transform.localScale;
+                _originalDoorScales[btn] = baseScale;
+            }
+            btn.transform.localScale = new Vector3(baseScale.x * 1.06f, baseScale.y * 1.06f, baseScale.z);
+
+            var outline = btn.GetComponent<Outline>() ?? btn.gameObject.AddComponent<Outline>();
+            outline.enabled = true;
+            outline.effectColor = _flashedDoorButton == btn
+                ? new Color(0.2f, 1f, 0.4f, 1f)
+                : new Color(0f, 0.95f, 1f, 1f);
+            outline.effectDistance = new Vector2(2f, 2f);
+
+            string doorName = GetDoorDisplayName(btn);
+            var bioBtn = btn.GetComponent<BioAutoDoorButton>();
+            if (bioBtn != null)
+            {
+                bioBtn.AutoBindDoorsIfEmpty();
+                if (!bioBtn.AnyIsPowered())
+                    LogMessage($"[ROOM] {doorName}: NO POWER");
+                else if (bioBtn.AllAreClosed())
+                    LogMessage($"[ROOM] {doorName}: LOCKED ({bioBtn.MaxRemainingLockdownTime():F0}s)");
+                else if (bioBtn.AnyOnCooldown() && !bioBtn.AnyCanLockdown())
+                    LogMessage($"[ROOM] {doorName}: COOLDOWN ({bioBtn.MaxRemainingCooldown():F0}s)");
+                else
+                    LogMessage($"[ROOM] {doorName}: READY — Click to lock (45s)");
+            }
+            else
+            {
+                LogMessage($"[ROOM] {doorName} — Click to toggle");
+            }
+        }
+
+        private void OnDoorPointerExit(Button btn)
+        {
+            if (btn == null) return;
+            if (_hoveredDoorButton == btn) _hoveredDoorButton = null;
+
+            RestoreDoorButtonVisual(btn);
+
+            if (_hoveredDoorButton == null && _currentView == TabletView.MiniMap)
+                LogMessage("Hover a room and click to lock (45s) | [E] or [ESC] Close");
+        }
+
+        private void RestoreDoorButtonVisual(Button btn)
+        {
+            if (btn == null) return;
+            if (_originalDoorScales.TryGetValue(btn, out Vector3 baseScale))
+                btn.transform.localScale = baseScale;
+
+            var outline = btn.GetComponent<Outline>();
+            if (outline != null && _flashedDoorButton != btn)
+                outline.enabled = false;
         }
 
         private void ResetDoorButtonVisuals()
         {
+            _hoveredDoorButton = null;
+            _flashedDoorButton = null;
+            CancelInvoke(nameof(ResetFlashedDoorOutline));
+
             foreach (var btn in _doorButtons)
             {
                 if (btn == null) continue;
@@ -852,119 +932,44 @@ namespace OUTBREAK.DCA
             }
         }
 
-        private void UpdateDoorSelectionHighlight()
+        public void NotifyDoorLockdownIssued(Button targetBtn)
         {
-            if (_doorButtons.Count == 0)
-            {
-                RefreshDoorButtons();
-                if (_doorButtons.Count == 0) return;
-            }
-
-            for (int i = 0; i < _doorButtons.Count; i++)
-            {
-                var btn = _doorButtons[i];
-                if (btn == null) continue;
-
-                bool isSelected = i == _selectedDoorIndex;
-
-                if (!_originalDoorScales.TryGetValue(btn, out Vector3 baseScale))
-                {
-                    baseScale = btn.transform.localScale;
-                    _originalDoorScales[btn] = baseScale;
-                }
-
-                btn.transform.localScale = isSelected
-                    ? new Vector3(baseScale.x + 0.08f, baseScale.y + 0.08f, baseScale.z)
-                    : baseScale;
-
-                var outline = btn.GetComponent<Outline>();
-                if (outline == null) outline = btn.gameObject.AddComponent<Outline>();
-                if (outline != null)
-                {
-                    outline.enabled = isSelected;
-                    outline.effectColor = new Color(0f, 0.95f, 1f, 1f);
-                    outline.effectDistance = new Vector2(2f, 2f);
-                }
-
-                if (isSelected)
-                {
-                    string doorName = GetDoorDisplayName(btn);
-                    var bioBtn = btn.GetComponent<BioAutoDoorButton>();
-                    if (bioBtn != null)
-                    {
-                        bioBtn.AutoBindDoorsIfEmpty();
-                        if (bioBtn.AllAreClosed())
-                            LogMessage($"[DOOR {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName}: LOCKED ({bioBtn.MaxRemainingLockdownTime():F0}s)");
-                        else if (bioBtn.AnyOnCooldown() && !bioBtn.AnyCanLockdown())
-                            LogMessage($"[DOOR {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName}: COOLDOWN ({bioBtn.MaxRemainingCooldown():F0}s)");
-                        else
-                            LogMessage($"[DOOR {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName}: READY | [SPACE]: Lock 45s");
-                    }
-                    else
-                    {
-                        LogMessage($"[DOOR {_selectedDoorIndex + 1}/{_doorButtons.Count}] {doorName} | [SPACE]: Lock/Unlock");
-                    }
-                }
-            }
-        }
-
-        public void SelectPreviousDoor()
-        {
-            if (_doorButtons.Count == 0) RefreshDoorButtons();
-            if (_doorButtons.Count == 0) return;
-            _selectedDoorIndex = (_selectedDoorIndex - 1 + _doorButtons.Count) % _doorButtons.Count;
-            UpdateDoorSelectionHighlight();
-        }
-
-        public void SelectNextDoor()
-        {
-            if (_doorButtons.Count == 0) RefreshDoorButtons();
-            if (_doorButtons.Count == 0) return;
-            _selectedDoorIndex = (_selectedDoorIndex + 1) % _doorButtons.Count;
-            UpdateDoorSelectionHighlight();
-        }
-
-        public void ExecuteSelectedDoor()
-        {
-            if (_doorButtons.Count == 0) RefreshDoorButtons();
-            if (_doorButtons.Count == 0) return;
-
-            var targetBtn = _doorButtons[_selectedDoorIndex];
             if (targetBtn == null) return;
 
-            var bioDoorBtn = targetBtn.GetComponent<BioAutoDoorButton>();
-            if (bioDoorBtn != null)
-            {
-                bioDoorBtn.AutoBindDoorsIfEmpty();
-                bioDoorBtn.OnButtonClicked();
-            }
-            else
-            {
-                targetBtn.onClick.Invoke();
-            }
+            if (_flashedDoorButton != null && _flashedDoorButton != targetBtn)
+                ResetFlashedDoorOutline();
 
+            _flashedDoorButton = targetBtn;
             string doorName = GetDoorDisplayName(targetBtn);
             LogMessage($"► ISSUED 45S DOOR LOCKDOWN: {doorName}");
 
-            var outline = targetBtn.GetComponent<Outline>();
-            if (outline != null)
-            {
-                outline.effectColor = new Color(0.2f, 1f, 0.4f, 1f);
-                CancelInvoke(nameof(ResetSelectedOutlineColor));
-                Invoke(nameof(ResetSelectedOutlineColor), 0.25f);
-            }
+            var outline = targetBtn.GetComponent<Outline>() ?? targetBtn.gameObject.AddComponent<Outline>();
+            outline.enabled = true;
+            outline.effectColor = new Color(0.2f, 1f, 0.4f, 1f);
+            outline.effectDistance = new Vector2(2f, 2f);
+
+            CancelInvoke(nameof(ResetFlashedDoorOutline));
+            Invoke(nameof(ResetFlashedDoorOutline), 0.25f);
         }
 
-        private void ResetSelectedOutlineColor()
+        private void ResetFlashedDoorOutline()
         {
-            if (_doorButtons.Count > 0 && _selectedDoorIndex >= 0 && _selectedDoorIndex < _doorButtons.Count)
+            if (_flashedDoorButton == null) return;
+
+            var btn = _flashedDoorButton;
+            _flashedDoorButton = null;
+
+            var outline = btn.GetComponent<Outline>();
+            if (outline == null) return;
+
+            if (_hoveredDoorButton == btn)
             {
-                var currentBtn = _doorButtons[_selectedDoorIndex];
-                if (currentBtn != null)
-                {
-                    var outline = currentBtn.GetComponent<Outline>();
-                    if (outline != null) outline.effectColor = new Color(0f, 0.95f, 1f, 1f);
-                }
+                outline.effectColor = new Color(0f, 0.95f, 1f, 1f);
+                outline.enabled = true;
+            }
+            else
+            {
+                outline.enabled = false;
             }
         }
 

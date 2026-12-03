@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
@@ -7,16 +6,11 @@ namespace Outbreak.Interaction
 {
     public enum AnimationControlMode
     {
-        BoolParameter,    // Dùng bool IsOpen (True = Mở, False = Đóng) - Giống cửa DoorInteractable
-        TriggerParameter, // Dùng Trigger Open / Close
-        PlayStateName     // Phát trực tiếp tên State trong Animator (Open / Close)
+        BoolParameter,
+        TriggerParameter,
+        PlayStateName
     }
 
-    /// <summary>
-    /// Cơ chế tương tác Đóng / Mở dành cho Tủ đồ, Ngăn kéo, Bàn làm việc (Cabinet / Drawer / Tool Cart).
-    /// Điều khiển qua ANIMATION / ANIMATOR (hoặc Legacy Animation) mượt mà chuẩn Unity.
-    /// Hỗ trợ cả chơi Đơn (Offline / Local) và Mạng Nhiều Người (Fusion Networked).
-    /// </summary>
     [SelectionBase]
     public class CabinetDrawerInteractable : NetworkInteractableObject
     {
@@ -94,7 +88,6 @@ namespace Outbreak.Interaction
                 maxInteractionDistance = 3.2f;
             }
 
-            // Tự động tìm Animator nếu chưa gán
             if (animator == null)
             {
                 animator = GetComponent<Animator>() ?? GetComponentInChildren<Animator>();
@@ -104,7 +97,6 @@ namespace Outbreak.Interaction
                 legacyAnimation = GetComponent<Animation>() ?? GetComponentInChildren<Animation>();
             }
 
-            // Đảm bảo có AudioSource
             if (Application.isPlaying)
             {
                 _audioSource = GetComponent<AudioSource>();
@@ -118,10 +110,8 @@ namespace Outbreak.Interaction
                 }
             }
 
-            // Đảm bảo có Collider tương tác
             EnsureInteractionCollider();
 
-            // Cập nhật trạng thái mở ban đầu
             ApplyAnimationState(IsOpen, force: true);
             UpdateInnerItemColliders(IsOpen);
         }
@@ -138,7 +128,6 @@ namespace Outbreak.Interaction
 
         private void Update()
         {
-            // Trong chế độ Offline / Local (hoặc chưa Spawn qua Fusion Network)
             if (Object == null || !Object.IsValid)
             {
                 if (_lastAppliedState != IsOpen)
@@ -151,7 +140,6 @@ namespace Outbreak.Interaction
         public override void Render()
         {
             base.Render();
-            // Khi chạy mạng trong Fusion, đồng bộ animation trên tất cả máy người chơi
             if (Object != null && Object.IsValid)
             {
                 if (_lastAppliedState != IsOpen)
@@ -161,14 +149,10 @@ namespace Outbreak.Interaction
             }
         }
 
-        /// <summary>
-        /// Gửi lệnh phát hoạt ảnh tương ứng tới Animator hoặc Legacy Animation
-        /// </summary>
         public void ApplyAnimationState(bool open, bool force = false)
         {
             _lastAppliedState = open;
 
-            // 1. Áp dụng lên Animator
             if (animator != null && animator.runtimeAnimatorController != null)
             {
                 switch (controlMode)
@@ -206,7 +190,6 @@ namespace Outbreak.Interaction
                 }
             }
 
-            // 2. Áp dụng lên Legacy Animation nếu có
             if (legacyAnimation != null)
             {
                 string clipName = open ? openActionName : closeActionName;
@@ -221,7 +204,6 @@ namespace Outbreak.Interaction
 
         public override string GetInteractionPrompt(PlayerController player)
         {
-            // Nếu Animator có 2 khay riêng biệt (TopOpen & BottomOpen)
             if (animator != null && HasAnimatorParameter(animator, "TopOpen") && HasAnimatorParameter(animator, "BottomOpen"))
             {
                 if (IsAimingAtTopHalf(player))
@@ -425,9 +407,6 @@ namespace Outbreak.Interaction
             }
         }
 
-        /// <summary>
-        /// Đảm bảo trên tủ có ít nhất 1 Collider để người chơi nhắm tia [E] vào
-        /// </summary>
         public void EnsureInteractionCollider()
         {
             Collider col = GetComponent<Collider>() ?? GetComponentInChildren<Collider>();
@@ -454,9 +433,6 @@ namespace Outbreak.Interaction
             }
         }
 
-        /// <summary>
-        /// Nút thử mở/đóng trong Unity Inspector
-        /// </summary>
         [ContextMenu("Thử Mở / Đóng (Test Animation)")]
         public void ToggleTestInEditor()
         {
@@ -465,9 +441,6 @@ namespace Outbreak.Interaction
             Debug.Log($"[CabinetDrawer] Test Animator: Trạng thái hiện tại: {(IsOpen ? "MỞ (Open)" : "ĐÓNG (Close)")}");
         }
 
-        /// <summary>
-        /// Tự động tìm Animator hoặc Animation component trên đối tượng này hoặc đối tượng con
-        /// </summary>
         [ContextMenu("Tự Động Tìm Animator")]
         public void AutoFindAnimator()
         {

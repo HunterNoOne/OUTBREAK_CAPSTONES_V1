@@ -111,6 +111,8 @@ namespace Outbreak.Game
         private int _lastSeenSpareVials = 3;
         private int _lastSeenEmptyPhialsMask;
         private bool _lastSeenEmptyPhialsLoaded;
+        private int _offlineEmptyPhialsMask;
+        private bool _offlineEmptyPhialsLoaded;
         private float _playerDamageAtOpen;
         private bool _readFirstPage;
         private bool _readSecondPage;
@@ -126,13 +128,13 @@ namespace Outbreak.Game
         public Transform ThermalPod => thermalPod;
         public VaccineSynthesisUiContext OpenUiContext => _openUiContext;
 
-        /// <summary>True only after Fusion Spawned — safe to read [Networked] properties.</summary>
+        /// <summary>True only after Fusion Spawned — safe to read [Networked] properties on Host and Proxies.</summary>
         private bool CanReadNetworkedState()
         {
             if (!Application.isPlaying) return false;
             try
             {
-                return Object != null && Object.IsValid && Object.IsInSimulation;
+                return Object != null && Object.IsValid;
             }
             catch
             {
@@ -230,6 +232,8 @@ namespace Outbreak.Game
             PreparedVialExported = false;
             EmptyPhialsLoaded = false;
             EmptyPhialsInsertedMask = 0;
+            _offlineEmptyPhialsLoaded = false;
+            _offlineEmptyPhialsMask = 0;
             _offlineThermalSettling = false;
             _offlineThermalSettleEnd = -1f;
             _pendingCloseUiAt = -1f;
@@ -293,6 +297,10 @@ namespace Outbreak.Game
 
         public float HoldDuration => InfectedSabotageHoldSeconds;
 
+        private bool IsTaskEffectivelyActive =>
+            (_task != null && _task.IsTaskActive)
+            || (!IsComplete && TaskManager.Instance != null && TaskManager.Instance.CurrentAct == MatchAct.Act3_Vaccine);
+
         public string GetInteractionPrompt(PlayerController player)
         {
             EnsureOfflineInitialized();
@@ -310,12 +318,13 @@ namespace Outbreak.Game
                 IsInfected = isInfected,
                 IsDca = state != null && state.IsDCA,
                 HasTask = _task != null,
-                TaskActive = _task != null && _task.IsTaskActive,
+                TaskActive = IsTaskEffectivelyActive,
                 InfectedStunned = stunned,
                 SabotageCoolingDown = IsSabotageCoolingDown,
                 SabotageCooldownSeconds = sabotageSeconds,
                 ShowEmptyPhialPrompt = showEmpty,
                 EmptyPhialsInInventory = showEmpty ? CountEmptyPhialsInInventory(player) : 0,
+                EmptyPhialsInserted = showEmpty ? CountInsertedEmptyPhials() : RequiredEmptyPhials,
                 Stage = SynthesisStage,
                 CurC = CurC,
                 TargetC = TargetC,
@@ -327,7 +336,7 @@ namespace Outbreak.Game
         {
             EnsureOfflineInitialized();
             if (IsComplete) return false;
-            if (_task != null && !_task.IsTaskActive) return false;
+            if (_task != null && !IsTaskEffectivelyActive) return false;
 
             if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out Vector3 actorPos)
                 && state != null && state.IsInfected)
@@ -365,7 +374,7 @@ namespace Outbreak.Game
         private bool TrySurvivorNearLabOrPod(NetworkId id, RpcInfo info, out PlayerController player)
         {
             if (!TryPlayer(id, info, out player) || !InStationRange(player)) return false;
-            return _task == null || _task.IsTaskActive;
+            return _task == null || IsTaskEffectivelyActive;
         }
 
         private bool TryPlayer(NetworkId id, RpcInfo info, out PlayerController player)

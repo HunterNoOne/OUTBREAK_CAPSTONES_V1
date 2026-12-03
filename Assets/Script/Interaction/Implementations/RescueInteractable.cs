@@ -1,18 +1,10 @@
 using Fusion;
 using UnityEngine;
-using Outbreak.Interaction;
 using OUTBREAK.Game;
 using Outbreak.Inventory;
 
 namespace Outbreak.Interaction.Implementations
 {
-    /// <summary>
-    /// Được gắn vào Player prefab.
-    /// Cho phép Survivor khác giữ phím E để:
-    /// 1. Tiêm Vaccine hồi sinh đồng đội đang Gục ngã (Incapacitated) [Nhanh & Giải độc sạch].
-    /// 2. Sơ cứu dã ngoại khi đồng đội Gục ngã nhưng không có Vaccine [Chậm hơn].
-    /// 3. Tiêm Vaccine giải độc cho đồng đội bị lây nhiễm (Weakness, Paralysis, Bleeding...).
-    /// </summary>
     public class RescueInteractable : NetworkInteractableObject
     {
         [Header("Rescue & Vaccine Settings")]
@@ -154,26 +146,20 @@ namespace Outbreak.Interaction.Implementations
             return false;
         }
 
-        /// <summary>
-        /// Rescuer bắt đầu giữ E — khóa slot để không ai khác nhảy vào cứu cùng lúc.
-        /// Dùng RpcSources.All: RescueInteractable nằm trên object của NẠN NHÂN,
-        /// người đi cứu gọi RPC này từ client nên cần RpcSources.All để không bị Fusion chặn.
-        /// </summary>
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_StartRescuing(PlayerRef rescuer)
         {
             if (_targetState == null || !_targetState.IsIncapacitated) return;
-            if (IsBeingRescued && _activeRescuer != rescuer) return; // đã có người khác giữ slot
+            if (IsBeingRescued && _activeRescuer != rescuer) return;
 
             IsBeingRescued = true;
             _activeRescuer = rescuer;
         }
 
-        /// <summary>Rescuer nhả phím / bị huỷ giữa chừng — mở lại slot cho người khác.</summary>
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RPC_StopRescuing(PlayerRef rescuer)
         {
-            if (_activeRescuer != rescuer) return; // không phải người đang giữ slot, bỏ qua
+            if (_activeRescuer != rescuer) return;
 
             IsBeingRescued = false;
             _activeRescuer = default;

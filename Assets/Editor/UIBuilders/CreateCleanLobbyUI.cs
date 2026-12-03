@@ -1887,8 +1887,7 @@ namespace OUTBREAK.Editor
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
-            LobbySettingsModal settingsModal = modalObj.AddComponent<LobbySettingsModal>();
-            settingsModal.EnsureUIStructure();
+            modalObj.AddComponent<LobbySettingsModal>();
             modalObj.SetActive(false);
         }
     }

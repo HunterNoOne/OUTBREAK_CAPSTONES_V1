@@ -3,13 +3,6 @@ using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Hành vi sử dụng Máy Quét Radar (item_radar).
-    /// Thiết bị quét vật phẩm phong cách Dragon Radar:
-    /// - Quét tất cả vật phẩm xung quanh trong bán kính radar.
-    /// - Khi bấm F: Bật hoặc Tắt màn hình hiển thị Radar.
-    /// - Không tiêu hao (vật phẩm tái sử dụng nhiều lần).
-    /// </summary>
     public class RadarBehavior : IItemBehavior
     {
         public const string ItemIdValue = "item_radar";
@@ -19,11 +12,9 @@ namespace Outbreak.Inventory.ItemBehaviors
         {
             if (user == null) return false;
 
-            // 1. Tìm scanner trên tay nhân vật (trong visual model)
             var scanner = user.GetComponentInChildren<OUTBREAK.UI.ItemRadarScanner>(true);
             if (scanner == null)
             {
-                // Fallback singleton
                 scanner = OUTBREAK.UI.ItemRadarScanner.Instance;
             }
 

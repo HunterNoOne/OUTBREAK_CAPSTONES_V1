@@ -4,18 +4,11 @@ using UnityEngine;
 
 namespace Outbreak.Character
 {
-    /// <summary>
-    /// Shared Fusion-networked base class for PlayerController and InfectedController.
-    /// Encapsulates cached character components, knockback/stun/detention state,
-    /// gravity/grounded helpers, and the NPC detention IMGUI panel.
-    /// </summary>
     public abstract class CharacterControllerBase : NetworkBehaviour
     {
-        // ── Shared Physics & Knockback Settings ──────────────────────────
         [SerializeField] protected float gravity = -18f;
         [SerializeField, Min(0f)] protected float knockbackImmunityDuration = 0.25f;
 
-        // ── Shared Networked Locomotion & Status State ───────────────────
         [Networked] protected float verticalVelocity { get; set; }
         [Networked] protected Vector3 _knockbackVelocity { get; set; }
         [Networked] protected float _stunTimeRemaining { get; set; }
@@ -27,7 +20,6 @@ namespace Outbreak.Character
         public float NPCStunPanelTimeRemaining => _npcStunPanelTimeRemaining;
         public float NPCDetentionPanelTimeRemaining => _npcDetentionPanelTimeRemaining;
 
-        // ── Cached Character Components ──────────────────────────────────
         protected CharacterController characterController;
         protected PlayerStamina playerStamina;
         protected PlayerState _playerState;
@@ -47,7 +39,6 @@ namespace Outbreak.Character
                 characterController.enabled = HasStateAuthority;
         }
 
-        /// <summary>Decrements networked stun and NPC detention panel timers.</summary>
         protected void TickStatusTimers(float deltaTime)
         {
             if (_stunTimeRemaining > 0f)
@@ -58,7 +49,6 @@ namespace Outbreak.Character
                 _npcDetentionPanelTimeRemaining = Mathf.Max(0f, _npcDetentionPanelTimeRemaining - deltaTime);
         }
 
-        /// <summary>Damps horizontal knockback velocity towards zero.</summary>
         protected void DecayKnockbackVelocity(float deltaTime, bool isStunned)
         {
             float decayRate = isStunned ? 3f : 20f;
@@ -67,10 +57,6 @@ namespace Outbreak.Character
                 _knockbackVelocity = Vector3.zero;
         }
 
-        /// <summary>
-        /// Ensures the CharacterController is enabled on authority, checks grounded state,
-        /// and clamps downward vertical velocity when grounded.
-        /// </summary>
         protected bool EnsureCharacterControllerGrounded()
         {
             if (characterController != null && !characterController.enabled)
@@ -86,13 +72,11 @@ namespace Outbreak.Character
             return isGrounded;
         }
 
-        /// <summary>Integrates gravity into vertical velocity.</summary>
         protected void ApplyGravity(float deltaTime)
         {
             verticalVelocity += gravity * deltaTime;
         }
 
-        /// <summary>Safely teleports a CharacterController-driven character.</summary>
         protected void TeleportCharacter(Vector3 position)
         {
             if (characterController != null)
@@ -105,7 +89,6 @@ namespace Outbreak.Character
                 characterController.enabled = true;
         }
 
-        /// <summary>Draws the shared IMGUI countdown panel when detained by an NPC.</summary>
         protected void DrawNPCDetentionPanel(string title = "RESTRAINED")
         {
             if (NPCDetentionPanelTimeRemaining <= 0f) return;

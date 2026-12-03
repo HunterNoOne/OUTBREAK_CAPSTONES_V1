@@ -1,10 +1,6 @@
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Trạng thái di chuyển hiện tại, tính bởi <see cref="PlayerStamina.UpdateStamina"/>.
-/// IsExhausted là cờ độc lập, có thể cộng dồn với bất kỳ state nào bên dưới.
-/// </summary>
 public enum MovementState
 {
     Idle,
@@ -13,9 +9,6 @@ public enum MovementState
     SlowWalking
 }
 
-/// <summary>
-/// Mô phỏng thể lực trên StateAuthority. PlayerState đồng bộ kết quả tới HUD client.
-/// </summary>
 public sealed class PlayerStamina : MonoBehaviour
 {
     [Header("Thiết lập thể lực")]
@@ -37,10 +30,6 @@ public sealed class PlayerStamina : MonoBehaviour
     public bool IsMoving => State != MovementState.Idle;
     public bool IsSilent => State == MovementState.Idle || State == MovementState.SlowWalking;
 
-    /// <summary>
-    /// Phát ra khi thể lực hoặc trạng thái chạy thay đổi.
-    /// HUD có thể đăng ký sự kiện này thay vì tự xử lý input.
-    /// </summary>
     public event Action<PlayerStamina> Changed;
 
     private void Awake()
@@ -59,16 +48,6 @@ public sealed class PlayerStamina : MonoBehaviour
             CurrentStamina = Mathf.Clamp(CurrentStamina, 0f, maxStamina);
     }
 
-    /// <summary>
-    /// Cập nhật thể lực và trả về true nếu người chơi được phép chạy trong nhịp này.
-    /// Gọi phương thức này từ vòng lặp di chuyển (FixedUpdate/FixedUpdateNetwork).
-    /// </summary>
-    /// <param name="runRequested">Người chơi đang giữ nút chạy.</param>
-    /// <param name="silentRequested">Người chơi đang giữ nút đi chậm/im lặng.</param>
-    /// <param name="isMoving">Có input di chuyển hợp lệ.</param>
-    /// <param name="deltaTime">Thời gian của nhịp mô phỏng.</param>
-    /// <param name="drainMultiplier">Hệ số nhân tốc độ hao thể lực khi Sprint (1 = bình thường). Dùng cho hiệu ứng "% tổn thương cao → hao nhanh hơn".</param>
-    /// <param name="regenMultiplier">Hệ số nhân tốc độ hồi thể lực khi không Sprint (1 = bình thường). Dùng cho hiệu ứng "% tổn thương cao → hồi chậm hơn".</param>
     public bool UpdateStamina(
         bool runRequested,
         bool silentRequested,
@@ -145,9 +124,6 @@ public sealed class PlayerStamina : MonoBehaviour
         Changed?.Invoke(this);
     }
 
-    /// <summary>
-    /// Hồi một lượng thể lực (ví dụ khi sử dụng vật phẩm tiêu hao).
-    /// </summary>
     public void RestoreStamina(float amount)
     {
         if (amount <= 0f) return;
@@ -163,9 +139,6 @@ public sealed class PlayerStamina : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Tiêu hao tức thì một lượng thể lực (ví dụ khi vung vũ khí cận chiến).
-    /// </summary>
     public bool ConsumeStamina(float amount)
     {
         if (amount <= 0f) return true;

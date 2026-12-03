@@ -5,10 +5,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Module hiển thị mã phòng, xử lý nút Sao chép mã và nút Cài đặt.
-    /// Gắn trực tiếp lên Area_RoomCode hoặc Header_TopBar.
-    /// </summary>
     public class LobbyHeaderModule : MonoBehaviour
     {
         [Header("Room Code & Copy")]
@@ -33,63 +29,6 @@ namespace OUTBREAK.Lobby
 
         private string currentCode = "OUT-2026";
         private Coroutine feedbackCoroutine;
-
-        private void Reset() => AutoBind();
-        private void Awake() => AutoBind();
-
-        private void AutoBind()
-        {
-            if (txtRoomCode == null)
-            {
-                var tr = transform.Find("Txt_RoomCode");
-                if (tr != null) txtRoomCode = tr.GetComponent<TextMeshProUGUI>();
-            }
-
-            if (btnCopyRoomCode == null)
-            {
-                var tr = transform.Find("Btn_CopyRoomCode");
-                if (tr != null) btnCopyRoomCode = tr.GetComponent<Button>();
-            }
-
-            if (txtCopyFeedback == null)
-            {
-                var tr = transform.Find("Txt_CopyFeedback");
-                if (tr != null) txtCopyFeedback = tr.GetComponent<TextMeshProUGUI>();
-            }
-
-            if (btnSettings == null && transform.parent != null)
-            {
-                var settingsTr = transform.parent.Find("Header_TopBar/Btn_Settings") ?? transform.parent.Find("Btn_Settings") ?? transform.parent.Find("RightStatusGroup/Btn_Settings");
-                if (settingsTr != null) btnSettings = settingsTr.GetComponent<Button>();
-            }
-
-            if (txtCurrencyBadge == null)
-            {
-                var tr = transform.Find("Currency_Badge") ??
-                         transform.Find("Header_TopRight_Bar/Currency_Badge") ??
-                         (transform.parent != null ? transform.parent.Find("Header_TopRight_Bar/Currency_Badge") ?? transform.parent.Find("Header_TopBar/Header_TopRight_Bar/Currency_Badge") : null);
-
-                if (tr == null && transform.root != null)
-                {
-                    foreach (var t in transform.root.GetComponentsInChildren<Transform>(true))
-                    {
-                        if (t != null && t.gameObject.name == "Currency_Badge")
-                        {
-                            tr = t;
-                            break;
-                        }
-                    }
-                }
-
-                if (tr != null)
-                {
-                    txtCurrencyBadge = tr.GetComponentInChildren<TextMeshProUGUI>(true);
-                }
-            }
-
-            EnsureAccountNameUI();
-            EnsureNicknameModal();
-        }
 
         private void OnEnable()
         {
@@ -159,51 +98,8 @@ namespace OUTBREAK.Lobby
             }
         }
 
-        public void EnsureAccountNameUI()
-        {
-            if (txtAccountName != null) return;
-
-            Transform rightGroup = transform.Find("RightStatusGroup") ?? 
-                                   (transform.parent != null ? transform.parent.Find("RightStatusGroup") ?? transform.parent.Find("Header_TopBar/RightStatusGroup") ?? transform.parent.Find("Header_Top/RightStatusGroup") : null);
-
-            if (rightGroup != null)
-            {
-                if (txtUsername == null && txtAccountName == null)
-                {
-                    var tr = rightGroup.Find("UserProfile_Panel/Txt_Username") ?? rightGroup.Find("Txt_AccountName");
-                    if (tr != null) txtUsername = tr.GetComponent<TMP_Text>();
-                }
-            }
-        }
-
-        public void EnsureNicknameModal()
-        {
-            if (nicknameModal == null)
-            {
-                nicknameModal = GetComponentInChildren<LobbyNicknameModal>(true);
-                if (nicknameModal == null && transform.parent != null)
-                {
-                    nicknameModal = transform.parent.GetComponentInChildren<LobbyNicknameModal>(true);
-                }
-                if (nicknameModal == null)
-                {
-                    nicknameModal = FindFirstObjectByType<LobbyNicknameModal>(FindObjectsInactive.Include);
-                }
-            }
-
-            if (btnEditNickname == null && transform.parent != null)
-            {
-                var profileCard = transform.parent.Find("Header_TopRight_Bar/UserProfile_Card") ?? transform.Find("Header_TopRight_Bar/UserProfile_Card");
-                if (profileCard != null)
-                {
-                    btnEditNickname = profileCard.GetComponent<Button>() ?? profileCard.gameObject.AddComponent<Button>();
-                }
-            }
-        }
-
         public void HandleEditNicknameClicked()
         {
-            EnsureNicknameModal();
             if (nicknameModal != null)
             {
                 nicknameModal.Open();
@@ -230,27 +126,6 @@ namespace OUTBREAK.Lobby
 
         public void UpdateCurrencyBadge()
         {
-            if (txtCurrencyBadge == null)
-            {
-                var tr = transform.Find("Currency_Badge") ??
-                         transform.Find("Header_TopRight_Bar/Currency_Badge") ??
-                         (transform.parent != null ? transform.parent.Find("Header_TopRight_Bar/Currency_Badge") ?? transform.parent.Find("Header_TopBar/Header_TopRight_Bar/Currency_Badge") : null);
-
-                if (tr == null && transform.root != null)
-                {
-                    foreach (var t in transform.root.GetComponentsInChildren<Transform>(true))
-                    {
-                        if (t != null && t.gameObject.name == "Currency_Badge")
-                        {
-                            tr = t;
-                            break;
-                        }
-                    }
-                }
-
-                if (tr != null) txtCurrencyBadge = tr.GetComponentInChildren<TextMeshProUGUI>(true);
-            }
-
             int coins = LobbyShopManager.GetCoins();
             if (txtCurrencyBadge != null)
             {
@@ -264,8 +139,6 @@ namespace OUTBREAK.Lobby
 
         public void UpdateAccountProfile()
         {
-            EnsureAccountNameUI();
-
             string username = PlayerProfileManager.GetNickname();
 
             if (txtUsername != null)

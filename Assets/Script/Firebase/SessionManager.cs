@@ -5,12 +5,6 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Monitors session validity by periodically pinging POST /api/auth/validate-session.
-/// If another device logs in with the same account, this manager automatically forces
-/// logout and redirects the user to LoginScene with a notification message.
-/// Attach to GameManagers or dynamically created at runtime.
-/// </summary>
 public class SessionManager : MonoBehaviour
 {
     public static SessionManager Instance { get; private set; }
@@ -22,10 +16,6 @@ public class SessionManager : MonoBehaviour
     [Tooltip("Scene name to load when session is invalidated.")]
     [SerializeField] private string loginSceneName = "Khoa_Login";
 
-    /// <summary>
-    /// Event triggered when session is invalidated from another device.
-    /// Passes the error / kick reason string.
-    /// </summary>
     public static event Action<string> OnSessionKicked;
 
     private Coroutine _heartbeatCoroutine;
@@ -110,7 +100,6 @@ public class SessionManager : MonoBehaviour
                 string uid       = GameSession.CurrentUser.uid;
                 string sessionId = sid;
 
-                // Direct Firebase Auth / dev bypass / offline fallback accounts are local only - skip remote validation to prevent kicking
                 if ((!string.IsNullOrEmpty(uid) && (uid.StartsWith("dev_") || uid.StartsWith("offline_") || uid.StartsWith("fallback_") || uid.StartsWith("direct_")))
                     || (!string.IsNullOrEmpty(sessionId) && (sessionId.StartsWith("direct_") || sessionId.StartsWith("fallback_") || sessionId.StartsWith("offline_") || sessionId.StartsWith("dev_"))))
                 {
@@ -139,7 +128,6 @@ public class SessionManager : MonoBehaviour
                 if (req.result != UnityWebRequest.Result.Success)
                 {
                     Debug.LogWarning($"[SessionManager] Network issue while checking session: {req.error}");
-                    // Do not kick on temporary network loss
                     continue;
                 }
 
@@ -181,10 +169,8 @@ public class SessionManager : MonoBehaviour
             ? "Your account has been signed in from another device."
             : reason;
 
-        // Fire kick event for any UI popup to subscribe
         OnSessionKicked?.Invoke(msg);
 
-        // Sign out Firebase & Clear Session
         if (FirebaseAuthManager.Instance != null)
         {
             FirebaseAuthManager.Instance.Logout();
@@ -194,7 +180,6 @@ public class SessionManager : MonoBehaviour
             GameSession.Clear();
         }
 
-        // Explicitly reload Login Scene to ensure kicked player is returned immediately
         string targetScene = FirebaseAuthManager.ResolveLoginSceneName(loginSceneName);
 
         Debug.Log($"[SessionManager] Loading {targetScene} scene...");

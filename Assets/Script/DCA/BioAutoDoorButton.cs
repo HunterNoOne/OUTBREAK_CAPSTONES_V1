@@ -291,7 +291,9 @@ namespace OUTBREAK.DCA
 
         // ─── Button Click ─────────────────────────────────────────────────────────
 
-        public void OnButtonClicked()
+        public void OnButtonClicked() => TryExecuteLockdown();
+
+        public bool TryExecuteLockdown()
         {
             if (!HasAnyBoundDoor())
             {
@@ -301,22 +303,25 @@ namespace OUTBREAK.DCA
             if (!HasAnyBoundDoor())
             {
                 Debug.LogWarning($"[BioAutoDoorButton] Nút {gameObject.name} chưa tìm thấy BioAutoDoorController tương ứng!");
-                return;
+                return false;
             }
 
-            // Kiểm tra quyền DCA qua Dashboard (nếu có)
+            if (!AnyCanLockdown())
+            {
+                Debug.LogWarning($"[BioAutoDoorButton] {gameObject.name}: Cửa đang trong quá trình đóng, đang hồi chiêu hoặc mất điện.");
+                return false;
+            }
+
             if (DCADashboardController.Instance != null)
             {
                 if (!DCADashboardController.Instance.TryPerformDCAAction($"Lock Bio Doors ({gameObject.name})"))
-                    return;
+                    return false;
             }
 
-            // Đóng tất cả cửa trong danh sách cùng lúc trong 45 giây
             int lockedCount = 0;
             foreach (BioAutoDoorController door in bioAutoDoors)
             {
-                if (door == null) continue;
-                if (!door.CanLockdown) continue;
+                if (door == null || !door.CanLockdown) continue;
 
                 door.RequestLockdownFromDCA();
                 lockedCount++;
@@ -325,11 +330,12 @@ namespace OUTBREAK.DCA
             if (lockedCount == 0)
             {
                 Debug.LogWarning($"[BioAutoDoorButton] {gameObject.name}: Cửa đang trong quá trình đóng hoặc đang hồi chiêu.");
+                return false;
             }
-            else
-            {
-                Debug.Log($"[BioAutoDoorButton] {gameObject.name}: ĐÃ KHÓA 45 GIÂY THÀNH CÔNG CHO {lockedCount} CỬA!");
-            }
+
+            Debug.Log($"[BioAutoDoorButton] {gameObject.name}: ĐÃ KHÓA 45 GIÂY THÀNH CÔNG CHO {lockedCount} CỬA!");
+            DCATabletScreenController.Instance?.NotifyDoorLockdownIssued(_btn);
+            return true;
         }
 
         // ─── Helpers – Trạng thái tổng hợp nhóm cửa ─────────────────────────────

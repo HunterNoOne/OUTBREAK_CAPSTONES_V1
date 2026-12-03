@@ -26010,6 +26010,8 @@ MonoBehaviour:
   act2Deadline: 720
   act3Deadline: 1140
   totalMatchTime: 1500
+  survivorVictoryPrefab: {fileID: 80606917274650174, guid: 3bae4ee81715dd0409b73db4358771d2, type: 3}
+  infectedWinPrefab: {fileID: 4856569835573604064, guid: 7963a0822508b0249a071dc88e0e4bbc, type: 3}
 --- !u!1 &532213206
 GameObject:
   m_ObjectHideFlags: 0
@@ -27361,7 +27363,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 91490.375
+  phase: 91693.805
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -57137,7 +57139,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 91490.375
+  phase: 91693.805
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90
@@ -65548,72 +65550,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1362187548}
   m_CullTransparentMesh: 1
---- !u!1001 &1363123653
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1768421888}
-    m_Modifications:
-    - target: {fileID: 1875187780263386781, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: SortKey
-      value: 4155081297
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 535.07697
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.5599988
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 342.3054
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7010867123916988813, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-      propertyPath: m_Name
-      value: Item_VaccineUltra_Pickup
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
---- !u!4 &1363123654 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4147636844523423918, guid: 0337930d3ad2fa84ea1c3a3b2d699781, type: 3}
-  m_PrefabInstance: {fileID: 1363123653}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1363313012
 GameObject:
   m_ObjectHideFlags: 0
@@ -84520,7 +84456,6 @@ Transform:
   - {fileID: 1732427048}
   - {fileID: 1531968849}
   - {fileID: 910956944}
-  - {fileID: 1363123654}
   - {fileID: 102808242}
   - {fileID: 1372364867}
   - {fileID: 1540594577}
@@ -258886,6 +258821,21 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d3be1f9cd0a04d74a846afe3c7ddd03d, type: 2}
   - {fileID: 11400000, guid: 9660df51ba35ecd43a2a74766aae8bb4, type: 2}
   - {fileID: 11400000, guid: 8b3fee6827205084988980f80c91ed8d, type: 2}
+  - {fileID: 11400000, guid: e504a49bdddb78740aa33f74d045d472, type: 2}
+  - {fileID: 11400000, guid: 03714e6543dfba540901a2922f1caaf4, type: 2}
+  - {fileID: 11400000, guid: 57b151376a7c01e48a35cca4c3ba6230, type: 2}
+  - {fileID: 11400000, guid: 791bf0c635b19a047a7c17adbd55d607, type: 2}
+  - {fileID: 11400000, guid: 393c0cc381aee1c4db55eb721c05f7ac, type: 2}
+  - {fileID: 11400000, guid: 270bffd192b3bf642b476c03fe187fdc, type: 2}
+  - {fileID: 11400000, guid: 0d23c1121270c874fae408f03a9bdb5b, type: 2}
+  - {fileID: 11400000, guid: bee005ec8eb77364e8c5e157e1c83f0d, type: 2}
+  - {fileID: 11400000, guid: 04367ff2780b74645ae25d1c1e56a06b, type: 2}
+  - {fileID: 11400000, guid: e942e3e9dc187384d8ec14232698aedf, type: 2}
+  - {fileID: 11400000, guid: 92c1e3998db81614bac07339e114eaeb, type: 2}
+  - {fileID: 11400000, guid: a5feaca7ce6c5cb4fb69fa45ccd899a8, type: 2}
+  - {fileID: 11400000, guid: c785322d07dad074184379197e08e72c, type: 2}
+  - {fileID: 11400000, guid: bf2836fb3a31b9e41a58c4f23a69983d, type: 2}
+  - {fileID: 11400000, guid: 3f66e4aa335b1cf4aade3de5edfc77cc, type: 2}
   levelData: {fileID: 11400000, guid: 9f8d844a6abc225478545c00d0d96f3f, type: 2}
   requireMainPowerOnline: 0
   _NetworkedIsRepaired:

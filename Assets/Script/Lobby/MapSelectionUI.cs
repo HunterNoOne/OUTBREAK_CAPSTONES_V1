@@ -5,10 +5,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Component quản lý thuần giao diện hiển thị và duyệt Bản đồ (Map Browser).
-    /// Độc lập hoàn toàn với Network logic, thông báo sự kiện qua OnMapChanged.
-    /// </summary>
     public class MapSelectionUI : MonoBehaviour
     {
         [Header("UI Elements")]
@@ -17,7 +13,7 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Image imgMapPreview;
         [SerializeField] private Button btnPrevMap;
         [SerializeField] private Button btnNextMap;
-        [SerializeField] private GameObject hostControls; // Điều khiển qua SetHostState
+        [SerializeField] private GameObject hostControls;
 
         public event Action<int> OnMapChanged;
 

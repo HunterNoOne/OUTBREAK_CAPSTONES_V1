@@ -3,33 +3,27 @@ using System.Collections.Generic;
 using Sentry;
 using Sentry.Unity;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace OUTBREAK.Core
 {
-    /// <summary>
-    /// Central logging and telemetry facade for OUTBREAK.
-    /// Encapsulates Unity Debug logging, Sentry Breadcrumbs, Sentry Metrics, and rate-limited Warnings.
-    /// Ensures quota preservation by leveraging Breadcrumbs and Lightweight Metrics over raw Error events.
-    /// </summary>
     public static class OutbreakLog
     {
-        // ── Session & User Tracking ─────────────────────────────────────────────
         private static float _sessionStartTime;
         private static string _currentUserId = "anonymous";
         private static string _currentUsername = "Anonymous";
 
-        // ── Auto Initialization & Scene Tracking ────────────────────────────────
+        private static readonly Dictionary<string, float> LastLoggedTimestamps = new Dictionary<string, float>();
+        private const float DefaultWarningCooldownSeconds = 10f;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Init()
         {
             _sessionStartTime = Time.realtimeSinceStartup;
 
-            Application.quitting += () =>
-            {
-                TrackGameQuit();
-            };
+            Application.quitting += TrackGameQuit;
 
-            UnityEngine.SceneManagement.SceneManager.activeSceneChanged += (oldScene, newScene) =>
+            SceneManager.activeSceneChanged += (oldScene, newScene) =>
             {
                 var sceneData = new Dictionary<string, string>
                 {
@@ -37,7 +31,6 @@ namespace OUTBREAK.Core
                     { "new_scene", newScene.name }
                 };
 
-                // Tự động tag scene hiện tại vào mọi lỗi/crash tiếp theo
                 SentrySdk.ConfigureScope(scope =>
                 {
                     scope.SetTag("current_scene", newScene.name);
@@ -47,17 +40,11 @@ namespace OUTBREAK.Core
             };
         }
 
-        #region User Authentication & Session Tracking
-
-        /// <summary>
-        /// Ghi nhận khi người chơi đăng nhập thành công. Gắn định danh vào Sentry Scope và đo lường.
-        /// </summary>
         public static void TrackUserLogin(string userId, string username, string email = null)
         {
             _currentUserId = userId ?? "unknown";
             _currentUsername = username ?? "Unknown";
 
-            // Cập nhật Sentry User Context
             SentrySdk.ConfigureScope(scope =>
             {
                 scope.User = new SentryUser
@@ -77,24 +64,10 @@ namespace OUTBREAK.Core
             if (!string.IsNullOrEmpty(email)) data["email"] = email;
 
             Breadcrumb($"User đăng nhập thành công: {_currentUsername} ({_currentUserId})", "auth.login", BreadcrumbLevel.Info, data, logToConsole: true);
-
-            // Bắn một Sentry Message mức Info để ghi nhận sự kiện Đăng nhập lên Sentry/Web Admin
-            try
-            {
-                SentrySdk.CaptureMessage($"[AUTH] Người chơi '{_currentUsername}' đã đăng nhập thành công", SentryLevel.Info);
-            }
-            catch { }
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("auth.login_success", 1);
-            }
-            catch { }
+            CaptureInfoMessage($"[AUTH] Người chơi '{_currentUsername}' đã đăng nhập thành công");
+            EmitCounter("auth.login_success");
         }
 
-        /// <summary>
-        /// Ghi nhận khi người chơi đăng xuất. Xoá User Context trên Sentry và tính thời gian phiên.
-        /// </summary>
         public static void TrackUserLogout()
         {
             float playDuration = Time.realtimeSinceStartup - _sessionStartTime;
@@ -110,21 +83,9 @@ namespace OUTBREAK.Core
             };
 
             Breadcrumb($"User đăng xuất: {_currentUsername} - Thời gian chơi phiên này: {minutes} phút {seconds} giây", "auth.logout", BreadcrumbLevel.Info, data, logToConsole: true);
+            CaptureInfoMessage($"[AUTH] Người chơi '{_currentUsername}' đã đăng xuất (Thời gian chơi: {minutes}m {seconds}s)");
+            EmitCounter("auth.logout");
 
-            // Bắn một Sentry Message mức Info để ghi nhận sự kiện Đăng xuất & Thời lượng chơi
-            try
-            {
-                SentrySdk.CaptureMessage($"[AUTH] Người chơi '{_currentUsername}' đã đăng xuất (Thời gian chơi: {minutes}m {seconds}s)", SentryLevel.Info);
-            }
-            catch { }
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("auth.logout", 1);
-            }
-            catch { }
-
-            // Reset Sentry Scope User
             SentrySdk.ConfigureScope(scope =>
             {
                 scope.User = null;
@@ -135,9 +96,6 @@ namespace OUTBREAK.Core
             _currentUsername = "Anonymous";
         }
 
-        /// <summary>
-        /// Ghi nhận khi người chơi thoát hẳn game (Game Quit).
-        /// </summary>
         public static void TrackGameQuit()
         {
             float totalPlayDuration = Time.realtimeSinceStartup - _sessionStartTime;
@@ -153,28 +111,9 @@ namespace OUTBREAK.Core
             };
 
             Breadcrumb($"Thoát Game - Tổng thời gian chơi: {minutes}m {seconds}s ({_currentUsername})", "app.lifecycle", BreadcrumbLevel.Info, data, logToConsole: true);
-
-            // Bắn một Sentry Message mức Info để ghi nhận thoát game & thời gian chơi
-            try
-            {
-                SentrySdk.CaptureMessage($"[SESSION] Người chơi '{_currentUsername}' đã thoát game (Tổng thời gian: {minutes}m {seconds}s)", SentryLevel.Info);
-            }
-            catch { }
+            CaptureInfoMessage($"[SESSION] Người chơi '{_currentUsername}' đã thoát game (Tổng thời gian: {minutes}m {seconds}s)");
         }
 
-        #endregion
-
-        // ── Rate Limiting / Throttling Cache ─────────────────────────────────────
-        private static readonly Dictionary<string, float> LastLoggedTimestamps = new Dictionary<string, float>();
-
-        // Default cooldown: 10 seconds for performance warnings, 5 seconds for suspicious actions
-        private const float DefaultWarningCooldownSeconds = 10f;
-
-        #region Breadcrumbs & Lifecycle Helpers (Quota-friendly)
-
-        /// <summary>
-        /// Adds a breadcrumb to the current Sentry scope and mirrors to Debug.Log if requested.
-        /// </summary>
         public static void Breadcrumb(
             string message,
             string category = "gameplay",
@@ -202,10 +141,6 @@ namespace OUTBREAK.Core
             }
         }
 
-        #endregion
-
-        #region Network Lifecycle Logging (Phần 1)
-
         public static void NetworkConnectSuccess(string runnerMode, string sessionName = null)
         {
             var data = new Dictionary<string, string>
@@ -218,12 +153,7 @@ namespace OUTBREAK.Core
             }
 
             Breadcrumb($"Connected to Fusion Server successfully [{runnerMode}]", "network.connect", BreadcrumbLevel.Info, data, logToConsole: true);
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("network.connect_success", 1);
-            }
-            catch { /* metrics best-effort */ }
+            EmitCounter("network.connect_success");
         }
 
         public static void NetworkDisconnected(string reason)
@@ -234,12 +164,7 @@ namespace OUTBREAK.Core
             };
 
             Breadcrumb($"Disconnected from Fusion Server: {reason}", "network.disconnect", BreadcrumbLevel.Warning, data, logToConsole: true);
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("network.disconnected", 1);
-            }
-            catch { /* metrics best-effort */ }
+            EmitCounter("network.disconnected");
         }
 
         public static void NetworkConnectFailed(string address, string reason)
@@ -251,12 +176,7 @@ namespace OUTBREAK.Core
             };
 
             Breadcrumb($"Connection Failed to {address}: {reason}", "network.connect_failed", BreadcrumbLevel.Error, data, logToConsole: true);
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("network.connect_failed", 1);
-            }
-            catch { /* metrics best-effort */ }
+            EmitCounter("network.connect_failed");
         }
 
         public static void NetworkPlayerJoined(string playerId, bool isLocalPlayer)
@@ -268,12 +188,7 @@ namespace OUTBREAK.Core
             };
 
             Breadcrumb($"Player Joined: {playerId} (Local: {isLocalPlayer})", "network.player_joined", BreadcrumbLevel.Info, data, logToConsole: true);
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("network.player_joined", 1);
-            }
-            catch { /* metrics best-effort */ }
+            EmitCounter("network.player_joined");
         }
 
         public static void NetworkPlayerLeft(string playerId, bool isLocalPlayer)
@@ -285,12 +200,7 @@ namespace OUTBREAK.Core
             };
 
             Breadcrumb($"Player Left: {playerId} (Local: {isLocalPlayer})", "network.player_left", BreadcrumbLevel.Info, data, logToConsole: true);
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("network.player_left", 1);
-            }
-            catch { /* metrics best-effort */ }
+            EmitCounter("network.player_left");
         }
 
         public static void NetworkSceneLoadStart(string sceneName)
@@ -312,21 +222,9 @@ namespace OUTBREAK.Core
             };
 
             Breadcrumb($"Scene Load Completed: {sceneName} (IsServer: {isServer})", "network.scene", BreadcrumbLevel.Info, data, logToConsole: true);
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("network.scene_load_done", 1);
-            }
-            catch { /* metrics best-effort */ }
+            EmitCounter("network.scene_load_done");
         }
 
-        #endregion
-
-        #region Gameplay & Ratio Tracking / Quota Preserving (Phần 2)
-
-        /// <summary>
-        /// Logs critical gameplay states (Incapacitated, Exhausted, Infected) via breadcrumb and metric.
-        /// </summary>
         public static void GameplayStateChanged(string playerId, string stateName, bool active, string context = null)
         {
             var data = new Dictionary<string, string>
@@ -341,12 +239,7 @@ namespace OUTBREAK.Core
             }
 
             Breadcrumb($"Gameplay State '{stateName}' = {active} for {playerId}", "gameplay.state", BreadcrumbLevel.Info, data, logToConsole: true);
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("gameplay.state_change", 1);
-            }
-            catch { /* metrics best-effort */ }
+            EmitCounter("gameplay.state_change");
         }
 
         public static void RescueAction(string rescuerId, string targetId, bool success)
@@ -359,12 +252,7 @@ namespace OUTBREAK.Core
             };
 
             Breadcrumb($"Rescue Action by {rescuerId} on {targetId} (Success: {success})", "gameplay.rescue", BreadcrumbLevel.Info, data, logToConsole: true);
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("gameplay.rescue", 1);
-            }
-            catch { /* metrics best-effort */ }
+            EmitCounter("gameplay.rescue");
         }
 
         public static void TaskProgress(string taskId, string playerId, float progress01, bool completed)
@@ -379,24 +267,12 @@ namespace OUTBREAK.Core
 
             Breadcrumb($"Task {taskId} progress: {progress01:P0} (Completed: {completed})", "gameplay.task", BreadcrumbLevel.Info, data, logToConsole: false);
 
-            try
+            if (completed)
             {
-                if (completed)
-                {
-                    SentrySdk.Metrics?.EmitCounter("gameplay.task_completed", 1);
-                }
+                EmitCounter("gameplay.task_completed");
             }
-            catch { /* metrics best-effort */ }
         }
 
-        #endregion
-
-        #region Performance & Anti-cheat Throttled Warnings (Phần 3)
-
-        /// <summary>
-        /// Logs a throttled warning if FPS drops below threshold (< 20 FPS).
-        /// Cooldown prevents flooding Sentry and exhausting quota.
-        /// </summary>
         public static void PerformanceFpsDrop(float currentFps, float threshold = 20f, float cooldownSeconds = DefaultWarningCooldownSeconds)
         {
             const string rateKey = "perf_fps_drop";
@@ -418,12 +294,9 @@ namespace OUTBREAK.Core
             {
                 SentrySdk.Metrics?.EmitGauge("performance.low_fps", currentFps);
             }
-            catch { /* best-effort */ }
+            catch { }
         }
 
-        /// <summary>
-        /// Logs suspicious activity or rate-limit violations (anti-cheat indicator) throttled.
-        /// </summary>
         public static void SuspiciousActivity(string playerId, string reason, float cooldownSeconds = 5f)
         {
             string rateKey = $"suspicious_{playerId}_{reason}";
@@ -441,17 +314,8 @@ namespace OUTBREAK.Core
 
             Breadcrumb(msg, "anticheat.suspicious", BreadcrumbLevel.Warning, data, logToConsole: true);
             Debug.LogWarning($"[OutbreakLog] {msg}");
-
-            try
-            {
-                SentrySdk.Metrics?.EmitCounter("anticheat.suspicious_event", 1);
-            }
-            catch { /* best-effort */ }
+            EmitCounter("anticheat.suspicious_event");
         }
-
-        #endregion
-
-        #region General Log / Exception Helpers
 
         public static void Error(Exception ex, string contextMessage = null)
         {
@@ -482,9 +346,23 @@ namespace OUTBREAK.Core
             Breadcrumb(message, category, BreadcrumbLevel.Warning, logToConsole: true);
         }
 
-        #endregion
+        private static void EmitCounter(string key, int value = 1)
+        {
+            try
+            {
+                SentrySdk.Metrics?.EmitCounter(key, value);
+            }
+            catch { }
+        }
 
-        #region Internal Rate Limiting
+        private static void CaptureInfoMessage(string message)
+        {
+            try
+            {
+                SentrySdk.CaptureMessage(message, SentryLevel.Info);
+            }
+            catch { }
+        }
 
         private static bool IsRateLimitAllowed(string key, float cooldownSeconds)
         {
@@ -500,7 +378,5 @@ namespace OUTBREAK.Core
             LastLoggedTimestamps[key] = now;
             return true;
         }
-
-        #endregion
     }
 }

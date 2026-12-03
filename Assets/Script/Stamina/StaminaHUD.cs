@@ -29,12 +29,12 @@ public sealed partial class StaminaHUD : MonoBehaviour
     [SerializeField] private TMP_Text badgeRoleText;
 
     [Header("Màu hiển thị")]
-    [SerializeField] private Color normalColor = new Color(0.145f, 0.851f, 0.804f, 1f);          // #25D9CD Accent Active
-    [SerializeField] private Color runningColor = new Color(0.145f, 0.851f, 0.804f, 1f);         // #25D9CD Accent Active
-    [SerializeField] private Color silentColor = new Color(0.518f, 0.573f, 0.651f, 1f);          // #8492A6 Text Secondary
-    [SerializeField] private Color recoveryColor = new Color(0.145f, 0.851f, 0.804f, 1f);        // #25D9CD Accent Active
-    [SerializeField] private Color warningColor = new Color(0.855f, 0.714f, 0.310f, 1f);         // #DAB64F Warning Amber
-    [SerializeField] private Color exhaustedColor = new Color(0.878f, 0.337f, 0.337f, 1f);       // #E05656 Critical Red
+    [SerializeField] private Color normalColor = new Color(0.145f, 0.851f, 0.804f, 1f);
+    [SerializeField] private Color runningColor = new Color(0.145f, 0.851f, 0.804f, 1f);
+    [SerializeField] private Color silentColor = new Color(0.518f, 0.573f, 0.651f, 1f);
+    [SerializeField] private Color recoveryColor = new Color(0.145f, 0.851f, 0.804f, 1f);
+    [SerializeField] private Color warningColor = new Color(0.855f, 0.714f, 0.310f, 1f);
+    [SerializeField] private Color exhaustedColor = new Color(0.878f, 0.337f, 0.337f, 1f);
     [SerializeField] private Color sprintBlockedColor = new Color(0.878f, 0.337f, 0.337f, 1f);
 
     [Header("Cảnh báo theo % sát thương (bị đánh)")]
@@ -62,10 +62,7 @@ public sealed partial class StaminaHUD : MonoBehaviour
     private Vector2 _baseCardPosition;
     private Vector2 _baseCardSize;
     private bool _cardLayoutCaptured;
-    private RectTransform _voiceRect;
-    private float _voiceSearchTimer;
 
-    // Cache FPS & Zero GC Alloc
     private int _lastStaminaInt = -999;
     private int _lastMaxStaminaInt = -999;
     private OUTBREAK.Core.PlayerRole? _lastRole = null;
@@ -74,19 +71,6 @@ public sealed partial class StaminaHUD : MonoBehaviour
     private bool _hasSetInventoryVisibility = false;
     private static bool _cachedIsLobby = false;
     private static bool _lobbyCheckInitialized = false;
-
-    private RectTransform VoiceRect()
-    {
-        if (_voiceRect != null)
-            return _voiceRect;
-        _voiceSearchTimer -= Time.unscaledDeltaTime;
-        if (_voiceSearchTimer > 0f)
-            return null;
-        _voiceSearchTimer = 1f;
-        OUTBREAK.UI.VoiceChatHUD voice = UnityEngine.Object.FindFirstObjectByType<OUTBREAK.UI.VoiceChatHUD>(FindObjectsInactive.Include);
-        _voiceRect = voice != null ? voice.transform as RectTransform : null;
-        return _voiceRect;
-    }
 
     public PlayerStamina Source => source;
 
@@ -177,11 +161,6 @@ public sealed partial class StaminaHUD : MonoBehaviour
         RefreshFrenzyBar();
         Outbreak.UI.StatusBuffHUD.EnsureInstance();
     }
-
-    /// <summary>
-    /// Khong render bang code: Tu dong tim va ket noi voi cac UI component co san tren Prefab/Hierarchy.
-    /// </summary>
-
 
     private void Update()
     {

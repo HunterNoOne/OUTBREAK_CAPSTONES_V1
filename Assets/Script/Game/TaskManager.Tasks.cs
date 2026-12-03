@@ -177,13 +177,7 @@ namespace Outbreak.Game
 
             if (Object != null && Object.IsValid && HasStateAuthority)
             {
-                List<int> activeIndices = new List<int>();
-                for (int i = 0; i < _allTasks.Count; i++)
-                {
-                    if (ActiveTasks.Contains(_allTasks[i]))
-                        activeIndices.Add(i);
-                }
-                RPC_SyncActiveTasks(activeIndices.ToArray(), _completedTaskIndices.ToArray());
+                BroadcastActiveTasksSync();
             }
         }
 
@@ -221,9 +215,11 @@ namespace Outbreak.Game
             for (int i = 0; i < actTasks.Count; i++)
             {
                 var task = actTasks[i];
+                int idx = _allTasks.IndexOf(task);
+                if (idx < 0) idx = SortedTaskIndex(task);
                 bool isDone = task.IsCompleted
                     || (task.TaskIdInt > 0 && _completedTaskIds.Contains(task.TaskIdInt))
-                    || _completedTaskIndices.Contains(SortedTaskIndex(task));
+                    || (task.TaskIdInt <= 0 && idx >= 0 && _completedTaskIndices.Contains(idx));
                 if (isDone) completed++;
             }
 
@@ -242,16 +238,18 @@ namespace Outbreak.Game
         private void ApplyActiveTasks(List<GameTaskObject> selectedTasks)
         {
             ActiveTasks.Clear();
-            List<int> activeIndices = new List<int>();
 
             for (int i = 0; i < _allTasks.Count; i++)
             {
                 var task = _allTasks[i];
-                if (selectedTasks.Contains(task) && !_completedTaskIndices.Contains(i))
+                if (task == null) continue;
+                bool isDone = (task.TaskIdInt > 0 && _completedTaskIds.Contains(task.TaskIdInt))
+                    || (task.TaskIdInt <= 0 && _completedTaskIndices.Contains(i));
+
+                if (selectedTasks.Contains(task) && !isDone)
                 {
                     task.Activate();
                     ActiveTasks.Add(task);
-                    activeIndices.Add(i);
                 }
                 else
                 {
@@ -259,7 +257,7 @@ namespace Outbreak.Game
                 }
             }
 
-            RPC_SyncActiveTasks(activeIndices.ToArray(), _completedTaskIndices.ToArray());
+            BroadcastActiveTasksSync();
             OnTasksActivated?.Invoke(ActiveTasks);
             OnLocalTasksChanged?.Invoke(ActiveTasks);
         }
@@ -347,13 +345,7 @@ namespace Outbreak.Game
 
                 if (Object != null && Object.IsValid && HasStateAuthority)
                 {
-                    List<int> activeIndices = new List<int>();
-                    for (int i = 0; i < _allTasks.Count; i++)
-                    {
-                        if (ActiveTasks.Contains(_allTasks[i]))
-                            activeIndices.Add(i);
-                    }
-                    RPC_SyncActiveTasks(activeIndices.ToArray(), _completedTaskIndices.ToArray());
+                    BroadcastActiveTasksSync();
                 }
             }
         }
@@ -362,8 +354,8 @@ namespace Outbreak.Game
         {
             if (task == null) return;
 
-            int taskIndex = SortedTaskIndex(task);
-            if (taskIndex < 0) taskIndex = _allTasks.IndexOf(task);
+            int taskIndex = _allTasks.IndexOf(task);
+            if (taskIndex < 0) taskIndex = SortedTaskIndex(task);
 
             if (Object != null && Object.IsValid && !HasStateAuthority)
             {
@@ -378,22 +370,12 @@ namespace Outbreak.Game
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_ReportTaskCompleted(int taskIndex, int taskId = 0, RpcInfo info = default)
         {
-            GameTaskObject task = TaskAtSortedIndex(taskIndex);
-            if (task == null && taskIndex >= 0 && taskIndex < _allTasks.Count)
-                task = _allTasks[taskIndex];
-
-            if (taskId > 0 && (task == null || (task.TaskIdInt > 0 && task.TaskIdInt != taskId)))
-            {
-                GameTaskObject matchedById = _allTasks.Find(t => t != null && t.TaskIdInt == taskId);
-                if (matchedById != null)
-                {
-                    task = matchedById;
-                    taskIndex = SortedTaskIndex(task);
-                }
-            }
-
+            GameTaskObject task = ResolveTask(taskIndex, taskId);
             if (task != null)
             {
+                int resolvedIdx = _allTasks.IndexOf(task);
+                if (resolvedIdx >= 0) taskIndex = resolvedIdx;
+
                 if (info.Source != PlayerRef.None && Runner != null)
                 {
                     var playerObj = Runner.GetPlayerObject(info.Source);
@@ -428,7 +410,8 @@ namespace Outbreak.Game
         private void InternalCompleteTask(GameTaskObject task, int taskIndex, PlayerRef completer = default)
         {
             if (task == null) return;
-            if (taskIndex >= 0 && _completedTaskIndices.Contains(taskIndex)) return;
+            if (task.TaskIdInt > 0 && _completedTaskIds.Contains(task.TaskIdInt)) return;
+            if (task.TaskIdInt <= 0 && taskIndex >= 0 && _completedTaskIndices.Contains(taskIndex)) return;
 
             if (completer != PlayerRef.None)
                 MatchStatsTracker.Instance?.RecordTaskCompleted(completer);
@@ -479,25 +462,27 @@ namespace Outbreak.Game
                 MatchFlowManager.Instance.HandleTaskCompleted(task);
             }
 
-            if (Object != null && Object.IsValid && HasStateAuthority && taskIndex >= 0)
+            if (Object != null && Object.IsValid && HasStateAuthority && (taskIndex >= 0 || task.TaskIdInt > 0))
             {
-                RPC_BroadcastTaskCompleted(taskIndex);
+                RPC_BroadcastTaskCompleted(taskIndex, task.TaskIdInt);
             }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_BroadcastTaskCompleted(int taskIndex)
+        private void RPC_BroadcastTaskCompleted(int taskIndex, int taskId = 0)
         {
             if (HasStateAuthority) return;
 
-            GameTaskObject task = TaskAtSortedIndex(taskIndex);
-            if (task == null && taskIndex >= 0 && taskIndex < _allTasks.Count)
-                task = _allTasks[taskIndex];
-
+            GameTaskObject task = ResolveTask(taskIndex, taskId);
             if (task != null)
             {
-                if (taskIndex >= 0) _completedTaskIndices.Add(taskIndex);
+                int localIdx = _allTasks.IndexOf(task);
+                if (localIdx >= 0) _completedTaskIndices.Add(localIdx);
+                else if (taskIndex >= 0 && task.TaskIdInt <= 0) _completedTaskIndices.Add(taskIndex);
+
                 if (task.TaskIdInt > 0) _completedTaskIds.Add(task.TaskIdInt);
+                else if (taskId > 0) _completedTaskIds.Add(taskId);
+
                 task.MarkComplete();
                 MarkEBoxRepaired(task);
                 ActiveTasks.Remove(task);
@@ -506,13 +491,93 @@ namespace Outbreak.Game
                 OnTaskCompleted?.Invoke(task);
                 OnLocalTaskCompleted?.Invoke(task, roomId);
             }
+            else if (taskId > 0)
+            {
+                _completedTaskIds.Add(taskId);
+            }
+        }
+
+        private void BroadcastActiveTasksSync()
+        {
+            BuildSyncPayload(out int[] activeIndices, out int[] activeIds, out int[] completedIndices, out int[] completedIds);
+            RPC_SyncActiveTasks(activeIndices, activeIds, completedIndices, completedIds);
+        }
+
+        private void BuildSyncPayload(out int[] activeIndices, out int[] activeIds, out int[] completedIndices, out int[] completedIds)
+        {
+            var actIdxList = new List<int>();
+            var actIdList = new List<int>();
+            for (int i = 0; i < _allTasks.Count; i++)
+            {
+                var t = _allTasks[i];
+                if (t == null || !ActiveTasks.Contains(t)) continue;
+                actIdxList.Add(i);
+                if (t.TaskIdInt > 0) actIdList.Add(t.TaskIdInt);
+            }
+
+            activeIndices = actIdxList.ToArray();
+            activeIds = actIdList.ToArray();
+            completedIndices = _completedTaskIndices.ToArray();
+            completedIds = _completedTaskIds.ToArray();
+        }
+
+        private GameTaskObject FindTaskById(int taskId)
+        {
+            if (taskId <= 0) return null;
+
+            if (_allTasks != null)
+            {
+                for (int i = 0; i < _allTasks.Count; i++)
+                {
+                    var t = _allTasks[i];
+                    if (t != null && t.TaskIdInt == taskId) return t;
+                }
+            }
+
+            var live = FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < live.Length; i++)
+            {
+                if (live[i] != null && live[i].TaskIdInt == taskId) return live[i];
+            }
+            return null;
+        }
+
+        private GameTaskObject ResolveTask(int taskIndex, int taskId)
+        {
+            if (taskId > 0)
+            {
+                GameTaskObject byId = FindTaskById(taskId);
+                if (byId != null) return byId;
+            }
+
+            if (taskIndex >= 0 && taskIndex < _allTasks.Count && _allTasks[taskIndex] != null)
+                return _allTasks[taskIndex];
+
+            return TaskAtSortedIndex(taskIndex);
+        }
+
+        private void EnsureAllTasksInitializedWithoutShifting()
+        {
+            if (_allTasks == null || _allTasks.Count == 0)
+            {
+                InvalidateSortedTasksCache();
+                _allTasks = SortedTasks().ToList();
+                return;
+            }
+
+            var live = FindObjectsByType<GameTaskObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < live.Length; i++)
+            {
+                if (live[i] != null && !_allTasks.Contains(live[i]))
+                    _allTasks.Add(live[i]);
+            }
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_SyncActiveTasks(int[] activeTaskIndices, int[] completedTaskIndices)
+        private void RPC_SyncActiveTasks(int[] activeTaskIndices, int[] activeTaskIds, int[] completedTaskIndices, int[] completedTaskIds)
         {
             if (HasStateAuthority) return;
-            ApplySyncedTasks(activeTaskIndices, completedTaskIndices, Array.Empty<int>());
+            ApplySyncedTasks(activeTaskIndices, activeTaskIds, completedTaskIndices, completedTaskIds, Array.Empty<int>());
         }
 
         [Rpc(RpcSources.Proxies, RpcTargets.StateAuthority)]
@@ -520,42 +585,44 @@ namespace Outbreak.Game
         {
             if (!TasksIndexed || info.Source == PlayerRef.None) return;
 
-            List<int> active = new List<int>();
+            var activeIdx = new List<int>();
+            var activeIds = new List<int>();
             for (int i = 0; i < _allTasks.Count; i++)
             {
-                if (_allTasks[i] != null && _allTasks[i].IsTaskActive && !_completedTaskIndices.Contains(i) && !IsRoomInfrastructureTask(_allTasks[i]))
-                    active.Add(i);
+                var t = _allTasks[i];
+                if (t == null || !t.IsTaskActive || IsRoomInfrastructureTask(t)) continue;
+                bool isDone = (t.TaskIdInt > 0 && _completedTaskIds.Contains(t.TaskIdInt))
+                    || (t.TaskIdInt <= 0 && _completedTaskIndices.Contains(i));
+                if (isDone) continue;
+
+                activeIdx.Add(i);
+                if (t.TaskIdInt > 0) activeIds.Add(t.TaskIdInt);
             }
 
-            RPC_SyncTasksTo(info.Source, active.ToArray(), _completedTaskIndices.ToArray(), _sabotagedBoxes.ToArray());
+            RPC_SyncTasksTo(info.Source, activeIdx.ToArray(), activeIds.ToArray(), _completedTaskIndices.ToArray(), _completedTaskIds.ToArray(), _sabotagedBoxes.ToArray());
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_SyncTasksTo([RpcTarget] PlayerRef target, int[] activeTaskIndices, int[] completedTaskIndices, int[] sabotagedBoxIndices)
+        private void RPC_SyncTasksTo([RpcTarget] PlayerRef target, int[] activeTaskIndices, int[] activeTaskIds, int[] completedTaskIndices, int[] completedTaskIds, int[] sabotagedBoxIndices)
         {
             if (HasStateAuthority) return;
-            ApplySyncedTasks(activeTaskIndices, completedTaskIndices, sabotagedBoxIndices);
+            ApplySyncedTasks(activeTaskIndices, activeTaskIds, completedTaskIndices, completedTaskIds, sabotagedBoxIndices);
         }
 
-        private void ApplySyncedTasks(int[] activeTaskIndices, int[] completedTaskIndices, int[] sabotagedBoxIndices)
+        private void ApplySyncedTasks(int[] activeTaskIndices, int[] activeTaskIds, int[] completedTaskIndices, int[] completedTaskIds, int[] sabotagedBoxIndices)
         {
-            InvalidateSortedTasksCache();
-            _allTasks = SortedTasks().ToList();
+            EnsureAllTasksInitializedWithoutShifting();
+
+            var activeIdxSet = new HashSet<int>(activeTaskIndices ?? Array.Empty<int>());
+            var activeIdSet = new HashSet<int>(activeTaskIds ?? Array.Empty<int>());
+            var completedIdxSet = new HashSet<int>(completedTaskIndices ?? Array.Empty<int>());
+            var completedIdSet = new HashSet<int>(completedTaskIds ?? Array.Empty<int>());
 
             _completedTaskIndices.Clear();
             _completedTaskIds.Clear();
-            foreach (int idx in completedTaskIndices)
+            foreach (int id in completedIdSet)
             {
-                if (idx >= 0 && idx < _allTasks.Count && _allTasks[idx] != null)
-                {
-                    _allTasks[idx].AcknowledgeCompleted();
-                    _completedTaskIndices.Add(idx);
-                    if (_allTasks[idx].TaskIdInt > 0)
-                    {
-                        _completedTaskIds.Add(_allTasks[idx].TaskIdInt);
-                    }
-                    MarkEBoxRepaired(_allTasks[idx]);
-                }
+                if (id > 0) _completedTaskIds.Add(id);
             }
 
             ActiveTasks.Clear();
@@ -564,20 +631,35 @@ namespace Outbreak.Game
                 GameTaskObject task = _allTasks[i];
                 if (task == null) continue;
 
-                if (!_completedTaskIndices.Contains(i) && task.IsCompleted)
+                // Story tasks (TaskIdInt > 0) match strictly by TaskIdInt to avoid index-shift desync when scene tasks despawn.
+                bool isCompleted = task.TaskIdInt > 0
+                    ? completedIdSet.Contains(task.TaskIdInt)
+                    : completedIdxSet.Contains(i);
+
+                if (isCompleted)
                 {
-                    task.Reopen();
+                    task.AcknowledgeCompleted();
+                    _completedTaskIndices.Add(i);
+                    if (task.TaskIdInt > 0) _completedTaskIds.Add(task.TaskIdInt);
+                    MarkEBoxRepaired(task);
+                    continue;
                 }
 
-                if (activeTaskIndices.Contains(i))
+                if (task.IsCompleted)
+                    task.Reopen();
+
+                bool isActive = task.TaskIdInt > 0
+                    ? activeIdSet.Contains(task.TaskIdInt)
+                    : activeIdxSet.Contains(i);
+
+                if (isActive)
                 {
                     task.Activate();
                     ActiveTasks.Add(task);
                 }
                 else if (IsRoomInfrastructureTask(task))
                 {
-                    if (!_completedTaskIndices.Contains(i))
-                        task.Activate();
+                    task.Activate();
                 }
                 else
                 {
@@ -587,7 +669,9 @@ namespace Outbreak.Game
 
             foreach (int idx in sabotagedBoxIndices)
             {
-                GameTaskObject sabotagedTask = TaskAtSortedIndex(idx);
+                GameTaskObject sabotagedTask = (idx >= 0 && idx < _allTasks.Count && _allTasks[idx] != null)
+                    ? _allTasks[idx]
+                    : TaskAtSortedIndex(idx);
                 EBoxInteraction sabotagedBox = sabotagedTask != null ? sabotagedTask.GetComponent<EBoxInteraction>() : null;
                 if (sabotagedBox != null)
                 {

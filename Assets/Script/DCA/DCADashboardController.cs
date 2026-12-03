@@ -302,12 +302,11 @@ namespace OUTBREAK.DCA
 
             FindLocalPlayerComponents();
 
-            // Mở Panel
+            // Mở Panel và giải phóng con trỏ chuột để click trực tiếp nút cửa / UI
             singleDashboardPanel.SetActive(true);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
 
-            // Không ép mở khóa chuột ở đây để người chơi tự do xoay camera quan sát và di chuyển bằng WASD.
-            // Khi cần click nút trên Dashboard, người chơi chỉ cần giữ phím Left Alt (hoặc click chuột giữa).
-            // Giữ PlayerCamera luôn hoạt động để FollowPlayer() bám theo mắt nhân vật.
             if (localPlayerCamera != null) localPlayerCamera.enabled = true;
 
             // Đảm bảo camera thực tế của người chơi vẫn hoạt động để render background
@@ -317,7 +316,7 @@ namespace OUTBREAK.DCA
                 localPlayerActualCamera.enabled = true;
             }
 
-            ShowAlert("DCA DASHBOARD: Hold [LEFT ALT] to reveal cursor!");
+            ShowAlert("DCA DASHBOARD: Click any door or tab to interact.");
             Debug.Log("[DCADashboard] Đã mở DCA Tactical Dashboard (Phím C).");
         }
 

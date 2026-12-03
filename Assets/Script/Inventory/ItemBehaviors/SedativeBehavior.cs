@@ -4,10 +4,6 @@ using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Hành vi sử dụng Thuốc An Thần Liều Cao (item_sedative).
-    /// Giảm 60 điểm Hoảng loạn (Frenzy), cấp buff Bình Tĩnh 30s giúp ổn định tâm lý và dễ căn Skill Check.
-    /// </summary>
     public class SedativeBehavior : IItemBehavior
     {
         public const string ItemIdValue = "item_sedative";
@@ -20,10 +16,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
             if (playerState == null) return false;
 
-            // Kích hoạt buff an thần: CalmTimer = 30s và giảm 60 điểm FrenzyMeter
             playerState.ApplySedative(30f);
-
-            // Kích hoạt dải Status Buff HUD hiển thị đếm ngược 30s
             StatusBuffHUD.TriggerSedativeBuff(30f);
 
             PlaySedativeSFX(user);

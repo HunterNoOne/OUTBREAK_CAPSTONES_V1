@@ -1,11 +1,9 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using OUTBREAK.Game;
 
 public sealed partial class StaminaHUD
 {
-    #region Health & Frenzy Bar Refresh Logic
     private float _displayedHealth = 1f;
     private int _lastHealthInt = -999;
 
@@ -49,23 +47,19 @@ public sealed partial class StaminaHUD
             : Mathf.MoveTowards(_displayedHealth, target, Time.unscaledDeltaTime * fillAnimationSpeed);
         healthFillImage.fillAmount = _displayedHealth;
 
-        // Dynamic HP Color & Critical Pulse
         Color baseHpColor;
         if (remaining <= 20f)
         {
-            // Critical pulse between intense red and warning red-orange
             float pulse = Mathf.PingPong(Time.unscaledTime * 4f, 1f);
             baseHpColor = Color.Lerp(new Color(0.937f, 0.267f, 0.267f, 1f), new Color(1f, 0.45f, 0.45f, 1f), pulse);
         }
         else if (remaining <= 40f)
         {
-            // Warning Amber/Orange
-            baseHpColor = new Color(0.961f, 0.620f, 0.125f, 1f); // #F59E0B
+            baseHpColor = new Color(0.961f, 0.620f, 0.125f, 1f);
         }
         else
         {
-            // Normal Healthy Emerald
-            baseHpColor = new Color(0.063f, 0.725f, 0.506f, 1f); // #10B981
+            baseHpColor = new Color(0.063f, 0.725f, 0.506f, 1f);
         }
         healthFillImage.color = baseHpColor;
 
@@ -119,6 +113,4 @@ public sealed partial class StaminaHUD
         }
         frenzyFillImage.color = color;
     }
-    #endregion
-
 }

@@ -7,10 +7,6 @@ using OUTBREAK.Game;
 
 namespace Outbreak.Interaction
 {
-    /// <summary>
-    /// Vật phẩm nằm ngoài thế giới 3D. Người chơi nhấn [E] để nhặt.
-    /// Cũng được dùng khi Drop/Throw từ Inventory → tự khởi tạo bằng InitFromInventory().
-    /// </summary>
     public class ItemPickupInteractable : NetworkInteractableObject
     {
         [Header("Item Data")]
@@ -25,10 +21,8 @@ namespace Outbreak.Interaction
         [Networked] public NetworkString<_32> NetworkItemId { get; set; }
         [Networked] public NetworkString<_64> NetworkItemName { get; set; }
         [Networked] public int NetworkAmount { get; set; }
-        [Networked] public float NetworkDurability { get; set; } // Lượng pin lưu trên mạng
+        [Networked] public float NetworkDurability { get; set; }
 
-        // Runtime reference (điền khi được spawn từ Drop/Throw)
-        private ItemData _itemData;
         private string _currentItemId;
         private string _currentItemName;
         private int _currentAmount;
@@ -39,9 +33,6 @@ namespace Outbreak.Interaction
         private string CurrentItemName => !string.IsNullOrEmpty(_currentItemName) ? _currentItemName : itemName;
         private int CurrentAmount => _currentAmount > 0 ? _currentAmount : amount;
 
-        /// <summary>
-        /// Danh sách toàn bộ ItemPickupInteractable đang active trong scene (Zero-GC registry cho Radar/UI).
-        /// </summary>
         public static readonly System.Collections.Generic.List<ItemPickupInteractable> AllPickups = new System.Collections.Generic.List<ItemPickupInteractable>();
 
         private void OnEnable()
@@ -74,12 +65,9 @@ namespace Outbreak.Interaction
             var rb = GetComponent<Rigidbody>();
             if (rb != null)
             {
-                // Chỉ StateAuthority (Host) mới chạy vật lý mô phỏng trọng lực/va chạm.
-                // Các client khác chuyển sang kinematic để NetworkTransform đồng bộ vị trí mượt mà, tránh rung giật.
                 rb.isKinematic = !HasStateAuthority || !simulatePhysicsOnSpawn;
             }
 
-            // Nếu đặt sẵn ngoài map (không qua Drop/Throw), khởi tạo Networked properties từ Inspector
             if (HasStateAuthority)
             {
                 ClassifySeedBag();
@@ -119,8 +107,6 @@ namespace Outbreak.Interaction
 
         public override void Render()
         {
-            // Render only runs for a valid spawned NetworkBehaviour, so this is the
-            // only place UI-facing cache reads Networked properties.
             SyncRuntimeCache();
         }
 
@@ -133,14 +119,10 @@ namespace Outbreak.Interaction
             if (NetworkAmount > 0) _currentAmount = NetworkAmount;
         }
 
-        /// <summary>
-        /// Gọi sau khi Spawn() để gán dữ liệu từ ô Inventory khi người chơi Drop/Throw.
-        /// </summary>
         public void InitFromInventory(string id, int qty, ItemData data, float durability = 100f)
         {
             itemId    = id;
             amount    = qty;
-            _itemData = data;
             itemName  = data != null ? data.itemName : id;
             simulatePhysicsOnSpawn = true;
             _currentItemId = id;

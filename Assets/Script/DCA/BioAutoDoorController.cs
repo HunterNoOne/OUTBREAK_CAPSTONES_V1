@@ -197,6 +197,10 @@ namespace OUTBREAK.DCA
             {
                 Zone.EvaluatePowerFromGrid();
             }
+            else if (PowerGridManager.Instance != null)
+            {
+                IsPowered = PowerGridManager.Instance.IsMainPowerOnline;
+            }
         }
 
         public bool IsPowered
@@ -204,9 +208,11 @@ namespace OUTBREAK.DCA
             get
             {
                 if (Zone != null && Zone.HasEBoxes)
-                {
                     return Zone.IsRoomPowered;
-                }
+
+                if (PowerGridManager.Instance != null)
+                    return PowerGridManager.Instance.IsMainPowerOnline;
+
                 return (Object != null && Object.IsValid) ? (bool)NetworkedIsPowered : _localIsPowered;
             }
             set
@@ -318,6 +324,10 @@ namespace OUTBREAK.DCA
         {
             if (HasStateAuthority)
             {
+                NetworkedIsPowered = (Zone != null && Zone.HasEBoxes)
+                    ? Zone.IsRoomPowered
+                    : (PowerGridManager.Instance == null || PowerGridManager.Instance.IsMainPowerOnline);
+
                 if (_initialClosedStateRequested)
                 {
                     NetworkedIsClosed = true;
@@ -811,6 +821,9 @@ namespace OUTBREAK.DCA
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_RequestClose()
         {
+            RefreshPowerStateFromZone();
+            if (!IsPowered) return;
+            if (IsPasswordProtected && !IsPasswordUnlocked) return;
             if (NetworkedIsClosed || NetworkedCooldownTimer > 0f) return;
             ExecuteNetworkedClose(lockdownDuration);
         }
@@ -1026,6 +1039,11 @@ namespace OUTBREAK.DCA
             if (!clipCompleted)
             {
                 Debug.LogWarning($"[BioAutoDoor:{doorDisplayName}] FreezeAfterClip: Clip '{stateName}' chưa hoàn tất sau {clipLimit}s hoặc bị gián đoạn.");
+                if (doorAnimator != null)
+                {
+                    doorAnimator.Play(stateName, 0, 1.0f);
+                    doorAnimator.Update(0f);
+                }
             }
 
             if (doorAnimator != null)

@@ -30,7 +30,7 @@ namespace Outbreak.Interaction.QTE
         [SerializeField] private AudioClip failSound;
 
         [Header("Settings")]
-        [SerializeField] private float rotationSpeed = 300f; // Độ/giây
+        [SerializeField] private float rotationSpeed = 300f;
         [SerializeField] private float warningDelay = 0.35f;
 
         private bool isActive = false;
@@ -71,7 +71,6 @@ namespace Outbreak.Interaction.QTE
             currentAngle = 0f;
             warningTimer = warningDelay;
             isSpinning = false;
-            // Kiểm tra trạng thái Bình Tĩnh (uống Thuốc An Thần) của người chơi cục bộ
             isCalmActive = false;
             var playerStates = FindObjectsByType<OUTBREAK.Game.PlayerState>(FindObjectsSortMode.None);
             foreach (var ps in playerStates)
@@ -83,11 +82,9 @@ namespace Outbreak.Interaction.QTE
                 }
             }
 
-            // Random vị trí vùng Good & Great (ở khoảng 90 độ đến 270 độ của vòng quay)
             float goodSize = Mathf.Clamp(40f / Mathf.Max(0.5f, difficultyMultiplier), 20f, 60f);
             float greatSize = Mathf.Clamp(12f / Mathf.Max(0.5f, difficultyMultiplier), 6f, 20f);
 
-            // Khi uống Thuốc An Thần: Vùng bấm chuẩn mở rộng thêm 40%
             if (isCalmActive)
             {
                 goodSize *= 1.4f;
@@ -100,14 +97,12 @@ namespace Outbreak.Interaction.QTE
             greatZoneStart = goodZoneStart;
             greatZoneEnd = goodZoneStart + greatSize;
 
-            // Setup hiển thị vùng trên UI
             SetupZoneUI(goodZoneImage, goodZoneStart, goodSize);
             SetupZoneUI(greatZoneImage, greatZoneStart, greatSize);
 
             if (needleTransform != null)
                 needleTransform.localRotation = Quaternion.Euler(0, 0, 0);
 
-            // Phát âm thanh cảnh báo "Bíp" trước
             if (audioSource != null && warningSound != null)
             {
                 audioSource.PlayOneShot(warningSound);
@@ -133,7 +128,6 @@ namespace Outbreak.Interaction.QTE
         {
             if (!isActive) return;
 
-            // Đếm thời gian cảnh báo trước khi kim bắt đầu quay
             if (!isSpinning)
             {
                 warningTimer -= Time.deltaTime;
@@ -144,7 +138,6 @@ namespace Outbreak.Interaction.QTE
                 return;
             }
 
-            // Quay kim (giảm 28% tốc độ khi đang có hiệu ứng Thuốc An Thần để dễ căn)
             float speed = isCalmActive ? rotationSpeed * 0.72f : rotationSpeed;
             currentAngle += speed * Time.deltaTime;
             if (needleTransform != null)
@@ -152,7 +145,6 @@ namespace Outbreak.Interaction.QTE
                 needleTransform.localRotation = Quaternion.Euler(0, 0, -currentAngle);
             }
 
-            // Bắt phím bấm Space (hoặc click chuột trái)
             bool keyPressed = false;
             try
             {
@@ -174,7 +166,6 @@ namespace Outbreak.Interaction.QTE
                 return;
             }
 
-            // Nếu kim quay quá 360 độ mà không bấm -> Tự động Fail
             if (currentAngle >= 360f)
             {
                 FinishQTE(QTEResult.Fail);
@@ -202,7 +193,6 @@ namespace Outbreak.Interaction.QTE
             isActive = false;
             isSpinning = false;
 
-            // Play sound kết quả
             if (audioSource != null)
             {
                 if (result == QTEResult.Great && greatSound != null)

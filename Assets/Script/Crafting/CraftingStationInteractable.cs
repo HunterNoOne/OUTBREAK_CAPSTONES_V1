@@ -75,8 +75,6 @@ namespace Outbreak.Crafting
         {
             if (player == null || !CanInteract(player)) return;
 
-            // Open immediately on the local Survivor. The actual craft transaction
-            // still goes through StateAuthority via RPC_RequestCraft.
             if (player.HasInputAuthority)
                 CraftingUI.Open(this, player);
 

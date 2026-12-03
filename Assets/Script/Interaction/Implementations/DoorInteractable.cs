@@ -103,46 +103,6 @@ namespace Outbreak.Interaction
             }
         }
 
-        private Bounds CalculateLocalBounds(Transform target, Transform relativeTo)
-        {
-            Renderer[] renderers = target.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0)
-            {
-                Vector3 targetLocal = relativeTo.InverseTransformPoint(target.position);
-                return new Bounds(targetLocal, new Vector3(1f, 2f, 0.1f));
-            }
-
-            Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
-            Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
-
-            foreach (Renderer r in renderers)
-            {
-                Bounds b = r.bounds;
-                Vector3[] corners = new Vector3[8]
-                {
-                    new Vector3(b.min.x, b.min.y, b.min.z),
-                    new Vector3(b.min.x, b.min.y, b.max.z),
-                    new Vector3(b.min.x, b.max.y, b.min.z),
-                    new Vector3(b.min.x, b.max.y, b.max.z),
-                    new Vector3(b.max.x, b.min.y, b.min.z),
-                    new Vector3(b.max.x, b.min.y, b.max.z),
-                    new Vector3(b.max.x, b.max.y, b.min.z),
-                    new Vector3(b.max.x, b.max.y, b.max.z),
-                };
-
-                foreach (Vector3 corner in corners)
-                {
-                    Vector3 localPt = relativeTo.InverseTransformPoint(corner);
-                    min = Vector3.Min(min, localPt);
-                    max = Vector3.Max(max, localPt);
-                }
-            }
-
-            Bounds localBounds = new Bounds();
-            localBounds.SetMinMax(min, max);
-            return localBounds;
-        }
-
         public override string GetInteractionPrompt(PlayerController player)
         {
             if (IsLocked)

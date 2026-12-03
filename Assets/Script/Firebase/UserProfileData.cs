@@ -1,10 +1,6 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary>
-/// Plain C# model matching the UserProfileDto returned by POST /api/auth/verify.
-/// Serializable for JsonUtility parsing.
-/// </summary>
 [Serializable]
 public class UserProfileData
 {
@@ -36,9 +32,6 @@ public class PurchaseMapResponseData
     public string error;
 }
 
-/// <summary>
-/// Response payload returned by POST /api/auth/login.
-/// </summary>
 [Serializable]
 public class LoginResponseData
 {

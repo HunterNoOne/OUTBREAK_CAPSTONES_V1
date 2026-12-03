@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f805881a549548f47934c079c59e3c99, type: 3}
+  m_Name: Level_06_DualStepDown
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
+  levelId: Level_06_DualStepDown
+  levelTitle: 'Level 6: Dual Step-Down (24V -> 14V)'
+  description: Route 24V through two step-down nodes (-6V, -4V) to stabilize at 14V.
+  rows: 4
+  cols: 4
+  sourceVoltage: 24
+  targetVoltage: 14
+  maxSafeVoltage: 50
+  sourceIndex: 0
+  sourcePortDirection: 1
+  targetIndex: 15
+  targetPortDirection: 0
+  cells:
+  - index: 1
+    type: 7
+    customBasePorts: 0
+    initialRotationSteps: 2
+    isRotatable: 1
+    voltageDelta: -6
+  - index: 6
+    type: 7
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: -4
+  - index: 10
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 2
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 4
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 5
+    type: 7
+    customBasePorts: 0
+    initialRotationSteps: 0
+    isRotatable: 1
+    voltageDelta: 5
+  - index: 13
+    type: 3
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 14
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 2
+    isRotatable: 1
+    voltageDelta: 0
+  pieceInventory:
+  - pieceType: 4
+    count: 2
+    voltageDelta: 0

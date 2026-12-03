@@ -8,10 +8,6 @@ namespace OUTBREAK.Lobby
 {
     public static class RoleAssigner
     {
-        /// <summary>
-        /// Auto-assign roles to all players and store in PlayerRoleRegistry for use in GameScene.
-        /// Only called by the Host.
-        /// </summary>
         public static bool AutoAssignRoles(NetworkRunner runner)
         {
             if (runner == null || !runner.IsServer) return false;
@@ -52,7 +48,6 @@ namespace OUTBREAK.Lobby
                 }
             }
 
-            // Sync with any LobbyPlayer3D in the scene for UI if present
             var lobbyPlayers = Object.FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
             foreach (var lp in lobbyPlayers)
             {
@@ -65,7 +60,6 @@ namespace OUTBREAK.Lobby
 
             return true;
         }
-
 
         private static void Shuffle<T>(IList<T> list)
         {

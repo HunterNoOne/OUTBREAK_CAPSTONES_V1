@@ -5,10 +5,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Module xử lý hành động Tạo Phòng và Vào Phòng ở sảnh ngoài.
-    /// Gắn trực tiếp lên Panel_RoomActions hoặc GameObject tương đương.
-    /// </summary>
     public class LobbyRoomActionsModule : MonoBehaviour
     {
         [Header("UI Controls")]
@@ -17,38 +13,6 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Button btnJoinRoom;
 
         public event Action<string, bool> OnRoomEntered;
-
-        private void Reset() => AutoBind();
-        private void Awake() => AutoBind();
-
-        private void AutoBind()
-        {
-            if (btnCreateRoom == null)
-            {
-                var tr = transform.Find("Card_Create_Room/Btn_CreateRoom") ??
-                         transform.Find("Card_Create_Room/Button") ??
-                         transform.Find("Card_Create_Room") ??
-                         transform.Find("Btn_CreateRoom");
-                if (tr != null) btnCreateRoom = tr.GetComponent<Button>();
-            }
-
-            if (inputJoinCode == null)
-            {
-                var tr = transform.Find("Card_Join_Room/Input_JoinCode") ??
-                         transform.Find("Card_Join_Room/InputField") ??
-                         transform.Find("Input_JoinCode");
-                if (tr != null) inputJoinCode = tr.GetComponent<TMP_InputField>();
-            }
-
-            if (btnJoinRoom == null)
-            {
-                var tr = transform.Find("Card_Join_Room/Btn_JoinRoom") ??
-                         transform.Find("Card_Join_Room/Btn_Join") ??
-                         transform.Find("Card_Join_Room/Button") ??
-                         transform.Find("Btn_JoinRoom");
-                if (tr != null) btnJoinRoom = tr.GetComponent<Button>();
-            }
-        }
 
         private void OnEnable()
         {
@@ -110,7 +74,6 @@ namespace OUTBREAK.Lobby
                 timeoutRoutine = null;
             }
         }
-        //
         private System.Collections.IEnumerator RoutineSafetyTimeout(string actionName)
         {
             yield return new WaitForSeconds(15f);

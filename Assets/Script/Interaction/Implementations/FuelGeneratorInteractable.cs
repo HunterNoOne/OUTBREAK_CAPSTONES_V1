@@ -5,39 +5,30 @@ using OUTBREAK.Game;
 
 namespace Outbreak.Interaction
 {
-    /// <summary>
-    /// Máy phát điện cần nạp nhiên liệu:
-    /// - Nạp đủ 3 lần đầu → hoàn thành nhiệm vụ phụ + bật điện toàn map.
-    /// - Sau đó mỗi lần nạp thêm 1 item → duy trì điện thêm [fuelDurationSeconds] giây.
-    /// - Khi hết nhiên liệu → điện tắt, tối trở lại.
-    /// </summary>
     public class FuelGeneratorInteractable : NetworkInteractableObject
     {
         [Header("Fuel Settings")]
         [SerializeField] private string requiredItemId = "item_energy";
-        [SerializeField] private int maxFuelNeeded = 3;                  // Số lần nạp để hoàn thành quest
-        [SerializeField] private float fuelDurationSeconds = 180f;       // Mỗi lần nạp duy trì bao lâu (giây)
+        [SerializeField] private int maxFuelNeeded = 3;
+        [SerializeField] private float fuelDurationSeconds = 180f;
 
         [Header("Visual & Audio Feedback")]
         [SerializeField] private GameObject activeVFX;
         [SerializeField] private AudioSource runningAudio;
         [SerializeField] private AudioSource insertFuelAudio;
 
-        // ── Networked State ─────────────────────────────────────────────
-        [Networked] public int NetworkedTotalFuelAdded { get; set; }      // Tổng số fuel đã nạp (tính quest)
-        [Networked] public NetworkBool NetworkedQuestCompleted { get; set; } // Quest đã hoàn thành chưa
-        [Networked] public TickTimer NetworkedFuelTimer { get; set; }     // Bộ đếm hết nhiên liệu
-        [Networked] public NetworkBool NetworkedIsBroken { get; set; }    // Máy đang bị Infected phá hoại
-        [Networked] public TickTimer NetworkedBrokenTimer { get; set; }   // Bộ đếm 120s hỏng
-        [Networked] public TickTimer NetworkedSabotageCooldown { get; set; } // Cooldown 60s sau khi sửa xong
+        [Networked] public int NetworkedTotalFuelAdded { get; set; }
+        [Networked] public NetworkBool NetworkedQuestCompleted { get; set; }
+        [Networked] public TickTimer NetworkedFuelTimer { get; set; }
+        [Networked] public NetworkBool NetworkedIsBroken { get; set; }
+        [Networked] public TickTimer NetworkedBrokenTimer { get; set; }
+        [Networked] public TickTimer NetworkedSabotageCooldown { get; set; }
 
         public const float SabotageCooldownSeconds = 60f;
         public const float BrokenDurationSeconds = 120f;
         public const float RepairHoldSeconds = 10f;
         public const float PowerCutExp = 15f;
 
-        // ── Convenience Properties ──────────────────────────────────────
-        /// <summary>true khi generator đang chạy (có điện)</summary>
         public bool IsRunning => (Object != null && Object.IsValid && Runner != null) && !IsBroken && NetworkedFuelTimer.IsRunning && !NetworkedFuelTimer.Expired(Runner);
 
         public bool IsBroken => (Object != null && Object.IsValid) && (bool)NetworkedIsBroken;
@@ -225,9 +216,6 @@ namespace Outbreak.Interaction
             RPC_SubmitFuel(player.Object.Id);
         }
 
-        /// <summary>
-        /// Kích hoạt phá hoại máy cấp điện (dùng cho cả RPC lẫn nút bấm QA Tester)
-        /// </summary>
         public void TriggerSabotage()
         {
             if (Object != null && Object.IsValid)
@@ -247,9 +235,6 @@ namespace Outbreak.Interaction
             Debug.Log("[FuelGenerator] Đã kích hoạt phá hoại máy cấp điện! Máy hỏng trong 120s.");
         }
 
-        /// <summary>
-        /// Kích hoạt sửa chữa máy cấp điện (dùng cho cả RPC lẫn nút bấm QA Tester)
-        /// </summary>
         public void TriggerRepair()
         {
             if (Object != null && Object.IsValid)

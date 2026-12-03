@@ -1,17 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Outbreak.UI;
-using Fusion;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Hành vi Súng Điện Tê Liệt (item_electric_pistol).
-    /// - Bắn thẳng vào tâm hồng tâm Crosshair giữa màn hình.
-    /// - Gây TÊ LIỆT (Stun) Infected trong 4.0 giây.
-    /// - Mỗi lần nạp chỉ bắn được 1 phát duy nhất (Durability: 1 -> 0).
-    /// - Khi hết pin, bấm [R] để tiêu hao 1 cục Pin (item_battery) trong túi đồ nạp lại.
-    /// </summary>
     public class ElectricPistolBehavior : IItemBehavior
     {
         public const string ItemIdValue = "item_electric_pistol";
@@ -32,13 +24,11 @@ namespace Outbreak.Inventory.ItemBehaviors
             var invMgr = user.GetComponent<InventoryManager>() ?? user.GetComponentInChildren<InventoryManager>();
             var playerCtrl = user.GetComponent<PlayerController>() ?? user.GetComponentInChildren<PlayerController>();
 
-            // 1. Kiểm tra Cooldown giữa các lần bóp cò
             if (_nextFireTimes.TryGetValue(userId, out float nextTime) && now < nextTime)
             {
                 return false;
             }
 
-            // 2. Kiểm tra Pin trong súng (Durability)
             int currentSlot = invMgr != null ? invMgr.SelectedSlotIndex : -1;
             if (invMgr != null && currentSlot >= 0 && currentSlot < InventoryManager.INVENTORY_SIZE)
             {
@@ -57,7 +47,6 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             _nextFireTimes[userId] = now + CooldownSeconds;
 
-            // 3. Xác định tia ngắm (Ray) đồng bộ trên Server / StateAuthority
             Vector3 origin = user.transform.position + Vector3.up * 1.5f;
             Vector3 forward = user.transform.forward;
 
@@ -91,9 +80,6 @@ namespace Outbreak.Inventory.ItemBehaviors
             Vector3 impactNormal = -forward;
             bool hitInfected = false;
 
-            // 4. Hit Detection:
-            // Quét tia đạn điện với bán kính hào quang điện 0.55m
-            // và cho phép va chạm cả Trigger (vì Collider chính của Player_V2 là Trigger CapsuleCollider)
             RaycastHit[] hits = Physics.SphereCastAll(origin, 0.55f, forward, FireRange, ~0, QueryTriggerInteraction.Collide);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
@@ -101,18 +87,15 @@ namespace Outbreak.Inventory.ItemBehaviors
             {
                 if (h.collider == null) continue;
 
-                // Bỏ qua chính người bắn hoặc con của người bắn
                 if (h.collider.transform.IsChildOf(user.transform) || h.collider.gameObject == user)
                     continue;
 
-                // Resolve Collider trúng đạn về đúng Network Object / Controller
                 var targetInfected = h.collider.GetComponentInParent<Outbreak.Infected.InfectedController>();
                 var targetPlayer = h.collider.GetComponentInParent<PlayerController>();
                 var targetState = h.collider.GetComponentInParent<OUTBREAK.Game.PlayerState>();
 
                 if (targetInfected != null && targetInfected.gameObject != user)
                 {
-                    // Kiểm tra tính hợp lệ của Infected NetworkObject
                     if (targetInfected.Object != null && targetInfected.Object.IsValid)
                     {
                         targetPoint = h.point != Vector3.zero ? h.point : (origin + forward * h.distance);
@@ -125,7 +108,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
                 else if (targetPlayer != null && targetPlayer.gameObject != user)
                 {
-                    // Bắn trúng Player: Choáng Infected Player (hoặc áp dụng hiệu ứng cho người chơi nếu hợp lệ)
                     if (targetPlayer.Object != null && targetPlayer.Object.IsValid)
                     {
                         bool isTargetInfected = targetState != null && targetState.IsInfected;
@@ -143,8 +125,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
                 else
                 {
-                    // Nếu trúng vật cản môi trường (tường, cửa, sàn...) không phải trigger
-                    // Dừng ngay lập tức tại bề mặt va chạm, đạn không xuyên qua và không gây stun cho ai
                     if (!h.collider.isTrigger)
                     {
                         targetPoint = h.point != Vector3.zero ? h.point : (origin + forward * h.distance);
@@ -155,7 +135,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
             }
 
-            // 5. Đồng bộ hiệu ứng hình ảnh & âm thanh đến tất cả người chơi qua RPC trên StateAuthority
             Vector3 muzzlePoint = origin + forward * 0.45f;
             if (pCam != null && pCam.Camera != null)
             {
@@ -171,27 +150,14 @@ namespace Outbreak.Inventory.ItemBehaviors
                 PlayFXOnClient(user, muzzlePoint, targetPoint, impactNormal);
             }
 
-            // 6. Trừ hết pin súng (1 phát bắn = hết pin)
             if (invMgr != null && currentSlot >= 0)
             {
                 invMgr.UpdateItemDurability(currentSlot, 0f);
             }
 
-            // 7. Đồng bộ thông báo Toast đến chính người bắn qua RPC
             if (playerCtrl != null)
             {
                 playerCtrl.RPC_NotifyAttackerHit(hitInfected);
-            }
-            else if (playerCtrl != null && playerCtrl.HasInputAuthority)
-            {
-                if (hitInfected)
-                {
-                    ItemToastNotificationUI.ShowNotification("⚡ HIT! Monster STUNNED for 4.0s! (Press [R] to reload Battery)");
-                }
-                else
-                {
-                    ItemToastNotificationUI.ShowNotification("⚡ Fired stun shot! Gun out of ammo (Press [R] to reload Battery)");
-                }
             }
 
             return true;
@@ -236,7 +202,6 @@ namespace Outbreak.Inventory.ItemBehaviors
             impactObj.transform.position = point;
             if (normal != Vector3.zero) impactObj.transform.rotation = Quaternion.LookRotation(normal);
 
-            // Tạo tia lửa chớp điện tại điểm va chạm
             var light = impactObj.AddComponent<Light>();
             light.type = LightType.Point;
             light.range = 3.5f;

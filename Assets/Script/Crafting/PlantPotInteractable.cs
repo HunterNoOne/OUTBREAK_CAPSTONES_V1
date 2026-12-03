@@ -8,9 +8,6 @@ using UnityEngine.UI;
 
 namespace Outbreak.Crafting
 {
-    /// <summary>
-    /// Một chậu mẫu: trồng hạt, lớn theo thời gian, thu hoạch mẫu cây để chế vaccine.
-    /// </summary>
     public sealed class PlantPotInteractable : NetworkInteractableObject
     {
         public const string SeedItemId = "item_seed";

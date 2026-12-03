@@ -8,9 +8,6 @@ using TMPro;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Quản lý chế độ Xem trước / Bay 3D (Free-Cam Preview) cho các Map trong Shop trước khi mua.
-    /// </summary>
     public class MapPreviewManager : MonoBehaviour
     {
         public static MapPreviewManager Instance { get; private set; }
@@ -74,7 +71,6 @@ namespace OUTBREAK.Lobby
 
         private void SetupPreviewCamera()
         {
-            // Tắt các camera & AudioListener cũ trong scene để tránh xung đột
             foreach (var cam in FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (cam.gameObject != gameObject)
@@ -91,7 +87,6 @@ namespace OUTBREAK.Lobby
             previewCam = camGo.AddComponent<Camera>();
             camGo.AddComponent<AudioListener>();
 
-            // Đặt vị trí trên cao nhìn bao quát map
             previewCam.transform.position = new Vector3(0f, 25f, -30f);
             previewCam.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             previewCam.farClipPlane = 1000f;
@@ -104,7 +99,6 @@ namespace OUTBREAK.Lobby
             var mouse = Mouse.current;
             var kb = Keyboard.current;
 
-            // Giữ chuột phải để xoay góc nhìn 3D
             if (mouse != null && mouse.rightButton.isPressed)
             {
                 Vector2 delta = mouse.delta.ReadValue();
@@ -114,7 +108,6 @@ namespace OUTBREAK.Lobby
                 previewCam.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             }
 
-            // WASD / QE để bay quanh map, ESC để quay lại sảnh
             if (kb != null)
             {
                 if (kb.escapeKey.wasPressedThisFrame)
@@ -138,7 +131,6 @@ namespace OUTBREAK.Lobby
 
         private void BuildPreviewOverlayUI()
         {
-            // Đảm bảo luôn có EventSystem để nút bấm hoạt động
             if (FindFirstObjectByType<EventSystem>() == null)
             {
                 var esGo = new GameObject("Preview_EventSystem");
@@ -155,7 +147,6 @@ namespace OUTBREAK.Lobby
             canvasGo.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            // Nút Quay lại sảnh tối giản ở góc trên phải
             var btnGo = new GameObject("Btn_BackToLobby");
             btnGo.transform.SetParent(canvasGo.transform, false);
             var btnImg = btnGo.AddComponent<Image>();
@@ -183,7 +174,6 @@ namespace OUTBREAK.Lobby
             btnTxtRt.offsetMin = Vector2.zero;
             btnTxtRt.offsetMax = Vector2.zero;
 
-            // Hướng dẫn nhỏ gọn ở cạnh dưới
             var txtGo = new GameObject("Txt_Hint");
             txtGo.transform.SetParent(canvasGo.transform, false);
             var txt = txtGo.AddComponent<TextMeshProUGUI>();

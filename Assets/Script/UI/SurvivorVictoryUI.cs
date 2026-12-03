@@ -179,10 +179,10 @@ namespace Outbreak.UI
 
         /// <summary>
         /// Đảm bảo luôn có 1 instance SurvivorVictoryUI sẵn sàng.
-        /// Tìm trong Scene trước, nếu chưa có thì nạp từ Prefab trong Resources.
-        /// Không tự sinh UI bằng code để tôn trọng tuyệt đối Prefab chỉnh sửa thủ công trong Unity.
+        /// Tìm trong Scene trước, nếu chưa có thì khởi tạo từ Prefab đã gắn thủ công qua Inspector (SerializeField).
+        /// Không dùng Resources.Load theo đường dẫn cứng để đổi vị trí/tên prefab thoải mái.
         /// </summary>
-        public static SurvivorVictoryUI EnsureInstance()
+        public static SurvivorVictoryUI EnsureInstance(SurvivorVictoryUI prefabOverride = null)
         {
             if (Instance != null && Instance.gameObject != null)
                 return Instance;
@@ -194,20 +194,14 @@ namespace Outbreak.UI
                 return found;
             }
 
-            var prefab = Resources.Load<GameObject>(PrefabResourcePath);
-            if (prefab != null)
+            if (prefabOverride != null)
             {
-                var go = Object.Instantiate(prefab);
-                go.name = "SurvivorVictoryScreen";
-                Instance = go.GetComponent<SurvivorVictoryUI>();
-                if (Instance == null)
-                {
-                    Debug.LogError($"[SurvivorVictoryUI] Prefab tại 'Assets/Resources/{PrefabResourcePath}.prefab' thiếu component SurvivorVictoryUI!");
-                }
+                Instance = Object.Instantiate(prefabOverride);
+                Instance.name = prefabOverride.name;
                 return Instance;
             }
 
-            Debug.LogError($"[SurvivorVictoryUI] Không tìm thấy Prefab tại 'Assets/Resources/{PrefabResourcePath}.prefab' và không có instance nào trong Scene. Hãy đặt Prefab vào Resources/UI hoặc dùng menu 'Outbreak/UI Builders/Build Survivor Victory UI' để tạo mới.");
+            Debug.LogError("[SurvivorVictoryUI] Chưa gán 'survivorVictoryPrefab' trong Inspector của TaskManager và không có instance nào trong Scene!");
             return null;
         }
 

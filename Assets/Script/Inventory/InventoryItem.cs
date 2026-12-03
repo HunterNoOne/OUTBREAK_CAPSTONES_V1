@@ -10,7 +10,7 @@ namespace Outbreak.Inventory
         
         public int Amount;
 
-        public float Durability; // Lượng pin / độ bền
+        public float Durability;
 
         public bool IsEmpty => ItemId.ToString() == string.Empty || Amount <= 0;
     }

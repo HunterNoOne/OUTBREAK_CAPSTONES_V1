@@ -59,10 +59,10 @@
     <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\InfectedVfxPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\SetupPlayerStatusHUD.cs" />
-    <Compile Include="Assets\Script\CircuitMinigame\Editor\CircuitCanvasBuilderEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\WalkingStickFixer.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskUIPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ElectricPistolSetupEditor.cs" />
+    <Compile Include="Assets\Editor\Migration\GenerateCircuitLevelsEditor.cs" />
     <Compile Include="Assets\Editor\Windows\ProceduralMapGenerator.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\PlayerTalkingIndicatorEditor.cs" />
     <Compile Include="Assets\Script\Editor\StunOverlayUIBuilderEditor.cs" />
@@ -100,6 +100,7 @@
     <Compile Include="Assets\Editor\UIBuilders\LoginUIAlignmentFixer.cs" />
     <Compile Include="Assets\Editor\UIBuilders\TacticalMinimapBuilderEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\DCATabletItemBuilder.cs" />
+    <Compile Include="Assets\Script\Tasks\CircuitMinigame\Editor\CircuitCanvasBuilderEditor.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\PureLogicGuardsTests.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\GameTaskObjectEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\CreateCleanLoginUI.cs" />
@@ -108,6 +109,7 @@
     <Compile Include="Assets\Editor\GameplayBuilders\CraftingContentPreview.cs" />
     <Compile Include="Assets\Editor\UIBuilders\UserProfileHUDSetup.cs" />
     <Compile Include="Assets\Editor\Utilities\StandaloneIconConverter.cs" />
+    <Compile Include="Assets\Editor\Migration\SetupSquadScrollViewEditor.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\InventoryUIManagerEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InventoryUIBuilderEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\PlantExampleBuilder.cs" />

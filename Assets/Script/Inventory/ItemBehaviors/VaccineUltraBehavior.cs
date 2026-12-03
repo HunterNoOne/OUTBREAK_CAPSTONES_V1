@@ -4,11 +4,6 @@ using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Hành vi sử dụng Vắc-xin Đặc Hiệu Cứu Viện (item_vaccine_ultra).
-    /// Bơm/tiêm chính xác vào Infected ở khoảng cách gần (~1.8m).
-    /// Biến Infected thành người / giải phóng quái. Nếu sạch bóng Infected -> Kích hoạt Thắng Trận (Win Game).
-    /// </summary>
     public class VaccineUltraBehavior : IItemBehavior
     {
         public const string ItemIdValue = "item_vaccine_ultra";
@@ -20,7 +15,6 @@ namespace Outbreak.Inventory.ItemBehaviors
         {
             if (user == null) return false;
 
-            // Bắn Raycast cự ly gần 1.8m từ tâm camera hoặc từ mặt nhân vật
             Ray ray = Camera.main != null
                 ? Camera.main.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f))
                 : new Ray(user.transform.position + Vector3.up * 1.4f, user.transform.forward);
@@ -31,7 +25,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 return false;
             }
 
-            // Tìm component Infected hoặc PlayerState bị nhiễm bệnh trên mục tiêu trúng đòn
             var targetState = hit.collider.GetComponentInParent<PlayerState>();
             var targetInfectedAbility = hit.collider.GetComponentInParent<InfectedAbilityController>();
             var targetInfectedCtrl = hit.collider.GetComponentInParent<Outbreak.Infected.InfectedController>();
@@ -46,7 +39,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 return false;
             }
 
-            // Thanh lọc và giải cứu mục tiêu
             if (targetState != null && targetState.IsInfected)
             {
                 targetState.CureInfected();
@@ -59,7 +51,6 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             PlayInjectionSFX(user);
 
-            // Kiểm tra số lượng quái Infected còn lại trong trận đấu (cả người chơi biến thành Infected và quái AI)
             int activeInfectedCount = 0;
             var playerStates = Object.FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
             foreach (var ps in playerStates)
@@ -79,13 +70,17 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
             }
 
-            // Nếu toàn bộ quái vật đã được thanh lọc -> SURVIVOR CHIẾN THẮNG
             if (activeInfectedCount <= 0)
             {
-                WinScreenUI.GetOrCreate().Show(MatchOutcome.ContainmentWin);
-
                 var taskMgr = Outbreak.Game.TaskManager.Instance;
-                if (taskMgr != null) taskMgr.TriggerGameWin();
+                if (taskMgr != null)
+                {
+                    taskMgr.TriggerGameWin();
+                }
+                else
+                {
+                    WinScreenUI.GetOrCreate().Show(MatchOutcome.ContainmentWin);
+                }
 
                 ItemToastNotificationUI.ShowNotification("🎉 MASTER VACCINE ADMINISTERED: FACILITY LIBERATED! VICTORY!");
             }

@@ -4,16 +4,6 @@ using Outbreak.Inventory;
 
 namespace Outbreak.Player
 {
-    /// <summary>
-    /// Bật/tắt ánh sáng của đèn pin đang cầm trên tay nhân vật.
-    /// HeldItemController đã tự lo spawn mô hình 3D vào ItemHoldPoint.
-    /// Script này chỉ việc tìm Light trong cái model đó và bật/tắt khi bấm F.
-    /// 
-    /// SETUP:
-    /// 1. Gắn script này vào PlayerController.
-    /// 2. Đảm bảo ItemData của đèn pin có dropPrefab có chứa Light (Spotlight) bên trong.
-    /// 3. Không cần gán gì thêm, script tự tìm HeldItemController và Light.
-    /// </summary>
     public class FlashlightController : NetworkBehaviour
     {
         [Header("Settings")]
@@ -22,12 +12,12 @@ namespace Outbreak.Player
         [Header("Battery & Light Settings")]
         [SerializeField] private float _maxBattery = 100f;
 #pragma warning disable CS0414
-        [SerializeField] private float _drainRate = 0f; // Pin vô hạn
+        [SerializeField] private float _drainRate = 0f;
         [SerializeField] private float _lowBatteryThreshold = 20f;
 #pragma warning restore CS0414
-        [SerializeField] private float _spotAngle = 55f; // Góc chiếu hình phễu
-        [SerializeField] private float _range = 25f; // Tầm chiếu xa
-        [SerializeField] private float _defaultIntensity = 2f; // Độ sáng tối đa
+        [SerializeField] private float _spotAngle = 55f;
+        [SerializeField] private float _range = 25f;
+        [SerializeField] private float _defaultIntensity = 2f;
 
         [Header("Audio Settings")]
 #pragma warning disable CS0414
@@ -60,7 +50,6 @@ namespace Outbreak.Player
         private float _currentBattery;
         
         private int _activeSlot = -1;
-        // ── FPS Opt: cache holdPoint để không GetComponentInChildren mỗi frame ──
         private Transform _cachedHoldPoint = null;
 
         [Networked, OnChangedRender(nameof(OnFlashlightStateChanged))]
@@ -96,7 +85,6 @@ namespace Outbreak.Player
 
         private void Update()
         {
-            // Luôn cập nhật tham chiếu Light từ model đang cầm trên tay cho cả Proxy và InputAuthority
             RefreshLightReference();
 
             if (_player == null || !_player.HasInputAuthority) return;
@@ -106,7 +94,6 @@ namespace Outbreak.Player
             _activeSlot = -1;
             if (_inventory != null)
             {
-                // Ưu tiên đèn pin đang được chọn trên tay (SelectedSlotIndex)
                 int sel = _inventory.SelectedSlotIndex;
                 if (sel >= 0 && sel < InventoryManager.INVENTORY_SIZE)
                 {
@@ -117,7 +104,6 @@ namespace Outbreak.Player
                     }
                 }
                 
-                // Nếu không cầm trên tay, lấy đại cái đầu tiên tìm thấy trong túi
                 if (_activeSlot == -1)
                 {
                     _inventory.HasItem(flashlightItemId, out _activeSlot);
@@ -126,29 +112,23 @@ namespace Outbreak.Player
 
             _hasFlashlight = _activeSlot != -1;
 
-            // Nếu vừa mới móc ra / nhặt được -> Đọc ngay mức pin từ túi đồ
             if (_hasFlashlight && !hadFlashlight)
             {
                 _currentBattery = _inventory.Items[_activeSlot].Durability;
             }
 
-            // Không tự động bật đèn pin khi nhặt lên nữa để tránh lỗi.
-            // Bỏ đèn pin khỏi túi → tắt ánh sáng
             if (hadFlashlight && !_hasFlashlight)
                 SetFlashlight(false);
 
-            // Bấm F để bật/tắt
             if (UnityEngine.InputSystem.Keyboard.current != null &&
                 UnityEngine.InputSystem.Keyboard.current.fKey.wasPressedThisFrame)
             {
-                // Bật/tắt nếu nhân vật có đèn pin trong túi hoặc đang cầm trên tay
                 if (_hasFlashlight)
                 {
                     SetFlashlight(!_isOn);
                 }
             }
 
-            // Đèn pin pin vô hạn
             HandleBattery();
         }
 
@@ -156,7 +136,6 @@ namespace Outbreak.Player
         {
             if (!_isOn || !_hasFlashlight) return;
 
-            // Cơ chế pin vô hạn: luôn giữ mức pin tối đa và độ sáng ổn định không nhấp nháy
             _currentBattery = _maxBattery;
 
             if (_currentLight != null && Mathf.Abs(_currentLight.intensity - _defaultIntensity) > 0.01f)
@@ -165,32 +144,23 @@ namespace Outbreak.Player
             }
         }
 
-        /// <summary>
-        /// Tìm Light component bên trong mô hình đang được HeldItemController spawn ra.
-        /// ── FPS Opt: chỉ GetComponentInChildren khi holdPoint thay đổi ──
-        /// </summary>
         private void RefreshLightReference()
         {
             if (_heldItem == null) return;
 
-            // Lấy Transform ItemHoldPoint
             Transform holdPoint = _heldItem.itemHoldPoint;
             if (holdPoint == null) return;
 
-            // ── FPS Opt: chỉ scan lại nếu holdPoint thay đổi (ví dụ: đổi weapon) ──
             if (holdPoint == _cachedHoldPoint && _currentLight != null) return;
             _cachedHoldPoint = holdPoint;
 
-            // Tìm Light trong các child của holdPoint
             Light found = holdPoint.GetComponentInChildren<Light>();
 
             if (found != _currentLight)
             {
-                // Model mới được spawn → cập nhật tham chiếu và áp lại trạng thái
                 _currentLight = found;
                 if (_currentLight != null)
                 {
-                    // Ép kiểu ánh sáng thành dạng hình phễu (Spotlight)
                     _currentLight.type = LightType.Spot;
                     _currentLight.spotAngle = _spotAngle;
                     _currentLight.range = _range;
@@ -200,16 +170,10 @@ namespace Outbreak.Player
             }
         }
 
-        /// <summary>
-        /// Ổn định hướng chiếu sáng của đèn pin để giữ ánh sáng đứng yên trước mặt,
-        /// triệt tiêu hoàn toàn rung lắc từ animation vung tay của nhân vật khi di chuyển hoặc chạy.
-        /// Chạy trong LateUpdate() để ghi đè transform sau khi Animator đã xử lý xong các bone.
-        /// </summary>
         private void StabilizeFlashlightBeam()
         {
             if (!_stabilizeLight || _currentLight == null || !_isOn) return;
 
-            // ── Local Player (Người chơi đang trực tiếp điều khiển) ──
             if (_player != null && _player.HasInputAuthority)
             {
                 if (_playerCamera == null)
@@ -222,7 +186,6 @@ namespace Outbreak.Player
                 Camera cam = (_playerCamera != null && _playerCamera.Camera != null) ? _playerCamera.Camera : Camera.main;
                 if (cam != null)
                 {
-                    // 1. Khóa hoặc làm mượt góc xoay theo Camera (rọi thẳng vào tâm màn hình)
                     if (_lockRotationToCamera)
                     {
                         Quaternion targetRot = cam.transform.rotation;
@@ -236,7 +199,6 @@ namespace Outbreak.Player
                         }
                     }
 
-                    // 2. Ổn định vị trí phát sáng (ngang ngực/vai người chơi)
                     if (_stabilizePositionForLocal)
                     {
                         Vector3 targetPos = cam.transform.position +
@@ -247,10 +209,8 @@ namespace Outbreak.Player
                     }
                 }
             }
-            // ── Remote Player (Đồng đội nhìn thấy nhân vật này) ──
             else
             {
-                // Giữ nguồn sáng trên tay model, nhưng hướng rọi thẳng về trước mặt thân nhân vật
                 Transform rootT = _player != null ? _player.transform : transform;
                 _currentLight.transform.rotation = rootT.rotation;
             }
@@ -271,11 +231,6 @@ namespace Outbreak.Player
             }
         }
 
-        // ---- API cho việc sạc pin ---- //
-        
-        /// <summary>
-        /// Gọi hàm này khi dùng Item Pin để sạc
-        /// </summary>
         public void RechargeBattery(float amount)
         {
             _currentBattery += amount;

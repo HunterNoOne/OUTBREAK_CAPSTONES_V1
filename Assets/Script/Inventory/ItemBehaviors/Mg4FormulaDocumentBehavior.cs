@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>Right-click / F: open the official assembled formula sheet from inventory (non-consumable).</summary>
     public sealed class Mg4FormulaDocumentBehavior : IItemBehavior
     {
         public string ItemId => Mg4FormulaItems.Complete;

@@ -1,15 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Điều phối và định tuyến hành vi vật phẩm (Modular Item Behaviors).
-    /// Giúp tách biệt logic từng item khỏi InventoryManager (tuân thủ SRP/OCP).
-    /// Đảm bảo khi dùng thành công (Execute == true), Toast Notification luôn được kích hoạt.
-    /// </summary>
     public static class ItemBehaviorDispatcher
     {
         private static readonly Dictionary<string, IItemBehavior> _registry =
@@ -44,14 +38,6 @@ namespace Outbreak.Inventory.ItemBehaviors
             _registry[behavior.ItemId] = behavior;
         }
 
-        /// <summary>
-        /// Thử thực thi hành vi tương ứng với ItemId.
-        /// </summary>
-        /// <param name="itemId">Mã vật phẩm (ví dụ: 'item_adrenaline', 'item_gloves')</param>
-        /// <param name="user">GameObject người chơi</param>
-        /// <param name="itemData">Dữ liệu ScriptableObject của vật phẩm</param>
-        /// <param name="shouldConsume">Đầu ra: Có tiêu hao vật phẩm trong túi đồ không</param>
-        /// <returns>True nếu hành vi tồn tại và thực thi thành công</returns>
         public static bool TryExecute(string itemId, GameObject user, ItemData itemData, out bool shouldConsume)
         {
             shouldConsume = true;
@@ -59,7 +45,6 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             if (_registry.TryGetValue(itemId, out var behavior))
             {
-                // Gậy gỗ, Radar, Súng điện, Tài liệu công thức MG4 và Quiz Tablet là công cụ dùng nhiều lần, không tiêu hao khi kích hoạt
                 if (behavior is WalkingStickBehavior
                     || behavior is RadarBehavior
                     || behavior is ElectricPistolBehavior

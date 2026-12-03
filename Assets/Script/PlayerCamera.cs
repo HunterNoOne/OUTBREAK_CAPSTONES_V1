@@ -200,6 +200,8 @@ public class PlayerCamera : NetworkBehaviour
             if (playerCamera != null && playerCamera.transform.IsChildOf(transform))
             {
                 playerCamera.enabled = false;
+                if (playerCamera.TryGetComponent<AudioListener>(out var listener))
+                    listener.enabled = false;
                 if (Object != null && Object.IsValid)
                     playerCamera.gameObject.SetActive(false);
             }
@@ -274,6 +276,8 @@ public class PlayerCamera : NetworkBehaviour
             playerCamera.depth = 10f; // Ưu tiên cao hơn mọi static camera trong scene
             playerCamera.gameObject.SetActive(true);
             playerCamera.enabled = true;
+            if (playerCamera.TryGetComponent<AudioListener>(out var listener))
+                listener.enabled = true;
             playerCamera.tag = "MainCamera";
 
             _cameraPlayerState = GetComponent<OUTBREAK.Game.PlayerState>();
@@ -528,7 +532,8 @@ public class PlayerCamera : NetworkBehaviour
             || Outbreak.CircuitMinigame.CircuitMinigameManager.IsMinigameActive
             || QuizUIController.IsQuizOpen
             || Outbreak.UI.FormulaOverlayMinigameUI.IsOpen
-            || OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen)
+            || OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen
+            || (OUTBREAK.DCA.DCADashboardController.Instance != null && OUTBREAK.DCA.DCADashboardController.Instance.IsDashboardOpen))
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

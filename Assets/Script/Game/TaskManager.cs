@@ -111,6 +111,12 @@ namespace Outbreak.Game
         [SerializeField] private float act3Deadline = 1140f;   // 19:00
         [SerializeField] private float totalMatchTime = 1500f; // 25:00
 
+        [Header("Endgame Win UI Prefabs (Gắn Thủ Công)")]
+        [Tooltip("Prefab màn hình chiến thắng phe Survivor/DCA (SurvivorVictoryScreen).")]
+        [SerializeField] private SurvivorVictoryUI survivorVictoryPrefab;
+        [Tooltip("Prefab màn hình chiến thắng phe Infected (WinScreenUI).")]
+        [SerializeField] private WinScreenUI infectedWinPrefab;
+
         private ChangeDetector _changeDetector;
         private float _overdueTickTimer = 0f;
         private float _survivorCheckTimer = 0f;
@@ -436,14 +442,18 @@ namespace Outbreak.Game
         {
             if (survivorWin)
             {
-                var victoryUI = Outbreak.UI.SurvivorVictoryUI.EnsureInstance();
+                var victoryUI = Outbreak.UI.SurvivorVictoryUI.EnsureInstance(survivorVictoryPrefab);
                 if (victoryUI != null)
                 {
                     victoryUI.ShowVictory(SelectedHelipadIndex, ElapsedTime);
                     return;
                 }
 
-                WinScreenUI.GetOrCreate().Show(MatchOutcome.ContainmentWin);
+                var fallbackWinUI = WinScreenUI.GetOrCreate(infectedWinPrefab);
+                if (fallbackWinUI != null)
+                {
+                    fallbackWinUI.Show(MatchOutcome.ContainmentWin);
+                }
                 return;
             }
 

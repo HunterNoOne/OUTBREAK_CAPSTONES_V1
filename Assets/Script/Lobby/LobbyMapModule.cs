@@ -4,10 +4,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Module quản lý chọn bản đồ và đồng bộ viền sáng giữa Host và Client.
-    /// Gắn trực tiếp lên Panel_MapSelection.
-    /// </summary>
     public class LobbyMapModule : MonoBehaviour
     {
         [Header("Map Buttons")]
@@ -29,69 +25,8 @@ namespace OUTBREAK.Lobby
 
         private bool isHost = true;
 
-        private void Reset() => AutoBind();
-        private void Awake() => AutoBind();
-
-        private void AutoBind()
-        {
-            if (btnMapResearchLab == null)
-            {
-                var tr = transform.Find("Btn_Map_ResearchLab");
-                if (tr != null) btnMapResearchLab = tr.GetComponent<Button>();
-            }
-
-            if (btnMapSchool == null)
-            {
-                var tr = transform.Find("Btn_Map_Forest");
-                if (tr != null) btnMapSchool = tr.GetComponent<Button>();
-            }
-
-            if (btnMapResearchLab != null)
-            {
-                if (highlightLab == null)
-                {
-                    var hl = btnMapResearchLab.transform.Find("Selection_Outline") 
-                          ?? btnMapResearchLab.transform.Find("Selection_Border")
-                          ?? btnMapResearchLab.transform.Find("Highlight");
-                    if (hl != null) highlightLab = hl.gameObject;
-                }
-
-                if (badgeLab == null)
-                {
-                    var b = btnMapResearchLab.transform.Find("Badge");
-                    if (b != null)
-                    {
-                        badgeLab = b.gameObject;
-                        txtBadgeLab = b.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
-                    }
-                }
-            }
-
-            if (btnMapSchool != null)
-            {
-                if (highlightSchool == null)
-                {
-                    var hl = btnMapSchool.transform.Find("Selection_Outline") 
-                          ?? btnMapSchool.transform.Find("Selection_Border")
-                          ?? btnMapSchool.transform.Find("Highlight");
-                    if (hl != null) highlightSchool = hl.gameObject;
-                }
-
-                if (badgeSchool == null)
-                {
-                    var b = btnMapSchool.transform.Find("Badge");
-                    if (b != null)
-                    {
-                        badgeSchool = b.gameObject;
-                        txtBadgeSchool = b.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
-                    }
-                }
-            }
-        }
-
         private void OnEnable()
         {
-            AutoBind();
             if (btnMapResearchLab != null) btnMapResearchLab.onClick.AddListener(() => OnMapButtonClicked(0));
             if (btnMapSchool != null) btnMapSchool.onClick.AddListener(() => OnMapButtonClicked(1));
             LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
@@ -133,7 +68,6 @@ namespace OUTBREAK.Lobby
             SetMapIndex(index);
             Debug.Log($"<color=#00F5FF>[MapModule] Host choose map {index + 1}</color>");
 
-            // Đồng bộ map sang tất cả Client qua Fusion
             var hostPlayer = LobbyPlayer3D.GetHostPlayer();
             if (hostPlayer != null)
             {
@@ -160,11 +94,9 @@ namespace OUTBREAK.Lobby
         {
             bool isMap0 = SelectedMapIndex == 0;
 
-            // 1. Viền sáng bao quanh Map đã chọn
             if (highlightLab != null) highlightLab.SetActive(isMap0);
             if (highlightSchool != null) highlightSchool.SetActive(!isMap0);
 
-            // Đổi màu viền sang Vàng / Cyan nổi bật
             if (btnMapResearchLab != null)
             {
                 var borderImg = btnMapResearchLab.GetComponent<Image>();
@@ -176,7 +108,6 @@ namespace OUTBREAK.Lobby
                 if (borderImg != null) borderImg.color = !isMap0 ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(0.2f, 0.3f, 0.4f, 0.5f);
             }
 
-            // 2. Chữ và Huy hiệu Badge (ĐÃ CHỌN / KHUYÊN DÙNG)
             if (badgeLab != null)
             {
                 var img = badgeLab.GetComponent<Image>();
@@ -197,7 +128,7 @@ namespace OUTBREAK.Lobby
                 {
                     if (!map2Purchased)
                     {
-                        img.color = new Color(0.6f, 0.15f, 0.15f, 0.95f); // Đỏ cảnh báo chưa mua
+                        img.color = new Color(0.6f, 0.15f, 0.15f, 0.95f);
                     }
                     else
                     {
