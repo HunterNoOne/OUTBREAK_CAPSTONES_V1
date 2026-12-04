@@ -107040,7 +107040,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679276917221319294, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 2147483647
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -7737361673449913760, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_LocalScale.y
@@ -107052,11 +107052,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -6283527214665173086, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 2147483647
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -5265861548472608120, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 2147483647
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -3759537339974302715, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_LocalScale.y
@@ -107072,15 +107072,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -899312110663069920, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 2147483647
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -491778404461241265, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 2147483647
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1983155395226675226, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 2147483647
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3467122791464690467, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_LocalScale.y
@@ -107096,7 +107096,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7398382964837982602, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 126
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8128668236925612103, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_Name
@@ -107104,7 +107104,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8128668236925612103, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 2147483647
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8897093224900880590, guid: aa9812415cff2c14a865ae093ec37d9b, type: 3}
       propertyPath: m_LocalScale.x

@@ -104,6 +104,8 @@ public partial class PlayerStatusHUD : MonoBehaviour
     public GameObject incapacitatedBanner;
 
     private PlayerState _source;
+    private bool _lastIncapacitatedVisible;
+    private float _activeIncapacitationDuration;
 
     public PlayerState Source => _source;
 
@@ -116,6 +118,17 @@ public partial class PlayerStatusHUD : MonoBehaviour
         if (damagePanel != null)
         {
             damagePanel.SetActive(showDamagePanel);
+        }
+        SetIncapacitationVisible(false);
+    }
+
+    private void OnDestroy()
+    {
+        if (_source != null)
+        {
+            _source.OnStatusUpdated -= HandleStatusUpdated;
+            _source.OnIncapacitatedChanged -= HandleIncapacitatedChanged;
+            _source.OnTierChanged -= HandleTierChanged;
         }
     }
 
@@ -243,17 +256,47 @@ public partial class PlayerStatusHUD : MonoBehaviour
             diseaseIcon.color = c;
         }
 
-        // Cập nhật đồng hồ gục ngã mỗi frame
-        if (_source != null && _source.Object != null && _source.Object.IsValid && _source.IsIncapacitated)
+        UpdateIncapacitationUI();
+    }
+
+    private void UpdateIncapacitationUI()
+    {
+        bool valid = _source != null && _source.Object != null && _source.Object.IsValid;
+        bool showIncap = valid && !_source.IsInfected && _source.IsIncapacitated;
+
+        if (showIncap != _lastIncapacitatedVisible)
         {
-            float remaining = Mathf.Max(0, _source.IncapacitationTimer);
-
-            if (incapacitationTimerText != null)
-                incapacitationTimerText.text = $"{remaining:F1}s";
-
-            if (incapacitationTimerFill != null)
-                incapacitationTimerFill.fillAmount = remaining / maxIncapacitationTime;
+            SetIncapacitationVisible(showIncap);
+            if (!showIncap)
+                _activeIncapacitationDuration = 0f;
         }
+
+        if (!showIncap)
+            return;
+
+        float remaining = Mathf.Max(0f, _source.IncapacitationTimer);
+        if (remaining > _activeIncapacitationDuration)
+            _activeIncapacitationDuration = remaining;
+
+        if (incapacitationTimerText != null)
+            incapacitationTimerText.text = $"{remaining:F1}s";
+
+        if (incapacitationTimerFill != null)
+        {
+            float denom = Mathf.Max(0.01f, _activeIncapacitationDuration > 0f ? _activeIncapacitationDuration : maxIncapacitationTime);
+            incapacitationTimerFill.fillAmount = Mathf.Clamp01(remaining / denom);
+        }
+    }
+
+    private void SetIncapacitationVisible(bool visible)
+    {
+        _lastIncapacitatedVisible = visible;
+
+        if (incapacitationPanel != null)
+            incapacitationPanel.SetActive(visible);
+
+        if (incapacitatedBanner != null)
+            incapacitatedBanner.SetActive(visible);
     }
 
     private void HandleStatusUpdated(float damagePercent, DiseaseType disease)
@@ -320,13 +363,11 @@ public partial class PlayerStatusHUD : MonoBehaviour
 
     private void HandleIncapacitatedChanged(bool isIncapacitated)
     {
-        if (incapacitationPanel != null)
-            incapacitationPanel.SetActive(isIncapacitated);
+        bool showIncap = isIncapacitated && _source != null && !_source.IsInfected;
+        SetIncapacitationVisible(showIncap);
+        if (!showIncap)
+            _activeIncapacitationDuration = 0f;
 
-        if (incapacitatedBanner != null)
-            incapacitatedBanner.SetActive(isIncapacitated);
-
-        // Cập nhật lại icon trung tâm khi trạng thái thay đổi
         if (_source != null)
             UpdateCenterIcon(_source.CurrentDisease);
     }

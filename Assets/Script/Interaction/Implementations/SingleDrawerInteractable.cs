@@ -1,4 +1,6 @@
 using Fusion;
+using OUTBREAK.Core;
+using OUTBREAK.Game;
 using UnityEngine;
 
 namespace Outbreak.Interaction
@@ -7,42 +9,29 @@ namespace Outbreak.Interaction
     public class SingleDrawerInteractable : NetworkInteractableObject
     {
         [Header("Drawer Info")]
-        [Tooltip("Tên hiển thị khi người chơi nhắm vào (ví dụ: Ngăn Kéo Trên, Ngăn Kéo Dưới)")]
         [SerializeField] private string drawerName = "Drawer";
 
         [Header("Animation Binding")]
-        [Tooltip("Animator chung của tủ đồ (nằm trên root armory_slider hoặc chính nó)")]
         [SerializeField] private Animator targetAnimator;
-
-        [Tooltip("Tên tham số Bool trong Animator cho riêng ngăn này (ví dụ: TopOpen, BottomOpen)")]
         [SerializeField] private string animatorBoolParam = "TopOpen";
 
         [Header("Audio & Effects")]
-        [Tooltip("Âm thanh khi kéo ngăn kéo ra")]
         [SerializeField] private AudioClip openSound;
-        [Tooltip("Âm thanh khi đẩy ngăn kéo vào")]
         [SerializeField] private AudioClip closeSound;
         [Range(0f, 1f)]
         [SerializeField] private float soundVolume = 0.8f;
-
-        [Tooltip("Bán kính phát tiếng động thu hút Infected khi mở ngăn kéo")]
         [SerializeField] private float noiseRadius = 12f;
 
         [Header("Items In Drawer (Vật Phẩm Trong Khay)")]
-        [Tooltip("Tự động tắt Collider của vật phẩm bên trong khi khay đóng để người chơi không nhặt xuyên tủ")]
         [SerializeField] private bool disableInnerItemsWhenClosed = true;
-
-        [Tooltip("Transform chứa các vật phẩm bên trong khay (mặc định là chính Transform này)")]
         [SerializeField] private Transform itemsContainer;
-
-        [Tooltip("Khi vật phẩm rơi vào khay này, tự động gắn vào khay để trượt theo khay (Mặc định tắt)")]
         [SerializeField] private bool attachDroppedItems = false;
 
         [Networked] public NetworkBool NetworkedIsOpen { get; set; }
 
-        private bool _localIsOpen = false;
+        private bool _localIsOpen;
         private AudioSource _audioSource;
-        private bool _lastAppliedState = false;
+        private bool _lastAppliedState;
 
         public string DrawerName => drawerName;
         public string AnimatorBoolParam => animatorBoolParam;
@@ -54,7 +43,7 @@ namespace Outbreak.Interaction
             {
                 if (Object != null && Object.IsValid)
                 {
-                    if (Runner != null && Runner.IsServer)
+                    if (HasStateAuthority)
                         NetworkedIsOpen = value;
                 }
                 else
@@ -68,39 +57,19 @@ namespace Outbreak.Interaction
         {
             interactionType = InteractType.Instant;
             if (maxInteractionDistance < 3.2f)
-            {
                 maxInteractionDistance = 3.2f;
-            }
 
             if (itemsContainer == null)
-            {
                 itemsContainer = transform;
-            }
 
-            // Tự động tìm Animator trên tủ cha nếu chưa gán
-            if (targetAnimator == null)
-            {
-                targetAnimator = GetComponentInParent<Animator>() ?? GetComponent<Animator>();
-            }
+            if (targetAnimator == null) targetAnimator = GetComponentInParent<Animator>();
+            if (targetAnimator == null) targetAnimator = GetComponent<Animator>();
 
-            // Đảm bảo có AudioSource
             if (Application.isPlaying)
-            {
                 _audioSource = GetComponent<AudioSource>();
-                if (_audioSource == null)
-                {
-                    _audioSource = gameObject.AddComponent<AudioSource>();
-                    _audioSource.spatialBlend = 1.0f;
-                    _audioSource.playOnAwake = false;
-                    _audioSource.minDistance = 1.2f;
-                    _audioSource.maxDistance = 18f;
-                }
-            }
 
-            // Đảm bảo khay có Collider để tia [E] nhắm trúng
             EnsureDrawerCollider();
 
-            // Cập nhật trạng thái đóng/mở ban đầu
             ApplyAnimationState(IsOpen, force: true);
             UpdateInnerItemColliders(IsOpen);
         }
@@ -108,10 +77,8 @@ namespace Outbreak.Interaction
         public override void Spawned()
         {
             base.Spawned();
-            if (targetAnimator == null)
-            {
-                targetAnimator = GetComponentInParent<Animator>() ?? GetComponent<Animator>();
-            }
+            if (targetAnimator == null) targetAnimator = GetComponentInParent<Animator>();
+            if (targetAnimator == null) targetAnimator = GetComponent<Animator>();
             ApplyAnimationState(IsOpen, force: true);
         }
 
@@ -120,9 +87,7 @@ namespace Outbreak.Interaction
             if (Object == null || !Object.IsValid)
             {
                 if (_lastAppliedState != IsOpen)
-                {
                     ApplyAnimationState(IsOpen, force: false);
-                }
             }
         }
 
@@ -132,23 +97,23 @@ namespace Outbreak.Interaction
             if (Object != null && Object.IsValid)
             {
                 if (_lastAppliedState != IsOpen)
-                {
                     ApplyAnimationState(IsOpen, force: false);
-                }
             }
         }
 
         public void ApplyAnimationState(bool open, bool force = false)
         {
+            bool changed = _lastAppliedState != open;
             _lastAppliedState = open;
 
             if (targetAnimator != null && targetAnimator.runtimeAnimatorController != null)
             {
                 if (!string.IsNullOrEmpty(animatorBoolParam))
-                {
                     targetAnimator.SetBool(animatorBoolParam, open);
-                }
             }
+
+            if (!force && changed)
+                PlaySound(open ? openSound : closeSound, soundVolume);
 
             UpdateInnerItemColliders(open);
         }
@@ -161,6 +126,9 @@ namespace Outbreak.Interaction
         public override bool CanInteract(PlayerController player)
         {
             if (player == null) return false;
+
+            var playerState = player.GetComponent<PlayerState>();
+            if (playerState != null && playerState.IsIncapacitated) return false;
 
             Vector3 playerPos = player.transform.position;
             float minDist = Vector3.Distance(transform.position, playerPos);
@@ -183,51 +151,44 @@ namespace Outbreak.Interaction
         {
             if (Object != null && Object.IsValid)
             {
-                if (Runner != null && !Runner.IsServer)
+                if (!HasStateAuthority)
                 {
                     RPC_ToggleDrawer();
                     return;
                 }
             }
 
-            ToggleDrawerInternal(player);
+            PlayerRef sourcePlayer = player != null && player.Object != null ? player.Object.InputAuthority : default;
+            ToggleDrawerInternal(sourcePlayer);
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_ToggleDrawer(RpcInfo info = default)
         {
-            ToggleDrawerInternal(null);
+            ToggleDrawerInternal(info.Source);
         }
 
-        private void ToggleDrawerInternal(PlayerController player)
+        private void ToggleDrawerInternal(PlayerRef sourcePlayer)
         {
             IsOpen = !IsOpen;
             ApplyAnimationState(IsOpen, force: false);
 
-            AudioClip clipToPlay = IsOpen ? openSound : closeSound;
-            PlaySound(clipToPlay, soundVolume);
-
-            if (Runner != null && Runner.IsServer)
-            {
-                PlayerRef sourcePlayer = player != null && player.Object != null ? player.Object.InputAuthority : default;
+            if (Object != null && Object.IsValid && HasStateAuthority)
                 Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, noiseRadius, Outbreak.Game.NoiseType.DoorInteract, sourcePlayer);
-            }
-
-            Debug.Log($"[SingleDrawer] {drawerName} ({(IsOpen ? "MỞ RA" : "ĐÓNG LẠI")})");
         }
 
         private void PlaySound(AudioClip clip, float vol)
         {
             if (clip == null) return;
 
+            float sfxVolume = PlayerPrefs.GetFloat(AudioSettingsController.PREF_SFX_VOLUME, 1f);
+            float finalVolume = Mathf.Clamp01(vol * sfxVolume);
+            if (finalVolume <= 0.001f) return;
+
             if (_audioSource != null)
-            {
-                _audioSource.PlayOneShot(clip, vol);
-            }
+                _audioSource.PlayOneShot(clip, finalVolume);
             else
-            {
-                AudioSource.PlayClipAtPoint(clip, transform.position, vol);
-            }
+                AudioSource.PlayClipAtPoint(clip, transform.position, finalVolume);
         }
 
         public void UpdateInnerItemColliders(bool open)
@@ -243,22 +204,14 @@ namespace Outbreak.Interaction
                 {
                     Collider[] itemCols = item.GetComponentsInChildren<Collider>(true);
                     foreach (var c in itemCols)
-                    {
                         c.enabled = open;
-                    }
                 }
             }
         }
 
-        private void OnCollisionEnter(Collision collision)
-        {
-            AttachItemIfDropped(collision.collider);
-        }
+        private void OnCollisionEnter(Collision collision) => AttachItemIfDropped(collision.collider);
 
-        private void OnTriggerEnter(Collider other)
-        {
-            AttachItemIfDropped(other);
-        }
+        private void OnTriggerEnter(Collider other) => AttachItemIfDropped(other);
 
         private void AttachItemIfDropped(Collider other)
         {
@@ -269,13 +222,9 @@ namespace Outbreak.Interaction
             {
                 itemPickup.transform.SetParent(transform, true);
 
-                // Nếu có Rigidbody, bật isKinematic để đồ nằm yên trong khay và trượt theo khay
                 var rb = itemPickup.GetComponent<Rigidbody>();
                 if (rb != null)
-                {
                     rb.isKinematic = true;
-                }
-                Debug.Log($"[SingleDrawer] Vật phẩm '{itemPickup.name}' đã được đặt an toàn vào {drawerName}!");
             }
         }
 
@@ -285,7 +234,8 @@ namespace Outbreak.Interaction
             if (col == null)
             {
                 var box = gameObject.AddComponent<BoxCollider>();
-                Renderer r = GetComponent<Renderer>() ?? GetComponentInChildren<Renderer>();
+                Renderer r = GetComponent<Renderer>();
+                if (r == null) r = GetComponentInChildren<Renderer>();
                 if (r != null)
                 {
                     box.center = transform.InverseTransformPoint(r.bounds.center);
@@ -328,9 +278,7 @@ namespace Outbreak.Interaction
         public void EditorPushIn()
         {
             if (_hasRecordedOriginalPos)
-            {
                 transform.localPosition = _originalLocalPos;
-            }
             _isEditorPulledOut = false;
         }
     }

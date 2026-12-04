@@ -595,9 +595,17 @@ namespace Outbreak.Inventory
             {
                 if (shouldConsume) DecrementOrRemoveSlot(slotIndex, item);
 
-                RPC_NotifyItemUsed();
-                RPC_NotifyItemUsedToOwner(data.itemId.ToString());
-                RPC_NotifyInventoryChanged();
+                string usedItemId = data.itemId ?? string.Empty;
+                if (IsNetworkActive)
+                {
+                    RPC_NotifyItemUsed(usedItemId);
+                    RPC_NotifyItemUsedToOwner(usedItemId);
+                    RPC_NotifyInventoryChanged();
+                }
+                else
+                {
+                    NotifyItemUsedLocal(usedItemId);
+                }
             }
 
             return used;
@@ -1098,9 +1106,20 @@ namespace Outbreak.Inventory
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RPC_NotifyItemUsed()
+        private void RPC_NotifyItemUsed(string itemId)
         {
-            GetComponentInChildren<PlayerHeldItemVisual>()?.TriggerUseAnimation();
+            NotifyItemUsedLocal(itemId);
+        }
+
+        private void NotifyItemUsedLocal(string itemId)
+        {
+            var heldVisual = GetComponentInChildren<PlayerHeldItemVisual>();
+            if (heldVisual != null)
+                heldVisual.TriggerUseAnimation();
+
+            var itemAudio = GetComponent<OUTBREAK.Audio.PlayerItemAudio>();
+            if (itemAudio != null)
+                itemAudio.PlayForItem(itemId);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]

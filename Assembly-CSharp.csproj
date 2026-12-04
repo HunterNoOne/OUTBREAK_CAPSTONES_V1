@@ -126,6 +126,7 @@
     <Compile Include="Assets\Script\Tasks\GeneratorPuzzle\Stage3_Frequency.cs" />
     <Compile Include="Assets\Script\Crafting\PlantPotInteractable.cs" />
     <Compile Include="Assets\Script\PlayerController.HUD.cs" />
+    <Compile Include="Assets\Script\Audio\PlayerItemAudio.cs" />
     <Compile Include="Assets\Script\UI\ElectricPistolAmmoHUD.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMapModule.cs" />
     <Compile Include="Assets\Script\Core\FrameRateManager.cs" />
@@ -146,6 +147,7 @@
     <Compile Include="Assets\Script\UI\TaskEntryUI.cs" />
     <Compile Include="Assets\Script\_Legacy\InfectedCombat.cs" />
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
+    <Compile Include="Assets\Script\Audio\PlayerFootstepAudio.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />
     <Compile Include="Assets\Script\_Legacy\InfectedInteractionDetector.cs" />

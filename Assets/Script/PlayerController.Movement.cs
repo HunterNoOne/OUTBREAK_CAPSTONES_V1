@@ -167,8 +167,10 @@ public partial class PlayerController
 
         _playerState?.ReportGroundContact(characterController != null && characterController.isGrounded && verticalVelocity <= 0f);
         float targetAnimSpeed;
-        if (isStunned_physics || isIncapacitated)
+        if (isStunned_physics)
             targetAnimSpeed = 0f;
+        else if (isIncapacitated)
+            targetAnimSpeed = horizontalMove.sqrMagnitude > 0.05f * 0.05f ? 0.5f : 0f;
         else if (!isMoving)
             targetAnimSpeed = 0f;
         else if (canRun)

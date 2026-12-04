@@ -316,6 +316,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
             if (candidate != null)
             {
                 if (ShouldIgnoreInteractable(candidate)) continue;
+                if (candidate is RescueInteractable && !candidate.CanInteract(playerController)) continue;
 
                 if (Vector3.Distance(transform.position, hit.collider.transform.position) <= 8f)
                     isAimingAtInteractable = true;
@@ -355,16 +356,19 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
             if (ShouldIgnoreInteractable(interactable) || !IsInteractableInRange(interactable))
                 continue;
+            if (interactable is RescueInteractable && !interactable.CanInteract(playerController))
+                continue;
 
             Vector3 toCol = col.transform.position - transform.position;
             toCol.y = 0f;
             float angle = Vector3.Angle(transform.forward, toCol.normalized);
-            bool isItemNearFeet = interactable is ItemPickupInteractable && toCol.magnitude <= 1.2f;
+            bool isNearFeet = (interactable is ItemPickupInteractable && toCol.magnitude <= 1.2f)
+                || (interactable is RescueInteractable && toCol.magnitude <= 1.8f);
 
             float maxAngle = (interactable is EBoxInteraction || interactable is FuelGeneratorInteractable || interactable is ITransformerBioLeakInteractable)
                              && infectedController != null
                 ? 100f : 65f;
-            if (angle > maxAngle && !isItemNearFeet)
+            if (angle > maxAngle && !isNearFeet)
                 continue;
 
             float d = Vector3.Distance(transform.position, col.transform.position);

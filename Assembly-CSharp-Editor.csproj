@@ -95,6 +95,7 @@
     <Compile Include="Assets\Editor\UIBuilders\InGameUISceneStylerEditor.cs" />
     <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
     <Compile Include="Assets\Editor\UIBuilders\WinScreenPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\Migration\SetupFootstepAudioEditor.cs" />
     <Compile Include="Assets\Editor\Utilities\FixVietnameseFont.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\TC07_CircuitMinigameTests.cs" />
     <Compile Include="Assets\Editor\UIBuilders\LoginUIAlignmentFixer.cs" />
@@ -122,6 +123,7 @@
     <Compile Include="Assets\Editor\UIBuilders\SurvivorVictoryPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\Windows\PowerAndActsSetupWizard.cs" />
+    <Compile Include="Assets\Editor\Migration\SetupItemAudioEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InfectedVitalsV2Preview.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InfectedVitalsV2Builder.cs" />
     <Compile Include="Assets\Script\Editor\ItemIconGenerator.cs" />
@@ -143,6 +145,7 @@
     <Compile Include="Assets\Editor\UIBuilders\QuizUISetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Script\Editor\AutoSnapToFloor.cs" />
+    <Compile Include="Assets\Editor\Migration\SetupZombieCrawlAnimatorEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\FourNewItemsBuilder.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\TC12_SabotageCooldownTests.cs" />
     <Compile Include="Assets\Editor\UIBuilders\QTEUISetup.cs" />
