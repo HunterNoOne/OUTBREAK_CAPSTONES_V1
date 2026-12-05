@@ -32,12 +32,18 @@ public class AuthController : ControllerBase
     [EnableRateLimiting("auth-general")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         var (success, message, data) = await _authService.LoginWithEmailPasswordAsync(request);
 
         if (!success || data == null)
+        {
+            if (string.Equals(message, AccountBannedException.DefaultMessage, StringComparison.Ordinal))
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = message });
+
             return BadRequest(new { error = message });
+        }
 
         return Ok(data);
     }
@@ -50,6 +56,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Verify([FromBody] AuthVerifyRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.IdToken))
@@ -59,6 +66,11 @@ public class AuthController : ControllerBase
         {
             UserProfileDto profile = await _authService.VerifyAndUpsertAsync(request.IdToken);
             return Ok(profile);
+        }
+        catch (AccountBannedException ex)
+        {
+            _logger.LogWarning("Verify rejected for banned account: {Message}", ex.Message);
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
         }
         catch (FirebaseAuthException ex)
         {
@@ -80,6 +92,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.IdToken))
@@ -89,6 +102,11 @@ public class AuthController : ControllerBase
         {
             UserProfileDto profile = await _authService.LoginWithGoogleAsync(request.IdToken);
             return Ok(profile);
+        }
+        catch (AccountBannedException ex)
+        {
+            _logger.LogWarning("Google login rejected for banned account: {Message}", ex.Message);
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
         }
         catch (Exception ex)
         {

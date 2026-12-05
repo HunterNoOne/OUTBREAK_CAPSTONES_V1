@@ -7,6 +7,14 @@ using UnityEngine.SceneManagement;
 
 public class SessionManager : MonoBehaviour
 {
+    [Serializable]
+    private class ValidateSessionResponseData
+    {
+        public bool isValid;
+        public string reason;
+        public string message;
+    }
+
     public static SessionManager Instance { get; private set; }
 
     [Header("Settings")]
@@ -134,13 +142,28 @@ public class SessionManager : MonoBehaviour
                 string responseText = req.downloadHandler.text;
                 Debug.Log($"[SessionManager] Server response: {responseText}");
 
-                bool isValid = responseText.IndexOf("\"isValid\":true", StringComparison.OrdinalIgnoreCase) >= 0
+                ValidateSessionResponseData parsed = null;
+                try
+                {
+                    parsed = JsonUtility.FromJson<ValidateSessionResponseData>(responseText);
+                }
+                catch { }
+
+                bool isValid = (parsed != null && parsed.isValid)
+                            || responseText.IndexOf("\"isValid\":true", StringComparison.OrdinalIgnoreCase) >= 0
                             || responseText.IndexOf("\"isValid\": true", StringComparison.OrdinalIgnoreCase) >= 0;
 
                 if (!isValid)
                 {
-                    Debug.LogWarning("[SessionManager] Session INVALIDATED! Kicking user back to Login scene...");
-                    HandleSessionKicked("Your account has been signed in from another device.");
+                    bool isBanned = (parsed != null && string.Equals(parsed.reason, "banned", StringComparison.OrdinalIgnoreCase))
+                                 || responseText.IndexOf("\"banned\"", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                    string kickMessage = isBanned
+                        ? (!string.IsNullOrWhiteSpace(parsed?.message) ? parsed.message : "Tài khoản của bạn đã bị khóa.")
+                        : "Your account has been signed in from another device.";
+
+                    Debug.LogWarning($"[SessionManager] Session INVALIDATED (banned={isBanned})! Kicking user back to Login scene...");
+                    HandleSessionKicked(kickMessage);
                     yield break;
                 }
                 else

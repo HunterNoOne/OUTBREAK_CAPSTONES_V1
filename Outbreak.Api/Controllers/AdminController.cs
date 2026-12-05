@@ -173,7 +173,38 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> ToggleUserBan(string uid, [FromBody] ToggleBanRequest request)
     {
         var docRef = _db.Collection("users").Document(uid);
-        await docRef.UpdateAsync("isBanned", request.IsBanned);
+        var updates = new Dictionary<string, object>
+        {
+            ["isBanned"] = request.IsBanned
+        };
+
+        if (request.IsBanned)
+        {
+            updates["activeSessionId"] = "";
+        }
+
+        await docRef.UpdateAsync(updates);
+
+        // Best-effort sync with Firebase Auth (Firestore-only users should not fail)
+        try
+        {
+            await FirebaseAdmin.Auth.FirebaseAuth.DefaultInstance.UpdateUserAsync(
+                new FirebaseAdmin.Auth.UserRecordArgs
+                {
+                    Uid = uid,
+                    Disabled = request.IsBanned
+                });
+
+            if (request.IsBanned)
+            {
+                await FirebaseAdmin.Auth.FirebaseAuth.DefaultInstance.RevokeRefreshTokensAsync(uid);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Could not sync ban state to Firebase Auth for user {Uid}: {Message}", uid, ex.Message);
+        }
+
         _logger.LogInformation("[Admin] User {Uid} ban state set to {IsBanned}", uid, request.IsBanned);
 
         return Ok(new { message = request.IsBanned ? "User account has been banned." : "User account has been unbanned." });

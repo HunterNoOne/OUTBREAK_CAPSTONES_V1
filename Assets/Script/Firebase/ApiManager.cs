@@ -53,6 +53,8 @@ public partial class ApiManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
+    public long LastAuthStatusCode { get; private set; }
+
     public string GetBaseUrl() => BackendConfig.ActiveBaseUrl;
 
     public async Task<bool> WarmUpBackendAsync()
@@ -85,10 +87,11 @@ public partial class ApiManager : MonoBehaviour
         string url = $"{GetBaseUrl()}/api/auth/login";
         string body = JsonUtility.ToJson(new LoginRequestData { email = email ?? "", password = password ?? "" });
 
-        var (ok, _, responseText, err) = await SendJsonPostAsync(url, body);
+        var (ok, code, responseText, err) = await SendJsonPostAsync(url, body);
+        LastAuthStatusCode = code;
         if (!ok)
         {
-            Debug.LogError($"[ApiManager] Login failed: {err}");
+            Debug.LogError($"[ApiManager] Login failed ({code}): {err}");
             return (false, err, null);
         }
 
@@ -100,6 +103,11 @@ public partial class ApiManager : MonoBehaviour
                 UserProfileData directProfile = JsonUtility.FromJson<UserProfileData>(responseText);
                 if (directProfile != null && !string.IsNullOrEmpty(directProfile.uid))
                 {
+                    if (directProfile.isBanned)
+                    {
+                        Debug.LogWarning($"[ApiManager] Login blocked: uid={directProfile.uid} is banned.");
+                        return (false, "Tài khoản này đã bị khóa.", null);
+                    }
                     GameSession.CurrentUser = directProfile;
                     return (true, "Login successful!", directProfile);
                 }
@@ -107,6 +115,11 @@ public partial class ApiManager : MonoBehaviour
             }
 
             UserProfileData profile = loginData.profile;
+            if (profile.isBanned)
+            {
+                Debug.LogWarning($"[ApiManager] Login blocked: uid={profile.uid} is banned.");
+                return (false, "Tài khoản này đã bị khóa.", null);
+            }
             GameSession.CurrentUser = profile;
             GameSession.FirebaseIdToken = loginData.idToken;
 
@@ -134,10 +147,15 @@ public partial class ApiManager : MonoBehaviour
 
     public async Task<UserProfileData> PostGoogleAuthAsync(string idToken)
     {
+        var (success, _, profile) = await PostGoogleAuthWithDetailsAsync(idToken);
+        return success ? profile : null;
+    }
+
+    public async Task<(bool success, string message, UserProfileData profile)> PostGoogleAuthWithDetailsAsync(string idToken)
+    {
         string url = $"{GetBaseUrl()}/api/auth/google";
         string body = JsonUtility.ToJson(new IdTokenRequestData { idToken = idToken ?? "" });
-        var (success, _, profile) = await SendAuthRequestWithDetailsAsync(url, body, idToken);
-        return success ? profile : null;
+        return await SendAuthRequestWithDetailsAsync(url, body, idToken);
     }
 
     public async Task<(bool success, string message)> PostRegisterSendOtpAsync(string email, string username)
@@ -255,6 +273,7 @@ public partial class ApiManager : MonoBehaviour
     private async Task<(bool success, string message, UserProfileData profile)> SendAuthRequestWithDetailsAsync(string url, string body, string idToken)
     {
         var (ok, code, responseText, err) = await SendJsonPostAsync(url, body);
+        LastAuthStatusCode = code;
         if (!ok)
         {
             Debug.LogError($"[ApiManager] POST {url} failed ({code}): {err}\n{responseText}");
@@ -267,6 +286,12 @@ public partial class ApiManager : MonoBehaviour
             UserProfileData profile = JsonUtility.FromJson<UserProfileData>(responseText);
             if (profile == null || string.IsNullOrEmpty(profile.uid))
                 return (false, "Invalid user profile returned by server.", null);
+
+            if (profile.isBanned)
+            {
+                Debug.LogWarning($"[ApiManager] Auth blocked: uid={profile.uid} is banned.");
+                return (false, "Tài khoản này đã bị khóa.", null);
+            }
 
             GameSession.CurrentUser = profile;
             GameSession.FirebaseIdToken = idToken;
@@ -362,6 +387,17 @@ public partial class ApiManager : MonoBehaviour
                     case 'n':  sb.Append('\n'); break;
                     case 'r':  sb.Append('\r'); break;
                     case 't':  sb.Append('\t'); break;
+                    case 'u':
+                        if (i + 4 <= json.Length && int.TryParse(json.Substring(i, 4), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out int codePoint))
+                        {
+                            sb.Append((char)codePoint);
+                            i += 4;
+                        }
+                        else
+                        {
+                            sb.Append('u');
+                        }
+                        break;
                     default:   sb.Append(esc); break;
                 }
             }

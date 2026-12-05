@@ -99,19 +99,69 @@ public class AuthApiTests
     }
 
     [Fact]
-    public async Task Login_WithBannedAccount_ReturnsBadRequestAccountLocked()
+    public async Task Login_WithBannedAccount_ReturnsForbiddenAccountLocked()
     {
         // Arrange
+        var bannedUser = _fakeAuthService.Users["player_banned@outbreak.local"];
+        string previousSessionId = bannedUser.ActiveSessionId;
         var request = new LoginRequest("player_banned@outbreak.local", "CorrectPassword123!");
 
         // Act
         var result = await _authController.Login(request);
 
         // Assert
-        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.NotNull(badRequestResult.Value);
-        string json = badRequestResult.Value.ToString() ?? "";
-        Assert.Contains("Tài khoản này đã bị khóa", json);
+        var forbiddenResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(403, forbiddenResult.StatusCode);
+        Assert.NotNull(forbiddenResult.Value);
+        string json = forbiddenResult.Value.ToString() ?? "";
+        Assert.Contains("Tài khoản này đã bị khóa.", json);
+        Assert.Equal(previousSessionId, bannedUser.ActiveSessionId);
+    }
+
+    [Fact]
+    public async Task Verify_WithBannedAccount_ReturnsForbiddenAccountLocked()
+    {
+        var result = await _authController.Verify(new AuthVerifyRequest("banned-token"));
+
+        var forbiddenResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(403, forbiddenResult.StatusCode);
+        Assert.Contains("Tài khoản này đã bị khóa.", forbiddenResult.Value?.ToString() ?? "");
+    }
+
+    [Fact]
+    public async Task GoogleLogin_WithBannedAccount_ReturnsForbiddenAccountLocked()
+    {
+        var result = await _authController.GoogleLogin(new GoogleLoginRequest("banned-google-token"));
+
+        var forbiddenResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(403, forbiddenResult.StatusCode);
+        Assert.Contains("Tài khoản này đã bị khóa.", forbiddenResult.Value?.ToString() ?? "");
+    }
+
+    [Fact]
+    public async Task ValidateSession_WithBannedAccount_ReturnsInvalidWithBannedReason()
+    {
+        var bannedUser = _fakeAuthService.Users["player_banned@outbreak.local"];
+        var result = await _authController.ValidateSession(
+            new ValidateSessionRequest(bannedUser.Uid, bannedUser.ActiveSessionId));
+
+        var okResult = Assert.IsType<OkObjectResult>(result);
+        var response = Assert.IsType<ValidateSessionResponse>(okResult.Value);
+        Assert.False(response.IsValid);
+        Assert.Equal("banned", response.Reason);
+        Assert.Equal("Tài khoản của bạn đã bị khóa.", response.Message);
+    }
+
+    [Fact]
+    public async Task ValidateSession_WithValidActiveUser_ReturnsValid()
+    {
+        var validUser = _fakeAuthService.Users["player_valid@outbreak.local"];
+        var result = await _authController.ValidateSession(
+            new ValidateSessionRequest(validUser.Uid, validUser.ActiveSessionId));
+
+        var okResult = Assert.IsType<OkObjectResult>(result);
+        var response = Assert.IsType<ValidateSessionResponse>(okResult.Value);
+        Assert.True(response.IsValid);
     }
 
     // ══════════════════════════════════════════════════════════════════════

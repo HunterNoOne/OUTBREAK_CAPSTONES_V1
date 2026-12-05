@@ -167,6 +167,12 @@ public class FirebaseAuthManager : MonoBehaviour
 
                 if (!string.IsNullOrEmpty(message) && !message.Contains("Cannot connect", StringComparison.OrdinalIgnoreCase))
                     Debug.LogWarning($"[FirebaseAuthManager] Backend login warning: {message}");
+
+                if (ApiManager.Instance.LastAuthStatusCode == 403 || IsBannedErrorMessage(message))
+                {
+                    OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message) ? message : "Tài khoản này đã bị khóa.");
+                    return;
+                }
             }
 
             if (_firebaseReady && _auth != null)
@@ -260,8 +266,8 @@ public class FirebaseAuthManager : MonoBehaviour
 
             if (ApiManager.Instance != null)
             {
-                UserProfileData profile = await ApiManager.Instance.PostGoogleAuthAsync(firebaseIdToken);
-                if (profile != null)
+                var (success, message, profile) = await ApiManager.Instance.PostGoogleAuthWithDetailsAsync(firebaseIdToken);
+                if (success && profile != null)
                 {
                     string existingNick = ResolveUsernameForUser(firebaseUser, profile.username);
                     profile.username = existingNick;
@@ -270,6 +276,13 @@ public class FirebaseAuthManager : MonoBehaviour
                     GameSession.CurrentUser = profile;
                     GameSession.FirebaseIdToken = firebaseIdToken;
                     OnLoginSuccess?.Invoke(profile);
+                    return;
+                }
+
+                if (ApiManager.Instance.LastAuthStatusCode == 403 || IsBannedErrorMessage(message))
+                {
+                    try { _auth?.SignOut(); } catch { }
+                    OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message) ? message : "Tài khoản này đã bị khóa.");
                     return;
                 }
             }
@@ -661,5 +674,13 @@ public class FirebaseAuthManager : MonoBehaviour
             (int)AuthError.NetworkRequestFailed => "Network error. Please check your internet connection.",
             _                                   => $"Error: {ex.Message}"
         };
+    }
+
+    private static bool IsBannedErrorMessage(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return false;
+        return message.IndexOf("bị khóa", StringComparison.OrdinalIgnoreCase) >= 0
+            || message.IndexOf("banned", StringComparison.OrdinalIgnoreCase) >= 0
+            || message.IndexOf("locked", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 }

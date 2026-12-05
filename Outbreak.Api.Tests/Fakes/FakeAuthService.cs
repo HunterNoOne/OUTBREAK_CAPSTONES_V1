@@ -196,18 +196,44 @@ public class FakeAuthService : IAuthService
 
     public Task<UserProfileDto> VerifyAndUpsertAsync(string idToken)
     {
+        if (string.Equals(idToken, "banned-token", StringComparison.Ordinal))
+        {
+            throw new AccountBannedException();
+        }
+
         var profile = new UserProfileDto("test-uid", "TestUser", "test@outbreak.local", "", false, "session-1");
         return Task.FromResult(profile);
     }
 
     public Task<UserProfileDto> LoginWithGoogleAsync(string idToken)
     {
+        if (string.Equals(idToken, "banned-google-token", StringComparison.Ordinal))
+        {
+            throw new AccountBannedException();
+        }
+
         var profile = new UserProfileDto("google-uid", "GoogleUser", "google@outbreak.local", "", false, "session-google");
         return Task.FromResult(profile);
     }
 
     public Task<ValidateSessionResponse> ValidateSessionAsync(ValidateSessionRequest request)
     {
-        return Task.FromResult(new ValidateSessionResponse(true, "Session is valid"));
+        var user = Users.Values.FirstOrDefault(u => string.Equals(u.Uid, request.Uid, StringComparison.Ordinal));
+        if (user == null)
+        {
+            return Task.FromResult(new ValidateSessionResponse(false, "Người dùng không tồn tại."));
+        }
+
+        if (user.IsBanned)
+        {
+            return Task.FromResult(new ValidateSessionResponse(false, "Tài khoản của bạn đã bị khóa.", "banned"));
+        }
+
+        if (!string.Equals(user.ActiveSessionId, request.SessionId, StringComparison.Ordinal))
+        {
+            return Task.FromResult(new ValidateSessionResponse(false, "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.", "session_mismatch"));
+        }
+
+        return Task.FromResult(new ValidateSessionResponse(true, "Session valid."));
     }
 }

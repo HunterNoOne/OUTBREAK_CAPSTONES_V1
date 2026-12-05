@@ -29,8 +29,16 @@ public class FirebaseRequestAuthenticator : IRequestAuthenticator
         if (string.IsNullOrEmpty(uid) || string.IsNullOrEmpty(sessionId)) return null;
 
         DocumentSnapshot snap = await _db.Collection("users").Document(uid).GetSnapshotAsync();
+        bool isBanned = snap.Exists && snap.TryGetValue<bool>("isBanned", out var banned) && banned;
+        if (isBanned)
+        {
+            _logger.LogWarning("Rejected session auth for banned user uid={Uid}", uid);
+            return null;
+        }
+
         bool valid = snap.Exists
             && snap.TryGetValue<string>("activeSessionId", out var activeSessionId)
+            && !string.IsNullOrEmpty(activeSessionId)
             && activeSessionId == sessionId;
         return valid ? uid : null;
     }
@@ -44,6 +52,13 @@ public class FirebaseRequestAuthenticator : IRequestAuthenticator
         try
         {
             FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(header[BearerPrefix.Length..].Trim());
+            DocumentSnapshot snap = await _db.Collection("users").Document(decoded.Uid).GetSnapshotAsync();
+            if (snap.Exists && snap.TryGetValue<bool>("isBanned", out var isBanned) && isBanned)
+            {
+                _logger.LogWarning("Rejected bearer auth for banned user uid={Uid}", decoded.Uid);
+                return null;
+            }
+
             return decoded.Uid;
         }
         catch (Exception ex)

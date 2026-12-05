@@ -7,6 +7,19 @@ using Outbreak.Api.DTOs.Auth;
 namespace Outbreak.Api.Services;
 
 /// <summary>
+/// Thrown when a banned user attempts to authenticate or verify a session.
+/// </summary>
+public sealed class AccountBannedException : Exception
+{
+    public const string DefaultMessage = "Tài khoản này đã bị khóa.";
+
+    public AccountBannedException(string? message = null)
+        : base(string.IsNullOrWhiteSpace(message) ? DefaultMessage : message)
+    {
+    }
+}
+
+/// <summary>
 /// Handles Firebase Authentication, Email OTP verification, Duplicate email checking,
 /// Google Sign-In with account linking, direct Email/Password login, and Firestore user profile persistence.
 /// </summary>
@@ -93,6 +106,11 @@ public class AuthService : IAuthService
 
             return (true, "Đăng nhập thành công!", new LoginResponse(idToken, profile));
         }
+        catch (AccountBannedException ex)
+        {
+            _logger.LogWarning("Blocked login for banned account {Email}", email);
+            return (false, ex.Message, null);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Exception during LoginWithEmailPasswordAsync for {Email}", email);
@@ -136,6 +154,12 @@ public class AuthService : IAuthService
         }
         else
         {
+            if (snap.TryGetValue<bool>("isBanned", out var isBanned) && isBanned)
+            {
+                _logger.LogWarning("VerifyAndUpsert blocked for banned user uid={Uid}", uid);
+                throw new AccountBannedException();
+            }
+
             isNewUser = false;
             await docRef.UpdateAsync(BuildSessionUpdate(newSessionId, photoUrl));
             _logger.LogInformation("Updated user uid={Uid} with new activeSessionId={SessionId}", uid, newSessionId);
@@ -163,6 +187,12 @@ public class AuthService : IAuthService
 
         if (directSnap.Exists)
         {
+            if (directSnap.TryGetValue<bool>("isBanned", out var directBanned) && directBanned)
+            {
+                _logger.LogWarning("LoginWithGoogle blocked for banned user uid={Uid}", identity.Uid);
+                throw new AccountBannedException();
+            }
+
             await targetDocRef.UpdateAsync(BuildSessionUpdate(newSessionId, identity.PhotoUrl));
         }
         else if (!string.IsNullOrEmpty(identity.Email) && identity.EmailVerified)
@@ -175,6 +205,12 @@ public class AuthService : IAuthService
             if (emailQuery.Count > 0)
             {
                 DocumentSnapshot existingDoc = emailQuery.Documents[0];
+                if (existingDoc.TryGetValue<bool>("isBanned", out var linkedBanned) && linkedBanned)
+                {
+                    _logger.LogWarning("LoginWithGoogle blocked for banned linked user doc={DocId}, email={Email}", existingDoc.Id, identity.Email);
+                    throw new AccountBannedException();
+                }
+
                 targetDocRef = existingDoc.Reference;
                 await targetDocRef.UpdateAsync(BuildSessionUpdate(newSessionId, identity.PhotoUrl, identity.Uid));
                 _logger.LogInformation("Linked Google login for email={Email} to existing doc={DocId}", identity.Email, existingDoc.Id);
@@ -415,6 +451,12 @@ public class AuthService : IAuthService
             if (!snap.Exists)
                 return new ValidateSessionResponse(false, "Người dùng không tồn tại.");
 
+            if (snap.TryGetValue<bool>("isBanned", out var isBanned) && isBanned)
+            {
+                _logger.LogWarning("Session validation rejected for banned user uid={Uid}", request.Uid);
+                return new ValidateSessionResponse(false, "Tài khoản của bạn đã bị khóa.", "banned");
+            }
+
             if (!snap.TryGetValue<string>("activeSessionId", out var currentSessionId))
             {
                 // If not set yet, consider valid and update it
@@ -429,7 +471,7 @@ public class AuthService : IAuthService
 
             _logger.LogWarning("Session mismatch for uid={Uid}. Incoming={Incoming}, Current={Current}", 
                 request.Uid, request.SessionId, currentSessionId);
-            return new ValidateSessionResponse(false, "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.");
+            return new ValidateSessionResponse(false, "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.", "session_mismatch");
         }
         catch (Exception ex)
         {
