@@ -79,6 +79,7 @@
     <Compile Include="Assets\Script\Crafting\CraftingRecipeDatabase.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Trail.cs" />
     <Compile Include="Assets\Script\UI\VoiceChatHUD.cs" />
+    <Compile Include="Assets\Script\UI\EvacuationWaypointMarker.cs" />
     <Compile Include="Assets\Script\Game\TaskManager.Session.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineUltraBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\InventoryManager.cs" />
@@ -106,6 +107,7 @@
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexJitter.cs" />
     <Compile Include="Assets\Script\Inventory\Effects\ItemEffect.cs" />
     <Compile Include="Assets\Script\Tasks\GeneratorPuzzle\Stage2_Voltage.cs" />
+    <Compile Include="Assets\Script\Minimap\ITaskRequirementProvider.cs" />
     <Compile Include="Assets\Script\Inventory\HeldItemController.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyCoordinator.cs" />
     <Compile Include="Assets\Script\Game\FormulaTextBuilder.cs" />
@@ -141,6 +143,7 @@
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_Regression_FootprintPlacementPhysics.cs" />
     <Compile Include="Assets\Script\Tasks\CleanWallTask\DirtAreaInteraction.cs" />
     <Compile Include="Assets\Script\Game\MatchFlow\ExtractionZone.cs" />
+    <Compile Include="Assets\Script\UI\EscapeInputCoordinator.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
     <Compile Include="Assets\Script\_Legacy\DarkStylizedLoginEnhancer.cs" />
     <Compile Include="Assets\Script\Game\TaskManager.Sabotage.cs" />
@@ -165,7 +168,6 @@
     <Compile Include="Assets\Script\Lobby\LobbyMatchHistoryModal.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_FrameRateCounter.cs" />
     <Compile Include="Assets\Script\UI\EvacuationHUD.cs" />
-    <Compile Include="Assets\Script\_Legacy\NetworkSessionMutex.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyMatchStartModule.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Evolution.cs" />
     <Compile Include="Assets\Script\Game\InfectedWorldEffect.cs" />
@@ -202,6 +204,7 @@
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\UI\CircuitPieceSlotUI.cs" />
     <Compile Include="Assets\Script\DCA\Doors\Services\DoorCodeService.cs" />
     <Compile Include="Assets\Script\DCA\CameraLensSlime.cs" />
+    <Compile Include="Assets\Script\UI\TaskWaypointMarker.cs" />
     <Compile Include="Assets\Script\UI\FormulaOverlayMinigameUI.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\IItemBehavior.cs" />
     <Compile Include="Assets\Script\Inventory\PlayerHeldItemVisual.cs" />
@@ -215,12 +218,15 @@
     <Compile Include="Assets\Script\Firebase\SessionManager.cs" />
     <Compile Include="Assets\Script\NPC\NPCRobotPath.cs" />
     <Compile Include="Assets\Script\Tasks\WireTask\WireTaskUI.cs" />
+    <Compile Include="Assets\Script\Game\MatchFlow\MatchSummarySnapshot.cs" />
     <Compile Include="Assets\Script\Game\PowerZoneController.cs" />
     <Compile Include="Assets\Script\VivoxVoiceManager.cs" />
+    <Compile Include="Assets\Script\Interaction\SupplyCrateGuide.cs" />
     <Compile Include="Assets\Script\Game\InfectedOutbreakShell.cs" />
     <Compile Include="Assets\Script\Game\NoiseManager.cs" />
     <Compile Include="Assets\Script\Test\TeammateTestDummy.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ObjectSpin.cs" />
+    <Compile Include="Assets\Script\Minimap\TaskPinTarget.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
     <Compile Include="Assets\Script\Tasks\WireTask\WireConnector.cs" />
     <Compile Include="Assets\Script\UI\VictoryPlaylist.cs" />
@@ -236,6 +242,7 @@
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC09_4_MatchFlowIdempotency.cs" />
     <Compile Include="Assets\Script\Tasks\PasswordDoor\KeypadScreenView.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIInteractivePresenter.cs" />
+    <Compile Include="Assets\Script\Minimap\TaskPinService.cs" />
     <Compile Include="Assets\Script\PlayerController.Inventory.cs" />
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\Core\CircuitConnectivitySolver.cs" />
@@ -352,6 +359,7 @@
     <Compile Include="Assets\Script\Game\TaskManager.Tasks.cs" />
     <Compile Include="Assets\Script\UI\TacticalCornerPulseAnimator.cs" />
     <Compile Include="Assets\Script\Game\Items\ItemSpawnConfig.cs" />
+    <Compile Include="Assets\Script\Interaction\NetworkSessionMutex.cs" />
     <Compile Include="Assets\Script\Tasks\WireTask\WireTaskManager.cs" />
     <Compile Include="Assets\Script\UI\InfectedEvolutionHUD.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
@@ -414,6 +422,7 @@
     <Compile Include="Assets\Script\Audio\MapBioAmbientAudioController.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\FuelGeneratorInteractable.cs" />
     <Compile Include="Assets\Script\Game\TaskManager.Acts.cs" />
+    <Compile Include="Assets\Script\UI\InventoryBagButtonUI.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
     <Compile Include="Assets\Script\Lobby\MatchHistoryRowView.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
@@ -444,6 +453,7 @@
     <Compile Include="Assets\Script\Minimap\MinimapRoomSlot.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\SedativeBehavior.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipe.cs" />
+    <Compile Include="Assets\Script\UI\MatchSummaryFormatter.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingEvents.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyHeaderModule.cs" />
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\Core\CircuitEnums.cs" />

@@ -13,6 +13,7 @@ namespace Outbreak.WireTask
         [Header("Wire Task UI")]
         [Tooltip("Kéo WireTaskUI component (trên WireCanvas) vào đây")]
         [SerializeField] private WireTaskUI wireTaskUI;
+        [SerializeField] private NetworkSessionMutex sessionMutex;
 
         [Header("Interaction Settings")]
         [Tooltip("Prompt hiển thị khi người chơi đến gần E-Box")]
@@ -53,12 +54,16 @@ namespace Outbreak.WireTask
         private bool           _sabotaged;
         private GameObject     _warningBulb;
         private float          _warningLightIntensity;
+        private bool           _hasLocalSession;
+        private PlayerRef      _sessionPlayerRef = PlayerRef.None;
 
         public bool IsSabotaged => _sabotaged;
 
         private void Awake()
         {
             _taskObj = GetComponent<GameTaskObject>();
+            if (sessionMutex == null)
+                sessionMutex = GetComponent<NetworkSessionMutex>();
             if (GetComponent<WireTaskManager>() == null)
             {
                 gameObject.AddComponent<WireTaskManager>();
@@ -71,6 +76,26 @@ namespace Outbreak.WireTask
             }
         }
 
+        private void OnEnable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost += HandleLocalSessionLost;
+        }
+
+        private void OnDisable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            ReleaseLocalSession();
+        }
+
+        private void OnDestroy()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            ReleaseLocalSession();
+        }
+
         public void SetFixedState(bool isFixed)
         {
             if (_taskDone == isFixed) return;
@@ -80,6 +105,7 @@ namespace Outbreak.WireTask
 
         public void SabotageEBox()
         {
+            sessionMutex?.ForceRelease();
             SetFixedState(false);
             var myManager = GetComponent<WireTaskManager>();
             if (myManager != null)
@@ -125,6 +151,9 @@ namespace Outbreak.WireTask
                 return $"Hold [E] Sabotage E-Box ({InfectedSabotage.SwingCount} hits)";
             }
 
+            if (!_taskDone && sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                return NetworkSessionMutex.BusyPromptText;
+
             if (_sabotaged)
                 return "[E] Repair Sabotaged E-Box";
 
@@ -153,6 +182,9 @@ namespace Outbreak.WireTask
             if (GetDistanceTo(position) > interactionDistance) return false;
             if (_taskDone) return false;
 
+            if (sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                return false;
+
             // Chỉ Survivor và DCA mới được tương tác.
             if (state != null && state.IsNetworkReady)
             {
@@ -176,13 +208,49 @@ namespace Outbreak.WireTask
             if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out NetworkObject actor, out _, out _)
                 && state != null && state.IsInfected && actor != null && actor.IsValid)
             {
+                sessionMutex?.ForceRelease();
                 if (TaskManager.Instance != null)
                     TaskManager.Instance.RequestEBoxCut(_taskObj, actor);
                 else
                     ApplyCutLocal();
                 return;
             }
-            // Tìm WireTaskUI nếu chưa gán qua Inspector
+
+            if (sessionMutex == null)
+            {
+                OpenWireTaskDirect(player);
+                return;
+            }
+
+            if (sessionMutex.IsPendingAcquire) return;
+
+            PlayerRef localPlayer = ResolvePlayerRef(player);
+            sessionMutex.RequestAcquire(localPlayer, granted =>
+            {
+                if (!granted)
+                {
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(NetworkSessionMutex.BusyPromptText, Color.yellow);
+                    return;
+                }
+
+                if (this == null || !isActiveAndEnabled)
+                {
+                    sessionMutex.Release(localPlayer);
+                    return;
+                }
+
+                _hasLocalSession = true;
+                _sessionPlayerRef = localPlayer;
+
+                if (!OpenWireTaskDirect(player))
+                {
+                    ReleaseLocalSession();
+                }
+            });
+        }
+
+        private bool OpenWireTaskDirect(PlayerController player)
+        {
             if (wireTaskUI == null)
             {
                 wireTaskUI = Object.FindFirstObjectByType<WireTaskUI>(FindObjectsInactive.Include);
@@ -192,13 +260,12 @@ namespace Outbreak.WireTask
             {
                 Debug.LogError("[EBoxInteraction] Không tìm thấy WireTaskUI trong scene! " +
                                "Hãy gán WireTaskUI vào Inspector hoặc đảm bảo WireCanvas có trong scene.");
-                return;
+                return false;
             }
 
-            // Mở WireCanvas cục bộ cho E-Box này
             wireTaskUI.OpenWireTask(player, this, OnWireTaskCompleted);
-
             Debug.Log($"[EBoxInteraction] Đã mở WireCanvas độc lập cho {gameObject.name}.");
+            return true;
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { /* Instant — không dùng */ }
@@ -241,6 +308,9 @@ namespace Outbreak.WireTask
 
         public void NotifyWireSession(bool open)
         {
+            if (!open)
+                ReleaseLocalSession();
+
             if (_taskObj == null)
                 _taskObj = GetComponent<GameTaskObject>();
             if (TaskManager.Instance != null)
@@ -256,6 +326,7 @@ namespace Outbreak.WireTask
 
         public void ApplyCutLocal()
         {
+            sessionMutex?.ForceRelease();
             SetFixedState(false);
             SetSabotaged(true);
             _cutReadyAt = Time.time + TaskManager.EBoxCutCooldown;
@@ -333,6 +404,7 @@ namespace Outbreak.WireTask
 
         private void OnWireTaskCompleted()
         {
+            ReleaseLocalSession();
             if (_taskDone) return;
             _taskDone = true;
             OnEBoxFixedStateChanged?.Invoke(this, true);
@@ -349,6 +421,39 @@ namespace Outbreak.WireTask
         public bool IsWithinRange(Vector3 position, float maxDistance)
         {
             return GetDistanceTo(position) <= maxDistance;
+        }
+
+        private PlayerRef ResolvePlayerRef(PlayerController player)
+        {
+            if (player != null && player.Object != null && player.Object.IsValid)
+                return player.Object.InputAuthority;
+
+            if (sessionMutex != null && sessionMutex.IsNetworkReady && sessionMutex.Runner != null)
+                return sessionMutex.Runner.LocalPlayer;
+
+            return PlayerRef.None;
+        }
+
+        private void HandleLocalSessionLost()
+        {
+            _hasLocalSession = false;
+            _sessionPlayerRef = PlayerRef.None;
+
+            if (wireTaskUI == null)
+                wireTaskUI = FindFirstObjectByType<WireTaskUI>(FindObjectsInactive.Include);
+
+            if (wireTaskUI != null && wireTaskUI.IsOpen && wireTaskUI.ActiveBox == this)
+                wireTaskUI.CloseWireTask();
+        }
+
+        private void ReleaseLocalSession()
+        {
+            if (!_hasLocalSession) return;
+            _hasLocalSession = false;
+
+            PlayerRef playerRef = _sessionPlayerRef;
+            _sessionPlayerRef = PlayerRef.None;
+            sessionMutex?.Release(playerRef);
         }
 
         private float GetDistanceTo(Vector3 playerPos)

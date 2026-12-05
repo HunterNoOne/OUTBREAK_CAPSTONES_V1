@@ -642,6 +642,7 @@ GameObject:
   - component: {fileID: 4652407429669387629}
   - component: {fileID: 1601833725563422487}
   - component: {fileID: 2087673766716064093}
+  - component: {fileID: 4779177233729463722}
   m_Layer: 0
   m_Name: MedicalCraftingStation
   m_TagString: Untagged
@@ -694,6 +695,7 @@ MonoBehaviour:
   NestedObjects: []
   NetworkedBehaviours:
   - {fileID: 2087673766716064093}
+  - {fileID: 4779177233729463722}
   ForceRemoteRenderTimeframe: 0
 --- !u!65 &1601833725563422487
 BoxCollider:
@@ -730,10 +732,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Crafting.CraftingStationInteractable
   interactionType: 0
   holdDuration: 2
-  promptMessage: "Interact"
+  promptMessage: Interact
   maxInteractionDistance: 3
   stationType: 0
   recipeDatabase: {fileID: 11400000, guid: f304e377de488564f822290cc4068f2b, type: 2}
+  sessionMutex: {fileID: 4779177233729463722}
   _IsCrafting:
     _value: 0
   _ActiveCrafterId:
@@ -742,6 +745,22 @@ MonoBehaviour:
     _length: 0
     _data:
       Data: 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+--- !u!114 &4779177233729463722
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2101303806660598078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ea16119c024a88458d6a067deebbe2f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.NetworkSessionMutex
+  maxHoldDistance: 5
+  acquireTimeoutSeconds: 2
+  _IsLocked:
+    _value: 0
 --- !u!1 &4689821802793364149
 GameObject:
   m_ObjectHideFlags: 0

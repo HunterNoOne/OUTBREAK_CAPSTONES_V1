@@ -59,10 +59,12 @@
     <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\InfectedVfxPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\SetupPlayerStatusHUD.cs" />
+    <Compile Include="Assets\Editor\Utilities\NetworkSessionMutexSetupTool.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\WalkingStickFixer.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskUIPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ElectricPistolSetupEditor.cs" />
     <Compile Include="Assets\Editor\Migration\GenerateCircuitLevelsEditor.cs" />
+    <Compile Include="Assets\Editor\Utilities\TaskWaypointSetupTool.cs" />
     <Compile Include="Assets\Editor\Windows\ProceduralMapGenerator.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\PlayerTalkingIndicatorEditor.cs" />
     <Compile Include="Assets\Script\Editor\StunOverlayUIBuilderEditor.cs" />
@@ -85,7 +87,9 @@
     <Compile Include="Assets\Editor\GameplayBuilders\InfectedDogMigration.cs" />
     <Compile Include="Assets\Script\Editor\NV8BlenderStationSetup.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\CameraSlimeAssetCheck.cs" />
+    <Compile Include="Assets\Editor\Utilities\WinUILayoutPolishTool.cs" />
     <Compile Include="Assets\Editor\Utilities\CleanBurstCacheUtility.cs" />
+    <Compile Include="Assets\Editor\Utilities\EvacuationWaypointSetupTool.cs" />
     <Compile Include="Assets\Editor\MapBioLightingSetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\InfectedV2AnimationSetup.cs" />
     <Compile Include="Assets\Editor\Windows\ItemDatabaseEditorWindow.cs" />
@@ -120,6 +124,7 @@
     <Compile Include="Assets\Editor\Utilities\OutbreakSceneOptimizer.cs" />
     <Compile Include="Assets\Editor\Tests\QA\HarnessMenu.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\PlayerFeedbackPreview.cs" />
+    <Compile Include="Assets\Editor\Utilities\InventoryBagButtonSetupTool.cs" />
     <Compile Include="Assets\Editor\UIBuilders\SurvivorVictoryPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\Windows\PowerAndActsSetupWizard.cs" />

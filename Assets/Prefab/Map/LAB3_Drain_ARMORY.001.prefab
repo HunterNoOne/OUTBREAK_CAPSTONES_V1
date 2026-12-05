@@ -194,6 +194,8 @@ GameObject:
   - component: {fileID: 4146990933337209233}
   - component: {fileID: 8272138546842386924}
   - component: {fileID: 6779649383457991293}
+  - component: {fileID: 3334941103842209303}
+  - component: {fileID: 7280208012078150931}
   m_Layer: 0
   m_Name: LAB3_Drain_ARMORY.001
   m_TagString: Untagged
@@ -292,9 +294,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.DrainCleanTask.DrainInteraction
   drainCleanTaskUI: {fileID: 0}
-  customPrompt: "Clean air vent"
+  customPrompt: Clean air vent
   interactionDistance: 3
   isActiveDrain: 1
+  sessionMutex: {fileID: 7280208012078150931}
 --- !u!65 &8272138546842386924
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -328,10 +331,50 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
+  taskIdInt: 0
   taskId: 
-  displayName: "Clean Air Vent"
+  displayName: Clean Air Vent
   taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
+  targetRoomId: 
   isMandatory: 1
+  category: 0
+  assignedAct: 0
+  prerequisiteTaskIds: 
+--- !u!114 &3334941103842209303
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2489181166721842192}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 608089400
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 7280208012078150931}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &7280208012078150931
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2489181166721842192}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ea16119c024a88458d6a067deebbe2f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.NetworkSessionMutex
+  maxHoldDistance: 5
+  acquireTimeoutSeconds: 2
+  _IsLocked:
+    _value: 0
 --- !u!1 &3026290301997810872
 GameObject:
   m_ObjectHideFlags: 0

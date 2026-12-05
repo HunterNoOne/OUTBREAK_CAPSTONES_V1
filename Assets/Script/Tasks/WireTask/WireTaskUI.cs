@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Outbreak.Game.Workflow;
+using Outbreak.UI;
 using OUTBREAK.Game;
 using TMPro;
 using UnityEngine;
@@ -103,11 +104,13 @@ namespace Outbreak.WireTask
         private void OnDisable()
         {
             if (_isOpen) CloseWireTask();
+            EscapeInputCoordinator.UnregisterBlocker(this);
             PlayerInputLockScope.ForceUnlockPlayer(_player);
         }
 
         private void OnDestroy()
         {
+            EscapeInputCoordinator.UnregisterBlocker(this);
             PlayerInputLockScope.ForceUnlockPlayer(_player);
             SetActiveManager(null);
         }
@@ -129,7 +132,11 @@ namespace Outbreak.WireTask
             }
             catch { }
 
-            if (escPressed) CloseWireTask();
+            if (escPressed)
+            {
+                EscapeInputCoordinator.ConsumeEscapeThisFrame();
+                CloseWireTask();
+            }
         }
 
         public void OpenWireTask(PlayerController player, Action onCompleted, EBoxInteraction source = null)
@@ -148,6 +155,7 @@ namespace Outbreak.WireTask
             _activeBox = eBox;
             _onCompletedCallback = onCompleted;
             _isOpen = true;
+            EscapeInputCoordinator.RegisterBlocker(this);
             SetPlayerRepairing(true);
 
             WireTaskManager manager = null;
@@ -225,6 +233,7 @@ namespace Outbreak.WireTask
             if (!_isOpen) return;
             SetPlayerRepairing(false);
             _isOpen = false;
+            EscapeInputCoordinator.UnregisterBlocker(this);
 
             EBoxInteraction box = _activeBox;
             _activeBox = null;

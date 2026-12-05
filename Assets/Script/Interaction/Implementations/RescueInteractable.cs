@@ -128,19 +128,14 @@ namespace Outbreak.Interaction.Implementations
             bool isSick = _targetState.HasAnyCondition;
             bool isInjured = _targetState.DamagePercentage > 15f;
 
-            // Nếu đang gục ngã: luôn tương tác được (có Vaccine thì tiêm nhanh, không có thì sơ cứu dã ngoại)
-            if (isDown) return true;
-
             var inv = interactor.GetComponent<InventoryManager>();
             if (inv == null) return false;
 
             bool hasVaccine = HasVaccineItem(inv, out _);
             bool hasMedkit = inv.HasItem("item_medkit") || inv.HasItem("medkit") || inv.HasItem("Medkit");
 
-            // Nếu đang bị bệnh (chưa gục): có Vaccine chữa được
+            if (isDown) return hasVaccine;
             if (isSick && hasVaccine) return true;
-
-            // Nếu bị thương / chảy máu: có Medkit băng bó được
             if (isInjured && hasMedkit) return true;
 
             return false;
@@ -151,6 +146,10 @@ namespace Outbreak.Interaction.Implementations
         {
             if (_targetState == null || !_targetState.IsIncapacitated) return;
             if (IsBeingRescued && _activeRescuer != rescuer) return;
+
+            PlayerController rescuerPlayer = FindPlayerByRef(rescuer);
+            InventoryManager inv = rescuerPlayer != null ? rescuerPlayer.GetComponent<InventoryManager>() : null;
+            if (!HasVaccineItem(inv, out _)) return;
 
             IsBeingRescued = true;
             _activeRescuer = rescuer;
@@ -189,12 +188,9 @@ namespace Outbreak.Interaction.Implementations
                 float timeLeft = _targetState.IncapacitationTimer;
                 if (hasVaccine)
                 {
-                    return $"Hold [E] Inject Vaccine to revive ({timeLeft:F0}s) [Fast & Detox]";
+                    return $"Hold [E] Inject Vaccine to revive ({timeLeft:F0}s)";
                 }
-                else
-                {
-                    return $"Hold [E] Field first aid ({timeLeft:F0}s) [5s - No Detox]";
-                }
+                return $"Teammate downed ({timeLeft:F0}s) [Requires Vaccine]";
             }
 
             if (_targetState.HasAnyCondition)
@@ -292,17 +288,10 @@ namespace Outbreak.Interaction.Implementations
 
             if (_targetState.IsIncapacitated)
             {
-                if (hasVaccine)
-                {
-                    rescuerInv.RemoveItemById(vId, 1);
-                    _targetState.Revive(percentToReduceOnVaccineRevive, rescuerRef);
-                    Debug.Log($"<color=#00FF88>[RescueInteractable] {rescuerPlayer.name} đã dùng Vaccine ({vId}) cứu sống và giải độc cho {_targetState.name}!</color>");
-                }
-                else
-                {
-                    _targetState.Revive(percentToReduceOnBasicRevive, rescuerRef);
-                    Debug.Log($"<color=#FFAA00>[RescueInteractable] {rescuerPlayer.name} sơ cứu thô sơ cho {_targetState.name} (không có Vaccine)!</color>");
-                }
+                if (!hasVaccine) return;
+
+                rescuerInv.RemoveItemById(vId, 1);
+                _targetState.Revive(percentToReduceOnVaccineRevive, rescuerRef);
             }
             else if (_targetState.HasAnyCondition && hasVaccine)
             {

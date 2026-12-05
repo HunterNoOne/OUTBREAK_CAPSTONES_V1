@@ -19,6 +19,8 @@ namespace Outbreak.Game
         private const int SubmitRetryDelayMs = 3000;
 
         public static MatchStatsTracker Instance { get; private set; }
+        public static MatchSummarySnapshot LatestSnapshot { get; private set; }
+        public static event Action<MatchSummarySnapshot> OnSnapshotUpdated;
 
         private sealed class PlayerMatchRecord
         {
@@ -128,9 +130,17 @@ namespace Outbreak.Game
             Debug.LogWarning($"[MatchStats] Không gửi được lịch sử trận {payload.matchId} lên server.");
         }
 
+        public static void ApplySyncedSnapshot(MatchSummarySnapshot snapshot)
+        {
+            LatestSnapshot = snapshot;
+            if (snapshot != null)
+                OnSnapshotUpdated?.Invoke(snapshot);
+        }
+
         public void BeginMatch(string mapId, string mapName)
         {
             _submitted = false;
+            LatestSnapshot = null;
             _records.Clear();
             _matchId = Guid.NewGuid().ToString("N");
             _mapId = mapId;
@@ -160,6 +170,160 @@ namespace Outbreak.Game
         {
             ApplyTo(attacker, r => r.AddConversion());
             ApplyTo(victim, r => r.UpdateFinalRole(PlayerRole.Infected));
+        }
+
+        public MatchSummarySnapshot BuildSummarySnapshot(int completedTasks, int totalTasks)
+        {
+            RefreshFinalRoles();
+
+            List<PlayerSummaryEntry> players = BuildPlayerSummaryEntries();
+            int survivorsAlive = 0;
+            int infectedCount = 0;
+
+            for (int i = 0; i < players.Count; i++)
+            {
+                PlayerSummaryEntry entry = players[i];
+                if (string.Equals(entry.FinalRole, nameof(PlayerRole.Infected), StringComparison.OrdinalIgnoreCase))
+                {
+                    infectedCount++;
+                }
+                else if (!entry.LeftEarly &&
+                         !string.Equals(entry.FinalRole, nameof(PlayerRole.Unassigned), StringComparison.OrdinalIgnoreCase))
+                {
+                    survivorsAlive++;
+                }
+            }
+
+            ResolveMvp(players, out string mvpName, out string mvpReason);
+
+            string mapName = !string.IsNullOrEmpty(_mapName)
+                ? _mapName
+                : UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+
+            int durationSeconds = ResolveDurationSeconds();
+
+            var snapshot = new MatchSummarySnapshot
+            {
+                MapName = mapName,
+                DurationSeconds = durationSeconds,
+                CompletedTasks = Mathf.Max(0, completedTasks),
+                TotalTasks = Mathf.Max(0, totalTasks),
+                SurvivorsAlive = survivorsAlive,
+                InfectedCount = infectedCount,
+                MvpName = mvpName,
+                MvpReason = mvpReason,
+                Players = players
+            };
+
+            LatestSnapshot = snapshot;
+            return snapshot;
+        }
+
+        private List<PlayerSummaryEntry> BuildPlayerSummaryEntries()
+        {
+            var entries = new List<PlayerSummaryEntry>();
+
+            if (_records.Count > 0)
+            {
+                foreach (PlayerMatchRecord record in _records.Values)
+                {
+                    entries.Add(new PlayerSummaryEntry
+                    {
+                        Username = string.IsNullOrWhiteSpace(record.Username) ? "Player" : record.Username,
+                        StartingRole = record.StartingRole.ToString(),
+                        FinalRole = record.FinalRole.ToString(),
+                        TasksCompleted = record.TasksCompleted,
+                        Rescues = record.Rescues,
+                        DownsInflicted = record.DownsInflicted,
+                        ConversionsInflicted = record.ConversionsInflicted,
+                        LeftEarly = record.LeftEarly
+                    });
+                }
+
+                return entries;
+            }
+
+            foreach (PlayerState state in PlayerState.AllPlayers)
+            {
+                if (state == null) continue;
+                string username = state.PlayerUsername.ToString();
+                string role = state.CurrentRole.ToString();
+                entries.Add(new PlayerSummaryEntry
+                {
+                    Username = string.IsNullOrWhiteSpace(username) ? "Player" : username,
+                    StartingRole = role,
+                    FinalRole = role
+                });
+            }
+
+            return entries;
+        }
+
+        private int ResolveDurationSeconds()
+        {
+            if (TaskManager.Instance != null)
+                return Mathf.Max(0, Mathf.RoundToInt(TaskManager.Instance.ElapsedTime));
+
+            if (_active)
+                return Mathf.Max(0, Mathf.RoundToInt((float)(DateTime.UtcNow - _startedAtUtc).TotalSeconds));
+
+            return 0;
+        }
+
+        private static void ResolveMvp(List<PlayerSummaryEntry> players, out string mvpName, out string mvpReason)
+        {
+            mvpName = string.Empty;
+            mvpReason = string.Empty;
+
+            if (players == null || players.Count == 0)
+                return;
+
+            PlayerSummaryEntry best = null;
+            int bestScore = -1;
+
+            for (int i = 0; i < players.Count; i++)
+            {
+                PlayerSummaryEntry candidate = players[i];
+                if (candidate == null) continue;
+
+                int score = candidate.ContributionScore;
+                bool isBetter = best == null ||
+                                score > bestScore ||
+                                (score == bestScore && best.LeftEarly && !candidate.LeftEarly);
+
+                if (isBetter)
+                {
+                    best = candidate;
+                    bestScore = score;
+                }
+            }
+
+            if (best == null) return;
+
+            mvpName = best.Username;
+            if (bestScore > 0)
+                mvpReason = BuildMvpReason(best);
+        }
+
+        private static string BuildMvpReason(PlayerSummaryEntry entry)
+        {
+            var highlights = new List<string>();
+
+            if (entry.TasksCompleted > 0)
+                highlights.Add(FormatCount(entry.TasksCompleted, "Task", "Tasks"));
+            if (entry.Rescues > 0)
+                highlights.Add(FormatCount(entry.Rescues, "Rescue", "Rescues"));
+            if (entry.DownsInflicted > 0)
+                highlights.Add(FormatCount(entry.DownsInflicted, "Down", "Downs"));
+            if (entry.ConversionsInflicted > 0)
+                highlights.Add(FormatCount(entry.ConversionsInflicted, "Infection", "Infections"));
+
+            return string.Join(", ", highlights);
+        }
+
+        private static string FormatCount(int count, string singular, string plural)
+        {
+            return count == 1 ? $"1 {singular}" : $"{count} {plural}";
         }
 
         public SubmitMatchRequestData BuildSubmitPayload(MatchResult result, MatchEndReason reason, float durationSeconds)

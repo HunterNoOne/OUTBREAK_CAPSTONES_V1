@@ -21,6 +21,8 @@ namespace Outbreak.CircuitMinigame
         [Tooltip("Kéo CircuitMinigameCanvas (hoặc component CircuitMinigameManager) vào đây (nếu để trống script tự tìm)")]
         public CircuitMinigameManager minigameManager;
 
+        [SerializeField] private NetworkSessionMutex sessionMutex;
+
         [Header("Level Configuration")]
         [Tooltip("Chế độ chơi: Bốc ngẫu nhiên 3 vòng (RandomStages), tuần tự 3 vòng (SequentialStages), hoặc 1 vòng (SingleLevel)")]
         public LevelPlayMode playMode = LevelPlayMode.RandomStages;
@@ -57,10 +59,43 @@ namespace Outbreak.CircuitMinigame
         public bool IsBioLeaking => (Object != null && Object.IsValid) ? (bool)NetworkedIsBioLeaking : _localIsBioLeaking;
 
         private GameTaskObject _taskObj;
+        private bool _hasLocalSession;
+        private PlayerRef _sessionPlayerRef = PlayerRef.None;
+        private CircuitMinigameManager _activeManager;
 
         private void Awake()
         {
             _taskObj = GetComponent<GameTaskObject>();
+            if (sessionMutex == null)
+                sessionMutex = GetComponent<NetworkSessionMutex>();
+        }
+
+        private void OnEnable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost += HandleLocalSessionLost;
+        }
+
+        private void OnDisable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            ReleaseLocalSession();
+        }
+
+        private void OnDestroy()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            ReleaseLocalSession();
+        }
+
+        private void Update()
+        {
+            if (_hasLocalSession && (_activeManager == null || !_activeManager.IsOpen))
+            {
+                ReleaseLocalSession();
+            }
         }
 
         public override InteractType InteractionType => IsBioLeaking ? InteractType.Hold : InteractType.Instant;
@@ -78,6 +113,11 @@ namespace Outbreak.CircuitMinigame
                 if (!IsRepaired) return $"{gameObject.name} Inactive";
                 if (SabotageCooldownRemaining > 0f) return $"⏳ {gameObject.name} Protected ({Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
                 return $"Press [Q] Bio-Sabotage {gameObject.name} (+15 EXP)";
+            }
+
+            if (!IsRepaired && sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+            {
+                return NetworkSessionMutex.BusyPromptText;
             }
 
             if (IsBioLeaking)
@@ -107,6 +147,11 @@ namespace Outbreak.CircuitMinigame
             if (state != null && state.IsInfected)
             {
                 return CanInfectedBioLeak(player);
+            }
+
+            if (!IsRepaired && sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+            {
+                return false;
             }
 
             if (IsBioLeaking)
@@ -161,6 +206,7 @@ namespace Outbreak.CircuitMinigame
 
         private void ExecuteSabotageBioLeak(PlayerState state)
         {
+            sessionMutex?.ForceRelease();
             _localIsBioLeaking = true;
             _localIsRepaired = false;
             if (Object != null && Object.IsValid)
@@ -310,6 +356,41 @@ namespace Outbreak.CircuitMinigame
 
         public void OpenPuzzleLocal(PlayerController player)
         {
+            if (sessionMutex == null)
+            {
+                OpenPuzzleDirect(player);
+                return;
+            }
+
+            if (sessionMutex.IsPendingAcquire) return;
+
+            PlayerRef localPlayer = ResolvePlayerRef(player);
+            sessionMutex.RequestAcquire(localPlayer, granted =>
+            {
+                if (!granted)
+                {
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(NetworkSessionMutex.BusyPromptText, Color.yellow);
+                    return;
+                }
+
+                if (this == null || !isActiveAndEnabled)
+                {
+                    sessionMutex.Release(localPlayer);
+                    return;
+                }
+
+                _hasLocalSession = true;
+                _sessionPlayerRef = localPlayer;
+
+                if (!OpenPuzzleDirect(player))
+                {
+                    ReleaseLocalSession();
+                }
+            });
+        }
+
+        private bool OpenPuzzleDirect(PlayerController player)
+        {
             var manager = minigameManager != null ? minigameManager : CircuitMinigameManager.Instance;
             if (manager == null)
             {
@@ -323,8 +404,10 @@ namespace Outbreak.CircuitMinigame
             if (manager == null)
             {
                 Debug.LogError("[CircuitMinigame] Không tìm thấy CircuitMinigameManager hoặc CircuitMinigameCanvas trong scene! Hãy dùng menu 'GameObject/UI/Outbreak - Tạo Bảng Mạch Điều Áp' để tạo.");
-                return;
+                return false;
             }
+
+            _activeManager = manager;
 
             if (levelPool != null && levelPool.Count > 0)
             {
@@ -335,7 +418,7 @@ namespace Outbreak.CircuitMinigame
                     int randomIndex = UnityEngine.Random.Range(0, levelPool.Count);
                     var picked = levelPool[randomIndex];
                     manager.StartPuzzle(player, picked, OnPuzzleCompleted);
-                    return;
+                    return true;
                 }
                 else if (playMode == LevelPlayMode.SequentialStages)
                 {
@@ -345,7 +428,7 @@ namespace Outbreak.CircuitMinigame
                         if (levelPool[i] != null) selected.Add(levelPool[i]);
                     }
                     manager.StartPuzzleStages(player, selected, OnPuzzleCompleted);
-                    return;
+                    return true;
                 }
                 else
                 {
@@ -365,15 +448,17 @@ namespace Outbreak.CircuitMinigame
                     }
 
                     manager.StartPuzzleStages(player, selected, OnPuzzleCompleted);
-                    return;
+                    return true;
                 }
             }
 
             manager.StartPuzzle(player, levelData, OnPuzzleCompleted);
+            return true;
         }
 
         private void OnPuzzleCompleted()
         {
+            ReleaseLocalSession();
             SetRepaired(true);
 
             if (PowerGridManager.Instance != null)
@@ -439,6 +524,43 @@ namespace Outbreak.CircuitMinigame
             {
                 CircuitMinigameManager.Instance.ClosePuzzle(false, "Player cancelled interaction");
             }
+            ReleaseLocalSession();
+        }
+
+        private PlayerRef ResolvePlayerRef(PlayerController player)
+        {
+            if (player != null && player.Object != null && player.Object.IsValid)
+                return player.Object.InputAuthority;
+
+            if (sessionMutex != null && sessionMutex.IsNetworkReady && sessionMutex.Runner != null)
+                return sessionMutex.Runner.LocalPlayer;
+
+            return PlayerRef.None;
+        }
+
+        private void HandleLocalSessionLost()
+        {
+            _hasLocalSession = false;
+            _sessionPlayerRef = PlayerRef.None;
+
+            CircuitMinigameManager manager = _activeManager != null ? _activeManager : CircuitMinigameManager.Instance;
+            _activeManager = null;
+
+            if (manager != null && manager.IsOpen)
+            {
+                manager.ClosePuzzle(false, "Session lost");
+            }
+        }
+
+        private void ReleaseLocalSession()
+        {
+            _activeManager = null;
+            if (!_hasLocalSession) return;
+            _hasLocalSession = false;
+
+            PlayerRef playerRef = _sessionPlayerRef;
+            _sessionPlayerRef = PlayerRef.None;
+            sessionMutex?.Release(playerRef);
         }
 
         public override void Render() { }

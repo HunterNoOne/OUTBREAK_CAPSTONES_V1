@@ -149,7 +149,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "[NUMPAD]\nPRESS [E] TO ENTER"
+  m_text: '[NUMPAD]
+
+    PRESS [E] TO ENTER'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b150dc76e6020634f9da477be05c2689, type: 2}
   m_sharedMaterial: {fileID: -865201095233347725, guid: b150dc76e6020634f9da477be05c2689, type: 2}
@@ -871,6 +873,8 @@ GameObject:
   - component: {fileID: 2650921359813368115}
   - component: {fileID: 1000000005}
   - component: {fileID: 1000000006}
+  - component: {fileID: 6884571707955528287}
+  - component: {fileID: 4180295867093998429}
   m_Layer: 0
   m_Name: KeyPadTrue
   m_TagString: Untagged
@@ -987,8 +991,9 @@ MonoBehaviour:
   requiredEBoxes:
   - {fileID: 0}
   - {fileID: 0}
-  interactionPrompt: "Enter Door Password"
+  interactionPrompt: Enter Door Password
   maxInteractDistance: 3
+  sessionMutex: {fileID: 4180295867093998429}
   audioSource: {fileID: 0}
   sfxSuccess: {fileID: 0}
   sfxWrong: {fileID: 0}
@@ -1037,3 +1042,38 @@ MonoBehaviour:
   colorSuccess: {r: 0.3, g: 0.9, b: 1, a: 1}
   legacyTextMesh: {fileID: 0}
   legacyTMP: {fileID: 0}
+--- !u!114 &6884571707955528287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 742276401112105132}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 1389735122
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 4180295867093998429}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &4180295867093998429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 742276401112105132}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ea16119c024a88458d6a067deebbe2f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.NetworkSessionMutex
+  maxHoldDistance: 5
+  acquireTimeoutSeconds: 2
+  _IsLocked:
+    _value: 0

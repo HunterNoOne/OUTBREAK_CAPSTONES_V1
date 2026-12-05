@@ -72,12 +72,18 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
         }
 
+        private void OnDisable()
+        {
+            EscapeInputCoordinator.UnregisterBlocker(this);
+        }
+
         private void OnDestroy()
         {
             if (_isUIOpen)
             {
                 ClosePuzzle(false);
             }
+            EscapeInputCoordinator.UnregisterBlocker(this);
             PlayerInputLockScope.ForceUnlockPlayer(ActivePlayer);
             if (Instance == this) Instance = null;
         }
@@ -113,6 +119,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
             if (escPressed)
             {
+                EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 Debug.Log("[GeneratorPuzzle] Người chơi nhấn ESC để đóng bảng điều khiển.");
                 ClosePuzzle(false, "Player closed panel with ESC");
             }
@@ -200,6 +207,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             }
 
             _isUIOpen = true;
+            EscapeInputCoordinator.RegisterBlocker(this);
             ActivePlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
             _openGraceTimer = 1.0f; // Bỏ qua quét nguy hiểm trong 1.0 giây đầu
 
@@ -263,6 +271,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (!_isUIOpen && currentStage == PuzzleStage.None) return;
             ActivePlayer?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             _isUIOpen = false;
+            EscapeInputCoordinator.UnregisterBlocker(this);
 
             // Mở lại camera và interaction detector an toàn
             SetPlayerControlsLocked(false);

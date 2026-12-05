@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using TMPro;
 using OUTBREAK.Game;
 using Outbreak.Game.Workflow;
+using Outbreak.UI;
 
 namespace Outbreak.DrainCleanTask
 {
@@ -137,11 +138,13 @@ namespace Outbreak.DrainCleanTask
             {
                 CloseDrainCleanTask();
             }
+            EscapeInputCoordinator.UnregisterBlocker(this);
             PlayerInputLockScope.ForceUnlockPlayer(_player);
         }
 
         private void OnDestroy()
         {
+            EscapeInputCoordinator.UnregisterBlocker(this);
             PlayerInputLockScope.ForceUnlockPlayer(_player);
         }
 
@@ -213,6 +216,7 @@ namespace Outbreak.DrainCleanTask
             _onCompletedCallback = onCompleted;
             _onClosedCallback = onClosed;
             _isOpen = true;
+            EscapeInputCoordinator.RegisterBlocker(this);
             _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
             _isCompleted = false;
             _isLidOpened = false;
@@ -318,6 +322,7 @@ namespace Outbreak.DrainCleanTask
             if (!_isOpen) return;
             _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             _isOpen = false;
+            EscapeInputCoordinator.UnregisterBlocker(this);
 
             if (_threatSensor != null)
                 _threatSensor.StopMonitoring();
@@ -636,6 +641,7 @@ namespace Outbreak.DrainCleanTask
 
             if (escPressed)
             {
+                EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 CloseDrainCleanTask();
             }
         }

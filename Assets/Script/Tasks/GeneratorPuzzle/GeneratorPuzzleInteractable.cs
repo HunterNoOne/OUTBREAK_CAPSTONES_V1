@@ -11,6 +11,8 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         [Tooltip("Kéo thả GeneratorPuzzleUI_Canvas hoặc Panel_GeneratorPuzzle vào đây")]
         public GameObject generatorPuzzleUIPanel;
 
+        [SerializeField] private NetworkSessionMutex sessionMutex;
+
         [Networked] public NetworkBool NetworkedIsRepaired { get; set; }
         [Networked] public NetworkBool NetworkedIsBioLeaking { get; set; }
         [Networked] public int NetworkedStage { get; set; }
@@ -20,6 +22,35 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         private bool _localIsBioLeaking = false;
         private int _localStage = (int)PuzzleStage.Routing;
         private float _localSabotageCooldownEndTime = 0f;
+        private bool _hasLocalSession;
+        private PlayerRef _sessionPlayerRef = PlayerRef.None;
+        private GeneratorPuzzleManager _activePuzzleManager;
+
+        private void Awake()
+        {
+            if (sessionMutex == null)
+                sessionMutex = GetComponent<NetworkSessionMutex>();
+        }
+
+        private void OnEnable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost += HandleLocalSessionLost;
+        }
+
+        private void OnDisable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            ReleaseLocalSession();
+        }
+
+        private void OnDestroy()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            ReleaseLocalSession();
+        }
 
         public float SabotageCooldownRemaining => (Object != null && Object.IsValid && Runner != null && NetworkedSabotageCooldown.IsRunning)
             ? (NetworkedSabotageCooldown.RemainingTime(Runner) ?? 0f)
@@ -130,7 +161,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 return $"Press [Q] Bio-Sabotage {gameObject.name} (+15 EXP)";
             }
 
-            // Xử lý Survivor / DCA
+            if (!IsRepaired && sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+            {
+                return NetworkSessionMutex.BusyPromptText;
+            }
+
             if (IsBioLeaking)
             {
                 return $"Hold [E] Fix Bio-Leak & Overpressure (8s)";
@@ -147,7 +182,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             {
                 return $"{gameObject.name} Operational (100%)";
             }
-            return $"Press [E] Calibrate / Repair {gameObject.name}";
+            return $"Press [E] Calibrate / Repair";
         }
 
         public override bool CanInteract(PlayerController player)
@@ -158,6 +193,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (state != null && state.IsInfected)
             {
                 return CanInfectedBioLeak(player);
+            }
+
+            if (!IsRepaired && sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+            {
+                return false;
             }
 
             if (IsBioLeaking)
@@ -213,6 +253,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
         private void ExecuteSabotageBioLeak(PlayerState state)
         {
+            sessionMutex?.ForceRelease();
             _localIsBioLeaking = true;
             _localIsRepaired = false;
             _localStage = (int)PuzzleStage.Routing;
@@ -351,17 +392,54 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
         public void OpenPuzzleLocal(PlayerController player)
         {
-            // Ẩn ngay lập tức HUD nhắc tương tác [E] và viền outline
+            if (sessionMutex == null)
+            {
+                OpenPuzzleDirect(player);
+                return;
+            }
+
+            if (sessionMutex.IsPendingAcquire) return;
+
+            PlayerRef localPlayer = ResolvePlayerRef(player);
+            if (_hasLocalSession && _activePuzzleManager != null && _activePuzzleManager.IsActive && _activePuzzleManager.CurrentTargetGenerator == this)
+            {
+                return;
+            }
+
+            sessionMutex.RequestAcquire(localPlayer, granted =>
+            {
+                if (!granted)
+                {
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(NetworkSessionMutex.BusyPromptText, Color.yellow);
+                    return;
+                }
+
+                if (this == null || !isActiveAndEnabled)
+                {
+                    sessionMutex.Release(localPlayer);
+                    return;
+                }
+
+                _hasLocalSession = true;
+                _sessionPlayerRef = localPlayer;
+
+                if (!OpenPuzzleDirect(player))
+                {
+                    ReleaseLocalSession();
+                }
+            });
+        }
+
+        private bool OpenPuzzleDirect(PlayerController player)
+        {
             InteractionUI.Instance?.Hide();
             OutlineHighlighter.Instance?.ClearOutline();
 
-            // 1. Bật UI Panel / Canvas được gán trong Inspector (nếu có)
             if (generatorPuzzleUIPanel != null)
             {
                 generatorPuzzleUIPanel.SetActive(true);
             }
 
-            // 2. Tìm GeneratorPuzzleUI trong Scene (kể cả inactive)
             var puzzleUI = GeneratorPuzzleUI.Instance;
             if (puzzleUI == null && generatorPuzzleUIPanel != null)
             {
@@ -376,7 +454,6 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 #endif
             }
 
-            // 3. Tìm GeneratorPuzzleManager (tìm Instance, tìm trong Panel, hoặc tìm toàn Scene)
             var manager = GeneratorPuzzleManager.Instance;
             if (manager == null && generatorPuzzleUIPanel != null)
             {
@@ -395,38 +472,88 @@ namespace Outbreak.Interaction.GeneratorPuzzle
                 manager = generatorPuzzleUIPanel.AddComponent<GeneratorPuzzleManager>();
             }
 
-            // Nếu đang giải đúng máy này rồi thì không reset lại từ đầu
             if (manager != null && manager.IsActive && manager.CurrentTargetGenerator == this)
             {
-                return;
+                return true;
             }
 
-            // Đảm bảo GameObject của GeneratorPuzzleUI được kích hoạt
             if (puzzleUI != null && !puzzleUI.gameObject.activeSelf)
             {
                 puzzleUI.gameObject.SetActive(true);
             }
 
-            // 4. Mở khóa chuột để người chơi thao tác UI
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            // 5. Bắt đầu minigame cho đúng máy phát này
             if (manager != null)
             {
+                if (_activePuzzleManager != null)
+                    _activePuzzleManager.OnPuzzleClosed.RemoveListener(HandlePuzzleClosed);
+                _activePuzzleManager = manager;
+                _activePuzzleManager.OnPuzzleClosed.AddListener(HandlePuzzleClosed);
                 manager.StartPuzzle(player, this);
+                return true;
             }
-            else if (puzzleUI != null)
+
+            if (puzzleUI != null)
             {
                 puzzleUI.OpenUI(PuzzleStage.Routing);
+                return true;
             }
-            else
+
+            Debug.LogError("[GeneratorPuzzle] Không tìm thấy GeneratorPuzzleManager hoặc GeneratorPuzzleUI trong scene!");
+            return false;
+        }
+
+        private PlayerRef ResolvePlayerRef(PlayerController player)
+        {
+            if (player != null && player.Object != null && player.Object.IsValid)
+                return player.Object.InputAuthority;
+
+            if (sessionMutex != null && sessionMutex.IsNetworkReady && sessionMutex.Runner != null)
+                return sessionMutex.Runner.LocalPlayer;
+
+            return PlayerRef.None;
+        }
+
+        private void HandlePuzzleClosed()
+        {
+            ReleaseLocalSession();
+        }
+
+        private void HandleLocalSessionLost()
+        {
+            if (_activePuzzleManager != null)
             {
-                Debug.LogError("[GeneratorPuzzle] Không tìm thấy GeneratorPuzzleManager hoặc GeneratorPuzzleUI trong scene!");
+                _activePuzzleManager.OnPuzzleClosed.RemoveListener(HandlePuzzleClosed);
+                _activePuzzleManager = null;
+            }
+
+            _hasLocalSession = false;
+            _sessionPlayerRef = PlayerRef.None;
+
+            if (GeneratorPuzzleManager.Instance != null && GeneratorPuzzleManager.Instance.IsActive && GeneratorPuzzleManager.Instance.CurrentTargetGenerator == this)
+            {
+                GeneratorPuzzleManager.Instance.ClosePuzzle(false, "Session lost");
             }
         }
 
-        // Vì minigame này dùng UI trực tiếp nên không cần Hold như cũ nữa
+        private void ReleaseLocalSession()
+        {
+            if (_activePuzzleManager != null)
+            {
+                _activePuzzleManager.OnPuzzleClosed.RemoveListener(HandlePuzzleClosed);
+                _activePuzzleManager = null;
+            }
+
+            if (!_hasLocalSession) return;
+            _hasLocalSession = false;
+
+            PlayerRef playerRef = _sessionPlayerRef;
+            _sessionPlayerRef = PlayerRef.None;
+            sessionMutex?.Release(playerRef);
+        }
+
         public override void OnHoldProgress(PlayerController player, float progress) { }
 
         public override void OnCancelInteract(PlayerController player)
@@ -435,6 +562,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             {
                 GeneratorPuzzleManager.Instance.ClosePuzzle(false, "Player cancelled interaction");
             }
+            ReleaseLocalSession();
         }
 
         public override void Render() { }

@@ -18,11 +18,15 @@ namespace Outbreak.Crafting
         StationBusy
     }
 
-    public sealed class CraftingStationInteractable : NetworkInteractableObject
+    public sealed class CraftingStationInteractable : NetworkInteractableObject, ILocalClientInteractable
     {
         [Header("Crafting Station")]
         [SerializeField] private CraftingStationType stationType = CraftingStationType.Medical;
         [SerializeField] private CraftingRecipeDatabase recipeDatabase;
+        [SerializeField] private NetworkSessionMutex sessionMutex;
+
+        private PlayerRef _activeSessionPlayer = PlayerRef.None;
+        private bool _wasCraftingUIOpen;
 
         [Networked] public NetworkBool IsCrafting { get; private set; }
         [Networked] public NetworkId ActiveCrafterId { get; private set; }
@@ -50,14 +54,48 @@ namespace Outbreak.Crafting
 
         private void Awake()
         {
+            if (sessionMutex == null) sessionMutex = GetComponent<NetworkSessionMutex>();
             interactionType = InteractType.Instant;
             promptMessage = "Open Medical Station";
             maxInteractionDistance = 3f;
         }
 
+        private void OnEnable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost += HandleLocalSessionLost;
+        }
+
+        private void OnDisable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            _wasCraftingUIOpen = false;
+            ReleaseSessionMutex();
+        }
+
+        private void OnDestroy()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            _wasCraftingUIOpen = false;
+            ReleaseSessionMutex();
+        }
+
+        private void Update()
+        {
+            if (_wasCraftingUIOpen && !CraftingUI.IsOpen)
+            {
+                _wasCraftingUIOpen = false;
+                ReleaseSessionMutex();
+            }
+        }
+
         public override bool CanInteract(PlayerController player)
         {
             if (!base.CanInteract(player) || !CanUseCraftingStation(player)) return false;
+            if (sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                return false;
             return !IsCrafting || (player.Object != null && player.Object.Id == ActiveCrafterId);
         }
 
@@ -66,20 +104,80 @@ namespace Outbreak.Crafting
             PlayerState state = player != null ? player.GetComponent<PlayerState>() : null;
             if (state == null || (!state.IsSurvivor && !state.IsDCA)) return string.Empty;
             if (state.IsIncapacitated) return "Cannot craft while incapacitated";
+            if (sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                return NetworkSessionMutex.BusyPromptText;
             if (IsCrafting && (player.Object == null || player.Object.Id != ActiveCrafterId))
                 return "Medical station is currently in use";
             return "[E] Open Medical Crafting Station";
         }
 
+        public void OnLocalInteract(PlayerController player)
+        {
+            if (player == null || !CanInteract(player)) return;
+
+            if (sessionMutex != null)
+            {
+                PlayerRef localRef = ResolvePlayerRef(player);
+                sessionMutex.RequestAcquire(localRef, granted =>
+                {
+                    if (!granted)
+                    {
+                        Outbreak.UI.ItemToastNotificationUI.ShowNotification(NetworkSessionMutex.BusyPromptText);
+                        return;
+                    }
+                    if (!this || !CanInteract(player))
+                    {
+                        sessionMutex.Release(localRef);
+                        return;
+                    }
+                    _activeSessionPlayer = localRef;
+                    _wasCraftingUIOpen = true;
+                    CraftingUI.Open(this, player);
+                });
+                return;
+            }
+
+            CraftingUI.Open(this, player);
+        }
+
         public override void OnInteract(PlayerController player)
         {
             if (player == null || !CanInteract(player)) return;
+            if (sessionMutex != null) return;
 
             if (player.HasInputAuthority)
                 CraftingUI.Open(this, player);
 
             if (HasStateAuthority && player.Object != null)
                 RPC_OpenFor(player.Object.InputAuthority);
+        }
+
+        private void HandleLocalSessionLost()
+        {
+            _activeSessionPlayer = PlayerRef.None;
+            _wasCraftingUIOpen = false;
+            if (CraftingUI.IsOpen && CraftingUI.Instance != null)
+                CraftingUI.Instance.Close(true);
+        }
+
+        private void ReleaseSessionMutex()
+        {
+            if (sessionMutex != null && _activeSessionPlayer != PlayerRef.None)
+            {
+                PlayerRef holder = _activeSessionPlayer;
+                _activeSessionPlayer = PlayerRef.None;
+                sessionMutex.Release(holder);
+            }
+        }
+
+        private static PlayerRef ResolvePlayerRef(PlayerController player)
+        {
+            if (player == null) return PlayerRef.None;
+            if (player.Object != null && player.Object.IsValid && player.Object.InputAuthority != PlayerRef.None)
+                return player.Object.InputAuthority;
+            if (player.Runner != null)
+                return player.Runner.LocalPlayer;
+            return PlayerRef.None;
         }
 
         public override void FixedUpdateNetwork()

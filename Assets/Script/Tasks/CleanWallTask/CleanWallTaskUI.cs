@@ -7,6 +7,7 @@ using UnityEngine.EventSystems;
 using TMPro;
 using OUTBREAK.Game;
 using Outbreak.Game.Workflow;
+using Outbreak.UI;
 
 namespace Outbreak.CleanWallTask
 {
@@ -135,11 +136,13 @@ namespace Outbreak.CleanWallTask
             {
                 CloseCleanWallTask();
             }
+            EscapeInputCoordinator.UnregisterBlocker(this);
             PlayerInputLockScope.ForceUnlockPlayer(_player);
         }
 
         private void OnDestroy()
         {
+            EscapeInputCoordinator.UnregisterBlocker(this);
             PlayerInputLockScope.ForceUnlockPlayer(_player);
         }
 
@@ -154,6 +157,7 @@ namespace Outbreak.CleanWallTask
             _onCompletedCallback = onCompleted;
             _onClosedCallback = onClosed;
             _isOpen = true;
+            EscapeInputCoordinator.RegisterBlocker(this);
             _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(true);
             _isCompleted = false;
             _isPointerDragging = false;
@@ -241,6 +245,7 @@ namespace Outbreak.CleanWallTask
             if (!_isOpen) return;
             _player?.GetComponent<OUTBREAK.Game.PlayerState>()?.SetRepairingMachine(false);
             _isOpen = false;
+            EscapeInputCoordinator.UnregisterBlocker(this);
             _isPointerDragging = false;
 
             if (_threatSensor != null)
@@ -617,6 +622,7 @@ namespace Outbreak.CleanWallTask
 
             if (escPressed)
             {
+                EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 CloseCleanWallTask();
             }
         }

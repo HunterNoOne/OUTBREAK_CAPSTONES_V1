@@ -18,14 +18,53 @@ public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
     [SerializeField] private Renderer terminalRenderer;
     [SerializeField] private Material matReady;
     [SerializeField] private Material matCooldown;
+    [SerializeField] private NetworkSessionMutex sessionMutex;
 
     [Networked] private int CooldownEndTick { get; set; }
 
     private int _localUsesThisMatch = 0;
     private QuizUIController _quizUI;
+    private PlayerRef _activeSessionPlayer = PlayerRef.None;
+    private bool _isLocalQuizOpen;
 
     public InteractType InteractionType => InteractType.Instant;
     public float HoldDuration => 0f;
+
+    private void Awake()
+    {
+        if (sessionMutex == null) sessionMutex = GetComponent<NetworkSessionMutex>();
+    }
+
+    private void OnEnable()
+    {
+        if (sessionMutex != null)
+            sessionMutex.OnLocalSessionLost += HandleLocalSessionLost;
+    }
+
+    private void OnDisable()
+    {
+        if (sessionMutex != null)
+            sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+        _isLocalQuizOpen = false;
+        ReleaseSessionMutex();
+    }
+
+    private void OnDestroy()
+    {
+        if (sessionMutex != null)
+            sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+        _isLocalQuizOpen = false;
+        ReleaseSessionMutex();
+    }
+
+    private void Update()
+    {
+        if (_isLocalQuizOpen && !QuizUIController.IsQuizOpen)
+        {
+            _isLocalQuizOpen = false;
+            ReleaseSessionMutex();
+        }
+    }
 
     public string GetInteractionPrompt(PlayerController player)
     {
@@ -34,6 +73,9 @@ public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
 
         if (IsOnCooldown())
             return "Terminal refreshing... (Please wait)";
+
+        if (sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+            return NetworkSessionMutex.BusyPromptText;
 
         return "[E] Access Medical Knowledge Terminal";
     }
@@ -47,6 +89,7 @@ public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
 
         if (_localUsesThisMatch >= maxUsesPerPlayer) return false;
         if (IsOnCooldown()) return false;
+        if (sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player))) return false;
         return true;
     }
 
@@ -54,6 +97,35 @@ public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
     {
         if (!CanInteract(player)) return;
 
+        if (sessionMutex != null)
+        {
+            PlayerRef localRef = ResolvePlayerRef(player);
+            sessionMutex.RequestAcquire(localRef, granted =>
+            {
+                if (!granted)
+                {
+                    Outbreak.UI.ItemToastNotificationUI.ShowNotification(NetworkSessionMutex.BusyPromptText);
+                    return;
+                }
+                if (!this || !CanInteract(player))
+                {
+                    sessionMutex.Release(localRef);
+                    return;
+                }
+                _activeSessionPlayer = localRef;
+                if (!OpenQuizInternal(player))
+                {
+                    ReleaseSessionMutex();
+                }
+            });
+            return;
+        }
+
+        OpenQuizInternal(player);
+    }
+
+    private bool OpenQuizInternal(PlayerController player)
+    {
         if (_quizUI == null)
             _quizUI = QuizUIController.Instance;
 
@@ -69,7 +141,7 @@ public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
         if (_quizUI == null)
         {
             Debug.LogError("[KnowledgeTerminal] QuizUIController không tìm thấy trong scene! Hãy đảm bảo GameObject QuizCanvas (hoặc Prefab Quiz) đã được đưa vào Scene.");
-            return;
+            return false;
         }
 
         _localUsesThisMatch++;
@@ -82,14 +154,50 @@ public class KnowledgeTerminalInteractable : NetworkBehaviour, IInteractable
 
         UpdateVisual();
 
+        _isLocalQuizOpen = true;
         _quizUI.OpenQuiz(player, quizCategory);
         Debug.Log($"[KnowledgeTerminal] Opened quiz for player. Uses this match: {_localUsesThisMatch}/{maxUsesPerPlayer}");
 
         var taskObj = GetComponent<Outbreak.Game.GameTaskObject>();
         if (taskObj != null)
         {
-            _quizUI.onQuizCompleted = () => taskObj.ReportComplete();
+            _quizUI.onQuizCompleted = () =>
+            {
+                taskObj.ReportComplete();
+                _isLocalQuizOpen = false;
+                ReleaseSessionMutex();
+            };
         }
+
+        return true;
+    }
+
+    private void HandleLocalSessionLost()
+    {
+        _activeSessionPlayer = PlayerRef.None;
+        _isLocalQuizOpen = false;
+        if (_quizUI != null && QuizUIController.IsQuizOpen)
+            _quizUI.ForceClose();
+    }
+
+    private void ReleaseSessionMutex()
+    {
+        if (sessionMutex != null && _activeSessionPlayer != PlayerRef.None)
+        {
+            PlayerRef holder = _activeSessionPlayer;
+            _activeSessionPlayer = PlayerRef.None;
+            sessionMutex.Release(holder);
+        }
+    }
+
+    private static PlayerRef ResolvePlayerRef(PlayerController player)
+    {
+        if (player == null) return PlayerRef.None;
+        if (player.Object != null && player.Object.IsValid && player.Object.InputAuthority != PlayerRef.None)
+            return player.Object.InputAuthority;
+        if (player.Runner != null)
+            return player.Runner.LocalPlayer;
+        return PlayerRef.None;
     }
 
     public void OnHoldProgress(PlayerController player, float progress) { }

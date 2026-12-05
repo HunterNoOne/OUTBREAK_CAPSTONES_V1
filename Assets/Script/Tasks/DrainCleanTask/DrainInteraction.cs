@@ -33,25 +33,25 @@ namespace Outbreak.DrainCleanTask
         [Tooltip("Được quản lý bởi DrainCleanTaskManager: chỉ 1 cống được kích hoạt trong mỗi trận")]
         [SerializeField] private bool isActiveDrain = true;
 
+        [SerializeField] private NetworkSessionMutex sessionMutex;
+
         // ── IInteractable Properties ──────────────────────────────────────
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration => 0f;
 
-        // ── Runtime State ─────────────────────────────────────────────────
         private GameTaskObject _taskObj;
         private bool _taskDone = false;
         private PlayerController _playerInTrigger = null;
+        private Fusion.PlayerRef _activeSessionPlayer = Fusion.PlayerRef.None;
 
         public bool IsActiveDrain => isActiveDrain;
         public bool IsTaskDone => _taskDone;
 
-        // ──────────────────────────────────────────────────────────────────
-
         private void Awake()
         {
             _taskObj = GetComponent<GameTaskObject>();
+            if (sessionMutex == null) sessionMutex = GetComponent<NetworkSessionMutex>();
 
-            // Đảm bảo luôn có Trigger Collider để PlayerInteractionDetector phát hiện 100%
             EnsureTriggerCollider();
         }
 
@@ -81,10 +81,13 @@ namespace Outbreak.DrainCleanTask
 
         private void OnEnable()
         {
-            // Đăng ký nhận sự kiện TaskManager để đồng bộ qua mạng khi task hoàn thành
             if (TaskManager.Instance != null)
             {
                 TaskManager.Instance.OnTaskCompleted += HandleTaskCompletedNetwork;
+            }
+            if (sessionMutex != null)
+            {
+                sessionMutex.OnLocalSessionLost += HandleLocalSessionLost;
             }
         }
 
@@ -94,6 +97,20 @@ namespace Outbreak.DrainCleanTask
             {
                 TaskManager.Instance.OnTaskCompleted -= HandleTaskCompletedNetwork;
             }
+            if (sessionMutex != null)
+            {
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            }
+            ReleaseSessionMutex();
+        }
+
+        private void OnDestroy()
+        {
+            if (sessionMutex != null)
+            {
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            }
+            ReleaseSessionMutex();
         }
 
         private void Start()
@@ -221,8 +238,11 @@ namespace Outbreak.DrainCleanTask
             if (!isActiveDrain)
                 return string.Empty;
 
-            // Kiểm tra Mutex Lock nếu có người chơi khác đang dọn
-            Fusion.PlayerRef localRef = (player != null && player.Runner != null) ? player.Runner.LocalPlayer : Fusion.PlayerRef.None;
+            Fusion.PlayerRef localRef = ResolvePlayerRef(player);
+            if (sessionMutex != null && sessionMutex.IsOccupiedByOther(localRef))
+            {
+                return NetworkSessionMutex.BusyPromptText;
+            }
             if (_taskObj != null && TaskManager.Instance != null && TaskManager.Instance.IsTaskBeingWorkedByOther(_taskObj, localRef))
             {
                 return "A teammate is cleaning...";
@@ -237,8 +257,11 @@ namespace Outbreak.DrainCleanTask
             if (_taskDone) return false;
             if (!isActiveDrain) return false;
 
-            // Kiểm tra Mutex Lock: có người chơi khác đang thao tác không
-            Fusion.PlayerRef localRef = (player.Runner != null) ? player.Runner.LocalPlayer : Fusion.PlayerRef.None;
+            Fusion.PlayerRef localRef = ResolvePlayerRef(player);
+            if (sessionMutex != null && sessionMutex.IsOccupiedByOther(localRef))
+            {
+                return false;
+            }
             if (_taskObj != null && TaskManager.Instance != null && TaskManager.Instance.IsTaskBeingWorkedByOther(_taskObj, localRef))
             {
                 return false;
@@ -287,17 +310,76 @@ namespace Outbreak.DrainCleanTask
                 return;
             }
 
-            // Chiếm giữ Mutex phiên làm việc của task này
+            if (sessionMutex != null)
+            {
+                Fusion.PlayerRef localRef = ResolvePlayerRef(player);
+                sessionMutex.RequestAcquire(localRef, granted =>
+                {
+                    if (!granted)
+                    {
+                        Outbreak.UI.ItemToastNotificationUI.ShowNotification(NetworkSessionMutex.BusyPromptText);
+                        return;
+                    }
+                    if (!this || _taskDone || !isActiveDrain)
+                    {
+                        sessionMutex.Release(localRef);
+                        return;
+                    }
+                    _activeSessionPlayer = localRef;
+                    OpenDrainUI(player);
+                });
+                return;
+            }
+
+            OpenDrainUI(player);
+        }
+
+        private void OpenDrainUI(PlayerController player)
+        {
             TaskManager.Instance?.NotifyTaskSession(_taskObj, true);
 
-            // 100% Mở DrainCleanCanvas
             drainCleanTaskUI.OpenDrainCleanTask(
                 player,
                 OnDrainTaskCompleted,
-                () => TaskManager.Instance?.NotifyTaskSession(_taskObj, false)
+                HandleDrainClosed
             );
 
             Debug.Log($"[DrainInteraction] Đã mở DrainCleanCanvas tại cống: {gameObject.name}");
+        }
+
+        private void HandleDrainClosed()
+        {
+            TaskManager.Instance?.NotifyTaskSession(_taskObj, false);
+            ReleaseSessionMutex();
+        }
+
+        private void HandleLocalSessionLost()
+        {
+            _activeSessionPlayer = Fusion.PlayerRef.None;
+            if (drainCleanTaskUI != null && drainCleanTaskUI.IsOpen)
+            {
+                drainCleanTaskUI.CloseDrainCleanTask();
+            }
+        }
+
+        private void ReleaseSessionMutex()
+        {
+            if (sessionMutex != null && _activeSessionPlayer != Fusion.PlayerRef.None)
+            {
+                Fusion.PlayerRef holder = _activeSessionPlayer;
+                _activeSessionPlayer = Fusion.PlayerRef.None;
+                sessionMutex.Release(holder);
+            }
+        }
+
+        private static Fusion.PlayerRef ResolvePlayerRef(PlayerController player)
+        {
+            if (player == null) return Fusion.PlayerRef.None;
+            if (player.Object != null && player.Object.IsValid && player.Object.InputAuthority != Fusion.PlayerRef.None)
+                return player.Object.InputAuthority;
+            if (player.Runner != null)
+                return player.Runner.LocalPlayer;
+            return Fusion.PlayerRef.None;
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { /* Dạng Instant */ }
@@ -310,8 +392,8 @@ namespace Outbreak.DrainCleanTask
             if (_taskDone) return;
             _taskDone = true;
 
-            // Giải phóng Mutex phiên làm việc
             TaskManager.Instance?.NotifyTaskSession(_taskObj, false);
+            ReleaseSessionMutex();
 
             // 1. Báo cáo qua DrainCleanTaskManager để kích hoạt tăng tiến độ 0/3 -> 1/3
             if (DrainCleanTaskManager.Instance != null)
@@ -365,6 +447,7 @@ namespace Outbreak.DrainCleanTask
             {
                 _taskDone = true;
                 TaskManager.Instance?.NotifyTaskSession(_taskObj, false);
+                ReleaseSessionMutex();
                 if (_taskObj != null) _taskObj.MarkComplete();
                 Debug.Log($"[DrainInteraction] Task {_taskObj?.displayName} đã hoàn thành qua mạng!");
             }

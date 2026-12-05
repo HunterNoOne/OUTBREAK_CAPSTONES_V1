@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using OUTBREAK.Game;
 using OUTBREAK.DCA;
 using Outbreak.Game.Workflow;
+using Outbreak.UI;
 
 namespace Outbreak.PasswordDoor
 {
@@ -200,6 +201,7 @@ namespace Outbreak.PasswordDoor
 
             if (escPressed)
             {
+                EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 Close();
                 return;
             }
@@ -381,6 +383,12 @@ namespace Outbreak.PasswordDoor
             {
                 SetPlayerInputLocked(false);
             }
+            EscapeInputCoordinator.UnregisterBlocker(this);
+        }
+
+        private void OnDestroy()
+        {
+            EscapeInputCoordinator.UnregisterBlocker(this);
         }
 
         private void HandleSubmitResult(bool isCorrect, int wrongCount, float lockoutDuration)
@@ -414,6 +422,7 @@ namespace Outbreak.PasswordDoor
         {
             if (!_isOpen) return;
             _isOpen = false;
+            EscapeInputCoordinator.UnregisterBlocker(this);
             _isProcessingResult = false;
 
             CancelInvoke();

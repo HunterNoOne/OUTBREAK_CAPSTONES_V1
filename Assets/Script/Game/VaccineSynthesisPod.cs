@@ -12,6 +12,46 @@ namespace Outbreak.Game
     {
         [SerializeField] private ChemicalMixingStation station;
         [SerializeField] private float interactionDistance = 3.5f;
+        [SerializeField] private NetworkSessionMutex sessionMutex;
+
+        private Fusion.PlayerRef _activeSessionPlayer = Fusion.PlayerRef.None;
+        private bool _holdingPodSession;
+
+        private void Awake()
+        {
+            if (sessionMutex == null) sessionMutex = GetComponent<NetworkSessionMutex>();
+        }
+
+        private void OnEnable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost += HandleLocalSessionLost;
+        }
+
+        private void OnDisable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            _holdingPodSession = false;
+            ReleaseSessionMutex();
+        }
+
+        private void OnDestroy()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            _holdingPodSession = false;
+            ReleaseSessionMutex();
+        }
+
+        private void Update()
+        {
+            if (_holdingPodSession && (station == null || !station.IsLocalUIOpen))
+            {
+                _holdingPodSession = false;
+                ReleaseSessionMutex();
+            }
+        }
 
         public InteractType InteractionType
         {
@@ -42,6 +82,9 @@ namespace Outbreak.Game
 
             if (station.IsComplete) return "Master Vaccine Complete";
 
+            if (sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                return NetworkSessionMutex.BusyPromptText;
+
             if (station.AreEmptyPhialsPendingLoad())
                 return "[E] Thermal Chamber — Insert 3 empty phials & measure solution first";
 
@@ -71,6 +114,8 @@ namespace Outbreak.Game
             }
 
             if (player == null) return false;
+            if (sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                return false;
             PlayerState survivorState = player.GetComponent<PlayerState>();
             if (survivorState != null && survivorState.IsNetworkReady
                 && ((!survivorState.IsSurvivor && !survivorState.IsDCA) || survivorState.IsIncapacitated))
@@ -86,6 +131,7 @@ namespace Outbreak.Game
             if (PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out Vector3 actorPos)
                 && state != null && state.IsInfected)
             {
+                sessionMutex?.ForceRelease();
                 station.ExecuteInfectedSabotageFromPod(state, stunned, actorPos);
                 return;
             }
@@ -108,7 +154,56 @@ namespace Outbreak.Game
                 return;
             }
 
+            if (sessionMutex != null)
+            {
+                Fusion.PlayerRef localRef = ResolvePlayerRef(player);
+                sessionMutex.RequestAcquire(localRef, granted =>
+                {
+                    if (!granted)
+                    {
+                        Outbreak.UI.ItemToastNotificationUI.ShowNotification(NetworkSessionMutex.BusyPromptText);
+                        return;
+                    }
+                    if (!this || station == null || !CanInteract(player))
+                    {
+                        sessionMutex.Release(localRef);
+                        return;
+                    }
+                    _activeSessionPlayer = localRef;
+                    _holdingPodSession = true;
+                    station.OpenThermalLocal(player);
+                });
+                return;
+            }
+
             station.OpenThermalLocal(player);
+        }
+
+        private void HandleLocalSessionLost()
+        {
+            _activeSessionPlayer = Fusion.PlayerRef.None;
+            _holdingPodSession = false;
+            station?.CloseLocal();
+        }
+
+        private void ReleaseSessionMutex()
+        {
+            if (sessionMutex != null && _activeSessionPlayer != Fusion.PlayerRef.None)
+            {
+                Fusion.PlayerRef holder = _activeSessionPlayer;
+                _activeSessionPlayer = Fusion.PlayerRef.None;
+                sessionMutex.Release(holder);
+            }
+        }
+
+        private static Fusion.PlayerRef ResolvePlayerRef(PlayerController player)
+        {
+            if (player == null) return Fusion.PlayerRef.None;
+            if (player.Object != null && player.Object.IsValid && player.Object.InputAuthority != Fusion.PlayerRef.None)
+                return player.Object.InputAuthority;
+            if (player.Runner != null)
+                return player.Runner.LocalPlayer;
+            return Fusion.PlayerRef.None;
         }
 
         public void OnHoldProgress(PlayerController player, float progress) { }

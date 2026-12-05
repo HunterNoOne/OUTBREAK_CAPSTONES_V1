@@ -5,6 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.InputSystem;
+using Outbreak.UI;
 using OUTBREAK.UI;
 
 namespace OUTBREAK.DCA
@@ -179,6 +180,7 @@ namespace OUTBREAK.DCA
                 LastToggleFrame = Time.frameCount;
                 LastToggleUnscaledTime = Time.unscaledTime;
                 IsTabletOpen = true;
+                EscapeInputCoordinator.RegisterBlocker(this);
                 Instance = this;
                 HideExternalGameplayCanvases();
                 SetPlayerInputLocked(true);
@@ -253,6 +255,7 @@ namespace OUTBREAK.DCA
 
         private void OnDisable()
         {
+            EscapeInputCoordinator.UnregisterBlocker(this);
             _animator.Cancel(this);
             CloseSecurityCameraIfOpen();
             RestoreExternalGameplayCanvases();
@@ -278,6 +281,7 @@ namespace OUTBREAK.DCA
 
         private void OnDestroy()
         {
+            EscapeInputCoordinator.UnregisterBlocker(this);
             RestoreExternalGameplayCanvases();
 
             if (IsTabletOpen)
@@ -312,6 +316,7 @@ namespace OUTBREAK.DCA
             LastToggleFrame = Time.frameCount;
             LastToggleUnscaledTime = Time.unscaledTime;
             IsTabletOpen = true;
+            EscapeInputCoordinator.RegisterBlocker(this);
             Instance = this;
 
             gameObject.SetActive(true);
@@ -351,6 +356,7 @@ namespace OUTBREAK.DCA
             LastToggleFrame = Time.frameCount;
             LastToggleUnscaledTime = Time.unscaledTime;
             IsTabletOpen = false;
+            EscapeInputCoordinator.UnregisterBlocker(this);
 
             _activeView?.OnExit();
             _activeView = null;
@@ -459,6 +465,7 @@ namespace OUTBREAK.DCA
             {
                 if (escPressed && !_animator.IsAnimatingClose && gameObject.activeSelf)
                 {
+                    EscapeInputCoordinator.ConsumeEscapeThisFrame();
                     CloseTablet();
                 }
                 return;
@@ -472,6 +479,7 @@ namespace OUTBREAK.DCA
 
             if (escPressed || eToggleClose)
             {
+                if (escPressed) EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 CloseTablet();
                 return;
             }

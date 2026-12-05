@@ -104,9 +104,15 @@ namespace Outbreak.CircuitMinigame
             if (mainCanvas != null) mainCanvas.SetActive(false);
         }
 
+        private void OnDisable()
+        {
+            EscapeInputCoordinator.UnregisterBlocker(this);
+        }
+
         private void OnDestroy()
         {
             if (IsOpen) ClosePuzzle(false);
+            EscapeInputCoordinator.UnregisterBlocker(this);
             PlayerInputLockScope.ForceUnlockPlayer(ActivePlayer);
             if (Instance == this) Instance = null;
         }
@@ -119,7 +125,10 @@ namespace Outbreak.CircuitMinigame
             if (!Cursor.visible) Cursor.visible = true;
 
             if (WasKeyPressed(Key.Escape, KeyCode.Escape))
+            {
+                EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 ClosePuzzle(false, "Player pressed ESC");
+            }
 
             if (WasKeyPressed(Key.R, KeyCode.R))
                 ResetPuzzle();
@@ -183,6 +192,7 @@ namespace Outbreak.CircuitMinigame
             if (!IsOpen) return;
             SetActivePlayerRepairing(false);
             IsOpen = false;
+            EscapeInputCoordinator.UnregisterBlocker(this);
 
             if (mainCanvas != null) mainCanvas.SetActive(false);
             SetPlayerControlsLocked(false);
@@ -260,6 +270,7 @@ namespace Outbreak.CircuitMinigame
             if (mainCanvas != null) mainCanvas.SetActive(true);
             SetPlayerControlsLocked(true);
             IsOpen = true;
+            EscapeInputCoordinator.RegisterBlocker(this);
             SetActivePlayerRepairing(true);
 
             if (InteractionUI.Instance != null) InteractionUI.Instance.Hide();

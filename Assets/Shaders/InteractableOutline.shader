@@ -17,6 +17,78 @@ Shader "Outbreak/InteractableOutline"
         _OutlineWidth ("Outline Width", Range(0.001, 0.05)) = 0.012
     }
 
+    SubShader
+    {
+        Tags
+        {
+            "RenderPipeline" = "HDRenderPipeline"
+            "RenderType"     = "Transparent"
+            "Queue"          = "Transparent+1"
+            "IgnoreProjector" = "True"
+        }
+
+        Pass
+        {
+            Name "ForwardOnly"
+            Tags { "LightMode" = "ForwardOnly" }
+
+            Cull Front
+            ZWrite Off
+            ZTest LEqual
+            Blend SrcAlpha OneMinusSrcAlpha
+
+            HLSLPROGRAM
+            #pragma vertex   vert
+            #pragma fragment frag
+            #pragma target   4.5
+
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+            #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _OutlineColor;
+                float  _OutlineWidth;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            Varyings vert(Attributes IN)
+            {
+                UNITY_SETUP_INSTANCE_ID(IN);
+                Varyings OUT;
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(OUT);
+
+                float3 posVS = TransformWorldToView(TransformObjectToWorld(IN.positionOS.xyz));
+                float3 normalVS = TransformWorldToViewDir(TransformObjectToWorldNormal(IN.normalOS), true);
+                float lenXY = length(normalVS.xy);
+                if (lenXY > 0.0001)
+                {
+                    posVS.xy += (normalVS.xy / lenXY) * _OutlineWidth;
+                }
+
+                OUT.positionCS = TransformWViewToHClip(posVS);
+                return OUT;
+            }
+
+            float4 frag(Varyings IN) : SV_Target
+            {
+                return _OutlineColor;
+            }
+            ENDHLSL
+        }
+    }
+
     // ── SubShader 1: URP ─────────────────────────────────────────────
     SubShader
     {

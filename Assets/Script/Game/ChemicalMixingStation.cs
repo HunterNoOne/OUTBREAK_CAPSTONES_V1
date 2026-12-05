@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using Fusion;
 using Outbreak.Interaction;
+using Outbreak.Inventory;
+using Outbreak.Minimap;
 using OUTBREAK.Game;
 using UnityEngine;
 
@@ -8,7 +11,7 @@ namespace Outbreak.Game
 {
 
     [RequireComponent(typeof(NetworkObject), typeof(GameTaskObject))]
-    public sealed partial class ChemicalMixingStation : NetworkBehaviour, IInteractable
+    public sealed partial class ChemicalMixingStation : NetworkBehaviour, IInteractable, ITaskRequirementProvider
     {
         public const int StageVialMeasuring = 0;
         public const int StageVialReadyToInsert = 1;
@@ -41,6 +44,8 @@ namespace Outbreak.Game
         [SerializeField] private string vaccineItemId = "item_vaccine_ultra";
         [SerializeField] private string preparedVialItemId = PreparedVialItemId;
         [SerializeField] private string emptyPhialItemId = DefaultEmptyPhialItemId;
+        [SerializeField] private NetworkSessionMutex sessionMutex;
+        [SerializeField] private SupplyCrateGuide emptyPhialGuide;
         public string EmptyPhialItemId => emptyPhialItemId;
 
         // ── Trạng thái tổng thể đồng bộ mạng ──────────────────────────────
@@ -124,7 +129,9 @@ namespace Outbreak.Game
         private float _offlineThermalSettleEnd = -1f;
         private float _pendingCloseUiAt = -1f;
         private float _openedAtTime;
+        private PlayerRef _activeSessionPlayer = PlayerRef.None;
 
+        public bool IsLocalUIOpen => _isOpen;
         public Transform ThermalPod => thermalPod;
         public VaccineSynthesisUiContext OpenUiContext => _openUiContext;
 
@@ -153,9 +160,58 @@ namespace Outbreak.Game
         private void Awake()
         {
             _task = GetComponent<GameTaskObject>();
+            if (sessionMutex == null) sessionMutex = GetComponent<NetworkSessionMutex>();
+            if (emptyPhialGuide == null) emptyPhialGuide = GetComponent<SupplyCrateGuide>();
             if (measuringVialA != null) measuringVialA.gameObject.SetActive(false);
             if (measuringVialB != null) measuringVialB.gameObject.SetActive(false);
             if (measuringVialC != null) measuringVialC.gameObject.SetActive(false);
+        }
+
+        private void OnEnable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost += HandleLocalSessionLost;
+        }
+
+        private void OnDisable()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            CloseLocal();
+            ReleaseSessionMutex();
+        }
+
+        private void OnDestroy()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            ReleaseSessionMutex();
+        }
+
+        private void HandleLocalSessionLost()
+        {
+            _activeSessionPlayer = PlayerRef.None;
+            if (_isOpen) CloseLocal();
+        }
+
+        private void ReleaseSessionMutex()
+        {
+            if (sessionMutex != null && _activeSessionPlayer != PlayerRef.None)
+            {
+                PlayerRef holder = _activeSessionPlayer;
+                _activeSessionPlayer = PlayerRef.None;
+                sessionMutex.Release(holder);
+            }
+        }
+
+        private static PlayerRef ResolvePlayerRef(PlayerController player)
+        {
+            if (player == null) return PlayerRef.None;
+            if (player.Object != null && player.Object.IsValid && player.Object.InputAuthority != PlayerRef.None)
+                return player.Object.InputAuthority;
+            if (player.Runner != null)
+                return player.Runner.LocalPlayer;
+            return PlayerRef.None;
         }
 
         public override void Spawned()
@@ -307,11 +363,15 @@ namespace Outbreak.Game
 
             bool resolved = PlayerInteractionDetector.TryResolveActor(player, out PlayerState state, out _, out bool stunned, out _);
             bool isInfected = resolved && state != null && state.IsInfected;
+            if (!isInfected && sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                return NetworkSessionMutex.BusyPromptText;
             int sabotageSeconds = 0;
             if (isInfected && IsSabotageCoolingDown)
                 sabotageSeconds = Mathf.CeilToInt(SabotageTimer.RemainingTime(Runner) ?? 0f);
 
             bool showEmpty = AreEmptyPhialsPendingLoad() && SynthesisStage == StageVialMeasuring;
+            if (!isInfected && showEmpty && CountEmptyPhialsInInventory(player) == 0 && emptyPhialGuide != null && emptyPhialGuide.HasCrates)
+                return $"[E] Missing Empty Phials — Locate Supply ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials})";
             return StationStatusBuilder.BuildPrompt(new StationStatusBuilder.PromptSnapshot
             {
                 IsComplete = IsComplete,
@@ -346,6 +406,8 @@ namespace Outbreak.Game
             }
 
             if (player == null) return false;
+            if (sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                return false;
             PlayerState survivorState = player.GetComponent<PlayerState>();
             if (survivorState != null && survivorState.IsNetworkReady
                 && ((!survivorState.IsSurvivor && !survivorState.IsDCA) || survivorState.IsIncapacitated))
@@ -365,6 +427,56 @@ namespace Outbreak.Game
 
         public void OnHoldProgress(PlayerController player, float progress) { }
         public void OnCancelInteract(PlayerController player) { }
+
+        public bool HasMissingRequiredItems(PlayerController player, out IReadOnlyList<string> missingItemIds)
+        {
+            bool networkReady = CanReadNetworkedState();
+            bool isComplete = networkReady && IsComplete;
+            int stage = networkReady ? SynthesisStage : StageVialMeasuring;
+
+            if (isComplete || stage == StageCompleted)
+            {
+                missingItemIds = Array.Empty<string>();
+                return false;
+            }
+
+            var missing = new List<string>();
+
+            if (AreEmptyPhialsPendingLoad())
+            {
+                int totalPhials = CountInsertedEmptyPhials() + CountEmptyPhialsInInventory(player);
+                if (totalPhials < RequiredEmptyPhials && !string.IsNullOrEmpty(emptyPhialItemId))
+                    missing.Add(emptyPhialItemId);
+            }
+            else if (stage == StageVialReadyToInsert && networkReady && PreparedVialExported)
+            {
+                if (!PlayerHasPreparedVial(player) && !string.IsNullOrEmpty(preparedVialItemId))
+                    missing.Add(preparedVialItemId);
+            }
+            else if (stage == StageThermalControl)
+            {
+                InventoryManager inventory = player != null ? player.Inventory : null;
+                if (inventory == null || !inventory.HasItem(Mg4FormulaItems.Complete))
+                {
+                    missing.Add(Mg4FormulaItems.Complete);
+                    for (int page = 1; page <= 3; page++)
+                    {
+                        string fragId = Mg4FormulaItems.FragmentId(page);
+                        if (!string.IsNullOrEmpty(fragId) && (inventory == null || !inventory.HasItem(fragId)))
+                            missing.Add(fragId);
+                    }
+                }
+            }
+
+            if (missing.Count == 0)
+            {
+                missingItemIds = Array.Empty<string>();
+                return false;
+            }
+
+            missingItemIds = missing;
+            return true;
+        }
 
         // ── Xác thực RPC & Khoảng cách ────────────────────────────────────
 
@@ -468,6 +580,9 @@ namespace Outbreak.Game
             }
 
             IsSabotaged = true;
+            sessionMutex?.ForceRelease();
+            if (thermalPod != null)
+                thermalPod.GetComponent<NetworkSessionMutex>()?.ForceRelease();
             if (IsNetworkValid && Runner != null)
                 SabotageTimer = TickTimer.CreateFromSeconds(Runner, InfectedSabotageCooldownSeconds);
 

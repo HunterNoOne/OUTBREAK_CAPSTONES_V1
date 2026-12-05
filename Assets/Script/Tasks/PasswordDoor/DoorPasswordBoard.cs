@@ -404,6 +404,7 @@ namespace Outbreak.PasswordDoor
         [Header("Interaction Settings")]
         [SerializeField] private string interactionPrompt = "Enter Door Password";
         [SerializeField] private float maxInteractDistance = 3.0f;
+        [SerializeField] private NetworkSessionMutex sessionMutex;
 
         [Header("Audio (Tùy chọn)")]
         [SerializeField] private AudioSource audioSource;
@@ -430,6 +431,7 @@ namespace Outbreak.PasswordDoor
         private bool _isInteracting = false;
         private int _openedFrame = -1;
         private PlayerController _activePlayer;
+        private Fusion.PlayerRef _activeSessionPlayer = Fusion.PlayerRef.None;
         private float _dangerScanTimer = 0f;
         private string _statusFeedback = "";
         private string _hoveredButton = null;
@@ -581,6 +583,8 @@ namespace Outbreak.PasswordDoor
 
             if (!_isInteracting)
             {
+                if (sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                    return NetworkSessionMutex.BusyPromptText;
                 return "[E] " + interactionPrompt;
             }
 
@@ -603,6 +607,9 @@ namespace Outbreak.PasswordDoor
             if (IsUnlocked) return false;
             if (!IsDoorCurrentlyClosed) return false;
 
+            if (!_isInteracting && sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
+                return false;
+
             var state = player.GetComponent<PlayerState>();
             if (state != null)
             {
@@ -621,6 +628,28 @@ namespace Outbreak.PasswordDoor
         {
             if (!CanInteract(player)) return;
             if (_isInteracting && _activePlayer == player) return;
+
+            if (sessionMutex != null)
+            {
+                Fusion.PlayerRef localRef = ResolvePlayerRef(player);
+                sessionMutex.RequestAcquire(localRef, granted =>
+                {
+                    if (!granted)
+                    {
+                        Outbreak.UI.ItemToastNotificationUI.ShowNotification(NetworkSessionMutex.BusyPromptText);
+                        return;
+                    }
+                    if (!this || !CanInteract(player))
+                    {
+                        sessionMutex.Release(localRef);
+                        return;
+                    }
+                    _activeSessionPlayer = localRef;
+                    StartDirectKeypadInput(player);
+                });
+                return;
+            }
+
             StartDirectKeypadInput(player);
         }
 
@@ -662,7 +691,37 @@ namespace Outbreak.PasswordDoor
                 PlayerInputLockScope.ForceUnlockPlayer(_activePlayer);
             }
             _activePlayer = null;
+            ReleaseSessionMutex();
             UpdateScreenDisplay();
+        }
+
+        private void HandleLocalSessionLost()
+        {
+            _activeSessionPlayer = Fusion.PlayerRef.None;
+            if (_isInteracting)
+            {
+                StopDirectKeypadInput();
+            }
+        }
+
+        private void ReleaseSessionMutex()
+        {
+            if (sessionMutex != null && _activeSessionPlayer != Fusion.PlayerRef.None)
+            {
+                Fusion.PlayerRef holder = _activeSessionPlayer;
+                _activeSessionPlayer = Fusion.PlayerRef.None;
+                sessionMutex.Release(holder);
+            }
+        }
+
+        private static Fusion.PlayerRef ResolvePlayerRef(PlayerController player)
+        {
+            if (player == null) return Fusion.PlayerRef.None;
+            if (player.Object != null && player.Object.IsValid && player.Object.InputAuthority != Fusion.PlayerRef.None)
+                return player.Object.InputAuthority;
+            if (player.Runner != null)
+                return player.Runner.LocalPlayer;
+            return Fusion.PlayerRef.None;
         }
 
         private void EnsureScreenView()
@@ -970,16 +1029,28 @@ namespace Outbreak.PasswordDoor
         {
             BioAutoDoorController.OnPasswordDoorUnlocked += HandlePasswordDoorUnlocked;
             SubscribeEBoxEvents();
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost += HandleLocalSessionLost;
         }
 
         private void OnDisable()
         {
             BioAutoDoorController.OnPasswordDoorUnlocked -= HandlePasswordDoorUnlocked;
             UnsubscribeEBoxEvents();
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
             if (_isInteracting)
             {
                 StopDirectKeypadInput();
             }
+            ReleaseSessionMutex();
+        }
+
+        private void OnDestroy()
+        {
+            if (sessionMutex != null)
+                sessionMutex.OnLocalSessionLost -= HandleLocalSessionLost;
+            ReleaseSessionMutex();
         }
 
         private void HandleEBoxFixedStateChanged(EBoxInteraction ebox, bool isFixed)
@@ -1010,6 +1081,7 @@ namespace Outbreak.PasswordDoor
 
         private void Awake()
         {
+            if (sessionMutex == null) sessionMutex = GetComponent<NetworkSessionMutex>();
             MathChallenge.EnsureInitialized();
             FindTargetDoor();
 

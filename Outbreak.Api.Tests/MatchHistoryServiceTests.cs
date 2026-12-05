@@ -55,10 +55,10 @@ public class MatchHistoryServiceTests
 
     [Theory]
     [InlineData("Won", 10)]
-    [InlineData("Lost", 10)]
+    [InlineData("Lost", 0)]
     [InlineData("LeftEarly", 0)]
     [InlineData("leftearly", 0)]
-    public void CalculateCoins_AwardsTenExceptLeftEarly(string outcome, int expected)
+    public void CalculateCoins_AwardsTenOnlyOnWin(string outcome, int expected)
     {
         string normalized = MatchRewardCalculator.NormalizeOutcome(outcome);
         Assert.Equal(expected, MatchRewardCalculator.CalculateCoins(normalized));

@@ -1,6 +1,7 @@
 using System.Text;
 using Outbreak.Interaction;
 using Outbreak.Inventory;
+using Outbreak.UI;
 using OUTBREAK.Game;
 using TMPro;
 using UnityEngine;
@@ -78,6 +79,7 @@ namespace Outbreak.Crafting
             RebuildRecipeList();
             if (_inventory != null) _inventory.OnInventoryChanged += Refresh;
             _open = true;
+            EscapeInputCoordinator.RegisterBlocker(this);
             SetVisible(true);
             LockPlayerInput(true);
             statusText.text = string.Empty;
@@ -90,6 +92,7 @@ namespace Outbreak.Crafting
             if (!_open) return;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 Close(true);
                 return;
             }
@@ -117,6 +120,7 @@ namespace Outbreak.Crafting
             if (_inventory != null) _inventory.OnInventoryChanged -= Refresh;
             _open = false;
             _closedFrame = Time.frameCount;
+            EscapeInputCoordinator.UnregisterBlocker(this);
             SetVisible(false);
             LockPlayerInput(false);
             _station = null;
@@ -275,8 +279,14 @@ namespace Outbreak.Crafting
             _ => "CANNOT CRAFT"
         };
 
+        private void OnDisable()
+        {
+            EscapeInputCoordinator.UnregisterBlocker(this);
+        }
+
         private void OnDestroy()
         {
+            EscapeInputCoordinator.UnregisterBlocker(this);
             if (_inventory != null) _inventory.OnInventoryChanged -= Refresh;
             if (_open) LockPlayerInput(false);
             if (Instance == this) Instance = null;

@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: 7765833181367632975}
   - component: {fileID: 5740707880041785767}
   - component: {fileID: 8713448197291409366}
+  - component: {fileID: 2828727574315038788}
+  - component: {fileID: 6014022414870565243}
   m_Layer: 0
   m_Name: DirtArea
   m_TagString: Untagged
@@ -127,10 +129,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
+  taskIdInt: 0
   taskId: 
-  displayName: "Clean Wall"
+  displayName: Clean Wall
   taskIcon: {fileID: 97311942, guid: 5654c5dc7044e924d81d96b858d61e9b, type: 3}
+  targetRoomId: 
   isMandatory: 1
+  category: 0
+  assignedAct: 0
+  prerequisiteTaskIds: 
 --- !u!114 &8713448197291409366
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -144,5 +151,41 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CleanWallTask.DirtAreaInteraction
   cleanWallTaskUI: {fileID: 0}
-  customPrompt: "Clean the Wall"
+  customPrompt: Clean the Wall
   interactionDistance: 3.5
+  sessionMutex: {fileID: 6014022414870565243}
+--- !u!114 &2828727574315038788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6666543646623349661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 468308975
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 6014022414870565243}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &6014022414870565243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6666543646623349661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ea16119c024a88458d6a067deebbe2f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.NetworkSessionMutex
+  maxHoldDistance: 5
+  acquireTimeoutSeconds: 2
+  _IsLocked:
+    _value: 0
