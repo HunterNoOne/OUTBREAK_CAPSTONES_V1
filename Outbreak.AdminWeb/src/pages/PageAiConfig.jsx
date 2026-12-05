@@ -29,7 +29,7 @@ export default function PageAiConfig({ onRefresh }) {
   const [chancePercent, setChancePercent] = useState(10);
   const [minPoolSize, setMinPoolSize]     = useState(10);
   const [batchSize, setBatchSize]         = useState(5);
-  const [model, setModel]                 = useState('gemini-1.5-flash');
+  const [model, setModel]                 = useState('gemini-3.6-flash');
 
   useEffect(() => {
     (async () => {
@@ -40,7 +40,7 @@ export default function PageAiConfig({ onRefresh }) {
         setChancePercent(data.aiChancePercent ?? 10);
         setMinPoolSize(data.minPoolSize ?? 10);
         setBatchSize(data.batchSize ?? 5);
-        setModel(data.modelName ?? 'gemini-1.5-flash');
+        setModel(data.modelName ?? 'gemini-3.6-flash');
       } catch (e) {
         console.error(e);
       } finally {
@@ -118,9 +118,9 @@ export default function PageAiConfig({ onRefresh }) {
         <div>
           <label className="text-sm font-medium text-slate-300 block mb-1.5">Model Gemini</label>
           <select className="input" value={model} onChange={e => setModel(e.target.value)}>
-            <option value="gemini-1.5-flash">gemini-1.5-flash (Nhanh, Rẻ)</option>
-            <option value="gemini-1.5-pro">gemini-1.5-pro (Thông Minh Hơn)</option>
-            <option value="gemini-pro">gemini-pro (Cũ)</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash (Mặc định - Nhanh, Mới)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh, Ổn định)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Thông Minh Hơn)</option>
           </select>
         </div>
       </div>

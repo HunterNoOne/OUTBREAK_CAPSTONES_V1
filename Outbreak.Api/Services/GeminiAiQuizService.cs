@@ -99,9 +99,9 @@ public sealed class GeminiAiQuizService : IAiQuizService
     {
         _http    = http;
         _logger  = logger;
-        _apiKey  = config["Gemini:ApiKey"]
-                   ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY")
-                   ?? string.Empty;
+        _apiKey  = !string.IsNullOrWhiteSpace(config["Gemini:ApiKey"])
+                   ? config["Gemini:ApiKey"]!
+                   : Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? string.Empty;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
