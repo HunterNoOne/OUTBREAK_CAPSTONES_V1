@@ -5,9 +5,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Handles copying the room code to system clipboard with visual flash feedback.
-    /// </summary>
     public class CopyRoomCodeButton : MonoBehaviour
     {
         [SerializeField] private Button targetButton;
@@ -75,7 +72,7 @@ namespace OUTBREAK.Lobby
         {
             if (iconImage != null)
             {
-                iconImage.color = new Color(0.13f, 0.95f, 0.55f, 1f); // Bright Emerald
+                iconImage.color = new Color(0.13f, 0.95f, 0.55f, 1f);
             }
 
             if (txtFeedback != null)

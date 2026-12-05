@@ -1,43 +1,37 @@
+using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 using Outbreak.Game;
+using Outbreak.Minimap;
 using OUTBREAK.Game;
 
 namespace Outbreak.Interaction
 {
-    /// <summary>
-    /// Máy phát điện cần nạp nhiên liệu:
-    /// - Nạp đủ 3 lần đầu → hoàn thành nhiệm vụ phụ + bật điện toàn map.
-    /// - Sau đó mỗi lần nạp thêm 1 item → duy trì điện thêm [fuelDurationSeconds] giây.
-    /// - Khi hết nhiên liệu → điện tắt, tối trở lại.
-    /// </summary>
-    public class FuelGeneratorInteractable : NetworkInteractableObject
+    public class FuelGeneratorInteractable : NetworkInteractableObject, ITaskRequirementProvider
     {
         [Header("Fuel Settings")]
         [SerializeField] private string requiredItemId = "item_energy";
-        [SerializeField] private int maxFuelNeeded = 3;                  // Số lần nạp để hoàn thành quest
-        [SerializeField] private float fuelDurationSeconds = 180f;       // Mỗi lần nạp duy trì bao lâu (giây)
+        [SerializeField] private int maxFuelNeeded = 3;
+        [SerializeField] private float fuelDurationSeconds = 180f;
 
         [Header("Visual & Audio Feedback")]
         [SerializeField] private GameObject activeVFX;
         [SerializeField] private AudioSource runningAudio;
         [SerializeField] private AudioSource insertFuelAudio;
+        [SerializeField] private SupplyCrateGuide supplyCrateGuide;
 
-        // ── Networked State ─────────────────────────────────────────────
-        [Networked] public int NetworkedTotalFuelAdded { get; set; }      // Tổng số fuel đã nạp (tính quest)
-        [Networked] public NetworkBool NetworkedQuestCompleted { get; set; } // Quest đã hoàn thành chưa
-        [Networked] public TickTimer NetworkedFuelTimer { get; set; }     // Bộ đếm hết nhiên liệu
-        [Networked] public NetworkBool NetworkedIsBroken { get; set; }    // Máy đang bị Infected phá hoại
-        [Networked] public TickTimer NetworkedBrokenTimer { get; set; }   // Bộ đếm 120s hỏng
-        [Networked] public TickTimer NetworkedSabotageCooldown { get; set; } // Cooldown 60s sau khi sửa xong
+        [Networked] public int NetworkedTotalFuelAdded { get; set; }
+        [Networked] public NetworkBool NetworkedQuestCompleted { get; set; }
+        [Networked] public TickTimer NetworkedFuelTimer { get; set; }
+        [Networked] public NetworkBool NetworkedIsBroken { get; set; }
+        [Networked] public TickTimer NetworkedBrokenTimer { get; set; }
+        [Networked] public TickTimer NetworkedSabotageCooldown { get; set; }
 
         public const float SabotageCooldownSeconds = 60f;
         public const float BrokenDurationSeconds = 120f;
         public const float RepairHoldSeconds = 10f;
         public const float PowerCutExp = 15f;
 
-        // ── Convenience Properties ──────────────────────────────────────
-        /// <summary>true khi generator đang chạy (có điện)</summary>
         public bool IsRunning => (Object != null && Object.IsValid && Runner != null) && !IsBroken && NetworkedFuelTimer.IsRunning && !NetworkedFuelTimer.Expired(Runner);
 
         public bool IsBroken => (Object != null && Object.IsValid) && (bool)NetworkedIsBroken;
@@ -83,10 +77,28 @@ namespace Outbreak.Interaction
             }
         }
 
+        public bool HasMissingRequiredItems(PlayerController player, out IReadOnlyList<string> missingItemIds)
+        {
+            missingItemIds = null;
+            if (IsBroken || string.IsNullOrEmpty(requiredItemId))
+                return false;
+
+            bool needsFuel = !QuestCompleted || !IsRunning;
+            if (!needsFuel)
+                return false;
+
+            if (player != null && player.Inventory != null && player.Inventory.HasItem(requiredItemId, out int _))
+                return false;
+
+            missingItemIds = new[] { requiredItemId };
+            return true;
+        }
+
         private void Awake()
         {
             interactionType = InteractType.Instant;
             promptMessage = "Add Fuel";
+            if (supplyCrateGuide == null) supplyCrateGuide = GetComponent<SupplyCrateGuide>();
         }
 
         public override string GetInteractionPrompt(PlayerController player)
@@ -128,8 +140,9 @@ namespace Outbreak.Interaction
                 int filled = (Object != null && Object.IsValid) ? Mathf.Min((int)NetworkedTotalFuelAdded, maxFuelNeeded) : 0;
                 if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
                     return $"[E] Add Fuel ({filled}/{maxFuelNeeded})";
-                else
-                    return $"Requires '{requiredItemId}' ({filled}/{maxFuelNeeded})";
+                if (supplyCrateGuide != null && supplyCrateGuide.HasCrates)
+                    return $"[E] Missing Fuel — Locate Supply ({filled}/{maxFuelNeeded})";
+                return $"Requires '{requiredItemId}' ({filled}/{maxFuelNeeded})";
             }
             else
             {
@@ -146,8 +159,9 @@ namespace Outbreak.Interaction
                 {
                     if (player?.Inventory?.HasItem(requiredItemId, out int _) == true)
                         return $"⚠ OUT OF POWER — [E] Add Fuel!";
-                    else
-                        return $"⚠ OUT OF POWER — Requires '{requiredItemId}'!";
+                    if (supplyCrateGuide != null && supplyCrateGuide.HasCrates)
+                        return $"⚠ OUT OF POWER — [E] Locate Supply!";
+                    return $"⚠ OUT OF POWER — Requires '{requiredItemId}'!";
                 }
             }
         }
@@ -185,7 +199,11 @@ namespace Outbreak.Interaction
                     return false;
             }
 
-            if (!player.Inventory.HasItem(requiredItemId, out int _)) return false;
+            if (!player.Inventory.HasItem(requiredItemId, out int _))
+            {
+                bool needsFuel = !NetworkedQuestCompleted || !IsRunning;
+                return needsFuel && supplyCrateGuide != null && supplyCrateGuide.HasCrates;
+            }
             // Không nạp khi đang còn nhiều thời gian (chỉ áp dụng sau khi quest hoàn thành)
             if (NetworkedQuestCompleted)
             {
@@ -219,15 +237,24 @@ namespace Outbreak.Interaction
                 return;
             }
 
+            if (player != null && player.Inventory != null && !player.Inventory.HasItem(requiredItemId, out int _))
+            {
+                if (supplyCrateGuide != null && supplyCrateGuide.HasCrates)
+                {
+                    if (Object != null && Object.IsValid && HasStateAuthority && player.Object != null && player.Object.IsValid)
+                        RPC_ActivateSupplyGuide(player.Object.InputAuthority);
+                    else
+                        supplyCrateGuide.ActivateGuide(player, requiredItemId);
+                }
+                return;
+            }
+
             if (player == null || player.Inventory == null) return;
             if (!player.Inventory.HasItem(requiredItemId, out int _)) return;
 
             RPC_SubmitFuel(player.Object.Id);
         }
 
-        /// <summary>
-        /// Kích hoạt phá hoại máy cấp điện (dùng cho cả RPC lẫn nút bấm QA Tester)
-        /// </summary>
         public void TriggerSabotage()
         {
             if (Object != null && Object.IsValid)
@@ -247,9 +274,6 @@ namespace Outbreak.Interaction
             Debug.Log("[FuelGenerator] Đã kích hoạt phá hoại máy cấp điện! Máy hỏng trong 120s.");
         }
 
-        /// <summary>
-        /// Kích hoạt sửa chữa máy cấp điện (dùng cho cả RPC lẫn nút bấm QA Tester)
-        /// </summary>
         public void TriggerRepair()
         {
             if (Object != null && Object.IsValid)
@@ -268,6 +292,14 @@ namespace Outbreak.Interaction
             }
             NoiseManager.Instance?.MakeNoise(transform.position, 35f, NoiseType.GeneratorComplete);
             Debug.Log("[FuelGenerator] Đã sửa máy cấp điện thành công và cấp điện trở lại!");
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_ActivateSupplyGuide([RpcTarget] PlayerRef target)
+        {
+            if (supplyCrateGuide == null) return;
+            PlayerController localController = PlayerState.FindLocalPlayer(Runner)?.GetComponent<PlayerController>();
+            supplyCrateGuide.ActivateGuide(localController, requiredItemId);
         }
 
         [Rpc(RpcSources.InputAuthority | RpcSources.StateAuthority, RpcTargets.StateAuthority)]

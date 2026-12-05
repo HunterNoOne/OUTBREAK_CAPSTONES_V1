@@ -23822,6 +23822,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a33e9d0414757294caa32900c5153f33, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Core.DisplaySettingsController
+  toggleFullscreen: {fileID: 6914509876461733489}
+  dropdownDisplayMode: {fileID: 6199455520374692413}
+  dropdownResolution: {fileID: 4806890014174905929}
+  btnApplyDisplay: {fileID: 2186343360194118211}
+  btnCancelDisplay: {fileID: 3828668057436502346}
+  txtRevertCountdown: {fileID: 1558157056007489567}
 --- !u!114 &8549643464735095351
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23834,6 +23840,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f4c45d80321b904c9cc7983b50103ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Core.AudioSettingsController
+  sliderMasterVolume: {fileID: 2774521691099792543}
+  txtMasterVolumeValue: {fileID: 2055939244277790408}
+  sliderMusicVolume: {fileID: 1866905251282701443}
+  txtMusicVolumeValue: {fileID: 1483062785296638423}
+  sliderSFXVolume: {fileID: 5239739292206930113}
+  txtSFXVolumeValue: {fileID: 3852607014412046095}
 --- !u!114 &2341239404032381693
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23846,6 +23858,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2fc90b8ab2a914448966e0c30cd191b8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Core.VoiceSettingsController
+  sliderVoiceVolume: {fileID: 8206614760687249182}
+  txtVoiceVolumeValue: {fileID: 9188509165130014467}
+  sliderMicVolume: {fileID: 3652318365401862843}
+  txtMicVolumeValue: {fileID: 6192508041181881139}
+  dropdownMicMode: {fileID: 6594703273118742783}
 --- !u!114 &2767352996737342938
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23858,6 +23875,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 712d6adb796f5a9498279c950077fb9d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Core.ControlsSettingsController
+  sliderMouseSensitivity: {fileID: 1246018742904979576}
+  txtMouseSensitivityValue: {fileID: 2986224923346210784}
+  toggleInvertY: {fileID: 5923123812529769123}
 --- !u!114 &4364340104469157350
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23870,6 +23890,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b7f2933c1afecb49bc86a752c79ea41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Core.AccountSettingsController
+  txtUsername: {fileID: 838554063323828435}
+  txtPlayerUID: {fileID: 6456693664688273080}
+  btnCopyUID: {fileID: 848746474894389907}
+  txtNickname: {fileID: 1588513770869401678}
+  btnEditNickname: {fileID: 1669495261242539898}
+  txtGoogleStatus: {fileID: 7743652621936129211}
+  btnLinkGoogle: {fileID: 5592116292225211112}
+  txtLinkStatus: {fileID: 2197711991009650876}
 --- !u!114 &4610002929995269525
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23882,6 +23910,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 10b8fbebb1886dc4aa88d64f3c15e170, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Core.GraphicsSettingsUIBinder
+  toggleVSync: {fileID: 4782774508361965437}
+  toggleShowFPS: {fileID: 1438302967666797342}
+  dropdownFPSCap: {fileID: 495753190247574314}
+  dropdownGraphicsPreset: {fileID: 8130952704067261724}
+  dropdownShadowQuality: {fileID: 9150027702359611135}
+  dropdownTextureQuality: {fileID: 3238436771132614716}
+  dropdownAnisotropic: {fileID: 2849220454682764593}
+  dropdownLODDetail: {fileID: 3226821508743859588}
+  dropdownAntiAliasing: {fileID: 3428522703946550923}
+  txtGraphicsInfo: {fileID: 4522659466765054900}
 --- !u!114 &6468999212681720185
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23905,6 +23943,12 @@ MonoBehaviour:
   panelAudio: {fileID: 8061875060833298223}
   panelGraphics: {fileID: 3442754136251933168}
   panelControls: {fileID: 2063660876646839865}
+  btnLogout: {fileID: 1281666585825569013}
+  btnQuitGame: {fileID: 5944856238619881641}
+  btnResetDefault: {fileID: 4594181876524241777}
+  btnContinue: {fileID: 2116445921450720196}
+  btnClose: {fileID: 2116445921450720196}
+  btnCloseX: {fileID: 2426421595522091359}
   sliderMasterVolume: {fileID: 2774521691099792543}
   txtMasterVolumeValue: {fileID: 2055939244277790408}
   sliderMusicVolume: {fileID: 1866905251282701443}
@@ -23943,12 +23987,6 @@ MonoBehaviour:
   txtGoogleStatus: {fileID: 7743652621936129211}
   btnLinkGoogle: {fileID: 5592116292225211112}
   txtLinkStatus: {fileID: 2197711991009650876}
-  btnLogout: {fileID: 1281666585825569013}
-  btnQuitGame: {fileID: 5944856238619881641}
-  btnResetDefault: {fileID: 4594181876524241777}
-  btnContinue: {fileID: 2116445921450720196}
-  btnClose: {fileID: 2116445921450720196}
-  btnCloseX: {fileID: 2426421595522091359}
 --- !u!1 &7157490898381503812
 GameObject:
   m_ObjectHideFlags: 0

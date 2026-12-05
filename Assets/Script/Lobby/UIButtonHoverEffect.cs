@@ -3,10 +3,6 @@ using UnityEngine.EventSystems;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Smooth hover scale and tactile click effect for buttons in the Lobby UI.
-    /// Supports hover scaling (1.04x) and pressed scaling (0.95f) with unscaled time lerp.
-    /// </summary>
     public class UIButtonHoverEffect : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
     {
         [SerializeField] private float hoverScale = 1.04f;

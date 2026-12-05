@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Outbreak.UI;
 
 /// <summary>
 /// Điều khiển toàn bộ vòng lặp giao diện Educational Quiz trong trận:
@@ -192,6 +193,8 @@ public class QuizUIController : MonoBehaviour
 
     private void OnDisable()
     {
+        EscapeInputCoordinator.UnregisterBlocker(this);
+
         if (_timerCoroutine != null)
         {
             StopCoroutine(_timerCoroutine);
@@ -223,6 +226,7 @@ public class QuizUIController : MonoBehaviour
 
     private void OnDestroy()
     {
+        EscapeInputCoordinator.UnregisterBlocker(this);
         RestoreExternalGameplayCanvases();
 
         if (IsQuizOpen)
@@ -300,6 +304,7 @@ public class QuizUIController : MonoBehaviour
         // Khoá input di chuyển & ẩn HUD bên ngoài
         HideExternalGameplayCanvases();
         SetPlayerInputLocked(true);
+        EscapeInputCoordinator.RegisterBlocker(this);
 
         // Hiện panel quiz, ẩn feedback & result
         gameObject.SetActive(true);
@@ -378,6 +383,7 @@ public class QuizUIController : MonoBehaviour
 
         HideExternalGameplayCanvases();
         SetPlayerInputLocked(true);
+        EscapeInputCoordinator.RegisterBlocker(this);
 
         gameObject.SetActive(true);
         ConfigureOverlayCanvas();
@@ -666,11 +672,12 @@ public class QuizUIController : MonoBehaviour
             UpdateEvacStatusDisplay();
         }
 
-        // Bấm ESC (hoặc E khi mở từ Tablet Sơ Tán) để thoát Quiz giữa chừng
         var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb != null && (kb.escapeKey.wasPressedThisFrame
+        bool escPressed = kb != null && kb.escapeKey.wasPressedThisFrame;
+        if (kb != null && (escPressed
             || (_isTabletSession && Time.frameCount > _openedFrame && !IsToggleOnCooldown && kb.eKey.wasPressedThisFrame)))
         {
+            if (escPressed) EscapeInputCoordinator.ConsumeEscapeThisFrame();
             OnCloseQuiz();
         }
     }
@@ -753,6 +760,7 @@ public class QuizUIController : MonoBehaviour
         LastClosedFrame = Time.frameCount;
         LastToggleFrame = Time.frameCount;
         LastToggleUnscaledTime = Time.unscaledTime;
+        EscapeInputCoordinator.UnregisterBlocker(this);
         SetPlayerInputLocked(false);
         RestoreExternalGameplayCanvases();
         _player = null;

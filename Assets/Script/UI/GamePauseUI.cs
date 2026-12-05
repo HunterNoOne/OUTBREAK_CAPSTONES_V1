@@ -101,6 +101,9 @@ namespace OUTBREAK.UI
         /// </summary>
         private bool ShouldBlockPauseMenu()
         {
+            if (Outbreak.UI.EscapeInputCoordinator.IsPauseBlocked)
+                return true;
+
             // 1. Educational Quiz (Trạm kiến thức hoặc Tablet Sơ Tán)
             if (QuizUIController.BlocksPause)
                 return true;

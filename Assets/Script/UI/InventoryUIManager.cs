@@ -23,6 +23,8 @@ namespace Outbreak.UI
         [Tooltip("Thanh Hotbar ở dưới cùng (Panel_Toolbar hoặc ToolbarPanel)")]
         public GameObject toolbarPanel;
 
+        [SerializeField] private InventoryBagButtonUI bagButtonUI;
+
         [Header("Slots Setup")]
         [Tooltip("Danh sách slot (0-3 là toolbar, 4-15 là 12 ô trong túi đồ)")]
         public InventorySlotUI[] slots;
@@ -78,12 +80,18 @@ namespace Outbreak.UI
 
             EnsureUIStructure();
 
+            if (bagButtonUI == null)
+            {
+                bagButtonUI = GetComponentInChildren<InventoryBagButtonUI>(true);
+            }
+
             if (inventoryBagPanel != null)
             {
                 inventoryBagPanel.SetActive(false);
             }
 
             HideTooltip();
+            RefreshBagButton();
         }
 
         private void Start()
@@ -407,9 +415,15 @@ namespace Outbreak.UI
             }
         }
 
+        private void OnDisable()
+        {
+            EscapeInputCoordinator.UnregisterBlocker(this);
+        }
+
         private void OnDestroy()
         {
             IsBagOpen = false;
+            EscapeInputCoordinator.UnregisterBlocker(this);
             if (_inventorySource != null)
             {
                 _inventorySource.OnInventoryChanged -= HandleInventoryChanged;
@@ -464,9 +478,9 @@ namespace Outbreak.UI
                 ToggleBag();
             }
 
-            // Đóng túi bằng phím Escape
             if (escPressed && IsBagOpen)
             {
+                EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 CloseBag();
             }
 
@@ -493,6 +507,8 @@ namespace Outbreak.UI
             {
                 CloseBag();
             }
+
+            RefreshBagButton();
         }
 
         public void CloseBag()
@@ -500,8 +516,10 @@ namespace Outbreak.UI
             if (inventoryBagPanel != null) inventoryBagPanel.SetActive(false);
             IsBagOpen = false;
             LastClosedFrame = Time.frameCount;
+            EscapeInputCoordinator.UnregisterBlocker(this);
             EndDrag();
             HideTooltip();
+            RefreshBagButton();
         }
 
         public void ToggleBag()
@@ -525,6 +543,7 @@ namespace Outbreak.UI
 
             if (nextActive)
             {
+                EscapeInputCoordinator.RegisterBlocker(this);
                 EnsureInventorySource();
                 HandleInventoryChanged();
                 Cursor.lockState = CursorLockMode.None;
@@ -532,11 +551,14 @@ namespace Outbreak.UI
             }
             else
             {
+                EscapeInputCoordinator.UnregisterBlocker(this);
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
                 EndDrag();
                 HideTooltip();
             }
+
+            RefreshBagButton();
         }
 
         public void SelectSlot(int index)
@@ -848,6 +870,34 @@ namespace Outbreak.UI
             }
 
             SetSelectedSlot(_currentSelectedSlot);
+            RefreshBagButton();
+        }
+
+        private void RefreshBagButton()
+        {
+            if (bagButtonUI == null) return;
+
+            bagButtonUI.SetVisible(_roleAllowsInventory);
+            if (!_roleAllowsInventory) return;
+
+            bagButtonUI.RefreshState(IsBagOpen, CountUsedBagSlots(), BAG_SLOT_COUNT);
+        }
+
+        private int CountUsedBagSlots()
+        {
+            if (_inventorySource == null) return 0;
+
+            int used = 0;
+            int limit = Mathf.Min(TOTAL_SLOTS, _inventorySource.Items.Length);
+            for (int i = TOOLBAR_SLOT_COUNT; i < limit; i++)
+            {
+                if (!_inventorySource.Items[i].IsEmpty)
+                {
+                    used++;
+                }
+            }
+
+            return used;
         }
     }
 }

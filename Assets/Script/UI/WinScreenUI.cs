@@ -135,27 +135,23 @@ namespace Outbreak.UI
         private const string BuilderMenuPath = "Outbreak/UI Builders/Build WinScreenUI Prefab";
 
         /// <summary>
-        /// Thứ tự: WinScreenUI có sẵn trong scene → prefab trong Resources/UI/WinScreen/WinScreenUI.
-        /// Không tự dựng UI lúc runtime; nếu thiếu prefab sẽ báo lỗi hướng dẫn tạo prefab bằng Editor menu.
+        /// Thứ tự: WinScreenUI có sẵn trong scene → Prefab đã gắn thủ công qua Inspector (SerializeField).
+        /// Không dùng Resources.Load theo đường dẫn cứng và không tự AddComponent lúc runtime.
         /// </summary>
-        public static WinScreenUI GetOrCreate()
+        public static WinScreenUI GetOrCreate(WinScreenUI prefabOverride = null)
         {
             var existing = FindFirstObjectByType<WinScreenUI>(FindObjectsInactive.Include);
             if (existing != null) return existing;
 
-            var prefab = Resources.Load<WinScreenUI>(PrefabResourcePath);
-            if (prefab != null)
+            if (prefabOverride != null)
             {
-                WinScreenUI instance = Instantiate(prefab);
-                instance.name = prefab.name;
+                WinScreenUI instance = Instantiate(prefabOverride);
+                instance.name = prefabOverride.name;
                 return instance;
             }
 
-            Debug.LogError(
-                $"[WinScreenUI] Không tìm thấy Prefab tại '{PrefabAssetPath}' (Resources path: '{PrefabResourcePath}'). " +
-                $"Hãy chạy menu '{BuilderMenuPath}' trong Unity Editor để tạo Prefab và chỉnh sửa thủ công.");
-            var go = new GameObject("WinScreenUI (Missing Prefab)");
-            return go.AddComponent<WinScreenUI>();
+            Debug.LogError("[WinScreenUI] Chưa gán 'infectedWinPrefab' trong Inspector của TaskManager và không có instance nào trong Scene!");
+            return null;
         }
 
         /// <summary>
@@ -329,6 +325,8 @@ namespace Outbreak.UI
             // Gọi trùng (local + RPC) cùng kết quả → bỏ qua.
             if (_isShowing && _shownResult == result) return;
             _shownResult = result;
+            _shownLocalIsInfected = localIsInfected;
+            _shownSubtitle = subtitle;
             _isShowing = true;
             _requestedTrackIndex = victoryTrackIndex;
             // Chỉ màn Infected thắng mới chiếm toàn bộ màn hình/loa; màn Survivor thắng phải nhường chỗ cho Quiz tổng kết.
@@ -493,25 +491,26 @@ namespace Outbreak.UI
                 typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
         }
 
-        // ── Containment ───────────────────────────────────────────────────
-
         private void ShowWin(string subtitle, float delay)
         {
             if (winPanel == null)
             {
                 Debug.LogError(
-                    $"[WinScreenUI] 'winPanel' chưa được gán trên '{name}'. " +
-                    $"Hãy gán trong Prefab '{PrefabAssetPath}' hoặc dựng lại bằng menu '{BuilderMenuPath}'.");
+                    $"[WinScreenUI] 'winPanel' is not assigned on '{name}'. " +
+                    $"Assign it in Prefab '{PrefabAssetPath}' or rebuild via '{BuilderMenuPath}'.");
                 return;
             }
             SetOnlyActive(winPanel);
 
+            MatchSummarySnapshot snapshot = ResolveMatchSummarySnapshot();
+
             if (titleText != null)
                 titleText.text = "VICTORY!";
             if (subtitleText != null)
-                subtitleText.text = string.IsNullOrEmpty(subtitle)
-                    ? "All objectives completed!\nSurvivors and DCA win!"
-                    : subtitle;
+                subtitleText.text = BuildContainmentSubtitle(
+                    subtitle,
+                    "All objectives completed! Survivors and DCA win!",
+                    snapshot);
 
             _countdownCoroutine = StartCoroutine(CountdownCoroutine(countdownText, delay));
         }
@@ -521,36 +520,36 @@ namespace Outbreak.UI
             if (losePanel == null)
             {
                 Debug.LogError(
-                    $"[WinScreenUI] 'losePanel' chưa được gán trên '{name}'. " +
-                    $"Hãy gán trong Prefab '{PrefabAssetPath}' hoặc dựng lại bằng menu '{BuilderMenuPath}'.");
+                    $"[WinScreenUI] 'losePanel' is not assigned on '{name}'. " +
+                    $"Assign it in Prefab '{PrefabAssetPath}' or rebuild via '{BuilderMenuPath}'.");
                 return;
             }
             SetOnlyActive(losePanel);
 
+            MatchSummarySnapshot snapshot = ResolveMatchSummarySnapshot();
+
             if (loseTitleText != null)
                 loseTitleText.text = "DEFEAT!";
             if (loseSubtitleText != null)
-                loseSubtitleText.text = string.IsNullOrEmpty(subtitle)
-                    ? "The Vaccine was synthesized...\nThe Infected has been contained!"
-                    : subtitle;
+                loseSubtitleText.text = BuildContainmentSubtitle(
+                    subtitle,
+                    "The Vaccine was synthesized. The Infected have been contained.",
+                    snapshot);
 
             _countdownCoroutine = StartCoroutine(CountdownCoroutine(loseCountdownText, delay));
         }
-
-        // ── Outbreak ──────────────────────────────────────────────────────
 
         private void ShowInfectedVictory(bool localIsInfected, string subtitle, float delay)
         {
             if (infectedVictoryPanel == null)
             {
                 Debug.LogError(
-                    $"[WinScreenUI] 'infectedVictoryPanel' chưa được gán trên '{name}'. " +
-                    $"Hãy gán trong Prefab '{PrefabAssetPath}' hoặc dựng lại bằng menu '{BuilderMenuPath}'.");
+                    $"[WinScreenUI] 'infectedVictoryPanel' is not assigned on '{name}'. " +
+                    $"Assign it in Prefab '{PrefabAssetPath}' or rebuild via '{BuilderMenuPath}'.");
                 return;
             }
             SetOnlyActive(infectedVictoryPanel);
 
-            // Reset trạng thái ẩn bảng (giống SurvivorVictoryUI)
             _isContentHidden = false;
             if (infectedContentContainer != null) infectedContentContainer.SetActive(true);
             if (panelDetailsPopup != null) panelDetailsPopup.SetActive(false);
@@ -574,7 +573,7 @@ namespace Outbreak.UI
             }
 
             string reasonText = string.IsNullOrEmpty(subtitle)
-                ? "The infection has overrun the facility...\nSurvivors and DCA are defeated!"
+                ? "The infection has overrun the facility.\nSurvivors and DCA are defeated."
                 : subtitle;
 
             if (infectedRoleText != null)
@@ -588,7 +587,8 @@ namespace Outbreak.UI
             if (infectedSubtitleText != null)
                 infectedSubtitleText.text = reasonText;
 
-            BuildInfectedDebrief(localIsInfected, reasonText);
+            MatchSummarySnapshot snapshot = ResolveMatchSummarySnapshot();
+            PopulateInfectedDebrief(localIsInfected, reasonText, snapshot);
 
             _lobbyDelay = delay;
             PlayInfectedVictoryMusic();
@@ -596,51 +596,87 @@ namespace Outbreak.UI
             _countdownCoroutine = StartCoroutine(CountdownCoroutine(infectedCountdownText, delay));
         }
 
-        private void BuildInfectedDebrief(bool localIsInfected, string reasonText)
+        private static MatchSummarySnapshot ResolveMatchSummarySnapshot()
         {
-            string localName = OUTBREAK.PlayerProfileManager.GetNickname();
-            string localRole = localIsInfected ? "Infected" : "Survivor";
+            return MatchStatsTracker.LatestSnapshot ?? MatchStatsTracker.Instance?.BuildSummarySnapshot(
+                TaskManager.Instance != null ? TaskManager.Instance.CompletedTasks : 0,
+                TaskManager.Instance != null ? TaskManager.Instance.TotalTasks : 0);
+        }
 
-            var localPlayer = PlayerState.FindLocalPlayer();
-            if (localPlayer != null)
+        private static string BuildContainmentSubtitle(string subtitle, string defaultHeadline, MatchSummarySnapshot snapshot)
+        {
+            string headline = string.IsNullOrEmpty(subtitle) ? defaultHeadline : subtitle;
+            if (snapshot == null)
+                return headline;
+
+            string teamStatus = MatchSummaryFormatter.FormatTeamStatus(snapshot);
+            string duration = MatchSummaryFormatter.FormatDuration(snapshot.DurationSeconds);
+            string mvp = MatchSummaryFormatter.FormatMvpLine(snapshot);
+            return $"{headline}\n{teamStatus}\nDuration: {duration}  |  {mvp}";
+        }
+
+        private void PopulateInfectedDebrief(bool localIsInfected, string reasonText, MatchSummarySnapshot snapshot)
+        {
+            string localUsername = OUTBREAK.PlayerProfileManager.GetNickname();
+
+            if (snapshot != null)
             {
-                if (localPlayer.IsInfected) localRole = "Infected";
-                else if (localPlayer.IsDCA) localRole = "DCA Commander";
-                else localRole = "Survivor";
+                if (infectedTeamStatusText != null)
+                    infectedTeamStatusText.text = MatchSummaryFormatter.FormatTeamStatus(snapshot);
+
+                if (infectedSummaryText != null)
+                    infectedSummaryText.text = MatchSummaryFormatter.FormatLocalPlayerSummary(snapshot, localUsername, didLocalPlayerWin: localIsInfected);
+
+                if (infectedRewardText != null)
+                    infectedRewardText.text = $"Duration: {MatchSummaryFormatter.FormatDuration(snapshot.DurationSeconds)}  |  {MatchSummaryFormatter.FormatMvpLine(snapshot)}";
+
+                if (textDetailsContent != null)
+                    textDetailsContent.text = MatchSummaryFormatter.FormatMatchDetails(snapshot, "OUTBREAK VICTORY");
+
+                return;
             }
+
+            PopulateInfectedDebriefFallback(localIsInfected, localUsername, reasonText);
+        }
+
+        private void PopulateInfectedDebriefFallback(bool localIsInfected, string localUsername, string reasonText)
+        {
+            string localRole = ResolveLocalRoleFallback(localIsInfected);
+            int elapsedSeconds = TaskManager.Instance != null ? Mathf.FloorToInt(TaskManager.Instance.ElapsedTime) : 0;
+            string duration = MatchSummaryFormatter.FormatDuration(elapsedSeconds);
 
             if (infectedSummaryText != null)
-            {
-                infectedSummaryText.text = localIsInfected
-                    ? $"• <b>[{localRole}]</b> {localName} - <color=#FF8C33>Outbreak Complete</color>\n• <b>Status:</b> Containment breached across the Bio-Lab."
-                    : $"• <b>[{localRole}]</b> {localName} - <color=#FF4D4D>Containment Failed</color>\n• <b>Status:</b> Facility overrun by the infection.";
-            }
+                infectedSummaryText.text = $"Role: {localRole}  |  Player: {localUsername}";
 
             if (infectedTeamStatusText != null)
-            {
                 infectedTeamStatusText.text = localIsInfected
-                    ? "FACTION RESULT: <b>INFECTED DOMINANCE</b>"
-                    : "FACTION RESULT: <b>BIO-CONTAINMENT BREACH</b>";
-            }
+                    ? "Faction Result: Infected Dominance"
+                    : "Faction Result: Bio-Containment Breach";
 
             if (infectedRewardText != null)
-            {
-                infectedRewardText.text = localIsInfected
-                    ? "OUTCOME: TOTAL OUTBREAK — EVACUATION DENIED"
-                    : "OUTCOME: MISSION FAILED — REGROUP AT LOBBY";
-            }
+                infectedRewardText.text = $"Duration: {duration}  |  MVP: None";
 
             if (textDetailsContent != null)
             {
-                float elapsed = TaskManager.Instance != null ? TaskManager.Instance.ElapsedTime : 0f;
-                int minutes = Mathf.FloorToInt(elapsed / 60f);
-                int seconds = Mathf.FloorToInt(elapsed % 60f);
-                textDetailsContent.text = "<b>MATCH DEBRIEF:</b>\n\n" +
-                                          $"• Outcome: Infected Victory (Outbreak)\n" +
-                                          $"• Your Role: {localRole} ({localName})\n" +
-                                          $"• Match Duration: {minutes:00}:{seconds:00}\n" +
-                                          $"• Summary: {reasonText}\n";
+                textDetailsContent.text =
+                    $"Outcome: OUTBREAK VICTORY\n" +
+                    $"Duration: {duration}\n" +
+                    $"Your Role: {localRole} ({localUsername})\n" +
+                    $"Summary: {reasonText}";
             }
+        }
+
+        private static string ResolveLocalRoleFallback(bool localIsInfected)
+        {
+            PlayerState localPlayer = PlayerState.FindLocalPlayer();
+            if (localPlayer != null)
+            {
+                if (localPlayer.IsInfected) return "Infected";
+                if (localPlayer.IsDCA) return "DCA";
+                return "Survivor";
+            }
+
+            return localIsInfected ? "Infected" : "Survivor";
         }
 
         private void PlayInfectedVictoryMusic()
@@ -1148,8 +1184,48 @@ namespace Outbreak.UI
             _animationCoroutine = null;
         }
 
+        private bool _shownLocalIsInfected;
+        private string _shownSubtitle;
+
+        private void OnEnable()
+        {
+            MatchStatsTracker.OnSnapshotUpdated += HandleSnapshotUpdated;
+        }
+
+        private void OnDisable()
+        {
+            MatchStatsTracker.OnSnapshotUpdated -= HandleSnapshotUpdated;
+        }
+
+        private void HandleSnapshotUpdated(MatchSummarySnapshot snapshot)
+        {
+            if (!_isShowing || snapshot == null) return;
+
+            if (_shownResult == MatchOutcome.OutbreakWin)
+            {
+                string localUsername = OUTBREAK.PlayerProfileManager.GetNickname();
+                if (infectedTeamStatusText != null)
+                    infectedTeamStatusText.text = MatchSummaryFormatter.FormatTeamStatus(snapshot);
+                if (infectedSummaryText != null)
+                    infectedSummaryText.text = MatchSummaryFormatter.FormatLocalPlayerSummary(snapshot, localUsername, didLocalPlayerWin: _shownLocalIsInfected);
+                if (textDetailsContent != null)
+                    textDetailsContent.text = MatchSummaryFormatter.FormatMatchDetails(snapshot, "OUTBREAK VICTORY");
+            }
+            else if (_shownLocalIsInfected && loseSubtitleText != null)
+            {
+                string baseSub = string.IsNullOrEmpty(_shownSubtitle) ? "All survivors extracted." : _shownSubtitle;
+                loseSubtitleText.text = $"{baseSub}\n{MatchSummaryFormatter.FormatTeamStatus(snapshot)}\n{MatchSummaryFormatter.FormatCoinReward(false)}  |  {MatchSummaryFormatter.FormatMvpLine(snapshot)}";
+            }
+            else if (!_shownLocalIsInfected && subtitleText != null)
+            {
+                string baseSub = string.IsNullOrEmpty(_shownSubtitle) ? "Containment successful." : _shownSubtitle;
+                subtitleText.text = $"{baseSub}\n{MatchSummaryFormatter.FormatTeamStatus(snapshot)}\n{MatchSummaryFormatter.FormatCoinReward(true)}  |  {MatchSummaryFormatter.FormatMvpLine(snapshot)}";
+            }
+        }
+
         private void OnDestroy()
         {
+            MatchStatsTracker.OnSnapshotUpdated -= HandleSnapshotUpdated;
             RestoreIsolation();
             StopRunning();
         }

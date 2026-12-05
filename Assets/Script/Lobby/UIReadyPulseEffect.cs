@@ -3,10 +3,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Sci-Fi pulse/breathing effect for the READY button to attract user attention.
-    /// Oscillates border alpha and subtle scale rhythmically.
-    /// </summary>
     public class UIReadyPulseEffect : MonoBehaviour
     {
         [SerializeField] private Image glowImage;

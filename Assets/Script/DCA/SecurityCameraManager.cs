@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.InputSystem;
+using Outbreak.UI;
 using OUTBREAK.Core;   // Enum PlayerRole (DCA, Survivor, Infected)
 using OUTBREAK.Game;   // PlayerRoleRegistry quản lý Role phân bổ
 using OUTBREAK.Lobby;  // MapDatabase, MapInfo
@@ -366,6 +367,8 @@ public partial class SecurityCameraManager : MonoBehaviour
 
     private void OnDisable()
     {
+        EscapeInputCoordinator.UnregisterBlocker(this);
+
         if (TaskMgr.Instance != null)
         {
             TaskMgr.Instance.OnTaskCompleted -= OnCameraTaskCompletedRefresh;
@@ -379,6 +382,8 @@ public partial class SecurityCameraManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        EscapeInputCoordinator.UnregisterBlocker(this);
+
         // Giải phóng RenderTextures khi component bị destroy
         CleanupRenderTextures();
     }
@@ -614,17 +619,19 @@ public partial class SecurityCameraManager : MonoBehaviour
                 }
             }
 
-            // Phím C: Quay về Màn hình TV 6 camera
-            if (keyboard.cKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame)
+            bool escPressed = keyboard.escapeKey.wasPressedThisFrame;
+            if (keyboard.cKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame || escPressed)
             {
+                if (escPressed) EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 ReturnToTVGrid();
             }
         }
         else if (currentViewState == CamViewState.MultiViewTV)
         {
-            // Phím F/C: Quay về DCA Dashboard
-            if (keyboard.cKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame)
+            bool escPressed = keyboard.escapeKey.wasPressedThisFrame;
+            if (keyboard.cKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame || escPressed)
             {
+                if (escPressed) EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 CloseAllCameraViewsToDashboard();
             }
             // Phím Q/E hoặc Trái/Phải: Chuyển trang (Page)
@@ -996,6 +1003,7 @@ public partial class SecurityCameraManager : MonoBehaviour
     public void OpenTVGrid()
     {
         currentViewState = CamViewState.MultiViewTV;
+        EscapeInputCoordinator.RegisterBlocker(this);
         FindLocalPlayerComponents();
         CacheSceneFallbackCamera();
 
@@ -1032,6 +1040,7 @@ public partial class SecurityCameraManager : MonoBehaviour
         }
 
         currentViewState = CamViewState.SingleCCTV;
+        EscapeInputCoordinator.RegisterBlocker(this);
         currentCamIndex = camIndex;
 
         if (tvGridPanel != null) tvGridPanel.SetActive(false);
@@ -1142,6 +1151,7 @@ public partial class SecurityCameraManager : MonoBehaviour
     {
         lastCloseFrame = Time.frameCount;
         currentViewState = CamViewState.Closed;
+        EscapeInputCoordinator.UnregisterBlocker(this);
 
         if (cameras != null && currentCamIndex >= 0 && currentCamIndex < cameras.Length && cameras[currentCamIndex] != null && cameras[currentCamIndex].CamComponent != null)
         {

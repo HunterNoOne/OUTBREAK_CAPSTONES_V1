@@ -35,12 +35,10 @@ namespace Outbreak.Interaction
 
         public virtual void OnHoldProgress(PlayerController player, float progress)
         {
-            // Override cho hiệu ứng âm thanh/hạt khi đang giữ
         }
 
         public virtual void OnCancelInteract(PlayerController player)
         {
-            // Override khi người chơi hủy tương tác
         }
     }
 }

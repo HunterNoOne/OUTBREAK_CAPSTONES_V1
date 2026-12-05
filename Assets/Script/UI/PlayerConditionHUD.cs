@@ -17,6 +17,18 @@ public sealed class PlayerConditionHUD : MonoBehaviour
     private static readonly TemporaryStatusEffect[] Effects =
         { TemporaryStatusEffect.Fever, TemporaryStatusEffect.Incubation, TemporaryStatusEffect.Exhaustion, TemporaryStatusEffect.Paralysis };
 
+    private void Awake()
+    {
+        if (downedGroup != null)
+        {
+            foreach (Text label in downedGroup.GetComponentsInChildren<Text>(true))
+            {
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                label.verticalOverflow = VerticalWrapMode.Overflow;
+            }
+        }
+    }
+
     public static PlayerConditionHUD Create(PlayerState source)
     {
         var prefab = Resources.Load<PlayerConditionHUD>("UI/PlayerConditionHUD");
@@ -33,7 +45,8 @@ public sealed class PlayerConditionHUD : MonoBehaviour
         downedGroup.alpha = valid ? downedBlend : 0f;
         downedGroup.blocksRaycasts = false;
         if (!valid) { HideSlots(); hitFlash.color = Color.clear; return; }
-        downedTimer.text = $"DOWNED  ·  {Mathf.CeilToInt(Mathf.Max(0f, Source.IncapacitationTimer))}s";
+        if (downedTimer != null)
+            downedTimer.text = $"TRANSFORMING INTO INFECTED  —  {Mathf.Max(0f, Source.IncapacitationTimer):F1}s";
         bool hit = _sequence >= 0 && _sequence != Source.StatusHitSequence;
         _sequence = Source.StatusHitSequence;
         if (hit && !Source.IsInfected)

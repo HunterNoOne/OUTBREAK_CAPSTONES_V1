@@ -31,6 +31,9 @@ namespace Outbreak.UI
         [SerializeField] private Slider sliderDefenseProgress;
         [SerializeField] private Image fillProgressImage;
 
+        [Header("Waypoint Marker")]
+        [SerializeField] private EvacuationWaypointMarker waypointMarker;
+
         [Header("Visual Colors (Art Style Guide)")]
         [SerializeField] private Color colorWaitingVaccine = new Color(1f, 0.78f, 0.15f, 1f); // Neon Amber
         [SerializeField] private Color colorDefending = new Color(0f, 0.95f, 0.65f, 1f);      // Cyber Emerald
@@ -90,6 +93,7 @@ namespace Outbreak.UI
             }
 
             if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+            if (waypointMarker == null) waypointMarker = GetComponentInChildren<EvacuationWaypointMarker>(true);
             EnsureScreenCanvas();
             SetVisible(false);
         }
@@ -165,6 +169,7 @@ namespace Outbreak.UI
             if (tm == null)
             {
                 SetVisible(false);
+                if (waypointMarker != null) waypointMarker.Hide();
                 return;
             }
 
@@ -172,7 +177,11 @@ namespace Outbreak.UI
             bool shouldShow = (tm.CurrentAct == MatchAct.Evacuation);
             SetVisible(shouldShow);
 
-            if (!shouldShow) return;
+            if (!shouldShow)
+            {
+                if (waypointMarker != null) waypointMarker.Hide();
+                return;
+            }
 
             Canvas currentCanvas = GetComponentInParent<Canvas>();
             if (currentCanvas == null || currentCanvas.renderMode == RenderMode.WorldSpace)
@@ -181,6 +190,7 @@ namespace Outbreak.UI
             }
 
             UpdateHUDDisplays(tm);
+            if (waypointMarker != null) waypointMarker.UpdateMarker(tm, _localPlayer);
         }
 
         private void SetVisible(bool visible)

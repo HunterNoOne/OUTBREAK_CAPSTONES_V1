@@ -72,6 +72,8 @@ namespace Outbreak.Game
             }
         }
 
+        public int TotalTasks => RequiredTotalTasks;
+
         private int _localCompletedTasks = 0;
         public int CompletedTasks
         {
@@ -110,6 +112,12 @@ namespace Outbreak.Game
         [SerializeField] private float act2Deadline = 720f;    // 12:00
         [SerializeField] private float act3Deadline = 1140f;   // 19:00
         [SerializeField] private float totalMatchTime = 1500f; // 25:00
+
+        [Header("Endgame Win UI Prefabs (Gắn Thủ Công)")]
+        [Tooltip("Prefab màn hình chiến thắng phe Survivor/DCA (SurvivorVictoryScreen).")]
+        [SerializeField] private SurvivorVictoryUI survivorVictoryPrefab;
+        [Tooltip("Prefab màn hình chiến thắng phe Infected (WinScreenUI).")]
+        [SerializeField] private WinScreenUI infectedWinPrefab;
 
         private ChangeDetector _changeDetector;
         private float _overdueTickTimer = 0f;
@@ -398,9 +406,11 @@ namespace Outbreak.Game
         {
             if (!HasStateAuthority || IsGameWon || IsGameLost) return;
 
+            CompletedTasks = 4;
+            BroadcastMatchSummarySnapshot();
+
             IsGameWon = true;
             CurrentAct = MatchAct.End;
-            CompletedTasks = 4;
             Debug.Log("<color=#00FFA3>>>> NGĂN DỊCH CHIẾN THẮNG! Trực thăng đã cứu toàn đội! <<<</color>");
             MatchStatsTracker.GetOrCreate()
                 .SubmitMatchResultOnce(MatchResult.ContainmentWin, MatchEndReason.VaccineDelivered, ElapsedTime);
@@ -409,6 +419,8 @@ namespace Outbreak.Game
         public void TriggerInfectedWin(string reason = "", MatchEndReason endReason = MatchEndReason.AllSurvivorsDown)
         {
             if (!HasStateAuthority || IsGameWon || IsGameLost) return;
+
+            BroadcastMatchSummarySnapshot();
 
             MatchStatsTracker.GetOrCreate()
                 .SubmitMatchResultOnce(MatchResult.OutbreakWin, endReason, ElapsedTime);
@@ -420,6 +432,112 @@ namespace Outbreak.Game
             CurrentAct = MatchAct.End;
             Debug.Log($"<color=#FF5555>>>> DỊCH BỆNH CHIẾN THẮNG! Lý do: {reason} <<<</color>");
         }
+
+        private void BroadcastMatchSummarySnapshot()
+        {
+            MatchStatsTracker tracker = MatchStatsTracker.GetOrCreate();
+            MatchSummarySnapshot snapshot = tracker.BuildSummarySnapshot(CompletedTasks, TotalTasks);
+            if (snapshot == null) return;
+
+            if (Object != null && Object.IsValid)
+            {
+                string payload = SerializeCompactSnapshot(snapshot);
+                RPC_SyncMatchSummary(payload);
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All, Channel = RpcChannel.Reliable)]
+        private void RPC_SyncMatchSummary(string payload)
+        {
+            if (string.IsNullOrEmpty(payload)) return;
+            MatchSummarySnapshot snapshot = DeserializeCompactSnapshot(payload);
+            if (snapshot != null)
+                MatchStatsTracker.ApplySyncedSnapshot(snapshot);
+        }
+
+        private static string SerializeCompactSnapshot(MatchSummarySnapshot s)
+        {
+            var sb = new System.Text.StringBuilder(256);
+            sb.Append(SanitizeField(s.MapName)).Append('|')
+              .Append(s.DurationSeconds).Append('|')
+              .Append(s.CompletedTasks).Append('|')
+              .Append(s.TotalTasks).Append('|')
+              .Append(s.SurvivorsAlive).Append('|')
+              .Append(s.InfectedCount).Append('|')
+              .Append(SanitizeField(s.MvpName)).Append('|')
+              .Append(SanitizeField(s.MvpReason));
+
+            if (s.Players != null)
+            {
+                for (int i = 0; i < s.Players.Count; i++)
+                {
+                    PlayerSummaryEntry p = s.Players[i];
+                    if (p == null) continue;
+                    sb.Append('\n')
+                      .Append(SanitizeField(p.Username)).Append(';')
+                      .Append(SanitizeField(p.StartingRole)).Append(';')
+                      .Append(SanitizeField(p.FinalRole)).Append(';')
+                      .Append(p.TasksCompleted).Append(';')
+                      .Append(p.Rescues).Append(';')
+                      .Append(p.DownsInflicted).Append(';')
+                      .Append(p.ConversionsInflicted).Append(';')
+                      .Append(p.LeftEarly ? '1' : '0');
+                }
+            }
+
+            return sb.ToString();
+        }
+
+        private static MatchSummarySnapshot DeserializeCompactSnapshot(string payload)
+        {
+            string[] lines = payload.Split('\n');
+            if (lines.Length == 0) return null;
+
+            string[] head = lines[0].Split('|');
+            if (head.Length < 8) return null;
+
+            var snapshot = new MatchSummarySnapshot
+            {
+                MapName = head[0],
+                DurationSeconds = ParseIntSafe(head[1]),
+                CompletedTasks = ParseIntSafe(head[2]),
+                TotalTasks = ParseIntSafe(head[3]),
+                SurvivorsAlive = ParseIntSafe(head[4]),
+                InfectedCount = ParseIntSafe(head[5]),
+                MvpName = head[6],
+                MvpReason = head[7],
+                Players = new System.Collections.Generic.List<PlayerSummaryEntry>()
+            };
+
+            for (int i = 1; i < lines.Length; i++)
+            {
+                if (string.IsNullOrEmpty(lines[i])) continue;
+                string[] cols = lines[i].Split(';');
+                if (cols.Length < 8) continue;
+
+                snapshot.Players.Add(new PlayerSummaryEntry
+                {
+                    Username = cols[0],
+                    StartingRole = cols[1],
+                    FinalRole = cols[2],
+                    TasksCompleted = ParseIntSafe(cols[3]),
+                    Rescues = ParseIntSafe(cols[4]),
+                    DownsInflicted = ParseIntSafe(cols[5]),
+                    ConversionsInflicted = ParseIntSafe(cols[6]),
+                    LeftEarly = cols[7] == "1"
+                });
+            }
+
+            return snapshot;
+        }
+
+        private static string SanitizeField(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            return value.Replace("|", "/").Replace(";", ",").Replace("\n", " ").Replace("\r", string.Empty);
+        }
+
+        private static int ParseIntSafe(string s) => int.TryParse(s, out int v) ? v : 0;
 
         private void OnGameWonLocal()
         {
@@ -436,14 +554,18 @@ namespace Outbreak.Game
         {
             if (survivorWin)
             {
-                var victoryUI = Outbreak.UI.SurvivorVictoryUI.EnsureInstance();
+                var victoryUI = Outbreak.UI.SurvivorVictoryUI.EnsureInstance(survivorVictoryPrefab);
                 if (victoryUI != null)
                 {
                     victoryUI.ShowVictory(SelectedHelipadIndex, ElapsedTime);
                     return;
                 }
 
-                WinScreenUI.GetOrCreate().Show(MatchOutcome.ContainmentWin);
+                var fallbackWinUI = WinScreenUI.GetOrCreate(infectedWinPrefab);
+                if (fallbackWinUI != null)
+                {
+                    fallbackWinUI.Show(MatchOutcome.ContainmentWin);
+                }
                 return;
             }
 

@@ -6,14 +6,6 @@ using UnityEngine.Networking;
 
 public partial class ApiManager
 {
-    // ══════════════════════════════════════════════════════════════════════════
-    // EDUCATIONAL QUIZ
-    // ══════════════════════════════════════════════════════════════════════════
-
-    /// <summary>
-    /// GET /api/educational/quiz/session?count={count}&amp;useAi=true
-    /// Trả về bộ câu hỏi Quiz (mặc định 10 câu). Nếu API lỗi/mất mạng → trả về offline fallback.
-    /// </summary>
     public async Task<QuizSessionData> GetQuizSessionAsync(string category = "", bool useAi = true, int count = 10)
     {
         int safeCount = Mathf.Max(1, count);
@@ -54,11 +46,6 @@ public partial class ApiManager
         return GetOfflineQuizSession();
     }
 
-    /// <summary>
-    /// POST /api/educational/quiz/submit
-    /// Gửi bài nộp và nhận kết quả chấm điểm từ server.
-    /// Nếu lỗi mạng → tự chấm offline dựa vào correctIndex trong câu hỏi.
-    /// </summary>
     public async Task<QuizSubmitResponse> SubmitQuizAsync(
         string sessionId,
         QuizQuestionData[] questions,
@@ -111,11 +98,9 @@ public partial class ApiManager
             Debug.LogWarning($"[ApiManager] Quiz submit exception: {ex.Message} – using offline grading.");
         }
 
-        // Offline grading fallback
         return GradeOffline(questions, selectedIndexes);
     }
 
-    // ── Offline fallback: 10 câu hardcoded tiếng Việt ──────────────────────
     public static QuizSessionData GetOfflineQuizSession()
     {
         return new QuizSessionData
@@ -199,10 +184,6 @@ public partial class ApiManager
         };
     }
 }
-
-
-
-// ── Helpers ────────────────────────────────────────────────────────────────
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 internal class AcceptAllCertificates : CertificateHandler

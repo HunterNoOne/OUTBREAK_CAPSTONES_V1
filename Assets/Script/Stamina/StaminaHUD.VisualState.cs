@@ -1,7 +1,4 @@
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
-using OUTBREAK.Game;
 
 public sealed partial class StaminaHUD
 {
@@ -23,20 +20,19 @@ public sealed partial class StaminaHUD
             return pulsingColor;
         }
 
-        // Chuyển màu trực quan: Xanh Cyan (>55%) -> Vàng Cam (25%-55%) -> Đỏ (<=25%) khi thể lực giảm dần
         if (normalizedStamina <= 0.25f)
         {
-            return exhaustedColor; // Đỏ khi dưới 25%
+            return exhaustedColor;
         }
         else if (normalizedStamina <= 0.55f)
         {
             float t = (normalizedStamina - 0.25f) / 0.30f;
-            return Color.Lerp(exhaustedColor, warningColor, t); // Đỏ chuyển sang Vàng
+            return Color.Lerp(exhaustedColor, warningColor, t);
         }
         else
         {
             float t = (normalizedStamina - 0.55f) / 0.45f;
-            return Color.Lerp(warningColor, normalColor, t); // Vàng chuyển sang Xanh Cyan
+            return Color.Lerp(warningColor, normalColor, t);
         }
     }
 

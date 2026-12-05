@@ -68,6 +68,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4861000645602704462, guid: df7b798eee6252e4288969f373167938, type: 3}
       insertIndex: -1
       addedObject: {fileID: 9174378643911970663}
+    - targetCorrespondingSourceObject: {fileID: 4861000645602704462, guid: df7b798eee6252e4288969f373167938, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2487803582332826470}
+    - targetCorrespondingSourceObject: {fileID: 4861000645602704462, guid: df7b798eee6252e4288969f373167938, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8147636483492487971}
   m_SourcePrefab: {fileID: -8670829309088485133, guid: df7b798eee6252e4288969f373167938, type: 3}
 --- !u!1 &4604246631822759206 stripped
 GameObject:
@@ -107,10 +113,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7509ba54a5d679a4b8c0d670427d3ea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Game.GameTaskObject
+  taskIdInt: 0
   taskId: 
-  displayName: "Connect Wires"
+  displayName: Connect Wires
   taskIcon: {fileID: 21300000, guid: 8c5ca5c51129ec64d89809328848b530, type: 3}
+  targetRoomId: 
   isMandatory: 1
+  category: 0
+  assignedAct: 0
+  prerequisiteTaskIds: 
 --- !u!114 &2262304137595665848
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -124,8 +135,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.EBoxInteraction
   wireTaskUI: {fileID: 0}
-  customPrompt: "Connect Wires"
+  sessionMutex: {fileID: 8147636483492487971}
+  customPrompt: Connect Wires
   interactionDistance: 3
+  warningLight: {fileID: 0}
+  warningColor: {r: 1, g: 0.08, b: 0.04, a: 1}
+  warningBulbSize: 0.12
+  warningBlinkRate: 4
 --- !u!114 &9174378643911970663
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -138,3 +154,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8220a605c7b84e4ab1666235daee792, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.WireTask.WireTaskManager
+--- !u!114 &2487803582332826470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4604246631822759206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 413806291
+  ObjectInterest: 1
+  Flags: 262145
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 8147636483492487971}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &8147636483492487971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4604246631822759206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ea16119c024a88458d6a067deebbe2f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Interaction.NetworkSessionMutex
+  maxHoldDistance: 5
+  acquireTimeoutSeconds: 2
+  _IsLocked:
+    _value: 0

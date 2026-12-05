@@ -5,10 +5,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Interactive controller for toggling between Map 1 and Map 2 cards in Lobby UI.
-    /// Highlights selected card with glowing Cyan Neon border and subdues the inactive card.
-    /// </summary>
     public class LobbyMapSelectionToggle : MonoBehaviour
     {
         [Header("Map Cards")]
@@ -58,7 +54,6 @@ namespace OUTBREAK.Lobby
             currentMapIndex = index;
             UpdateVisuals();
 
-            // Sync with MapSelectionUI in scene if available
             var mapUI = UnityEngine.Object.FindAnyObjectByType<MapSelectionUI>();
             if (mapUI != null)
             {
@@ -87,7 +82,6 @@ namespace OUTBREAK.Lobby
 
                 bool isMap1 = currentMapIndex == 0;
 
-                // 1. Sub-object toggles: Selection_Outline
                 if (btnMap1 != null)
                 {
                     Transform out1 = btnMap1.transform.Find("Selection_Outline") ?? btnMap1.transform.Find("Selection_Border");

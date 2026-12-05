@@ -8,8 +8,6 @@ public class FirebaseManager : MonoBehaviour
     private static readonly object _initLock = new object();
     private static Task<DependencyStatus> _dependenciesTask;
 
-    private FirebaseApp app;
-
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
     {
@@ -19,10 +17,6 @@ public class FirebaseManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Shared entry point so FirebaseApp.CheckAndFixDependenciesAsync() is never invoked concurrently
-    /// by multiple MonoBehaviours (e.g., FirebaseManager and FirebaseAuthManager).
-    /// </summary>
     public static Task<DependencyStatus> EnsureDependenciesAsync()
     {
         lock (_initLock)
@@ -42,7 +36,7 @@ public class FirebaseManager : MonoBehaviour
             {
                 if (task.IsCompletedSuccessfully && task.Result == DependencyStatus.Available)
                 {
-                    app = FirebaseApp.DefaultInstance;
+                    _ = FirebaseApp.DefaultInstance;
 
                     Debug.Log("Firebase initialized!");
                 }

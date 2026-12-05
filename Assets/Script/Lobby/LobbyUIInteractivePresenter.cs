@@ -5,9 +5,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Main Coordinator for presentation and micro-interactions in the Multiplayer Lobby UI.
-    /// </summary>
     public class LobbyUIInteractivePresenter : MonoBehaviour
     {
         [Header("Sub-Controllers")]

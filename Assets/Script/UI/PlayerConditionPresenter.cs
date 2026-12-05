@@ -57,7 +57,7 @@ public sealed class PlayerConditionPresenter : MonoBehaviour
     private void Update()
     {
         bool valid = _source != null && _source.Object != null && _source.Object.IsValid && _source.HasInputAuthority;
-        bool downed = valid && _source.IsSurvivor && _source.IsIncapacitated;
+        bool downed = valid && !_source.IsInfected && _source.IsIncapacitated;
         _downedBlend = Mathf.MoveTowards(_downedBlend, downed ? 1f : 0f, Time.unscaledDeltaTime / 0.3f);
         if (_volume != null) _volume.weight = _downedBlend;
         if (_hud != null) _hud.Refresh(_downedBlend * (downed ? 0.92f + 0.08f * Mathf.Sin(Time.unscaledTime * 2.5f) : 1f));

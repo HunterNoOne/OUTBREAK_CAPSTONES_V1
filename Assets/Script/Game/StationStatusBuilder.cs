@@ -15,6 +15,7 @@ namespace Outbreak.Game
             public int SabotageCooldownSeconds;
             public bool ShowEmptyPhialPrompt;
             public int EmptyPhialsInInventory;
+            public int EmptyPhialsInserted;
             public int Stage;
             public int CurC;
             public int TargetC;
@@ -36,6 +37,7 @@ namespace Outbreak.Game
             public bool EmptyPhialsLoaded;
             public int Stage;
             public int EmptyPhialsInInventory;
+            public int EmptyPhialsInserted;
             public int TargetC;
             public int PoursUsed;
             public int MaxPours;
@@ -65,8 +67,8 @@ namespace Outbreak.Game
             if (data.ShowEmptyPhialPrompt)
             {
                 return data.EmptyPhialsInInventory > 0
-                    ? "[E] Lab Bench — Insert empty phials one by one"
-                    : $"[E] Lab Bench — Collect 3 empty phials ({data.EmptyPhialsInInventory}/{ChemicalMixingStation.RequiredEmptyPhials})";
+                    ? $"[E] Lab Bench — Deposit Empty Phial ({data.EmptyPhialsInserted}/{ChemicalMixingStation.RequiredEmptyPhials})"
+                    : $"[E] Lab Bench — Need Empty Phials ({data.EmptyPhialsInserted}/{ChemicalMixingStation.RequiredEmptyPhials} deposited)";
             }
 
             return data.Stage switch
@@ -109,8 +111,8 @@ namespace Outbreak.Game
             if (!data.EmptyPhialsLoaded && data.Stage <= ChemicalMixingStation.StageVialReadyToInsert)
             {
                 return data.EmptyPhialsInInventory > 0
-                    ? "Step 0: Insert empty phials one by one. Each will be consumed from inventory."
-                    : $"Step 0: Collect 3 empty phials near bench ({data.EmptyPhialsInInventory}/{ChemicalMixingStation.RequiredEmptyPhials}) and insert into bench.";
+                    ? $"Step 0: Deposit Empty Phials ({data.EmptyPhialsInserted}/{ChemicalMixingStation.RequiredEmptyPhials} on bench · {data.EmptyPhialsInInventory} in inventory)."
+                    : $"Step 0: Collect Empty Phials and deposit on bench ({data.EmptyPhialsInserted}/{ChemicalMixingStation.RequiredEmptyPhials} deposited).";
             }
 
             return data.Stage switch

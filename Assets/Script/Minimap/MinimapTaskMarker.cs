@@ -1,24 +1,20 @@
 using UnityEngine;
+using Outbreak.Game;
 
 namespace Outbreak.Minimap
 {
-    /// <summary>
-    /// Component gắn lên vật thể nhiệm vụ trong Scene để hiển thị dấu chấm than vàng (!)
-    /// trên phòng tương ứng của Minimap.
-    /// Tự động ẩn marker khi hoàn thành nhiệm vụ.
-    /// </summary>
     public class MinimapTaskMarker : MonoBehaviour
     {
-        [Header("Liên Kết Phòng")]
-        [Tooltip("Mã định danh phòng chứa nhiệm vụ này (ví dụ: HUB, GEN_MAIN, WORKSHOP, ...)")]
+        [Header("Room Link")]
         [SerializeField] private string targetRoomId;
 
-        [Header("Trạng Thái Nhiệm Vụ")]
+        [Header("Task State")]
         [SerializeField] private bool isCompleted = false;
         [SerializeField] private bool autoRegisterOnStart = true;
 
         public string TargetRoomId { get => targetRoomId; set => targetRoomId = value; }
         public bool IsCompleted => isCompleted;
+        public bool IsActiveForPin => !isCompleted && isActiveAndEnabled && gameObject.activeInHierarchy;
 
         private void Start()
         {
@@ -40,8 +36,10 @@ namespace Outbreak.Minimap
         {
             if (MinimapController.Instance != null)
             {
-                MinimapController.Instance.SetRoomTaskActive(targetRoomId, false);
+                MinimapController.Instance.UnregisterTaskMarker(this);
             }
+
+            TaskPinService.Instance.RefreshPinStatus();
         }
 
         public void RegisterTask()
@@ -49,37 +47,63 @@ namespace Outbreak.Minimap
             if (string.IsNullOrEmpty(targetRoomId)) return;
             if (MinimapController.Instance != null)
             {
-                MinimapController.Instance.SetRoomTaskActive(targetRoomId, true);
+                MinimapController.Instance.RegisterTaskMarker(this);
             }
         }
 
-        /// <summary>
-        /// Đánh dấu nhiệm vụ đã hoàn thành hoặc chưa hoàn thành.
-        /// Khi hoàn thành, icon chấm than vàng trên phòng sẽ tự động ẩn đi.
-        /// </summary>
         public void SetCompleted(bool completed)
         {
             isCompleted = completed;
+
             if (MinimapController.Instance != null)
             {
-                MinimapController.Instance.SetRoomTaskActive(targetRoomId, !isCompleted);
+                if (isCompleted)
+                {
+                    MinimapController.Instance.UnregisterTaskMarker(this);
+                }
+                else
+                {
+                    MinimapController.Instance.RegisterTaskMarker(this);
+                }
+            }
+
+            if (isCompleted)
+            {
+                TaskPinService.Instance.RefreshPinStatus();
             }
         }
 
-        /// <summary>
-        /// Bật hiển thị marker nhiệm vụ thủ công.
-        /// </summary>
+        public TaskPinTarget CreatePinTarget()
+        {
+            string displayName = ResolveDisplayName();
+            ITaskRequirementProvider requirementProvider = GetComponent<ITaskRequirementProvider>();
+            return new TaskPinTarget(
+                targetRoomId,
+                transform,
+                displayName,
+                requirementProvider,
+                () => isCompleted || this == null || !gameObject.activeInHierarchy);
+        }
+
         public void ShowMarker()
         {
             SetCompleted(false);
         }
 
-        /// <summary>
-        /// Ẩn marker nhiệm vụ thủ công.
-        /// </summary>
         public void HideMarker()
         {
             SetCompleted(true);
+        }
+
+        private string ResolveDisplayName()
+        {
+            var taskObject = GetComponent<GameTaskObject>();
+            if (taskObject != null && !string.IsNullOrWhiteSpace(taskObject.displayName))
+            {
+                return taskObject.displayName;
+            }
+
+            return gameObject.name;
         }
     }
 }

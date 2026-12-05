@@ -1,16 +1,10 @@
 using System.Collections.Generic;
 using Fusion;
-using OUTBREAK.Core;
 using OUTBREAK.Game;
 using UnityEngine;
 
 namespace Outbreak.Inventory
 {
-    /// <summary>
-    /// Tiện ích độc lập xử lý việc thả toàn bộ vật phẩm và tháo trang bị
-    /// khi người chơi (Survivor/DCA) bị hạ gục hoặc biến đổi thành quái vật (Infected).
-    /// Tuân thủ nguyên lý Đơn trách nhiệm (SRP), không can thiệp logic nội bộ của InventoryManager.
-    /// </summary>
     public static class PlayerDropUtility
     {
         private const float DefaultSpawnRadiusMin = 0.6f;
@@ -18,11 +12,6 @@ namespace Outbreak.Inventory
         private const float MinFloorOffset = 0.15f;
         private const float WallCheckRayOffset = 0.25f;
 
-        /// <summary>
-        /// Xả toàn bộ trang bị và vật phẩm trong túi đồ của người chơi ra ngoài bản đồ.
-        /// Chỉ thực thi trên StateAuthority (Server/Host) để bảo đảm tính nhất quán của mạng.
-        /// </summary>
-        /// <param name="playerState">Trạng thái của người chơi đang biến đổi hoặc chết</param>
         public static void DropAllCarriedItems(PlayerState playerState)
         {
             if (playerState == null || playerState.Runner == null || !playerState.Runner.IsRunning)
@@ -46,12 +35,8 @@ namespace Outbreak.Inventory
             UnequipAllPlayerEquipment(playerState);
         }
 
-        /// <summary>
-        /// Duyệt qua toàn bộ các ô đồ trong InventoryManager và spawn các món đồ ra sàn thế giới.
-        /// </summary>
         private static void DropInventoryItems(NetworkRunner runner, GameObject playerObj, InventoryManager inventory)
         {
-            // 1. Thu thập danh sách các slot có vật phẩm để tính toán góc tỏa tròn đều (Scatter Angle)
             var activeSlots = new List<int>(InventoryManager.INVENTORY_SIZE);
             for (int i = 0; i < InventoryManager.INVENTORY_SIZE; i++)
             {
@@ -89,14 +74,12 @@ namespace Outbreak.Inventory
                     continue;
                 }
 
-                // 2. Tính toán vị trí bung tỏa an toàn (tránh kẹt tường và rơi chuẩn xuống mặt sàn)
                 float angle = angleStep * index + Random.Range(-12f, 12f);
                 Vector3 scatterDir = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
                 Vector3 spawnPos = CalculateSafeSpawnPosition(centerOrigin, scatterDir, playerTransform);
 
                 Quaternion spawnRot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 
-                // 3. Spawn NetworkObject qua Fusion Runner
                 NetworkObject spawnedObj = runner.Spawn(
                     itemData.dropPrefab,
                     spawnPos,
@@ -107,7 +90,6 @@ namespace Outbreak.Inventory
                 {
                     ConfigureDroppedPhysics(spawnedObj, playerColliders, charController, scatterDir);
 
-                    // 4. Khởi tạo dữ liệu vật phẩm trên mặt đất (bảo toàn toàn bộ số lượng stack và độ bền)
                     var pickup = spawnedObj.GetComponent<Interaction.ItemPickupInteractable>();
                     if (pickup != null)
                     {
@@ -115,22 +97,17 @@ namespace Outbreak.Inventory
                     }
                 }
 
-                // 5. Xóa bỏ vật phẩm khỏi slot túi đồ (hàm RemoveItem tự động gọi RPC_NotifyInventoryChanged)
                 inventory.RemoveItem(slotIndex);
             }
 
             Debug.Log($"[PlayerDropUtility] Đã rớt toàn bộ {activeSlots.Count} loại vật phẩm của '{playerObj.name}' ra sàn thành công.");
         }
 
-        /// <summary>
-        /// Tính toán tọa độ spawn an toàn bằng Raycast, đảm bảo vật phẩm không bị xuyên qua tường và nằm trên sàn.
-        /// </summary>
         private static Vector3 CalculateSafeSpawnPosition(Vector3 origin, Vector3 dir, Transform playerTransform)
         {
             float targetDistance = Random.Range(DefaultSpawnRadiusMin, DefaultSpawnRadiusMax);
             float actualDistance = targetDistance;
 
-            // Kiểm tra tường / vật cản phía trước mặt
             Vector3 rayStart = origin + dir * WallCheckRayOffset;
             float rayLength = targetDistance - WallCheckRayOffset + 0.3f;
 
@@ -144,7 +121,6 @@ namespace Outbreak.Inventory
 
             Vector3 spawnPos = origin + dir * actualDistance;
 
-            // Kiểm tra mặt sàn để nâng điểm spawn lên tối thiểu 0.15m tránh chìm dưới sàn
             if (Physics.Raycast(spawnPos + Vector3.up * 0.5f, Vector3.down, out RaycastHit floorHit, 3.5f, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (!floorHit.collider.transform.IsChildOf(playerTransform) && floorHit.collider.gameObject != playerTransform.gameObject)
@@ -156,16 +132,12 @@ namespace Outbreak.Inventory
             return spawnPos;
         }
 
-        /// <summary>
-        /// Cấu hình vật lý và lực văng cho vật phẩm vừa rơi ra.
-        /// </summary>
         private static void ConfigureDroppedPhysics(
             NetworkObject spawnedObj,
             Collider[] playerColliders,
             CharacterController charController,
             Vector3 scatterDir)
         {
-            // Bỏ qua va chạm giữa người chơi và vật phẩm để tránh CharacterController ép văng nhau
             Collider[] itemColliders = spawnedObj.GetComponentsInChildren<Collider>(true);
             if (playerColliders != null)
             {
@@ -187,7 +159,6 @@ namespace Outbreak.Inventory
                 }
             }
 
-            // Gán lực văng bung ra ngoài nhẹ nhàng
             Rigidbody rb = spawnedObj.GetComponent<Rigidbody>();
             if (rb != null)
             {
@@ -207,9 +178,6 @@ namespace Outbreak.Inventory
             }
         }
 
-        /// <summary>
-        /// Tháo gỡ các trang bị người chơi đang mặc và xóa bỏ hiệu ứng buff bảo hộ.
-        /// </summary>
         private static void UnequipAllPlayerEquipment(PlayerState playerState)
         {
             PlayerEquipmentManager equipment = playerState.GetComponent<PlayerEquipmentManager>()

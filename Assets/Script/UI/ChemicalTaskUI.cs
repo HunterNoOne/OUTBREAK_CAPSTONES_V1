@@ -671,13 +671,14 @@ namespace Outbreak.Game
                 if (!emptyLoaded)
                 {
                     int next = station.NextEmptyPhialSlot();
+                    int inserted = station.CountInsertedEmptyPhials();
                     bool holdsNext = next >= 0 && station.LocalPlayerHoldsPhial(next);
                     _insertVialButton.interactable = canAct && holdsNext;
                     if (_insertVialButtonLabel != null)
                         _insertVialButtonLabel.text = holdsNext
-                            ? $"INSERT {ChemicalMixingStation.EmptyPhialDisplayName.ToUpperInvariant()}"
+                            ? $"INSERT {ChemicalMixingStation.EmptyPhialDisplayName.ToUpperInvariant()} ({inserted}/{ChemicalMixingStation.RequiredEmptyPhials})"
                             : next >= 0
-                                ? $"REQUIRES {ChemicalMixingStation.EmptyPhialDisplayName.ToUpperInvariant()}"
+                                ? $"REQUIRES {ChemicalMixingStation.EmptyPhialDisplayName.ToUpperInvariant()} ({inserted}/{ChemicalMixingStation.RequiredEmptyPhials})"
                                 : "COLLECT 3 EMPTY PHIALS FIRST";
                 }
                 else

@@ -68,6 +68,7 @@ namespace Outbreak.Minimap
         private readonly List<RoomZone> _allRoomZones = new List<RoomZone>();
         private readonly Dictionary<string, MinimapRoomSlot> _slotLookup = new Dictionary<string, MinimapRoomSlot>();
         private readonly Dictionary<string, HashSet<GameTaskObject>> _roomActiveTasks = new Dictionary<string, HashSet<GameTaskObject>>();
+        private readonly Dictionary<string, HashSet<MinimapTaskMarker>> _roomTaskMarkers = new Dictionary<string, HashSet<MinimapTaskMarker>>();
         private RoomZone _lastActiveRoom;
         private bool _isMapOpen = false;
         private Coroutine _toggleFadeCoroutine;
@@ -126,9 +127,11 @@ namespace Outbreak.Minimap
             }
 
             // Khởi tạo trạng thái ban đầu: Map ẩn
+            TaskPinService.Instance.OnPinnedTaskChanged += HandlePinnedTaskChanged;
             SetMapOpen(false, instant: true);
             CheckCurrentPlayerRoomImmediate();
             RefreshAllSlotsVisual();
+            RefreshPinnedSlotVisuals();
         }
 
         /// <summary>
@@ -191,6 +194,7 @@ namespace Outbreak.Minimap
 
         private void OnDestroy()
         {
+            TaskPinService.Instance.OnPinnedTaskChanged -= HandlePinnedTaskChanged;
             UnbindTaskManagerEvents();
 
             if (Instance == this)
@@ -536,6 +540,7 @@ namespace Outbreak.Minimap
             }
 
             RefreshTaskMarkersVisual();
+            TaskPinService.Instance.RefreshPinStatus();
         }
 
         private void HandleLocalTaskCompleted(GameTaskObject task, string roomId)
@@ -557,8 +562,10 @@ namespace Outbreak.Minimap
                 var slot = GetSlot(roomId);
                 if (slot != null)
                 {
-                    slot.SetTaskActive(remaining > 0 && ShouldShowTasksForCurrentRole(), remaining);
+                    int totalCount = GetRoomActiveTaskCount(roomId);
+                    slot.SetTaskActive(totalCount > 0 && ShouldShowTasksForCurrentRole(), totalCount);
                 }
+                TaskPinService.Instance.RefreshPinStatus();
             }
             else
             {
@@ -622,8 +629,10 @@ namespace Outbreak.Minimap
                 var slot = GetSlot(foundRoomId);
                 if (slot != null)
                 {
-                    slot.SetTaskActive(remainingCount > 0 && ShouldShowTasksForCurrentRole(), remainingCount);
+                    int totalCount = GetRoomActiveTaskCount(foundRoomId);
+                    slot.SetTaskActive(totalCount > 0 && ShouldShowTasksForCurrentRole(), totalCount);
                 }
+                TaskPinService.Instance.RefreshPinStatus();
             }
         }
 
@@ -666,14 +675,11 @@ namespace Outbreak.Minimap
             {
                 if (slot == null || string.IsNullOrEmpty(slot.RoomId)) continue;
 
-                int count = 0;
-                if (showTasks && _roomActiveTasks.TryGetValue(slot.RoomId, out var tasks) && tasks != null)
-                {
-                    count = tasks.Count;
-                }
-
+                int count = showTasks ? GetRoomActiveTaskCount(slot.RoomId) : 0;
                 slot.SetTaskActive(count > 0, count);
             }
+
+            RefreshPinnedSlotVisuals();
         }
 
         private bool ShouldShowTasksForCurrentRole()
@@ -790,13 +796,219 @@ namespace Outbreak.Minimap
             return null;
         }
 
+        public void RegisterTaskMarker(MinimapTaskMarker marker)
+        {
+            if (marker == null || string.IsNullOrEmpty(marker.TargetRoomId)) return;
+
+            if (!_roomTaskMarkers.TryGetValue(marker.TargetRoomId, out var markers))
+            {
+                markers = new HashSet<MinimapTaskMarker>();
+                _roomTaskMarkers[marker.TargetRoomId] = markers;
+            }
+
+            markers.Add(marker);
+            UpdateRoomTaskSlot(marker.TargetRoomId);
+        }
+
+        public void UnregisterTaskMarker(MinimapTaskMarker marker)
+        {
+            if (marker == null || string.IsNullOrEmpty(marker.TargetRoomId)) return;
+
+            if (_roomTaskMarkers.TryGetValue(marker.TargetRoomId, out var markers))
+            {
+                markers.Remove(marker);
+                if (markers.Count == 0)
+                {
+                    _roomTaskMarkers.Remove(marker.TargetRoomId);
+                }
+            }
+
+            UpdateRoomTaskSlot(marker.TargetRoomId);
+        }
+
+        public void ToggleRoomTaskPin(string roomId)
+        {
+            if (string.IsNullOrEmpty(roomId) || !CanLocalPlayerPin()) return;
+
+            TaskPinTarget target = ResolvePinTargetForRoom(roomId);
+            if (target == null) return;
+
+            TaskPinService.Instance.TogglePin(target);
+            if (TaskPinService.Instance.HasPinnedTarget)
+            {
+                Outbreak.UI.TaskWaypointMarker.EnsureInstance();
+            }
+        }
+
         public void SetRoomTaskActive(string roomId, bool active)
         {
             var slot = GetSlot(roomId);
             if (slot != null)
             {
                 slot.SetTaskActive(active);
+                slot.SetPinned(active && TaskPinService.Instance.IsRoomPinned(roomId));
             }
+        }
+
+        private void HandlePinnedTaskChanged(TaskPinTarget pinnedTarget)
+        {
+            RefreshPinnedSlotVisuals();
+        }
+
+        private void RefreshPinnedSlotVisuals()
+        {
+            foreach (var slot in roomSlots)
+            {
+                if (slot == null || string.IsNullOrEmpty(slot.RoomId)) continue;
+                bool isPinned = slot.HasActiveTask && TaskPinService.Instance.IsRoomPinned(slot.RoomId);
+                slot.SetPinned(isPinned);
+            }
+        }
+
+        private void UpdateRoomTaskSlot(string roomId)
+        {
+            var slot = GetSlot(roomId);
+            if (slot == null) return;
+
+            bool showTasks = ShouldShowTasksForCurrentRole();
+            int count = showTasks ? GetRoomActiveTaskCount(roomId) : 0;
+            slot.SetTaskActive(count > 0, count);
+            slot.SetPinned(count > 0 && TaskPinService.Instance.IsRoomPinned(roomId));
+        }
+
+        private int GetRoomActiveTaskCount(string roomId)
+        {
+            int taskCount = 0;
+            if (_roomActiveTasks.TryGetValue(roomId, out var tasks) && tasks != null)
+            {
+                taskCount = tasks.Count;
+            }
+
+            int markerCount = 0;
+            if (_roomTaskMarkers.TryGetValue(roomId, out var markers) && markers != null)
+            {
+                foreach (var marker in markers)
+                {
+                    if (marker != null && marker.IsActiveForPin)
+                    {
+                        markerCount++;
+                    }
+                }
+            }
+
+            return Mathf.Max(taskCount, markerCount);
+        }
+
+        private bool CanLocalPlayerPin()
+        {
+            var allStates = FindObjectsByType<OUTBREAK.Game.PlayerState>(FindObjectsSortMode.None);
+            foreach (var state in allStates)
+            {
+                if (state == null) continue;
+
+                var pc = state.GetComponent<PlayerController>();
+                if (pc != null && pc.Object != null && pc.Object.IsValid && pc.HasInputAuthority)
+                {
+                    return !state.IsInfected;
+                }
+
+                var ic = state.GetComponent<Outbreak.Infected.InfectedController>();
+                if (ic != null && ic.Object != null && ic.Object.IsValid && ic.HasInputAuthority)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private TaskPinTarget ResolvePinTargetForRoom(string roomId)
+        {
+            Transform playerTransform = GetLocalPlayerTransform();
+            Vector3 referencePosition = playerTransform != null ? playerTransform.position : Vector3.zero;
+            bool hasPlayerPos = playerTransform != null;
+
+            MinimapTaskMarker bestMarker = FindBestMarkerInRoom(roomId, referencePosition, hasPlayerPos);
+            if (bestMarker != null)
+            {
+                return bestMarker.CreatePinTarget();
+            }
+
+            GameTaskObject bestTask = FindBestTaskInRoom(roomId, referencePosition, hasPlayerPos);
+            if (bestTask != null)
+            {
+                string displayName = !string.IsNullOrWhiteSpace(bestTask.displayName)
+                    ? bestTask.displayName
+                    : bestTask.gameObject.name;
+                return new TaskPinTarget(
+                    roomId,
+                    bestTask.transform,
+                    displayName,
+                    bestTask.GetComponent<ITaskRequirementProvider>(),
+                    () => bestTask == null || bestTask.IsCompleted || !bestTask.gameObject.activeInHierarchy);
+            }
+
+            return null;
+        }
+
+        private MinimapTaskMarker FindBestMarkerInRoom(string roomId, Vector3 referencePosition, bool hasPlayerPos)
+        {
+            if (!_roomTaskMarkers.TryGetValue(roomId, out var markers) || markers == null || markers.Count == 0)
+            {
+                return null;
+            }
+
+            MinimapTaskMarker best = null;
+            float bestDistSqr = float.MaxValue;
+
+            foreach (var marker in markers)
+            {
+                if (marker == null || !marker.IsActiveForPin) continue;
+
+                if (!hasPlayerPos)
+                {
+                    return marker;
+                }
+
+                float distSqr = (marker.transform.position - referencePosition).sqrMagnitude;
+                if (distSqr < bestDistSqr)
+                {
+                    bestDistSqr = distSqr;
+                    best = marker;
+                }
+            }
+
+            return best;
+        }
+
+        private GameTaskObject FindBestTaskInRoom(string roomId, Vector3 referencePosition, bool hasPlayerPos)
+        {
+            if (!_roomActiveTasks.TryGetValue(roomId, out var tasks) || tasks == null || tasks.Count == 0)
+            {
+                return null;
+            }
+
+            GameTaskObject best = null;
+            float bestDistSqr = float.MaxValue;
+
+            foreach (var task in tasks)
+            {
+                if (task == null || task.IsCompleted || !task.gameObject.activeInHierarchy) continue;
+
+                if (!hasPlayerPos)
+                {
+                    return task;
+                }
+
+                float distSqr = (task.transform.position - referencePosition).sqrMagnitude;
+                if (distSqr < bestDistSqr)
+                {
+                    bestDistSqr = distSqr;
+                    best = task;
+                }
+            }
+
+            return best;
         }
 
         // ══════════════════════════════════════════════════════════════════

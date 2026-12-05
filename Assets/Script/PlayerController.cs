@@ -36,11 +36,17 @@ public partial class PlayerController : CharacterControllerBase
     private static readonly int AnimHandupHash = Animator.StringToHash("handup");
     private static readonly int AnimItemPoseHash = Animator.StringToHash("ItemPose");
     private static readonly int AnimIsAimingHash = Animator.StringToHash("IsAiming");
+    private static readonly int AnimIsCrawlingHash = Animator.StringToHash("IsCrawling");
+    private static readonly int AnimCrawlSpeedHash = Animator.StringToHash("CrawlSpeed");
 
     private bool _animatorHasSpeedParam;
     private bool _animatorHasHandupParam;
     private bool _animatorHasItemPoseParam;
     private bool _animatorHasIsAimingParam;
+    private bool _animatorHasIsCrawlingParam;
+    private bool _animatorHasCrawlSpeedParam;
+    private int _upperBodyLayerIndex = -1;
+    private float _upperBodyDefaultWeight = 1f;
 
     [Networked] private float AnimSpeed { get; set; }
     /// <summary>True khi player đang cầm item trong tay → bật layer/state handup.</summary>
@@ -81,14 +87,18 @@ public partial class PlayerController : CharacterControllerBase
     {
         base.Spawned();
 
-        // Đảm bảo CapsuleCollider (Trigger) luôn bật trên cả Host và Proxy
-        // để PlayerInteractionDetector quét được tương tác cứu nạn (RescueInteractable).
+        // Ensure an enabled trigger CapsuleCollider exists on both Host and Proxy so
+        // PlayerInteractionDetector can detect RescueInteractable even when CharacterController is disabled on Proxies.
         var capsuleCol = GetComponent<CapsuleCollider>();
-        if (capsuleCol != null)
+        if (capsuleCol == null)
         {
-            capsuleCol.isTrigger = true;
-            capsuleCol.enabled = true;
+            capsuleCol = gameObject.AddComponent<CapsuleCollider>();
+            capsuleCol.center = new Vector3(0f, 0.85f, 0f);
+            capsuleCol.radius = 0.55f;
+            capsuleCol.height = 1.7f;
         }
+        capsuleCol.isTrigger = true;
+        capsuleCol.enabled = true;
 
         // Đảm bảo NetworkTransform luôn BẬT trên cả Host và Client:
         // - Host (StateAuthority): ghi nhận transform để đồng bộ gửi cho các client.
@@ -165,14 +175,22 @@ public partial class PlayerController : CharacterControllerBase
         // Render() chạy trên mọi client nên mọi người đều thấy animation đúng.
         if (_animator != null)
         {
+            bool isCrawling = _playerState != null && _playerState.IsIncapacitated && !_playerState.IsInfected;
+
             if (_animatorHasSpeedParam)
                 _animator.SetFloat(AnimSpeedHash, AnimSpeed, 0.1f, Time.deltaTime);
             if (_animatorHasHandupParam)
-                _animator.SetBool(AnimHandupHash, (bool)AnimHandup);
+                _animator.SetBool(AnimHandupHash, !isCrawling && (bool)AnimHandup);
             if (_animatorHasItemPoseParam)
-                _animator.SetInteger(AnimItemPoseHash, AnimItemPose);
+                _animator.SetInteger(AnimItemPoseHash, isCrawling ? 0 : AnimItemPose);
             if (_animatorHasIsAimingParam)
-                _animator.SetBool(AnimIsAimingHash, (bool)AnimIsAiming);
+                _animator.SetBool(AnimIsAimingHash, !isCrawling && (bool)AnimIsAiming);
+            if (_animatorHasIsCrawlingParam)
+                _animator.SetBool(AnimIsCrawlingHash, isCrawling);
+            if (_animatorHasCrawlSpeedParam)
+                _animator.SetFloat(AnimCrawlSpeedHash, isCrawling && AnimSpeed > 0.05f ? 1f : 0f);
+            if (_upperBodyLayerIndex > 0 && _upperBodyLayerIndex < _animator.layerCount)
+                _animator.SetLayerWeight(_upperBodyLayerIndex, isCrawling ? 0f : _upperBodyDefaultWeight);
         }
     }
 

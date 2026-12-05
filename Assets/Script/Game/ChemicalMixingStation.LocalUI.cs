@@ -1,5 +1,6 @@
 using Fusion;
 using Outbreak.Interaction;
+using Outbreak.UI;
 using OUTBREAK.Game;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,6 +20,37 @@ namespace Outbreak.Game
 
         public void OpenLocal(PlayerController player)
         {
+            if (AreEmptyPhialsPendingLoad()
+                && SynthesisStage == StageVialMeasuring
+                && CountEmptyPhialsInInventory(player) == 0
+                && emptyPhialGuide != null
+                && emptyPhialGuide.HasCrates)
+            {
+                emptyPhialGuide.ActivateGuide(player, emptyPhialItemId);
+                return;
+            }
+
+            if (sessionMutex != null)
+            {
+                PlayerRef localRef = ResolvePlayerRef(player);
+                sessionMutex.RequestAcquire(localRef, granted =>
+                {
+                    if (!granted)
+                    {
+                        Outbreak.UI.ItemToastNotificationUI.ShowNotification(NetworkSessionMutex.BusyPromptText);
+                        return;
+                    }
+                    if (!this || !CanInteract(player))
+                    {
+                        sessionMutex.Release(localRef);
+                        return;
+                    }
+                    _activeSessionPlayer = localRef;
+                    OpenWithContext(player, VaccineSynthesisUiContext.LabBench);
+                    if (!_isOpen) ReleaseSessionMutex();
+                });
+                return;
+            }
             OpenWithContext(player, VaccineSynthesisUiContext.LabBench);
         }
 
@@ -39,8 +71,8 @@ namespace Outbreak.Game
             _lastSeenAttempts = AttemptsUsed;
             _lastSeenStage = SynthesisStage;
             _lastSeenSpareVials = SpareVialsLeft;
-            _lastSeenEmptyPhialsMask = CanReadNetworkedState() ? EmptyPhialsInsertedMask : 0;
-            _lastSeenEmptyPhialsLoaded = CanReadNetworkedState() && EmptyPhialsLoaded;
+            _lastSeenEmptyPhialsMask = GetEmptyPhialsMask();
+            _lastSeenEmptyPhialsLoaded = GetEmptyPhialsLoaded();
             PlayerState state = player.GetComponent<PlayerState>();
             _playerDamageAtOpen = state != null ? state.DamagePercentage : 0f;
             _feedback = string.Empty;
@@ -66,6 +98,7 @@ namespace Outbreak.Game
             _isOpen = true;
             _localPlayer?.GetComponent<PlayerState>()?.SetRepairingMachine(true);
             IsAnyLocalUIOpen = true;
+            EscapeInputCoordinator.RegisterBlocker(this);
             _openedAtTime = Time.time;
             _chemicalTaskUI.gameObject.SetActive(true);
             return true;
@@ -123,7 +156,8 @@ namespace Outbreak.Game
             if (IsCoolingDown)
                 cooldownSeconds = Mathf.CeilToInt(RetryTimer.RemainingTime(Runner) ?? 0f);
 
-            bool showEmpty = !EmptyPhialsLoaded && SynthesisStage <= StageVialReadyToInsert;
+            bool emptyLoaded = GetEmptyPhialsLoaded();
+            bool showEmpty = !emptyLoaded && SynthesisStage <= StageVialReadyToInsert;
             return StationStatusBuilder.BuildStatus(new StationStatusBuilder.StatusSnapshot
             {
                 IsComplete = IsComplete,
@@ -136,9 +170,10 @@ namespace Outbreak.Game
                 IsThermalSettling = IsThermalSettling,
                 SettleSeconds = IsThermalSettling ? Mathf.CeilToInt(ThermalSettleRemainingSeconds) : 0,
                 Feedback = _feedback,
-                EmptyPhialsLoaded = EmptyPhialsLoaded,
+                EmptyPhialsLoaded = emptyLoaded,
                 Stage = SynthesisStage,
                 EmptyPhialsInInventory = showEmpty ? CountEmptyPhialsInInventory(_localPlayer) : 0,
+                EmptyPhialsInserted = showEmpty ? CountInsertedEmptyPhials() : RequiredEmptyPhials,
                 TargetC = TargetC,
                 PoursUsed = PoursUsed,
                 MaxPours = MaxPours,
@@ -195,6 +230,7 @@ namespace Outbreak.Game
             {
                 if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 {
+                    EscapeInputCoordinator.ConsumeEscapeThisFrame();
                     _pendingCloseUiAt = -1f;
                     CloseLocal();
                     return;
@@ -227,13 +263,16 @@ namespace Outbreak.Game
                 }
             }
 
-            // Đang ổn định mẫu: giữ UI mở, chỉ thoát bằng Esc / quá xa.
             if (IsThermalSettling)
             {
+                bool escPressedWhileSettling = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
                 if (_localPlayer == null || state == null || state.IsIncapacitated
                     || GetUiInteractionDistance(_localPlayer) > interactionDistance + 1.25f
-                    || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame))
+                    || escPressedWhileSettling)
+                {
+                    if (escPressedWhileSettling) EscapeInputCoordinator.ConsumeEscapeThisFrame();
                     CloseLocal();
+                }
                 else
                     RefreshChemicalUI(_chemicalTaskUI);
                 return;
@@ -249,6 +288,7 @@ namespace Outbreak.Game
                 || escPressed
                 || ePressedToClose)
             {
+                if (escPressed) EscapeInputCoordinator.ConsumeEscapeThisFrame();
                 CloseLocal();
             }
         }
@@ -278,11 +318,13 @@ namespace Outbreak.Game
                 _selectedSourceVial = -1;
             }
 
-            if (EmptyPhialsInsertedMask != _lastSeenEmptyPhialsMask || (bool)EmptyPhialsLoaded != _lastSeenEmptyPhialsLoaded)
+            int currentMask = GetEmptyPhialsMask();
+            bool currentLoaded = GetEmptyPhialsLoaded();
+            if (currentMask != _lastSeenEmptyPhialsMask || currentLoaded != _lastSeenEmptyPhialsLoaded)
             {
-                _lastSeenEmptyPhialsMask = EmptyPhialsInsertedMask;
-                _lastSeenEmptyPhialsLoaded = EmptyPhialsLoaded;
-                _feedback = EmptyPhialsLoaded
+                _lastSeenEmptyPhialsMask = currentMask;
+                _lastSeenEmptyPhialsLoaded = currentLoaded;
+                _feedback = currentLoaded
                     ? "All 3 empty phials placed on the bench. Begin measuring solution (Step 1)."
                     : $"Placed {EmptyPhialDisplayName} on the bench ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
             }
@@ -296,10 +338,12 @@ namespace Outbreak.Game
         public void CloseLocal()
         {
             if (!_isOpen) return;
+            ReleaseSessionMutex();
             _localPlayer?.GetComponent<PlayerState>()?.SetRepairingMachine(false);
             _isOpen = false;
             IsAnyLocalUIOpen = false;
             _lastClosedFrame = Time.frameCount;
+            EscapeInputCoordinator.UnregisterBlocker(this);
             _isFormulaView = false;
             _selectedSourceVial = -1;
             if (_localCamera != null) _localCamera.enabled = _previousCameraEnabled;
@@ -309,8 +353,6 @@ namespace Outbreak.Game
             _localPlayer = null;
             if (_chemicalTaskUI != null) _chemicalTaskUI.gameObject.SetActive(false);
         }
-
-        private void OnDisable() => CloseLocal();
 
         // ── World Vial Visuals & Explosion VFX ────────────────────────────
 
@@ -347,8 +389,8 @@ namespace Outbreak.Game
             else
             {
                 showInserted = false;
-                loaded = false;
-                insertedMask = 0;
+                loaded = _offlineEmptyPhialsLoaded;
+                insertedMask = _offlineEmptyPhialsMask;
                 exported = false;
             }
 

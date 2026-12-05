@@ -4,12 +4,6 @@ using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Hành vi sử dụng Lọ Thuốc Vitamin C (Status_ImmunityBoost / item_vitamin_c).
-    /// - Hồi 20 HP và giảm 30 điểm phơi nhiễm vi-rút.
-    /// - Kích hoạt Buff Tăng Đề Kháng (Immunity Boost - giảm 50% tỉ lệ lây nhiễm & giảm 60% sát thương DOT) kéo dài trong 3 phút (180s).
-    /// - Hiển thị Toast thông báo nổi và kích hoạt dải Status Buff HUD đếm ngược 180s.
-    /// </summary>
     public class VitaminCBehavior : IItemBehavior
     {
         public const string ItemIdValue = "Status_ImmunityBoost";
@@ -29,14 +23,12 @@ namespace Outbreak.Inventory.ItemBehaviors
             var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
             if (playerState == null) return false;
 
-            // 1. Hồi phục nhẹ 20 HP và giảm 30 phơi nhiễm mầm bệnh
             if (playerState.DamagePercentage > 0f)
             {
                 playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 20f);
             }
             playerState.ReduceInfectionExposure(30f);
 
-            // 2. Thêm Buff vào PlayerStatusManager
             var statusManager = user.GetComponent<PlayerStatusManager>() ?? user.GetComponentInChildren<PlayerStatusManager>();
             if (statusManager != null && statusManager.allStatuses != null)
             {
@@ -47,7 +39,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 }
             }
 
-            // 3. Kích hoạt dải Status Buff HUD đếm ngược 180s (3 phút)
             StatusBuffHUD.TriggerImmunityBuff(180f);
 
             PlayPillSFX(user);

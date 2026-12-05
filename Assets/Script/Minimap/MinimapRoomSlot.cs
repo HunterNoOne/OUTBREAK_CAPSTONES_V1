@@ -1,17 +1,13 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
 namespace Outbreak.Minimap
 {
-    /// <summary>
-    /// Đại diện cho 1 "Slot" phòng trên giao diện Minimap 2D kiểu Among Us.
-    /// Giữ vị trí tĩnh cố định trên ảnh sơ đồ.
-    /// Quản lý icon hiển thị người chơi và icon nhiệm vụ tại phòng này.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
-    public class MinimapRoomSlot : MonoBehaviour
+    public class MinimapRoomSlot : MonoBehaviour, IPointerClickHandler
     {
         [Header("Định Danh Phòng")]
         [SerializeField] private string roomId = "Room_01";
@@ -36,15 +32,24 @@ namespace Outbreak.Minimap
         [Header("Hiệu Ứng Bật/Tắt")]
         [SerializeField] private CanvasGroup markerCanvasGroup;
 
+        [Header("Pin Visual")]
+        [SerializeField] private Color pinnedTaskColor = new Color(0.15f, 1f, 0.85f, 1f);
+        [SerializeField, Range(1f, 1.6f)] private float pinnedScaleMultiplier = 1.25f;
+
         public string RoomId => roomId;
         public string RoomName => roomName;
         public RectTransform RectTransform => (RectTransform)transform;
         public bool HasActiveTask => taskMarker != null && taskMarker.activeSelf;
         public bool IsPlayerPresent { get; private set; }
+        public bool IsPinned { get; private set; }
 
         public static System.Action<string, bool> OnPlayerRoomChanged;
 
         private static Sprite _circleSprite;
+        private Image _taskMarkerImage;
+        private Color _defaultTaskImageColor = Color.white;
+        private Color _defaultTaskTextColor = new Color(1f, 0.85f, 0.15f, 1f);
+        private bool _taskVisualCached;
 
         private void Awake()
         {
@@ -59,12 +64,8 @@ namespace Outbreak.Minimap
 
             EnsureCircleSprite();
 
-            if (taskMarkerText == null && taskMarker != null)
-            {
-                taskMarkerText = taskMarker.GetComponentInChildren<TextMeshProUGUI>(true);
-            }
+            CacheTaskMarkerVisuals();
 
-            // Mặc định ban đầu ẩn icon người chơi
             if (playerMarker != null)
             {
                 playerMarker.SetActive(false);
@@ -72,6 +73,62 @@ namespace Outbreak.Minimap
             if (taskMarker != null)
             {
                 taskMarker.SetActive(false);
+            }
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData == null || eventData.button != PointerEventData.InputButton.Left) return;
+            if (!HasActiveTask || string.IsNullOrEmpty(roomId)) return;
+
+            MinimapController.Instance?.ToggleRoomTaskPin(roomId);
+        }
+
+        public void SetPinned(bool isPinned)
+        {
+            IsPinned = isPinned;
+            CacheTaskMarkerVisuals();
+            ApplyPinnedVisual();
+        }
+
+        private void CacheTaskMarkerVisuals()
+        {
+            if (_taskVisualCached || taskMarker == null) return;
+
+            if (taskMarkerText == null)
+            {
+                taskMarkerText = taskMarker.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+
+            _taskMarkerImage = taskMarker.GetComponent<Image>();
+            if (_taskMarkerImage == null)
+            {
+                _taskMarkerImage = taskMarker.GetComponentInChildren<Image>(true);
+            }
+
+            if (_taskMarkerImage != null)
+            {
+                _defaultTaskImageColor = _taskMarkerImage.color;
+            }
+
+            if (taskMarkerText != null)
+            {
+                _defaultTaskTextColor = taskMarkerText.color;
+            }
+
+            _taskVisualCached = true;
+        }
+
+        private void ApplyPinnedVisual()
+        {
+            if (_taskMarkerImage != null)
+            {
+                _taskMarkerImage.color = IsPinned ? pinnedTaskColor : _defaultTaskImageColor;
+            }
+
+            if (taskMarkerText != null)
+            {
+                taskMarkerText.color = IsPinned ? pinnedTaskColor : _defaultTaskTextColor;
             }
         }
 
@@ -126,16 +183,12 @@ namespace Outbreak.Minimap
 
             if (taskMarker != null && taskMarker.activeSelf)
             {
-                // Hiệu ứng nhịp nhẹ cho dấu chấm than nhiệm vụ
-                float ts = 1f + 0.1f * Mathf.Sin(Time.unscaledTime * 6f + 1.2f);
+                float baseScale = IsPinned ? pinnedScaleMultiplier : 1f;
+                float ts = baseScale * (1f + 0.1f * Mathf.Sin(Time.unscaledTime * 6f + 1.2f));
                 taskMarker.transform.localScale = new Vector3(ts, ts, 1f);
             }
         }
 
-        /// <summary>
-        /// Bật/Tắt icon đánh dấu nhiệm vụ trong phòng này.
-        /// Hỗ trợ nhiệm vụ song song: hiển thị số lượng nhiệm vụ còn lại trong phòng (!2, !3...).
-        /// </summary>
         public void SetTaskActive(bool active, int count = 1)
         {
             if (taskMarker != null)
@@ -143,18 +196,18 @@ namespace Outbreak.Minimap
                 taskMarker.SetActive(active);
                 if (!active)
                 {
+                    IsPinned = false;
+                    ApplyPinnedVisual();
                     taskMarker.transform.localScale = Vector3.one;
                 }
                 else
                 {
-                    if (taskMarkerText == null)
-                    {
-                        taskMarkerText = taskMarker.GetComponentInChildren<TextMeshProUGUI>(true);
-                    }
+                    CacheTaskMarkerVisuals();
                     if (taskMarkerText != null)
                     {
                         taskMarkerText.text = count > 1 ? $"!{count}" : "!";
                     }
+                    ApplyPinnedVisual();
                 }
             }
         }

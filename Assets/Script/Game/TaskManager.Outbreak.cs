@@ -36,7 +36,9 @@ namespace Outbreak.Game
                 $"{reason}\n" +
                 "<size=75%><i>Every infected person becomes a new source of transmission — an unbroken chain turns into a pandemic.</i></size>";
 
-            WinScreenUI.GetOrCreate().Show(MatchOutcome.OutbreakWin, subtitle, outbreakReturnToLobbyDelay, trackIndex);
+            var winUI = WinScreenUI.GetOrCreate(infectedWinPrefab);
+            if (winUI != null)
+                winUI.Show(MatchOutcome.OutbreakWin, subtitle, outbreakReturnToLobbyDelay, trackIndex);
 
             if (HasStateAuthority)
                 StartCoroutine(ReturnToLobbyAfter(outbreakReturnToLobbyDelay));

@@ -4,13 +4,6 @@ using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Hành vi sử dụng Gậy Gỗ Phòng Vệ (item_walking_stick).
-    /// Vũ khí cận chiến cầm tay:
-    /// - Gây choáng (Stun) Infected trong 0.5 giây.
-    /// - Thời gian hồi (Attack Cooldown) 1.0 giây giữa mỗi đòn đánh.
-    /// - Tiêu hao 35 điểm Stamina của người vung gậy.
-    /// </summary>
     public class WalkingStickBehavior : IItemBehavior
     {
         public const string ItemIdValue = "item_walking_stick";
@@ -33,14 +26,12 @@ namespace Outbreak.Inventory.ItemBehaviors
             float now = Time.time;
             var playerCtrl = user.GetComponent<PlayerController>() ?? user.GetComponentInChildren<PlayerController>();
 
-            // Chỉ Host (StateAuthority) hoặc chế độ offline mới xử lý trúng đòn & đồng bộ mạng
             bool isAuthoritative = playerCtrl == null || playerCtrl.Object == null || !playerCtrl.Object.IsValid || playerCtrl.HasStateAuthority;
             if (!isAuthoritative)
             {
                 return true;
             }
 
-            // 1. Kiểm tra Cooldown 1.0s giữa các đòn đánh
             if (_nextAttackTimes.TryGetValue(userId, out float nextTime) && now < nextTime)
             {
                 float remain = Mathf.Max(0.1f, nextTime - now);
@@ -49,7 +40,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 return false;
             }
 
-            // 2. Kiểm tra và trừ 35 điểm Thể Lực (Stamina)
             var stamina = user.GetComponent<PlayerStamina>() ?? user.GetComponentInChildren<PlayerStamina>();
             if (stamina != null)
             {
@@ -71,7 +61,6 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             PlaySwingSFX(user);
 
-            // Quét đúng PhysicsScene của người chơi để không bị lệch trong Multiplayer Play Mode
             Vector3 origin = user.transform.position + Vector3.up * 1.5f;
             Vector3 forward = user.transform.forward;
 

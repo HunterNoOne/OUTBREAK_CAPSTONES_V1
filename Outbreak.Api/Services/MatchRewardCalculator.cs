@@ -36,7 +36,7 @@ public static class MatchRewardCalculator
 
     public static int CalculateCoins(string normalizedOutcome)
     {
-        return normalizedOutcome == OutcomeLeftEarly ? 0 : CoinsPerCompletedMatch;
+        return normalizedOutcome == OutcomeWon ? CoinsPerCompletedMatch : 0;
     }
 
     public static bool IsRegisteredUid(string? uid)

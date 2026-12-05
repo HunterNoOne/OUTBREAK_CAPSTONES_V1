@@ -4,14 +4,10 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Thẻ hiển thị sản phẩm Bản Đồ trong Shop (gắn lên Item_Map2_Card).
-    /// Tự động cập nhật hình ảnh, giá, trạng thái Mua / Đã sở hữu / Không đủ xu.
-    /// </summary>
     public class LobbyShopMapCard : MonoBehaviour
     {
         [Header("Card Config")]
-        [SerializeField] private int mapIndex = 1; // Map 2: Khu Rừng
+        [SerializeField] private int mapIndex = 1;
         [SerializeField] private int price = 1000;
         [SerializeField] private string defaultMapTitle = "Map 2: The Forest";
 
@@ -25,14 +21,17 @@ namespace OUTBREAK.Lobby
         [SerializeField] private Image imgButtonBg;
         [SerializeField] private GameObject badgeOwned;
 
-        private bool isBound = false;
-
-        private void Reset() => AutoBind(true);
-        private void Awake() => AutoBind();
+        private void Awake()
+        {
+            if (imgThumbnail != null && imgThumbnail.sprite == null)
+            {
+                Sprite spr = Resources.Load<Sprite>("UI/spr_map2_thumb 1");
+                if (spr != null) imgThumbnail.sprite = spr;
+            }
+        }
 
         private void OnEnable()
         {
-            AutoBind();
             if (btnBuy != null)
             {
                 btnBuy.onClick.RemoveListener(HandleBuyClicked);
@@ -58,73 +57,6 @@ namespace OUTBREAK.Lobby
             }
         }
 
-        [ContextMenu("⚡ Auto Bind Card UI")]
-        public void AutoBindContext() => AutoBind(true);
-
-        public void AutoBind(bool force = false)
-        {
-            if (isBound && !force && Application.isPlaying) return;
-            if (imgThumbnail == null)
-            {
-                var tr = transform.Find("Img_Thumbnail") ?? transform.Find("Thumbnail") ?? transform.Find("Image");
-                if (tr != null) imgThumbnail = tr.GetComponent<Image>();
-            }
-
-            if (txtMapName == null)
-            {
-                var tr = transform.Find("Txt_MapName") ?? transform.Find("Txt_Title") ?? transform.Find("Name");
-                if (tr != null) txtMapName = tr.GetComponent<TextMeshProUGUI>();
-            }
-
-            if (txtPrice == null)
-            {
-                var tr = transform.Find("Txt_Price") ?? transform.Find("Price");
-                if (tr != null) txtPrice = tr.GetComponent<TextMeshProUGUI>();
-            }
-
-            if (btnBuy == null)
-            {
-                var tr = transform.Find("Btn_Buy") ?? transform.Find("Button");
-                if (tr != null) btnBuy = tr.GetComponent<Button>();
-            }
-
-            if (btnBuy != null)
-            {
-                if (txtBuyStatus == null)
-                {
-                    txtBuyStatus = btnBuy.GetComponentInChildren<TextMeshProUGUI>(true);
-                }
-                if (imgButtonBg == null)
-                {
-                    imgButtonBg = btnBuy.GetComponent<Image>();
-                }
-            }
-
-            if (btnPreview == null)
-            {
-                var tr = transform.Find("Btn_Preview");
-                if (tr != null)
-                {
-                    btnPreview = tr.GetComponent<Button>();
-                }
-            }
-
-            if (badgeOwned == null)
-            {
-                var tr = transform.Find("Badge_Owned") ?? transform.Find("Owned_Badge");
-                if (tr != null) badgeOwned = tr.gameObject;
-            }
-
-            // Tự động nạp sprite spr_map2_thumb 1 nếu chưa gán
-            if (imgThumbnail != null && imgThumbnail.sprite == null)
-            {
-                Sprite spr = Resources.Load<Sprite>("UI/spr_map2_thumb 1");
-                if (spr != null) imgThumbnail.sprite = spr;
-            }
-
-            isBound = true;
-        }
-
         public void SetPurchasingState(bool purchasing)
         {
             if (btnBuy != null) btnBuy.interactable = !purchasing;
@@ -140,8 +72,6 @@ namespace OUTBREAK.Lobby
 
         public void RefreshCardState()
         {
-            AutoBind();
-
             if (txtMapName != null)
             {
                 txtMapName.text = defaultMapTitle;
@@ -152,7 +82,6 @@ namespace OUTBREAK.Lobby
 
             if (isOwned)
             {
-                // Trạng thái: ĐÃ SỞ HỮU
                 if (txtPrice != null)
                 {
                     txtPrice.text = "<color=#00FFA3>UNLOCKED</color>";
@@ -171,7 +100,7 @@ namespace OUTBREAK.Lobby
 
                 if (imgButtonBg != null)
                 {
-                    imgButtonBg.color = new Color(0.18f, 0.38f, 0.28f, 0.9f); // Màu xanh rêu tối báo hiệu đã sở hữu
+                    imgButtonBg.color = new Color(0.18f, 0.38f, 0.28f, 0.9f);
                 }
 
                 if (badgeOwned != null)
@@ -181,7 +110,6 @@ namespace OUTBREAK.Lobby
             }
             else
             {
-                // Trạng thái: CHƯA MUA
                 if (txtPrice != null)
                 {
                     txtPrice.text = $"Cost: <color=#FFD700>{price:N0}</color> Coins";
@@ -208,8 +136,8 @@ namespace OUTBREAK.Lobby
                 if (imgButtonBg != null)
                 {
                     imgButtonBg.color = canAfford
-                        ? new Color(0.06f, 0.73f, 0.69f, 1f)     // Cyber Teal (#0FB9B1)
-                        : new Color(0.35f, 0.35f, 0.35f, 0.85f); // Gray disabled
+                        ? new Color(0.06f, 0.73f, 0.69f, 1f)
+                        : new Color(0.35f, 0.35f, 0.35f, 0.85f);
                 }
             }
         }

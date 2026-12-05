@@ -1,19 +1,30 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Fusion;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
 {
-    /// <summary>
-    /// Module điều khiển nút Sẵn Sàng (Client) và Bắt Đầu Trận (Host).
-    /// Khắc phục triệt để lỗi gọi đè Runner và lỗi 3 giây chờ.
-    /// Gắn trực tiếp lên Btn_Ready.
-    /// </summary>
     public class LobbyMatchStartModule : MonoBehaviour
     {
+        private static readonly Color ColorStarting = new Color(0.35f, 0.35f, 0.35f, 1f);
+        private static readonly Color ColorMapLocked = new Color(0.55f, 0.15f, 0.15f, 0.95f);
+        private static readonly Color ColorHostReady = new Color(0.84f, 0.19f, 0.19f, 1f);
+        private static readonly Color ColorHostWaiting = new Color(0.45f, 0.18f, 0.18f, 0.9f);
+        private static readonly Color ColorClientReady = new Color(0.84f, 0.19f, 0.19f, 1f);
+        private static readonly Color ColorClientNotReady = new Color(0.06f, 0.73f, 0.69f, 1f);
+        private static readonly Color ColorWarning = new Color(0.9f, 0.15f, 0.15f, 1f);
+
+        private static readonly string[] FallbackMapScenePaths =
+        {
+            "Assets/Scenes/Dat 1/V3/Map_bio_1_V3.unity",
+            "Assets/Scenes/Trieu/V3/Map_bio_1_V3.unity"
+        };
+
         [Header("UI Controls")]
         [SerializeField] private Button btnAction;
         [SerializeField] private TextMeshProUGUI txtActionLabel;
@@ -24,27 +35,15 @@ namespace OUTBREAK.Lobby
         [SerializeField] private int sceneIndexMap2 = 2;
 
         public bool IsClientReady { get; private set; } = false;
+
         private bool isHost = true;
         private bool isStarting = false;
+        private float pollTimer = 0f;
         private Coroutine warningFeedbackCoroutine;
-
-        public void RefreshMatchButtonState()
-        {
-            if (gameObject != null && gameObject.activeInHierarchy)
-            {
-                UpdateVisuals();
-            }
-        }
+        private Coroutine syncReadyCoroutine;
 
         private void Reset() => AutoBind();
         private void Awake() => AutoBind();
-
-        private void AutoBind()
-        {
-            if (btnAction == null) btnAction = GetComponent<Button>();
-            if (txtActionLabel == null) txtActionLabel = GetComponentInChildren<TextMeshProUGUI>();
-            if (imgBackground == null && btnAction != null) imgBackground = btnAction.GetComponent<Image>();
-        }
 
         private void OnEnable()
         {
@@ -64,11 +63,34 @@ namespace OUTBREAK.Lobby
             if (btnAction != null) btnAction.onClick.RemoveListener(HandleActionClicked);
             LobbyShopManager.OnMapPurchased -= HandleMapPurchased;
             StopAllCoroutines();
+            warningFeedbackCoroutine = null;
+            syncReadyCoroutine = null;
         }
 
-        private void HandleMapPurchased(int mapIdx)
+        private void Update()
         {
+            if (isStarting) return;
+
+            pollTimer += Time.deltaTime;
+            if (pollTimer < 0.3f) return;
+            pollTimer = 0f;
+
+            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+            if (net != null && net.runner != null && net.runner.IsRunning)
+            {
+                isHost = net.runner.IsServer;
+                if (!isHost) SyncClientReadyFromNetwork(net.runner.LocalPlayer);
+            }
+
             UpdateVisuals();
+        }
+
+        public void RefreshMatchButtonState()
+        {
+            if (gameObject != null && gameObject.activeInHierarchy)
+            {
+                UpdateVisuals();
+            }
         }
 
         public void SetHostState(bool host)
@@ -81,99 +103,20 @@ namespace OUTBREAK.Lobby
             UpdateVisuals();
         }
 
-        private float pollTimer = 0f;
-
-        private void Update()
-        {
-            if (isStarting) return;
-
-            pollTimer += Time.deltaTime;
-            if (pollTimer >= 0.3f)
-            {
-                pollTimer = 0f;
-
-                var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
-                if (net != null && net.runner != null && net.runner.IsRunning)
-                {
-                    if (net.runner.IsServer != isHost)
-                    {
-                        isHost = net.runner.IsServer;
-                    }
-
-                    // Nếu là Client: Luôn đồng bộ IsClientReady với Networked IsLobbyReady thực tế trên PlayerController
-                    if (!isHost)
-                    {
-                        var localPlayer = net.runner.LocalPlayer;
-                        var pcs = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-                        foreach (var pc in pcs)
-                        {
-                            if (pc != null && pc.Object != null && pc.Object.IsValid &&
-                                (pc.Object.HasInputAuthority || (localPlayer != PlayerRef.None && pc.Object.InputAuthority == localPlayer)))
-                            {
-                                if (IsClientReady != (bool)pc.IsLobbyReady)
-                                {
-                                    IsClientReady = (bool)pc.IsLobbyReady;
-                                }
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                UpdateVisuals();
-            }
-        }
-
         public bool AreAllClientsReady()
         {
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net == null || net.runner == null || !net.runner.IsRunning) return true;
 
-            var activePlayers = new System.Collections.Generic.List<PlayerRef>(net.runner.ActivePlayers);
+            var activePlayers = new List<PlayerRef>(net.runner.ActivePlayers);
             PlayerRef localHost = net.runner.LocalPlayer;
-
             var lobby3DList = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
             var pcList = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
 
             foreach (var player in activePlayers)
             {
-                if (player == localHost) continue; // Bỏ qua Host
-
-                bool ready = false;
-                if (lobby3DList != null)
-                {
-                    foreach (var lp in lobby3DList)
-                    {
-                        if (lp != null && lp.Object != null && lp.Object.IsValid && lp.Object.InputAuthority == player)
-                        {
-                            if (lp.IsReady)
-                            {
-                                ready = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                if (!ready && pcList != null)
-                {
-                    foreach (var pc in pcList)
-                    {
-                        if (pc != null && pc.Object != null && pc.Object.IsValid && pc.Object.InputAuthority == player)
-                        {
-                            if (pc.IsLobbyReady)
-                            {
-                                ready = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                if (!ready)
-                {
-                    return false; // Còn người chơi chưa bấm sẵn sàng
-                }
+                if (player == localHost) continue;
+                if (!IsPlayerReady(player, lobby3DList, pcList)) return false;
             }
 
             return true;
@@ -182,14 +125,11 @@ namespace OUTBREAK.Lobby
         public bool CheckAllPlayersPurchasedMap2(out string unownedPlayerName)
         {
             unownedPlayerName = string.Empty;
-
-            // Theo luật mới: Chỉ cần Chủ phòng (Host) đã mua Map 2 là đủ điều kiện cho cả phòng
             if (!LobbyShopManager.IsMapPurchased(1))
             {
                 unownedPlayerName = "YOU";
                 return false;
             }
-
             return true;
         }
 
@@ -200,187 +140,18 @@ namespace OUTBREAK.Lobby
             warningFeedbackCoroutine = StartCoroutine(RoutineShowWarning(message));
         }
 
-        private IEnumerator RoutineShowWarning(string message)
-        {
-            if (txtActionLabel != null)
-            {
-                txtActionLabel.text = message;
-            }
-
-            if (imgBackground != null)
-            {
-                imgBackground.color = new Color(0.9f, 0.15f, 0.15f, 1f); // Đỏ còi báo động khẩn cấp
-            }
-
-            yield return new WaitForSeconds(3.5f);
-
-            warningFeedbackCoroutine = null;
-            UpdateVisuals();
-        }
-
-        private void UpdateVisuals()
-        {
-            if (warningFeedbackCoroutine != null) return;
-
-            if (btnAction != null && !btnAction.gameObject.activeSelf)
-            {
-                btnAction.gameObject.SetActive(true);
-            }
-
-            bool allClientsReady = isHost ? AreAllClientsReady() : true;
-
-            var mapModule = FindAnyObjectByType<LobbyMapModule>();
-            int selectedMap = mapModule != null ? mapModule.SelectedMapIndex : 0;
-            bool isMap2 = selectedMap == 1;
-
-            if (btnAction != null)
-            {
-                btnAction.interactable = !isStarting && (!isHost || allClientsReady);
-            }
-
-            if (txtActionLabel != null)
-            {
-                if (isStarting)
-                {
-                    txtActionLabel.text = "LOADING MATCH...";
-                }
-                else if (isHost)
-                {
-                    if (isMap2 && !LobbyShopManager.IsMapPurchased(1))
-                    {
-                        txtActionLabel.text = "MAP 2 LOCKED (NOT BOUGHT YET)";
-                    }
-                    else
-                    {
-                        txtActionLabel.text = allClientsReady ? "START MATCH" : "WAITING PLAYER READY...";
-                    }
-                }
-                else
-                {
-                    txtActionLabel.text = IsClientReady ? "CANCEL" : "READY";
-                }
-            }
-
-            if (imgBackground != null)
-            {
-                if (isStarting)
-                {
-                    imgBackground.color = new Color(0.35f, 0.35f, 0.35f, 1f);
-                }
-                else if (isHost)
-                {
-                    if (isMap2 && !LobbyShopManager.IsMapPurchased(1))
-                    {
-                        // Chưa mua Map 2 -> Đỏ đậm cảnh báo
-                        imgBackground.color = new Color(0.55f, 0.15f, 0.15f, 0.95f);
-                    }
-                    else
-                    {
-                        // Chủ phòng: Đỏ rực chiến thuật nếu client đã sẵn sàng, đỏ thẫm/tối nếu đang chờ
-                        imgBackground.color = allClientsReady
-                            ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Tactical Crimson
-                            : new Color(0.45f, 0.18f, 0.18f, 0.9f);  // Muted Dark Red
-                    }
-                }
-                else
-                {
-                    // Client vào phòng cùng phong cách:
-                    imgBackground.color = IsClientReady
-                        ? new Color(0.84f, 0.19f, 0.19f, 1f)     // #D63031 Đỏ để Hủy sẵn sàng
-                        : new Color(0.06f, 0.73f, 0.69f, 1f);    // #0FB9B1 Xanh Teal nổi bật để Sẵn sàng
-                }
-            }
-        }
-
-        private void HandleActionClicked()
-        {
-            if (isStarting) return;
-
-            if (isHost)
-            {
-                StartGameAsHost();
-            }
-            else
-            {
-                ToggleClientReady();
-            }
-        }
-
-        private void ToggleClientReady()
-        {
-            IsClientReady = !IsClientReady;
-            UpdateVisuals();
-            Debug.Log($"<color=#00FF88>[MatchStart] Client changes status to Ready: {IsClientReady}</color>");
-
-            StopCoroutine("RoutineSyncReadyToNetwork");
-            StartCoroutine(RoutineSyncReadyToNetwork(IsClientReady));
-        }
-
-        private IEnumerator RoutineSyncReadyToNetwork(bool targetReady)
-        {
-            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
-            PlayerRef localPlayer = (net != null && net.runner != null && net.runner.IsRunning) ? net.runner.LocalPlayer : PlayerRef.None;
-
-            bool synced = false;
-            float timeout = 4f;
-            float elapsed = 0f;
-
-            while (!synced && elapsed < timeout)
-            {
-                var activeLobbyPlayers = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
-                if (activeLobbyPlayers != null)
-                {
-                    foreach (var lp in activeLobbyPlayers)
-                    {
-                        if (lp != null && lp.Object != null && lp.Object.IsValid && (lp.Object.HasInputAuthority || (localPlayer != PlayerRef.None && lp.Object.InputAuthority == localPlayer)))
-                        {
-                            lp.RpcSetReady(targetReady);
-                            synced = true;
-                            break;
-                        }
-                    }
-                }
-
-                var localPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-                if (localPlayers != null)
-                {
-                    foreach (var pc in localPlayers)
-                    {
-                        if (pc != null && pc.Object != null && pc.Object.IsValid && (pc.Object.HasInputAuthority || (localPlayer != PlayerRef.None && pc.Object.InputAuthority == localPlayer)))
-                        {
-                            pc.RPC_SetLobbyReady(targetReady);
-                            synced = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (synced) break;
-
-                elapsed += 0.2f;
-                yield return new WaitForSeconds(0.2f);
-            }
-
-            var roster = FindAnyObjectByType<LobbyPlayerRosterModule>();
-            if (roster != null) roster.RefreshRoster();
-        }
-
         public async void StartGameAsHost()
         {
             Debug.Log("<color=#00FF88>[MatchStart] Host press START MATCH! </color>");
 
-            // Kiểm tra quyền sở hữu bản đồ nếu chọn Map 2: Khu Rừng
             var mapModule = FindAnyObjectByType<LobbyMapModule>();
             int selectedMap = mapModule != null ? mapModule.SelectedMapIndex : 0;
 
-            if (selectedMap == 1) // Map 2: Khu Rừng
+            if (selectedMap == 1 && !LobbyShopManager.IsMapPurchased(1))
             {
-                if (!LobbyShopManager.IsMapPurchased(1))
-                {
-                    Debug.LogWarning("<color=#FF4444>[MatchStart] Host haven't buy that map 2 yet!</color>");
-                    ShowWarningFeedback("YOU HAVEN'T BUY MAP 2 (THE FOREST) YET!");
-                    return;
-                }
+                Debug.LogWarning("<color=#FF4444>[MatchStart] Host haven't buy that map 2 yet!</color>");
+                ShowWarningFeedback("YOU HAVEN'T BUY MAP 2 (THE FOREST) YET!");
+                return;
             }
 
             if (!AreAllClientsReady())
@@ -400,7 +171,6 @@ namespace OUTBREAK.Lobby
             isStarting = true;
             UpdateVisuals();
 
-            // Chờ Runner hoàn tất trạng thái IsRunning nếu đang trong tiến trình kết nối
             float waited = 0f;
             while ((net.runner == null || !net.runner.IsRunning) && waited < 5.0f)
             {
@@ -411,59 +181,227 @@ namespace OUTBREAK.Lobby
             if (net.runner == null || !net.runner.IsRunning)
             {
                 Debug.LogError("[MatchStart] Cannot start the match: Network server is not ready!");
-                isStarting = false;
-                UpdateVisuals();
+                ResetStartingState();
                 return;
             }
 
             if (!net.runner.IsServer)
             {
                 Debug.LogWarning("[MatchStart] Only Host can change Scene");
-                isStarting = false;
-                UpdateVisuals();
+                ResetStartingState();
                 return;
             }
 
-            // Tự động gán Role cho các người chơi
             if (!RoleAssigner.AutoAssignRoles(net.runner))
             {
-                isStarting = false;
-                UpdateVisuals();
+                ResetStartingState();
                 return;
             }
 
-            // Xác định Scene gameplay cần load từ MapDatabase
             if (mapModule != null) selectedMap = mapModule.SelectedMapIndex;
             var mapInfo = MapDatabase.GetMap(selectedMap);
+            int targetSceneIndex = ResolveTargetSceneIndex(selectedMap, mapInfo?.ScenePath);
 
-            int targetSceneIndex = -1;
-            if (mapInfo != null && !string.IsNullOrEmpty(mapInfo.ScenePath))
+            Debug.Log($"<color=#00FF88>[MatchStart] Starting Opening Scene Gameplay Index: {targetSceneIndex} (Path: {mapInfo?.ScenePath})</color>");
+            await net.runner.LoadScene(SceneRef.FromIndex(targetSceneIndex));
+        }
+
+        private void AutoBind()
+        {
+            if (btnAction == null) btnAction = GetComponent<Button>();
+            if (txtActionLabel == null) txtActionLabel = GetComponentInChildren<TextMeshProUGUI>();
+            if (imgBackground == null && btnAction != null) imgBackground = btnAction.GetComponent<Image>();
+        }
+
+        private void HandleMapPurchased(int mapIdx) => UpdateVisuals();
+
+        private void ResetStartingState()
+        {
+            isStarting = false;
+            UpdateVisuals();
+        }
+
+        private void SyncClientReadyFromNetwork(PlayerRef localPlayer)
+        {
+            var pcs = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+            foreach (var pc in pcs)
             {
-                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(mapInfo.ScenePath);
+                if (pc != null && IsOwnedByLocalPlayer(pc.Object, localPlayer))
+                {
+                    IsClientReady = (bool)pc.IsLobbyReady;
+                    break;
+                }
+            }
+        }
+
+        private static bool IsOwnedByLocalPlayer(NetworkObject obj, PlayerRef localPlayer)
+        {
+            return obj != null && obj.IsValid
+                   && (obj.HasInputAuthority || (localPlayer != PlayerRef.None && obj.InputAuthority == localPlayer));
+        }
+
+        private static bool IsPlayerReady(PlayerRef player, LobbyPlayer3D[] lobby3DList, PlayerController[] pcList)
+        {
+            if (lobby3DList != null)
+            {
+                foreach (var lp in lobby3DList)
+                {
+                    if (lp != null && lp.Object != null && lp.Object.IsValid && lp.Object.InputAuthority == player && lp.IsReady)
+                        return true;
+                }
             }
 
-            // Fallback nếu không tìm thấy qua ScenePath
-            if (targetSceneIndex < 0)
+            if (pcList != null)
             {
-                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Dat 1/V3/Map_bio_1_V3.unity");
+                foreach (var pc in pcList)
+                {
+                    if (pc != null && pc.Object != null && pc.Object.IsValid && pc.Object.InputAuthority == player && pc.IsLobbyReady)
+                        return true;
+                }
             }
+
+            return false;
+        }
+
+        private IEnumerator RoutineShowWarning(string message)
+        {
+            if (txtActionLabel != null) txtActionLabel.text = message;
+            if (imgBackground != null) imgBackground.color = ColorWarning;
+
+            yield return new WaitForSeconds(3.5f);
+
+            warningFeedbackCoroutine = null;
+            UpdateVisuals();
+        }
+
+        private void UpdateVisuals()
+        {
+            if (warningFeedbackCoroutine != null) return;
+
+            if (btnAction != null && !btnAction.gameObject.activeSelf)
+                btnAction.gameObject.SetActive(true);
+
+            bool allClientsReady = !isHost || AreAllClientsReady();
+            var mapModule = FindAnyObjectByType<LobbyMapModule>();
+            bool isMap2Locked = (mapModule != null ? mapModule.SelectedMapIndex : 0) == 1 && !LobbyShopManager.IsMapPurchased(1);
+
+            if (btnAction != null)
+                btnAction.interactable = !isStarting && (!isHost || allClientsReady);
+
+            if (txtActionLabel != null)
+            {
+                if (isStarting)
+                    txtActionLabel.text = "LOADING MATCH...";
+                else if (isHost)
+                    txtActionLabel.text = isMap2Locked
+                        ? "MAP 2 LOCKED (NOT BOUGHT YET)"
+                        : (allClientsReady ? "START MATCH" : "WAITING PLAYER READY...");
+                else
+                    txtActionLabel.text = IsClientReady ? "CANCEL" : "READY";
+            }
+
+            if (imgBackground != null)
+            {
+                if (isStarting)
+                    imgBackground.color = ColorStarting;
+                else if (isHost)
+                    imgBackground.color = isMap2Locked
+                        ? ColorMapLocked
+                        : (allClientsReady ? ColorHostReady : ColorHostWaiting);
+                else
+                    imgBackground.color = IsClientReady ? ColorClientReady : ColorClientNotReady;
+            }
+        }
+
+        private void HandleActionClicked()
+        {
+            if (isStarting) return;
+
+            if (isHost)
+                StartGameAsHost();
+            else
+                ToggleClientReady();
+        }
+
+        private void ToggleClientReady()
+        {
+            IsClientReady = !IsClientReady;
+            UpdateVisuals();
+            Debug.Log($"<color=#00FF88>[MatchStart] Client changes status to Ready: {IsClientReady}</color>");
+
+            if (syncReadyCoroutine != null) StopCoroutine(syncReadyCoroutine);
+            syncReadyCoroutine = StartCoroutine(RoutineSyncReadyToNetwork(IsClientReady));
+        }
+
+        private IEnumerator RoutineSyncReadyToNetwork(bool targetReady)
+        {
+            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+            PlayerRef localPlayer = (net != null && net.runner != null && net.runner.IsRunning)
+                ? net.runner.LocalPlayer
+                : PlayerRef.None;
+
+            bool synced = false;
+            float elapsed = 0f;
+
+            while (!synced && elapsed < 4f)
+            {
+                var activeLobbyPlayers = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
+                foreach (var lp in activeLobbyPlayers)
+                {
+                    if (lp != null && IsOwnedByLocalPlayer(lp.Object, localPlayer))
+                    {
+                        lp.RpcSetReady(targetReady);
+                        synced = true;
+                        break;
+                    }
+                }
+
+                var localPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+                foreach (var pc in localPlayers)
+                {
+                    if (pc != null && IsOwnedByLocalPlayer(pc.Object, localPlayer))
+                    {
+                        pc.RPC_SetLobbyReady(targetReady);
+                        synced = true;
+                        break;
+                    }
+                }
+
+                if (synced) break;
+
+                elapsed += 0.2f;
+                yield return new WaitForSeconds(0.2f);
+            }
+
+            syncReadyCoroutine = null;
+            var roster = FindAnyObjectByType<LobbyPlayerRosterModule>();
+            if (roster != null) roster.RefreshRoster();
+        }
+
+        private int ResolveTargetSceneIndex(int selectedMap, string scenePath)
+        {
+            int targetSceneIndex = !string.IsNullOrEmpty(scenePath)
+                ? SceneUtility.GetBuildIndexByScenePath(scenePath)
+                : -1;
 
             if (targetSceneIndex < 0)
             {
-                targetSceneIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Trieu/V3/Map_bio_1_V3.unity");
+                foreach (string fallbackPath in FallbackMapScenePaths)
+                {
+                    targetSceneIndex = SceneUtility.GetBuildIndexByScenePath(fallbackPath);
+                    if (targetSceneIndex >= 0) break;
+                }
             }
 
             if (targetSceneIndex < 0)
-            {
                 targetSceneIndex = (selectedMap == 1) ? sceneIndexMap2 : sceneIndexMap1;
-            }
 
             if (targetSceneIndex < 0)
             {
-                int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+                int sceneCount = SceneManager.sceneCountInBuildSettings;
                 for (int i = 0; i < sceneCount; i++)
                 {
-                    string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
+                    string path = SceneUtility.GetScenePathByBuildIndex(i);
                     if (path.Contains("Map_bio_1_V3") || path.Contains("Map_bio"))
                     {
                         targetSceneIndex = i;
@@ -473,8 +411,7 @@ namespace OUTBREAK.Lobby
                 if (targetSceneIndex < 0) targetSceneIndex = 1;
             }
 
-            Debug.Log($"<color=#00FF88>[MatchStart] Starting Opening Scene Gameplay Index: {targetSceneIndex} (Path: {mapInfo?.ScenePath})</color>");
-            await net.runner.LoadScene(SceneRef.FromIndex(targetSceneIndex));
+            return targetSceneIndex;
         }
     }
 }

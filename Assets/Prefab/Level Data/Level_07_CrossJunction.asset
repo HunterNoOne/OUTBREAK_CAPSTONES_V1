@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f805881a549548f47934c079c59e3c99, type: 3}
+  m_Name: Level_07_CrossJunction
+  m_EditorClassIdentifier: Assembly-CSharp::Outbreak.CircuitMinigame.CircuitLevelData
+  levelId: Level_07_CrossJunction
+  levelTitle: 'Level 7: Cross Junction (18V -> 12V)'
+  description: Use junction switches to steer 18V through the -6V reducer without
+    shorting.
+  rows: 4
+  cols: 4
+  sourceVoltage: 18
+  targetVoltage: 12
+  maxSafeVoltage: 50
+  sourceIndex: 4
+  sourcePortDirection: 1
+  targetIndex: 15
+  targetPortDirection: 0
+  cells:
+  - index: 5
+    type: 5
+    customBasePorts: 0
+    initialRotationSteps: 3
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 9
+    type: 6
+    customBasePorts: 0
+    initialRotationSteps: 3
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 11
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 0
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 1
+    type: 3
+    customBasePorts: 0
+    initialRotationSteps: 0
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 2
+    type: 7
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: 8
+  - index: 12
+    type: 4
+    customBasePorts: 0
+    initialRotationSteps: 0
+    isRotatable: 1
+    voltageDelta: 0
+  - index: 13
+    type: 3
+    customBasePorts: 0
+    initialRotationSteps: 1
+    isRotatable: 1
+    voltageDelta: 0
+  pieceInventory:
+  - pieceType: 7
+    count: 1
+    voltageDelta: -6
+  - pieceType: 4
+    count: 1
+    voltageDelta: 0

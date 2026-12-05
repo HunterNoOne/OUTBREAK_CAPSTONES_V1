@@ -81,6 +81,21 @@ public partial class PlayerController
             _animatorHasHandupParam = HasAnimatorParameterHash(_animator, AnimHandupHash);
             _animatorHasItemPoseParam = HasAnimatorParameterHash(_animator, AnimItemPoseHash);
             _animatorHasIsAimingParam = HasAnimatorParameterHash(_animator, AnimIsAimingHash);
+            _animatorHasIsCrawlingParam = HasAnimatorParameterHash(_animator, AnimIsCrawlingHash);
+            _animatorHasCrawlSpeedParam = HasAnimatorParameterHash(_animator, AnimCrawlSpeedHash);
+
+            _upperBodyLayerIndex = -1;
+            _upperBodyDefaultWeight = 1f;
+            for (int i = 1; i < _animator.layerCount; i++)
+            {
+                if (_animator.GetLayerName(i).Trim().Equals("UpperBody", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    _upperBodyLayerIndex = i;
+                    float w = _animator.GetLayerWeight(i);
+                    _upperBodyDefaultWeight = w > 0f ? w : 1f;
+                    break;
+                }
+            }
         }
 
         _renderedVisualRole = role;

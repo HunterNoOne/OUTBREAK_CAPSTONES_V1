@@ -4,10 +4,6 @@ using UnityEngine.UI;
 
 namespace OUTBREAK.UI
 {
-    /// <summary>
-    /// Component điều khiển chuyển đổi mượt mà giữa Tab Đăng Nhập và Tab Đăng Ký,
-    /// cập nhật màu sắc Tab và ẩn/hiện các Form tương ứng.
-    /// </summary>
     [DisallowMultipleComponent]
     public class LoginTabSwitcher : MonoBehaviour
     {
@@ -26,10 +22,10 @@ namespace OUTBREAK.UI
         [SerializeField] private GameObject registerForm;
 
         [Header("Visual Colors")]
-        [SerializeField] private Color activeBgColor = new Color(0.055f, 0.227f, 0.271f, 1f); // Xanh ngọc đậm #0E3A45
+        [SerializeField] private Color activeBgColor = new Color(0.055f, 0.227f, 0.271f, 1f);
         [SerializeField] private Color activeTextColor = Color.white;
-        [SerializeField] private Color inactiveBgColor = Color.clear; // Nền trong suốt
-        [SerializeField] private Color inactiveTextColor = new Color(0.392f, 0.455f, 0.545f, 1f); // Xám #64748B
+        [SerializeField] private Color inactiveBgColor = Color.clear;
+        [SerializeField] private Color inactiveTextColor = new Color(0.392f, 0.455f, 0.545f, 1f);
 
         private void Awake()
         {

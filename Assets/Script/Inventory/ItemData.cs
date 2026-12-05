@@ -5,10 +5,6 @@ using Outbreak.Inventory.Effects;
 
 namespace Outbreak.Inventory
 {
-    /// <summary>
-    /// Dữ liệu tĩnh của một loại vật phẩm trong game.
-    /// Tạo bằng cách: chuột phải trong Project → Create → Outbreak → Inventory → Item Data
-    /// </summary>
     [CreateAssetMenu(fileName = "NewItemData", menuName = "Outbreak/Inventory/Item Data")]
     public class ItemData : ScriptableObject
     {
@@ -71,27 +67,27 @@ namespace Outbreak.Inventory
 
     public enum ItemType
     {
-        Consumable,   // Dùng được (thuốc, thức ăn)
-        Weapon,       // Vũ khí
-        Ammo,         // Đạn
-        Resource,     // Nguyên liệu
-        Key,          // Chìa khóa / vật phẩm nhiệm vụ
-        Equipment,    // Trang bị bảo hộ
-        Misc,         // Khác
+        Consumable,
+        Weapon,
+        Ammo,
+        Resource,
+        Key,
+        Equipment,
+        Misc,
     }
 
     public enum ItemActionType
     {
-        None,           // Không thể dùng trực tiếp (nguyên liệu)
-        Consumable,     // Tiêu thụ (Bấm F uống/chích -> mất đi)
-        Equippable      // Trang bị (Bấm F -> chuyển vào slot hoặc cầm lên tay)
+        None,
+        Consumable,
+        Equippable
     }
 
     public enum EquipSlot
     {
         None,
-        Hand,           // Cầm trên tay (Gậy, Súng điện, Rada)
-        Face,           // Đeo trên mặt (Khẩu trang, Mặt nạ)
-        Body            // Mặc trên người (Áo giáp)
+        Hand,
+        Face,
+        Body
     }
 }

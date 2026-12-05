@@ -4,10 +4,6 @@ using Outbreak.UI;
 
 namespace Outbreak.Inventory.ItemBehaviors
 {
-    /// <summary>
-    /// Hành vi sử dụng Vỉ Thuốc Paracetamol (item_paracetamol).
-    /// Thuốc hạ nhiệt nhanh: Uống vào giảm ngay lập tức 2 bậc Cơn Sốt (Fever).
-    /// </summary>
     public class ParacetamolBehavior : IItemBehavior
     {
         public const string ItemIdValue = "item_paracetamol";
@@ -20,7 +16,6 @@ namespace Outbreak.Inventory.ItemBehaviors
             var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
             if (playerState == null) return false;
 
-            // Kiểm tra điều kiện: người chơi đang bị Cơn Sốt (Fever)
             int currentFeverLevel = playerState.GetTemporaryLevel(TemporaryStatusEffect.Fever);
             bool hasFever = playerState.HasTemporaryStatus(TemporaryStatusEffect.Fever) || currentFeverLevel > 0;
 
@@ -30,7 +25,6 @@ namespace Outbreak.Inventory.ItemBehaviors
                 return false;
             }
 
-            // Giảm ngay lập tức 2 bậc Cơn Sốt
             playerState.ReduceFever(2);
 
             PlayPillSFX(user);

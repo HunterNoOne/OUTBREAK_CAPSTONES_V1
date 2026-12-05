@@ -23,24 +23,14 @@ namespace Outbreak.Game
         public bool LocalPlayerHasEmptyPhialsReady()
             => CountEmptyPhialsInInventory(_localPlayer) >= RequiredEmptyPhials;
 
-        public bool AreEmptyPhialsPendingLoad()
-        {
-            try
-            {
-                if (!CanReadNetworkedState())
-                    EnsureOfflineInitialized();
-                return !EmptyPhialsLoaded;
-            }
-            catch
-            {
-                return true;
-            }
-        }
+        private int GetEmptyPhialsMask()
+            => CanReadNetworkedState() ? EmptyPhialsInsertedMask : _offlineEmptyPhialsMask;
 
-        public int NextEmptyPhialSlot()
+        private bool GetEmptyPhialsLoaded()
+            => CanReadNetworkedState() ? (bool)EmptyPhialsLoaded : _offlineEmptyPhialsLoaded;
+
+        private static int FindNextFreeEmptyPhialSlot(int mask)
         {
-            int mask = 0;
-            if (CanReadNetworkedState()) mask = EmptyPhialsInsertedMask;
             for (int i = 0; i < RequiredEmptyPhials; i++)
             {
                 if ((mask & (1 << i)) == 0) return i;
@@ -48,17 +38,31 @@ namespace Outbreak.Game
             return -1;
         }
 
+        public bool AreEmptyPhialsPendingLoad()
+        {
+            try
+            {
+                if (!CanReadNetworkedState())
+                    EnsureOfflineInitialized();
+                return !GetEmptyPhialsLoaded();
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        public int NextEmptyPhialSlot() => FindNextFreeEmptyPhialSlot(GetEmptyPhialsMask());
+
         public bool IsEmptyPhialInserted(int index)
         {
             if (index < 0 || index > 2) return false;
-            if (!CanReadNetworkedState()) return false;
-            return (EmptyPhialsInsertedMask & (1 << index)) != 0;
+            return (GetEmptyPhialsMask() & (1 << index)) != 0;
         }
 
         public int CountInsertedEmptyPhials()
         {
-            if (!CanReadNetworkedState()) return 0;
-            int mask = EmptyPhialsInsertedMask;
+            int mask = GetEmptyPhialsMask();
             int count = 0;
             for (int i = 0; i < RequiredEmptyPhials; i++)
             {
@@ -81,7 +85,7 @@ namespace Outbreak.Game
             EnsureOfflineInitialized();
             if (player == null || !player.HasInputAuthority) return false;
             if (IsComplete || IsCoolingDown) return false;
-            if (EmptyPhialsLoaded) return true;
+            if (GetEmptyPhialsLoaded()) return true;
 
             int next = NextEmptyPhialSlot();
             if (next < 0) return true;
@@ -89,7 +93,7 @@ namespace Outbreak.Game
             InventoryManager inventory = player.Inventory;
             if (inventory == null || !inventory.HasItem(emptyPhialItemId))
             {
-                _feedback = $"Need {EmptyPhialDisplayName} in inventory to place on bench.";
+                _feedback = $"Need {EmptyPhialDisplayName} in inventory to place on bench ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials} deposited).";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return false;
             }
@@ -112,7 +116,7 @@ namespace Outbreak.Game
             else if (player.Object != null)
             {
                 RPC_RequestLoadEmptyPhials(player.Object.Id, next);
-                _feedback = $"Placing {EmptyPhialDisplayName} on the bench.";
+                _feedback = $"Depositing {EmptyPhialDisplayName} on the bench...";
                 RefreshWorldVialVisuals();
                 RefreshChemicalUI(_chemicalTaskUI);
                 return true;
@@ -122,7 +126,7 @@ namespace Outbreak.Game
                 return false;
             }
 
-            _feedback = EmptyPhialsLoaded
+            _feedback = GetEmptyPhialsLoaded()
                 ? "All 3 empty phials placed on the bench. Begin measuring solution (Step 1)."
                 : $"Placed {EmptyPhialDisplayName} on the bench ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
             RefreshWorldVialVisuals();
@@ -135,8 +139,13 @@ namespace Outbreak.Game
         {
             if (IsComplete || IsCoolingDown || EmptyPhialsLoaded) return;
             if (!TrySurvivorAtStation(playerId, info, out PlayerController player)) return;
-            if (phialIndex < 0 || phialIndex > 2) return;
-            if ((EmptyPhialsInsertedMask & (1 << phialIndex)) != 0) return;
+
+            // Always pick the next free slot on StateAuthority so incremental deposits from
+            // multiple players or rapid clicks never collide with a stale client slot index.
+            int slot = (phialIndex >= 0 && phialIndex < RequiredEmptyPhials && (EmptyPhialsInsertedMask & (1 << phialIndex)) == 0)
+                ? phialIndex
+                : FindNextFreeEmptyPhialSlot(EmptyPhialsInsertedMask);
+            if (slot < 0) return;
 
             InventoryManager inventory = player.Inventory;
             if (inventory == null || !inventory.HasItem(emptyPhialItemId))
@@ -144,12 +153,23 @@ namespace Outbreak.Game
             if (!inventory.RemoveItemById(emptyPhialItemId, 1))
                 return;
 
-            ApplyInsertEmptyPhialOnAuthority(phialIndex);
+            ApplyInsertEmptyPhialOnAuthority(slot);
         }
 
         private void ApplyInsertEmptyPhialOnAuthority(int phialIndex)
         {
-            if (phialIndex < 0 || phialIndex > 2 || EmptyPhialsLoaded) return;
+            if (phialIndex < 0 || phialIndex >= RequiredEmptyPhials || GetEmptyPhialsLoaded()) return;
+
+            if (!IsNetworkValid)
+            {
+                if ((_offlineEmptyPhialsMask & (1 << phialIndex)) != 0) return;
+                _offlineEmptyPhialsMask |= 1 << phialIndex;
+                if (_offlineEmptyPhialsMask == 0b111)
+                    _offlineEmptyPhialsLoaded = true;
+                RefreshWorldVialVisuals();
+                return;
+            }
+
             if ((EmptyPhialsInsertedMask & (1 << phialIndex)) != 0) return;
 
             EmptyPhialsInsertedMask |= 1 << phialIndex;
@@ -166,9 +186,9 @@ namespace Outbreak.Game
         public void OnVialClicked(int vialIndex)
         {
             if (!_isOpen || _isFormulaView || vialIndex < 0 || vialIndex > 2) return;
-            if (!EmptyPhialsLoaded)
+            if (!GetEmptyPhialsLoaded())
             {
-                _feedback = $"Need all {RequiredEmptyPhials} empty phials on the bench before measuring.";
+                _feedback = $"Need all {RequiredEmptyPhials} empty phials on the bench before measuring ({CountInsertedEmptyPhials()}/{RequiredEmptyPhials}).";
                 RefreshChemicalUI(_chemicalTaskUI);
                 return;
             }
@@ -216,7 +236,7 @@ namespace Outbreak.Game
         public void ConfirmInsertVial()
         {
             if (!_isOpen || _isFormulaView || _openUiContext != VaccineSynthesisUiContext.LabBench) return;
-            if (!EmptyPhialsLoaded)
+            if (!GetEmptyPhialsLoaded())
             {
                 TryLoadEmptyPhials(_localPlayer);
                 return;
@@ -238,7 +258,7 @@ namespace Outbreak.Game
             EnsureOfflineInitialized();
             if (player == null || !player.HasInputAuthority) return false;
             if (IsComplete || IsCoolingDown) return false;
-            if (!EmptyPhialsLoaded) return false;
+            if (!GetEmptyPhialsLoaded()) return false;
             if (CurC != TargetC) return false;
             if (SynthesisStage != StageVialMeasuring && SynthesisStage != StageVialReadyToInsert) return false;
 
@@ -253,20 +273,41 @@ namespace Outbreak.Game
                 return true;
             }
 
-            if (!inventory.AddItemToToolbarAndSelect(preparedVialItemId, 1))
-            {
-                _feedback = $"Inventory/toolbar full — cannot take {NearStableDisplayName}. Clear a slot and try again.";
-                RefreshChemicalUI(_chemicalTaskUI);
-                return false;
-            }
-
             if (!IsNetworkValid)
             {
+                if (!inventory.AddItemToHandWithBagFallback(preparedVialItemId, 1))
+                {
+                    _feedback = $"Inventory/toolbar full — cannot take {NearStableDisplayName}. Clear a slot and try again.";
+                    RefreshChemicalUI(_chemicalTaskUI);
+                    return false;
+                }
+                ApplyExportPreparedVialOnAuthority();
+            }
+            else if (HasStateAuthority)
+            {
+                if (!inventory.AddItemToHandWithBagFallback(preparedVialItemId, 1))
+                {
+                    _feedback = $"Inventory/toolbar full — cannot take {NearStableDisplayName}. Clear a slot and try again.";
+                    RefreshChemicalUI(_chemicalTaskUI);
+                    return false;
+                }
                 ApplyExportPreparedVialOnAuthority();
             }
             else if (player.Object != null)
             {
+                // Clients cannot mutate [Networked] InventoryManager directly (HasStateAuthority is false);
+                // pre-check space locally and let StateAuthority grant the item inside the RPC.
+                if (!inventory.HasSpaceForSingleItem(preparedVialItemId))
+                {
+                    _feedback = $"Inventory/toolbar full — cannot take {NearStableDisplayName}. Clear a slot and try again.";
+                    RefreshChemicalUI(_chemicalTaskUI);
+                    return false;
+                }
                 RPC_RequestExportPreparedVial(player.Object.Id);
+            }
+            else
+            {
+                return false;
             }
 
             _feedback = $"Took {NearStableDisplayName}. Take it to the picpod2 unit to insert into the chamber.";
@@ -350,8 +391,14 @@ namespace Outbreak.Game
         private void RPC_RequestExportPreparedVial(NetworkId playerId, RpcInfo info = default)
         {
             if (IsComplete || IsCoolingDown) return;
-            if (!TrySurvivorNearLabOrPod(playerId, info, out _)) return;
+            if (!TrySurvivorNearLabOrPod(playerId, info, out PlayerController player)) return;
             if (CurC != TargetC) return;
+
+            InventoryManager inventory = player.Inventory;
+            if (inventory == null) return;
+            if (PreparedVialExported && inventory.HasItem(preparedVialItemId)) return;
+            if (!inventory.AddItemToHandWithBagFallback(preparedVialItemId, 1)) return;
+
             ApplyExportPreparedVialOnAuthority();
         }
 
