@@ -78,12 +78,13 @@ public sealed class GeminiAiQuizService : IAiQuizService
         """;
 
     // ── Gemini REST endpoint ──────────────────────────────────────────────────
-    private const string GeminiEndpoint =
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent";
+    private const string DefaultGeminiBaseUrl = "https://generativelanguage.googleapis.com";
+    private const string GeminiModelPath      = "/v1beta/models/gemini-3.6-flash:generateContent";
 
     private readonly HttpClient                   _http;
     private readonly ILogger<GeminiAiQuizService> _logger;
     private readonly string                       _apiKey;
+    private readonly string                       _baseUrl;
 
     // ── JSON options ──────────────────────────────────────────────────────────
     private static readonly JsonSerializerOptions _jsonOpts = new()
@@ -102,6 +103,13 @@ public sealed class GeminiAiQuizService : IAiQuizService
         _apiKey  = !string.IsNullOrWhiteSpace(config["Gemini:ApiKey"])
                    ? config["Gemini:ApiKey"]!
                    : Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? string.Empty;
+
+        var configuredBaseUrl = !string.IsNullOrWhiteSpace(config["Gemini:BaseUrl"])
+                   ? config["Gemini:BaseUrl"]!
+                   : Environment.GetEnvironmentVariable("GEMINI_BASE_URL");
+        _baseUrl = string.IsNullOrWhiteSpace(configuredBaseUrl)
+                   ? DefaultGeminiBaseUrl
+                   : configuredBaseUrl.TrimEnd('/');
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -272,12 +280,13 @@ public sealed class GeminiAiQuizService : IAiQuizService
             }
         };
 
-        var url  = $"{GeminiEndpoint}?key={_apiKey}";
+        var url  = $"{_baseUrl}{GeminiModelPath}";
         var json = JsonSerializer.Serialize(requestBody);
         var req  = new HttpRequestMessage(HttpMethod.Post, url)
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json")
         };
+        req.Headers.Add("x-goog-api-key", _apiKey);
 
         try
         {
