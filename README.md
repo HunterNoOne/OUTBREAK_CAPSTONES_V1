@@ -139,5 +139,4 @@ Software Engineering Capstone Project – FPT University.
 - **Team Members:**
   - **Le Duc Trieu** – Team Leader
   - **Nguyen Tien Dat** – Member
-  - **Nguyen Dinh Phuc** – Member
-  - **Nguyen Anh Khoa** – Member
+  - 2 People Other
