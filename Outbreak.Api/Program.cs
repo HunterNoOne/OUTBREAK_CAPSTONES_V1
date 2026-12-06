@@ -37,10 +37,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
-// =====================================================
-// Firebase Service Account
-// =====================================================
-
 var firebaseJson = Environment.GetEnvironmentVariable("FIREBASE_SERVICE_ACCOUNT");
 
 if (string.IsNullOrWhiteSpace(firebaseJson))
@@ -70,21 +66,13 @@ if (string.IsNullOrWhiteSpace(firebaseJson))
     );
 }
 
-// =====================================================
-// Firebase Admin SDK
-// =====================================================
-
-#pragma warning disable CS0618 // Kệ cái warning obsolete của Google
+#pragma warning disable CS0618
 var googleCredential = GoogleCredential.FromJson(firebaseJson);
 #pragma warning restore CS0618
 FirebaseApp.Create(new AppOptions
 {
     Credential = googleCredential
 });
-
-// =====================================================
-// Firestore
-// =====================================================
 
 builder.Services.AddSingleton(_ =>
     new FirestoreDbBuilder
@@ -94,22 +82,12 @@ builder.Services.AddSingleton(_ =>
     }.Build()
 );
 
-// =====================================================
-// Application Services
-// =====================================================
-
-builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IRequestAuthenticator, FirebaseRequestAuthenticator>();
 builder.Services.AddScoped<IMatchHistoryService, MatchHistoryService>();
 
-// Educational / Quiz Services
 builder.Services.AddHttpClient<IAiQuizService, GeminiAiQuizService>();
 builder.Services.AddScoped<EducationalService>();
-
-// =====================================================
-// ASP.NET Core
-// =====================================================
 
 builder.Services.AddHttpClient();
 
@@ -118,7 +96,7 @@ builder.Services.AddControllers();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.MapInboundClaims = false; // QUAN TRỌNG: Tắt tự động đổi tên Claim trong .NET 8+
+        options.MapInboundClaims = false;
         options.Authority = "https://securetoken.google.com/outbreak-e4215";
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -127,15 +105,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidAudience = "outbreak-e4215",
             ValidateLifetime = true,
-            RoleClaimType = "role" // Phân quyền role dựa trên Firebase Custom Claim
+            RoleClaimType = "role"
         };
     });
 
 builder.Services.AddAuthorization();
-
-// =====================================================
-// Rate Limiting (IP-partitioned fixed window on Auth/OTP)
-// =====================================================
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -147,16 +121,6 @@ builder.Services.AddRateLimiter(options =>
             new { error = "Quá nhiều yêu cầu. Vui lòng thử lại sau." },
             cancellationToken);
     };
-
-    options.AddPolicy("auth-otp", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
 
     options.AddPolicy("auth-general", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -182,10 +146,6 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// =====================================================
-// CORS (Cho phép Web Dashboard gọi API)
-// =====================================================
-
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAdminWeb", policy =>
@@ -196,17 +156,9 @@ builder.Services.AddCors(options =>
     });
 });
 
-// =====================================================
-// Build
-// =====================================================
-
 var app = builder.Build();
 
 app.UseCors("AllowAdminWeb");
-
-// =====================================================
-// Swagger
-// =====================================================
 
 app.UseSwagger();
 
@@ -219,10 +171,6 @@ app.UseSwaggerUI(c =>
 
     c.RoutePrefix = "";
 });
-
-// =====================================================
-// Middleware
-// =====================================================
 
 app.UseExceptionHandler(errorApp =>
 {

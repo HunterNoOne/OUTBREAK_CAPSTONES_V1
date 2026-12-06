@@ -6,9 +6,6 @@ using Outbreak.Api.DTOs.Auth;
 
 namespace Outbreak.Api.Services;
 
-/// <summary>
-/// Thrown when a banned user attempts to authenticate or verify a session.
-/// </summary>
 public sealed class AccountBannedException : Exception
 {
     public const string DefaultMessage = "Tài khoản này đã bị khóa.";
@@ -19,40 +16,25 @@ public sealed class AccountBannedException : Exception
     }
 }
 
-/// <summary>
-/// Handles Firebase Authentication, Email OTP verification, Duplicate email checking,
-/// Google Sign-In with account linking, direct Email/Password login, and Firestore user profile persistence.
-/// </summary>
 public class AuthService : IAuthService
 {
     private readonly FirestoreDb _firestoreDb;
-    private readonly IEmailService _emailService;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _config;
-    private readonly IHostEnvironment _env;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         FirestoreDb firestoreDb,
-        IEmailService emailService,
         IHttpClientFactory httpClientFactory,
         IConfiguration config,
-        IHostEnvironment env,
         ILogger<AuthService> logger)
     {
         _firestoreDb       = firestoreDb;
-        _emailService      = emailService;
         _httpClientFactory = httpClientFactory;
         _config            = config;
-        _env               = env;
         _logger            = logger;
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // 1. DIRECT EMAIL + PASSWORD LOGIN (For Swagger / API / Web / Client)
-    // ══════════════════════════════════════════════════════════════════════
-
-    /// <inheritdoc/>
     public async Task<(bool Success, string Message, LoginResponse? Data)> LoginWithEmailPasswordAsync(LoginRequest request)
     {
         string email    = request.Email?.Trim() ?? "";
@@ -101,7 +83,6 @@ public class AuthService : IAuthService
             using var doc = JsonDocument.Parse(content);
             string idToken = doc.RootElement.GetProperty("idToken").GetString()!;
 
-            // Ensure Firestore profile is synced
             UserProfileDto profile = await VerifyAndUpsertAsync(idToken);
 
             return (true, "Đăng nhập thành công!", new LoginResponse(idToken, profile));
@@ -118,11 +99,6 @@ public class AuthService : IAuthService
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // 2. VERIFY FIREBASE ID TOKEN (General)
-    // ══════════════════════════════════════════════════════════════════════
-
-    /// <inheritdoc/>
     public async Task<UserProfileDto> VerifyAndUpsertAsync(string idToken)
     {
         FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(idToken);
@@ -169,11 +145,6 @@ public class AuthService : IAuthService
         return await BuildUserProfileFromSnapshotAsync(finalSnap, uid, isNewUser, newSessionId);
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // 3. GOOGLE SIGN-IN WITH ACCOUNT LINKING
-    // ══════════════════════════════════════════════════════════════════════
-
-    /// <inheritdoc/>
     public async Task<UserProfileDto> LoginWithGoogleAsync(string idToken)
     {
         VerifiedIdentity identity = await VerifyGoogleOrFirebaseTokenAsync(idToken);
@@ -236,208 +207,6 @@ public class AuthService : IAuthService
         return await BuildUserProfileFromSnapshotAsync(finalSnap, identity.Uid, isNewUser, newSessionId);
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // 4. SEND REGISTRATION OTP (With Duplicate Email Checking)
-    // ══════════════════════════════════════════════════════════════════════
-
-    /// <inheritdoc/>
-    public async Task<(bool Success, string Message)> SendRegistrationOtpAsync(string email, string? username)
-    {
-        email = AuthSecurityHelper.NormalizeEmail(email);
-
-        if (!AuthSecurityHelper.IsValidEmail(email))
-            return (false, "Địa chỉ email không hợp lệ.");
-
-        var (usernameValid, usernameError) = AuthSecurityHelper.ValidateOptionalUsername(username);
-        if (!usernameValid)
-            return (false, usernameError);
-
-        try
-        {
-            UserRecord authUser = await FirebaseAuth.DefaultInstance.GetUserByEmailAsync(email);
-            if (authUser != null)
-            {
-                var provider = authUser.ProviderData?.FirstOrDefault()?.ProviderId ?? "password";
-                if (provider == "google.com")
-                    return (false, "Email này đã được liên kết với Google. Vui lòng đăng nhập bằng nút Google.");
-
-                return (false, "Email này đã được đăng ký tài khoản. Vui lòng chuyển sang tab Đăng Nhập.");
-            }
-        }
-        catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
-        {
-            // Email not in Firebase Auth
-        }
-
-        QuerySnapshot firestoreUser = await _firestoreDb.Collection("users")
-            .WhereEqualTo("email", email)
-            .Limit(1)
-            .GetSnapshotAsync();
-
-        if (firestoreUser.Count > 0)
-        {
-            return (false, "Email này đã tồn tại trong hệ thống. Vui lòng sử dụng email khác hoặc đăng nhập.");
-        }
-
-        string docId = AuthSecurityHelper.GetEmailOtpDocId(email);
-        DocumentReference otpDocRef = _firestoreDb.Collection("email_otps").Document(docId);
-        DocumentSnapshot existingSnap = await otpDocRef.GetSnapshotAsync();
-        if (existingSnap.Exists && existingSnap.TryGetValue<Timestamp>("createdAt", out var lastCreated))
-        {
-            var diff = DateTime.UtcNow - lastCreated.ToDateTime();
-            if (diff < TimeSpan.FromSeconds(AuthSecurityHelper.OtpCooldownSeconds))
-            {
-                int waitSec = (int)Math.Ceiling(AuthSecurityHelper.OtpCooldownSeconds - diff.TotalSeconds);
-                return (false, $"Vui lòng đợi thêm {waitSec} giây trước khi yêu cầu mã OTP mới.");
-            }
-        }
-
-        string otpCode  = AuthSecurityHelper.GenerateOtp();
-        string otpSalt  = AuthSecurityHelper.GenerateOtpSalt();
-        string otpHash  = AuthSecurityHelper.HashOtp(otpCode, otpSalt);
-        string safeUser = string.IsNullOrWhiteSpace(username) ? AuthSecurityHelper.DeriveUsername(email) : username.Trim();
-
-        var otpData = new Dictionary<string, object>
-        {
-            ["email"]          = email,
-            ["otpHash"]        = otpHash,
-            ["otpSalt"]        = otpSalt,
-            ["failedAttempts"] = 0,
-            ["username"]       = safeUser,
-            ["createdAt"]      = Timestamp.GetCurrentTimestamp(),
-            ["expiresAt"]      = Timestamp.FromDateTime(DateTime.UtcNow.AddMinutes(AuthSecurityHelper.OtpExpiryMinutes)),
-            ["isUsed"]         = false
-        };
-
-        await otpDocRef.SetAsync(otpData);
-
-        bool emailSent = await _emailService.SendOtpEmailAsync(email, otpCode, safeUser);
-        if (!emailSent)
-        {
-            try { await otpDocRef.DeleteAsync(); } catch { /* best-effort cleanup */ }
-            return (false, "Không thể gửi email xác thực OTP. Vui lòng thử lại sau.");
-        }
-
-        return (true, _env.IsDevelopment()
-            ? "Mã xác thực OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư (hoặc console)."
-            : "Mã xác thực OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.");
-    }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // 5. CONFIRM REGISTRATION WITH OTP
-    // ══════════════════════════════════════════════════════════════════════
-
-    /// <inheritdoc/>
-    public async Task<(bool Success, string Message, UserProfileDto? Profile)> ConfirmRegistrationAsync(RegisterConfirmRequest request)
-    {
-        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
-        string otp   = (request.Otp ?? string.Empty).Trim();
-
-        if (!AuthSecurityHelper.IsValidEmail(email))
-            return (false, "Địa chỉ email không hợp lệ.", null);
-
-        var (passwordValid, passwordError) = AuthSecurityHelper.ValidatePassword(request.Password);
-        if (!passwordValid)
-            return (false, passwordError, null);
-
-        var (usernameValid, usernameError) = AuthSecurityHelper.ValidateOptionalUsername(request.Username);
-        if (!usernameValid)
-            return (false, usernameError, null);
-
-        if (!AuthSecurityHelper.IsValidOtpFormat(otp))
-            return (false, "Mã OTP phải gồm 6 chữ số.", null);
-
-        string docId = AuthSecurityHelper.GetEmailOtpDocId(email);
-        DocumentReference otpRef = _firestoreDb.Collection("email_otps").Document(docId);
-
-        var (otpClaimed, otpError) = await TryClaimOtpAsync(otpRef, otp);
-        if (!otpClaimed)
-            return (false, otpError, null);
-
-        // Re-check Firestore for duplicate email (guards against race with Google sign-in between OTP send & confirm)
-        QuerySnapshot existingEmailSnap = await _firestoreDb.Collection("users")
-            .WhereEqualTo("email", email)
-            .Limit(1)
-            .GetSnapshotAsync();
-        if (existingEmailSnap.Count > 0)
-        {
-            return (false, "Email này đã tồn tại trong hệ thống. Vui lòng sử dụng email khác hoặc đăng nhập.", null);
-        }
-
-        string displayName = string.IsNullOrWhiteSpace(request.Username)
-            ? AuthSecurityHelper.DeriveUsername(email)
-            : request.Username.Trim();
-
-        UserRecord userRecord;
-        try
-        {
-            var userRecordArgs = new UserRecordArgs
-            {
-                Email         = email,
-                Password      = request.Password,
-                DisplayName   = displayName,
-                EmailVerified = true
-            };
-            userRecord = await FirebaseAuth.DefaultInstance.CreateUserAsync(userRecordArgs);
-            _logger.LogInformation("Created Firebase Auth account: uid={Uid}, email={Email}", userRecord.Uid, email);
-        }
-        catch (FirebaseAuthException ex)
-        {
-            _logger.LogError(ex, "Failed to create Firebase Auth user for {Email} (Code={Code})", email, ex.AuthErrorCode);
-            if (ex.AuthErrorCode != AuthErrorCode.EmailAlreadyExists)
-            {
-                await TryReleaseOtpClaimAsync(otpRef);
-            }
-            return (false, AuthSecurityHelper.MapFirebaseAuthError(ex), null);
-        }
-
-        string newSessionId = Guid.NewGuid().ToString("N");
-        var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
-            userRecord.Uid, displayName, email, null, newSessionId, "password");
-
-        try
-        {
-            await _firestoreDb.Collection("users").Document(userRecord.Uid).SetAsync(newUser);
-            _logger.LogInformation("Created Firestore user profile uid={Uid}", userRecord.Uid);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Firestore profile creation failed for uid={Uid}; rolling back Firebase Auth account.", userRecord.Uid);
-            try
-            {
-                await FirebaseAuth.DefaultInstance.DeleteUserAsync(userRecord.Uid);
-            }
-            catch (Exception rollbackEx)
-            {
-                _logger.LogCritical(rollbackEx, "Failed to roll back orphaned Firebase Auth account uid={Uid}", userRecord.Uid);
-            }
-            await TryReleaseOtpClaimAsync(otpRef);
-            return (false, "Không thể khởi tạo hồ sơ người dùng. Vui lòng thử lại.", null);
-        }
-
-        await SyncRoleCustomClaimAsync(userRecord.Uid, "Player");
-
-        var profile = new UserProfileDto(
-            userRecord.Uid,
-            displayName,
-            email,
-            (string)newUser["avatarUrl"],
-            true,
-            newSessionId,
-            "Player",
-            false,
-            1000,
-            new List<int> { 0 }
-        );
-
-        return (true, "Đăng ký tài khoản thành công!", profile);
-    }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // 6. VALIDATE SESSION (Single Device Enforcement)
-    // ══════════════════════════════════════════════════════════════════════
-
-    /// <inheritdoc/>
     public async Task<ValidateSessionResponse> ValidateSessionAsync(ValidateSessionRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Uid) || string.IsNullOrWhiteSpace(request.SessionId))
@@ -459,7 +228,6 @@ public class AuthService : IAuthService
 
             if (!snap.TryGetValue<string>("activeSessionId", out var currentSessionId))
             {
-                // If not set yet, consider valid and update it
                 await docRef.UpdateAsync("activeSessionId", request.SessionId);
                 return new ValidateSessionResponse(true, "Session valid.");
             }
@@ -479,8 +247,6 @@ public class AuthService : IAuthService
             return new ValidateSessionResponse(false, "Lỗi kiểm tra phiên đăng nhập.");
         }
     }
-
-    // ── Helpers ────────────────────────────────────────────────────────────
 
     private sealed record VerifiedIdentity(string Uid, string Email, string DisplayName, string PhotoUrl, bool EmailVerified);
 
@@ -576,47 +342,6 @@ public class AuthService : IAuthService
         return new VerifiedIdentity(decoded.Uid, normalizedEmail, resolvedName, photoUrl, emailVerified);
     }
 
-    private Task<(bool Claimed, string Error)> TryClaimOtpAsync(DocumentReference otpRef, string otp)
-    {
-        return _firestoreDb.RunTransactionAsync(async transaction =>
-        {
-            DocumentSnapshot otpSnap = await transaction.GetSnapshotAsync(otpRef);
-            if (!otpSnap.Exists)
-                return (Claimed: false, Error: "Không tìm thấy yêu cầu OTP cho email này. Vui lòng bấm 'Gửi mã OTP' trước.");
-
-            bool isUsed = otpSnap.TryGetValue<bool>("isUsed", out var u) && u;
-            if (isUsed)
-                return (Claimed: false, Error: "Mã OTP này đã được sử dụng. Vui lòng yêu cầu mã mới.");
-
-            int failedAttempts = otpSnap.TryGetValue<int>("failedAttempts", out var fa) ? fa : 0;
-            if (failedAttempts >= AuthSecurityHelper.MaxOtpFailedAttempts)
-                return (Claimed: false, Error: "Bạn đã nhập sai mã OTP quá nhiều lần. Vui lòng yêu cầu mã OTP mới.");
-
-            Timestamp expiresAt = otpSnap.GetValue<Timestamp>("expiresAt");
-            if (DateTime.UtcNow > expiresAt.ToDateTime())
-                return (Claimed: false, Error: "Mã OTP đã hết hạn (quá 5 phút). Vui lòng gửi lại mã OTP mới.");
-
-            string? savedHash = otpSnap.TryGetValue<string>("otpHash", out var h) ? h : null;
-            string? savedSalt = otpSnap.TryGetValue<string>("otpSalt", out var s) ? s : null;
-
-            if (!AuthSecurityHelper.VerifyOtpHash(otp, savedSalt, savedHash))
-            {
-                int nextAttempts = failedAttempts + 1;
-                var failUpdate = new Dictionary<string, object> { ["failedAttempts"] = nextAttempts };
-                if (nextAttempts >= AuthSecurityHelper.MaxOtpFailedAttempts)
-                    failUpdate["isUsed"] = true;
-
-                transaction.Update(otpRef, failUpdate);
-                return nextAttempts >= AuthSecurityHelper.MaxOtpFailedAttempts
-                    ? (Claimed: false, Error: "Bạn đã nhập sai mã OTP quá nhiều lần. Vui lòng yêu cầu mã OTP mới.")
-                    : (Claimed: false, Error: "Mã OTP không chính xác. Vui lòng kiểm tra lại.");
-            }
-
-            transaction.Update(otpRef, new Dictionary<string, object> { ["isUsed"] = true });
-            return (Claimed: true, Error: string.Empty);
-        });
-    }
-
     private async Task SyncRoleCustomClaimAsync(string uid, string role, string? fallbackEmail = null)
     {
         var claims = new Dictionary<string, object> { { "role", role.ToLowerInvariant() } };
@@ -645,18 +370,6 @@ public class AuthService : IAuthService
         }
     }
 
-    private async Task TryReleaseOtpClaimAsync(DocumentReference otpRef)
-    {
-        try
-        {
-            await otpRef.UpdateAsync(new Dictionary<string, object> { ["isUsed"] = false });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning("Failed to release OTP claim on rollback: {Message}", ex.Message);
-        }
-    }
-
     private static string ParseProvider(object firebaseClaim)
     {
         try
@@ -666,7 +379,7 @@ public class AuthService : IAuthService
             if (doc.RootElement.TryGetProperty("sign_in_provider", out var sip))
                 return sip.GetString() ?? "password";
         }
-        catch { /* ignore parse errors */ }
+        catch { }
 
         return "password";
     }

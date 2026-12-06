@@ -6,10 +6,6 @@ using Outbreak.Api.Services;
 
 namespace Outbreak.Api.Controllers;
 
-/// <summary>
-/// Handles player authentication, email/password login, email OTP registration,
-/// duplicate email checking, Google Sign-In, and Firestore profile synchronization.
-/// </summary>
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
@@ -24,10 +20,6 @@ public class AuthController : ControllerBase
         _logger      = logger;
     }
 
-    /// <summary>
-    /// Authenticate directly with Email and Password.
-    /// Returns Firebase ID Token and user profile.
-    /// </summary>
     [HttpPost("login")]
     [EnableRateLimiting("auth-general")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
@@ -48,9 +40,6 @@ public class AuthController : ControllerBase
         return Ok(data);
     }
 
-    /// <summary>
-    /// Verify a standard Firebase ID Token and retrieve or upsert player profile.
-    /// </summary>
     [HttpPost("verify")]
     [EnableRateLimiting("auth-general")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
@@ -84,9 +73,6 @@ public class AuthController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// Authenticate via Google Sign-In (ID Token) with automatic account linking if the email already exists.
-    /// </summary>
     [HttpPost("google")]
     [EnableRateLimiting("auth-general")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
@@ -115,47 +101,6 @@ public class AuthController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// Step 1 of Email Registration: Check for duplicate email, generate 6-digit OTP code, and email it to the user.
-    /// </summary>
-    [HttpPost("register-send-otp")]
-    [EnableRateLimiting("auth-otp")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RegisterSendOtp([FromBody] RegisterSendOtpRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(request.Email))
-            return BadRequest(new { error = "Email không được để trống." });
-
-        var (success, message) = await _authService.SendRegistrationOtpAsync(request.Email, request.Username);
-
-        if (!success)
-            return BadRequest(new { error = message });
-
-        return Ok(new { success = true, message });
-    }
-
-    /// <summary>
-    /// Step 2 of Email Registration: Verify OTP code, create Firebase Auth account, and create Firestore user profile.
-    /// </summary>
-    [HttpPost("register-confirm")]
-    [EnableRateLimiting("auth-otp")]
-    [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> RegisterConfirm([FromBody] RegisterConfirmRequest request)
-    {
-        var (success, message, profile) = await _authService.ConfirmRegistrationAsync(request);
-
-        if (!success || profile == null)
-            return BadRequest(new { error = message });
-
-        return Ok(profile);
-    }
-
-    /// <summary>
-    /// Check whether the client's session ID is still the active session on Firestore.
-    /// If another device logged in, this returns isValid: false.
-    /// </summary>
     [HttpPost("validate-session")]
     [ProducesResponseType(typeof(ValidateSessionResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

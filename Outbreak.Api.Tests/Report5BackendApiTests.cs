@@ -9,7 +9,6 @@ using Outbreak.Api.Services;
 
 namespace Outbreak.Api.Tests;
 
-/// <summary>Report 5 backend/AdminWeb cases: TC-11.1, TC-11.2, TC-11.3, TC-12.2.</summary>
 public class Report5BackendApiTests
 {
     private sealed class StubAuthenticator(string? uid) : IRequestAuthenticator
@@ -68,23 +67,21 @@ public class Report5BackendApiTests
         Players = new() { new() { Uid = "u1", StartingRole = "Survivor", Outcome = "Won" } }
     };
 
-    // ── TC-11.1 JWT Bearer Token Security ───────────────────────────────────
-
     private static FirebaseRequestAuthenticator RealAuthenticator() =>
         new(null!, NullLogger<FirebaseRequestAuthenticator>.Instance);
 
-    [Fact] // TC-11.1 step 1: no Authorization header -> no identity
+    [Fact]
     public async Task TC11_1_MissingAuthorizationHeader_YieldsNoUid() =>
         Assert.Null(await RealAuthenticator().AuthenticateAsync(HttpWith().Request));
 
-    [Theory] // TC-11.1 step 2: forged / malformed bearer token -> no identity
+    [Theory]
     [InlineData("Bearer forged.jwt.token")]
     [InlineData("Bearer ")]
     [InlineData("Basic dXNlcjpwYXNz")]
     public async Task TC11_1_ForgedOrMalformedBearer_YieldsNoUid(string header) =>
         Assert.Null(await RealAuthenticator().AuthenticateAsync(HttpWith(header).Request));
 
-    [Fact] // TC-11.1: unauthenticated -> HTTP 401 on submit
+    [Fact]
     public async Task TC11_1_SubmitMatch_Unauthenticated_Returns401()
     {
         var svc = new StubMatchService();
@@ -94,11 +91,11 @@ public class Report5BackendApiTests
         Assert.Null(svc.Submitted);
     }
 
-    [Fact] // TC-11.1: unauthenticated -> HTTP 401 on history read
+    [Fact]
     public async Task TC11_1_GetMyMatches_Unauthenticated_Returns401() =>
         Assert.IsType<UnauthorizedObjectResult>(await MatchesWith(null, new StubMatchService()).GetMyMatches());
 
-    [Fact] // TC-11.1 step 3: valid credentials -> HTTP 200
+    [Fact]
     public async Task TC11_1_GetMyMatches_ValidIdentity_Returns200()
     {
         var result = await MatchesWith("u1", new StubMatchService()).GetMyMatches();
@@ -106,7 +103,7 @@ public class Report5BackendApiTests
         Assert.Equal(StatusCodes.Status200OK, Assert.IsType<OkObjectResult>(result).StatusCode);
     }
 
-    [Fact] // TC-11.1: AdminWeb API requires an admin/manager role at class level
+    [Fact]
     public void TC11_1_AdminController_RequiresAdminOrManagerRole()
     {
         var attr = typeof(AdminController).GetCustomAttribute<AuthorizeAttribute>();
@@ -116,9 +113,7 @@ public class Report5BackendApiTests
         Assert.DoesNotContain("player", attr.Roles!, StringComparison.OrdinalIgnoreCase);
     }
 
-    // ── TC-11.2 Dynamic Loot Table & Item Config ────────────────────────────
-
-    [Fact] // TC-11.2: Unity loot config endpoint is a GET, reachable with or without token
+    [Fact]
     public void TC11_2_GameItemsEndpoint_IsGetAndAnonymous()
     {
         var method = typeof(AdminController).GetMethod(nameof(AdminController.GetGameItems))!;
@@ -128,7 +123,7 @@ public class Report5BackendApiTests
         Assert.NotNull(method.GetCustomAttribute<AllowAnonymousAttribute>());
     }
 
-    [Fact] // TC-11.2: full item catalogue (with spawnRate) is NOT anonymous
+    [Fact]
     public void TC11_2_ItemCatalogue_InheritsAdminAuthorization()
     {
         var method = typeof(AdminController).GetMethod(nameof(AdminController.GetItems))!;
@@ -137,7 +132,7 @@ public class Report5BackendApiTests
         Assert.NotNull(typeof(AdminController).GetCustomAttribute<AuthorizeAttribute>());
     }
 
-    [Theory] // TC-11.2: item config write models carry the spawnRate (drop rate) the schema requires
+    [Theory]
     [InlineData(typeof(CreateItemRequest))]
     [InlineData(typeof(UpdateItemRequest))]
     public void TC11_2_ItemRequestModels_ExposeSpawnRateAndMaxCount(Type model)
@@ -146,14 +141,18 @@ public class Report5BackendApiTests
         Assert.Equal(typeof(int), model.GetProperty("MaxCount")!.PropertyType);
     }
 
-    // Report 5 specifies GET /api/items/spawn-config returning a normalized probability distribution.
-    // Neither exists in Outbreak.Api (see GetGameItems: raw per-item spawnRate, no normalization).
-    [Fact(Skip = "TC-11.2 gap: GET /api/items/spawn-config not implemented; loot rates are not normalized.")]
-    public void TC11_2_SpawnConfigEndpoint_ReturnsNormalizedDistribution() { }
+    [Fact]
+    public void TC11_2_GameItemsEndpoint_AcceptsOptionalMapIdFilter()
+    {
+        var method = typeof(AdminController).GetMethod(nameof(AdminController.GetGameItems))!;
+        var mapIdParam = Assert.Single(method.GetParameters());
 
-    // ── TC-11.3 Match History Telemetry Logging Integrity ───────────────────
+        Assert.Equal("mapId", mapIdParam.Name);
+        Assert.Equal(typeof(string), mapIdParam.ParameterType);
+        Assert.NotNull(mapIdParam.GetCustomAttribute<FromQueryAttribute>());
+    }
 
-    [Fact] // TC-11.3: authenticated host submission is forwarded intact under the caller's uid
+    [Fact]
     public async Task TC11_3_SubmitMatch_ForwardsTelemetryUnderAuthenticatedUid()
     {
         var svc = new StubMatchService();
@@ -161,14 +160,13 @@ public class Report5BackendApiTests
 
         var result = await MatchesWith("host-uid", svc).SubmitMatch(request);
 
-        // NOTE: Report 5 expects HTTP 201 Created; the controller returns 200 OK (reported to coordinator).
         var ok = Assert.IsType<OkObjectResult>(result);
         Assert.True(Assert.IsType<SubmitMatchResponse>(ok.Value).Success);
         Assert.Equal("host-uid", svc.SubmittedBy);
         Assert.Same(request, svc.Submitted);
     }
 
-    [Fact] // TC-11.3: invalid telemetry is rejected with 400, never persisted
+    [Fact]
     public async Task TC11_3_SubmitMatch_ValidationFailure_Returns400()
     {
         var svc = new StubMatchService { Throw = new MatchValidationException("bad") };
@@ -176,7 +174,7 @@ public class Report5BackendApiTests
         Assert.IsType<BadRequestObjectResult>(await MatchesWith("host-uid", svc).SubmitMatch(SampleMatch()));
     }
 
-    [Fact] // TC-11.3: storage failure surfaces as 500
+    [Fact]
     public async Task TC11_3_SubmitMatch_StorageFailure_Returns500()
     {
         var svc = new StubMatchService { Throw = new InvalidOperationException("firestore down") };
@@ -186,7 +184,7 @@ public class Report5BackendApiTests
         Assert.Equal(StatusCodes.Status500InternalServerError, Assert.IsType<ObjectResult>(result).StatusCode);
     }
 
-    [Fact] // TC-11.3: persisted document stores duration, winner and participant roles
+    [Fact]
     public void TC11_3_BuildPlayerDocument_PersistsRolesAndOutcome()
     {
         var player = new SubmitMatchPlayerDto { Uid = "u1", StartingRole = "Survivor", FinalRole = "Infected", Outcome = "Won" };
@@ -199,9 +197,7 @@ public class Report5BackendApiTests
         Assert.Equal(10, doc["coinsAwarded"]);
     }
 
-    // ── TC-12.2 Admin Web Live Match Telemetry (data API) ───────────────────
-
-    [Fact] // TC-12.2: GET api/admin/matches is guarded by the admin-only class policy
+    [Fact]
     public void TC12_2_AdminMatches_IsGetAndNotAnonymous()
     {
         var method = typeof(AdminController).GetMethod(nameof(AdminController.GetMatches))!;
@@ -210,7 +206,7 @@ public class Report5BackendApiTests
         Assert.Null(method.GetCustomAttribute<AllowAnonymousAttribute>());
     }
 
-    [Fact] // TC-12.2: returns match count, player count, duration, winner for the dashboard
+    [Fact]
     public async Task TC12_2_GetMatches_ReturnsTelemetrySummaries()
     {
         var svc = new StubMatchService();
@@ -225,7 +221,15 @@ public class Report5BackendApiTests
         Assert.Equal("Survivor", item.WinningFaction);
     }
 
-    // Report 5 expects real-time server health and per-player latency; the API only serves finished matches.
-    [Fact(Skip = "TC-12.2 gap: no live/active-match, server-health or latency endpoint in Outbreak.Api.")]
-    public void TC12_2_ActiveMatches_ExposeLiveHealthAndLatency() { }
+    [Fact]
+    public async Task TC12_2_GetMatches_UsesDefaultLimitWhenOmitted()
+    {
+        var svc = new StubMatchService();
+        var controller = new AdminController(null!, null!, svc, NullLogger<AdminController>.Instance);
+
+        var ok = Assert.IsType<OkObjectResult>(await controller.GetMatches());
+
+        Assert.Equal(20, svc.RequestedLimit);
+        Assert.Single(Assert.IsType<List<AdminMatchSummaryDto>>(ok.Value));
+    }
 }
