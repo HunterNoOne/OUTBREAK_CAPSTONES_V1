@@ -63,7 +63,6 @@ classDiagram
             +string username
             +string email [AK]
             +string avatarUrl
-            +double eloRating
             +string role
             +boolean isBanned
             +string activeSessionId

@@ -27,7 +27,7 @@ public class SeedController : ControllerBase
 
     /// <summary>
     /// Seed all Firestore collections with sample data.
-    /// Creates: 6 users, 6 leaderboard entries, 3 match history records,
+    /// Creates: 6 users, 3 match history records,
     ///          8 items_config entries, 20 educational_content entries.
     /// Safe to run multiple times — uses SetAsync (overwrite).
     /// </summary>
@@ -46,7 +46,6 @@ public class SeedController : ControllerBase
         var results = new List<string>();
 
         results.AddRange(await SeedUsers());
-        results.AddRange(await SeedLeaderboard());
         results.AddRange(await SeedMatchHistory());
         results.AddRange(await SeedItemsConfig());
         results.AddRange(await SeedEducationalContent());
@@ -160,40 +159,6 @@ public class SeedController : ControllerBase
             };
             await _db.Collection("users").Document(u.uid).SetAsync(doc);
             written.Add($"users/{u.uid} (Auth: {u.email} / Password123!)");
-        }
-
-        return written;
-    }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // LEADERBOARD
-    // ══════════════════════════════════════════════════════════════════════
-
-    private async Task<List<string>> SeedLeaderboard()
-    {
-        var written = new List<string>();
-
-        var entries = new[]
-        {
-            new { uid = "uid_sample_006", wins = 28, losses = 7,  rank = 1 },
-            new { uid = "uid_sample_003", wins = 22, losses = 8,  rank = 2 },
-            new { uid = "uid_sample_001", wins = 18, losses = 10, rank = 3 },
-            new { uid = "uid_sample_002", wins = 14, losses = 12, rank = 4 },
-            new { uid = "uid_sample_004", wins = 10, losses = 14, rank = 5 },
-            new { uid = "uid_sample_005", wins = 3,  losses = 5,  rank = 6 },
-        };
-
-        foreach (var e in entries)
-        {
-            var doc = new Dictionary<string, object>
-            {
-                ["uid"]       = e.uid,
-                ["wins"]      = e.wins,
-                ["losses"]    = e.losses,
-                ["rank"]      = e.rank,
-            };
-            await _db.Collection("leaderboard").Document(e.uid).SetAsync(doc);
-            written.Add($"leaderboard/{e.uid}");
         }
 
         return written;

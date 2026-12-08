@@ -16,6 +16,7 @@ public class AdminController : ControllerBase
     private readonly FirestoreDb _db;
     private readonly IAiQuizService _ai;
     private readonly IMatchHistoryService _matches;
+    private readonly EducationalService _educational;
     private readonly ILogger<AdminController> _logger;
 
     [HttpGet("debug-set-admin/{uid}")]
@@ -37,12 +38,25 @@ public class AdminController : ControllerBase
         return Ok($"Đã cấp quyền Admin thành công cho UID: {uid}. VUI LÒNG ĐĂNG XUẤT VÀ ĐĂNG NHẬP LẠI TRÊN WEB ĐỂ NHẬN TOKEN MỚI!");
     }
 
-    public AdminController(FirestoreDb db, IAiQuizService ai, IMatchHistoryService matches, ILogger<AdminController> logger)
+    public AdminController(
+        FirestoreDb db,
+        IAiQuizService ai,
+        IMatchHistoryService matches,
+        EducationalService educational,
+        ILogger<AdminController> logger)
     {
-        _db      = db;
-        _ai      = ai;
+        _db = db;
+        _ai = ai;
         _matches = matches;
+        _educational = educational;
         _logger = logger;
+    }
+
+    [HttpGet("educational/analytics")]
+    public async Task<IActionResult> GetEducationalAnalytics([FromQuery] int top = 10)
+    {
+        var summary = await _educational.GetQuestionAnalyticsAsync(top);
+        return Ok(summary);
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -256,29 +270,101 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("quiz/pool")]
-    public async Task<IActionResult> GetQuizPool([FromQuery] string? category, [FromQuery] int limit = 100)
+    public async Task<IActionResult> GetQuizPool(
+        [FromQuery] string? category = null,
+        [FromQuery] string? search = null,
+        [FromQuery] string? source = null,
+        [FromQuery] string? status = null,
+        [FromQuery] string? sort = null,
+        [FromQuery] int limit = 200)
     {
+        int clampedLimit = Math.Clamp(limit, 1, 500);
         Query query = _db.Collection("educational_content").WhereEqualTo("type", "quiz");
         if (!string.IsNullOrWhiteSpace(category)) query = query.WhereEqualTo("category", category);
 
-        var snap = await query.Limit(limit).GetSnapshotAsync();
-        var list = new List<object>();
+        var snap = await query.GetSnapshotAsync();
+        string normalizedSearch = NormalizeSearchText(search);
 
-        foreach (var doc in snap.Documents)
+        var items = snap.Documents.Select(doc =>
         {
-            list.Add(new
+            string question = doc.TryGetValue<string>("question", out var q)
+                ? q
+                : doc.TryGetValue<string>("text", out var t) ? t : "";
+            string[] options = doc.TryGetValue<string[]>("options", out var opts) ? opts : Array.Empty<string>();
+            int correctIndex = doc.TryGetValue<int>("correctIndex", out var ci) ? ci : 0;
+            string explanation = doc.TryGetValue<string>("explanation", out var exp) ? exp : "";
+            string cat = doc.TryGetValue<string>("category", out var c) ? c : "general";
+            bool aiGenerated = doc.TryGetValue<bool>("aiGenerated", out var ai) && ai;
+            int totalAttempts = ReadInt(doc, "totalAttempts", 0);
+            int correctCount = ReadInt(doc, "correctCount", 0);
+            int wrongCount = ReadInt(doc, "wrongCount", 0);
+            double wrongRate = QuizAnalyticsCalculator.CalculateRate(wrongCount, totalAttempts);
+
+            return new
             {
-                contentId    = doc.Id,
-                question     = doc.TryGetValue<string>("question", out var q) ? q : doc.TryGetValue<string>("text", out var t) ? t : "",
-                options      = doc.TryGetValue<string[]>("options", out var opts) ? opts : Array.Empty<string>(),
-                correctIndex = doc.TryGetValue<int>("correctIndex", out var ci) ? ci : 0,
-                explanation  = doc.TryGetValue<string>("explanation", out var exp) ? exp : "",
-                category     = doc.TryGetValue<string>("category", out var cat) ? cat : "general",
-                aiGenerated  = doc.TryGetValue<bool>("aiGenerated", out var ai) && ai
+                contentId = doc.Id,
+                question,
+                options,
+                correctIndex,
+                explanation,
+                category = cat,
+                aiGenerated,
+                totalAttempts,
+                correctCount,
+                wrongCount,
+                wrongRate
+            };
+        }).AsEnumerable();
+
+        if (!string.IsNullOrEmpty(normalizedSearch))
+        {
+            items = items.Where(item =>
+            {
+                string haystack = NormalizeSearchText($"{item.contentId} {item.question} {string.Join(' ', item.options)} {item.explanation}");
+                return haystack.Contains(normalizedSearch, StringComparison.Ordinal);
             });
         }
 
-        return Ok(list);
+        if (string.Equals(source, "ai", StringComparison.OrdinalIgnoreCase))
+            items = items.Where(i => i.aiGenerated);
+        else if (string.Equals(source, "manual", StringComparison.OrdinalIgnoreCase))
+            items = items.Where(i => !i.aiGenerated);
+
+        if (string.Equals(status, "attempted", StringComparison.OrdinalIgnoreCase))
+            items = items.Where(i => i.totalAttempts > 0);
+        else if (string.Equals(status, "unattempted", StringComparison.OrdinalIgnoreCase))
+            items = items.Where(i => i.totalAttempts == 0);
+        else if (string.Equals(status, "high_wrong", StringComparison.OrdinalIgnoreCase))
+            items = items.Where(i => i.totalAttempts > 0 && i.wrongRate >= 50d);
+
+        items = sort?.ToLowerInvariant() switch
+        {
+            "most_wrong" => items.OrderByDescending(i => i.wrongCount).ThenByDescending(i => i.wrongRate),
+            "most_correct" => items.OrderByDescending(i => i.correctCount).ThenByDescending(i => i.totalAttempts),
+            "most_attempts" => items.OrderByDescending(i => i.totalAttempts),
+            _ => items
+        };
+
+        return Ok(items.Take(clampedLimit).ToList());
+    }
+
+    private static string NormalizeSearchText(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+        var formD = input.Trim().Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(formD.Length);
+        foreach (char ch in formD)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            {
+                sb.Append(ch switch
+                {
+                    'đ' or 'Đ' => 'd',
+                    _ => char.ToLowerInvariant(ch)
+                });
+            }
+        }
+        return sb.ToString();
     }
 
     [HttpPost("quiz/generate-batch")]

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a8b2c1d3e5f60718293a4b5c6d7e8f9, type: 3}
   m_Name: BackendConfig
   m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Core.BackendConfig
-  environment: 1
+  environment: 0
   localBaseUrl: http://localhost:5126
   productionBaseUrl: https://outbreak-api.onrender.com
   customBaseUrl: 

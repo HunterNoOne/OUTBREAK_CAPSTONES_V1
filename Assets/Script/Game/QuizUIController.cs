@@ -88,6 +88,8 @@ public class QuizUIController : MonoBehaviour
     private QuizQuestionData _currentTabletQuestion;
     private Outbreak.Game.TaskManager _lastTabletTaskManager;
     private int _openedFrame = -1;
+    private readonly List<QuizQuestionData> _tabletPendingQuestions = new List<QuizQuestionData>();
+    private readonly List<int> _tabletPendingSelections = new List<int>();
 
     private const int OverlaySortingOrder = 155;
     private const float OpenAnimDuration = 0.2f;
@@ -193,6 +195,7 @@ public class QuizUIController : MonoBehaviour
 
     private void OnDisable()
     {
+        FlushTabletAnswersToBackend();
         EscapeInputCoordinator.UnregisterBlocker(this);
 
         if (_timerCoroutine != null)
@@ -226,6 +229,7 @@ public class QuizUIController : MonoBehaviour
 
     private void OnDestroy()
     {
+        FlushTabletAnswersToBackend();
         EscapeInputCoordinator.UnregisterBlocker(this);
         RestoreExternalGameplayCanvases();
 
@@ -542,6 +546,9 @@ public class QuizUIController : MonoBehaviour
             {
                 tm.RPC_SubmitQuizAnswer(submittedIndex, selectedIndex);
             }
+
+            _tabletPendingQuestions.Add(q);
+            _tabletPendingSelections.Add(selectedIndex);
         }
         else
         {
@@ -743,7 +750,8 @@ public class QuizUIController : MonoBehaviour
 
     private void OnCloseQuiz()
     {
-        // Dừng timer câu hiện tại (được tiếp tục khi mở lại)
+        FlushTabletAnswersToBackend();
+
         if (_timerCoroutine != null)
         {
             StopCoroutine(_timerCoroutine);
@@ -766,6 +774,22 @@ public class QuizUIController : MonoBehaviour
         _player = null;
 
         gameObject.SetActive(false);
+    }
+
+    private void FlushTabletAnswersToBackend()
+    {
+        if (!_isTabletSession || _tabletPendingQuestions.Count == 0) return;
+        if (ApiManager.Instance == null) return;
+
+        var questionsSnapshot = _tabletPendingQuestions.ToArray();
+        var selectionsSnapshot = _tabletPendingSelections.ToArray();
+        _tabletPendingQuestions.Clear();
+        _tabletPendingSelections.Clear();
+
+        _ = ApiManager.Instance.SubmitQuizAsync(
+            $"evac_{DateTime.UtcNow.Ticks}",
+            questionsSnapshot,
+            selectionsSnapshot);
     }
 
     // ────────────────────────────────────────────────────────────────────────

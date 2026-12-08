@@ -42,6 +42,12 @@ namespace Outbreak.Inventory.ItemBehaviors
                 return false;
             }
 
+            if (!tm.IsVaccineInZone)
+            {
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("Keep Vaccine and a Survivor inside the helipad zone to use Quiz Tablet!");
+                return false;
+            }
+
             var playerController = user.GetComponent<global::PlayerController>();
             if (playerController == null) playerController = user.GetComponentInChildren<global::PlayerController>();
             if (playerController == null) return false;

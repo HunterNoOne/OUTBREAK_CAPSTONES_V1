@@ -31,7 +31,8 @@ export const adminApi = {
   getAiConfig:    ()     => api.get('/api/admin/config/ai').then(r => r.data),
   updateAiConfig: (cfg)  => api.put('/api/admin/config/ai', cfg),
   
-  getQuizPool:      (category) => api.get('/api/admin/quiz/pool', { params: { category, limit: 200 } }).then(r => r.data),
+  getQuizPool:      (params = {}) => api.get('/api/admin/quiz/pool', { params: { limit: 200, ...params } }).then(r => r.data),
+  getEducationalAnalytics: (top = 10) => api.get('/api/admin/educational/analytics', { params: { top } }).then(r => r.data),
   generateBatch:    (count, category) => api.post('/api/admin/quiz/generate-batch', null, { params: { count, category } }).then(r => r.data),
   deleteQuestion:   (contentId) => api.delete(`/api/admin/quiz/${contentId}`),
   

@@ -331,6 +331,7 @@
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineBehavior.cs" />
     <Compile Include="Assets\Script\Core\ControlsSettingsController.cs" />
     <Compile Include="Assets\Script\Game\DiseaseType.cs" />
+    <Compile Include="Assets\Script\Game\LobbyQuizReviewController.cs" />
     <Compile Include="Assets\Script\Map\Sign\GlitchyLEDScroller.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\VaccineFeverBehavior.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyNicknameModal.cs" />

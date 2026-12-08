@@ -210,7 +210,7 @@ public class Report5BackendApiTests
     public async Task TC12_2_GetMatches_ReturnsTelemetrySummaries()
     {
         var svc = new StubMatchService();
-        var controller = new AdminController(null!, null!, svc, NullLogger<AdminController>.Instance);
+        var controller = new AdminController(null!, null!, svc, null!, NullLogger<AdminController>.Instance);
 
         var ok = Assert.IsType<OkObjectResult>(await controller.GetMatches(50));
 
@@ -225,7 +225,7 @@ public class Report5BackendApiTests
     public async Task TC12_2_GetMatches_UsesDefaultLimitWhenOmitted()
     {
         var svc = new StubMatchService();
-        var controller = new AdminController(null!, null!, svc, NullLogger<AdminController>.Instance);
+        var controller = new AdminController(null!, null!, svc, null!, NullLogger<AdminController>.Instance);
 
         var ok = Assert.IsType<OkObjectResult>(await controller.GetMatches());
 

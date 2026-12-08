@@ -678,6 +678,12 @@ namespace Outbreak.Game
                 return;
             }
 
+            if (!IsVaccineInZone)
+            {
+                Debug.LogWarning("[TaskManager] Từ chối Quiz RPC: Vaccine và Survivor/DCA không ở trong bãi đáp.");
+                return;
+            }
+
             // 2. Xác minh quyền sở hữu: Người gửi RPC phải là người đang sở hữu Quiz Tablet
             // Lưu ý trong Fusion: Khi Host/Server tự gọi RPC trên chính máy mình, info.Source có thể là PlayerRef.None.
             // Trong trường hợp info.Source == PlayerRef.None, người gửi chính là LocalPlayer (Host / Single Player).

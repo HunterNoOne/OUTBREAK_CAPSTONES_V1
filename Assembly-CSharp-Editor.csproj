@@ -62,6 +62,7 @@
     <Compile Include="Assets\Editor\Utilities\NetworkSessionMutexSetupTool.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\WalkingStickFixer.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskUIPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\QuizReviewLobbySetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ElectricPistolSetupEditor.cs" />
     <Compile Include="Assets\Editor\Migration\GenerateCircuitLevelsEditor.cs" />
     <Compile Include="Assets\Editor\Utilities\TaskWaypointSetupTool.cs" />
