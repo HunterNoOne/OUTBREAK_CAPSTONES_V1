@@ -1,0 +1,262 @@
+import { useState, useEffect, useCallback } from 'react';
+import { ShoppingBag, RefreshCw, Save, Receipt, Coins, Plus, Trash2 } from 'lucide-react';
+import { adminApi } from '../api';
+
+export default function PageShop() {
+  const [items, setItems] = useState([]);
+  const [txData, setTxData] = useState({ totalTransactions: 0, totalRevenueCoins: 0, items: [] });
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState(null);
+  const [newMap, setNewMap] = useState({ mapId: '', name: '', price: 1000, isActive: true });
+  const [creating, setCreating] = useState(false);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [shopItems, transactions] = await Promise.all([
+        adminApi.getShopItems(),
+        adminApi.getShopTransactions(50),
+      ]);
+      setItems(Array.isArray(shopItems) ? shopItems : []);
+      setTxData(transactions || { totalTransactions: 0, totalRevenueCoins: 0, items: [] });
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
+
+  const updateField = (mapId, field, value) => {
+    setItems(prev => prev.map(item => (item.mapId === mapId ? { ...item, [field]: value } : item)));
+  };
+
+  const handleSave = async (item) => {
+    setSavingId(item.mapId);
+    try {
+      await adminApi.updateShopItem(item.mapId, {
+        name: item.name,
+        price: Number(item.price) || 0,
+        isActive: Boolean(item.isActive),
+      });
+      await loadAll();
+    } catch {
+      alert('Lưu cấu hình Map thất bại');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleCreate = async () => {
+    if (newMap.mapId === '' || !newMap.name.trim()) {
+      alert('Vui lòng nhập Map ID và Tên Map');
+      return;
+    }
+    setCreating(true);
+    try {
+      await adminApi.createShopItem({
+        mapId: Number(newMap.mapId),
+        name: newMap.name.trim(),
+        price: Number(newMap.price) || 0,
+        isActive: Boolean(newMap.isActive),
+      });
+      setNewMap({ mapId: '', name: '', price: 1000, isActive: true });
+      await loadAll();
+    } catch (err) {
+      alert(err?.response?.data?.error || 'Thêm Map thất bại');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleDelete = async (mapId) => {
+    if (!confirm(`Xóa Map #${mapId} khỏi Shop?`)) return;
+    try {
+      await adminApi.deleteShopItem(mapId);
+      await loadAll();
+    } catch {
+      alert('Xóa Map thất bại');
+    }
+  };
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-100">Quản Lý Shop & Giao Dịch</h1>
+          <p className="text-slate-400 text-sm mt-0.5">Đồng bộ giá Map trực tiếp xuống Unity Client</p>
+        </div>
+        <button onClick={loadAll} className="btn-ghost flex items-center gap-2">
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          Làm mới
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="card-glow">
+          <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
+            <ShoppingBag size={14} className="text-cyan-400" />
+            Tổng Map trong Shop
+          </div>
+          <p className="text-2xl font-bold text-slate-100">{items.length}</p>
+        </div>
+        <div className="card-glow">
+          <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
+            <Receipt size={14} className="text-violet-400" />
+            Tổng lượt mua
+          </div>
+          <p className="text-2xl font-bold text-violet-300">{txData.totalTransactions ?? 0}</p>
+        </div>
+        <div className="card-glow">
+          <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
+            <Coins size={14} className="text-amber-400" />
+            Tổng doanh thu (Coins)
+          </div>
+          <p className="text-2xl font-bold text-amber-400">{(txData.totalRevenueCoins ?? 0).toLocaleString()}</p>
+        </div>
+      </div>
+
+      <div className="card-glow space-y-3">
+        <h3 className="font-semibold text-slate-200 flex items-center gap-2">
+          <Plus size={16} className="text-emerald-400" />
+          Thêm Map Mới Vào Shop
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <input
+            type="number"
+            min={0}
+            placeholder="Map ID"
+            className="input md:col-span-2 text-sm"
+            value={newMap.mapId}
+            onChange={e => setNewMap(prev => ({ ...prev, mapId: e.target.value }))}
+          />
+          <input
+            type="text"
+            placeholder="Tên Map (vd: Map 4: Underground)"
+            className="input md:col-span-5 text-sm"
+            value={newMap.name}
+            onChange={e => setNewMap(prev => ({ ...prev, name: e.target.value }))}
+          />
+          <input
+            type="number"
+            min={0}
+            placeholder="Giá (Coins)"
+            className="input md:col-span-2 text-sm"
+            value={newMap.price}
+            onChange={e => setNewMap(prev => ({ ...prev, price: e.target.value }))}
+          />
+          <label className="md:col-span-1 flex items-center gap-1.5 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={newMap.isActive}
+              onChange={e => setNewMap(prev => ({ ...prev, isActive: e.target.checked }))}
+            />
+            Bán
+          </label>
+          <div className="md:col-span-2 flex justify-end">
+            <button onClick={handleCreate} disabled={creating} className="btn-primary flex items-center gap-1.5 text-xs px-3 py-2">
+              <Plus size={13} />
+              {creating ? 'Đang thêm...' : 'Thêm Map'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="card-glow space-y-3">
+        <h3 className="font-semibold text-slate-200 flex items-center gap-2">
+          <ShoppingBag size={16} className="text-cyan-400" />
+          Danh Mục Map Đang Bán
+        </h3>
+        <div className="space-y-2">
+          {items.map(item => (
+            <div key={item.mapId} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3 rounded-lg bg-slate-800/60 border border-slate-700/50">
+              <div className="md:col-span-1 text-xs font-mono text-cyan-400">#{item.mapId}</div>
+              <div className="md:col-span-5">
+                <input
+                  type="text"
+                  className="input w-full text-sm"
+                  value={item.name}
+                  onChange={e => updateField(item.mapId, 'name', e.target.value)}
+                />
+              </div>
+              <div className="md:col-span-2">
+                <input
+                  type="number"
+                  min={0}
+                  className="input w-full text-sm font-mono"
+                  value={item.price}
+                  onChange={e => updateField(item.mapId, 'price', Number(e.target.value))}
+                />
+              </div>
+              <div className="md:col-span-2 flex items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={Boolean(item.isActive)}
+                  onChange={e => updateField(item.mapId, 'isActive', e.target.checked)}
+                />
+                Đang bán
+              </div>
+              <div className="md:col-span-2 flex justify-end gap-2">
+                <button
+                  onClick={() => handleSave(item)}
+                  disabled={savingId === item.mapId}
+                  className="btn-primary flex items-center gap-1.5 text-xs px-3 py-2"
+                >
+                  <Save size={13} />
+                  {savingId === item.mapId ? 'Đang lưu...' : 'Lưu'}
+                </button>
+                <button
+                  onClick={() => handleDelete(item.mapId)}
+                  className="btn-ghost text-rose-400 hover:text-rose-300 p-2"
+                  title="Xóa Map"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card-glow space-y-3">
+        <h3 className="font-semibold text-slate-200 flex items-center gap-2">
+          <Receipt size={16} className="text-violet-400" />
+          Lịch Sử Mua Hàng Gần Nhất
+        </h3>
+        {(txData.items?.length ?? 0) === 0 ? (
+          <p className="text-slate-500 text-sm py-6 text-center">Chưa có giao dịch nào.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="text-slate-400 border-b border-slate-700/60">
+                <tr>
+                  <th className="py-2 pr-3">Người chơi</th>
+                  <th className="py-2 px-2">Map</th>
+                  <th className="py-2 px-2 text-right">Giá</th>
+                  <th className="py-2 px-2 text-right">Số dư (Trước → Sau)</th>
+                  <th className="py-2 pl-2 text-right">Thời gian</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800">
+                {txData.items.map(tx => (
+                  <tr key={tx.transactionId} className="text-slate-300">
+                    <td className="py-2 pr-3 font-medium">{tx.username}</td>
+                    <td className="py-2 px-2">{tx.mapName}</td>
+                    <td className="py-2 px-2 text-right font-mono text-amber-400">-{tx.price}</td>
+                    <td className="py-2 px-2 text-right font-mono text-slate-400">
+                      {tx.coinsBefore} → <span className="text-emerald-400">{tx.coinsAfter}</span>
+                    </td>
+                    <td className="py-2 pl-2 text-right text-slate-400">
+                      {tx.purchasedAt ? new Date(tx.purchasedAt).toLocaleString('vi-VN') : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

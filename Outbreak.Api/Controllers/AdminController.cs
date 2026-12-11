@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Outbreak.Api.DTOs.Educational;
 using Outbreak.Api.Services;
+using Outbreak.Api.Services.Session;
 
 namespace Outbreak.Api.Controllers;
 
@@ -17,6 +18,8 @@ public class AdminController : ControllerBase
     private readonly IAiQuizService _ai;
     private readonly IMatchHistoryService _matches;
     private readonly EducationalService _educational;
+    private readonly ISessionCache _sessionCache;
+    private readonly ISessionConnectionManager _sessionConnections;
     private readonly ILogger<AdminController> _logger;
 
     [HttpGet("debug-set-admin/{uid}")]
@@ -43,12 +46,16 @@ public class AdminController : ControllerBase
         IAiQuizService ai,
         IMatchHistoryService matches,
         EducationalService educational,
+        ISessionCache sessionCache,
+        ISessionConnectionManager sessionConnections,
         ILogger<AdminController> logger)
     {
         _db = db;
         _ai = ai;
         _matches = matches;
         _educational = educational;
+        _sessionCache = sessionCache;
+        _sessionConnections = sessionConnections;
         _logger = logger;
     }
 
@@ -198,6 +205,12 @@ public class AdminController : ControllerBase
         }
 
         await docRef.UpdateAsync(updates);
+
+        _sessionCache.Invalidate(uid);
+        if (request.IsBanned)
+        {
+            await _sessionConnections.KickAsync(uid, "banned", "Tài khoản của bạn đã bị khóa.");
+        }
 
         // Best-effort sync with Firebase Auth (Firestore-only users should not fail)
         try

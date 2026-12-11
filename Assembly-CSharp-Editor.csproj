@@ -66,6 +66,7 @@
     <Compile Include="Assets\Editor\GameplayBuilders\ElectricPistolSetupEditor.cs" />
     <Compile Include="Assets\Editor\Migration\GenerateCircuitLevelsEditor.cs" />
     <Compile Include="Assets\Editor\Utilities\TaskWaypointSetupTool.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\ShopUILayoutFixer.cs" />
     <Compile Include="Assets\Editor\Windows\ProceduralMapGenerator.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\PlayerTalkingIndicatorEditor.cs" />
     <Compile Include="Assets\Script\Editor\StunOverlayUIBuilderEditor.cs" />

@@ -37,4 +37,8 @@ public class LoginResponseData
 {
     public string idToken;
     public UserProfileData profile;
+    public UserProfileData user;
+
+    public UserProfileData ResolvedProfile =>
+        profile != null && !string.IsNullOrEmpty(profile.uid) ? profile : user;
 }

@@ -1,7 +1,9 @@
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Google.Cloud.Firestore;
+using Outbreak.Api.Middleware;
 using Outbreak.Api.Services;
+using Outbreak.Api.Services.Session;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.RateLimiting;
@@ -82,9 +84,16 @@ builder.Services.AddSingleton(_ =>
     }.Build()
 );
 
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IOtpStore, MemoryOtpStore>();
+builder.Services.AddSingleton<ISessionCache, MemorySessionCache>();
+builder.Services.AddSingleton<ISessionConnectionManager, InMemorySessionConnectionManager>();
+
+builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IRequestAuthenticator, FirebaseRequestAuthenticator>();
 builder.Services.AddScoped<IMatchHistoryService, MatchHistoryService>();
+builder.Services.AddScoped<IShopService, ShopService>();
 
 builder.Services.AddHttpClient<IAiQuizService, GeminiAiQuizService>();
 builder.Services.AddScoped<EducationalService>();
@@ -121,6 +130,16 @@ builder.Services.AddRateLimiter(options =>
             new { error = "Quá nhiều yêu cầu. Vui lòng thử lại sau." },
             cancellationToken);
     };
+
+    options.AddPolicy("auth-otp", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
 
     options.AddPolicy("auth-general", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -190,6 +209,12 @@ app.UseExceptionHandler(errorApp =>
 });
 
 app.UseHttpsRedirection();
+
+app.UseWebSockets(new WebSocketOptions
+{
+    KeepAliveInterval = TimeSpan.FromSeconds(30)
+});
+app.UseMiddleware<SessionWebSocketMiddleware>();
 
 app.UseRateLimiter();
 

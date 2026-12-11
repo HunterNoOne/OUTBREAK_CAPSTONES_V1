@@ -20,6 +20,70 @@ public class AuthController : ControllerBase
         _logger      = logger;
     }
 
+    [HttpPost("register/send-otp")]
+    [EnableRateLimiting("auth-otp")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RegisterSendOtp([FromBody] RegisterSendOtpRequest request)
+    {
+        var (success, message) = await _authService.SendRegisterOtpAsync(request);
+        if (!success)
+            return BadRequest(new { error = message });
+
+        return Ok(new { message });
+    }
+
+    [HttpPost("register/confirm")]
+    [EnableRateLimiting("auth-general")]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> RegisterConfirm([FromBody] RegisterConfirmRequest request)
+    {
+        var (success, message, data) = await _authService.ConfirmRegisterAsync(request);
+        if (!success || data == null)
+            return BadRequest(new { error = message });
+
+        return Ok(data);
+    }
+
+    [HttpPost("forgot-password/send-otp")]
+    [EnableRateLimiting("auth-otp")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ForgotPasswordSendOtp([FromBody] ForgotPasswordSendOtpRequest request)
+    {
+        var (success, message) = await _authService.SendForgotPasswordOtpAsync(request);
+        if (!success)
+        {
+            if (string.Equals(message, AccountBannedException.DefaultMessage, StringComparison.Ordinal))
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = message });
+
+            return BadRequest(new { error = message });
+        }
+
+        return Ok(new { message });
+    }
+
+    [HttpPost("forgot-password/confirm")]
+    [EnableRateLimiting("auth-general")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ForgotPasswordConfirm([FromBody] ForgotPasswordConfirmRequest request)
+    {
+        var (success, message) = await _authService.ConfirmForgotPasswordAsync(request);
+        if (!success)
+        {
+            if (string.Equals(message, AccountBannedException.DefaultMessage, StringComparison.Ordinal))
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = message });
+
+            return BadRequest(new { error = message });
+        }
+
+        return Ok(new { message });
+    }
+
     [HttpPost("login")]
     [EnableRateLimiting("auth-general")]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
@@ -99,14 +163,5 @@ public class AuthController : ControllerBase
             _logger.LogError(ex, "Unexpected error during Google login: {Message}", ex.Message);
             return BadRequest(new { error = "Xác thực Google thất bại. Vui lòng thử lại." });
         }
-    }
-
-    [HttpPost("validate-session")]
-    [ProducesResponseType(typeof(ValidateSessionResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ValidateSession([FromBody] ValidateSessionRequest request)
-    {
-        var response = await _authService.ValidateSessionAsync(request);
-        return Ok(response);
     }
 }

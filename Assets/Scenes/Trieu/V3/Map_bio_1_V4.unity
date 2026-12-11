@@ -2965,7 +2965,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.02745098, g: 0.08235294, b: 0.13333334, a: 0.9}
+  m_Color: {r: 0.02745098, g: 0.08235294, b: 0.13333334, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -27658,7 +27658,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 5
   amplitude: 40
-  phase: 92456.164
+  phase: 92713.305
   scrollSpeed: 3
   lineThickness: 3.2
   resolution: 90
@@ -46613,7 +46613,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -103, y: 116}
+  m_AnchoredPosition: {x: -24, y: 116}
   m_SizeDelta: {x: 368, y: 312}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &955915371
@@ -54145,6 +54145,10 @@ PrefabInstance:
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
+    - target: {fileID: 435496971841998848, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_Color.a
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 620669826072647909, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_MatchWidthOrHeight
       value: 0.5
@@ -54453,6 +54457,10 @@ PrefabInstance:
     - target: {fileID: 3701004991446685369, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4294956636
+      objectReference: {fileID: 0}
+    - target: {fileID: 4663315178804552124, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -176
       objectReference: {fileID: 0}
     - target: {fileID: 4964476704779657984, guid: fb65e04cd9cb7cc4c8077338781f9dc3, type: 3}
       propertyPath: m_sharedMaterial
@@ -57647,7 +57655,7 @@ MonoBehaviour:
       m_Calls: []
   frequency: 3.5
   amplitude: 25
-  phase: 92456.164
+  phase: 92713.305
   scrollSpeed: 3
   lineThickness: 4
   resolution: 90

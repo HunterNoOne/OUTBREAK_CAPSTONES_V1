@@ -138,6 +138,7 @@
     <Compile Include="Assets\Script\DCA\AutoDoorController.cs" />
     <Compile Include="Assets\Script\Game\StatusTier.cs" />
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\Core\CircuitCellData.cs" />
+    <Compile Include="Assets\Script\Firebase\Session\ISessionTransport.cs" />
     <Compile Include="Assets\Script\Firebase\FirestoreManager.cs" />
     <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_Regression_FootprintPlacementPhysics.cs" />
@@ -380,6 +381,7 @@
     <Compile Include="Assets\Script\Firebase\ApiManager.Quiz.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_E2E_FullMatchFlow.cs" />
     <Compile Include="Assets\Script\Tasks\CameraRepairTask\CameraRepairInteraction.cs" />
+    <Compile Include="Assets\Script\Firebase\Session\WebSocketSessionTransport.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_DigitValidator.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\DoorInteractable.cs" />
     <Compile Include="Assets\Script\Game\ChemicalMixingStation.Vials.cs" />
@@ -446,6 +448,7 @@
     <Compile Include="Assets\Script\Minimap\MinimapController.cs" />
     <Compile Include="Assets\Script\Dev\GameCheatTool.cs" />
     <Compile Include="Assets\Script\Lobby\MapPreviewManager.cs" />
+    <Compile Include="Assets\Script\Firebase\Session\ExponentialBackoffPolicy.cs" />
     <Compile Include="Assets\Script\DCA\SecurityCameraManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshProFloatingText.cs" />
     <Compile Include="Assets\Script\Tasks\PasswordDoor\PasswordDoorUI.cs" />

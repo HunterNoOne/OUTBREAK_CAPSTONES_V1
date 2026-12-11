@@ -155,10 +155,10 @@ namespace Outbreak.Interaction.GeneratorPuzzle
             if (state != null && state.IsInfected)
             {
                 if (stunned) return string.Empty;
-                if (IsBioLeaking) return $"{gameObject.name} Bio-Leak Active";
-                if (!IsRepaired) return $"{gameObject.name} Inactive";
-                if (SabotageCooldownRemaining > 0f) return $"⏳ {gameObject.name} Protected ({Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
-                return $"Press [Q] Bio-Sabotage {gameObject.name} (+15 EXP)";
+                if (IsBioLeaking) return "Power Generator Bio-Leak Active";
+                if (!IsRepaired) return "Power Generator Inactive";
+                if (SabotageCooldownRemaining > 0f) return $"Power Generator Protected ({Mathf.CeilToInt(SabotageCooldownRemaining)}s)";
+                return "Press [Q] Bio-Sabotage Power Generator (+15 EXP)";
             }
 
             if (!IsRepaired && sessionMutex != null && sessionMutex.IsOccupiedByOther(ResolvePlayerRef(player)))
@@ -168,21 +168,20 @@ namespace Outbreak.Interaction.GeneratorPuzzle
 
             if (IsBioLeaking)
             {
-                return $"Hold [E] Fix Bio-Leak & Overpressure (8s)";
+                return "Hold [E] Fix Bio-Leak & Overpressure (8s)";
             }
 
-            // Tuân theo TaskDatabase: nếu có GameTaskObject nhưng chưa kích hoạt và chưa từng hoàn thành thì báo trạng thái
             var taskObj = GetComponent<GameTaskObject>();
             if (taskObj != null && TaskManager.Instance != null && !taskObj.IsTaskActive && !taskObj.IsCompleted && !IsRepaired)
             {
-                return $"⚠️ {gameObject.name} Locked";
+                return "Power Generator Locked";
             }
 
             if (IsRepaired)
             {
-                return $"{gameObject.name} Operational (100%)";
+                return "Power Generator Operational (100%)";
             }
-            return $"Press [E] Calibrate / Repair";
+            return "Press [E] Calibrate / Repair Power Generator";
         }
 
         public override bool CanInteract(PlayerController player)
@@ -342,11 +341,11 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         {
             if (isLeaking)
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚠️ WARNING: {gameObject.name} BIO-LEAK & OVERPRESSURE! POWER GRID CUT!", Color.red);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("WARNING: POWER GENERATOR BIO-LEAK & OVERPRESSURE! POWER GRID CUT!", Color.red);
             }
             else
             {
-                Outbreak.UI.ItemToastNotificationUI.ShowNotification($"⚡ BIO-LEAK FIXED: {gameObject.name} RESTORED! RECALIBRATE 3-STAGE GENERATOR!", Color.yellow);
+                Outbreak.UI.ItemToastNotificationUI.ShowNotification("BIO-LEAK FIXED: POWER GENERATOR RESTORED! RECALIBRATE 3-STAGE GENERATOR!", Color.yellow);
             }
         }
 

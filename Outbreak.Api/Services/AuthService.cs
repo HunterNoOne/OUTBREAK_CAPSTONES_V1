@@ -3,6 +3,7 @@ using System.Text.Json;
 using FirebaseAdmin.Auth;
 using Google.Cloud.Firestore;
 using Outbreak.Api.DTOs.Auth;
+using Outbreak.Api.Services.Session;
 
 namespace Outbreak.Api.Services;
 
@@ -21,18 +22,253 @@ public class AuthService : IAuthService
     private readonly FirestoreDb _firestoreDb;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _config;
+    private readonly ISessionCache _sessionCache;
+    private readonly ISessionConnectionManager _sessionConnections;
+    private readonly IEmailService _emailService;
+    private readonly IOtpStore _otpStore;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         FirestoreDb firestoreDb,
         IHttpClientFactory httpClientFactory,
         IConfiguration config,
+        ISessionCache sessionCache,
+        ISessionConnectionManager sessionConnections,
+        IEmailService emailService,
+        IOtpStore otpStore,
         ILogger<AuthService> logger)
     {
-        _firestoreDb       = firestoreDb;
-        _httpClientFactory = httpClientFactory;
-        _config            = config;
-        _logger            = logger;
+        _firestoreDb        = firestoreDb;
+        _httpClientFactory  = httpClientFactory;
+        _config             = config;
+        _sessionCache       = sessionCache;
+        _sessionConnections = sessionConnections;
+        _emailService       = emailService;
+        _otpStore           = otpStore;
+        _logger             = logger;
+    }
+
+    public async Task<(bool Success, string Message)> SendRegisterOtpAsync(RegisterSendOtpRequest request)
+    {
+        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
+        if (!AuthSecurityHelper.IsValidEmail(email))
+            return (false, "Địa chỉ email không hợp lệ.");
+
+        var (usernameValid, usernameError) = AuthSecurityHelper.ValidateOptionalUsername(request.Username);
+        if (!usernameValid)
+            return (false, usernameError);
+
+        try
+        {
+            await FirebaseAuth.DefaultInstance.GetUserByEmailAsync(email);
+            return (false, "Email này đã được đăng ký tài khoản. Vui lòng chuyển sang tab Đăng Nhập.");
+        }
+        catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
+        {
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error checking existing Firebase user for {Email}", email);
+            return (false, "Không thể kiểm tra thông tin email. Vui lòng thử lại sau.");
+        }
+
+        OtpIssueResult issue = _otpStore.IssueOtp(email, OtpPurpose.Register);
+        if (!issue.Success || string.IsNullOrEmpty(issue.Otp))
+            return (false, issue.ErrorMessage);
+
+        bool sent = await _emailService.SendOtpEmailAsync(email, issue.Otp, OtpPurpose.Register, request.Username);
+        if (!sent)
+        {
+            _otpStore.Remove(email, OtpPurpose.Register);
+            return (false, "Không thể gửi email xác thực OTP. Vui lòng thử lại sau.");
+        }
+
+        return (true, "Mã OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.");
+    }
+
+    public async Task<(bool Success, string Message, LoginResponse? Data)> ConfirmRegisterAsync(RegisterConfirmRequest request)
+    {
+        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
+        if (!AuthSecurityHelper.IsValidEmail(email))
+            return (false, "Địa chỉ email không hợp lệ.", null);
+
+        var (usernameValid, usernameError) = AuthSecurityHelper.ValidateOptionalUsername(request.Username);
+        if (!usernameValid)
+            return (false, usernameError, null);
+
+        var (passwordValid, passwordError) = AuthSecurityHelper.ValidatePassword(request.Password);
+        if (!passwordValid)
+            return (false, passwordError, null);
+
+        string otp = (request.Otp ?? string.Empty).Trim();
+        if (!AuthSecurityHelper.IsValidOtpFormat(otp))
+            return (false, "Mã OTP phải gồm 6 chữ số.", null);
+
+        OtpVerificationResult verification = _otpStore.VerifyAndConsume(email, OtpPurpose.Register, otp);
+        if (!verification.Success)
+            return (false, verification.ErrorMessage, null);
+
+        string displayName = string.IsNullOrWhiteSpace(request.Username)
+            ? AuthSecurityHelper.DeriveUsername(email)
+            : request.Username.Trim();
+
+        try
+        {
+            UserRecord createdUser = await FirebaseAuth.DefaultInstance.CreateUserAsync(new UserRecordArgs
+            {
+                Email = email,
+                Password = request.Password,
+                DisplayName = displayName,
+                EmailVerified = true
+            });
+
+            string uid = createdUser.Uid;
+            string sessionId = Guid.NewGuid().ToString("N");
+            var newUserDoc = AuthSecurityHelper.CreateDefaultUserDocument(
+                uid, displayName, email, null, sessionId, "password");
+
+            DocumentReference docRef = _firestoreDb.Collection("users").Document(uid);
+            await docRef.SetAsync(newUserDoc);
+            await SyncRoleCustomClaimAsync(uid, "Player", email);
+
+            var profile = new UserProfileDto(
+                uid,
+                displayName,
+                email,
+                (string)newUserDoc["avatarUrl"],
+                true,
+                sessionId,
+                "Player",
+                false,
+                1000,
+                new List<int> { 0 });
+
+            _logger.LogInformation("Registered new user uid={Uid}, email={Email}", uid, email);
+
+            var loginResult = await LoginWithEmailPasswordAsync(new LoginRequest(email, request.Password));
+            LoginResponse response = loginResult.Success && loginResult.Data != null
+                ? loginResult.Data
+                : new LoginResponse(string.Empty, profile);
+
+            return (true, "Đăng ký tài khoản thành công!", response);
+        }
+        catch (FirebaseAuthException ex)
+        {
+            _logger.LogWarning("Firebase CreateUserAsync failed for {Email}: {Code}", email, ex.AuthErrorCode);
+            return (false, AuthSecurityHelper.MapFirebaseAuthError(ex), null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error during ConfirmRegisterAsync for {Email}", email);
+            return (false, "Đăng ký tài khoản thất bại. Vui lòng thử lại sau.", null);
+        }
+    }
+
+    public async Task<(bool Success, string Message)> SendForgotPasswordOtpAsync(ForgotPasswordSendOtpRequest request)
+    {
+        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
+        if (!AuthSecurityHelper.IsValidEmail(email))
+            return (false, "Địa chỉ email không hợp lệ.");
+
+        UserRecord userRecord;
+        try
+        {
+            userRecord = await FirebaseAuth.DefaultInstance.GetUserByEmailAsync(email);
+        }
+        catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
+        {
+            return (false, "Tài khoản với email này không tồn tại.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error looking up Firebase user for forgot-password {Email}", email);
+            return (false, "Không thể kiểm tra thông tin tài khoản. Vui lòng thử lại sau.");
+        }
+
+        if (await IsAccountBannedAsync(userRecord))
+        {
+            _logger.LogWarning("Forgot-password OTP blocked for banned user uid={Uid}", userRecord.Uid);
+            return (false, AccountBannedException.DefaultMessage);
+        }
+
+        OtpIssueResult issue = _otpStore.IssueOtp(email, OtpPurpose.ResetPassword);
+        if (!issue.Success || string.IsNullOrEmpty(issue.Otp))
+            return (false, issue.ErrorMessage);
+
+        bool sent = await _emailService.SendOtpEmailAsync(email, issue.Otp, OtpPurpose.ResetPassword, userRecord.DisplayName);
+        if (!sent)
+        {
+            _otpStore.Remove(email, OtpPurpose.ResetPassword);
+            return (false, "Không thể gửi email xác thực OTP. Vui lòng thử lại sau.");
+        }
+
+        return (true, "Mã OTP đặt lại mật khẩu đã được gửi đến email của bạn.");
+    }
+
+    public async Task<(bool Success, string Message)> ConfirmForgotPasswordAsync(ForgotPasswordConfirmRequest request)
+    {
+        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
+        if (!AuthSecurityHelper.IsValidEmail(email))
+            return (false, "Địa chỉ email không hợp lệ.");
+
+        var (passwordValid, passwordError) = AuthSecurityHelper.ValidatePassword(request.NewPassword);
+        if (!passwordValid)
+            return (false, passwordError);
+
+        string otp = (request.Otp ?? string.Empty).Trim();
+        if (!AuthSecurityHelper.IsValidOtpFormat(otp))
+            return (false, "Mã OTP phải gồm 6 chữ số.");
+
+        UserRecord userRecord;
+        try
+        {
+            userRecord = await FirebaseAuth.DefaultInstance.GetUserByEmailAsync(email);
+        }
+        catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
+        {
+            return (false, "Tài khoản với email này không tồn tại.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error looking up Firebase user for password reset {Email}", email);
+            return (false, "Không thể kiểm tra thông tin tài khoản. Vui lòng thử lại sau.");
+        }
+
+        if (await IsAccountBannedAsync(userRecord))
+        {
+            _logger.LogWarning("Forgot-password confirm blocked for banned user uid={Uid}", userRecord.Uid);
+            return (false, AccountBannedException.DefaultMessage);
+        }
+
+        OtpVerificationResult verification = _otpStore.VerifyAndConsume(email, OtpPurpose.ResetPassword, otp);
+        if (!verification.Success)
+            return (false, verification.ErrorMessage);
+
+        try
+        {
+            await FirebaseAuth.DefaultInstance.UpdateUserAsync(new UserRecordArgs
+            {
+                Uid = userRecord.Uid,
+                Password = request.NewPassword
+            });
+
+            _logger.LogInformation("Password reset completed for uid={Uid}, email={Email}", userRecord.Uid, email);
+            return (true, "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to update password in Firebase for uid={Uid}", userRecord.Uid);
+            return (false, "Đặt lại mật khẩu thất bại. Vui lòng thử lại sau.");
+        }
+    }
+
+    private async Task<bool> IsAccountBannedAsync(UserRecord userRecord)
+    {
+        if (userRecord.Disabled)
+            return true;
+
+        DocumentSnapshot snap = await _firestoreDb.Collection("users").Document(userRecord.Uid).GetSnapshotAsync();
+        return snap.Exists && snap.TryGetValue<bool>("isBanned", out var isBanned) && isBanned;
     }
 
     public async Task<(bool Success, string Message, LoginResponse? Data)> LoginWithEmailPasswordAsync(LoginRequest request)
@@ -141,6 +377,12 @@ public class AuthService : IAuthService
             _logger.LogInformation("Updated user uid={Uid} with new activeSessionId={SessionId}", uid, newSessionId);
         }
 
+        _sessionCache.Set(uid, new UserSessionState(newSessionId, false));
+        await _sessionConnections.KickAsync(
+            uid,
+            "session_mismatch",
+            "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.");
+
         DocumentSnapshot finalSnap = await docRef.GetSnapshotAsync();
         return await BuildUserProfileFromSnapshotAsync(finalSnap, uid, isNewUser, newSessionId);
     }
@@ -203,49 +445,15 @@ public class AuthService : IAuthService
             await targetDocRef.SetAsync(newUser);
         }
 
+        string resolvedUid = targetDocRef.Id;
+        _sessionCache.Set(resolvedUid, new UserSessionState(newSessionId, false));
+        await _sessionConnections.KickAsync(
+            resolvedUid,
+            "session_mismatch",
+            "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.");
+
         DocumentSnapshot finalSnap = await targetDocRef.GetSnapshotAsync();
         return await BuildUserProfileFromSnapshotAsync(finalSnap, identity.Uid, isNewUser, newSessionId);
-    }
-
-    public async Task<ValidateSessionResponse> ValidateSessionAsync(ValidateSessionRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(request.Uid) || string.IsNullOrWhiteSpace(request.SessionId))
-            return new ValidateSessionResponse(false, "UID hoặc SessionId không hợp lệ.");
-
-        try
-        {
-            DocumentReference docRef = _firestoreDb.Collection("users").Document(request.Uid);
-            DocumentSnapshot snap = await docRef.GetSnapshotAsync();
-
-            if (!snap.Exists)
-                return new ValidateSessionResponse(false, "Người dùng không tồn tại.");
-
-            if (snap.TryGetValue<bool>("isBanned", out var isBanned) && isBanned)
-            {
-                _logger.LogWarning("Session validation rejected for banned user uid={Uid}", request.Uid);
-                return new ValidateSessionResponse(false, "Tài khoản của bạn đã bị khóa.", "banned");
-            }
-
-            if (!snap.TryGetValue<string>("activeSessionId", out var currentSessionId))
-            {
-                await docRef.UpdateAsync("activeSessionId", request.SessionId);
-                return new ValidateSessionResponse(true, "Session valid.");
-            }
-
-            if (string.Equals(currentSessionId, request.SessionId, StringComparison.Ordinal))
-            {
-                return new ValidateSessionResponse(true, "Session valid.");
-            }
-
-            _logger.LogWarning("Session mismatch for uid={Uid}. Incoming={Incoming}, Current={Current}", 
-                request.Uid, request.SessionId, currentSessionId);
-            return new ValidateSessionResponse(false, "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.", "session_mismatch");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error validating session for uid={Uid}", request.Uid);
-            return new ValidateSessionResponse(false, "Lỗi kiểm tra phiên đăng nhập.");
-        }
     }
 
     private sealed record VerifiedIdentity(string Uid, string Email, string DisplayName, string PhotoUrl, bool EmailVerified);

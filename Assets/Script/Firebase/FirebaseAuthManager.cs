@@ -25,6 +25,10 @@ public class FirebaseAuthManager : MonoBehaviour
     public static event Action<string>          OnOtpSendFailed;
     public static event Action<UserProfileData> OnRegisterSuccess;
     public static event Action<string>          OnRegisterFailed;
+    public static event Action<string>          OnForgotPasswordOtpSent;
+    public static event Action<string>          OnForgotPasswordOtpFailed;
+    public static event Action<string>          OnPasswordResetSuccess;
+    public static event Action<string>          OnPasswordResetFailed;
     public static event Action                  OnLogout;
 
     public static FirebaseAuthManager Instance { get; private set; }
@@ -395,101 +399,6 @@ public class FirebaseAuthManager : MonoBehaviour
         return false;
     }
 
-    public async void RegisterWithUsernamePassword(string username, string password)
-    {
-        try
-        {
-            if (!ValidateRegistrationUsername(username, out string cleanUsername, out string usernameError))
-            {
-                OnRegisterFailed?.Invoke(usernameError);
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
-            {
-                OnRegisterFailed?.Invoke("Password must have at least 6 characters.");
-                return;
-            }
-
-            if (!_firebaseReady || _auth == null)
-            {
-                OnRegisterFailed?.Invoke("Authentication system is not ready yet. Please try again in a moment.");
-                return;
-            }
-
-            string email = $"{cleanUsername.ToLowerInvariant()}@outbreak.local";
-            AuthResult result = await _auth.CreateUserWithEmailAndPasswordAsync(email, password);
-            if (result.User == null)
-            {
-                OnRegisterFailed?.Invoke("Account creation failed: Firebase returned no user.");
-                return;
-            }
-
-            // Update DisplayName before refreshing ID token so the token carries the name claim.
-            try
-            {
-                await result.User.UpdateUserProfileAsync(new UserProfile { DisplayName = cleanUsername });
-            }
-            catch (Exception exProfile)
-            {
-                Debug.LogWarning($"[FirebaseAuthManager] UpdateUserProfile non-blocking warning: {exProfile.Message}");
-            }
-
-            string idToken;
-            try
-            {
-                idToken = await result.User.TokenAsync(forceRefresh: true);
-            }
-            catch (Exception exToken)
-            {
-                Debug.LogError($"[FirebaseAuthManager] Failed to retrieve ID token after registration: {exToken.Message}");
-                AbortRegistration("Account created, but failed to obtain authentication token. Please log in.");
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(idToken))
-            {
-                AbortRegistration("Account created, but authentication token was empty. Please log in.");
-                return;
-            }
-
-            if (ApiManager.Instance == null)
-            {
-                AbortRegistration("Backend service is unavailable. Please try logging in again.");
-                return;
-            }
-
-            var (syncOk, syncMsg, syncedProfile) = await ApiManager.Instance.PostAuthVerifyWithDetailsAsync(idToken);
-            if (!syncOk || syncedProfile == null || string.IsNullOrEmpty(syncedProfile.uid))
-            {
-                Debug.LogError($"[FirebaseAuthManager] Backend sync failed after registration: {syncMsg}");
-                string errDetail = string.IsNullOrWhiteSpace(syncMsg) ? "Unable to sync profile with server." : syncMsg;
-                AbortRegistration($"Registration sync failed: {errDetail}");
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(syncedProfile.username))
-                syncedProfile.username = cleanUsername;
-
-            GameSession.CurrentUser = syncedProfile;
-            GameSession.FirebaseIdToken = idToken;
-            PlayerProfileManager.SetNickname(syncedProfile.username);
-
-            OnRegisterSuccess?.Invoke(syncedProfile);
-        }
-        catch (FirebaseException ex)
-        {
-            string msg = FriendlyError(ex);
-            Debug.LogWarning($"[FirebaseAuthManager] Registration failed: {msg}");
-            OnRegisterFailed?.Invoke(msg);
-        }
-        catch (Exception exGeneral)
-        {
-            Debug.LogError($"[FirebaseAuthManager] Registration exception: {exGeneral.Message}");
-            OnRegisterFailed?.Invoke($"Registration failed: {exGeneral.Message}");
-        }
-    }
-
     public async void SendRegisterOtp(string email, string username)
     {
         try
@@ -500,7 +409,7 @@ public class FirebaseAuthManager : MonoBehaviour
                 return;
             }
 
-            var (success, message) = await ApiManager.Instance.PostRegisterSendOtpAsync(email, username);
+            var (success, message) = await ApiManager.Instance.PostSendRegisterOtpAsync(email, username);
             if (success)
                 OnOtpSent?.Invoke(message);
             else
@@ -513,7 +422,7 @@ public class FirebaseAuthManager : MonoBehaviour
         }
     }
 
-    public async void ConfirmRegisterWithOtp(string email, string password, string username, string otp)
+    public async void ConfirmRegisterWithOtp(string email, string username, string password, string otp)
     {
         try
         {
@@ -523,11 +432,11 @@ public class FirebaseAuthManager : MonoBehaviour
                 return;
             }
 
-            var (success, message, profile) = await ApiManager.Instance.PostRegisterConfirmAsync(email, password, username, otp);
+            var (success, message, profile) = await ApiManager.Instance.PostConfirmRegisterAsync(email, username, password, otp);
             if (success && profile != null && !string.IsNullOrEmpty(profile.uid))
             {
-                string idToken = "";
-                if (_auth != null)
+                string idToken = GameSession.FirebaseIdToken;
+                if (_firebaseReady && _auth != null)
                 {
                     try
                     {
@@ -559,6 +468,52 @@ public class FirebaseAuthManager : MonoBehaviour
         {
             Debug.LogError($"[FirebaseAuthManager] ConfirmRegisterWithOtp exception: {ex.Message}");
             OnRegisterFailed?.Invoke("Registration failed due to a system error. Please try again.");
+        }
+    }
+
+    public async void SendForgotPasswordOtp(string email)
+    {
+        try
+        {
+            if (ApiManager.Instance == null)
+            {
+                OnForgotPasswordOtpFailed?.Invoke("Server is not ready. Please try again.");
+                return;
+            }
+
+            var (success, message) = await ApiManager.Instance.PostSendForgotPasswordOtpAsync(email);
+            if (success)
+                OnForgotPasswordOtpSent?.Invoke(message);
+            else
+                OnForgotPasswordOtpFailed?.Invoke(message);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[FirebaseAuthManager] SendForgotPasswordOtp exception: {ex.Message}");
+            OnForgotPasswordOtpFailed?.Invoke("Unable to send OTP code. Please try again.");
+        }
+    }
+
+    public async void ConfirmForgotPassword(string email, string otp, string newPassword)
+    {
+        try
+        {
+            if (ApiManager.Instance == null)
+            {
+                OnPasswordResetFailed?.Invoke("Server is not ready. Please try again.");
+                return;
+            }
+
+            var (success, message) = await ApiManager.Instance.PostConfirmForgotPasswordAsync(email, otp, newPassword);
+            if (success)
+                OnPasswordResetSuccess?.Invoke(message);
+            else
+                OnPasswordResetFailed?.Invoke(string.IsNullOrEmpty(message) ? "Password reset failed." : message);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[FirebaseAuthManager] ConfirmForgotPassword exception: {ex.Message}");
+            OnPasswordResetFailed?.Invoke("Password reset failed due to a system error. Please try again.");
         }
     }
 

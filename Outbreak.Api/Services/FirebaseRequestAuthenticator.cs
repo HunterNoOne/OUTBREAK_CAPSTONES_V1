@@ -1,5 +1,5 @@
 using FirebaseAdmin.Auth;
-using Google.Cloud.Firestore;
+using Outbreak.Api.Services.Session;
 
 namespace Outbreak.Api.Services;
 
@@ -7,12 +7,14 @@ public class FirebaseRequestAuthenticator : IRequestAuthenticator
 {
     private const string BearerPrefix = "Bearer ";
 
-    private readonly FirestoreDb _db;
+    private readonly ISessionCache _sessionCache;
     private readonly ILogger<FirebaseRequestAuthenticator> _logger;
 
-    public FirebaseRequestAuthenticator(FirestoreDb db, ILogger<FirebaseRequestAuthenticator> logger)
+    public FirebaseRequestAuthenticator(
+        ISessionCache sessionCache,
+        ILogger<FirebaseRequestAuthenticator> logger)
     {
-        _db = db;
+        _sessionCache = sessionCache;
         _logger = logger;
     }
 
@@ -28,18 +30,17 @@ public class FirebaseRequestAuthenticator : IRequestAuthenticator
         string? sessionId = request.Headers["X-Session-Id"].FirstOrDefault();
         if (string.IsNullOrEmpty(uid) || string.IsNullOrEmpty(sessionId)) return null;
 
-        DocumentSnapshot snap = await _db.Collection("users").Document(uid).GetSnapshotAsync();
-        bool isBanned = snap.Exists && snap.TryGetValue<bool>("isBanned", out var banned) && banned;
-        if (isBanned)
+        UserSessionState? state = await _sessionCache.GetAsync(uid, request.HttpContext.RequestAborted);
+        if (state is null) return null;
+
+        if (state.IsBanned)
         {
             _logger.LogWarning("Rejected session auth for banned user uid={Uid}", uid);
             return null;
         }
 
-        bool valid = snap.Exists
-            && snap.TryGetValue<string>("activeSessionId", out var activeSessionId)
-            && !string.IsNullOrEmpty(activeSessionId)
-            && activeSessionId == sessionId;
+        bool valid = !string.IsNullOrEmpty(state.ActiveSessionId)
+            && string.Equals(state.ActiveSessionId, sessionId, StringComparison.Ordinal);
         return valid ? uid : null;
     }
 
@@ -52,8 +53,8 @@ public class FirebaseRequestAuthenticator : IRequestAuthenticator
         try
         {
             FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(header[BearerPrefix.Length..].Trim());
-            DocumentSnapshot snap = await _db.Collection("users").Document(decoded.Uid).GetSnapshotAsync();
-            if (snap.Exists && snap.TryGetValue<bool>("isBanned", out var isBanned) && isBanned)
+            UserSessionState? state = await _sessionCache.GetAsync(decoded.Uid, request.HttpContext.RequestAborted);
+            if (state is { IsBanned: true })
             {
                 _logger.LogWarning("Rejected bearer auth for banned user uid={Uid}", decoded.Uid);
                 return null;
