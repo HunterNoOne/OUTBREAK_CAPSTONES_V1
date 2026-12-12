@@ -33,6 +33,8 @@ namespace Outbreak.Game
             public int Rescues { get; private set; }
             public int DownsInflicted { get; private set; }
             public int ConversionsInflicted { get; private set; }
+            public int QuizCorrectCount { get; private set; }
+            public int QuizWrongCount { get; private set; }
 
             public PlayerMatchRecord(string uid, string username, PlayerRole startingRole)
             {
@@ -54,6 +56,8 @@ namespace Outbreak.Game
             public void AddRescue() => Rescues++;
             public void AddDown() => DownsInflicted++;
             public void AddConversion() => ConversionsInflicted++;
+            public void AddQuizCorrect() => QuizCorrectCount++;
+            public void AddQuizWrong() => QuizWrongCount++;
 
             public bool StartedAsSurvivor => StartingRole == PlayerRole.Survivor;
             public bool EndedAsInfected => FinalRole == PlayerRole.Infected;
@@ -163,6 +167,7 @@ namespace Outbreak.Game
         }
 
         public void RecordTaskCompleted(PlayerRef player) => ApplyTo(player, r => r.AddTask());
+        public void RecordQuizAnswer(PlayerRef player, bool isCorrect) => ApplyTo(player, r => { if (isCorrect) r.AddQuizCorrect(); else r.AddQuizWrong(); });
         public void RecordRescue(PlayerRef player) => ApplyTo(player, r => r.AddRescue());
         public void RecordDownInflicted(PlayerRef player) => ApplyTo(player, r => r.AddDown());
 
@@ -366,7 +371,9 @@ namespace Outbreak.Game
                 tasksCompleted = record.TasksCompleted,
                 rescues = record.Rescues,
                 downsInflicted = record.DownsInflicted,
-                conversionsInflicted = record.ConversionsInflicted
+                conversionsInflicted = record.ConversionsInflicted,
+                quizCorrectCount = record.QuizCorrectCount,
+                quizWrongCount = record.QuizWrongCount
             };
         }
 

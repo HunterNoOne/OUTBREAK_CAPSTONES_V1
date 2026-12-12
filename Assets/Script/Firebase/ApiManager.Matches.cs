@@ -16,6 +16,8 @@ public class SubmitMatchPlayerData
     public int rescues;
     public int downsInflicted;
     public int conversionsInflicted;
+    public int quizCorrectCount;
+    public int quizWrongCount;
 }
 
 [Serializable]
@@ -61,6 +63,8 @@ public class PlayerMatchHistoryItem
     public bool isWin;
     public int coinsAwarded;
     public string endedAtUtc;
+    public int quizCorrectCount;
+    public int quizWrongCount;
 }
 
 [Serializable]

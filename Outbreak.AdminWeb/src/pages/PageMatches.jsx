@@ -82,6 +82,7 @@ export default function PageMatches() {
                 <th className="table-header text-left">Trận ID</th>
                 <th className="table-header text-left">Map / Mode</th>
                 <th className="table-header text-center">Người Chơi</th>
+                <th className="table-header text-center">Quiz (Đúng/Sai)</th>
                 <th className="table-header text-center">Phe Thắng</th>
                 <th className="table-header text-center">Thời Gian</th>
                 <th className="table-header text-right">Khi nào</th>
@@ -89,9 +90,9 @@ export default function PageMatches() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="table-cell text-center text-slate-500 py-12">Đang tải...</td></tr>
+                <tr><td colSpan={7} className="table-cell text-center text-slate-500 py-12">Đang tải...</td></tr>
               ) : matches.length === 0 ? (
-                <tr><td colSpan={6} className="table-cell text-center text-slate-500 py-12">
+                <tr><td colSpan={7} className="table-cell text-center text-slate-500 py-12">
                   Chưa có lịch sử trận nào. Thêm dữ liệu vào Firestore collection <code className="text-cyan-400">match_history</code>.
                 </td></tr>
               ) : matches.map(m => (
@@ -112,6 +113,11 @@ export default function PageMatches() {
                       <Users size={13} className="text-slate-500" />
                       <span>{m.playerCount ?? (m.players?.length ?? '—')}</span>
                     </div>
+                  </td>
+                  <td className="table-cell text-center font-mono text-xs">
+                    <span className="text-emerald-400">{m.quizTotalCorrect ?? 0}</span>
+                    <span className="text-slate-500"> / </span>
+                    <span className="text-rose-400">{m.quizTotalWrong ?? 0}</span>
                   </td>
                   <td className="table-cell text-center">
                     {m.winningFaction ? (

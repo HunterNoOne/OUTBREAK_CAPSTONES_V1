@@ -94,7 +94,9 @@ Stores completed multiplayer match telemetry, outcomes, and per-player performan
 | `survivorsEscapedCount` | `int` | Default: `0` | Number of escaped survivors |
 | `survivorsConvertedCount` | `int` | Default: `0` | Number of survivors converted to Infected |
 | `containmentRate` | `double` | Default: `0.0` | Containment performance metric |
-| `players` | `array<map>` | Required | Per-player records (`uid`, `username`, `startingRole`, `finalRole`, `outcome`, `tasksCompleted`, `rescues`, `downsInflicted`, `conversionsInflicted`, `coinsAwarded`) |
+| `quizTotalCorrect` | `int` | Default: `0` | Total quiz questions answered correctly in the match |
+| `quizTotalWrong` | `int` | Default: `0` | Total quiz questions answered incorrectly in the match |
+| `players` | `array<map>` | Required | Per-player records (`uid`, `username`, `startingRole`, `finalRole`, `outcome`, `tasksCompleted`, `rescues`, `downsInflicted`, `conversionsInflicted`, `quizCorrectCount`, `quizWrongCount`, `coinsAwarded`) |
 | `startedAt` | `timestamp` | Optional | Match start time |
 | `endedAt` | `timestamp` | Optional | Match end time |
 | `createdAt` | `timestamp` | Required | Record creation time |

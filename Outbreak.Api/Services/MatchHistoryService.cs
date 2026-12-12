@@ -139,6 +139,8 @@ public class MatchHistoryService : IMatchHistoryService
             ["survivorsConvertedCount"] = request.SurvivorsConvertedCount,
             ["survivorsEscapedCount"] = request.SurvivorsEscapedCount,
             ["containmentRate"] = MatchRewardCalculator.CalculateContainmentRate(request.SurvivorsEscapedCount, request.StartingSurvivorCount),
+            ["quizTotalCorrect"] = request.Players.Sum(p => Math.Max(0, p.QuizCorrectCount)),
+            ["quizTotalWrong"] = request.Players.Sum(p => Math.Max(0, p.QuizWrongCount)),
             ["playerCount"] = request.Players.Count,
             ["participantUids"] = participantUids,
             ["startedAt"] = MatchHistoryDocumentMapper.ToTimestamp(startedAt),

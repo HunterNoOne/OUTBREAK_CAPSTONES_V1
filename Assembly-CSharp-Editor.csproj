@@ -171,6 +171,7 @@
     <Compile Include="Assets\Editor\CustomInspectors\RoomPowerZoneEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\CraftingScenePlacement.cs" />
     <Compile Include="Assets\Editor\UIBuilders\OutbreakGraphicsSettingsSetup.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\MatchHistoryModalFixer.cs" />
     <Compile Include="Assets\Editor\Utilities\FixTMPFontAssetNames.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\CraftingContentBuilder.cs" />
     <Compile Include="Assets\Editor\Windows\MapV4PropSpawnPointSetupTool.cs" />

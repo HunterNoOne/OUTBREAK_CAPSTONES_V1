@@ -720,6 +720,7 @@ namespace Outbreak.Game
 
             int authoritativeCorrect = question.correctIndex;
             bool isCorrect = (selectedOption >= 0 && selectedOption == authoritativeCorrect);
+            MatchStatsTracker.GetOrCreate().RecordQuizAnswer(senderPlayer, isCorrect);
             if (isCorrect)
             {
                 EvacQuizTotalCorrect++;
