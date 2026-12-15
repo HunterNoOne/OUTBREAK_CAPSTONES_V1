@@ -16,18 +16,19 @@ namespace Outbreak.Inventory.ItemBehaviors
             var playerState = user.GetComponent<PlayerState>() ?? user.GetComponentInChildren<PlayerState>();
             if (playerState == null) return false;
 
+            var stamina = user.GetComponent<PlayerStamina>() ?? user.GetComponentInChildren<PlayerStamina>();
             bool isBleeding = playerState.CurrentDisease == DiseaseType.Bleeding;
             bool isInjured = playerState.DamagePercentage > 0.01f;
+            bool needsStamina = stamina != null && stamina.CurrentStamina < stamina.MaxStamina - 0.01f;
 
-            if (!isInjured && !isBleeding)
+            if (!isInjured && !isBleeding && !needsStamina)
             {
-                ItemToastNotificationUI.ShowNotification("Health is full (100%) and not bleeding!");
+                ItemToastNotificationUI.ShowNotification("Health and stamina are full and not bleeding!");
                 return false;
             }
 
             playerState.HealWithMedkit(40f);
 
-            var stamina = user.GetComponent<PlayerStamina>() ?? user.GetComponentInChildren<PlayerStamina>();
             if (stamina != null) stamina.RestoreStamina(20f);
 
             PlayHealSFX(user);

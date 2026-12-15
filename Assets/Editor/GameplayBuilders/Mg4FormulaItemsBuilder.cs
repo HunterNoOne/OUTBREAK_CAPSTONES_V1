@@ -23,7 +23,7 @@ public static class Mg4FormulaItemsBuilder
         if (!AssetDatabase.IsValidFolder("Assets/Prefab/Invertory/Items"))
             AssetDatabase.CreateFolder("Assets/Prefab/Invertory", "Items");
 
-        NetworkObject fragPrefab = BuildPaperPickupPrefab("Mg4FormulaFragment_Pickup", "item_mg4_formula_frag_1", "Mảnh Phiếu");
+        NetworkObject fragPrefab = BuildPaperPickupPrefab("Mg4FormulaFragment_Pickup", Mg4FormulaItems.Frag1, "Mảnh Phiếu");
         NetworkObject completePrefab = BuildPaperPickupPrefab("Mg4FormulaComplete_Pickup", Mg4FormulaItems.Complete, Mg4FormulaItems.CompleteDisplayName);
 
         Sprite icon1 = LoadFormulaIcon(1);

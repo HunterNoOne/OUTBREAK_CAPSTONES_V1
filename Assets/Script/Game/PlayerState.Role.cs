@@ -62,6 +62,12 @@ namespace OUTBREAK.Game
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RPC_OnConverted(PlayerRef convertedPlayer)
         {
+            if (Object != null && Object.HasInputAuthority
+                && OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen
+                && OUTBREAK.DCA.DCATabletScreenController.Instance != null)
+            {
+                OUTBREAK.DCA.DCATabletScreenController.Instance.CloseTablet();
+            }
             Debug.Log($"[PlayerState.Role] {convertedPlayer} đã biến thành Infected!");
         }
 

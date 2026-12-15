@@ -54,11 +54,6 @@ namespace Outbreak.Inventory.ItemBehaviors
 
             _nextAttackTimes[userId] = now + AttackCooldownSeconds;
 
-            if (playerCtrl != null)
-            {
-                playerCtrl.RPC_PlayWeaponAttack();
-            }
-
             PlaySwingSFX(user);
 
             Vector3 origin = user.transform.position + Vector3.up * 1.5f;

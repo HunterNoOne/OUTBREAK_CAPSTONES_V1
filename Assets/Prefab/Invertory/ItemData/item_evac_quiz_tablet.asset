@@ -17,7 +17,7 @@ MonoBehaviour:
   description: "Medical evacuation device with triage quiz protocol. Press [E] to toggle."
   icon: {fileID: 21300000, guid: a7c14a938b8d4f409540de68912ef101, type: 3}
   maxStack: 1
-  itemType: 1
+  itemType: 6
   actionType: 1
   equipSlot: 0
   equipPrefab: {fileID: 0}

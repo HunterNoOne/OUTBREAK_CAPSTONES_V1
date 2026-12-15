@@ -117,7 +117,7 @@ namespace Outbreak.Inventory.ItemBehaviors
                             impactNormal = h.normal != Vector3.zero ? h.normal : -forward;
                             Debug.Log($"<color=#00FFA3>[ElectricPistol]</color> Bắn trúng Infected Player: {targetPlayer.name}");
                             targetPlayer.ApplyNPCStun(StunDuration);
-                            StunVFX.Show(targetPlayer, StunDuration);
+                            targetPlayer.RPC_ShowStunVFX(StunDuration);
                             hitInfected = true;
                         }
                     }
