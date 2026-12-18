@@ -48,6 +48,7 @@ export const adminApi = {
   updateShopItem:      (mapId, data)=> api.put(`/api/admin/shop/items/${mapId}`, data).then(r => r.data),
   deleteShopItem:      (mapId)      => api.delete(`/api/admin/shop/items/${mapId}`).then(r => r.data),
   getShopTransactions: (limit = 50) => api.get('/api/admin/shop/transactions', { params: { limit } }).then(r => r.data),
+  getPayOsOrders:      (limit = 50) => api.get('/api/admin/shop/payments', { params: { limit } }).then(r => r.data),
   
   // Sentry Crash & Error Logs
   getSentryLogs: (limit = 30)  => api.get('/api/admin/logs', { params: { limit } }).then(r => r.data),

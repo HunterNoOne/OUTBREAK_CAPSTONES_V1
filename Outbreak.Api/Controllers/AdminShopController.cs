@@ -12,10 +12,12 @@ namespace Outbreak.Api.Controllers;
 public class AdminShopController : ControllerBase
 {
     private readonly IShopService _shopService;
+    private readonly IPayOsService _payOsService;
 
-    public AdminShopController(IShopService shopService)
+    public AdminShopController(IShopService shopService, IPayOsService payOsService)
     {
         _shopService = shopService;
+        _payOsService = payOsService;
     }
 
     [HttpGet("items")]
@@ -70,5 +72,11 @@ public class AdminShopController : ControllerBase
     public async Task<IActionResult> GetTransactions([FromQuery] int limit = 50, CancellationToken ct = default)
     {
         return Ok(await _shopService.GetAdminTransactionsAsync(limit, ct));
+    }
+
+    [HttpGet("payments")]
+    public async Task<IActionResult> GetPayOsOrders([FromQuery] int limit = 50, CancellationToken ct = default)
+    {
+        return Ok(await _payOsService.GetAdminOrdersAsync(limit, ct));
     }
 }

@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: item_dca_tablet
   m_EditorClassIdentifier: Assembly-CSharp::Outbreak.Inventory.ItemData
   itemId: item_dca_tablet
-  itemName: "DCA Tablet"
-  description: "Remote command device to operate security doors, power grids, and facility systems."
+  itemName: DCA Tablet
+  description: Remote command device to operate security doors, power grids, and
+    facility systems.
   icon: {fileID: -1390290529, guid: 634aa2d531d275044913ea6c2ba4a95b, type: 3}
   maxStack: 1
   itemType: 0
@@ -25,7 +26,7 @@ MonoBehaviour:
   dropPrefab: {fileID: 6355295997301748481, guid: fc863d87498c1b846aa6fc57b609089b, type: 3}
   throwForce: 10
   throwAngle: 15
-  heldPositionOffset: {x: -0.186, y: -0.022, z: -0.031}
-  heldRotationOffset: {x: 23.533, y: -5.306, z: 21.585}
+  heldPositionOffset: {x: -0.2497206, y: -0.0451017, z: -0.04584978}
+  heldRotationOffset: {x: 23.921, y: -3.95, z: 16.162}
   heldScale: 1
   animPose: 2

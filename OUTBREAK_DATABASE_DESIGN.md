@@ -146,6 +146,25 @@ Stores global in-match item spawn rules per map, served to Unity via `GET /api/a
 
 ---
 
+### 2.9 `payment_orders`
+Stores PayOS VietQR coin top-up orders and idempotent payment settlement records.
+
+| Field Name | Data Type | Key / Constraint | Description |
+|---|---|---|---|
+| `orderCode` | `long` | **PK** (Document ID) | Unique numeric PayOS order code |
+| `uid` | `string` | **FK** → `users.uid` | Buyer's Firebase UID |
+| `username` | `string` | Required | Snapshot of buyer's username |
+| `packageId` | `string` | Required | Coin pack ID (`coins_1000`, `coins_2500`, `coins_7000`) |
+| `amountVnd` | `int` | Required (`> 0`) | Order amount in VND |
+| `coins` | `int` | Required (`> 0`) | Coins credited upon `PAID` webhook |
+| `status` | `string` | Required | `PENDING` or `PAID` |
+| `checkoutUrl` | `string` | Optional | PayOS hosted checkout link |
+| `qrImageUrl` | `string` | Optional | VietQR image URL rendered in Unity |
+| `createdAt` | `timestamp` | Required | Order creation time |
+| `paidAt` | `timestamp` | Optional | Webhook settlement timestamp |
+
+---
+
 ## 3. Relationship Summary
 | Source | Multiplicity | Target | Relationship Type |
 |---|---|---|---|

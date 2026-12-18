@@ -47,70 +47,12 @@
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
-    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.ai.inference@9a123aee5df7\Runtime\Core\SourceGenerator\SourceGenerators.dll" />
-    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\SourceGenerators\netstandard2.0\EnumToLowerCase.dll" />
-    <Analyzer Include="C:\Users\TRIEU\OneDrive\Desktop\Marterial Game\OUTBREAK_CAPSTONES_V1\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Assets\Script\Editor\Stage3_FrequencyEditor.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\TacticalGeneratorPuzzleBuilderEditor.cs" />
-    <Compile Include="Assets\Script\Editor\Stage2_VoltageEditor.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\PhialMg4AssetsBuilder.cs" />
-    <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\InfectedVfxPrefabBuilder.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\SetupPlayerStatusHUD.cs" />
-    <Compile Include="Assets\Editor\Utilities\NetworkSessionMutexSetupTool.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\WalkingStickFixer.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskUIPrefabBuilder.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\QuizReviewLobbySetup.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\ElectricPistolSetupEditor.cs" />
-    <Compile Include="Assets\Editor\Migration\GenerateCircuitLevelsEditor.cs" />
-    <Compile Include="Assets\Editor\Utilities\TaskWaypointSetupTool.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\ShopUILayoutFixer.cs" />
-    <Compile Include="Assets\Editor\Windows\ProceduralMapGenerator.cs" />
-    <Compile Include="Assets\Editor\CustomInspectors\PlayerTalkingIndicatorEditor.cs" />
-    <Compile Include="Assets\Script\Editor\StunOverlayUIBuilderEditor.cs" />
-    <Compile Include="Assets\Script\Editor\HeldItemCardBuilderEditor.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\TacticalPlayerHUDBuilderEditor.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskSceneInstaller.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\ArmorySliderAnimatorBuilder.cs" />
-    <Compile Include="Assets\Editor\TransferShopToTrieuV3.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\FormulaOverlayUIBuilder.cs" />
-    <Compile Include="Assets\Editor\Utilities\ConvertFontsToStaticAtlas.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\LoadingScreenSetupEditor.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\SyncInfectedHitboxEditor.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\MinimapSetupEditor.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\PhialMg4FlowVerifier.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\GameSceneSetup.cs" />
-    <Compile Include="Assets\Editor\Tests\IconCaptureTest.cs" />
-    <Compile Include="Assets\Script\Editor\PipeTileEditor.cs" />
-    <Compile Include="Assets\Editor\Tests\Report5\TC07_VaccineSynthesisTests.cs" />
-    <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\InfectedDogMigration.cs" />
-    <Compile Include="Assets\Script\Editor\NV8BlenderStationSetup.cs" />
-    <Compile Include="Assets\Editor\CustomInspectors\CameraSlimeAssetCheck.cs" />
-    <Compile Include="Assets\Editor\Utilities\WinUILayoutPolishTool.cs" />
-    <Compile Include="Assets\Editor\Utilities\CleanBurstCacheUtility.cs" />
-    <Compile Include="Assets\Editor\Utilities\EvacuationWaypointSetupTool.cs" />
-    <Compile Include="Assets\Editor\MapBioLightingSetup.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\InfectedV2AnimationSetup.cs" />
-    <Compile Include="Assets\Editor\Windows\ItemDatabaseEditorWindow.cs" />
-    <Compile Include="Assets\Editor\Windows\MapEditorTools.cs" />
-    <Compile Include="Assets\Editor\Windows\VaccineLabSetupWindow.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\SettingsPrefabBuilder.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\InGameUISceneStylerEditor.cs" />
-    <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\WinScreenPrefabBuilder.cs" />
-    <Compile Include="Assets\Editor\Migration\SetupFootstepAudioEditor.cs" />
-    <Compile Include="Assets\Editor\Utilities\FixVietnameseFont.cs" />
-    <Compile Include="Assets\Editor\Tests\Report5\TC07_CircuitMinigameTests.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\LoginUIAlignmentFixer.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\TacticalMinimapBuilderEditor.cs" />
-    <Compile Include="Assets\Editor\GameplayBuilders\DCATabletItemBuilder.cs" />
-    <Compile Include="Assets\Script\Tasks\CircuitMinigame\Editor\CircuitCanvasBuilderEditor.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\PureLogicGuardsTests.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\GameTaskObjectEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\CreateCleanLoginUI.cs" />
+    <Compile Include="Assets\Script\Editor\Stage3_FrequencyEditor.cs" />
     <Compile Include="Assets\Editor\MapBioV4AudioSetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ScrapItemsBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\CraftingContentPreview.cs" />
@@ -119,35 +61,74 @@
     <Compile Include="Assets\Editor\Migration\SetupSquadScrollViewEditor.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\InventoryUIManagerEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InventoryUIBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\TacticalGeneratorPuzzleBuilderEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\PlantExampleBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\LobbyLayoutOptimizer.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\VictoryPlaylistEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\CreateCleanLobbyUI.cs" />
     <Compile Include="Assets\Editor\Utilities\OutbreakSceneOptimizer.cs" />
+    <Compile Include="Assets\Script\Editor\Stage2_VoltageEditor.cs" />
     <Compile Include="Assets\Editor\Tests\QA\HarnessMenu.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\PhialMg4AssetsBuilder.cs" />
+    <Compile Include="Assets\Script\Editor\Stage1_RoutingEditor.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\InfectedVfxPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\SetupPlayerStatusHUD.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\PlayerFeedbackPreview.cs" />
+    <Compile Include="Assets\Editor\Optimization\OutbreakOptimizationWindow.cs" />
+    <Compile Include="Assets\Editor\Utilities\NetworkSessionMutexSetupTool.cs" />
     <Compile Include="Assets\Editor\Utilities\InventoryBagButtonSetupTool.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\WalkingStickFixer.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskUIPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\QuizReviewLobbySetup.cs" />
     <Compile Include="Assets\Editor\UIBuilders\SurvivorVictoryPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\ElectricPistolSetupEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\Windows\PowerAndActsSetupWizard.cs" />
+    <Compile Include="Assets\Editor\Migration\GenerateCircuitLevelsEditor.cs" />
     <Compile Include="Assets\Editor\Migration\SetupItemAudioEditor.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\InfectedVitalsV2Preview.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InfectedVitalsV2Builder.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\InfectedVitalsV2Preview.cs" />
+    <Compile Include="Assets\Editor\Utilities\TaskWaypointSetupTool.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\ShopUILayoutFixer.cs" />
+    <Compile Include="Assets\Editor\Windows\ProceduralMapGenerator.cs" />
+    <Compile Include="Assets\Editor\CustomInspectors\PlayerTalkingIndicatorEditor.cs" />
+    <Compile Include="Assets\Script\Editor\StunOverlayUIBuilderEditor.cs" />
     <Compile Include="Assets\Script\Editor\ItemIconGenerator.cs" />
+    <Compile Include="Assets\Script\Editor\HeldItemCardBuilderEditor.cs" />
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\TacticalPlayerHUDBuilderEditor.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\TC06_RoleAssignmentTests.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskSceneInstaller.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\SingleDrawerInteractableEditor.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\ArmorySliderAnimatorBuilder.cs" />
+    <Compile Include="Assets\Editor\TransferShopToTrieuV3.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\FormulaOverlayUIBuilder.cs" />
     <Compile Include="Assets\Polytope Studio\Editor\FixPolytopeHDRPMaterials.cs" />
     <Compile Include="Assets\Script\Editor\ElectricPistolAmmoHUDBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\Utilities\ConvertFontsToStaticAtlas.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\LoadingScreenSetupEditor.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\SyncInfectedHitboxEditor.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\MinimapTaskValidatorEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\MinimapSetupEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\EvacuationSystemBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskAutoRebuild.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InfectedHudPreview.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\SetupDiseaseTierProfile.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\PhialMg4FlowVerifier.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\GameSceneSetup.cs" />
     <Compile Include="Assets\Editor\UIBuilders\RoomActionsSceneBuilder.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\CabinetDrawerInteractableEditor.cs" />
+    <Compile Include="Assets\Editor\Tests\IconCaptureTest.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\PlayerFeedbackAssetsBuilder.cs" />
+    <Compile Include="Assets\Editor\Optimization\ProjectAuditService.cs" />
     <Compile Include="Assets\Editor\Utilities\HDRPAutoMaterialSetup.cs" />
+    <Compile Include="Assets\Script\Editor\PipeTileEditor.cs" />
+    <Compile Include="Assets\Editor\Tests\Report5\TC07_VaccineSynthesisTests.cs" />
+    <Compile Include="Assets\Settings\TutorialInfo\Scripts\Editor\ReadmeEditor.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\InfectedDogMigration.cs" />
+    <Compile Include="Assets\Script\Editor\NV8BlenderStationSetup.cs" />
+    <Compile Include="Assets\Editor\CustomInspectors\CameraSlimeAssetCheck.cs" />
+    <Compile Include="Assets\Editor\Utilities\WinUILayoutPolishTool.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\MinimapInspectorEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\QuizUISetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\FixAndLinkBioDoorsEditor.cs" />
@@ -155,26 +136,46 @@
     <Compile Include="Assets\Editor\Migration\SetupZombieCrawlAnimatorEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\FourNewItemsBuilder.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\TC12_SabotageCooldownTests.cs" />
+    <Compile Include="Assets\Editor\Utilities\CleanBurstCacheUtility.cs" />
     <Compile Include="Assets\Editor\UIBuilders\QTEUISetup.cs" />
     <Compile Include="Assets\Script\Editor\UIItemInteractionBuilderEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InfectedHudPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\Utilities\EvacuationWaypointSetupTool.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\SecurityCameraSetupEditor.cs" />
+    <Compile Include="Assets\Editor\MapBioLightingSetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\Mg4FormulaItemsBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\NicknamePrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\InfectedV2AnimationSetup.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\TC09_MatchFlowIdempotencyTests.cs" />
+    <Compile Include="Assets\Editor\Windows\ItemDatabaseEditorWindow.cs" />
+    <Compile Include="Assets\Editor\Windows\MapEditorTools.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\MinimapCleanupEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\SettingsModalBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\Windows\VaccineLabSetupWindow.cs" />
     <Compile Include="Assets\Editor\Windows\TaskFlowTestControllerWindow.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\SettingsPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\WireOldLogicToNewUI.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\InGameUISceneStylerEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\TopUpModalSetup.cs" />
+    <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\WinScreenPrefabBuilder.cs" />
+    <Compile Include="Assets\Editor\Migration\SetupFootstepAudioEditor.cs" />
+    <Compile Include="Assets\Editor\Utilities\FixVietnameseFont.cs" />
+    <Compile Include="Assets\Editor\Tests\Report5\TC07_CircuitMinigameTests.cs" />
     <Compile Include="Assets\Editor\Windows\NPCEditorMenu.cs" />
     <Compile Include="Assets\Editor\UIBuilders\VoiceHUDSetupEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\LoginUIAlignmentFixer.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\TacticalMinimapBuilderEditor.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\RoomPowerZoneEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\CraftingScenePlacement.cs" />
     <Compile Include="Assets\Editor\UIBuilders\OutbreakGraphicsSettingsSetup.cs" />
+    <Compile Include="Assets\Script\Tasks\CircuitMinigame\Editor\CircuitCanvasBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\GameplayBuilders\DCATabletItemBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\MatchHistoryModalFixer.cs" />
     <Compile Include="Assets\Editor\Utilities\FixTMPFontAssetNames.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\CraftingContentBuilder.cs" />
     <Compile Include="Assets\Editor\Windows\MapV4PropSpawnPointSetupTool.cs" />
+    <Compile Include="Assets\Editor\Optimization\AssetOptimizationRules.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\StrongHealSetup.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -1444,12 +1445,12 @@
       <HintPath>C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\UnityReferenceAssemblies\unity-4.8-api\Facades\System.Xml.XPath.XDocument.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="UnityEngine.TestRunner">
-      <HintPath>Library\ScriptAssemblies\UnityEngine.TestRunner.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="UnityEditor.TestRunner">
       <HintPath>Library\ScriptAssemblies\UnityEditor.TestRunner.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TestRunner">
+      <HintPath>Library\ScriptAssemblies\UnityEngine.TestRunner.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualEffectGraph.Editor">
@@ -1460,8 +1461,16 @@
       <HintPath>Library\ScriptAssemblies\Unity.2D.Sprite.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityEditor.UI.Analytics">
+      <HintPath>Library\ScriptAssemblies\UnityEditor.UI.Analytics.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.TextMeshPro">
       <HintPath>Library\ScriptAssemblies\Unity.TextMeshPro.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.Rendering.LightTransport.Editor">
@@ -1472,24 +1481,40 @@
       <HintPath>Library\ScriptAssemblies\Unity.Services.Core.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.AI.Navigation">
+      <HintPath>Library\ScriptAssemblies\Unity.AI.Navigation.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.RenderPipelines.Core.ShaderLibrary">
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.ShaderLibrary.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.InputSystem.ForUI.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.InputSystem.ForUI.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="io.sentry.unity.runtime">
+      <HintPath>Library\ScriptAssemblies\io.sentry.unity.runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualScripting.SettingsProvider.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.SettingsProvider.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="PPv2URPConverters">
-      <HintPath>Library\ScriptAssemblies\PPv2URPConverters.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="Unity.AI.Navigation.Updater">
       <HintPath>Library\ScriptAssemblies\Unity.AI.Navigation.Updater.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.Timeline">
+      <HintPath>Library\ScriptAssemblies\Unity.Timeline.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.AI.Navigation.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.AI.Navigation.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityGLTF.Interactivity.VisualScripting.Export.Editor">
+      <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.Export.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.Animation.Rigging.Editor">
@@ -1502,174 +1527,6 @@
     </Reference>
     <Reference Include="UnityGLTF.Interactivity.VisualScripting.Editor">
       <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.Universal.2D.Runtime">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Universal.2D.Runtime.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="UnityGLTFEditor">
-      <HintPath>Library\ScriptAssemblies\UnityGLTFEditor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.AppUI.Undo">
-      <HintPath>Library\ScriptAssemblies\Unity.AppUI.Undo.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Services.Core.Components">
-      <HintPath>Library\ScriptAssemblies\Unity.Services.Core.Components.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.UnifiedRayTracing.Runtime">
-      <HintPath>Library\ScriptAssemblies\Unity.UnifiedRayTracing.Runtime.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Animation.Rigging">
-      <HintPath>Library\ScriptAssemblies\Unity.Animation.Rigging.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.InferenceEngine.MacBLAS">
-      <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.MacBLAS.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Services.Authentication">
-      <HintPath>Library\ScriptAssemblies\Unity.Services.Authentication.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Rider.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.Rider.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.AI.Navigation.Editor.ConversionSystem">
-      <HintPath>Library\ScriptAssemblies\Unity.AI.Navigation.Editor.ConversionSystem.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Services.Authentication.Server">
-      <HintPath>Library\ScriptAssemblies\Unity.Services.Authentication.Server.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.VisualScripting.Flow">
-      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Flow.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.InferenceEngine.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.TextMeshPro.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.TextMeshPro.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Services.Authentication.PlayerAccounts">
-      <HintPath>Library\ScriptAssemblies\Unity.Services.Authentication.PlayerAccounts.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.VisualStudio.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.VisualStudio.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="io.sentry.unity.editor">
-      <HintPath>Library\ScriptAssemblies\io.sentry.unity.editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.GPUDriven.Runtime">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.GPUDriven.Runtime.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.HighDefinition.Runtime">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.HighDefinition.Runtime.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.VisualScripting.State.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.State.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.Universal.Shaders">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Universal.Shaders.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.InputSystem.ForUI">
-      <HintPath>Library\ScriptAssemblies\Unity.InputSystem.ForUI.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="UnityEngine.UI">
-      <HintPath>Library\ScriptAssemblies\UnityEngine.UI.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Services.Core.Environments">
-      <HintPath>Library\ScriptAssemblies\Unity.Services.Core.Environments.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.Universal.Runtime">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Universal.Runtime.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.Universal.Config.Runtime">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Universal.Config.Runtime.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.AppUI">
-      <HintPath>Library\ScriptAssemblies\Unity.AppUI.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.Core.Editor.Shared">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Editor.Shared.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.InputSystem">
-      <HintPath>Library\ScriptAssemblies\Unity.InputSystem.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.AppUI.Redux">
-      <HintPath>Library\ScriptAssemblies\Unity.AppUI.Redux.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.InferenceEngine.ONNX.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.ONNX.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.Core.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.AppUI.Navigation">
-      <HintPath>Library\ScriptAssemblies\Unity.AppUI.Navigation.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="UnityEditor.UI.Analytics">
-      <HintPath>Library\ScriptAssemblies\UnityEditor.UI.Analytics.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.AI.Navigation">
-      <HintPath>Library\ScriptAssemblies\Unity.AI.Navigation.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.InputSystem.ForUI.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.InputSystem.ForUI.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="io.sentry.unity.runtime">
-      <HintPath>Library\ScriptAssemblies\io.sentry.unity.runtime.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.Universal.2D.Editor.Overrides">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Universal.2D.Editor.Overrides.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.RenderPipelines.Universal.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Universal.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.Timeline">
-      <HintPath>Library\ScriptAssemblies\Unity.Timeline.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="UnityGLTF.Interactivity.VisualScripting.Export.Editor">
-      <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.Export.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualScripting.Shared.Editor">
@@ -1688,6 +1545,10 @@
       <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.VisualScripting.Inspector.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityGLTFEditor">
+      <HintPath>Library\ScriptAssemblies\UnityGLTFEditor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.Burst.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Burst.Editor.dll</HintPath>
       <Private>False</Private>
@@ -1696,24 +1557,60 @@
       <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Core.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.Services.Core.Components">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Core.Components.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.Mathematics.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Mathematics.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.UnifiedRayTracing.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.UnifiedRayTracing.Runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.Services.Vivox.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Services.Vivox.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.Animation.Rigging">
+      <HintPath>Library\ScriptAssemblies\Unity.Animation.Rigging.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Services.Authentication">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Authentication.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Rider.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.Rider.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.AI.Navigation.Editor.ConversionSystem">
+      <HintPath>Library\ScriptAssemblies\Unity.AI.Navigation.Editor.ConversionSystem.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.Services.Core.Analytics">
       <HintPath>Library\ScriptAssemblies\Unity.Services.Core.Analytics.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.RenderPipelines.Core.Runtime">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
+    <Reference Include="Unity.Services.Authentication.Server">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Authentication.Server.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.AppUI.MVVM">
-      <HintPath>Library\ScriptAssemblies\Unity.AppUI.MVVM.dll</HintPath>
+    <Reference Include="Unity.VisualScripting.Flow">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Flow.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.TextMeshPro.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.Services.Authentication.PlayerAccounts">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Authentication.PlayerAccounts.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="UnityGLTF.Interactivity.VisualScripting.Runtime">
@@ -1728,20 +1625,36 @@
       <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.Flow.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.AppUI.Redux.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.AppUI.Redux.Editor.dll</HintPath>
+    <Reference Include="Unity.VisualStudio.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualStudio.Editor.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="io.sentry.unity.editor">
+      <HintPath>Library\ScriptAssemblies\io.sentry.unity.editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.Collections">
       <HintPath>Library\ScriptAssemblies\Unity.Collections.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.RenderPipelines.GPUDriven.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.GPUDriven.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.HighDefinition.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.HighDefinition.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.Timeline.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Timeline.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.AppUI.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.AppUI.Editor.dll</HintPath>
+    <Reference Include="Unity.VisualScripting.State.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.State.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualEffectGraph.Runtime">
@@ -1752,12 +1665,20 @@
       <HintPath>Library\ScriptAssemblies\Unity.Mathematics.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.InputSystem.ForUI">
+      <HintPath>Library\ScriptAssemblies\Unity.InputSystem.ForUI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>Library\ScriptAssemblies\UnityEngine.UI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.Multiplayer.Center.Common">
       <HintPath>Library\ScriptAssemblies\Unity.Multiplayer.Center.Common.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.RenderPipelines.HighDefinition.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.HighDefinition.Editor.dll</HintPath>
+    <Reference Include="Unity.Services.Core.Environments">
+      <HintPath>Library\ScriptAssemblies\Unity.Services.Core.Environments.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.Multiplayer.Center.Integrations">
@@ -1766,6 +1687,10 @@
     </Reference>
     <Reference Include="Unity.Burst">
       <HintPath>Library\ScriptAssemblies\Unity.Burst.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.HighDefinition.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.HighDefinition.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualScripting.Core.Editor">
@@ -1784,10 +1709,6 @@
       <HintPath>Library\ScriptAssemblies\Unity.Services.Vivox.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.InferenceEngine.Tokenization">
-      <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.Tokenization.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="UnityGLTFScripts">
       <HintPath>Library\ScriptAssemblies\UnityGLTFScripts.dll</HintPath>
       <Private>False</Private>
@@ -1800,10 +1721,6 @@
       <HintPath>Library\ScriptAssemblies\Unity.VisualScripting.State.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.AppUI.Navigation.Editor">
-      <HintPath>Library\ScriptAssemblies\Unity.AppUI.Navigation.Editor.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="Unity.Collections.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Collections.Editor.dll</HintPath>
       <Private>False</Private>
@@ -1812,20 +1729,20 @@
       <HintPath>Library\ScriptAssemblies\Unity.ShaderGraph.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.RenderPipeline.Universal.ShaderLibrary">
-      <HintPath>Library\ScriptAssemblies\Unity.RenderPipeline.Universal.ShaderLibrary.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
     <Reference Include="Unity.RenderPipelines.HighDefinition.Config.Runtime">
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.HighDefinition.Config.Runtime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Editor.Shared">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.Editor.Shared.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="UnityGLTF.Interactivity.Runtime">
       <HintPath>Library\ScriptAssemblies\UnityGLTF.Interactivity.Runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="Unity.InferenceEngine.iOSBLAS">
-      <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.iOSBLAS.dll</HintPath>
+    <Reference Include="Unity.InputSystem">
+      <HintPath>Library\ScriptAssemblies\Unity.InputSystem.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.Performance.Profile-Analyzer.Editor">
@@ -1838,10 +1755,6 @@
     </Reference>
     <Reference Include="UnityEditor.UI">
       <HintPath>Library\ScriptAssemblies\UnityEditor.UI.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Unity.InferenceEngine">
-      <HintPath>Library\ScriptAssemblies\Unity.InferenceEngine.dll</HintPath>
       <Private>False</Private>
     </Reference>
   </ItemGroup>

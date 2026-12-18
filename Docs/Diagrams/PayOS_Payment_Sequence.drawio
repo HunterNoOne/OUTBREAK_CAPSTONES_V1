@@ -1,0 +1,73 @@
+<mxfile host="app.diagrams.net" modified="2026-12-17T16:00:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="payos-seq" name="PayOS Payment Sequence">
+    <mxGraphModel dx="1400" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="p_actor" value="Player" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="65" y="40" width="30" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ll_actor" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="80" y="120" as="sourcePoint" /><mxPoint x="80" y="760" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="ll_unity" value=":LobbyTopUpModal" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="230" y="50" width="150" height="710" as="geometry" />
+        </mxCell>
+        <mxCell id="ll_api" value=":PaymentsController" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="490" y="50" width="160" height="710" as="geometry" />
+        </mxCell>
+        <mxCell id="ll_svc" value=":PayOsService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="760" y="50" width="140" height="710" as="geometry" />
+        </mxCell>
+        <mxCell id="ll_payos" value=":PayOS API v2" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="50" width="140" height="710" as="geometry" />
+        </mxCell>
+        <mxCell id="ll_db" value=":FirestoreDb" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1220" y="50" width="130" height="710" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m1" value="1: selectPackage(packageId)" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="80" y="160" as="sourcePoint" /><mxPoint x="305" y="160" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="2: POST /api/payments/payos/create-link" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="200" as="sourcePoint" /><mxPoint x="570" y="200" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="3: CreatePaymentLinkAsync(uid, packageId)" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="570" y="240" as="sourcePoint" /><mxPoint x="830" y="240" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="4: POST /v2/payment-requests (HMAC)" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="830" y="280" as="sourcePoint" /><mxPoint x="1070" y="280" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m5" value="5: checkoutUrl, bin, accountNumber" style="endArrow=open;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1070" y="320" as="sourcePoint" /><mxPoint x="830" y="320" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m6" value="6: SetAsync(payment_orders/orderCode, PENDING)" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="830" y="360" as="sourcePoint" /><mxPoint x="1285" y="360" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m7" value="7: CreatePayOsLinkResponse(qrImageUrl, orderCode)" style="endArrow=open;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="570" y="405" as="sourcePoint" /><mxPoint x="305" y="405" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m8" value="8: scanVietQR &amp; transfer()" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="80" y="460" as="sourcePoint" /><mxPoint x="1070" y="460" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="9: POST /api/payments/payos/webhook (HMAC)" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1070" y="510" as="sourcePoint" /><mxPoint x="570" y="510" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m10" value="10: ProcessWebhookAsync(payload)" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="570" y="550" as="sourcePoint" /><mxPoint x="830" y="550" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m11" value="11: RunTransactionAsync(PAID + creditCoins)" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="830" y="595" as="sourcePoint" /><mxPoint x="1285" y="595" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m12" value="12: GET /api/payments/payos/{orderCode}/status" style="endArrow=block;endFill=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="650" as="sourcePoint" /><mxPoint x="570" y="650" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m13" value="13: { status: PAID, currentCoins }" style="endArrow=open;dashed=1;html=1;strokeColor=#000000;fontColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="570" y="695" as="sourcePoint" /><mxPoint x="305" y="695" as="targetPoint" /></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

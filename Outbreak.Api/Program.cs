@@ -96,6 +96,7 @@ builder.Services.AddScoped<IMatchHistoryService, MatchHistoryService>();
 builder.Services.AddScoped<IShopService, ShopService>();
 
 builder.Services.AddHttpClient<IAiQuizService, GeminiAiQuizService>();
+builder.Services.AddHttpClient<IPayOsService, PayOsService>();
 builder.Services.AddScoped<EducationalService>();
 
 builder.Services.AddHttpClient();

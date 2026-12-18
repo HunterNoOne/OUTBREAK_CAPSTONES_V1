@@ -5,6 +5,7 @@ import { adminApi } from '../api';
 export default function PageShop() {
   const [items, setItems] = useState([]);
   const [txData, setTxData] = useState({ totalTransactions: 0, totalRevenueCoins: 0, items: [] });
+  const [payOsData, setPayOsData] = useState({ totalOrders: 0, paidOrders: 0, totalRevenueVnd: 0, items: [] });
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState(null);
   const [newMap, setNewMap] = useState({ mapId: '', name: '', price: 1000, isActive: true });
@@ -13,12 +14,14 @@ export default function PageShop() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [shopItems, transactions] = await Promise.all([
+      const [shopItems, transactions, payOsOrders] = await Promise.all([
         adminApi.getShopItems(),
         adminApi.getShopTransactions(50),
+        adminApi.getPayOsOrders(50).catch(() => ({ totalOrders: 0, paidOrders: 0, totalRevenueVnd: 0, items: [] })),
       ]);
       setItems(Array.isArray(shopItems) ? shopItems : []);
       setTxData(transactions || { totalTransactions: 0, totalRevenueCoins: 0, items: [] });
+      setPayOsData(payOsOrders || { totalOrders: 0, paidOrders: 0, totalRevenueVnd: 0, items: [] });
     } catch {
       setItems([]);
     } finally {
@@ -93,7 +96,7 @@ export default function PageShop() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div className="card-glow">
           <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
             <ShoppingBag size={14} className="text-cyan-400" />
@@ -104,16 +107,23 @@ export default function PageShop() {
         <div className="card-glow">
           <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
             <Receipt size={14} className="text-violet-400" />
-            Tổng lượt mua
+            Tổng lượt mua Map
           </div>
           <p className="text-2xl font-bold text-violet-300">{txData.totalTransactions ?? 0}</p>
         </div>
         <div className="card-glow">
           <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
             <Coins size={14} className="text-amber-400" />
-            Tổng doanh thu (Coins)
+            Doanh thu Map (Coins)
           </div>
           <p className="text-2xl font-bold text-amber-400">{(txData.totalRevenueCoins ?? 0).toLocaleString()}</p>
+        </div>
+        <div className="card-glow">
+          <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
+            <Coins size={14} className="text-emerald-400" />
+            Doanh thu PayOS ({payOsData.paidOrders ?? 0} đơn)
+          </div>
+          <p className="text-2xl font-bold text-emerald-400">{(payOsData.totalRevenueVnd ?? 0).toLocaleString()}đ</p>
         </div>
       </div>
 
@@ -249,6 +259,56 @@ export default function PageShop() {
                     </td>
                     <td className="py-2 pl-2 text-right text-slate-400">
                       {tx.purchasedAt ? new Date(tx.purchasedAt).toLocaleString('vi-VN') : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      <div className="card-glow space-y-3">
+        <h3 className="font-semibold text-slate-200 flex items-center gap-2">
+          <Coins size={16} className="text-emerald-400" />
+          Lịch Sử Nạp Coins (PayOS VietQR)
+        </h3>
+        {(payOsData.items?.length ?? 0) === 0 ? (
+          <p className="text-slate-500 text-sm py-6 text-center">Chưa có đơn nạp PayOS nào.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="text-slate-400 border-b border-slate-700/60">
+                <tr>
+                  <th className="py-2 pr-3">Mã đơn</th>
+                  <th className="py-2 px-2">Người chơi</th>
+                  <th className="py-2 px-2">Gói</th>
+                  <th className="py-2 px-2 text-right">Số tiền (VNĐ)</th>
+                  <th className="py-2 px-2 text-right">Coins</th>
+                  <th className="py-2 px-2 text-center">Trạng thái</th>
+                  <th className="py-2 pl-2 text-right">Thời gian</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800">
+                {payOsData.items.map(order => (
+                  <tr key={order.orderCode} className="text-slate-300">
+                    <td className="py-2 pr-3 font-mono text-cyan-400">#{order.orderCode}</td>
+                    <td className="py-2 px-2 font-medium">{order.username}</td>
+                    <td className="py-2 px-2">{order.packageId}</td>
+                    <td className="py-2 px-2 text-right font-mono text-emerald-400">{(order.amountVnd ?? 0).toLocaleString()}đ</td>
+                    <td className="py-2 px-2 text-right font-mono text-amber-400">+{order.coins}</td>
+                    <td className="py-2 px-2 text-center">
+                      <span className={`px-2 py-0.5 rounded-full border text-[11px] ${
+                        order.status === 'PAID'
+                          ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                          : order.status === 'EXPIRED' || order.status === 'CANCELLED'
+                            ? 'bg-slate-700/50 text-slate-400 border-slate-600/50'
+                            : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                      }`}>
+                        {order.status}
+                      </span>
+                    </td>
+                    <td className="py-2 pl-2 text-right text-slate-400">
+                      {order.createdAt ? new Date(order.createdAt).toLocaleString('vi-VN') : '—'}
                     </td>
                   </tr>
                 ))}
