@@ -1,5 +1,7 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
+using UnityEngine.SceneManagement;
 
 namespace OUTBREAK.Core
 {
@@ -45,19 +47,31 @@ namespace OUTBREAK.Core
         public const string PREF_ANISO_FILTERING = "Settings_AnisoFiltering";
         public const string PREF_ANTI_ALIASING   = "Settings_AntiAliasing";
 
-        public const GraphicsPreset DEFAULT_PRESET = GraphicsPreset.Low;
+        public const GraphicsPreset DEFAULT_PRESET = GraphicsPreset.Medium;
 
         public static GraphicsPreset CurrentPreset { get; private set; } = DEFAULT_PRESET;
-        public static ShadowQualityLevel CurrentShadowQuality { get; private set; } = ShadowQualityLevel.Low;
-        public static int CurrentTextureQuality { get; private set; } = 1;
-        public static AnisotropicFiltering CurrentAniso { get; private set; } = AnisotropicFiltering.Disable;
-        public static LODDetailLevel CurrentLODDetail { get; private set; } = LODDetailLevel.Low;
-        public static AntiAliasingMode CurrentAntiAliasing { get; private set; } = AntiAliasingMode.None;
+        public static ShadowQualityLevel CurrentShadowQuality { get; private set; } = ShadowQualityLevel.Medium;
+        public static int CurrentTextureQuality { get; private set; } = 0;
+        public static AnisotropicFiltering CurrentAniso { get; private set; } = AnisotropicFiltering.Enable;
+        public static LODDetailLevel CurrentLODDetail { get; private set; } = LODDetailLevel.Medium;
+        public static AntiAliasingMode CurrentAntiAliasing { get; private set; } = AntiAliasingMode.FXAA;
+
+        private static bool _sceneHookRegistered;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void InitializeGraphicsQuality()
         {
+            if (!_sceneHookRegistered)
+            {
+                SceneManager.sceneLoaded += OnSceneLoaded;
+                _sceneHookRegistered = true;
+            }
             ApplySettingsFromPrefs();
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            ApplyHDRPVisualsToScene();
         }
 
         public static void ApplySettingsFromPrefs()
@@ -97,6 +111,7 @@ namespace OUTBREAK.Core
         public static void ApplyPreset(GraphicsPreset preset, bool savePrefs = true)
         {
             CurrentPreset = preset;
+            ApplyQualityLevelForPreset(preset);
 
             switch (preset)
             {
@@ -169,7 +184,7 @@ namespace OUTBREAK.Core
                     break;
             }
 
-            ApplyAntiAliasingToCameras(CurrentAntiAliasing);
+            ApplyHDRPVisualsToScene();
 
             if (savePrefs && preset != GraphicsPreset.Custom)
             {
@@ -200,12 +215,29 @@ namespace OUTBREAK.Core
             else CurrentLODDetail = LODDetailLevel.High;
 
             QualitySettings.anisotropicFiltering = aniso;
-            ApplyAntiAliasingToCameras(aa);
+            ApplyHDRPVisualsToScene();
 
             if (savePrefs)
             {
                 SaveCurrentPrefs(GraphicsPreset.Custom);
             }
+        }
+
+        private static void ApplyQualityLevelForPreset(GraphicsPreset preset)
+        {
+            if (preset == GraphicsPreset.Custom || QualitySettings.names == null || QualitySettings.names.Length == 0)
+                return;
+
+            int targetLevel = preset switch
+            {
+                GraphicsPreset.VeryLow or GraphicsPreset.Low => 0,
+                GraphicsPreset.Medium => 1,
+                _ => 2
+            };
+
+            targetLevel = Mathf.Clamp(targetLevel, 0, QualitySettings.names.Length - 1);
+            if (QualitySettings.GetQualityLevel() != targetLevel)
+                QualitySettings.SetQualityLevel(targetLevel, applyExpensiveChanges: true);
         }
 
         private static void SaveCurrentPrefs(GraphicsPreset preset)
@@ -217,6 +249,59 @@ namespace OUTBREAK.Core
             PlayerPrefs.SetFloat(PREF_LOD_BIAS, QualitySettings.lodBias);
             PlayerPrefs.SetInt(PREF_ANISO_FILTERING, (int)QualitySettings.anisotropicFiltering);
             PlayerPrefs.SetInt(PREF_ANTI_ALIASING, (int)CurrentAntiAliasing);
+        }
+
+        public static void ApplyHDRPVisualsToScene()
+        {
+            ApplyAntiAliasingToCameras(CurrentAntiAliasing);
+            ApplyCameraFrameSettings();
+            ApplyVolumeShadowSettings();
+        }
+
+        private static void ApplyCameraFrameSettings()
+        {
+            bool enableSSAO = CurrentPreset >= GraphicsPreset.Medium;
+            bool enableSSR = CurrentPreset >= GraphicsPreset.Medium;
+            bool enableContactShadows = CurrentPreset >= GraphicsPreset.High;
+            bool enableBloom = CurrentPreset >= GraphicsPreset.Low;
+
+            var cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var cam in cameras)
+            {
+                if (cam == null) continue;
+                var hdData = cam.GetComponent<HDAdditionalCameraData>();
+                if (hdData == null) continue;
+
+                hdData.customRenderingSettings = true;
+
+                hdData.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.SSAO] = true;
+                hdData.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.SSAO, enableSSAO);
+
+                hdData.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.SSR] = true;
+                hdData.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.SSR, enableSSR);
+
+                hdData.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.ContactShadows] = true;
+                hdData.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.ContactShadows, enableContactShadows);
+
+                hdData.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.Bloom] = true;
+                hdData.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.Bloom, enableBloom);
+            }
+        }
+
+        private static void ApplyVolumeShadowSettings()
+        {
+            var volumes = Object.FindObjectsByType<Volume>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var volume in volumes)
+            {
+                if (volume == null || volume.profile == null) continue;
+                if (volume.profile.TryGet<HDShadowSettings>(out var shadowSettings))
+                {
+                    shadowSettings.maxShadowDistance.overrideState = true;
+                    shadowSettings.maxShadowDistance.value = QualitySettings.shadowDistance;
+                    shadowSettings.cascadeShadowSplitCount.overrideState = true;
+                    shadowSettings.cascadeShadowSplitCount.value = Mathf.Clamp(QualitySettings.shadowCascades, 1, 4);
+                }
+            }
         }
 
         public static void ApplyAntiAliasingToCameras(AntiAliasingMode aa)

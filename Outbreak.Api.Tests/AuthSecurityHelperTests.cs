@@ -93,4 +93,44 @@ public class AuthSecurityHelperTests
         Assert.Contains(expectedSubstring, msg);
         Assert.DoesNotContain("Firebase", msg, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void GenerateNumericOtp_ReturnsSixDigitNumericString()
+    {
+        string otp = AuthSecurityHelper.GenerateNumericOtp();
+        Assert.Equal(6, otp.Length);
+        Assert.True(AuthSecurityHelper.IsValidOtpFormat(otp));
+    }
+
+    [Fact]
+    public void GenerateNumericOtp_CustomLength_ReturnsExpectedLength()
+    {
+        string otp = AuthSecurityHelper.GenerateNumericOtp(8);
+        Assert.Equal(8, otp.Length);
+        Assert.True(AuthSecurityHelper.IsValidOtpFormat(otp, 8));
+    }
+
+    [Theory]
+    [InlineData("123456", "123456", true)]
+    [InlineData("123456", "654321", false)]
+    [InlineData("123456", "12345", false)]
+    [InlineData("", "123456", false)]
+    [InlineData(null, "123456", false)]
+    public void VerifyOtpConstantTime_MatchesExactStringsOnly(string? candidate, string? expected, bool shouldMatch)
+    {
+        Assert.Equal(shouldMatch, AuthSecurityHelper.VerifyOtpConstantTime(candidate, expected));
+    }
+
+    [Theory]
+    [InlineData("000000", true)]
+    [InlineData("987654", true)]
+    [InlineData("12345", false)]
+    [InlineData("1234567", false)]
+    [InlineData("12345a", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsValidOtpFormat_ValidatesSixDigits(string? otp, bool expected)
+    {
+        Assert.Equal(expected, AuthSecurityHelper.IsValidOtpFormat(otp));
+    }
 }

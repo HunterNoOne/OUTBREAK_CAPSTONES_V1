@@ -14,8 +14,9 @@ public partial class ApiManager : MonoBehaviour
     [Serializable] private class LoginRequestData { public string email; public string password; }
     [Serializable] private class IdTokenRequestData { public string idToken; }
     [Serializable] private class RegisterSendOtpRequestData { public string email; public string username; }
-    [Serializable] private class RegisterConfirmRequestData { public string email; public string password; public string username; public string otp; }
-    [Serializable] private class ValidateSessionRequestData { public string uid; public string sessionId; }
+    [Serializable] private class RegisterConfirmRequestData { public string email; public string username; public string password; public string otp; }
+    [Serializable] private class ForgotPasswordSendOtpRequestData { public string email; }
+    [Serializable] private class ForgotPasswordConfirmRequestData { public string email; public string otp; public string newPassword; }
 
     private static ApiManager _instance;
     public static ApiManager Instance
@@ -98,7 +99,8 @@ public partial class ApiManager : MonoBehaviour
         try
         {
             LoginResponseData loginData = JsonUtility.FromJson<LoginResponseData>(responseText);
-            if (loginData == null || loginData.profile == null || string.IsNullOrEmpty(loginData.profile.uid))
+            UserProfileData profile = loginData?.ResolvedProfile;
+            if (profile == null || string.IsNullOrEmpty(profile.uid))
             {
                 UserProfileData directProfile = JsonUtility.FromJson<UserProfileData>(responseText);
                 if (directProfile != null && !string.IsNullOrEmpty(directProfile.uid))
@@ -114,7 +116,6 @@ public partial class ApiManager : MonoBehaviour
                 return (false, "Invalid data response from server.", null);
             }
 
-            UserProfileData profile = loginData.profile;
             if (profile.isBanned)
             {
                 Debug.LogWarning($"[ApiManager] Login blocked: uid={profile.uid} is banned.");
@@ -158,49 +159,57 @@ public partial class ApiManager : MonoBehaviour
         return await SendAuthRequestWithDetailsAsync(url, body, idToken);
     }
 
-    public async Task<(bool success, string message)> PostRegisterSendOtpAsync(string email, string username)
+    public async Task<(bool success, string message)> PostSendRegisterOtpAsync(string email, string username)
     {
-        string url = $"{GetBaseUrl()}/api/auth/register-send-otp";
+        string url = $"{GetBaseUrl()}/api/auth/register/send-otp";
         string body = JsonUtility.ToJson(new RegisterSendOtpRequestData { email = email ?? "", username = username ?? "" });
 
         var (ok, _, responseText, err) = await SendJsonPostAsync(url, body);
         if (!ok)
         {
-            Debug.LogError($"[ApiManager] SendOtp failed: {err}");
+            Debug.LogError($"[ApiManager] SendRegisterOtp failed: {err}");
             return (false, err);
         }
 
-        Debug.Log($"[ApiManager] SendOtp success: {responseText}");
-        return (true, "An OTP verification code has been sent to your email.");
+        string message = ExtractErrorMessage(responseText, "An OTP verification code has been sent to your email.");
+        Debug.Log($"[ApiManager] SendRegisterOtp success: {responseText}");
+        return (true, message);
     }
 
-    public async Task<(bool success, string message, UserProfileData profile)> PostRegisterConfirmAsync(
-        string email, string password, string username, string otp)
+    public async Task<(bool success, string message, UserProfileData profile)> PostConfirmRegisterAsync(
+        string email, string username, string password, string otp)
     {
-        string url = $"{GetBaseUrl()}/api/auth/register-confirm";
+        string url = $"{GetBaseUrl()}/api/auth/register/confirm";
         string body = JsonUtility.ToJson(new RegisterConfirmRequestData
         {
             email = email ?? "",
-            password = password ?? "",
             username = username ?? "",
+            password = password ?? "",
             otp = otp ?? ""
         });
 
         var (ok, _, responseText, err) = await SendJsonPostAsync(url, body);
         if (!ok)
         {
-            Debug.LogError($"[ApiManager] RegisterConfirm failed: {err}");
+            Debug.LogError($"[ApiManager] ConfirmRegister failed: {err}");
             return (false, err, null);
         }
 
         try
         {
-            UserProfileData profile = JsonUtility.FromJson<UserProfileData>(responseText);
+            LoginResponseData loginData = JsonUtility.FromJson<LoginResponseData>(responseText);
+            UserProfileData profile = loginData?.ResolvedProfile;
+            if (profile == null || string.IsNullOrEmpty(profile.uid))
+                profile = JsonUtility.FromJson<UserProfileData>(responseText);
+
             if (profile == null || string.IsNullOrEmpty(profile.uid))
                 return (false, "Invalid user data response from server.", null);
 
             GameSession.CurrentUser = profile;
-            Debug.Log($"[ApiManager] RegisterConfirm success: uid={profile.uid}, username={profile.username}");
+            if (!string.IsNullOrEmpty(loginData?.idToken))
+                GameSession.FirebaseIdToken = loginData.idToken;
+
+            Debug.Log($"[ApiManager] ConfirmRegister success: uid={profile.uid}, username={profile.username}");
             return (true, "Account registered successfully!", profile);
         }
         catch (Exception ex)
@@ -209,40 +218,51 @@ public partial class ApiManager : MonoBehaviour
         }
     }
 
-    public async Task<(bool isValid, string message)> PostValidateSessionAsync(string uid, string sessionId)
+    public async Task<(bool success, string message)> PostSendForgotPasswordOtpAsync(string email)
     {
-        if (string.IsNullOrEmpty(uid) || string.IsNullOrEmpty(sessionId))
-        {
-            Debug.LogWarning($"[ApiManager] ValidateSession skipped: uid='{uid}', sessionId='{sessionId}'");
-            return (false, "UID or SessionId is empty.");
-        }
-
-        string url = $"{GetBaseUrl()}/api/auth/validate-session";
-        string body = JsonUtility.ToJson(new ValidateSessionRequestData { uid = uid, sessionId = sessionId });
+        string url = $"{GetBaseUrl()}/api/auth/forgot-password/send-otp";
+        string body = JsonUtility.ToJson(new ForgotPasswordSendOtpRequestData { email = email ?? "" });
 
         var (ok, _, responseText, err) = await SendJsonPostAsync(url, body);
-        Debug.Log($"[ApiManager] ValidateSession response: {responseText}");
-
         if (!ok)
         {
-            Debug.LogError($"[ApiManager] ValidateSession request failed: {err}");
-            // Treat network errors as valid so connectivity hiccups do not kick active players.
-            return (true, "Network error - assuming valid.");
+            Debug.LogError($"[ApiManager] SendForgotPasswordOtp failed: {err}");
+            return (false, err);
         }
 
-        try
-        {
-            bool isValid = responseText.IndexOf("\"isValid\":true", StringComparison.OrdinalIgnoreCase) >= 0
-                        || responseText.IndexOf("\"isValid\": true", StringComparison.OrdinalIgnoreCase) >= 0;
-            Debug.Log($"[ApiManager] ValidateSession isValid={isValid}");
-            return (isValid, isValid ? "OK" : "Invalid session.");
-        }
-        catch (Exception ex)
-        {
-            Debug.LogError($"[ApiManager] ValidateSession parse error: {ex.Message}");
-            return (true, "Parse error - assuming valid.");
-        }
+        string message = ExtractErrorMessage(responseText, "An OTP verification code has been sent to your email.");
+        Debug.Log($"[ApiManager] SendForgotPasswordOtp success: {responseText}");
+        return (true, message);
     }
+
+    public async Task<(bool success, string message)> PostConfirmForgotPasswordAsync(string email, string otp, string newPassword)
+    {
+        string url = $"{GetBaseUrl()}/api/auth/forgot-password/confirm";
+        string body = JsonUtility.ToJson(new ForgotPasswordConfirmRequestData
+        {
+            email = email ?? "",
+            otp = otp ?? "",
+            newPassword = newPassword ?? ""
+        });
+
+        var (ok, _, responseText, err) = await SendJsonPostAsync(url, body);
+        if (!ok)
+        {
+            Debug.LogError($"[ApiManager] ConfirmForgotPassword failed: {err}");
+            return (false, err);
+        }
+
+        string message = ExtractErrorMessage(responseText, "Password has been reset successfully.");
+        Debug.Log($"[ApiManager] ConfirmForgotPassword success: {responseText}");
+        return (true, message);
+    }
+
+    public Task<(bool success, string message)> PostRegisterSendOtpAsync(string email, string username) =>
+        PostSendRegisterOtpAsync(email, username);
+
+    public Task<(bool success, string message, UserProfileData profile)> PostRegisterConfirmAsync(
+        string email, string password, string username, string otp) =>
+        PostConfirmRegisterAsync(email, username, password, otp);
 
     public async Task<PurchaseMapResponseData> PurchaseMapAsync(int mapId)
     {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Caching.Memory;
 using Outbreak.Api.DTOs.Auth;
 using Outbreak.Api.Services;
 
@@ -20,6 +21,9 @@ public class FakeAuthUser
 public class FakeAuthService : IAuthService
 {
     public ConcurrentDictionary<string, FakeAuthUser> Users { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public ConcurrentDictionary<string, string> LastIssuedOtps { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly MemoryOtpStore _otpStore = new(new MemoryCache(new MemoryCacheOptions()));
 
     public void AddUser(string email, string password, string username, string role = "Player", bool isBanned = false, string? uid = null)
     {
@@ -33,6 +37,115 @@ public class FakeAuthService : IAuthService
             IsBanned = isBanned
         };
         Users[user.Email] = user;
+    }
+
+    public Task<(bool Success, string Message)> SendRegisterOtpAsync(RegisterSendOtpRequest request)
+    {
+        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
+        if (!AuthSecurityHelper.IsValidEmail(email))
+            return Task.FromResult((false, "Địa chỉ email không hợp lệ."));
+
+        var (usernameValid, usernameError) = AuthSecurityHelper.ValidateOptionalUsername(request.Username);
+        if (!usernameValid)
+            return Task.FromResult((false, usernameError));
+
+        if (Users.ContainsKey(email))
+            return Task.FromResult((false, "Email này đã được đăng ký tài khoản. Vui lòng chuyển sang tab Đăng Nhập."));
+
+        var issued = _otpStore.IssueOtp(email, OtpPurpose.Register);
+        if (!issued.Success || string.IsNullOrEmpty(issued.Otp))
+            return Task.FromResult((false, issued.ErrorMessage));
+
+        LastIssuedOtps[$"{OtpPurpose.Register}:{email}"] = issued.Otp;
+        return Task.FromResult((true, "Mã OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư."));
+    }
+
+    public Task<(bool Success, string Message, LoginResponse? Data)> ConfirmRegisterAsync(RegisterConfirmRequest request)
+    {
+        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
+        if (!AuthSecurityHelper.IsValidEmail(email))
+            return Task.FromResult<(bool, string, LoginResponse?)>((false, "Địa chỉ email không hợp lệ.", null));
+
+        var (passwordValid, passwordError) = AuthSecurityHelper.ValidatePassword(request.Password);
+        if (!passwordValid)
+            return Task.FromResult<(bool, string, LoginResponse?)>((false, passwordError, null));
+
+        string otp = (request.Otp ?? string.Empty).Trim();
+        if (!AuthSecurityHelper.IsValidOtpFormat(otp))
+            return Task.FromResult<(bool, string, LoginResponse?)>((false, "Mã OTP phải gồm 6 chữ số.", null));
+
+        var verification = _otpStore.VerifyAndConsume(email, OtpPurpose.Register, otp);
+        if (!verification.Success)
+            return Task.FromResult<(bool, string, LoginResponse?)>((false, verification.ErrorMessage, null));
+
+        string username = string.IsNullOrWhiteSpace(request.Username)
+            ? AuthSecurityHelper.DeriveUsername(email)
+            : request.Username.Trim();
+
+        AddUser(email, request.Password, username);
+        var user = Users[email];
+
+        var profile = new UserProfileDto(
+            Uid: user.Uid,
+            Username: user.Username,
+            Email: user.Email,
+            AvatarUrl: AuthSecurityHelper.BuildDefaultAvatarUrl(user.Username),
+            IsNewUser: true,
+            SessionId: user.ActiveSessionId,
+            Role: user.Role,
+            IsBanned: user.IsBanned
+        );
+
+        var response = new LoginResponse($"fake-jwt-token-{user.Uid}", profile);
+        return Task.FromResult<(bool, string, LoginResponse?)>((true, "Đăng ký tài khoản thành công!", response));
+    }
+
+    public Task<(bool Success, string Message)> SendForgotPasswordOtpAsync(ForgotPasswordSendOtpRequest request)
+    {
+        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
+        if (!AuthSecurityHelper.IsValidEmail(email))
+            return Task.FromResult((false, "Địa chỉ email không hợp lệ."));
+
+        if (!Users.TryGetValue(email, out var user))
+            return Task.FromResult((false, "Tài khoản với email này không tồn tại."));
+
+        if (user.IsBanned)
+            return Task.FromResult((false, AccountBannedException.DefaultMessage));
+
+        var issued = _otpStore.IssueOtp(email, OtpPurpose.ResetPassword);
+        if (!issued.Success || string.IsNullOrEmpty(issued.Otp))
+            return Task.FromResult((false, issued.ErrorMessage));
+
+        LastIssuedOtps[$"{OtpPurpose.ResetPassword}:{email}"] = issued.Otp;
+        return Task.FromResult((true, "Mã OTP đặt lại mật khẩu đã được gửi đến email của bạn."));
+    }
+
+    public Task<(bool Success, string Message)> ConfirmForgotPasswordAsync(ForgotPasswordConfirmRequest request)
+    {
+        string email = AuthSecurityHelper.NormalizeEmail(request.Email);
+        if (!AuthSecurityHelper.IsValidEmail(email))
+            return Task.FromResult((false, "Địa chỉ email không hợp lệ."));
+
+        var (passwordValid, passwordError) = AuthSecurityHelper.ValidatePassword(request.NewPassword);
+        if (!passwordValid)
+            return Task.FromResult((false, passwordError));
+
+        string otp = (request.Otp ?? string.Empty).Trim();
+        if (!AuthSecurityHelper.IsValidOtpFormat(otp))
+            return Task.FromResult((false, "Mã OTP phải gồm 6 chữ số."));
+
+        if (!Users.TryGetValue(email, out var user))
+            return Task.FromResult((false, "Tài khoản với email này không tồn tại."));
+
+        if (user.IsBanned)
+            return Task.FromResult((false, AccountBannedException.DefaultMessage));
+
+        var verification = _otpStore.VerifyAndConsume(email, OtpPurpose.ResetPassword, otp);
+        if (!verification.Success)
+            return Task.FromResult((false, verification.ErrorMessage));
+
+        user.Password = request.NewPassword;
+        return Task.FromResult((true, "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới."));
     }
 
     public Task<(bool Success, string Message, LoginResponse? Data)> LoginWithEmailPasswordAsync(LoginRequest request)
@@ -100,26 +213,5 @@ public class FakeAuthService : IAuthService
 
         var profile = new UserProfileDto("google-uid", "GoogleUser", "google@outbreak.local", "", false, "session-google");
         return Task.FromResult(profile);
-    }
-
-    public Task<ValidateSessionResponse> ValidateSessionAsync(ValidateSessionRequest request)
-    {
-        var user = Users.Values.FirstOrDefault(u => string.Equals(u.Uid, request.Uid, StringComparison.Ordinal));
-        if (user == null)
-        {
-            return Task.FromResult(new ValidateSessionResponse(false, "Người dùng không tồn tại."));
-        }
-
-        if (user.IsBanned)
-        {
-            return Task.FromResult(new ValidateSessionResponse(false, "Tài khoản của bạn đã bị khóa.", "banned"));
-        }
-
-        if (!string.Equals(user.ActiveSessionId, request.SessionId, StringComparison.Ordinal))
-        {
-            return Task.FromResult(new ValidateSessionResponse(false, "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.", "session_mismatch"));
-        }
-
-        return Task.FromResult(new ValidateSessionResponse(true, "Session valid."));
     }
 }

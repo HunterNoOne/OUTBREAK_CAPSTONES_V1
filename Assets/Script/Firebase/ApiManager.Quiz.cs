@@ -101,6 +101,72 @@ public partial class ApiManager
         return GradeOffline(questions, selectedIndexes);
     }
 
+    public async Task<UserQuizStatsData> GetUserQuizStatsAsync()
+    {
+        string uid = GameSession.CurrentUser != null ? GameSession.CurrentUser.uid : string.Empty;
+        if (string.IsNullOrWhiteSpace(uid))
+            return null;
+
+        string url = $"{GetBaseUrl()}/api/educational/stats?uid={UnityWebRequest.EscapeURL(uid)}";
+        using var req = UnityWebRequest.Get(url);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        req.certificateHandler = new AcceptAllCertificates();
+#endif
+        req.timeout = 10;
+
+        try
+        {
+            var op = req.SendWebRequest();
+            while (!op.isDone) await Task.Yield();
+
+            if (req.result == UnityWebRequest.Result.Success)
+                return JsonUtility.FromJson<UserQuizStatsData>(req.downloadHandler.text);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[ApiManager] GetUserQuizStatsAsync exception: {ex.Message}");
+        }
+
+        return null;
+    }
+
+    public async Task<QuizSessionData> GetReviewQuizSessionAsync(int count = 10)
+    {
+        string uid = GameSession.CurrentUser != null ? GameSession.CurrentUser.uid : string.Empty;
+        if (string.IsNullOrWhiteSpace(uid))
+            return new QuizSessionData { sessionId = string.Empty, questions = Array.Empty<QuizQuestionData>(), aiGenerated = false };
+
+        int safeCount = Mathf.Clamp(count, 1, 20);
+        string url = $"{GetBaseUrl()}/api/educational/quiz/review?uid={UnityWebRequest.EscapeURL(uid)}&count={safeCount}";
+        using var req = UnityWebRequest.Get(url);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        req.certificateHandler = new AcceptAllCertificates();
+#endif
+        req.timeout = 10;
+
+        try
+        {
+            var op = req.SendWebRequest();
+            while (!op.isDone) await Task.Yield();
+
+            if (req.result == UnityWebRequest.Result.Success)
+            {
+                var session = JsonUtility.FromJson<QuizSessionData>(req.downloadHandler.text);
+                if (session != null)
+                {
+                    session.questions ??= Array.Empty<QuizQuestionData>();
+                    return session;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[ApiManager] GetReviewQuizSessionAsync exception: {ex.Message}");
+        }
+
+        return new QuizSessionData { sessionId = string.Empty, questions = Array.Empty<QuizQuestionData>(), aiGenerated = false };
+    }
+
     public static QuizSessionData GetOfflineQuizSession()
     {
         return new QuizSessionData

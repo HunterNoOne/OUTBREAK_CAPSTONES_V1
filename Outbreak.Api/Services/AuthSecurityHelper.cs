@@ -1,4 +1,6 @@
 using System.Net.Mail;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using FirebaseAdmin.Auth;
 using Google.Cloud.Firestore;
@@ -7,6 +9,10 @@ namespace Outbreak.Api.Services;
 
 public static partial class AuthSecurityHelper
 {
+    public const int OtpLength            = 6;
+    public const int MaxOtpFailedAttempts = 5;
+    public const int OtpExpiryMinutes     = 5;
+    public const int OtpCooldownSeconds   = 60;
     public const int MinPasswordLength    = 6;
     public const int MaxPasswordLength    = 128;
     public const int MinUsernameLength    = 3;
@@ -40,6 +46,46 @@ public static partial class AuthSecurityHelper
         string domain = normalized[(atIdx + 1)..];
         if (!domain.Contains('.') || domain.StartsWith('.') || domain.EndsWith('.') || domain.Contains(".."))
             return false;
+
+        return true;
+    }
+
+    public static string GenerateNumericOtp(int length = OtpLength)
+    {
+        if (length <= 0)
+            throw new ArgumentOutOfRangeException(nameof(length), "OTP length must be positive.");
+
+        char[] digits = new char[length];
+        for (int i = 0; i < length; i++)
+        {
+            digits[i] = (char)('0' + RandomNumberGenerator.GetInt32(0, 10));
+        }
+
+        return new string(digits);
+    }
+
+    public static bool VerifyOtpConstantTime(string? candidateOtp, string? expectedOtp)
+    {
+        if (string.IsNullOrEmpty(candidateOtp) || string.IsNullOrEmpty(expectedOtp))
+            return false;
+
+        byte[] candidateBytes = Encoding.UTF8.GetBytes(candidateOtp);
+        byte[] expectedBytes  = Encoding.UTF8.GetBytes(expectedOtp);
+
+        return candidateBytes.Length == expectedBytes.Length
+            && CryptographicOperations.FixedTimeEquals(candidateBytes, expectedBytes);
+    }
+
+    public static bool IsValidOtpFormat(string? otp, int expectedLength = OtpLength)
+    {
+        if (string.IsNullOrEmpty(otp) || otp.Length != expectedLength)
+            return false;
+
+        foreach (char ch in otp)
+        {
+            if (ch < '0' || ch > '9')
+                return false;
+        }
 
         return true;
     }

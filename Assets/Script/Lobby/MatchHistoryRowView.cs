@@ -12,6 +12,7 @@ namespace OUTBREAK.Lobby
         [SerializeField] private TextMeshProUGUI txtRole;
         [SerializeField] private TextMeshProUGUI txtMapName;
         [SerializeField] private TextMeshProUGUI txtDuration;
+        [SerializeField] private TextMeshProUGUI txtQuizStats;
         [SerializeField] private TextMeshProUGUI txtCoins;
 
         public void Bind(PlayerMatchHistoryItem item)
@@ -71,11 +72,25 @@ namespace OUTBREAK.Lobby
                     : (!string.IsNullOrEmpty(item.mapId) ? item.mapId : "Unknown Map");
             }
 
+            int quizCorrect = Mathf.Max(0, item.quizCorrectCount);
+            int quizWrong = Mathf.Max(0, item.quizWrongCount);
+            int quizTotal = quizCorrect + quizWrong;
+
             if (txtDuration != null)
             {
                 int mins = Mathf.Max(0, item.durationSeconds) / 60;
                 int secs = Mathf.Max(0, item.durationSeconds) % 60;
-                txtDuration.text = $"{mins:D2}:{secs:D2}";
+                txtDuration.text = txtQuizStats == null && quizTotal > 0
+                    ? $"{mins:D2}:{secs:D2}  |  Quiz {quizCorrect}/{quizTotal}"
+                    : $"{mins:D2}:{secs:D2}";
+            }
+
+            if (txtQuizStats != null)
+            {
+                txtQuizStats.text = quizTotal > 0 ? $"Quiz {quizCorrect}/{quizTotal}" : "Quiz 0/0";
+                txtQuizStats.color = quizTotal > 0
+                    ? new Color(0.08f, 0.78f, 0.92f, 1f)
+                    : new Color(0.50f, 0.55f, 0.60f, 1f);
             }
 
             if (txtCoins != null)

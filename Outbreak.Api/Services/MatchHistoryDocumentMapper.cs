@@ -18,6 +18,8 @@ public static class MatchHistoryDocumentMapper
             ["rescues"] = player.Rescues,
             ["downsInflicted"] = player.DownsInflicted,
             ["conversionsInflicted"] = player.ConversionsInflicted,
+            ["quizCorrectCount"] = Math.Max(0, player.QuizCorrectCount),
+            ["quizWrongCount"] = Math.Max(0, player.QuizWrongCount),
             ["coinsAwarded"] = coinsAwarded
         };
     }
@@ -40,7 +42,9 @@ public static class MatchHistoryDocumentMapper
             outcome,
             MatchRewardCalculator.IsWin(outcome),
             ReadInt(player, "coinsAwarded"),
-            ReadSortTime(doc));
+            ReadSortTime(doc),
+            ReadInt(player, "quizCorrectCount"),
+            ReadInt(player, "quizWrongCount"));
     }
 
     public static AdminMatchSummaryDto ToAdminSummary(string matchId, IDictionary<string, object> doc)
@@ -66,7 +70,9 @@ public static class MatchHistoryDocumentMapper
             ReadDouble(doc, "containmentRate"),
             ReadTime(doc, "startedAt"),
             ReadTime(doc, "endedAt"),
-            ReadTime(doc, "createdAt") ?? ReadTime(doc, "timestamp"));
+            ReadTime(doc, "createdAt") ?? ReadTime(doc, "timestamp"),
+            ReadInt(doc, "quizTotalCorrect"),
+            ReadInt(doc, "quizTotalWrong"));
     }
 
     public static DateTime? ReadSortTime(IDictionary<string, object> doc)

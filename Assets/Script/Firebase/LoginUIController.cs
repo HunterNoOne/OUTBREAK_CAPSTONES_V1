@@ -16,8 +16,11 @@ public class LoginUIController : MonoBehaviour
     [Header("Tabs")]
     [SerializeField] private GameObject loginTab;
     [SerializeField] private GameObject registerTab;
+    [SerializeField] private GameObject forgotPasswordTab;
     [SerializeField] private Button tabLoginBtn;
     [SerializeField] private Button tabRegisterBtn;
+    [SerializeField] private Button openForgotPasswordBtn;
+    [SerializeField] private Button backToLoginBtn;
 
     [Header("Login Tab Fields")]
     [SerializeField] private TMP_InputField loginEmailField;
@@ -36,14 +39,24 @@ public class LoginUIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI sendOtpBtnText;
     [SerializeField] private Button regSubmitBtn;
 
+    [Header("Forgot Password Tab Fields")]
+    [SerializeField] private TMP_InputField forgotEmailField;
+    [SerializeField] private TMP_InputField forgotOtpField;
+    [SerializeField] private TMP_InputField forgotNewPasswordField;
+    [SerializeField] private Button forgotSendOtpBtn;
+    [SerializeField] private TextMeshProUGUI forgotSendOtpBtnText;
+    [SerializeField] private Button forgotSubmitBtn;
+
     [Header("Feedback & Status")]
     [SerializeField] private TextMeshProUGUI statusText;
     [SerializeField] private TextMeshProUGUI regStatusText;
+    [SerializeField] private TextMeshProUGUI forgotStatusText;
 
     [Header("Scene Transition")]
     [SerializeField] private string nextSceneName = "Trieu_Lobby_V3";
 
     private Coroutine _otpCooldownCoroutine;
+    private Coroutine _forgotOtpCooldownCoroutine;
 
     private void Awake()
     {
@@ -60,6 +73,8 @@ public class LoginUIController : MonoBehaviour
         AttachPasswordToggle(togglePasswordBtn, loginPasswordField);
         if (regPasswordField != null)
             AttachPasswordToggle(regPasswordField.GetComponentInChildren<Button>(true), regPasswordField);
+        if (forgotNewPasswordField != null)
+            AttachPasswordToggle(forgotNewPasswordField.GetComponentInChildren<Button>(true), forgotNewPasswordField);
 
         AlignRegisterForm();
         ShowLoginTab();
@@ -70,24 +85,32 @@ public class LoginUIController : MonoBehaviour
 
     private void OnEnable()
     {
-        FirebaseAuthManager.OnLoginSuccess    += HandleLoginSuccess;
-        FirebaseAuthManager.OnLoginFailed     += HandleAuthFailed;
-        FirebaseAuthManager.OnOtpSent         += HandleOtpSent;
-        FirebaseAuthManager.OnOtpSendFailed   += HandleAuthFailed;
-        FirebaseAuthManager.OnRegisterSuccess += HandleRegisterSuccess;
-        FirebaseAuthManager.OnRegisterFailed  += HandleAuthFailed;
-        SessionManager.OnSessionKicked        += HandleSessionKicked;
+        FirebaseAuthManager.OnLoginSuccess            += HandleLoginSuccess;
+        FirebaseAuthManager.OnLoginFailed             += HandleAuthFailed;
+        FirebaseAuthManager.OnOtpSent                 += HandleOtpSent;
+        FirebaseAuthManager.OnOtpSendFailed           += HandleAuthFailed;
+        FirebaseAuthManager.OnRegisterSuccess         += HandleRegisterSuccess;
+        FirebaseAuthManager.OnRegisterFailed          += HandleAuthFailed;
+        FirebaseAuthManager.OnForgotPasswordOtpSent   += HandleForgotOtpSent;
+        FirebaseAuthManager.OnForgotPasswordOtpFailed += HandleForgotAuthFailed;
+        FirebaseAuthManager.OnPasswordResetSuccess    += HandlePasswordResetSuccess;
+        FirebaseAuthManager.OnPasswordResetFailed     += HandleForgotAuthFailed;
+        SessionManager.OnSessionKicked                += HandleSessionKicked;
     }
 
     private void OnDisable()
     {
-        FirebaseAuthManager.OnLoginSuccess    -= HandleLoginSuccess;
-        FirebaseAuthManager.OnLoginFailed     -= HandleAuthFailed;
-        FirebaseAuthManager.OnOtpSent         -= HandleOtpSent;
-        FirebaseAuthManager.OnOtpSendFailed   -= HandleAuthFailed;
-        FirebaseAuthManager.OnRegisterSuccess -= HandleRegisterSuccess;
-        FirebaseAuthManager.OnRegisterFailed  -= HandleAuthFailed;
-        SessionManager.OnSessionKicked        -= HandleSessionKicked;
+        FirebaseAuthManager.OnLoginSuccess            -= HandleLoginSuccess;
+        FirebaseAuthManager.OnLoginFailed             -= HandleAuthFailed;
+        FirebaseAuthManager.OnOtpSent                 -= HandleOtpSent;
+        FirebaseAuthManager.OnOtpSendFailed           -= HandleAuthFailed;
+        FirebaseAuthManager.OnRegisterSuccess         -= HandleRegisterSuccess;
+        FirebaseAuthManager.OnRegisterFailed          -= HandleAuthFailed;
+        FirebaseAuthManager.OnForgotPasswordOtpSent   -= HandleForgotOtpSent;
+        FirebaseAuthManager.OnForgotPasswordOtpFailed -= HandleForgotAuthFailed;
+        FirebaseAuthManager.OnPasswordResetSuccess    -= HandlePasswordResetSuccess;
+        FirebaseAuthManager.OnPasswordResetFailed     -= HandleForgotAuthFailed;
+        SessionManager.OnSessionKicked                -= HandleSessionKicked;
     }
 
     public void UpdateLoginEmailPlaceholder()
@@ -113,9 +136,13 @@ public class LoginUIController : MonoBehaviour
     {
         BindButton(tabLoginBtn, ShowLoginTab);
         BindButton(tabRegisterBtn, ShowRegisterTab);
+        BindButton(openForgotPasswordBtn, ShowForgotPasswordTab);
+        BindButton(backToLoginBtn, ShowLoginTab);
         BindButton(loginSubmitBtn, OnLoginSubmitClicked);
         BindButton(sendOtpBtn, OnSendOtpClicked);
         BindButton(regSubmitBtn, OnRegisterSubmitClicked);
+        BindButton(forgotSendOtpBtn, OnForgotSendOtpClicked);
+        BindButton(forgotSubmitBtn, OnForgotSubmitClicked);
 
         if (googleLoginBtn != null)
         {
@@ -149,12 +176,23 @@ public class LoginUIController : MonoBehaviour
             regPasswordField.onSubmit.RemoveAllListeners();
             regPasswordField.onSubmit.AddListener(_ => regSubmitBtn.onClick.Invoke());
         }
+        if (forgotOtpField != null && forgotNewPasswordField != null)
+        {
+            forgotOtpField.onSubmit.RemoveAllListeners();
+            forgotOtpField.onSubmit.AddListener(_ => forgotNewPasswordField.Select());
+        }
+        if (forgotNewPasswordField != null && forgotSubmitBtn != null)
+        {
+            forgotNewPasswordField.onSubmit.RemoveAllListeners();
+            forgotNewPasswordField.onSubmit.AddListener(_ => forgotSubmitBtn.onClick.Invoke());
+        }
     }
 
     public void ShowLoginTab()
     {
         if (loginTab) loginTab.SetActive(true);
         if (registerTab) registerTab.SetActive(false);
+        if (forgotPasswordTab) forgotPasswordTab.SetActive(false);
         SetStatus("", Color.white);
     }
 
@@ -162,18 +200,24 @@ public class LoginUIController : MonoBehaviour
     {
         if (loginTab) loginTab.SetActive(false);
         if (registerTab) registerTab.SetActive(true);
+        if (forgotPasswordTab) forgotPasswordTab.SetActive(false);
         AlignRegisterForm();
+        SetStatus("", Color.white);
+    }
+
+    public void ShowForgotPasswordTab()
+    {
+        if (loginTab) loginTab.SetActive(false);
+        if (registerTab) registerTab.SetActive(false);
+        if (forgotPasswordTab) forgotPasswordTab.SetActive(true);
         SetStatus("", Color.white);
     }
 
     public void AlignRegisterForm()
     {
-        if (regEmailField != null) regEmailField.gameObject.SetActive(false);
-
-        AlignTopCenterRect(regUsernameField, -18f, 52f);
-        AlignTopCenterRect(regPasswordField, -85f, 52f);
-        AlignTopCenterRect(regSubmitBtn, -160f, 56f);
-        AlignTopCenterRect(regStatusText, -230f, 28f);
+        if (regEmailField != null) regEmailField.gameObject.SetActive(true);
+        if (regOtpField != null) regOtpField.gameObject.SetActive(true);
+        if (sendOtpBtn != null) sendOtpBtn.gameObject.SetActive(true);
 
         if (registerTab != null)
         {
@@ -192,6 +236,10 @@ public class LoginUIController : MonoBehaviour
     {
         if (!loginSubmitBtnText && loginSubmitBtn != null)
             loginSubmitBtnText = loginSubmitBtn.GetComponentInChildren<TextMeshProUGUI>();
+        if (!sendOtpBtnText && sendOtpBtn != null)
+            sendOtpBtnText = sendOtpBtn.GetComponentInChildren<TextMeshProUGUI>();
+        if (!forgotSendOtpBtnText && forgotSendOtpBtn != null)
+            forgotSendOtpBtnText = forgotSendOtpBtn.GetComponentInChildren<TextMeshProUGUI>();
 
         nextSceneName = ResolveNextSceneName();
     }
@@ -244,18 +292,20 @@ public class LoginUIController : MonoBehaviour
 
     private void OnRegisterSubmitClicked()
     {
+        string email = regEmailField ? regEmailField.text.Trim() : "";
         string username = regUsernameField ? regUsernameField.text.Trim() : "";
         string pass = regPasswordField ? regPasswordField.text : "";
+        string otp = regOtpField ? regOtpField.text.Trim() : "";
 
-        if (string.IsNullOrWhiteSpace(username))
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
         {
-            SetStatus("Please enter Account Name.", ColorError);
+            SetStatus("Please enter a valid email address.", ColorError);
             return;
         }
 
-        if (username.Length < 3)
+        if (!FirebaseAuthManager.ValidateRegistrationUsername(username, out string cleanUsername, out string usernameError))
         {
-            SetStatus("Account name must have at least 3 characters.", ColorError);
+            SetStatus(usernameError, ColorError);
             return;
         }
 
@@ -265,9 +315,58 @@ public class LoginUIController : MonoBehaviour
             return;
         }
 
-        SetStatus("Creating Account.....", ColorInfo);
+        if (!IsValidSixDigitOtp(otp))
+        {
+            SetStatus("Please enter the 6-digit OTP code sent to your email.", ColorError);
+            return;
+        }
+
+        SetStatus("Verifying OTP and creating account...", ColorInfo);
         SetButtonsInteractable(false);
-        FirebaseAuthManager.Instance.RegisterWithUsernamePassword(username, pass);
+        FirebaseAuthManager.Instance.ConfirmRegisterWithOtp(email, cleanUsername, pass, otp);
+    }
+
+    private void OnForgotSendOtpClicked()
+    {
+        string email = forgotEmailField ? forgotEmailField.text.Trim() : "";
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+        {
+            SetStatus("Please enter a valid email address to receive the OTP code.", ColorError);
+            return;
+        }
+
+        SetStatus("Sending password reset OTP...", ColorInfo);
+        if (forgotSendOtpBtn) forgotSendOtpBtn.interactable = false;
+        FirebaseAuthManager.Instance.SendForgotPasswordOtp(email);
+    }
+
+    private void OnForgotSubmitClicked()
+    {
+        string email = forgotEmailField ? forgotEmailField.text.Trim() : "";
+        string otp = forgotOtpField ? forgotOtpField.text.Trim() : "";
+        string newPass = forgotNewPasswordField ? forgotNewPasswordField.text : "";
+
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+        {
+            SetStatus("Please enter a valid email address.", ColorError);
+            return;
+        }
+
+        if (!IsValidSixDigitOtp(otp))
+        {
+            SetStatus("Please enter the 6-digit OTP code sent to your email.", ColorError);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newPass) || newPass.Length < 6)
+        {
+            SetStatus("New password must have at least 6 characters.", ColorError);
+            return;
+        }
+
+        SetStatus("Resetting password...", ColorInfo);
+        SetButtonsInteractable(false);
+        FirebaseAuthManager.Instance.ConfirmForgotPassword(email, otp, newPass);
     }
 
     private void HandleLoginSuccess(UserProfileData profile)
@@ -291,6 +390,31 @@ public class LoginUIController : MonoBehaviour
         _otpCooldownCoroutine = StartCoroutine(StartOtpCooldown(60));
     }
 
+    private void HandleForgotOtpSent(string message)
+    {
+        SetStatus(message, ColorSuccess);
+        if (forgotSendOtpBtn) forgotSendOtpBtn.interactable = false;
+        if (_forgotOtpCooldownCoroutine != null) StopCoroutine(_forgotOtpCooldownCoroutine);
+        _forgotOtpCooldownCoroutine = StartCoroutine(StartForgotOtpCooldown(60));
+    }
+
+    private void HandlePasswordResetSuccess(string message)
+    {
+        SetButtonsInteractable(true);
+        if (forgotOtpField) forgotOtpField.text = "";
+        if (forgotNewPasswordField) forgotNewPasswordField.text = "";
+        ShowLoginTab();
+        SetStatus(string.IsNullOrWhiteSpace(message) ? "Password reset successful. You can now log in." : message, ColorSuccess);
+    }
+
+    private void HandleForgotAuthFailed(string error)
+    {
+        SetStatus(error, ColorError);
+        SetButtonsInteractable(true);
+        if (forgotSendOtpBtn && _forgotOtpCooldownCoroutine == null)
+            forgotSendOtpBtn.interactable = true;
+    }
+
     private void HandleAuthFailed(string error)
     {
         SetStatus(error, ColorError);
@@ -312,13 +436,19 @@ public class LoginUIController : MonoBehaviour
             regStatusText.text = message;
             regStatusText.color = color;
         }
+        if (forgotStatusText != null)
+        {
+            forgotStatusText.text = message;
+            forgotStatusText.color = color;
+        }
     }
 
     private void SetButtonsInteractable(bool value)
     {
-        if (loginSubmitBtn) loginSubmitBtn.interactable = value;
-        if (googleLoginBtn) googleLoginBtn.interactable = value;
-        if (regSubmitBtn)   regSubmitBtn.interactable   = value;
+        if (loginSubmitBtn)  loginSubmitBtn.interactable  = value;
+        if (googleLoginBtn)  googleLoginBtn.interactable  = value;
+        if (regSubmitBtn)    regSubmitBtn.interactable    = value;
+        if (forgotSubmitBtn) forgotSubmitBtn.interactable = value;
     }
 
     private string ResolveNextSceneName()
@@ -335,7 +465,7 @@ public class LoginUIController : MonoBehaviour
         int remaining = seconds;
         while (remaining > 0)
         {
-            if (sendOtpBtnText) sendOtpBtnText.text = $"Send Again in ({remaining}s)";
+            if (sendOtpBtnText) sendOtpBtnText.text = $"Send Again ({remaining}s)";
             yield return new WaitForSeconds(1f);
             remaining--;
         }
@@ -343,6 +473,31 @@ public class LoginUIController : MonoBehaviour
         if (sendOtpBtnText) sendOtpBtnText.text = "Send OTP";
         if (sendOtpBtn) sendOtpBtn.interactable = true;
         _otpCooldownCoroutine = null;
+    }
+
+    private IEnumerator StartForgotOtpCooldown(int seconds)
+    {
+        int remaining = seconds;
+        while (remaining > 0)
+        {
+            if (forgotSendOtpBtnText) forgotSendOtpBtnText.text = $"Send Again ({remaining}s)";
+            yield return new WaitForSeconds(1f);
+            remaining--;
+        }
+
+        if (forgotSendOtpBtnText) forgotSendOtpBtnText.text = "Send OTP";
+        if (forgotSendOtpBtn) forgotSendOtpBtn.interactable = true;
+        _forgotOtpCooldownCoroutine = null;
+    }
+
+    private static bool IsValidSixDigitOtp(string otp)
+    {
+        if (string.IsNullOrEmpty(otp) || otp.Length != 6) return false;
+        for (int i = 0; i < otp.Length; i++)
+        {
+            if (!char.IsDigit(otp[i])) return false;
+        }
+        return true;
     }
 
     private IEnumerator LoadNextScene(float delay)

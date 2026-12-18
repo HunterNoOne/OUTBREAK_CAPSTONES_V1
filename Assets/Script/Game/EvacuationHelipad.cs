@@ -194,51 +194,46 @@ namespace Outbreak.Game
 
         private void PerformZoneScan(TaskManager tm)
         {
+            bool hasLivingSurvivor = false;
             bool vaccineFound = false;
             bool infectedFound = false;
 
-            // 1. Quét tất cả PlayerState
             var allPlayers = FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
             foreach (var ps in allPlayers)
             {
                 if (ps == null || ps.gameObject == null || !ps.gameObject.activeInHierarchy) continue;
+                if (!IsPositionInCircularZone(ps.transform.position)) continue;
 
-                if (IsPositionInCircularZone(ps.transform.position))
+                if (ps.IsInfected && !ps.IsIncapacitated)
                 {
-                    // Phát hiện Infected còn sống trong bãi đáp -> Tranh chấp
-                    if (ps.IsInfected && !ps.IsIncapacitated)
-                    {
-                        infectedFound = true;
-                    }
+                    infectedFound = true;
+                }
 
-                    // Phát hiện Survivor hoặc DCA đang giữ Vaccine
-                    if ((ps.IsSurvivor || ps.IsDCA) && HasVaccineInInventory(ps))
+                if (IsLivingSurvivorOrDCA(ps))
+                {
+                    hasLivingSurvivor = true;
+                    if (HasVaccineInInventory(ps))
                     {
                         vaccineFound = true;
                     }
                 }
             }
 
-            // 2. Nếu chưa thấy Vaccine trên người ai, quét xem Vaccine có bị rơi tự do trên sàn bãi đáp không
-            if (!vaccineFound)
+            if (hasLivingSurvivor && !vaccineFound)
             {
                 var allPickups = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
                 foreach (var pickup in allPickups)
                 {
                     if (pickup == null || !pickup.gameObject.activeInHierarchy) continue;
-                    if (IsPositionInCircularZone(pickup.transform.position))
+                    if (IsPositionInCircularZone(pickup.transform.position) && IsVaccineItemId(pickup.ItemId))
                     {
-                        if (IsVaccineItemId(pickup.ItemId))
-                        {
-                            vaccineFound = true;
-                            break;
-                        }
+                        vaccineFound = true;
+                        break;
                     }
                 }
             }
 
-            // Cập nhật lên TaskManager mạng
-            tm.ReportVaccineInZone(vaccineFound);
+            tm.ReportVaccineInZone(hasLivingSurvivor && vaccineFound);
             tm.ReportEvacContested(infectedFound);
         }
 
@@ -251,40 +246,45 @@ namespace Outbreak.Game
             var allPlayers = FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
             foreach (var ps in allPlayers)
             {
-                if (ps != null && (ps.IsSurvivor || ps.IsDCA) && !ps.IsIncapacitated)
+                if (IsLivingSurvivorOrDCA(ps) && IsPositionInCircularZone(ps.transform.position))
                 {
-                    if (IsPositionInCircularZone(ps.transform.position))
+                    hasLivingSurvivor = true;
+                    if (HasVaccineInInventory(ps))
                     {
-                        hasLivingSurvivor = true;
-                        if (HasVaccineInInventory(ps))
-                        {
-                            hasSurvivorWithVaccine = true;
-                            break;
-                        }
+                        hasSurvivorWithVaccine = true;
+                        break;
                     }
                 }
             }
 
             if (hasSurvivorWithVaccine) return true;
 
-            // Nếu vaccine nằm trên mặt đất của bãi đáp và có ít nhất 1 Survivor sống đứng trong vùng tròn
             if (hasLivingSurvivor)
             {
                 var allPickups = FindObjectsByType<ItemPickupInteractable>(FindObjectsSortMode.None);
                 foreach (var pickup in allPickups)
                 {
-                    if (pickup != null && IsPositionInCircularZone(pickup.transform.position))
+                    if (pickup != null && pickup.gameObject.activeInHierarchy &&
+                        IsPositionInCircularZone(pickup.transform.position) &&
+                        IsVaccineItemId(pickup.ItemId))
                     {
-                        if (IsVaccineItemId(pickup.ItemId))
-                        {
-                            hasGroundVaccine = true;
-                            break;
-                        }
+                        hasGroundVaccine = true;
+                        break;
                     }
                 }
             }
 
             return hasLivingSurvivor && hasGroundVaccine;
+        }
+
+        private static bool IsLivingSurvivorOrDCA(PlayerState ps)
+        {
+            return ps != null &&
+                   ps.gameObject != null &&
+                   ps.gameObject.activeInHierarchy &&
+                   (ps.IsSurvivor || ps.IsDCA) &&
+                   !ps.IsInfected &&
+                   !ps.IsIncapacitated;
         }
 
         /// <summary>

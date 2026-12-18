@@ -859,15 +859,6 @@ namespace Outbreak.Inventory
             {
                 return false;
             }
-            if (baseId.Contains("flashlight"))
-            {
-                if (item.Durability <= 0) return false;
-                if (!AddItem("item_battery", 1, item.Durability)) return false;
-
-                item.Durability = 0;
-                Items.Set(slotIndex, item);
-                return true;
-            }
 
             if (playerState != null) playerState.DamagePercentage = Mathf.Max(0f, playerState.DamagePercentage - 30f);
             if (stamina != null) stamina.RestoreStamina(40f);

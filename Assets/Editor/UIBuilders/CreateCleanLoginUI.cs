@@ -8,7 +8,7 @@ namespace OUTBREAK.Editor
 {
     public static class CreateCleanLoginUI
     {
-        // [MenuItem("Outbreak/UI Builders/Create Clean Login UI", false, 0)]
+        [MenuItem("Outbreak/UI Builders/Create Clean Login UI", false, 0)]
         public static void BuildLoginUI()
         {
             // ─────────────────────────────────────────────────────────────────
@@ -89,8 +89,8 @@ namespace OUTBREAK.Editor
             cardRect.anchorMin = new Vector2(0.5f, 0.5f);
             cardRect.anchorMax = new Vector2(0.5f, 0.5f);
             cardRect.pivot = new Vector2(0.5f, 0.5f);
-            cardRect.anchoredPosition = new Vector2(400f, 0f); // Neo khung ở bên phải màn hình chuẩn concept
-            cardRect.sizeDelta = new Vector2(650f, 430f);      // KHÓA CỐ ĐỊNH 650x430: Đáy ôm sát nút Đăng nhập đúng 35px
+            cardRect.anchoredPosition = new Vector2(400f, 0f);
+            cardRect.sizeDelta = new Vector2(650f, 560f);
 
             Image cardImg = panelObj.AddComponent<Image>();
             cardImg.sprite = sprPanel;
@@ -117,11 +117,11 @@ namespace OUTBREAK.Editor
             Color textActiveColor  = Color.white;
             Color textInactiveColor= new Color(0.392f, 0.455f, 0.545f, 1f); // Xám #64748B
 
-            Button btnTabLogin = CreateTab(tabsObj.transform, "Tab_Login", "ĐĂNG NHẬP",
+            Button btnTabLogin = CreateTab(tabsObj.transform, "Tab_Login", "LOGIN",
                 new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(-3f, 0f),
                 tabActiveColor, textActiveColor, fontForm, sprTabCapsule);
 
-            Button btnTabRegister = CreateTab(tabsObj.transform, "Tab_Register", "ĐĂNG KÝ",
+            Button btnTabRegister = CreateTab(tabsObj.transform, "Tab_Register", "REGISTER",
                 new Vector2(0.5f, 0f), new Vector2(1f, 1f), new Vector2(3f, 0f), new Vector2(0f, 0f),
                 tabInactiveColor, textInactiveColor, fontForm, sprTabCapsule);
 
@@ -136,72 +136,117 @@ namespace OUTBREAK.Editor
             formRect.offsetMin = new Vector2(50f, 35f);
             formRect.offsetMax = new Vector2(-50f, -78f);
 
-            const float itemW = 550f;   // Độ rộng đồng bộ 550px
-            const float itemH = 56f;    // Chiều cao Input và Google = 56px
-            const float submitH = 60f;  // Chiều cao nút Submit = 60px
-            const float spacing = 22f;  // Khoảng cách đồng đều 22px giữa các ô
+            const float itemW = 550f;
+            const float itemH = 52f;
+            const float submitH = 58f;
 
-            // 6.1 Input Email (Width = 550, Height = 56, lề trái 50px)
-            TMP_InputField inEmail = CreateInputField(formLogin.transform, "Input_Email", "Email",
+            TMP_InputField inEmail = CreateInputField(formLogin.transform, "Input_Email", "Username or Email",
                 sprIconMail, null, sprInput,
-                new Vector2(0f, -22f), new Vector2(itemW, itemH), false, fontForm);
+                new Vector2(0f, -18f), new Vector2(itemW, itemH), false, fontForm);
 
-            // 6.2 Input Mật Khẩu (Width = 550, Height = 56, lề trái 50px)
-            TMP_InputField inPass = CreateInputField(formLogin.transform, "Input_Password", "Mật Khẩu",
+            TMP_InputField inPass = CreateInputField(formLogin.transform, "Input_Password", "Password",
                 sprIconLock, sprIconEye, sprInput,
-                new Vector2(0f, -22f - itemH - spacing), new Vector2(itemW, itemH), true, fontForm);
+                new Vector2(0f, -86f), new Vector2(itemW, itemH), true, fontForm);
 
-            // 6.3 Nút Đăng nhập với Google (Width = 550, Height = 56, Icon Pos X=25, Text căn chính giữa)
-            Button btnGoogle = CreateGoogleButton(formLogin.transform, "Btn_GoogleLogin", "Đăng nhập với Google",
+            CreateTextLinkButton(formLogin.transform, "Btn_ForgotPassword", "Forgot Password?",
+                new Vector2(175f, -146f), new Vector2(200f, 28f), fontForm, TextAlignmentOptions.MidlineRight);
+
+            Button btnGoogle = CreateGoogleButton(formLogin.transform, "Btn_GoogleLogin", "Sign in with Google",
                 sprIconGoogle, sprBtnGoogle,
-                new Vector2(0f, -22f - (itemH + spacing) * 2), new Vector2(itemW, itemH), fontForm);
+                new Vector2(0f, -188f), new Vector2(itemW, itemH), fontForm);
 
-            // 6.4 Nút "ĐĂNG NHẬP" Xanh Lá (Width = 550, Height = 60, bottom cách mép dưới panel ĐÚNG 35px)
-            Button btnSubmit = CreateActionBtn(formLogin.transform, "Btn_SubmitLogin", "ĐĂNG NHẬP",
+            Button btnSubmit = CreateActionBtn(formLogin.transform, "Btn_SubmitLogin", "LOGIN",
                 sprBtnGreen,
-                new Vector2(0f, -257f), new Vector2(itemW, submitH), fontForm, addGlow: true);
+                new Vector2(0f, -256f), new Vector2(itemW, submitH), fontForm, addGlow: true);
 
-            // 6.5 Dòng chữ thông báo trạng thái
-            TextMeshProUGUI statusTmp = CreateStatusText(formLogin.transform, "Txt_StatusMessage",
-                new Vector2(0f, -321f), new Vector2(itemW, 24f), fontForm);
+            CreateStatusText(formLogin.transform, "Txt_StatusMessage",
+                new Vector2(0f, -326f), new Vector2(itemW, 26f), fontForm);
 
-            // Hỗ trợ phím Enter chuẩn PC Desktop
             inEmail.onSubmit.AddListener((val) => inPass.Select());
             inPass.onSubmit.AddListener((val) => btnSubmit.onClick.Invoke());
 
-            // ─────────────────────────────────────────────────────────────────
-            // 7. FORM ĐĂNG KÝ (Form_Register - Ẩn mặc định)
-            // ─────────────────────────────────────────────────────────────────
             GameObject formRegister = new GameObject("Form_Register", typeof(RectTransform));
             formRegister.transform.SetParent(panelObj.transform, false);
             RectTransform regRect = formRegister.GetComponent<RectTransform>();
             regRect.anchorMin = Vector2.zero;
             regRect.anchorMax = Vector2.one;
-            regRect.offsetMin = new Vector2(50f, 35f);
+            regRect.offsetMin = new Vector2(50f, 28f);
             regRect.offsetMax = new Vector2(-50f, -78f);
 
-            // 7.1 Input Username (Icon người dùng)
-            TMP_InputField inRegUser = CreateInputField(formRegister.transform, "Input_RegUsername", "Tên người dùng",
+            const float regItemH = 48f;
+            TMP_InputField inRegEmail = CreateInputField(formRegister.transform, "Input_RegEmail", "Email",
+                sprIconMail, null, sprInput,
+                new Vector2(-80f, -14f), new Vector2(390f, regItemH), false, fontForm);
+
+            CreateSecondaryBtn(formRegister.transform, "Btn_SendOtp", "Send OTP",
+                sprInput, new Vector2(201f, -14f), new Vector2(148f, regItemH), fontForm);
+
+            TMP_InputField inRegOtp = CreateInputField(formRegister.transform, "Input_RegOtp", "OTP Code (6 digits)",
+                sprIconLock, null, sprInput,
+                new Vector2(0f, -74f), new Vector2(itemW, regItemH), false, fontForm);
+            inRegOtp.characterLimit = 6;
+            inRegOtp.contentType = TMP_InputField.ContentType.IntegerNumber;
+
+            TMP_InputField inRegUser = CreateInputField(formRegister.transform, "Input_RegUsername", "Username",
                 sprIconUser, null, sprInput,
-                new Vector2(0f, -22f), new Vector2(itemW, itemH), false, fontForm);
+                new Vector2(0f, -134f), new Vector2(itemW, regItemH), false, fontForm);
 
-            // 7.2 Input Mật Khẩu (Icon khóa + nút con mắt ẩn/hiện mật khẩu)
-            TMP_InputField inRegPass = CreateInputField(formRegister.transform, "Input_RegPassword", "Mật khẩu",
+            TMP_InputField inRegPass = CreateInputField(formRegister.transform, "Input_RegPassword", "Password",
                 sprIconLock, sprIconEye, sprInput,
-                new Vector2(0f, -22f - itemH - spacing), new Vector2(itemW, itemH), true, fontForm);
+                new Vector2(0f, -194f), new Vector2(itemW, regItemH), true, fontForm);
 
-            // 7.3 Nút "TẠO TÀI KHOẢN" Xanh Lá
-            Button btnRegSubmit = CreateActionBtn(formRegister.transform, "Btn_SubmitRegister", "TẠO TÀI KHOẢN",
+            Button btnRegSubmit = CreateActionBtn(formRegister.transform, "Btn_SubmitRegister", "CREATE ACCOUNT",
                 sprBtnGreen,
-                new Vector2(0f, -22f - (itemH + spacing) * 2), new Vector2(itemW, submitH), fontForm, addGlow: true);
+                new Vector2(0f, -258f), new Vector2(itemW, 54f), fontForm, addGlow: true);
 
-            // 7.4 Dòng chữ thông báo trạng thái của tab đăng ký
-            TextMeshProUGUI regStatusTmp = CreateStatusText(formRegister.transform, "Txt_StatusMessage",
-                new Vector2(0f, -321f), new Vector2(itemW, 24f), fontForm);
+            CreateStatusText(formRegister.transform, "Txt_RegStatusMessage",
+                new Vector2(0f, -322f), new Vector2(itemW, 26f), fontForm);
 
-            // Hỗ trợ phím Enter chuẩn PC: Username -> Password -> Tạo tài khoản
+            inRegEmail.onSubmit.AddListener((val) => inRegOtp.Select());
+            inRegOtp.onSubmit.AddListener((val) => inRegUser.Select());
             inRegUser.onSubmit.AddListener((val) => inRegPass.Select());
             inRegPass.onSubmit.AddListener((val) => btnRegSubmit.onClick.Invoke());
+
+            GameObject formForgot = new GameObject("Form_ForgotPassword", typeof(RectTransform));
+            formForgot.transform.SetParent(panelObj.transform, false);
+            RectTransform forgotRect = formForgot.GetComponent<RectTransform>();
+            forgotRect.anchorMin = Vector2.zero;
+            forgotRect.anchorMax = Vector2.one;
+            forgotRect.offsetMin = new Vector2(50f, 28f);
+            forgotRect.offsetMax = new Vector2(-50f, -78f);
+
+            TMP_InputField inForgotEmail = CreateInputField(formForgot.transform, "Input_ForgotEmail", "Registered Email",
+                sprIconMail, null, sprInput,
+                new Vector2(-80f, -14f), new Vector2(390f, regItemH), false, fontForm);
+
+            CreateSecondaryBtn(formForgot.transform, "Btn_ForgotSendOtp", "Send OTP",
+                sprInput, new Vector2(201f, -14f), new Vector2(148f, regItemH), fontForm);
+
+            TMP_InputField inForgotOtp = CreateInputField(formForgot.transform, "Input_ForgotOtp", "OTP Code (6 digits)",
+                sprIconLock, null, sprInput,
+                new Vector2(0f, -74f), new Vector2(itemW, regItemH), false, fontForm);
+            inForgotOtp.characterLimit = 6;
+            inForgotOtp.contentType = TMP_InputField.ContentType.IntegerNumber;
+
+            TMP_InputField inForgotNewPass = CreateInputField(formForgot.transform, "Input_ForgotNewPassword", "New Password",
+                sprIconLock, sprIconEye, sprInput,
+                new Vector2(0f, -134f), new Vector2(itemW, regItemH), true, fontForm);
+
+            Button btnForgotSubmit = CreateActionBtn(formForgot.transform, "Btn_SubmitForgotPassword", "RESET PASSWORD",
+                sprBtnGreen,
+                new Vector2(0f, -198f), new Vector2(itemW, 54f), fontForm, addGlow: true);
+
+            CreateTextLinkButton(formForgot.transform, "Btn_BackToLogin", "Back to Login",
+                new Vector2(0f, -264f), new Vector2(240f, 34f), fontForm, TextAlignmentOptions.Center);
+
+            CreateStatusText(formForgot.transform, "Txt_ForgotStatusMessage",
+                new Vector2(0f, -308f), new Vector2(itemW, 26f), fontForm);
+
+            inForgotEmail.onSubmit.AddListener((val) => inForgotOtp.Select());
+            inForgotOtp.onSubmit.AddListener((val) => inForgotNewPass.Select());
+            inForgotNewPass.onSubmit.AddListener((val) => btnForgotSubmit.onClick.Invoke());
+
+            formForgot.SetActive(false);
 
             // ─────────────────────────────────────────────────────────────────
             // 8. LOGIC CHUYỂN ĐỔI TAB (LoginTabSwitcher + Persistent Listeners)
@@ -738,6 +783,83 @@ namespace OUTBREAK.Editor
             tmp.color = new Color(1f, 0.85f, 0.3f, 1f);
 
             return tmp;
+        }
+
+        private static Button CreateSecondaryBtn(Transform parent, string name, string text,
+            Sprite bgSpr, Vector2 pos, Vector2 size, TMP_FontAsset font)
+        {
+            GameObject btnObj = new GameObject(name, typeof(RectTransform));
+            btnObj.transform.SetParent(parent, false);
+            RectTransform rect = btnObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+
+            Image bg = btnObj.AddComponent<Image>();
+            if (bgSpr != null)
+            {
+                bg.sprite = bgSpr;
+                bg.type = Image.Type.Sliced;
+            }
+            bg.color = new Color(0.055f, 0.35f, 0.42f, 1f);
+
+            Button btn = btnObj.AddComponent<Button>();
+
+            GameObject txtObj = new GameObject("Text", typeof(RectTransform));
+            txtObj.transform.SetParent(btnObj.transform, false);
+            RectTransform tRect = txtObj.GetComponent<RectTransform>();
+            tRect.anchorMin = Vector2.zero;
+            tRect.anchorMax = Vector2.one;
+            tRect.offsetMin = Vector2.zero;
+            tRect.offsetMax = Vector2.zero;
+
+            TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
+            if (font != null) tmp.font = font;
+            tmp.text = text;
+            tmp.fontSize = 16;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+
+            return btn;
+        }
+
+        private static Button CreateTextLinkButton(Transform parent, string name, string text,
+            Vector2 pos, Vector2 size, TMP_FontAsset font, TextAlignmentOptions alignment)
+        {
+            GameObject btnObj = new GameObject(name, typeof(RectTransform));
+            btnObj.transform.SetParent(parent, false);
+            RectTransform rect = btnObj.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+
+            Image bg = btnObj.AddComponent<Image>();
+            bg.color = Color.clear;
+
+            Button btn = btnObj.AddComponent<Button>();
+
+            GameObject txtObj = new GameObject("Text", typeof(RectTransform));
+            txtObj.transform.SetParent(btnObj.transform, false);
+            RectTransform tRect = txtObj.GetComponent<RectTransform>();
+            tRect.anchorMin = Vector2.zero;
+            tRect.anchorMax = Vector2.one;
+            tRect.offsetMin = Vector2.zero;
+            tRect.offsetMax = Vector2.zero;
+
+            TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
+            if (font != null) tmp.font = font;
+            tmp.text = text;
+            tmp.fontSize = 15;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = alignment;
+            tmp.color = new Color(0.18f, 0.83f, 0.75f, 1f);
+
+            return btn;
         }
 
         // ─────────────────────────────────────────────────────────────────────

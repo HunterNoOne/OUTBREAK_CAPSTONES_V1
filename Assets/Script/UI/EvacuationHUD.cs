@@ -2,7 +2,6 @@ using Fusion;
 using Outbreak.Game;
 using OUTBREAK.Game;
 using TMPro;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
 

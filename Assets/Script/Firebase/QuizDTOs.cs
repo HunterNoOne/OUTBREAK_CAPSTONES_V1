@@ -53,3 +53,23 @@ public class QuizSubmitResponse
     public bool skillPointAwarded;
     public QuizAnswerResultData[] details;
 }
+
+[Serializable]
+public class UserCategoryStatData
+{
+    public string category;
+    public int answered;
+    public int correct;
+    public float accuracyRate;
+}
+
+[Serializable]
+public class UserQuizStatsData
+{
+    public string uid;
+    public int totalAnswered;
+    public int totalCorrect;
+    public float accuracyRate;
+    public int pendingWrongCount;
+    public UserCategoryStatData[] categoryStats;
+}

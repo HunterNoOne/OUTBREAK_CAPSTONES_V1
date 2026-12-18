@@ -94,11 +94,6 @@ namespace Outbreak.UI
             if (cardCanvasGroup == null) cardCanvasGroup = GetComponent<CanvasGroup>();
             if (cardRectTransform == null) cardRectTransform = GetComponent<RectTransform>();
 
-            if (cardRectTransform != null)
-            {
-                cardRectTransform.sizeDelta = new Vector2(420f, 80f);
-            }
-
             // Đồng bộ khung nền kính mờ #0B1118 (Alpha 80%) & viền đơn 1px #1E293B (Alpha 40%)
             var bgTr = transform.Find("CardBackground");
             if (bgTr != null)
@@ -138,8 +133,6 @@ namespace Outbreak.UI
             }
             if (txtItemName != null)
             {
-                txtItemName.fontSize = 14f;
-                txtItemName.fontStyle = FontStyles.Bold;
                 txtItemName.color = TokenTextPrimary;
             }
 
@@ -150,8 +143,6 @@ namespace Outbreak.UI
             }
             if (txtItemUsageHint != null)
             {
-                txtItemUsageHint.fontSize = 12f;
-                txtItemUsageHint.fontStyle = FontStyles.Bold;
                 txtItemUsageHint.color = Color.white;
             }
 
@@ -162,8 +153,6 @@ namespace Outbreak.UI
             }
             if (txtItemFunction != null)
             {
-                txtItemFunction.fontSize = 11f;
-                txtItemFunction.fontStyle = FontStyles.Normal;
                 txtItemFunction.color = TokenTextSecondary;
             }
 

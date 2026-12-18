@@ -138,3 +138,6 @@ ProfilerCaptures/
 TestResults/
 Outbreak.Api.Tests/TestResults/
 !TestResults/Evidence/
+
+# Agent local config
+.agents/

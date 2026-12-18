@@ -64,34 +64,48 @@ namespace OUTBREAK.Editor
                 return 0;
             }
 
-            // A. Các ô nhập và nút của Form Đăng Nhập (Login Tab)
             TMP_InputField inEmail = FindChildComponent<TMP_InputField>(panelCard.transform, "Input_Email");
             TMP_InputField inPass  = FindChildComponent<TMP_InputField>(panelCard.transform, "Input_Password");
             Button btnSubmit       = FindChildComponent<Button>(panelCard.transform, "Btn_SubmitLogin");
             Button btnGoogle       = FindChildComponent<Button>(panelCard.transform, "Btn_GoogleLogin");
+            Button btnOpenForgot   = FindChildComponent<Button>(panelCard.transform, "Btn_ForgotPassword");
             GameObject formLogin   = panelCard.transform.Find("Form_Login")?.gameObject;
 
-            // B. Các ô nhập và nút của Form Đăng Ký (Register Tab)
             TMP_InputField inRegEmail = FindChildComponent<TMP_InputField>(panelCard.transform, "Input_RegEmail");
+            TMP_InputField inRegOtp   = FindChildComponent<TMP_InputField>(panelCard.transform, "Input_RegOtp");
             TMP_InputField inRegUser  = FindChildComponent<TMP_InputField>(panelCard.transform, "Input_RegUsername");
             TMP_InputField inRegPass  = FindChildComponent<TMP_InputField>(panelCard.transform, "Input_RegPassword");
+            Button btnSendOtp         = FindChildComponent<Button>(panelCard.transform, "Btn_SendOtp");
+            TextMeshProUGUI txtSendOtp = btnSendOtp != null ? btnSendOtp.GetComponentInChildren<TextMeshProUGUI>(true) : null;
             Button btnRegSubmit       = FindChildComponent<Button>(panelCard.transform, "Btn_SubmitRegister");
             GameObject formRegister   = panelCard.transform.Find("Form_Register")?.gameObject;
 
-            // C. Tabs chuyển đổi
+            GameObject formForgot          = panelCard.transform.Find("Form_ForgotPassword")?.gameObject;
+            TMP_InputField inForgotEmail   = FindChildComponent<TMP_InputField>(panelCard.transform, "Input_ForgotEmail");
+            TMP_InputField inForgotOtp     = FindChildComponent<TMP_InputField>(panelCard.transform, "Input_ForgotOtp");
+            TMP_InputField inForgotNewPass = FindChildComponent<TMP_InputField>(panelCard.transform, "Input_ForgotNewPassword");
+            Button btnForgotSendOtp        = FindChildComponent<Button>(panelCard.transform, "Btn_ForgotSendOtp");
+            TextMeshProUGUI txtForgotOtp   = btnForgotSendOtp != null ? btnForgotSendOtp.GetComponentInChildren<TextMeshProUGUI>(true) : null;
+            Button btnForgotSubmit         = FindChildComponent<Button>(panelCard.transform, "Btn_SubmitForgotPassword");
+            Button btnBackToLogin          = FindChildComponent<Button>(panelCard.transform, "Btn_BackToLogin");
+
             Button tabLogin    = FindChildComponent<Button>(panelCard.transform, "Tab_Login");
             Button tabRegister = FindChildComponent<Button>(panelCard.transform, "Tab_Register");
             Transform tabsTr   = panelCard.transform.Find("HeaderTabs");
 
-            // D. Text thông báo trạng thái
             TextMeshProUGUI statusTmp = formLogin != null ? formLogin.transform.Find("Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>() : null;
             if (statusTmp == null) statusTmp = FindChildComponent<TextMeshProUGUI>(panelCard.transform, "Txt_StatusMessage");
+            TextMeshProUGUI regStatusTmp = formRegister != null
+                ? (formRegister.transform.Find("Txt_RegStatusMessage")?.GetComponent<TextMeshProUGUI>()
+                   ?? formRegister.transform.Find("Txt_StatusMessage")?.GetComponent<TextMeshProUGUI>())
+                : null;
+            TextMeshProUGUI forgotStatusTmp = formForgot != null
+                ? formForgot.transform.Find("Txt_ForgotStatusMessage")?.GetComponent<TextMeshProUGUI>()
+                : null;
 
-            // ─────────────────────────────────────────────────────────────────
-            // 2. CẮM VÀ ĐẢM BẢO LOGIC CON MẮT ẨN/HIỆN PASSWORD
-            // ─────────────────────────────────────────────────────────────────
             Button eyeBtnLogin = SetupPasswordEye(inPass);
             SetupPasswordEye(inRegPass);
+            SetupPasswordEye(inForgotNewPass);
 
             // ─────────────────────────────────────────────────────────────────
             // 3. CẮM VÀ ĐẢM BẢO LOGIC CHUYỂN TAB (LoginTabSwitcher)
@@ -151,27 +165,38 @@ namespace OUTBREAK.Editor
                 SerializedObject so = new SerializedObject(ctrl);
                 so.Update();
 
-                // Login fields
                 SetField(so, "loginEmailField", inEmail);
                 SetField(so, "loginPasswordField", inPass);
                 SetField(so, "loginSubmitBtn", btnSubmit);
                 SetField(so, "googleLoginBtn", btnGoogle);
                 if (eyeBtnLogin != null) SetField(so, "togglePasswordBtn", eyeBtnLogin);
 
-                // Tab fields
                 SetField(so, "loginTab", formLogin);
                 SetField(so, "registerTab", formRegister);
+                SetField(so, "forgotPasswordTab", formForgot);
                 SetField(so, "tabLoginBtn", tabLogin);
                 SetField(so, "tabRegisterBtn", tabRegister);
+                SetField(so, "openForgotPasswordBtn", btnOpenForgot);
+                SetField(so, "backToLoginBtn", btnBackToLogin);
 
-                // Register fields
                 SetField(so, "regEmailField", inRegEmail);
+                SetField(so, "regOtpField", inRegOtp);
                 SetField(so, "regUsernameField", inRegUser);
                 SetField(so, "regPasswordField", inRegPass);
+                SetField(so, "sendOtpBtn", btnSendOtp);
+                SetField(so, "sendOtpBtnText", txtSendOtp);
                 SetField(so, "regSubmitBtn", btnRegSubmit);
 
-                // Status message
+                SetField(so, "forgotEmailField", inForgotEmail);
+                SetField(so, "forgotOtpField", inForgotOtp);
+                SetField(so, "forgotNewPasswordField", inForgotNewPass);
+                SetField(so, "forgotSendOtpBtn", btnForgotSendOtp);
+                SetField(so, "forgotSendOtpBtnText", txtForgotOtp);
+                SetField(so, "forgotSubmitBtn", btnForgotSubmit);
+
                 SetField(so, "statusText", statusTmp);
+                SetField(so, "regStatusText", regStatusTmp);
+                SetField(so, "forgotStatusText", forgotStatusTmp);
 
                 so.ApplyModifiedProperties();
                 EditorUtility.SetDirty(ctrl);

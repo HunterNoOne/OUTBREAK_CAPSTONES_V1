@@ -76,6 +76,51 @@ namespace OUTBREAK.Lobby
             BindListeners();
             UpdateBalanceUI();
             RefreshAllCards();
+            if (Application.isPlaying)
+                StartCoroutine(SyncShopCatalogFromServer());
+        }
+
+        private IEnumerator SyncShopCatalogFromServer()
+        {
+            if (ApiManager.Instance == null) yield break;
+            string url = $"{ApiManager.Instance.GetBaseUrl()}/api/shop/maps";
+            using var req = UnityEngine.Networking.UnityWebRequest.Get(url);
+            req.timeout = 8;
+            yield return req.SendWebRequest();
+
+            if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success) yield break;
+
+            string wrapped = "{\"items\":" + req.downloadHandler.text + "}";
+            var catalog = JsonUtility.FromJson<ShopMapListWrapper>(wrapped);
+            if (catalog?.items == null) yield break;
+
+            foreach (var card in shopCards)
+            {
+                if (card == null) continue;
+                foreach (var item in catalog.items)
+                {
+                    if (item.mapId == card.MapIndex)
+                    {
+                        card.ApplyServerCatalog(item.name, item.price);
+                        break;
+                    }
+                }
+            }
+        }
+
+        [Serializable]
+        private class ShopMapListWrapper
+        {
+            public ShopMapServerItem[] items;
+        }
+
+        [Serializable]
+        private class ShopMapServerItem
+        {
+            public int mapId;
+            public string name;
+            public int price;
+            public bool isActive;
         }
 
         private void OnDisable()

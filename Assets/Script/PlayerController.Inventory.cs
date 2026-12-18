@@ -157,6 +157,12 @@ public partial class PlayerController
         Outbreak.Inventory.ItemBehaviors.ElectricPistolBehavior.PlayFXOnClient(this.gameObject, muzzlePoint, impactPoint, impactNormal);
     }
 
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_ShowStunVFX(float duration)
+    {
+        StunVFX.Show(this, duration);
+    }
+
     private void Update()
     {
         if (Object != null && Object.IsValid && !HasInputAuthority) return;

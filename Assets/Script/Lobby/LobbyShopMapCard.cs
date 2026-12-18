@@ -45,6 +45,17 @@ namespace OUTBREAK.Lobby
             RefreshCardState();
         }
 
+        public int MapIndex => mapIndex;
+
+        public void ApplyServerCatalog(string serverTitle, int serverPrice)
+        {
+            if (!string.IsNullOrWhiteSpace(serverTitle))
+                defaultMapTitle = serverTitle;
+            if (serverPrice >= 0)
+                price = serverPrice;
+            RefreshCardState();
+        }
+
         private void OnDisable()
         {
             if (btnBuy != null)

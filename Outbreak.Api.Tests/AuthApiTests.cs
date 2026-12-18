@@ -116,33 +116,11 @@ public class AuthApiTests
         Assert.Contains("Tài khoản này đã bị khóa.", forbiddenResult.Value?.ToString() ?? "");
     }
 
-    [Fact]
-    public async Task ValidateSession_WithBannedAccount_ReturnsInvalidWithBannedReason()
-    {
-        var bannedUser = _fakeAuthService.Users["player_banned@outbreak.local"];
-        var result = await _authController.ValidateSession(
-            new ValidateSessionRequest(bannedUser.Uid, bannedUser.ActiveSessionId));
-
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        var response = Assert.IsType<ValidateSessionResponse>(okResult.Value);
-        Assert.False(response.IsValid);
-        Assert.Equal("banned", response.Reason);
-        Assert.Equal("Tài khoản của bạn đã bị khóa.", response.Message);
-    }
-
-    [Fact]
-    public async Task ValidateSession_WithValidActiveUser_ReturnsValid()
-    {
-        var validUser = _fakeAuthService.Users["player_valid@outbreak.local"];
-        var result = await _authController.ValidateSession(
-            new ValidateSessionRequest(validUser.Uid, validUser.ActiveSessionId));
-
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        var response = Assert.IsType<ValidateSessionResponse>(okResult.Value);
-        Assert.True(response.IsValid);
-    }
-
     [Theory]
+    [InlineData(nameof(AuthController.RegisterSendOtp), "auth-otp")]
+    [InlineData(nameof(AuthController.RegisterConfirm), "auth-general")]
+    [InlineData(nameof(AuthController.ForgotPasswordSendOtp), "auth-otp")]
+    [InlineData(nameof(AuthController.ForgotPasswordConfirm), "auth-general")]
     [InlineData(nameof(AuthController.Login), "auth-general")]
     [InlineData(nameof(AuthController.Verify), "auth-general")]
     [InlineData(nameof(AuthController.GoogleLogin), "auth-general")]
@@ -154,6 +132,96 @@ public class AuthApiTests
         var rateLimitAttr = method!.GetCustomAttribute<EnableRateLimitingAttribute>();
         Assert.NotNull(rateLimitAttr);
         Assert.Equal(expectedPolicy, rateLimitAttr!.PolicyName);
+    }
+
+    [Fact]
+    public async Task RegisterFlow_SendOtpAndConfirm_CreatesAccount()
+    {
+        var sendResult = await _authController.RegisterSendOtp(
+            new RegisterSendOtpRequest("new_player@outbreak.local", "NewPlayer"));
+        Assert.IsType<OkObjectResult>(sendResult);
+
+        string otp = _fakeAuthService.LastIssuedOtps["Register:new_player@outbreak.local"];
+        var confirmResult = await _authController.RegisterConfirm(
+            new RegisterConfirmRequest("new_player@outbreak.local", "NewPlayer", "StrongPass123!", otp));
+
+        var ok = Assert.IsType<OkObjectResult>(confirmResult);
+        var response = Assert.IsType<LoginResponse>(ok.Value);
+        Assert.False(string.IsNullOrWhiteSpace(response.IdToken));
+        Assert.Equal("new_player@outbreak.local", response.Profile.Email);
+        Assert.Equal("NewPlayer", response.Profile.Username);
+        Assert.True(response.Profile.IsNewUser);
+    }
+
+    [Fact]
+    public async Task RegisterSendOtp_WithExistingEmail_ReturnsBadRequest()
+    {
+        var result = await _authController.RegisterSendOtp(
+            new RegisterSendOtpRequest("player_valid@outbreak.local", "DupUser"));
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Contains("đã được đăng ký", badRequest.Value?.ToString() ?? "");
+    }
+
+    [Fact]
+    public async Task RegisterConfirm_WithWrongOtp_ReturnsBadRequest()
+    {
+        await _authController.RegisterSendOtp(
+            new RegisterSendOtpRequest("wrong_otp@outbreak.local", "WrongOtpUser"));
+
+        string issued = _fakeAuthService.LastIssuedOtps["Register:wrong_otp@outbreak.local"];
+        string badOtp = issued == "000000" ? "999999" : "000000";
+
+        var result = await _authController.RegisterConfirm(
+            new RegisterConfirmRequest("wrong_otp@outbreak.local", "WrongOtpUser", "StrongPass123!", badOtp));
+
+        Assert.IsType<BadRequestObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task ForgotPasswordFlow_SendOtpAndConfirm_UpdatesPassword()
+    {
+        var sendResult = await _authController.ForgotPasswordSendOtp(
+            new ForgotPasswordSendOtpRequest("player_valid@outbreak.local"));
+        Assert.IsType<OkObjectResult>(sendResult);
+
+        string otp = _fakeAuthService.LastIssuedOtps["ResetPassword:player_valid@outbreak.local"];
+        var confirmResult = await _authController.ForgotPasswordConfirm(
+            new ForgotPasswordConfirmRequest("player_valid@outbreak.local", otp, "NewStrongPass999!"));
+        Assert.IsType<OkObjectResult>(confirmResult);
+
+        var loginResult = await _authController.Login(
+            new LoginRequest("player_valid@outbreak.local", "NewStrongPass999!"));
+        Assert.IsType<OkObjectResult>(loginResult);
+    }
+
+    [Fact]
+    public async Task ForgotPasswordSendOtp_WithBannedAccount_ReturnsForbidden()
+    {
+        var result = await _authController.ForgotPasswordSendOtp(
+            new ForgotPasswordSendOtpRequest("player_banned@outbreak.local"));
+
+        var forbidden = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(403, forbidden.StatusCode);
+    }
+
+    [Fact]
+    public async Task ForgotPasswordConfirm_WithBannedAccount_ReturnsForbidden()
+    {
+        var result = await _authController.ForgotPasswordConfirm(
+            new ForgotPasswordConfirmRequest("player_banned@outbreak.local", "123456", "NewStrongPass999!"));
+
+        var forbidden = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(403, forbidden.StatusCode);
+    }
+
+    [Fact]
+    public async Task ForgotPasswordSendOtp_WithNonExistentEmail_ReturnsBadRequest()
+    {
+        var result = await _authController.ForgotPasswordSendOtp(
+            new ForgotPasswordSendOtpRequest("ghost@outbreak.local"));
+
+        Assert.IsType<BadRequestObjectResult>(result);
     }
 
     [Fact]

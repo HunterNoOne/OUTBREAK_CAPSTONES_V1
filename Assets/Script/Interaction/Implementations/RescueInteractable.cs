@@ -326,7 +326,7 @@ namespace Outbreak.Interaction.Implementations
         {
             vId = null;
             if (inv == null) return false;
-            string[] candidates = { "item_vaccine", "item_vaccine_fever", "item_vaccine_ultra", "vaccine", "Vaccine" };
+            string[] candidates = { "item_vaccine", "item_vaccine_fever", "vaccine", "Vaccine" };
             foreach (var c in candidates)
             {
                 if (inv.HasItem(c))

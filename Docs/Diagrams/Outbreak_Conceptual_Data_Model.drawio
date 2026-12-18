@@ -1,0 +1,206 @@
+<mxfile host="app.diagrams.net" modified="2026-12-15T12:25:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="outbreak-cdm-uml" name="Conceptual Data Model (UML)">
+    <mxGraphModel dx="1422" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1360" pageHeight="920" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="OUTBREAK — Conceptual Data Model (UML Class Diagram)" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="460" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 1. WrongQuestion ==================== -->
+        <mxCell id="cls_wrong_question" value="WrongQuestion" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="210" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_wrong_question_attrs" value="- category&#xa;- wrongCount&#xa;- lastWrongAt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#000000;" vertex="1" parent="cls_wrong_question">
+          <mxGeometry y="28" width="210" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 2. EducationalContent ==================== -->
+        <mxCell id="cls_edu_content" value="EducationalContent" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="380" y="50" width="220" height="206" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_edu_content_attrs" value="- contentId&#xa;- type&#xa;- question&#xa;- options&#xa;- correctIndex&#xa;- explanation&#xa;- category&#xa;- aiGenerated&#xa;- totalAttempts&#xa;- correctCount&#xa;- wrongCount&#xa;- createdAt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#000000;" vertex="1" parent="cls_edu_content">
+          <mxGeometry y="28" width="220" height="178" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 3. SystemConfig ==================== -->
+        <mxCell id="cls_sys_config" value="SystemConfig" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="760" y="90" width="210" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_sys_config_attrs" value="- configId&#xa;- aiEnabled&#xa;- aiChancePercent&#xa;- updatedAt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#000000;" vertex="1" parent="cls_sys_config">
+          <mxGeometry y="28" width="210" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 4. User ==================== -->
+        <mxCell id="cls_user" value="User" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="380" y="310" width="220" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_user_attrs" value="- uid&#xa;- username&#xa;- email&#xa;- avatarUrl&#xa;- role&#xa;- isBanned&#xa;- linkedGoogleUid&#xa;- activeSessionId&#xa;- coins&#xa;- unlockedMaps&#xa;- quizTotalAnswered&#xa;- quizTotalCorrect&#xa;- quizAccuracyRate&#xa;- quizCategoryStats&#xa;- createdAt&#xa;- lastLoginAt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#000000;" vertex="1" parent="cls_user">
+          <mxGeometry y="28" width="220" height="242" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 5. ShopTransaction ==================== -->
+        <mxCell id="cls_shop_tx" value="ShopTransaction" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="40" y="420" width="210" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_shop_tx_attrs" value="- transactionId&#xa;- usernameSnapshot&#xa;- mapNameSnapshot&#xa;- price&#xa;- coinsBefore&#xa;- coinsAfter&#xa;- purchasedAt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#000000;" vertex="1" parent="cls_shop_tx">
+          <mxGeometry y="28" width="210" height="128" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 6. ShopItem ==================== -->
+        <mxCell id="cls_shop_item" value="ShopItem" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="380" y="660" width="220" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_shop_item_attrs" value="- mapId&#xa;- name&#xa;- price&#xa;- isActive&#xa;- updatedAt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#000000;" vertex="1" parent="cls_shop_item">
+          <mxGeometry y="28" width="220" height="98" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 7. MatchHistory ==================== -->
+        <mxCell id="cls_match_history" value="MatchHistory" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="760" y="270" width="220" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_match_history_attrs" value="- matchId&#xa;- mapId&#xa;- mapName&#xa;- mode&#xa;- winningFaction&#xa;- endReason&#xa;- durationSeconds&#xa;- playerCount&#xa;- survivorsEscapedCount&#xa;- survivorsConvertedCount&#xa;- containmentRate&#xa;- quizTotalCorrect&#xa;- quizTotalWrong&#xa;- startedAt / endedAt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#000000;" vertex="1" parent="cls_match_history">
+          <mxGeometry y="28" width="220" height="222" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 8. MatchPlayerRecord ==================== -->
+        <mxCell id="cls_match_player" value="MatchPlayerRecord" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="760" y="610" width="220" height="206" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_match_player_attrs" value="- username&#xa;- startingRole&#xa;- finalRole&#xa;- outcome&#xa;- tasksCompleted&#xa;- rescues&#xa;- downsInflicted&#xa;- conversionsInflicted&#xa;- quizCorrectCount&#xa;- quizWrongCount&#xa;- coinsAwarded" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#000000;" vertex="1" parent="cls_match_player">
+          <mxGeometry y="28" width="220" height="178" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 9. ItemSpawnConfig ==================== -->
+        <mxCell id="cls_item_spawn" value="ItemSpawnConfig" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="330" width="210" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_item_spawn_attrs" value="- itemId&#xa;- itemType&#xa;- maxCount&#xa;- spawnRate&#xa;- mapId" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontColor=#000000;" vertex="1" parent="cls_item_spawn">
+          <mxGeometry y="28" width="210" height="98" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== RELATIONSHIPS ==================== -->
+
+        <!-- 1. User (1) ◆── (0..*) WrongQuestion (Composition) -->
+        <mxCell id="rel_user_wrong" value="tracks" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=none;endFill=0;strokeColor=#000000;fontColor=#000000;exitX=0;exitY=0.2;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_user" target="cls_wrong_question">
+          <mxGeometry x="-0.15" y="10" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_user_wrong_src" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_user_wrong">
+          <mxGeometry x="-0.85" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_user_wrong_tgt" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_user_wrong">
+          <mxGeometry x="0.82" y="16" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 2. EducationalContent (1) ── (0..*) WrongQuestion (Association) -->
+        <mxCell id="rel_edu_wrong" value="referenced by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;strokeColor=#000000;fontColor=#000000;exitX=0;exitY=0.45;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_edu_content" target="cls_wrong_question">
+          <mxGeometry y="12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_edu_wrong_src" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_edu_wrong">
+          <mxGeometry x="-0.78" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_edu_wrong_tgt" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_edu_wrong">
+          <mxGeometry x="0.75" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 3. SystemConfig ──> EducationalContent (Dependency «configures») -->
+        <mxCell id="rel_sys_edu" value="«configures»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#000000;fontColor=#000000;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.45;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_sys_config" target="cls_edu_content">
+          <mxGeometry y="12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 4. User (1) ── (0..*) ShopTransaction (Association) -->
+        <mxCell id="rel_user_tx" value="makes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;strokeColor=#000000;fontColor=#000000;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_user" target="cls_shop_tx">
+          <mxGeometry y="12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_user_tx_src" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_user_tx">
+          <mxGeometry x="-0.78" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_user_tx_tgt" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_user_tx">
+          <mxGeometry x="0.75" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 5. ShopItem (1) ── (0..*) ShopTransaction (Association) -->
+        <mxCell id="rel_item_tx" value="purchased in" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;strokeColor=#000000;fontColor=#000000;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_shop_item" target="cls_shop_tx">
+          <mxGeometry x="-0.1" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_item_tx_src" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_item_tx">
+          <mxGeometry x="-0.85" y="12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_item_tx_tgt" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_item_tx">
+          <mxGeometry x="0.82" y="-18" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 6. MatchHistory (1) ◆── (1..*) MatchPlayerRecord (Composition) -->
+        <mxCell id="rel_match_player" value="contains" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=none;endFill=0;strokeColor=#000000;fontColor=#000000;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_match_history" target="cls_match_player">
+          <mxGeometry x="0" y="30" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_match_player_src" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_match_player">
+          <mxGeometry x="-0.65" y="-14" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_match_player_tgt" value="1..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_match_player">
+          <mxGeometry x="0.65" y="-16" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 7. User (1) ── (0..*) MatchPlayerRecord (Association) -->
+        <mxCell id="rel_user_mpr" value="participates as" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;strokeColor=#000000;fontColor=#000000;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_user" target="cls_match_player">
+          <mxGeometry x="0.1" y="14" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_user_mpr_src" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_user_mpr">
+          <mxGeometry x="-0.85" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mult_user_mpr_tgt" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#000000;labelBackgroundColor=#ffffff;" vertex="1" connectable="0" parent="rel_user_mpr">
+          <mxGeometry x="0.85" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 8. ItemSpawnConfig ──> MatchHistory (Dependency «configures») -->
+        <mxCell id="rel_spawn_match" value="«configures»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;endFill=0;strokeColor=#000000;fontColor=#000000;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_item_spawn" target="cls_match_history">
+          <mxGeometry y="12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

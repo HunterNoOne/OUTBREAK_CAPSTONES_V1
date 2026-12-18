@@ -99,29 +99,30 @@ public sealed class EducationalService
 
     public async Task<QuizSubmitResponse> SubmitAsync(
         QuizSubmitRequest request,
+        string? resolvedUid = null,
         CancellationToken ct = default)
     {
-        // Lấy đáp án đúng cho từng contentId từ Firestore
+        var uid = !string.IsNullOrWhiteSpace(resolvedUid) ? resolvedUid : request.Uid;
         var answerMap = await BuildAnswerMapAsync(
             request.Answers.Select(a => a.ContentId).ToList(), ct);
 
         var details = new List<QuizAnswerResultDto>();
+        var gradedItems = new List<(QuizQuestionDto Question, bool IsCorrect)>();
         int correct = 0;
 
         foreach (var answer in request.Answers)
         {
-            bool hasKey = answerMap.TryGetValue(answer.ContentId, out var stored);
-            if (!hasKey)
+            if (!answerMap.TryGetValue(answer.ContentId, out var stored))
             {
-                // Câu hỏi do AI sinh, không có trong Firestore → coi đúng nếu index khớp stored
                 details.Add(new QuizAnswerResultDto(
                     answer.ContentId, false, -1, answer.SelectedIndex, "Không tìm thấy câu hỏi."));
                 continue;
             }
 
-            bool isCorrect = answer.SelectedIndex == stored!.CorrectIndex;
+            bool isCorrect = answer.SelectedIndex == stored.CorrectIndex;
             if (isCorrect) correct++;
 
+            gradedItems.Add((stored, isCorrect));
             details.Add(new QuizAnswerResultDto(
                 answer.ContentId,
                 isCorrect,
@@ -130,14 +131,299 @@ public sealed class EducationalService
                 stored.Explanation));
         }
 
-        bool passed           = correct >= PassThreshold;
-        bool skillPointAwarded = passed;   // Unity sẽ cộng SkillPoint cục bộ dựa vào cờ này
+        if (gradedItems.Count > 0)
+        {
+            bool isReviewSession = !string.IsNullOrWhiteSpace(request.SessionId) &&
+                                   request.SessionId.StartsWith("rev_", StringComparison.OrdinalIgnoreCase);
+
+            if (isReviewSession)
+            {
+                if (!string.IsNullOrWhiteSpace(uid))
+                {
+                    await UpdateWrongBankOnlyAsync(uid, gradedItems, ct);
+                }
+            }
+            else
+            {
+                await UpdateQuestionAnalyticsAsync(gradedItems, ct);
+
+                if (!string.IsNullOrWhiteSpace(uid))
+                {
+                    await UpdateUserStatsAndWrongBankAsync(uid, gradedItems, ct);
+                }
+            }
+        }
+
+        bool passed = correct >= PassThreshold;
+        bool skillPointAwarded = passed;
 
         _logger.LogInformation(
             "[Educational] Uid={Uid} Score={Score}/{Total} Passed={Passed}",
-            request.Uid, correct, request.Answers.Length, passed);
+            uid, correct, request.Answers.Length, passed);
 
         return new QuizSubmitResponse(correct, request.Answers.Length, passed, skillPointAwarded, details.ToArray());
+    }
+
+    public async Task<UserQuizStatsDto> GetUserStatsAsync(string uid, CancellationToken ct = default)
+    {
+        var userRef = _db.Collection("users").Document(uid);
+        var userSnap = await userRef.GetSnapshotAsync(ct);
+        var wrongSnap = await userRef.Collection("wrong_questions").GetSnapshotAsync(ct);
+
+        int totalAnswered = userSnap.Exists ? ReadInt(userSnap, "quizTotalAnswered") : 0;
+        int totalCorrect = userSnap.Exists ? ReadInt(userSnap, "quizTotalCorrect") : 0;
+        var categoryStats = userSnap.Exists
+            ? ReadCategoryStats(userSnap)
+            : new Dictionary<string, (int Answered, int Correct)>(StringComparer.OrdinalIgnoreCase);
+
+        return new UserQuizStatsDto(
+            uid,
+            totalAnswered,
+            totalCorrect,
+            QuizAnalyticsCalculator.CalculateRate(totalCorrect, totalAnswered),
+            wrongSnap.Count,
+            QuizAnalyticsCalculator.ToCategoryStatDtos(categoryStats));
+    }
+
+    public async Task<QuizSessionDto> GetReviewSessionAsync(
+        string uid,
+        int count = SessionSize,
+        CancellationToken ct = default)
+    {
+        int clampedCount = Math.Clamp(count, 1, 20);
+        var sessionId = $"rev_{Guid.NewGuid():N}"[..16];
+
+        var wrongSnap = await _db.Collection("users")
+            .Document(uid)
+            .Collection("wrong_questions")
+            .GetSnapshotAsync(ct);
+
+        if (wrongSnap.Count == 0)
+        {
+            return new QuizSessionDto(sessionId, Array.Empty<QuizQuestionDto>(), false);
+        }
+
+        var orderedIds = wrongSnap.Documents
+            .Select(doc => new
+            {
+                doc.Id,
+                WrongCount = ReadInt(doc, "wrongCount", 1),
+                LastWrongAt = doc.TryGetValue<Timestamp>("lastWrongAt", out var ts)
+                    ? ts.ToDateTime()
+                    : DateTime.MinValue
+            })
+            .OrderByDescending(x => x.WrongCount)
+            .ThenByDescending(x => x.LastWrongAt)
+            .Take(clampedCount)
+            .Select(x => x.Id)
+            .ToList();
+
+        var answerMap = await BuildAnswerMapAsync(orderedIds, ct);
+        var questions = orderedIds
+            .Where(answerMap.ContainsKey)
+            .Select(id => answerMap[id])
+            .ToArray();
+
+        return new QuizSessionDto(sessionId, questions, false);
+    }
+
+    public async Task<QuizAnalyticsSummaryDto> GetQuestionAnalyticsAsync(
+        int topN = 10,
+        CancellationToken ct = default)
+    {
+        var snap = await _db.Collection("educational_content")
+            .WhereEqualTo("type", "quiz")
+            .GetSnapshotAsync(ct);
+
+        var items = snap.Documents.Select(doc =>
+        {
+            int attempts = ReadInt(doc, "totalAttempts");
+            int correct = ReadInt(doc, "correctCount");
+            int wrong = ReadInt(doc, "wrongCount");
+            string contentId = doc.TryGetValue<string>("contentId", out var cid) ? cid : doc.Id;
+            string question = doc.TryGetValue<string>("question", out var q) ? q : string.Empty;
+            string category = doc.TryGetValue<string>("category", out var cat) ? cat : "general";
+
+            return new QuestionAnalyticsDto(
+                contentId,
+                question,
+                category,
+                attempts,
+                correct,
+                wrong,
+                QuizAnalyticsCalculator.CalculateRate(wrong, attempts));
+        });
+
+        return QuizAnalyticsCalculator.BuildSummary(items, topN);
+    }
+
+    private async Task UpdateQuestionAnalyticsAsync(
+        List<(QuizQuestionDto Question, bool IsCorrect)> gradedItems,
+        CancellationToken ct)
+    {
+        try
+        {
+            var batch = _db.StartBatch();
+            foreach (var (question, isCorrect) in gradedItems)
+            {
+                var docRef = _db.Collection("educational_content").Document(question.ContentId);
+                batch.Set(docRef, new Dictionary<string, object>
+                {
+                    ["totalAttempts"] = FieldValue.Increment(1),
+                    ["correctCount"] = FieldValue.Increment(isCorrect ? 1 : 0),
+                    ["wrongCount"] = FieldValue.Increment(isCorrect ? 0 : 1)
+                }, SetOptions.MergeAll);
+            }
+            await batch.CommitAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Educational] Failed to update question analytics.");
+        }
+    }
+
+    private async Task UpdateWrongBankOnlyAsync(
+        string uid,
+        List<(QuizQuestionDto Question, bool IsCorrect)> gradedItems,
+        CancellationToken ct)
+    {
+        try
+        {
+            var wrongCollection = _db.Collection("users").Document(uid).Collection("wrong_questions");
+            var batch = _db.StartBatch();
+            var now = Timestamp.GetCurrentTimestamp();
+
+            foreach (var (question, isCorrect) in gradedItems)
+            {
+                var wrongDocRef = wrongCollection.Document(question.ContentId);
+                if (isCorrect)
+                {
+                    batch.Delete(wrongDocRef);
+                }
+                else
+                {
+                    batch.Set(wrongDocRef, new Dictionary<string, object>
+                    {
+                        ["contentId"] = question.ContentId,
+                        ["category"] = question.Category,
+                        ["wrongCount"] = FieldValue.Increment(1),
+                        ["lastWrongAt"] = now
+                    }, SetOptions.MergeAll);
+                }
+            }
+
+            await batch.CommitAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Educational] Failed to update wrong bank during review for {Uid}.", uid);
+        }
+    }
+
+    private async Task UpdateUserStatsAndWrongBankAsync(
+        string uid,
+        List<(QuizQuestionDto Question, bool IsCorrect)> gradedItems,
+        CancellationToken ct)
+    {
+        try
+        {
+            var userRef = _db.Collection("users").Document(uid);
+            var userSnap = await userRef.GetSnapshotAsync(ct);
+
+            int prevAnswered = userSnap.Exists ? ReadInt(userSnap, "quizTotalAnswered") : 0;
+            int prevCorrect = userSnap.Exists ? ReadInt(userSnap, "quizTotalCorrect") : 0;
+            var existingCategories = userSnap.Exists
+                ? ReadCategoryStats(userSnap)
+                : new Dictionary<string, (int Answered, int Correct)>(StringComparer.OrdinalIgnoreCase);
+
+            int addedAnswered = gradedItems.Count;
+            int addedCorrect = gradedItems.Count(x => x.IsCorrect);
+            int nextAnswered = prevAnswered + addedAnswered;
+            int nextCorrect = prevCorrect + addedCorrect;
+
+            var mergedCategories = QuizAnalyticsCalculator.MergeCategoryStats(
+                existingCategories,
+                gradedItems.Select(x => (x.Question.Category, x.IsCorrect)));
+
+            var serializedCategories = mergedCategories.ToDictionary(
+                kv => kv.Key,
+                kv => (object)new Dictionary<string, object>
+                {
+                    ["answered"] = kv.Value.Answered,
+                    ["correct"] = kv.Value.Correct
+                });
+
+            var batch = _db.StartBatch();
+            batch.Set(userRef, new Dictionary<string, object>
+            {
+                ["quizTotalAnswered"] = nextAnswered,
+                ["quizTotalCorrect"] = nextCorrect,
+                ["quizAccuracyRate"] = QuizAnalyticsCalculator.CalculateRate(nextCorrect, nextAnswered),
+                ["quizCategoryStats"] = serializedCategories
+            }, SetOptions.MergeAll);
+
+            var wrongCollection = userRef.Collection("wrong_questions");
+            var now = Timestamp.GetCurrentTimestamp();
+
+            foreach (var (question, isCorrect) in gradedItems)
+            {
+                var wrongDocRef = wrongCollection.Document(question.ContentId);
+                if (isCorrect)
+                {
+                    batch.Delete(wrongDocRef);
+                }
+                else
+                {
+                    batch.Set(wrongDocRef, new Dictionary<string, object>
+                    {
+                        ["contentId"] = question.ContentId,
+                        ["category"] = question.Category,
+                        ["wrongCount"] = FieldValue.Increment(1),
+                        ["lastWrongAt"] = now
+                    }, SetOptions.MergeAll);
+                }
+            }
+
+            await batch.CommitAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Educational] Failed to update user stats and wrong bank for {Uid}.", uid);
+        }
+    }
+
+    private static int ReadInt(DocumentSnapshot doc, string field, int fallback = 0)
+    {
+        if (!doc.ContainsField(field)) return fallback;
+        try
+        {
+            return Convert.ToInt32(doc.GetValue<object>(field));
+        }
+        catch
+        {
+            return fallback;
+        }
+    }
+
+    private static Dictionary<string, (int Answered, int Correct)> ReadCategoryStats(DocumentSnapshot doc)
+    {
+        var result = new Dictionary<string, (int Answered, int Correct)>(StringComparer.OrdinalIgnoreCase);
+        if (!doc.TryGetValue<Dictionary<string, object>>("quizCategoryStats", out var raw) || raw is null)
+        {
+            return result;
+        }
+
+        foreach (var (category, value) in raw)
+        {
+            if (value is Dictionary<string, object> map)
+            {
+                int answered = map.TryGetValue("answered", out var a) ? Convert.ToInt32(a) : 0;
+                int correct = map.TryGetValue("correct", out var c) ? Convert.ToInt32(c) : 0;
+                result[category] = (answered, correct);
+            }
+        }
+
+        return result;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -182,12 +468,12 @@ public sealed class EducationalService
             doc.TryGetValue<int>("correctIndex", out var idx))
         {
             return new QuizQuestionDto(
-                doc.GetValue<string>("contentId"),
+                doc.Id,
                 doc.TryGetValue<string>("question", out var q) ? q : doc.GetValue<string>("text"),
                 opts,
                 idx,
                 doc.TryGetValue<string>("explanation", out var ex) ? ex : string.Empty,
-                doc.TryGetValue<string>("category",    out var cat) ? cat : "general");
+                doc.TryGetValue<string>("category", out var cat) ? cat : "general");
         }
 
         // Legacy: text dạng "Câu hỏi? (A) ... (B) ... (C) ... | Answer: A"
@@ -226,7 +512,7 @@ public sealed class EducationalService
                 var docRef = _db.Collection("educational_content").Document($"ai_{q.ContentId}_{Guid.NewGuid():N}"[..20]);
                 batch.Set(docRef, new Dictionary<string, object>
                 {
-                    ["contentId"]    = q.ContentId,
+                    ["contentId"]    = docRef.Id,
                     ["type"]         = "quiz",
                     ["question"]     = q.Question,
                     ["options"]      = q.Options,

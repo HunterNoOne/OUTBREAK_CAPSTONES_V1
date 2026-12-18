@@ -42,17 +42,16 @@ namespace OUTBREAK.Dev
         public static bool IsOpen { get; private set; }
 
         private bool _isOpen = false;
-        private Rect _windowRect = new Rect(25, 25, 560, 680);
+        private Rect _windowRect = new Rect(20, 20, 560, 660);
         private Vector2 _scrollPos = Vector2.zero;
         private int _selectedTab = 0;
         private readonly string[] _tabNames = new string[]
         {
-            "📋 Hồi & Nhiệm Vụ",
-            "🔢 Mật Mã Cửa Kho Mật",
-            "⚡ Lưới Điện & Cửa",
-            "🎒 Kho Đồ & Items",
-            "👤 Bản Thân & Teleport",
-            "🏆 Trận Đấu & Phòng"
+            "Hồi & TG",
+            "Mật Mã & MG",
+            "Điện & Cửa",
+            "Vật Phẩm",
+            "Di Chuyển"
         };
 
         // Custom inputs
@@ -201,7 +200,7 @@ namespace OUTBREAK.Dev
             GUI.skin.button.fontSize = 12;
             GUI.skin.label.fontSize = 12;
 
-            _windowRect = GUI.Window(99991, _windowRect, DrawCheatWindow, "🛠 OUTBREAK ULTIMATE CHEAT & TEST TOOL [F1 / ~]");
+            _windowRect = GUI.Window(99991, _windowRect, DrawCheatWindow, "OUTBREAK CHEAT & TEST TOOL [F1 / ~]");
         }
 
         private void DrawCheatWindow(int windowID)
@@ -221,6 +220,8 @@ namespace OUTBREAK.Dev
             {
                 case 0:
                     DrawActsAndTasksTab();
+                    GUILayout.Space(12);
+                    DrawMatchAndLobbyTab();
                     break;
                 case 1:
                     DrawPasswordDoorTab();
@@ -233,9 +234,6 @@ namespace OUTBREAK.Dev
                     break;
                 case 4:
                     DrawPlayerAndTeleportTab();
-                    break;
-                case 5:
-                    DrawMatchAndLobbyTab();
                     break;
             }
 
@@ -334,8 +332,18 @@ namespace OUTBREAK.Dev
             GUI.enabled = guiEnabled;
 
             GUILayout.Space(6);
+            GUI.enabled = guiEnabled && canRunTaskCheats;
+            GUI.backgroundColor = new Color(0.1f, 0.85f, 1f);
+            if (GUILayout.Button("VÀO THẲNG SƠ TÁN + MỞ QUIZ TABLET (TEST NHANH)", GUILayout.Height(36)))
+            {
+                JumpToEvacAndOpenQuiz(taskMgr);
+            }
+            GUI.backgroundColor = Color.white;
+            GUI.enabled = guiEnabled;
+
+            GUILayout.Space(6);
             GUI.backgroundColor = new Color(0f, 0.95f, 1f);
-            if (GUILayout.Button("🎬 XEM THỬ GIAO DIỆN THẮNG TRẬN (SURVIVOR VICTORY UI)", GUILayout.Height(34)))
+            if (GUILayout.Button("XEM THỬ GIAO DIỆN THẮNG TRẬN (SURVIVOR VICTORY UI)", GUILayout.Height(32)))
             {
                 var ui = Outbreak.UI.SurvivorVictoryUI.EnsureInstance();
                 if (ui != null)
@@ -1401,7 +1409,7 @@ namespace OUTBREAK.Dev
 
             GUILayout.Space(6);
             GUI.backgroundColor = new Color(0f, 0.95f, 1f);
-            if (GUILayout.Button("🎬 XEM THỬ GIAO DIỆN THẮNG TRẬN (SURVIVOR VICTORY UI)", GUILayout.Height(34)))
+            if (GUILayout.Button("XEM THỬ GIAO DIỆN THẮNG TRẬN (SURVIVOR VICTORY UI)", GUILayout.Height(32)))
             {
                 var ui = Outbreak.UI.SurvivorVictoryUI.EnsureInstance();
                 if (ui != null)
@@ -1539,6 +1547,29 @@ namespace OUTBREAK.Dev
                 case MatchAct.End: return "Kết Thúc";
                 case MatchAct.Lobby: return "Lobby";
                 default: return act.ToString();
+            }
+        }
+
+        private void JumpToEvacAndOpenQuiz(TaskManager taskMgr)
+        {
+            if (taskMgr == null) return;
+
+            SetActForDebug(taskMgr, MatchAct.Evacuation);
+            if (taskMgr.SelectedHelipadIndex < 0)
+                taskMgr.SetSelectedHelipad(0);
+
+            taskMgr.CurrentEvacState = EvacSubState.DefendingZone;
+
+            var pc = FindLocalPlayer();
+            if (pc != null)
+            {
+                var quizUi = QuizUIController.EnsureInstance();
+                if (quizUi != null)
+                {
+                    _isOpen = false;
+                    IsOpen = false;
+                    quizUi.OpenQuizFromTablet(pc);
+                }
             }
         }
 

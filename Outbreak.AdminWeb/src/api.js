@@ -31,7 +31,8 @@ export const adminApi = {
   getAiConfig:    ()     => api.get('/api/admin/config/ai').then(r => r.data),
   updateAiConfig: (cfg)  => api.put('/api/admin/config/ai', cfg),
   
-  getQuizPool:      (category) => api.get('/api/admin/quiz/pool', { params: { category, limit: 200 } }).then(r => r.data),
+  getQuizPool:      (params = {}) => api.get('/api/admin/quiz/pool', { params: { limit: 200, ...params } }).then(r => r.data),
+  getEducationalAnalytics: (top = 10) => api.get('/api/admin/educational/analytics', { params: { top } }).then(r => r.data),
   generateBatch:    (count, category) => api.post('/api/admin/quiz/generate-batch', null, { params: { count, category } }).then(r => r.data),
   deleteQuestion:   (contentId) => api.delete(`/api/admin/quiz/${contentId}`),
   
@@ -41,6 +42,13 @@ export const adminApi = {
   deleteItem:   (itemId)       => api.delete(`/api/admin/items/${itemId}`),
   
   getMatches:   (limit = 20)   => api.get('/api/admin/matches', { params: { limit } }).then(r => r.data),
+
+  getShopItems:        ()           => api.get('/api/admin/shop/items').then(r => r.data),
+  createShopItem:      (data)       => api.post('/api/admin/shop/items', data).then(r => r.data),
+  updateShopItem:      (mapId, data)=> api.put(`/api/admin/shop/items/${mapId}`, data).then(r => r.data),
+  deleteShopItem:      (mapId)      => api.delete(`/api/admin/shop/items/${mapId}`).then(r => r.data),
+  getShopTransactions: (limit = 50) => api.get('/api/admin/shop/transactions', { params: { limit } }).then(r => r.data),
+  getPayOsOrders:      (limit = 50) => api.get('/api/admin/shop/payments', { params: { limit } }).then(r => r.data),
   
   // Sentry Crash & Error Logs
   getSentryLogs: (limit = 30)  => api.get('/api/admin/logs', { params: { limit } }).then(r => r.data),

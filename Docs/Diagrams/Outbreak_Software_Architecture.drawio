@@ -1,0 +1,202 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.17">
+  <diagram id="outbreak-deployment-architecture" name="OUTBREAK Deployment &amp; Component Architecture">
+    <mxGraphModel dx="1520" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== 1. LEFT: <<device>> Unity Game Client ==================== -->
+        <mxCell id="node-unity" value="&lt;b&gt;«device»&lt;br&gt;Unity Game Client&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=14;flipH=1;verticalAlign=top;align=center;spacingTop=8;fillColor=#F5EBFF;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="30" y="210" width="430" height="510" as="geometry" />
+        </mxCell>
+
+        <!-- Artifact: Local Prefs -->
+        <mxCell id="c-prefs" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Local Cache&lt;br&gt;(PlayerPrefs)" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=16;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="55" y="315" width="110" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-prefs" value="" style="shape=image;verticalLabelPosition=bottom;verticalAlign=top;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23222'%3E%3Cpath d='M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z'/%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="96" y="325" width="26" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- Component: Gameplay & Sync (Unity Logo) -->
+        <mxCell id="c-gameplay" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;Gameplay &amp; Sync&lt;br&gt;(Photon Fusion 2,&lt;br&gt;Minigames, Tasks)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="255" y="285" width="180" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-unity" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M12 2L3.5 6.8v9.6L12 21.2l8.5-4.8V6.8L12 2zm0 2.3l6.1 3.4-2.5 1.4-3.6-2-3.6 2-2.5-1.4L12 4.3zM5.5 9.2l2.5 1.4v4.1l3.5 2v2.8l-6-3.4V9.2zm13 0v6.9l-6 3.4v-2.8l3.5-2v-4.1l2.5-1.4z'/%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="320" y="300" width="52" height="52" as="geometry" />
+        </mxCell>
+
+        <!-- Component: Core & Auth (Lock Icon) -->
+        <mxCell id="c-auth" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Core &amp; Auth&lt;br&gt;(LoginUI, OTP,&lt;br&gt;FirebaseAuthManager)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="55" y="475" width="165" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-lock" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23111'%3E%3Cpath d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z'/%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="122" y="488" width="32" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- Component: Shop & Profile Sync (Bag Icon) -->
+        <mxCell id="c-shop" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Shop &amp; Session Sync&lt;br&gt;(ApiManager, WS)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="265" y="555" width="165" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-bag" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23111'%3E%3Cpath d='M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2z'/%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="333" y="568" width="30" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 2. TOP-CENTER: <<cloud>> Photon Cloud Services ==================== -->
+        <mxCell id="node-photon" value="&lt;b&gt;«cloud»&lt;br&gt;Photon Cloud Services&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=14;flipH=1;verticalAlign=top;align=center;spacingTop=8;fillColor=#FFF8E6;strokeColor=#5C5338;fontColor=#1A1A2E;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="620" y="30" width="270" height="270" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c-fusion" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Photon Fusion 2&lt;/b&gt;&lt;br&gt;(State Sync &amp; Relay)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="655" y="95" width="200" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-photon" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 32'%3E%3Crect width='120' height='32' rx='5' fill='%23004480'/%3E%3Ctext x='60' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='%23fff' text-anchor='middle'%3EPHOTON%3C/text%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="695" y="103" width="120" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c-lobby" value="&lt;br&gt;&lt;br&gt;Matchmaking &amp; Rooms&lt;br&gt;(Session Lobby)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="655" y="195" width="200" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-lobby" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23004480'%3E%3Cpath d='M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z'/%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="742" y="203" width="26" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 3. CENTER: <<executionEnvironment>> ASP.NET Core Server ==================== -->
+        <mxCell id="node-api" value="&lt;b&gt;«executionEnvironment»&lt;br&gt;ASP.NET Core 8 Server (Outbreak.Api)&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=14;flipH=1;verticalAlign=top;align=center;spacingTop=8;fillColor=#E6F9F0;strokeColor=#2D5A47;fontColor=#1A1A2E;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="580" y="345" width="500" height="215" as="geometry" />
+        </mxCell>
+
+        <!-- Component: Core API (ASP.NET Core Logo) -->
+        <mxCell id="c-core-api" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Core API&lt;br&gt;(Controllers, RateLimit,&lt;br&gt;WS /ws/session)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="605" y="415" width="195" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-dotnet" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 34'%3E%3Crect width='110' height='34' rx='6' fill='%23512BD4'/%3E%3Ctext x='55' y='22' font-family='Arial,sans-serif' font-size='13' font-weight='bold' fill='%23fff' text-anchor='middle'%3E.NET Core 8%3C/text%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="647" y="424" width="110" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- Component: Infrastructure (Layers Icon) -->
+        <mxCell id="c-infra" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Infrastructure &amp; Services&lt;br&gt;(AuthService, OtpStore,&lt;br&gt;EmailService, SessionCache)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="850" y="415" width="205" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-layers" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232D5A47'%3E%3Cpath d='M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z'/%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="937" y="424" width="32" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 4. BOTTOM-CENTER: <<executionEnvironment>> AdminWeb ==================== -->
+        <mxCell id="node-web" value="&lt;b&gt;«executionEnvironment»&lt;br&gt;Web Browser (Outbreak.AdminWeb)&lt;/b&gt;" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;size=14;flipH=1;verticalAlign=top;align=center;spacingTop=8;fillColor=#EAF2FF;strokeColor=#3B5278;fontColor=#1A1A2E;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="695" y="625" width="305" height="185" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c-admin" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Admin Web Portal&lt;br&gt;(Users, Ban, Shop, Logs)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="735" y="690" width="225" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-web" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 30'%3E%3Crect width='110' height='30' rx='5' fill='%232563EB'/%3E%3Ctext x='55' y='20' font-family='Arial,sans-serif' font-size='12' font-weight='bold' fill='%23fff' text-anchor='middle'%3EADMIN WEB%3C/text%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="792" y="698" width="110" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 5. RIGHT: <<cloud>> Data & External Services (UML Package) ==================== -->
+        <mxCell id="pkg-cloud" value="&lt;b&gt;«cloud»&lt;br&gt;Data &amp; External Services&lt;/b&gt;" style="shape=folder;fontStyle=1;spacingTop=12;tabWidth=80;tabHeight=24;tabPosition=left;html=1;whiteSpace=wrap;verticalAlign=top;align=center;fillColor=#FFFFFF;strokeColor=#333333;fontColor=#1A1A2E;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1285" y="120" width="280" height="760" as="geometry" />
+        </mxCell>
+
+        <!-- Firebase Auth -->
+        <mxCell id="e-fb" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Firebase Auth&lt;br&gt;(Identity &amp; Google OAuth)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="205" width="205" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-fb" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 30'%3E%3Crect width='110' height='30' rx='5' fill='%23FFCA28'/%3E%3Ctext x='55' y='20' font-family='Arial,sans-serif' font-size='13' font-weight='bold' fill='%231A1A1A' text-anchor='middle'%3EFirebase%3C/text%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="1372" y="214" width="110" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- Google Cloud Firestore (Cylinder DB) -->
+        <mxCell id="e-fs" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Cloud Firestore&lt;br&gt;(users, items, matches)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="335" width="205" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-fs" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 28'%3E%3Crect width='110' height='28' rx='5' fill='%23EA4335'/%3E%3Ctext x='55' y='19' font-family='Arial,sans-serif' font-size='12' font-weight='bold' fill='%23fff' text-anchor='middle'%3EFirestore DB%3C/text%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="1372" y="362" width="110" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- Google Gemini API -->
+        <mxCell id="e-gemini" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Google Gemini API&lt;br&gt;(AI Q&amp;A &amp; Content)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="475" width="205" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-gemini" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234285F4'/%3E%3Cstop offset='50%25' stop-color='%239B72CB'/%3E%3Cstop offset='100%25' stop-color='%23D96570'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M12 1l2.8 8.2L23 12l-8.2 2.8L12 23l-2.8-8.2L1 12l8.2-2.8z'/%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="1411" y="484" width="32" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- Brevo Email Service -->
+        <mxCell id="e-brevo" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Email Service&lt;br&gt;(Brevo REST API / OTP)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="605" width="205" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-brevo" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 30'%3E%3Crect width='110' height='30' rx='5' fill='%230B996E'/%3E%3Ctext x='55' y='20' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='%23fff' text-anchor='middle'%3EBrevo%3C/text%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="1372" y="614" width="110" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- Sentry -->
+        <mxCell id="e-sentry" value="&lt;br&gt;&lt;br&gt;&lt;br&gt;Sentry&lt;br&gt;(Error &amp; Crash Tracking)" style="shape=component;jettyWidth=10;jettyHeight=5;whiteSpace=wrap;html=1;fillColor=#F2F2F5;strokeColor=#4A4A68;fontColor=#1A1A2E;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1325" y="735" width="205" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="ico-sentry" value="" style="shape=image;imageAspect=0;aspect=fixed;image=data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 30'%3E%3Crect width='110' height='30' rx='5' fill='%23362D59'/%3E%3Ctext x='55' y='20' font-family='Arial,sans-serif' font-size='13' font-weight='bold' fill='%23fff' text-anchor='middle'%3ESENTRY%3C/text%3E%3C/svg%3E;" vertex="1" parent="1">
+          <mxGeometry x="1372" y="744" width="110" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== CONNECTIONS & STEREOTYPES ==================== -->
+        <!-- Internal Unity <<use>> -->
+        <mxCell id="l-u1" value="«use»&lt;br&gt;read/write" style="endArrow=open;dashed=1;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-gameplay" target="c-prefs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l-u2" value="«use»" style="endArrow=open;dashed=1;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-auth" target="c-gameplay">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l-u3" value="«use»" style="endArrow=open;dashed=1;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-auth" target="c-shop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Unity <-> Photon -->
+        <mxCell id="l-p1" value="«UDP»&lt;br&gt;Fusion State Sync" style="endArrow=open;startArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-gameplay" target="c-fusion">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l-p2" value="«HTTPS / UDP»&lt;br&gt;Lobby &amp; Rooms" style="endArrow=open;startArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-gameplay" target="c-lobby">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Unity <-> ASP.NET Core API -->
+        <mxCell id="l-a1" value="«HTTPS»&lt;br&gt;Match &amp; AI" style="endArrow=open;startArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-gameplay" target="c-core-api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l-a2" value="«HTTPS»&lt;br&gt;JWT &amp; OTP Auth" style="endArrow=open;startArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-auth" target="c-core-api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l-a3" value="«HTTPS / WSS»&lt;br&gt;Shop &amp; Session" style="endArrow=open;startArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-shop" target="c-core-api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Internal API <<use>> -->
+        <mxCell id="l-api-int" value="«use»" style="endArrow=open;dashed=1;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-core-api" target="c-infra">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- AdminWeb <-> API -->
+        <mxCell id="l-web1" value="«HTTPS / JWT»" style="endArrow=open;startArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-admin" target="c-core-api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API Infrastructure <-> External Services -->
+        <mxCell id="l-e1" value="«HTTPS»&lt;br&gt;Firebase Admin SDK" style="endArrow=open;startArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-infra" target="e-fb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l-e2" value="«gRPC / HTTPS»&lt;br&gt;Firestore SDK" style="endArrow=open;startArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-infra" target="e-fs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l-e3" value="«HTTPS»&lt;br&gt;AI Proxy" style="endArrow=open;startArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-infra" target="e-gemini">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l-e4" value="«HTTPS»&lt;br&gt;Brevo REST API" style="endArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-infra" target="e-brevo">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l-e5" value="«HTTPS»&lt;br&gt;Telemetry / Errors" style="endArrow=open;html=1;strokeColor=#334155;fontColor=#1E293B;fontSize=10;" edge="1" parent="1" source="c-infra" target="e-sentry">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
