@@ -47,8 +47,21 @@ export const adminApi = {
   createShopItem:      (data)       => api.post('/api/admin/shop/items', data).then(r => r.data),
   updateShopItem:      (mapId, data)=> api.put(`/api/admin/shop/items/${mapId}`, data).then(r => r.data),
   deleteShopItem:      (mapId)      => api.delete(`/api/admin/shop/items/${mapId}`).then(r => r.data),
+  getShopCharacters:   ()           => api.get('/api/admin/shop/characters').then(r => r.data),
+  createShopCharacter: (data)       => api.post('/api/admin/shop/characters', data).then(r => r.data),
+  updateShopCharacter: (id, data)   => api.put(`/api/admin/shop/characters/${id}`, data).then(r => r.data),
+  deleteShopCharacter: (id)         => api.delete(`/api/admin/shop/characters/${id}`).then(r => r.data),
+  uploadCharacterThumbnail: (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    return api.post('/api/admin/shop/characters/upload-thumbnail', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then(r => r.data);
+  },
   getShopTransactions: (limit = 50) => api.get('/api/admin/shop/transactions', { params: { limit } }).then(r => r.data),
-  getPayOsOrders:      (limit = 50) => api.get('/api/admin/shop/payments', { params: { limit } }).then(r => r.data),
+  getPayOsOrders:        (limit = 50) => api.get('/api/admin/shop/payments', { params: { limit } }).then(r => r.data),
+  reconcilePayOsOrder:   (orderCode)  => api.post(`/api/admin/shop/payments/${orderCode}/reconcile`).then(r => r.data),
+  reconcileAllPayOsOrders: ()         => api.post('/api/admin/shop/payments/reconcile-all').then(r => r.data),
   
   // Sentry Crash & Error Logs
   getSentryLogs: (limit = 30)  => api.get('/api/admin/logs', { params: { limit } }).then(r => r.data),

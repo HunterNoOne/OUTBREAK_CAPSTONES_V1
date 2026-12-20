@@ -171,6 +171,198 @@ public sealed class ShopService : IShopService
         return result;
     }
 
+    public async Task<List<ShopCharacterItemDto>> GetActiveCharactersAsync(CancellationToken ct = default)
+    {
+        var all = await GetAllCharactersAsync(ct);
+        return all.Where(c => c.IsActive).ToList();
+    }
+
+    public async Task<List<ShopCharacterItemDto>> GetAllCharactersAsync(CancellationToken ct = default)
+    {
+        var snap = await _db.Collection("shop_characters").GetSnapshotAsync(ct);
+        if (snap.Count == 0)
+            return new List<ShopCharacterItemDto>();
+
+        return snap.Documents
+            .Select(MapShopCharacterItem)
+            .Where(c => c != null)
+            .Cast<ShopCharacterItemDto>()
+            .OrderBy(c => c.Price)
+            .ToList();
+    }
+
+    public async Task<(bool Created, string? Error, ShopCharacterItemDto? Item)> CreateCharacterAsync(
+        CreateShopCharacterRequest request,
+        CancellationToken ct = default)
+    {
+        string normalizedId = (request.CharacterId ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(normalizedId))
+            return (false, "Character ID is required.", null);
+
+        var docRef = _db.Collection("shop_characters").Document(normalizedId);
+        var existing = await docRef.GetSnapshotAsync(ct);
+        if (existing.Exists)
+            return (false, $"Character ID '{normalizedId}' already exists.", null);
+
+        string trimmedName = request.Name.Trim();
+        string prefabKey = string.IsNullOrWhiteSpace(request.PrefabKey) ? "Player_V2" : request.PrefabKey.Trim();
+        string thumbUrl = (request.ThumbnailUrl ?? string.Empty).Trim();
+        string desc = (request.Description ?? string.Empty).Trim();
+
+        await docRef.SetAsync(new Dictionary<string, object>
+        {
+            ["characterId"] = normalizedId,
+            ["name"] = trimmedName,
+            ["price"] = request.Price,
+            ["isActive"] = request.IsActive,
+            ["prefabKey"] = prefabKey,
+            ["thumbnailUrl"] = thumbUrl,
+            ["description"] = desc,
+            ["updatedAt"] = Timestamp.GetCurrentTimestamp()
+        }, cancellationToken: ct);
+
+        return (true, null, new ShopCharacterItemDto(normalizedId, trimmedName, request.Price, request.IsActive, prefabKey, thumbUrl, desc));
+    }
+
+    public async Task<ShopCharacterItemDto> UpdateCharacterAsync(
+        string characterId,
+        UpdateShopCharacterRequest request,
+        CancellationToken ct = default)
+    {
+        string normalizedId = (characterId ?? string.Empty).Trim().ToLowerInvariant();
+        string trimmedName = request.Name.Trim();
+        string prefabKey = string.IsNullOrWhiteSpace(request.PrefabKey) ? "Player_V2" : request.PrefabKey.Trim();
+        string thumbUrl = (request.ThumbnailUrl ?? string.Empty).Trim();
+        string desc = (request.Description ?? string.Empty).Trim();
+
+        await _db.Collection("shop_characters").Document(normalizedId).SetAsync(new Dictionary<string, object>
+        {
+            ["characterId"] = normalizedId,
+            ["name"] = trimmedName,
+            ["price"] = request.Price,
+            ["isActive"] = request.IsActive,
+            ["prefabKey"] = prefabKey,
+            ["thumbnailUrl"] = thumbUrl,
+            ["description"] = desc,
+            ["updatedAt"] = Timestamp.GetCurrentTimestamp()
+        }, SetOptions.MergeAll, ct);
+
+        return new ShopCharacterItemDto(normalizedId, trimmedName, request.Price, request.IsActive, prefabKey, thumbUrl, desc);
+    }
+
+    public async Task DeleteCharacterAsync(string characterId, CancellationToken ct = default)
+    {
+        string normalizedId = (characterId ?? string.Empty).Trim().ToLowerInvariant();
+        await _db.Collection("shop_characters").Document(normalizedId).DeleteAsync(cancellationToken: ct);
+    }
+
+    public async Task<PurchaseCharacterResponse> PurchaseCharacterAsync(
+        string uid,
+        string characterId,
+        CancellationToken ct = default)
+    {
+        string normalizedId = (characterId ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(normalizedId))
+            return new PurchaseCharacterResponse(false, "Character ID is required.", 0, new List<string>());
+
+        var charItem = await GetCharacterByIdAsync(normalizedId, ct);
+        if (charItem == null || !charItem.IsActive)
+            return new PurchaseCharacterResponse(false, $"Character '{normalizedId}' is not available in shop.", 0, new List<string>());
+
+        if (charItem.Price <= 0)
+            return new PurchaseCharacterResponse(false, $"Character '{charItem.Name}' is already free.", 0, new List<string> { normalizedId });
+
+        DocumentReference userRef = _db.Collection("users").Document(uid);
+        DocumentReference txRef = _db.Collection("shop_transactions").Document();
+
+        var result = await _db.RunTransactionAsync(async transaction =>
+        {
+            DocumentSnapshot snap = await transaction.GetSnapshotAsync(userRef, ct);
+            if (!snap.Exists)
+                throw new InvalidOperationException("User profile not found.");
+
+            int currentCoins = ReadInt(snap, "coins", 1000);
+            string username = snap.TryGetValue<string>("username", out var uname) && !string.IsNullOrWhiteSpace(uname)
+                ? uname
+                : uid;
+
+            var unlockedChars = new List<string> { "kane" };
+            if (snap.TryGetValue<List<object>>("unlockedCharacters", out var existing) && existing != null)
+            {
+                foreach (var obj in existing)
+                {
+                    string id = obj?.ToString()?.Trim().ToLowerInvariant() ?? string.Empty;
+                    if (!string.IsNullOrEmpty(id) && !unlockedChars.Contains(id))
+                        unlockedChars.Add(id);
+                }
+            }
+
+            if (unlockedChars.Contains(normalizedId))
+                return new PurchaseCharacterResponse(false, $"Character '{charItem.Name}' is already owned.", currentCoins, unlockedChars);
+
+            if (currentCoins < charItem.Price)
+                return new PurchaseCharacterResponse(false, $"Insufficient coins. Need {charItem.Price}, have {currentCoins}.", currentCoins, unlockedChars);
+
+            int newCoins = currentCoins - charItem.Price;
+            unlockedChars.Add(normalizedId);
+
+            transaction.Update(userRef, new Dictionary<string, object>
+            {
+                ["coins"] = newCoins,
+                ["unlockedCharacters"] = unlockedChars,
+                ["updatedAt"] = Timestamp.GetCurrentTimestamp()
+            });
+
+            transaction.Set(txRef, new Dictionary<string, object>
+            {
+                ["transactionId"] = txRef.Id,
+                ["uid"] = uid,
+                ["username"] = username,
+                ["itemType"] = "character",
+                ["characterId"] = normalizedId,
+                ["mapId"] = -1,
+                ["mapName"] = $"Character: {charItem.Name}",
+                ["price"] = charItem.Price,
+                ["coinsBefore"] = currentCoins,
+                ["coinsAfter"] = newCoins,
+                ["purchasedAt"] = Timestamp.GetCurrentTimestamp()
+            });
+
+            return new PurchaseCharacterResponse(true, "Purchase successful.", newCoins, unlockedChars);
+        }, cancellationToken: ct);
+
+        if (result.Success)
+        {
+            _logger.LogInformation("[Shop] User {Uid} purchased Character {CharacterId} for {Price} coins. Remaining: {Coins}",
+                uid, normalizedId, charItem.Price, result.Coins);
+        }
+
+        return result;
+    }
+
+    private async Task<ShopCharacterItemDto?> GetCharacterByIdAsync(string characterId, CancellationToken ct)
+    {
+        var snap = await _db.Collection("shop_characters").Document(characterId).GetSnapshotAsync(ct);
+        return snap.Exists ? MapShopCharacterItem(snap) : null;
+    }
+
+    private static ShopCharacterItemDto? MapShopCharacterItem(DocumentSnapshot doc)
+    {
+        if (!doc.Exists) return null;
+        string id = doc.TryGetValue<string>("characterId", out var cid) && !string.IsNullOrWhiteSpace(cid)
+            ? cid.Trim().ToLowerInvariant()
+            : doc.Id.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(id)) return null;
+
+        string name = doc.TryGetValue<string>("name", out var n) && !string.IsNullOrWhiteSpace(n) ? n : id.ToUpperInvariant();
+        int price = ReadInt(doc, "price", 0);
+        bool isActive = !doc.ContainsField("isActive") || doc.GetValue<bool>("isActive");
+        string prefabKey = doc.TryGetValue<string>("prefabKey", out var pk) && !string.IsNullOrWhiteSpace(pk) ? pk : "Player_V2";
+        string thumbUrl = doc.TryGetValue<string>("thumbnailUrl", out var tu) ? tu ?? string.Empty : string.Empty;
+        string desc = doc.TryGetValue<string>("description", out var d) ? d ?? string.Empty : string.Empty;
+        return new ShopCharacterItemDto(id, name, price, isActive, prefabKey, thumbUrl, desc);
+    }
+
     public async Task<List<ShopTransactionDto>> GetUserHistoryAsync(
         string uid,
         int limit = 30,

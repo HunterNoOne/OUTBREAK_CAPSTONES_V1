@@ -154,9 +154,9 @@ public sealed class PayOsService : IPayOsService
         if (payload.Code != "00" || !payload.Success)
             return (true, "Ignored non-success webhook.");
 
-        var result = await CreditOrderIfPendingAsync(orderCode, ct);
+        var result = await CreditOrderIfUnpaidAsync(orderCode, "WEBHOOK", ct);
         _logger.LogInformation("[PayOS] Webhook order={OrderCode} success={Success} msg={Msg}", orderCode, result.Success, result.Message);
-        return result;
+        return (result.Success, result.Message);
     }
 
     public async Task<PayOsOrderStatusDto?> GetOrderStatusAsync(
@@ -175,16 +175,27 @@ public sealed class PayOsService : IPayOsService
         string status = orderSnap.TryGetValue<string>("status", out var st) ? st : "PENDING";
         DateTime createdAt = orderSnap.TryGetValue<Timestamp>("createdAt", out var cTs) ? cTs.ToDateTime() : DateTime.MinValue;
 
-        if (string.Equals(status, "PENDING", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(status, "PAID", StringComparison.OrdinalIgnoreCase))
         {
-            bool paidOnPayOs = await CheckPayOsOrderPaidAsync(orderCode, ct);
-            if (paidOnPayOs)
+            string? payOsStatus = await QueryPayOsOrderStatusAsync(orderCode, ct);
+            if (string.Equals(payOsStatus, "PAID", StringComparison.OrdinalIgnoreCase))
             {
-                await CreditOrderIfPendingAsync(orderCode, ct);
+                await CreditOrderIfUnpaidAsync(orderCode, "POLLING", ct);
                 orderSnap = await orderRef.GetSnapshotAsync(ct);
                 status = orderSnap.TryGetValue<string>("status", out var updatedSt) ? updatedSt : "PAID";
             }
-            else if (createdAt != DateTime.MinValue && DateTime.UtcNow - createdAt > TimeSpan.FromMinutes(OrderExpiryMinutes))
+            else if (string.Equals(payOsStatus, "CANCELLED", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(payOsStatus, "EXPIRED", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!string.Equals(status, payOsStatus, StringComparison.OrdinalIgnoreCase))
+                {
+                    await orderRef.UpdateAsync("status", payOsStatus, cancellationToken: ct);
+                    status = payOsStatus;
+                }
+            }
+            else if (string.Equals(status, "PENDING", StringComparison.OrdinalIgnoreCase) &&
+                     createdAt != DateTime.MinValue &&
+                     DateTime.UtcNow - createdAt > TimeSpan.FromMinutes(OrderExpiryMinutes))
             {
                 await orderRef.UpdateAsync("status", "EXPIRED", cancellationToken: ct);
                 status = "EXPIRED";
@@ -201,12 +212,80 @@ public sealed class PayOsService : IPayOsService
         return new PayOsOrderStatusDto(orderCode, status, amountVnd, coins, currentCoins, createdAt, paidAt);
     }
 
-    private async Task<bool> CheckPayOsOrderPaidAsync(long orderCode, CancellationToken ct)
+    public async Task<ReconcileOrderResultDto> ReconcileOrderAsync(long orderCode, CancellationToken ct = default)
+    {
+        var orderRef = _db.Collection("payment_orders").Document(orderCode.ToString());
+        var orderSnap = await orderRef.GetSnapshotAsync(ct);
+        if (!orderSnap.Exists)
+            return new ReconcileOrderResultDto(orderCode, "NOT_FOUND", "NOT_FOUND", false, $"Order {orderCode} not found.");
+
+        string prevStatus = orderSnap.TryGetValue<string>("status", out var st) ? st : "PENDING";
+        if (string.Equals(prevStatus, "PAID", StringComparison.OrdinalIgnoreCase))
+            return new ReconcileOrderResultDto(orderCode, prevStatus, "PAID", false, "Already PAID.");
+
+        string? payOsStatus = await QueryPayOsOrderStatusAsync(orderCode, ct);
+        if (string.IsNullOrWhiteSpace(payOsStatus))
+            return new ReconcileOrderResultDto(orderCode, prevStatus, prevStatus, false, "Could not fetch status from PayOS.");
+
+        if (string.Equals(payOsStatus, "PAID", StringComparison.OrdinalIgnoreCase))
+        {
+            var credit = await CreditOrderIfUnpaidAsync(orderCode, "ADMIN_RECONCILE", ct);
+            return new ReconcileOrderResultDto(orderCode, prevStatus, credit.Success ? "PAID" : prevStatus, credit.Credited, credit.Message);
+        }
+
+        if (string.Equals(payOsStatus, "CANCELLED", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(payOsStatus, "EXPIRED", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!string.Equals(prevStatus, payOsStatus, StringComparison.OrdinalIgnoreCase))
+                await orderRef.UpdateAsync("status", payOsStatus, cancellationToken: ct);
+            return new ReconcileOrderResultDto(orderCode, prevStatus, payOsStatus, false, $"Synced status to {payOsStatus}.");
+        }
+
+        return new ReconcileOrderResultDto(orderCode, prevStatus, prevStatus, false, $"PayOS status is still {payOsStatus}.");
+    }
+
+    public async Task<BatchReconcileResultDto> ReconcileRecentOrdersAsync(CancellationToken ct = default)
+    {
+        var snap = await _db.Collection("payment_orders").GetSnapshotAsync(ct);
+        var cutoff = DateTime.UtcNow.AddHours(-24);
+
+        var candidates = snap.Documents
+            .Select(doc => new
+            {
+                OrderCode = doc.ContainsField("orderCode")
+                    ? Convert.ToInt64(doc.GetValue<object>("orderCode"))
+                    : long.TryParse(doc.Id, out var parsed) ? parsed : 0L,
+                Status = doc.TryGetValue<string>("status", out var st) ? st : "PENDING",
+                CreatedAt = doc.TryGetValue<Timestamp>("createdAt", out var cTs) ? cTs.ToDateTime() : DateTime.MinValue
+            })
+            .Where(x => x.OrderCode > 0 &&
+                        !string.Equals(x.Status, "PAID", StringComparison.OrdinalIgnoreCase) &&
+                        x.CreatedAt >= cutoff)
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(30)
+            .ToList();
+
+        var results = new List<ReconcileOrderResultDto>();
+        foreach (var item in candidates)
+        {
+            results.Add(await ReconcileOrderAsync(item.OrderCode, ct));
+        }
+
+        int creditedCount = results.Count(r => r.Credited);
+        int expiredCount = results.Count(r =>
+            !r.Credited &&
+            (string.Equals(r.CurrentStatus, "EXPIRED", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(r.CurrentStatus, "CANCELLED", StringComparison.OrdinalIgnoreCase)));
+
+        return new BatchReconcileResultDto(results.Count, creditedCount, expiredCount, results);
+    }
+
+    private async Task<string?> QueryPayOsOrderStatusAsync(long orderCode, CancellationToken ct)
     {
         string clientId = GetEnvOrConfig("PAYOS_CLIENT_ID");
         string apiKey = GetEnvOrConfig("PAYOS_API_KEY");
         if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(apiKey))
-            return false;
+            return null;
 
         try
         {
@@ -215,24 +294,26 @@ public sealed class PayOsService : IPayOsService
             httpReq.Headers.Add("x-api-key", apiKey);
 
             using var httpRes = await _httpClient.SendAsync(httpReq, ct);
-            if (!httpRes.IsSuccessStatusCode) return false;
+            if (!httpRes.IsSuccessStatusCode) return null;
 
             string text = await httpRes.Content.ReadAsStringAsync(ct);
             using var doc = JsonDocument.Parse(text);
             var root = doc.RootElement;
-            if (!root.TryGetProperty("data", out var data)) return false;
+            if (!root.TryGetProperty("data", out var data)) return null;
 
-            string payOsStatus = ReadJsonString(data, "status");
-            return string.Equals(payOsStatus, "PAID", StringComparison.OrdinalIgnoreCase);
+            return ReadJsonString(data, "status");
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "[PayOS] Failed to query PayOS order status for {OrderCode}.", orderCode);
-            return false;
+            return null;
         }
     }
 
-    private async Task<(bool Success, string Message)> CreditOrderIfPendingAsync(long orderCode, CancellationToken ct)
+    private async Task<(bool Success, bool Credited, string Message)> CreditOrderIfUnpaidAsync(
+        long orderCode,
+        string source,
+        CancellationToken ct)
     {
         DocumentReference orderRef = _db.Collection("payment_orders").Document(orderCode.ToString());
 
@@ -240,21 +321,21 @@ public sealed class PayOsService : IPayOsService
         {
             DocumentSnapshot orderSnap = await transaction.GetSnapshotAsync(orderRef, ct);
             if (!orderSnap.Exists)
-                return (false, $"Order {orderCode} not found.");
+                return (false, false, $"Order {orderCode} not found.");
 
             string currentStatus = orderSnap.TryGetValue<string>("status", out var st) ? st : "PENDING";
             if (string.Equals(currentStatus, "PAID", StringComparison.OrdinalIgnoreCase))
-                return (true, "Already processed.");
+                return (true, false, "Already processed.");
 
             string uid = orderSnap.TryGetValue<string>("uid", out var u) ? u : string.Empty;
             int coinsToAdd = ReadInt(orderSnap, "coins", 0);
             if (string.IsNullOrWhiteSpace(uid) || coinsToAdd <= 0)
-                return (false, "Invalid order metadata.");
+                return (false, false, "Invalid order metadata.");
 
             DocumentReference userRef = _db.Collection("users").Document(uid);
             DocumentSnapshot userSnap = await transaction.GetSnapshotAsync(userRef, ct);
             if (!userSnap.Exists)
-                return (false, $"User {uid} not found.");
+                return (false, false, $"User {uid} not found.");
 
             int currentCoins = ReadInt(userSnap, "coins", 0);
             int nextCoins = currentCoins + coinsToAdd;
@@ -269,10 +350,13 @@ public sealed class PayOsService : IPayOsService
             transaction.Update(orderRef, new Dictionary<string, object>
             {
                 ["status"] = "PAID",
-                ["paidAt"] = now
+                ["paidAt"] = now,
+                ["reconciledBy"] = source,
+                ["coinsBefore"] = currentCoins,
+                ["coinsAfter"] = nextCoins
             });
 
-            return (true, $"Credited {coinsToAdd} coins to {uid}.");
+            return (true, true, $"Credited {coinsToAdd} coins to {uid} via {source}.");
         }, cancellationToken: ct);
     }
 
@@ -306,7 +390,11 @@ public sealed class PayOsService : IPayOsService
                 expiredRefs.Add(doc.Reference);
             }
 
-            return new AdminPaymentOrderDto(orderCode, uid, username, packageId, amountVnd, coins, status, createdAt, paidAt);
+            string reconciledBy = doc.TryGetValue<string>("reconciledBy", out var rb) ? rb : string.Empty;
+            int? coinsBefore = doc.ContainsField("coinsBefore") ? ReadInt(doc, "coinsBefore", 0) : null;
+            int? coinsAfter = doc.ContainsField("coinsAfter") ? ReadInt(doc, "coinsAfter", 0) : null;
+
+            return new AdminPaymentOrderDto(orderCode, uid, username, packageId, amountVnd, coins, status, createdAt, paidAt, reconciledBy, coinsBefore, coinsAfter);
         }).ToList();
 
         if (expiredRefs.Count > 0)

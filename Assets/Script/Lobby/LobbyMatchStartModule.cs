@@ -198,12 +198,39 @@ namespace OUTBREAK.Lobby
                 return;
             }
 
+            SnapshotSelectedCharacters();
+
             if (mapModule != null) selectedMap = mapModule.SelectedMapIndex;
             var mapInfo = MapDatabase.GetMap(selectedMap);
             int targetSceneIndex = ResolveTargetSceneIndex(selectedMap, mapInfo?.ScenePath);
 
             Debug.Log($"<color=#00FF88>[MatchStart] Starting Opening Scene Gameplay Index: {targetSceneIndex} (Path: {mapInfo?.ScenePath})</color>");
             await net.runner.LoadScene(SceneRef.FromIndex(targetSceneIndex));
+        }
+
+        private static void SnapshotSelectedCharacters()
+        {
+            var lobbyPlayers = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
+            foreach (var lp in lobbyPlayers)
+            {
+                if (lp == null || lp.Object == null || !lp.Object.IsValid) continue;
+                string charId = lp.SelectedCharacterId.ToString();
+                if (!string.IsNullOrWhiteSpace(charId))
+                {
+                    OUTBREAK.Game.PlayerCharacterRegistry.SetCharacter(lp.Object.InputAuthority, charId);
+                }
+            }
+
+            var playerControllers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+            foreach (var pc in playerControllers)
+            {
+                if (pc == null || pc.Object == null || !pc.Object.IsValid) continue;
+                string charId = pc.SelectedCharacterId.ToString();
+                if (!string.IsNullOrWhiteSpace(charId))
+                {
+                    OUTBREAK.Game.PlayerCharacterRegistry.SetCharacter(pc.Object.InputAuthority, charId);
+                }
+            }
         }
 
         private void AutoBind()

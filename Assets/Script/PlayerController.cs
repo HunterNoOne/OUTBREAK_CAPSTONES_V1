@@ -83,6 +83,9 @@ public partial class PlayerController : CharacterControllerBase
         InitializeRoleVisuals();
     }
 
+    [Networked]
+    public NetworkString<_32> SelectedCharacterId { get; set; }
+
     public override void Spawned()
     {
         base.Spawned();
@@ -114,6 +117,19 @@ public partial class PlayerController : CharacterControllerBase
 
         if (HasInputAuthority)
         {
+            if (!HasStateAuthority)
+            {
+                string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                if (currentScene.IndexOf("Lobby", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    string desiredChar = OUTBREAK.PlayerProfileManager.GetSelectedCharacterId();
+                    string currentChar = SelectedCharacterId.ToString();
+                    if (!string.Equals(desiredChar, currentChar, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        RpcRequestCharacterChange(desiredChar);
+                    }
+                }
+            }
             LocalPlayer = this;
             string myName = PlayerProfileManager.GetNickname();
 
@@ -226,6 +242,24 @@ public partial class PlayerController : CharacterControllerBase
         if (NPCRobotManager.Instance != null)
         {
             NPCRobotManager.Instance.ExecuteAssignRobotPathOnServer(robotIndex, globalPathIndex);
+        }
+    }
+
+    [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+    public void RpcRequestCharacterChange(NetworkString<_32> characterId)
+    {
+        string cleanId = string.IsNullOrWhiteSpace(characterId.ToString())
+            ? OUTBREAK.PlayerProfileManager.DEFAULT_CHARACTER_ID
+            : characterId.ToString().Trim();
+
+        if (string.Equals(SelectedCharacterId.ToString(), cleanId, System.StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (NetWorkManager.Instance != null)
+        {
+            NetWorkManager.Instance.RespawnPlayerWithCharacter(Object.InputAuthority, cleanId);
         }
     }
 }
