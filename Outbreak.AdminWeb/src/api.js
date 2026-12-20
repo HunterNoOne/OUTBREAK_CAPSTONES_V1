@@ -59,7 +59,9 @@ export const adminApi = {
     }).then(r => r.data);
   },
   getShopTransactions: (limit = 50) => api.get('/api/admin/shop/transactions', { params: { limit } }).then(r => r.data),
-  getPayOsOrders:      (limit = 50) => api.get('/api/admin/shop/payments', { params: { limit } }).then(r => r.data),
+  getPayOsOrders:        (limit = 50) => api.get('/api/admin/shop/payments', { params: { limit } }).then(r => r.data),
+  reconcilePayOsOrder:   (orderCode)  => api.post(`/api/admin/shop/payments/${orderCode}/reconcile`).then(r => r.data),
+  reconcileAllPayOsOrders: ()         => api.post('/api/admin/shop/payments/reconcile-all').then(r => r.data),
   
   // Sentry Crash & Error Logs
   getSentryLogs: (limit = 30)  => api.get('/api/admin/logs', { params: { limit } }).then(r => r.data),

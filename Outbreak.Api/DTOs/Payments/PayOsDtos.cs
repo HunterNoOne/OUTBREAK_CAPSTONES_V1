@@ -54,10 +54,26 @@ public record AdminPaymentOrderDto(
     int Coins,
     string Status,
     DateTime CreatedAt,
-    DateTime? PaidAt);
+    DateTime? PaidAt,
+    string ReconciledBy = "",
+    int? CoinsBefore = null,
+    int? CoinsAfter = null);
 
 public record AdminPaymentSummaryDto(
     int TotalOrders,
     int PaidOrders,
     long TotalRevenueVnd,
     List<AdminPaymentOrderDto> Items);
+
+public record ReconcileOrderResultDto(
+    long OrderCode,
+    string PreviousStatus,
+    string CurrentStatus,
+    bool Credited,
+    string Message);
+
+public record BatchReconcileResultDto(
+    int CheckedCount,
+    int CreditedCount,
+    int ExpiredCount,
+    List<ReconcileOrderResultDto> Results);

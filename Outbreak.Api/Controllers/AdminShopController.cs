@@ -155,4 +155,16 @@ public class AdminShopController : ControllerBase
     {
         return Ok(await _payOsService.GetAdminOrdersAsync(limit, ct));
     }
+
+    [HttpPost("payments/{orderCode:long}/reconcile")]
+    public async Task<IActionResult> ReconcilePayOsOrder(long orderCode, CancellationToken ct = default)
+    {
+        return Ok(await _payOsService.ReconcileOrderAsync(orderCode, ct));
+    }
+
+    [HttpPost("payments/reconcile-all")]
+    public async Task<IActionResult> ReconcileAllPayOsOrders(CancellationToken ct = default)
+    {
+        return Ok(await _payOsService.ReconcileRecentOrdersAsync(ct));
+    }
 }

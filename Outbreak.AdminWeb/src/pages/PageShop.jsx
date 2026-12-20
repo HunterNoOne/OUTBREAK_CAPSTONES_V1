@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ShoppingBag, RefreshCw, Save, Receipt, Coins, Plus, Trash2, Edit3, X, Upload, Image as ImageIcon } from 'lucide-react';
+import { ShoppingBag, RefreshCw, Save, Receipt, Coins, Plus, Trash2, Edit3, X, Upload, Image as ImageIcon, ShieldCheck, FileSpreadsheet } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import { adminApi } from '../api';
 
 export default function PageShop() {
@@ -9,6 +10,8 @@ export default function PageShop() {
   const [payOsData, setPayOsData] = useState({ totalOrders: 0, paidOrders: 0, totalRevenueVnd: 0, items: [] });
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState(null);
+  const [reconcilingId, setReconcilingId] = useState(null);
+  const [reconcilingAll, setReconcilingAll] = useState(false);
   const [savingCharId, setSavingCharId] = useState(null);
   const [newMap, setNewMap] = useState({ mapId: '', name: '', price: 1000, isActive: true });
   const [newChar, setNewChar] = useState({
@@ -104,6 +107,78 @@ export default function PageShop() {
     } catch {
       alert('Xóa Map thất bại');
     }
+  };
+
+  const handleReconcileOrder = async (orderCode) => {
+    setReconcilingId(orderCode);
+    try {
+      const res = await adminApi.reconcilePayOsOrder(orderCode);
+      await loadAll();
+      alert(`Đơn #${orderCode}: ${res.message}`);
+    } catch {
+      alert(`Đối soát đơn #${orderCode} thất bại.`);
+    } finally {
+      setReconcilingId(null);
+    }
+  };
+
+  const handleReconcileAll = async () => {
+    setReconcilingAll(true);
+    try {
+      const res = await adminApi.reconcileAllPayOsOrders();
+      await loadAll();
+      alert(`Đã đối soát ${res.checkedCount} đơn trong 24h: cộng bù ${res.creditedCount} đơn PAID, cập nhật ${res.expiredCount} đơn EXPIRED/CANCELLED.`);
+    } catch {
+      alert('Đối soát hàng loạt thất bại.');
+    } finally {
+      setReconcilingAll(false);
+    }
+  };
+
+  const handleExportExcel = () => {
+    const orders = payOsData.items ?? [];
+    const rows = orders.map(o => ({
+      'Mã đơn': `#${o.orderCode}`,
+      'Người chơi': o.username,
+      'UID': o.uid,
+      'Gói nạp': o.packageId,
+      'Số tiền (VNĐ)': o.amountVnd ?? 0,
+      'Coins': o.coins ?? 0,
+      'Trạng thái': o.status,
+      'Nguồn đối soát': o.reconciledBy || '—',
+      'Coins trước': o.coinsBefore ?? '—',
+      'Coins sau': o.coinsAfter ?? '—',
+      'Thời gian tạo': o.createdAt ? new Date(o.createdAt).toLocaleString('vi-VN') : '—',
+      'Thời gian thanh toán': o.paidAt ? new Date(o.paidAt).toLocaleString('vi-VN') : '—',
+    }));
+
+    rows.push({
+      'Mã đơn': 'TỔNG CỘNG (PAID)',
+      'Người chơi': `${payOsData.paidOrders ?? 0} đơn thành công`,
+      'UID': '',
+      'Gói nạp': '',
+      'Số tiền (VNĐ)': payOsData.totalRevenueVnd ?? 0,
+      'Coins': orders.filter(o => o.status === 'PAID').reduce((sum, o) => sum + (o.coins ?? 0), 0),
+      'Trạng thái': '',
+      'Nguồn đối soát': '',
+      'Coins trước': '',
+      'Coins sau': '',
+      'Thời gian tạo': '',
+      'Thời gian thanh toán': '',
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    worksheet['!cols'] = [
+      { wch: 18 }, { wch: 18 }, { wch: 28 }, { wch: 14 },
+      { wch: 15 }, { wch: 10 }, { wch: 12 }, { wch: 16 },
+      { wch: 12 }, { wch: 12 }, { wch: 22 }, { wch: 22 },
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'PayOS_Reconciliation');
+
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    XLSX.writeFile(workbook, `payos_reconciliation_${stamp}.xlsx`);
   };
 
   const updateCharField = (characterId, field, value) => {
@@ -615,10 +690,30 @@ export default function PageShop() {
         )}
       </div>
       <div className="card-glow space-y-3">
-        <h3 className="font-semibold text-slate-200 flex items-center gap-2">
-          <Coins size={16} className="text-emerald-400" />
-          Lịch Sử Nạp Coins (PayOS VietQR)
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-slate-200 flex items-center gap-2">
+            <Coins size={16} className="text-emerald-400" />
+            Lịch Sử Nạp Coins (PayOS VietQR)
+          </h3>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleReconcileAll}
+              disabled={reconcilingAll}
+              className="btn-ghost text-xs flex items-center gap-1.5 px-3 py-1.5 border border-cyan-500/30 text-cyan-300"
+            >
+              <ShieldCheck size={14} className={reconcilingAll ? 'animate-spin' : ''} />
+              {reconcilingAll ? 'Đang đối soát...' : 'Đối soát với PayOS'}
+            </button>
+            <button
+              onClick={handleExportExcel}
+              disabled={(payOsData.items?.length ?? 0) === 0}
+              className="btn-ghost text-xs flex items-center gap-1.5 px-3 py-1.5 border border-emerald-500/30 text-emerald-300"
+            >
+              <FileSpreadsheet size={14} />
+              Xuất Excel (.xlsx)
+            </button>
+          </div>
+        </div>
         {(payOsData.items?.length ?? 0) === 0 ? (
           <p className="text-slate-500 text-sm py-6 text-center">Chưa có đơn nạp PayOS nào.</p>
         ) : (
@@ -632,7 +727,9 @@ export default function PageShop() {
                   <th className="py-2 px-2 text-right">Số tiền (VNĐ)</th>
                   <th className="py-2 px-2 text-right">Coins</th>
                   <th className="py-2 px-2 text-center">Trạng thái</th>
-                  <th className="py-2 pl-2 text-right">Thời gian</th>
+                  <th className="py-2 px-2 text-center">Nguồn</th>
+                  <th className="py-2 px-2 text-right">Thời gian</th>
+                  <th className="py-2 pl-2 text-right">Đối soát</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
@@ -654,8 +751,24 @@ export default function PageShop() {
                         {order.status}
                       </span>
                     </td>
-                    <td className="py-2 pl-2 text-right text-slate-400">
+                    <td className="py-2 px-2 text-center font-mono text-[11px] text-slate-400">
+                      {order.reconciledBy || '—'}
+                    </td>
+                    <td className="py-2 px-2 text-right text-slate-400">
                       {order.createdAt ? new Date(order.createdAt).toLocaleString('vi-VN') : '—'}
+                    </td>
+                    <td className="py-2 pl-2 text-right">
+                      {order.status !== 'PAID' ? (
+                        <button
+                          onClick={() => handleReconcileOrder(order.orderCode)}
+                          disabled={reconcilingId === order.orderCode}
+                          className="text-cyan-400 hover:text-cyan-300 text-xs font-medium"
+                        >
+                          {reconcilingId === order.orderCode ? '...' : 'Kiểm tra'}
+                        </button>
+                      ) : (
+                        <span className="text-emerald-500 text-xs">✓</span>
+                      )}
                     </td>
                   </tr>
                 ))}
