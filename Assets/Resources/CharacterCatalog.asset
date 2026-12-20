@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b413fa1256c1dcb419b59baba3c8f8be, type: 3}
+  m_Name: CharacterCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Character.CharacterCatalog
+  characters:
+  - characterId: kane
+    displayName: KANE
+    description: Standard response operative. Cosmetic appearance only; gameplay
+      stats and roles remain unchanged.
+    price: 0
+    unlockedByDefault: 1
+    thumbnail: {fileID: 21300000, guid: 9e86d21264110f842b0e6c475cba2e7b, type: 3}
+    matchPrefab:
+      RawGuidValue: 6f484c446c6e291478678d86571d757a
+    lobbyVisualPrefab: {fileID: 3885332549029374771, guid: 6f484c446c6e291478678d86571d757a, type: 3}
+  - characterId: scientist
+    displayName: SCIENTIST
+    description: Field research specialist. Unlock in the Shop or Wardrobe for 2,000 Coins.
+    price: 2000
+    unlockedByDefault: 0
+    thumbnail: {fileID: 21300000, guid: 9194703bb31d68c4ebdba34e8e92a5fc, type: 3}
+    matchPrefab:
+      RawGuidValue: 572439b3d7b46fb47a7b1ea6a1298439
+    lobbyVisualPrefab: {fileID: 3885332549029374771, guid: 572439b3d7b46fb47a7b1ea6a1298439, type: 3}

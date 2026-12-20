@@ -1,0 +1,107 @@
+<mxfile host="app.diagrams.net" modified="2026-12-19T11:55:00.000Z" agent="Antigravity" version="24.0.0">
+  <diagram id="char-select-seq" name="Character Selection Sequence">
+    <mxGraphModel dx="1200" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Participants -->
+        <mxCell id="p_user" value="Player" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="60" y="30" width="30" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="p_modal" value=":LobbyCharacterSelectModal" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="190" y="40" width="170" height="620" as="geometry" />
+        </mxCell>
+        <mxCell id="p_profile" value=":PlayerProfileManager" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="400" y="40" width="150" height="620" as="geometry" />
+        </mxCell>
+        <mxCell id="p_lobby" value=":LobbyPlayer3D" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="590" y="40" width="130" height="620" as="geometry" />
+        </mxCell>
+        <mxCell id="p_reg" value=":PlayerCharacterRegistry" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="760" y="40" width="160" height="620" as="geometry" />
+        </mxCell>
+        <mxCell id="p_net" value=":NetWorkManager" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="960" y="40" width="140" height="620" as="geometry" />
+        </mxCell>
+
+        <!-- Actor Lifeline -->
+        <mxCell id="l_user" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="75" y="100" as="sourcePoint" />
+            <mxPoint x="75" y="660" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Activation Bars -->
+        <mxCell id="a_modal" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="270" y="130" width="10" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="a_profile" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="470" y="180" width="10" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="a_lobby" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="650" y="240" width="10" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="a_reg" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="835" y="410" width="10" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="a_net" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1025" y="470" width="10" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Messages -->
+        <mxCell id="m1" value="1: Open() &amp; SelectCharacter(id)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="75" y="140" as="sourcePoint" />
+            <mxPoint x="270" y="140" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="2: SetSelectedCharacterId(id)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="280" y="185" as="sourcePoint" />
+            <mxPoint x="470" y="185" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="3: SyncLocalCharacterToNetwork(id) / RpcSetSelectedCharacter(id)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="280" y="250" as="sourcePoint" />
+            <mxPoint x="650" y="250" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="4: ApplyCharacterVisual(id) [All Clients]" style="edgeStyle=orthogonalEdgeStyle;html=1;align=left;spacingLeft=4;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="660" y="290" as="sourcePoint" />
+            <mxPoint x="660" y="330" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="700" y="290" />
+              <mxPoint x="700" y="330" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m5" value="5: SetCharacter(playerRef, SelectedCharacterId) [Host Start]" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="660" y="420" as="sourcePoint" />
+            <mxPoint x="835" y="420" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m6" value="6: id := GetCharacterId(playerRef)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1025" y="490" as="sourcePoint" />
+            <mxPoint x="845" y="490" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m7" value="7: Runner.Spawn(ResolvePlayerPrefab(id), pos, rot, playerRef)" style="edgeStyle=orthogonalEdgeStyle;html=1;align=left;spacingLeft=4;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1035" y="530" as="sourcePoint" />
+            <mxPoint x="1035" y="570" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="1080" y="530" />
+              <mxPoint x="1080" y="570" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

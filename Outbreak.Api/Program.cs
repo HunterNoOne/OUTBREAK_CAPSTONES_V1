@@ -11,8 +11,14 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Threading.RateLimiting;
 
-var envFilePath = Path.Combine(Directory.GetCurrentDirectory(), ".env");
-if (File.Exists(envFilePath))
+var envFilePath = new[]
+{
+    Path.Combine(Directory.GetCurrentDirectory(), ".env"),
+    Path.Combine(Directory.GetCurrentDirectory(), "Outbreak.Api", ".env"),
+    Path.Combine(AppContext.BaseDirectory, ".env")
+}.FirstOrDefault(File.Exists);
+
+if (!string.IsNullOrEmpty(envFilePath))
 {
     foreach (var line in File.ReadAllLines(envFilePath))
     {
@@ -101,6 +107,7 @@ builder.Services.AddScoped<EducationalService>();
 
 builder.Services.AddHttpClient();
 
+builder.Services.AddHttpClient<ICloudinaryStorageService, CloudinaryStorageService>();
 builder.Services.AddControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -219,6 +226,14 @@ app.UseMiddleware<SessionWebSocketMiddleware>();
 
 app.UseRateLimiter();
 
+var uploadsRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "uploads");
+Directory.CreateDirectory(Path.Combine(uploadsRoot, "characters"));
+app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploadsRoot),
+    RequestPath = "/uploads"
+});
 app.UseAuthentication();
 app.UseAuthorization();
 

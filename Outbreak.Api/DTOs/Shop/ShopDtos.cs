@@ -25,3 +25,33 @@ public record ShopTransactionsSummaryDto(
 public record CreateShopMapRequest(int MapId, string Name, int Price, bool IsActive = true);
 
 public record UpdateShopMapRequest(string Name, int Price, bool IsActive);
+
+public record ShopCharacterItemDto(
+    string CharacterId,
+    string Name,
+    int Price,
+    bool IsActive = true,
+    string PrefabKey = "Player_V2",
+    string ThumbnailUrl = "",
+    string Description = "");
+
+public record PurchaseCharacterRequest(string CharacterId);
+
+public record PurchaseCharacterResponse(bool Success, string Message, int Coins, List<string> UnlockedCharacters);
+
+public record CreateShopCharacterRequest(
+    string CharacterId,
+    string Name,
+    int Price,
+    bool IsActive = true,
+    string PrefabKey = "Player_V2",
+    string ThumbnailUrl = "",
+    string Description = "");
+
+public record UpdateShopCharacterRequest(
+    string Name,
+    int Price,
+    bool IsActive,
+    string PrefabKey = "Player_V2",
+    string ThumbnailUrl = "",
+    string Description = "");

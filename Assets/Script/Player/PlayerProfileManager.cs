@@ -6,10 +6,13 @@ namespace OUTBREAK
     public static class PlayerProfileManager
     {
         public const string PREF_PLAYER_NICKNAME = "OUTBREAK_PlayerNickname";
+        public const string PREF_SELECTED_CHARACTER = "OUTBREAK_SelectedCharacterId";
+        public const string DEFAULT_CHARACTER_ID = "kane";
         public const int MIN_NICKNAME_LENGTH = 2;
         public const int MAX_NICKNAME_LENGTH = 16;
 
         public static event Action<string> OnNicknameChanged;
+        public static event Action<string> OnCharacterChanged;
 
         public static string GetNickname()
         {
@@ -95,6 +98,36 @@ namespace OUTBREAK
             }
 
             errorMessage = string.Empty;
+            return true;
+        }
+
+        public static string GetSelectedCharacterId(string fallbackId = DEFAULT_CHARACTER_ID)
+        {
+            string saved = PlayerPrefs.GetString(PREF_SELECTED_CHARACTER, string.Empty);
+            if (!string.IsNullOrWhiteSpace(saved))
+            {
+                return saved.Trim();
+            }
+
+            return string.IsNullOrWhiteSpace(fallbackId) ? DEFAULT_CHARACTER_ID : fallbackId.Trim();
+        }
+
+        public static bool SetSelectedCharacterId(string characterId, bool notify = true)
+        {
+            if (string.IsNullOrWhiteSpace(characterId))
+            {
+                return false;
+            }
+
+            string cleanId = characterId.Trim();
+            PlayerPrefs.SetString(PREF_SELECTED_CHARACTER, cleanId);
+            PlayerPrefs.Save();
+
+            if (notify)
+            {
+                OnCharacterChanged?.Invoke(cleanId);
+            }
+
             return true;
         }
 

@@ -43,7 +43,7 @@
     <UnityVersion>6000.3.22f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Analyzer Include="C:\Users\TRIEU\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.2\Analyzers\Microsoft.Unity.Analyzers.dll" />
+    <Analyzer Include="C:\Users\TRIEU\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.3\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.22f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
@@ -77,11 +77,13 @@
     <Compile Include="Assets\Editor\Optimization\OutbreakOptimizationWindow.cs" />
     <Compile Include="Assets\Editor\Utilities\NetworkSessionMutexSetupTool.cs" />
     <Compile Include="Assets\Editor\Utilities\InventoryBagButtonSetupTool.cs" />
+    <Compile Include="Assets\Editor\Tools\SyncCharacterHoldPointTool.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\WalkingStickFixer.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskUIPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\QuizReviewLobbySetup.cs" />
     <Compile Include="Assets\Editor\UIBuilders\SurvivorVictoryPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ElectricPistolSetupEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\SetupShopCharacterTemplateUI.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\Windows\PowerAndActsSetupWizard.cs" />
     <Compile Include="Assets\Editor\Migration\GenerateCircuitLevelsEditor.cs" />
@@ -119,6 +121,7 @@
     <Compile Include="Assets\Editor\UIBuilders\RoomActionsSceneBuilder.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\CabinetDrawerInteractableEditor.cs" />
     <Compile Include="Assets\Editor\Tests\IconCaptureTest.cs" />
+    <Compile Include="Assets\Editor\Tools\SyncCharactersFromWebTool.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\PlayerFeedbackAssetsBuilder.cs" />
     <Compile Include="Assets\Editor\Optimization\ProjectAuditService.cs" />
     <Compile Include="Assets\Editor\Utilities\HDRPAutoMaterialSetup.cs" />
@@ -130,6 +133,7 @@
     <Compile Include="Assets\Editor\CustomInspectors\CameraSlimeAssetCheck.cs" />
     <Compile Include="Assets\Editor\Utilities\WinUILayoutPolishTool.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\MinimapInspectorEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\CreateCharacterSelectModalUI.cs" />
     <Compile Include="Assets\Editor\UIBuilders\QuizUISetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Script\Editor\AutoSnapToFloor.cs" />

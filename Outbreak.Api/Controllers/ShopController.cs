@@ -30,6 +30,35 @@ public class ShopController : ControllerBase
         return Ok(items);
     }
 
+    [HttpGet("characters")]
+    public async Task<IActionResult> GetCharacters(CancellationToken ct)
+    {
+        var items = await _shopService.GetActiveCharactersAsync(ct);
+        return Ok(items);
+    }
+
+    [HttpPost("purchase-character")]
+    public async Task<IActionResult> PurchaseCharacter([FromBody] PurchaseCharacterRequest request, CancellationToken ct)
+    {
+        string? uid = await _authenticator.AuthenticateAsync(Request);
+        if (string.IsNullOrEmpty(uid))
+            return Unauthorized(new { error = "Invalid or expired session/token." });
+
+        try
+        {
+            var result = await _shopService.PurchaseCharacterAsync(uid, request.CharacterId, ct);
+            if (!result.Success)
+                return BadRequest(new { error = result.Message, coins = result.Coins, unlockedCharacters = result.UnlockedCharacters });
+
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[Shop] Error purchasing character {CharacterId} for user {Uid}", request.CharacterId, uid);
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = $"Failed to process purchase: {ex.Message}" });
+        }
+    }
+
     [HttpGet("history")]
     public async Task<IActionResult> GetPurchaseHistory(
         [FromQuery] string? uid = null,

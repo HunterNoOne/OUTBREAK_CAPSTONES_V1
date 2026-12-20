@@ -27,6 +27,10 @@ namespace OUTBREAK.Lobby
         [Header("Currency Badge")]
         [SerializeField] private TextMeshProUGUI txtCurrencyBadge;
 
+        [Header("Character Select")]
+        [SerializeField] private Button btnCharacterSelect;
+        [SerializeField] private LobbyCharacterSelectModal characterSelectModal;
+
         private string currentCode = "OUT-2026";
         private Coroutine feedbackCoroutine;
 
@@ -35,6 +39,7 @@ namespace OUTBREAK.Lobby
             if (btnCopyRoomCode != null) btnCopyRoomCode.onClick.AddListener(HandleCopyClicked);
             if (btnExitRoom != null) btnExitRoom.onClick.AddListener(HandleExitClicked);
             if (btnEditNickname != null) btnEditNickname.onClick.AddListener(HandleEditNicknameClicked);
+            if (btnCharacterSelect != null) btnCharacterSelect.onClick.AddListener(HandleCharacterSelectClicked);
 
             PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
             PlayerProfileManager.OnNicknameChanged += HandleNicknameChanged;
@@ -51,6 +56,7 @@ namespace OUTBREAK.Lobby
             if (btnCopyRoomCode != null) btnCopyRoomCode.onClick.RemoveListener(HandleCopyClicked);
             if (btnExitRoom != null) btnExitRoom.onClick.RemoveListener(HandleExitClicked);
             if (btnEditNickname != null) btnEditNickname.onClick.RemoveListener(HandleEditNicknameClicked);
+            if (btnCharacterSelect != null) btnCharacterSelect.onClick.RemoveListener(HandleCharacterSelectClicked);
 
             PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
             LobbyShopManager.OnCoinsChanged -= HandleCoinsChanged;
@@ -111,6 +117,22 @@ namespace OUTBREAK.Lobby
             else
             {
                 Debug.LogWarning("[LobbyHeaderModule] Không tìm thấy LobbyNicknameModal trong Scene!");
+            }
+        }
+
+        public void HandleCharacterSelectClicked()
+        {
+            if (characterSelectModal != null)
+            {
+                characterSelectModal.Open();
+            }
+            else if (LobbyCharacterSelectModal.Instance != null)
+            {
+                LobbyCharacterSelectModal.Instance.Open();
+            }
+            else
+            {
+                Debug.LogWarning("[LobbyHeaderModule] Không tìm thấy LobbyCharacterSelectModal trong Scene!");
             }
         }
 

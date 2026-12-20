@@ -19,6 +19,7 @@ namespace OUTBREAK.Lobby
         public static event Action<int> OnCoinsChanged;
         public static event Action<int> OnMapPurchased;
         public static event Action<int> OnMapPurchasedEvent;
+        public static event Action<string> OnCharacterPurchased;
 
         private static readonly Color ColorSuccess = new Color(0f, 1f, 0.64f);
         private static readonly Color ColorError = new Color(1f, 0.35f, 0.35f);
@@ -37,18 +38,29 @@ namespace OUTBREAK.Lobby
         [Header("Card Container")]
         [SerializeField] private Transform cardContainer;
         [SerializeField] private LobbyShopMapCard map2Card;
+        [SerializeField] private LobbyShopCharacterCard characterCardTemplate;
         [SerializeField] private TextMeshProUGUI txtShopStatus;
+
+        [Header("Shop Tabs")]
+        [SerializeField] private Button btnTabMaps;
+        [SerializeField] private Button btnTabCharacters;
+        [SerializeField] private Image imgTabMapsBg;
+        [SerializeField] private Image imgTabCharactersBg;
+        [SerializeField] private GameObject mapsTabContent;
+        [SerializeField] private GameObject charactersTabContent;
 
         [Header("External TopBar References")]
         [SerializeField] private Button btnShop;
         [SerializeField] private TextMeshProUGUI txtCurrencyBadge;
 
         private readonly List<LobbyShopMapCard> shopCards = new List<LobbyShopMapCard>();
+        private readonly List<LobbyShopCharacterCard> spawnedCharacterCards = new List<LobbyShopCharacterCard>();
         private Coroutine activeAnimation;
         private Coroutine feedbackCoroutine;
         private bool isExplicitlyOpened = false;
         private bool isBound = false;
         private bool isPurchasing = false;
+        private Vector3 initialShopCardScale = Vector3.one;
 
         public bool IsShopOpen => gameObject.activeSelf && shopCard != null && shopCard.gameObject.activeSelf;
         public bool IsPurchasing => isPurchasing;
@@ -59,6 +71,7 @@ namespace OUTBREAK.Lobby
         {
             Instance = this;
             AutoBind();
+            if (shopCard != null) initialShopCardScale = shopCard.localScale;
             EnsureCanvasGroup();
         }
 
@@ -74,10 +87,14 @@ namespace OUTBREAK.Lobby
         private void OnEnable()
         {
             BindListeners();
+            SelectTab(0);
             UpdateBalanceUI();
             RefreshAllCards();
             if (Application.isPlaying)
+            {
                 StartCoroutine(SyncShopCatalogFromServer());
+                StartCoroutine(SyncCharacterCatalogFromServer());
+            }
         }
 
         private IEnumerator SyncShopCatalogFromServer()
@@ -123,9 +140,135 @@ namespace OUTBREAK.Lobby
             public bool isActive;
         }
 
+        private IEnumerator SyncCharacterCatalogFromServer()
+        {
+            if (ApiManager.Instance == null) yield break;
+            string url = $"{ApiManager.Instance.GetBaseUrl()}/api/shop/characters";
+            using var req = UnityEngine.Networking.UnityWebRequest.Get(url);
+            req.timeout = 8;
+            yield return req.SendWebRequest();
+
+            if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success) yield break;
+
+            string wrapped = "{\"items\":" + req.downloadHandler.text + "}";
+            var catalogData = JsonUtility.FromJson<ShopCharacterListWrapper>(wrapped);
+            if (catalogData?.items == null) yield break;
+
+            var localCatalog = OUTBREAK.Character.CharacterCatalog.Instance;
+
+            foreach (var item in catalogData.items)
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.characterId)) continue;
+
+                var localDef = localCatalog != null
+                    ? localCatalog.UpsertRuntimeCharacter(
+                        item.characterId,
+                        item.name,
+                        item.price,
+                        item.prefabKey,
+                        item.thumbnailUrl,
+                        item.description)
+                    : null;
+
+                LobbyShopCharacterCard targetCard = null;
+                if (item.price > 0)
+                {
+                    targetCard = spawnedCharacterCards.Find(c =>
+                        c != null && string.Equals(c.CharacterId, item.characterId, StringComparison.OrdinalIgnoreCase));
+
+                    if (targetCard != null)
+                    {
+                        targetCard.Setup(item.characterId, item.name, item.price, localDef?.thumbnail);
+                    }
+                    else if (characterCardTemplate != null)
+                    {
+                        Transform targetParent = charactersTabContent != null ? charactersTabContent.transform : cardContainer;
+                        if (targetParent != null)
+                        {
+                            targetCard = Instantiate(characterCardTemplate, targetParent);
+                            targetCard.gameObject.SetActive(true);
+                            targetCard.Setup(item.characterId, item.name, item.price, localDef?.thumbnail);
+                            spawnedCharacterCards.Add(targetCard);
+                        }
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(item.thumbnailUrl))
+                {
+                    StartCoroutine(LoadCharacterThumbnailCoroutine(item.thumbnailUrl, localDef, targetCard));
+                }
+            }
+        }
+
+        private IEnumerator LoadCharacterThumbnailCoroutine(
+            string rawUrl,
+            OUTBREAK.Character.CharacterDefinition definition,
+            LobbyShopCharacterCard card)
+        {
+            string fullUrl = rawUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                ? rawUrl
+                : $"{ApiManager.Instance.GetBaseUrl().TrimEnd('/')}/{rawUrl.TrimStart('/')}";
+
+            using var req = UnityEngine.Networking.UnityWebRequestTexture.GetTexture(fullUrl);
+            req.timeout = 8;
+            yield return req.SendWebRequest();
+
+            if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
+            {
+                Debug.LogWarning($"[LobbyShopManager] Failed to load character thumbnail from '{fullUrl}': {req.error}");
+                yield break;
+            }
+
+            var tex = UnityEngine.Networking.DownloadHandlerTexture.GetContent(req);
+            if (tex == null) yield break;
+
+            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+            if (definition != null) definition.thumbnail = sprite;
+            if (card != null) card.Setup(card.CharacterId, null, -1, sprite);
+            Debug.Log($"[LobbyShopManager] Loaded remote character thumbnail: {fullUrl}");
+        }
+
+        [Serializable]
+        private class ShopCharacterListWrapper
+        {
+            public ShopCharacterServerItem[] items;
+        }
+
+        [Serializable]
+        private class ShopCharacterServerItem
+        {
+            public string characterId;
+            public string name;
+            public int price;
+            public bool isActive;
+            public string prefabKey;
+            public string thumbnailUrl;
+            public string description;
+        }
+
         private void OnDisable()
         {
             UnbindListeners();
+        }
+
+        public void SelectTab(int tabIndex)
+        {
+            bool showMaps = tabIndex == 0;
+            if (mapsTabContent != null) mapsTabContent.SetActive(showMaps);
+            if (charactersTabContent != null) charactersTabContent.SetActive(!showMaps);
+
+            Color activeBg = new Color(0f, 0.90f, 1f, 1f);
+            Color inactiveBg = new Color(0.027f, 0.082f, 0.125f, 0.90f);
+            Color activeText = new Color(0.02f, 0.05f, 0.09f, 1f);
+            Color inactiveText = new Color(0f, 0.96f, 1f, 1f);
+
+            if (imgTabMapsBg != null) imgTabMapsBg.color = showMaps ? activeBg : inactiveBg;
+            if (imgTabCharactersBg != null) imgTabCharactersBg.color = !showMaps ? activeBg : inactiveBg;
+
+            var mapsTxt = btnTabMaps != null ? btnTabMaps.GetComponentInChildren<TextMeshProUGUI>() : null;
+            var charsTxt = btnTabCharacters != null ? btnTabCharacters.GetComponentInChildren<TextMeshProUGUI>() : null;
+            if (mapsTxt != null) mapsTxt.color = showMaps ? activeText : inactiveText;
+            if (charsTxt != null) charsTxt.color = !showMaps ? activeText : inactiveText;
         }
 
         private void Update()
@@ -178,6 +321,7 @@ namespace OUTBREAK.Lobby
             AutoBind();
             EnsureCanvasGroup();
             BindListeners();
+            SelectTab(0);
             UpdateBalanceUI();
             RefreshAllCards();
 
@@ -193,12 +337,13 @@ namespace OUTBREAK.Lobby
             if (shopCard != null)
             {
                 shopCard.gameObject.SetActive(true);
-                shopCard.localScale = Vector3.one;
+                shopCard.localScale = initialShopCardScale;
                 for (int i = 0; i < shopCard.childCount; i++)
                 {
                     shopCard.GetChild(i).gameObject.SetActive(true);
                 }
             }
+            SelectTab(0);
 
             if (shopCanvasGroup != null)
             {
@@ -511,6 +656,100 @@ namespace OUTBREAK.Lobby
 
         private static string GetCoinsPrefKey() => "OUTBREAK_COINS_" + GetCurrentAccountKey();
         private static string GetMapPurchasedPrefKey(int mapIndex) => $"OUTBREAK_MAP_PURCHASED_{mapIndex}_" + GetCurrentAccountKey();
+        private static string GetCharacterPurchasedPrefKey(string characterId) => $"OUTBREAK_CHAR_PURCHASED_{characterId.Trim().ToLowerInvariant()}_" + GetCurrentAccountKey();
+
+        public static bool IsCharacterOwned(string characterId)
+        {
+            if (string.IsNullOrWhiteSpace(characterId)) return false;
+            string normalized = characterId.Trim().ToLowerInvariant();
+            if (normalized == PlayerProfileManager.DEFAULT_CHARACTER_ID) return true;
+            return PlayerPrefs.GetInt(GetCharacterPurchasedPrefKey(normalized), 0) == 1;
+        }
+
+        public static void SetCharacterOwnedLocal(string characterId)
+        {
+            if (string.IsNullOrWhiteSpace(characterId)) return;
+            string normalized = characterId.Trim().ToLowerInvariant();
+            PlayerPrefs.SetInt(GetCharacterPurchasedPrefKey(normalized), 1);
+            PlayerPrefs.Save();
+            OnCharacterPurchased?.Invoke(normalized);
+        }
+
+        public static void PurchaseCharacter(string characterId, int price, Action<bool, string> onComplete = null)
+        {
+            if (string.IsNullOrWhiteSpace(characterId))
+            {
+                onComplete?.Invoke(false, "Invalid character.");
+                return;
+            }
+
+            string normalized = characterId.Trim().ToLowerInvariant();
+            if (IsCharacterOwned(normalized))
+            {
+                onComplete?.Invoke(true, "Already owned.");
+                return;
+            }
+
+            int currentCoins = GetCoins();
+            if (currentCoins < price)
+            {
+                onComplete?.Invoke(false, $"NOT ENOUGH COINS (NEED {price:N0})");
+                return;
+            }
+
+            if (Instance != null && ApiManager.Instance != null && !string.IsNullOrWhiteSpace(GameSession.FirebaseIdToken))
+            {
+                Instance.StartCoroutine(Instance.PurchaseCharacterViaServerCoroutine(normalized, price, onComplete));
+                return;
+            }
+
+            SetCoins(currentCoins - price);
+            SetCharacterOwnedLocal(normalized);
+            onComplete?.Invoke(true, "Purchase successful.");
+        }
+
+        private IEnumerator PurchaseCharacterViaServerCoroutine(string characterId, int price, Action<bool, string> onComplete)
+        {
+            isPurchasing = true;
+            string url = $"{ApiManager.Instance.GetBaseUrl()}/api/shop/purchase-character";
+            string json = $"{{\"characterId\":\"{characterId}\"}}";
+            byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(json);
+
+            using var req = new UnityEngine.Networking.UnityWebRequest(url, "POST");
+            req.uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(bodyRaw);
+            req.downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer();
+            req.SetRequestHeader("Content-Type", "application/json");
+            req.SetRequestHeader("Authorization", "Bearer " + GameSession.FirebaseIdToken);
+            req.timeout = 10;
+
+            yield return req.SendWebRequest();
+            isPurchasing = false;
+
+            if (req.result == UnityEngine.Networking.UnityWebRequest.Result.Success)
+            {
+                var res = JsonUtility.FromJson<PurchaseCharacterServerResponse>(req.downloadHandler.text);
+                if (res != null && res.success)
+                {
+                    SetCoins(res.coins);
+                    SetCharacterOwnedLocal(characterId);
+                    UpdateBalanceUI();
+                    onComplete?.Invoke(true, "Purchase successful.");
+                    yield break;
+                }
+            }
+
+            string err = !string.IsNullOrWhiteSpace(req.error) ? req.error : "Transaction failed.";
+            onComplete?.Invoke(false, err);
+        }
+
+        [Serializable]
+        private class PurchaseCharacterServerResponse
+        {
+            public bool success;
+            public string message;
+            public int coins;
+            public string[] unlockedCharacters;
+        }
 
         private static async void PurchaseMapViaServerAsync(int mapIndex)
         {

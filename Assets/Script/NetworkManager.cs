@@ -529,11 +529,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         OUTBREAK.Core.PlayerRole role = isLobby
             ? OUTBREAK.Core.PlayerRole.Survivor
             : OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
-        NetworkPrefabRef prefabToSpawn = (!isLobby && role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)
-            ? infectedPrefab
-            : playerPrefab;
+        NetworkPrefabRef prefabToSpawn = ResolvePlayerPrefab(player, isLobby, role, out string resolvedCharId);
 
         NetworkObject spawnedPlayer = runner.Spawn(prefabToSpawn, spawnPos, spawnRot, player);
+        if (spawnedPlayer != null && spawnedPlayer.TryGetComponent<PlayerController>(out var spawnedPc))
+        {
+            spawnedPc.SelectedCharacterId = resolvedCharId;
+        }
         Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] (Role: {role}) tại {spawnPos} (Scene: {currentScene})");
     }
 
@@ -570,6 +572,71 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         };
 
         return (fallbackPos, Quaternion.identity);
+    }
+
+    public void RespawnPlayerWithCharacter(PlayerRef player, string characterId)
+    {
+        OUTBREAK.Game.PlayerCharacterRegistry.SetCharacter(player, characterId);
+
+        if (runner == null || !runner.IsRunning || !runner.IsServer)
+        {
+            return;
+        }
+
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (!IsLobbyScene(currentScene))
+        {
+            return;
+        }
+
+        Vector3 spawnPos = new Vector3(0f, 1f, 0f);
+        Quaternion spawnRot = Quaternion.identity;
+
+        var existingPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+        foreach (var existing in existingPlayers)
+        {
+            if (existing != null && existing.Object != null && existing.Object.IsValid && existing.Object.InputAuthority == player)
+            {
+                spawnPos = existing.transform.position;
+                spawnRot = existing.transform.rotation;
+                runner.Despawn(existing.Object);
+                break;
+            }
+        }
+
+        NetworkPrefabRef prefabToSpawn = ResolvePlayerPrefab(player, true, OUTBREAK.Core.PlayerRole.Survivor, out string resolvedCharId);
+        NetworkObject respawned = runner.Spawn(prefabToSpawn, spawnPos, spawnRot, player);
+        if (respawned != null && respawned.TryGetComponent<PlayerController>(out var respawnedPc))
+        {
+            respawnedPc.SelectedCharacterId = resolvedCharId;
+        }
+    }
+
+    private NetworkPrefabRef ResolvePlayerPrefab(PlayerRef player, bool isLobby, OUTBREAK.Core.PlayerRole role, out string resolvedCharacterId)
+    {
+        string fallbackId = (runner != null && player == runner.LocalPlayer)
+            ? OUTBREAK.PlayerProfileManager.GetSelectedCharacterId()
+            : OUTBREAK.PlayerProfileManager.DEFAULT_CHARACTER_ID;
+
+        resolvedCharacterId = OUTBREAK.Game.PlayerCharacterRegistry.GetCharacterId(player, fallbackId);
+
+        if (!isLobby && role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)
+        {
+            return infectedPrefab;
+        }
+
+        var catalog = OUTBREAK.Character.CharacterCatalog.Instance;
+        if (catalog != null)
+        {
+            var definition = catalog.GetById(resolvedCharacterId);
+            if (definition != null && definition.matchPrefab.IsValid)
+            {
+                resolvedCharacterId = definition.characterId;
+                return definition.matchPrefab;
+            }
+        }
+
+        return playerPrefab;
     }
 
     //================================================================================================
@@ -876,11 +943,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 OUTBREAK.Core.PlayerRole role = isLobby
                     ? OUTBREAK.Core.PlayerRole.Survivor
                     : OUTBREAK.Game.PlayerRoleRegistry.GetRole(player);
-                NetworkPrefabRef prefabToSpawn = (!isLobby && role == OUTBREAK.Core.PlayerRole.Infected && infectedPrefab.IsValid)
-                    ? infectedPrefab
-                    : playerPrefab;
+                NetworkPrefabRef prefabToSpawn = ResolvePlayerPrefab(player, isLobby, role, out string resolvedCharId);
 
                 NetworkObject spawnedPlayer = runner.Spawn(prefabToSpawn, spawnPos, spawnRot, player);
+                if (spawnedPlayer != null && spawnedPlayer.TryGetComponent<PlayerController>(out var spawnedPc))
+                {
+                    spawnedPc.SelectedCharacterId = resolvedCharId;
+                }
 
                 // Ensure CharacterController is aligned with the spawn position
                 if (spawnedPlayer != null)

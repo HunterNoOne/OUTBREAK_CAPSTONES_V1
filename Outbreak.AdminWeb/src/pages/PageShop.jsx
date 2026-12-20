@@ -1,29 +1,52 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ShoppingBag, RefreshCw, Save, Receipt, Coins, Plus, Trash2 } from 'lucide-react';
+import { ShoppingBag, RefreshCw, Save, Receipt, Coins, Plus, Trash2, Edit3, X, Upload, Image as ImageIcon } from 'lucide-react';
 import { adminApi } from '../api';
 
 export default function PageShop() {
   const [items, setItems] = useState([]);
+  const [characters, setCharacters] = useState([]);
   const [txData, setTxData] = useState({ totalTransactions: 0, totalRevenueCoins: 0, items: [] });
   const [payOsData, setPayOsData] = useState({ totalOrders: 0, paidOrders: 0, totalRevenueVnd: 0, items: [] });
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState(null);
+  const [savingCharId, setSavingCharId] = useState(null);
   const [newMap, setNewMap] = useState({ mapId: '', name: '', price: 1000, isActive: true });
+  const [newChar, setNewChar] = useState({
+    characterId: '',
+    name: '',
+    price: 2000,
+    prefabKey: 'Player_V2_2',
+    thumbnailUrl: '',
+    description: '',
+    isActive: true,
+  });
+  const [uploadingThumb, setUploadingThumb] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [creatingChar, setCreatingChar] = useState(false);
+  const [editingChar, setEditingChar] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [shopItems, transactions, payOsOrders] = await Promise.all([
+      const [shopItems, shopChars, transactions, payOsOrders] = await Promise.all([
         adminApi.getShopItems(),
+        adminApi.getShopCharacters().catch(() => []),
         adminApi.getShopTransactions(50),
         adminApi.getPayOsOrders(50).catch(() => ({ totalOrders: 0, paidOrders: 0, totalRevenueVnd: 0, items: [] })),
       ]);
       setItems(Array.isArray(shopItems) ? shopItems : []);
+      setCharacters(Array.isArray(shopChars) ? shopChars : []);
       setTxData(transactions || { totalTransactions: 0, totalRevenueCoins: 0, items: [] });
       setPayOsData(payOsOrders || { totalOrders: 0, paidOrders: 0, totalRevenueVnd: 0, items: [] });
     } catch {
       setItems([]);
+      setCharacters([]);
     } finally {
       setLoading(false);
     }
@@ -83,6 +106,92 @@ export default function PageShop() {
     }
   };
 
+  const updateCharField = (characterId, field, value) => {
+    setCharacters(prev => prev.map(c => (c.characterId === characterId ? { ...c, [field]: value } : c)));
+  };
+
+  const handleUploadThumb = async (file, isEditingModal = false) => {
+    if (!file) return;
+    setUploadingThumb(true);
+    try {
+      const res = await adminApi.uploadCharacterThumbnail(file);
+      if (res?.url) {
+        if (isEditingModal) {
+          setEditingChar(prev => (prev ? { ...prev, thumbnailUrl: res.url } : prev));
+        } else {
+          setNewChar(prev => ({ ...prev, thumbnailUrl: res.url }));
+        }
+        showToast('Upload ảnh thành công!');
+      }
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Upload ảnh thất bại', 'error');
+    } finally {
+      setUploadingThumb(false);
+    }
+  };
+
+  const handleCreateChar = async () => {
+    if (!newChar.characterId.trim() || !newChar.name.trim()) {
+      showToast('Vui lòng nhập Character ID và Tên Nhân Vật', 'error');
+      return;
+    }
+    setCreatingChar(true);
+    try {
+      await adminApi.createShopCharacter({
+        characterId: newChar.characterId.trim().toLowerCase(),
+        name: newChar.name.trim(),
+        price: Number(newChar.price) || 0,
+        prefabKey: newChar.prefabKey.trim() || 'Player_V2',
+        thumbnailUrl: newChar.thumbnailUrl.trim(),
+        description: newChar.description.trim(),
+        isActive: Boolean(newChar.isActive),
+      });
+      setNewChar({ characterId: '', name: '', price: 2000, prefabKey: 'Player_V2_2', thumbnailUrl: '', description: '', isActive: true });
+      await loadAll();
+      showToast('Đã thêm nhân vật mới vào Shop!');
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Thêm Nhân vật thất bại', 'error');
+    } finally {
+      setCreatingChar(false);
+    }
+  };
+
+  const handleSaveCharModal = async () => {
+    if (!editingChar || !editingChar.name.trim()) {
+      showToast('Tên nhân vật không được để trống', 'error');
+      return;
+    }
+    setSavingCharId(editingChar.characterId);
+    try {
+      await adminApi.updateShopCharacter(editingChar.characterId, {
+        name: editingChar.name.trim(),
+        price: Number(editingChar.price) || 0,
+        prefabKey: (editingChar.prefabKey || 'Player_V2').trim(),
+        thumbnailUrl: (editingChar.thumbnailUrl || '').trim(),
+        description: (editingChar.description || '').trim(),
+        isActive: Boolean(editingChar.isActive),
+      });
+      setEditingChar(null);
+      await loadAll();
+      showToast('Đã cập nhật thông tin nhân vật!');
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Lưu cấu hình Nhân vật thất bại', 'error');
+    } finally {
+      setSavingCharId(null);
+    }
+  };
+
+  const handleDeleteChar = async (characterId) => {
+    if (!confirm(`Xóa Nhân vật '${characterId}' khỏi Shop?`)) return;
+    try {
+      await adminApi.deleteShopCharacter(characterId);
+      await loadAll();
+      showToast(`Đã xóa nhân vật '${characterId}'`);
+    } catch {
+      showToast('Xóa Nhân vật thất bại', 'error');
+    }
+  };
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
@@ -126,6 +235,244 @@ export default function PageShop() {
           <p className="text-2xl font-bold text-emerald-400">{(payOsData.totalRevenueVnd ?? 0).toLocaleString()}đ</p>
         </div>
       </div>
+
+      <div className="card-glow space-y-3">
+        <h3 className="font-semibold text-slate-200 flex items-center gap-2">
+          <Plus size={16} className="text-cyan-400" />
+          Thêm Nhân Vật Mới Vào Shop
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <input
+            type="text"
+            placeholder="Character ID (vd: hunter)"
+            className="input md:col-span-3 text-sm"
+            value={newChar.characterId}
+            onChange={e => setNewChar(prev => ({ ...prev, characterId: e.target.value }))}
+          />
+          <input
+            type="text"
+            placeholder="Tên Nhân Vật (vd: HUNTER)"
+            className="input md:col-span-4 text-sm"
+            value={newChar.name}
+            onChange={e => setNewChar(prev => ({ ...prev, name: e.target.value }))}
+          />
+          <input
+            type="number"
+            min={0}
+            placeholder="Giá (Coins)"
+            className="input md:col-span-2 text-sm"
+            value={newChar.price}
+            onChange={e => setNewChar(prev => ({ ...prev, price: e.target.value }))}
+          />
+          <label className="md:col-span-1 flex items-center gap-1.5 text-xs text-slate-300">
+            <input
+              type="checkbox"
+              checked={Boolean(newChar.isActive)}
+              onChange={e => setNewChar(prev => ({ ...prev, isActive: e.target.checked }))}
+            />
+            Bán
+          </label>
+          <input
+            type="text"
+            placeholder="Prefab Key (vd: Player_V2_2)"
+            className="input md:col-span-3 text-sm"
+            value={newChar.prefabKey}
+            onChange={e => setNewChar(prev => ({ ...prev, prefabKey: e.target.value }))}
+          />
+          <input
+            type="text"
+            placeholder="Link Ảnh hoặc bấm Upload"
+            className="input md:col-span-5 text-sm"
+            value={newChar.thumbnailUrl}
+            onChange={e => setNewChar(prev => ({ ...prev, thumbnailUrl: e.target.value }))}
+          />
+          <label className="btn-ghost md:col-span-2 text-xs py-2 text-center cursor-pointer">
+            {uploadingThumb ? 'Đang tải...' : 'Upload Ảnh'}
+            <input
+              type="file"
+              accept=".png,.jpg,.jpeg,.webp"
+              className="hidden"
+              onChange={e => handleUploadThumb(e.target.files?.[0])}
+            />
+          </label>
+          <button
+            onClick={handleCreateChar}
+            disabled={creatingChar}
+            className="btn-primary md:col-span-2 text-xs py-2 flex items-center justify-center gap-1.5"
+          >
+            <Plus size={14} />
+            {creatingChar ? 'Đang thêm...' : 'Thêm Nhân Vật'}
+          </button>
+        </div>
+
+        {characters.length > 0 && (
+          <div className="pt-2 space-y-2">
+            {characters.map(c => (
+              <div key={c.characterId} className="flex flex-wrap md:flex-nowrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800 hover:border-cyan-500/40 transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
+                    {c.thumbnailUrl ? (
+                      <img src={c.thumbnailUrl} alt={c.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <ImageIcon size={18} className="text-slate-500" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-slate-100 text-sm truncate">{c.name}</span>
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-400">{c.characterId}</span>
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">{c.prefabKey || 'Player_V2'}</span>
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${c.isActive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-700 text-slate-400'}`}>
+                        {c.isActive ? 'Đang bán' : 'Đang ẩn'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 truncate mt-0.5">{c.description || 'Chưa có mô tả'}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-sm font-bold text-amber-400">{(c.price ?? 0).toLocaleString()} Coins</span>
+                  <button
+                    onClick={() => setEditingChar({ ...c })}
+                    className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5"
+                  >
+                    <Edit3 size={13} />
+                    Sửa
+                  </button>
+                  <button
+                    onClick={() => handleDeleteChar(c.characterId)}
+                    className="btn-ghost text-xs px-2.5 py-1.5 text-rose-400 hover:text-rose-300"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {toast && (
+        <div className={`fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg border ${
+          toast.type === 'error'
+            ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+            : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+        }`}>
+          {toast.message}
+        </div>
+      )}
+
+      {editingChar && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-slate-900 border border-cyan-500/40 rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-100">Chỉnh Sửa Nhân Vật</h3>
+                <p className="text-xs font-mono text-cyan-400">ID: {editingChar.characterId}</p>
+              </div>
+              <button onClick={() => setEditingChar(null)} className="text-slate-400 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
+                {editingChar.thumbnailUrl ? (
+                  <img src={editingChar.thumbnailUrl} alt={editingChar.name} className="w-full h-full object-cover" />
+                ) : (
+                  <ImageIcon size={24} className="text-slate-500" />
+                )}
+              </div>
+              <div className="flex-1 space-y-2">
+                <input
+                  type="text"
+                  placeholder="Link ảnh Cloudinary hoặc URL ngoài"
+                  className="input w-full text-xs"
+                  value={editingChar.thumbnailUrl || ''}
+                  onChange={e => setEditingChar(prev => ({ ...prev, thumbnailUrl: e.target.value }))}
+                />
+                <label className="btn-ghost inline-flex items-center gap-1.5 text-xs px-3 py-1.5 cursor-pointer">
+                  <Upload size={13} />
+                  {uploadingThumb ? 'Đang upload...' : 'Upload Ảnh Mới (Cloudinary)'}
+                  <input
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp"
+                    className="hidden"
+                    onChange={e => handleUploadThumb(e.target.files?.[0], true)}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">Tên Hiển Thị</label>
+                <input
+                  type="text"
+                  className="input w-full text-sm"
+                  value={editingChar.name || ''}
+                  onChange={e => setEditingChar(prev => ({ ...prev, name: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">Giá (Coins)</label>
+                <input
+                  type="number"
+                  min={0}
+                  className="input w-full text-sm"
+                  value={editingChar.price ?? 0}
+                  onChange={e => setEditingChar(prev => ({ ...prev, price: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 items-center">
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">Prefab Key (Unity)</label>
+                <input
+                  type="text"
+                  className="input w-full text-sm font-mono"
+                  value={editingChar.prefabKey || 'Player_V2'}
+                  onChange={e => setEditingChar(prev => ({ ...prev, prefabKey: e.target.value }))}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-slate-200 pt-5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editingChar.isActive)}
+                  onChange={e => setEditingChar(prev => ({ ...prev, isActive: e.target.checked }))}
+                />
+                Đang mở bán trong Shop
+              </label>
+            </div>
+
+            <div>
+              <label className="text-xs text-slate-400 block mb-1">Mô Tả Nhân Vật</label>
+              <textarea
+                rows={2}
+                className="input w-full text-sm"
+                placeholder="Nhập mô tả ngắn cho nhân vật..."
+                value={editingChar.description || ''}
+                onChange={e => setEditingChar(prev => ({ ...prev, description: e.target.value }))}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button onClick={() => setEditingChar(null)} className="btn-ghost text-xs px-4 py-2">
+                Hủy
+              </button>
+              <button
+                onClick={handleSaveCharModal}
+                disabled={savingCharId === editingChar.characterId}
+                className="btn-primary text-xs px-5 py-2 flex items-center gap-1.5"
+              >
+                <Save size={14} />
+                {savingCharId === editingChar.characterId ? 'Đang lưu...' : 'Lưu Thay Đổi'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="card-glow space-y-3">
         <h3 className="font-semibold text-slate-200 flex items-center gap-2">
