@@ -425,6 +425,79 @@ public sealed class ShopService : IShopService
             .ToList();
     }
 
+    public async Task<List<AccountTransactionDto>> GetUserAccountHistoryAsync(
+        string uid,
+        int limit = 50,
+        CancellationToken ct = default)
+    {
+        int clampedLimit = Math.Clamp(limit, 1, 100);
+        var userRef = await ResolveUserDocRefAsync(uid, ct);
+        var uidCandidates = new HashSet<string>(StringComparer.Ordinal) { uid, userRef.Id };
+
+        var results = new List<AccountTransactionDto>();
+
+        foreach (string targetUid in uidCandidates)
+        {
+            var shopSnap = await _db.Collection("shop_transactions")
+                .WhereEqualTo("uid", targetUid)
+                .GetSnapshotAsync(ct);
+
+            foreach (var doc in shopSnap.Documents)
+            {
+                var tx = MapTransaction(doc);
+                results.Add(new AccountTransactionDto(
+                    tx.TransactionId,
+                    "purchase",
+                    tx.MapName,
+                    -Math.Abs(tx.Price),
+                    0,
+                    "COMPLETED",
+                    tx.PurchasedAt));
+            }
+
+            var paySnap = await _db.Collection("payment_orders")
+                .WhereEqualTo("uid", targetUid)
+                .GetSnapshotAsync(ct);
+
+            foreach (var doc in paySnap.Documents)
+            {
+                string orderId = doc.TryGetValue<object>("orderCode", out var oc) ? oc?.ToString() ?? doc.Id : doc.Id;
+                string pkgId = doc.TryGetValue<string>("packageId", out var pid) ? pid : string.Empty;
+                string pkgName = doc.TryGetValue<string>("packageName", out var pn) && !string.IsNullOrWhiteSpace(pn)
+                    ? pn
+                    : pkgId switch
+                    {
+                        "coins_1000" => "Top-Up: Starter Pack",
+                        "coins_2500" => "Top-Up: Tactical Pack",
+                        "coins_7000" => "Top-Up: Commander Pack",
+                        _ => "Top-Up Coins"
+                    };
+                int coins = ReadInt(doc, "coins", 0);
+                int amountVnd = ReadInt(doc, "amountVnd", ReadInt(doc, "amount", 0));
+                string status = doc.TryGetValue<string>("status", out var st) && !string.IsNullOrWhiteSpace(st)
+                    ? st.ToUpperInvariant()
+                    : "PENDING";
+                DateTime createdAt = doc.TryGetValue<Timestamp>("createdAt", out var ts) ? ts.ToDateTime() : DateTime.MinValue;
+
+                results.Add(new AccountTransactionDto(
+                    orderId,
+                    "topup",
+                    pkgName,
+                    Math.Abs(coins),
+                    amountVnd,
+                    status,
+                    createdAt));
+            }
+        }
+
+        return results
+            .GroupBy(r => $"{r.Type}:{r.Id}")
+            .Select(g => g.First())
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(clampedLimit)
+            .ToList();
+    }
+
     public async Task<ShopTransactionsSummaryDto> GetAdminTransactionsAsync(
         int limit = 50,
         CancellationToken ct = default)

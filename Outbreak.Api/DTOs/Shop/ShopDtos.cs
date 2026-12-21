@@ -55,3 +55,12 @@ public record UpdateShopCharacterRequest(
     string PrefabKey = "Player_V2",
     string ThumbnailUrl = "",
     string Description = "");
+
+public record AccountTransactionDto(
+    string Id,
+    string Type,
+    string Title,
+    int CoinsDelta,
+    int AmountVnd,
+    string Status,
+    DateTime CreatedAt);

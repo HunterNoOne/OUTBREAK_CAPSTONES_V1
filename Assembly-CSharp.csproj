@@ -144,6 +144,7 @@
     <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
     <Compile Include="Assets\Script\NPC\NPCRobotManager.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
+    <Compile Include="Assets\Script\Lobby\AccountTransactionRowUI.cs" />
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
     <Compile Include="Assets\Script\Tasks\CameraRepairTask\CameraRepairTaskManager.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />
@@ -330,6 +331,7 @@
     <Compile Include="Assets\Script\UI\PlayerConditionHUD.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingStationInteractable.cs" />
     <Compile Include="Assets\Script\Character\CharacterControllerBase.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbyAccountHistoryController.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Equipment.cs" />
     <Compile Include="Assets\Script\Lobby\RoleAssigner.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingUI.cs" />

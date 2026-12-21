@@ -74,6 +74,19 @@ public class ShopController : ControllerBase
         return Ok(history);
     }
 
+    [HttpGet("account-history")]
+    public async Task<IActionResult> GetAccountHistory(
+        [FromQuery] int limit = 50,
+        CancellationToken ct = default)
+    {
+        string? uid = await _authenticator.AuthenticateAsync(Request);
+        if (string.IsNullOrWhiteSpace(uid))
+            return Unauthorized(new { error = "Invalid or expired session/token." });
+
+        var history = await _shopService.GetUserAccountHistoryAsync(uid, limit, ct);
+        return Ok(history);
+    }
+
     [HttpPost("purchase-map")]
     public async Task<IActionResult> PurchaseMap([FromBody] PurchaseMapRequest request, CancellationToken ct)
     {

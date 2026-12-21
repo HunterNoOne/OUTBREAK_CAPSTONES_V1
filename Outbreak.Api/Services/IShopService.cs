@@ -18,5 +18,6 @@ public interface IShopService
     Task DeleteCharacterAsync(string characterId, CancellationToken ct = default);
     Task<PurchaseCharacterResponse> PurchaseCharacterAsync(string uid, string characterId, CancellationToken ct = default);
     Task<List<ShopTransactionDto>> GetUserHistoryAsync(string uid, int limit = 30, CancellationToken ct = default);
+    Task<List<AccountTransactionDto>> GetUserAccountHistoryAsync(string uid, int limit = 50, CancellationToken ct = default);
     Task<ShopTransactionsSummaryDto> GetAdminTransactionsAsync(int limit = 50, CancellationToken ct = default);
 }
