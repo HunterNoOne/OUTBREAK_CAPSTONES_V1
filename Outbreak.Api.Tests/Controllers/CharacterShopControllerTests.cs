@@ -125,6 +125,7 @@ public sealed class CharacterShopControllerTests
         public Task DeleteMapAsync(int mapId, CancellationToken ct = default) => Task.CompletedTask;
         public Task<PurchaseMapResponse> PurchaseMapAsync(string uid, int mapId, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<List<ShopTransactionDto>> GetUserHistoryAsync(string uid, int limit = 30, CancellationToken ct = default) => Task.FromResult(new List<ShopTransactionDto>());
+        public Task<List<AccountTransactionDto>> GetUserAccountHistoryAsync(string uid, int limit = 50, CancellationToken ct = default) => Task.FromResult(new List<AccountTransactionDto>());
         public Task<ShopTransactionsSummaryDto> GetAdminTransactionsAsync(int limit = 50, CancellationToken ct = default) => Task.FromResult(new ShopTransactionsSummaryDto(0, 0, new List<ShopTransactionDto>()));
     }
 }

@@ -180,17 +180,21 @@ public sealed class PayOsService : IPayOsService
             string? payOsStatus = await QueryPayOsOrderStatusAsync(orderCode, ct);
             if (string.Equals(payOsStatus, "PAID", StringComparison.OrdinalIgnoreCase))
             {
-                await CreditOrderIfUnpaidAsync(orderCode, "POLLING", ct);
+                var credit = await CreditOrderIfUnpaidAsync(orderCode, "POLLING", ct);
+                if (!credit.Success)
+                    _logger.LogWarning("[PayOS] Failed to credit order {OrderCode} during polling: {Msg}", orderCode, credit.Message);
+
                 orderSnap = await orderRef.GetSnapshotAsync(ct);
                 status = orderSnap.TryGetValue<string>("status", out var updatedSt) ? updatedSt : "PAID";
             }
             else if (string.Equals(payOsStatus, "CANCELLED", StringComparison.OrdinalIgnoreCase) ||
                      string.Equals(payOsStatus, "EXPIRED", StringComparison.OrdinalIgnoreCase))
             {
-                if (!string.Equals(status, payOsStatus, StringComparison.OrdinalIgnoreCase))
+                string resolvedStatus = payOsStatus!;
+                if (!string.Equals(status, resolvedStatus, StringComparison.OrdinalIgnoreCase))
                 {
-                    await orderRef.UpdateAsync("status", payOsStatus, cancellationToken: ct);
-                    status = payOsStatus;
+                    await orderRef.UpdateAsync("status", resolvedStatus, cancellationToken: ct);
+                    status = resolvedStatus;
                 }
             }
             else if (string.Equals(status, "PENDING", StringComparison.OrdinalIgnoreCase) &&
@@ -202,7 +206,8 @@ public sealed class PayOsService : IPayOsService
             }
         }
 
-        var userSnap = await _db.Collection("users").Document(uid).GetSnapshotAsync(ct);
+        var userRef = await ResolveUserDocRefAsync(uid, ct);
+        var userSnap = await userRef.GetSnapshotAsync(ct);
         int currentCoins = userSnap.Exists ? ReadInt(userSnap, "coins", 0) : 0;
 
         int amountVnd = ReadInt(orderSnap, "amountVnd", 0);
@@ -316,6 +321,16 @@ public sealed class PayOsService : IPayOsService
         CancellationToken ct)
     {
         DocumentReference orderRef = _db.Collection("payment_orders").Document(orderCode.ToString());
+        DocumentSnapshot preOrderSnap = await orderRef.GetSnapshotAsync(ct);
+        if (!preOrderSnap.Exists)
+            return (false, false, $"Order {orderCode} not found.");
+
+        string preUid = preOrderSnap.TryGetValue<string>("uid", out var pu) ? pu : string.Empty;
+        if (string.IsNullOrWhiteSpace(preUid))
+            return (false, false, "Invalid order metadata.");
+
+        // Resolve linked Google user doc BEFORE transaction (Firestore transactions cannot run queries)
+        DocumentReference userRef = await ResolveUserDocRefAsync(preUid, ct);
 
         return await _db.RunTransactionAsync(async transaction =>
         {
@@ -332,7 +347,6 @@ public sealed class PayOsService : IPayOsService
             if (string.IsNullOrWhiteSpace(uid) || coinsToAdd <= 0)
                 return (false, false, "Invalid order metadata.");
 
-            DocumentReference userRef = _db.Collection("users").Document(uid);
             DocumentSnapshot userSnap = await transaction.GetSnapshotAsync(userRef, ct);
             if (!userSnap.Exists)
                 return (false, false, $"User {uid} not found.");
@@ -414,9 +428,24 @@ public sealed class PayOsService : IPayOsService
         return new AdminPaymentSummaryDto(all.Count, paidOrders, totalRevenueVnd, recent);
     }
 
+    private async Task<DocumentReference> ResolveUserDocRefAsync(string uid, CancellationToken ct)
+    {
+        var directRef = _db.Collection("users").Document(uid);
+        var directSnap = await directRef.GetSnapshotAsync(ct);
+        if (directSnap.Exists) return directRef;
+
+        var linkedQuery = await _db.Collection("users")
+            .WhereEqualTo("linkedGoogleUid", uid)
+            .Limit(1)
+            .GetSnapshotAsync(ct);
+
+        return linkedQuery.Count > 0 ? linkedQuery.Documents[0].Reference : directRef;
+    }
+
     private async Task<string> ResolveUsernameAsync(string uid, CancellationToken ct)
     {
-        var snap = await _db.Collection("users").Document(uid).GetSnapshotAsync(ct);
+        var userRef = await ResolveUserDocRefAsync(uid, ct);
+        var snap = await userRef.GetSnapshotAsync(ct);
         return snap.Exists && snap.TryGetValue<string>("username", out var uname) && !string.IsNullOrWhiteSpace(uname)
             ? uname
             : uid;

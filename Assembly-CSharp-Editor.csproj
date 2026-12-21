@@ -83,6 +83,7 @@
     <Compile Include="Assets\Editor\UIBuilders\QuizReviewLobbySetup.cs" />
     <Compile Include="Assets\Editor\UIBuilders\SurvivorVictoryPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ElectricPistolSetupEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\AddAccountHistoryToSettingsUI.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\Windows\PowerAndActsSetupWizard.cs" />
     <Compile Include="Assets\Editor\Migration\GenerateCircuitLevelsEditor.cs" />
