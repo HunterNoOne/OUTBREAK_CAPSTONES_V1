@@ -36,11 +36,6 @@ const factionWinData = (stats) => {
   ].filter(d => d.value > 0);
 };
 
-const mockTrendData = Array.from({ length: 7 }, (_, i) => ({
-  day: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i],
-  trận: Math.floor(Math.random() * 30 + 10),
-}));
-
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
@@ -64,6 +59,9 @@ export default function PageOverview({ stats, onRefresh }) {
 
   const winData = factionWinData(stats);
   const total   = winData.reduce((s, d) => s + d.value, 0);
+  const trendData = Array.isArray(stats?.matchesByDay) && stats.matchesByDay.length > 0
+    ? stats.matchesByDay.map(d => ({ day: d.day, trận: d.count ?? 0 }))
+    : [];
 
   return (
     <div className="p-6 space-y-6">
@@ -113,20 +111,26 @@ export default function PageOverview({ stats, onRefresh }) {
             <h3 className="font-semibold text-slate-200">Số Trận Theo Ngày (7 ngày gần nhất)</h3>
             <TrendingUp size={16} className="text-slate-500" />
           </div>
-          <ResponsiveContainer width="100%" height={180}>
-            <AreaChart data={mockTrendData}>
-              <defs>
-                <linearGradient id="colorTran" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="#06b6d4" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <XAxis dataKey="day" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="trận" stroke="#06b6d4" strokeWidth={2} fill="url(#colorTran)" name="Trận đấu" />
-            </AreaChart>
-          </ResponsiveContainer>
+          {trendData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={180}>
+              <AreaChart data={trendData} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="colorTran" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%"  stopColor="#06b6d4" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="day" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip content={<CustomTooltip />} />
+                <Area type="monotone" dataKey="trận" stroke="#06b6d4" strokeWidth={2} fill="url(#colorTran)" name="Trận đấu" isAnimationActive={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-[180px] flex items-center justify-center text-slate-500 text-sm">
+              Chưa có dữ liệu trận đấu trong 7 ngày gần nhất
+            </div>
+          )}
         </div>
 
         {/* Pie chart */}
@@ -135,12 +139,22 @@ export default function PageOverview({ stats, onRefresh }) {
           {total > 0 ? (
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
-                <Pie data={winData} cx="50%" cy="50%" innerRadius={50} outerRadius={75}
-                     dataKey="value" nameKey="name" paddingAngle={3}>
+                <Pie data={winData} cx="50%" cy="50%" innerRadius={48} outerRadius={72}
+                     startAngle={90} endAngle={-270} isAnimationActive={false}
+                     dataKey="value" nameKey="name" paddingAngle={2}>
                   {winData.map((d, i) => <Cell key={i} fill={d.color} />)}
                 </Pie>
-                <Tooltip content={<CustomTooltip />} />
-                <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, color: '#94a3b8' }} />
+                <Tooltip formatter={(value, name) => [`${value} trận (${Math.round((value / total) * 100)}%)`, name]} />
+                <Legend
+                  iconType="circle"
+                  iconSize={8}
+                  formatter={(value) => {
+                    const entry = winData.find(d => d.name === value);
+                    const pct = entry && total > 0 ? Math.round((entry.value / total) * 100) : 0;
+                    return `${value} (${pct}%)`;
+                  }}
+                  wrapperStyle={{ fontSize: 12, color: '#94a3b8' }}
+                />
               </PieChart>
             </ResponsiveContainer>
           ) : (

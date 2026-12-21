@@ -393,6 +393,7 @@
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Vfx.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomUIController.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemDispenserInteractable.cs" />
+    <Compile Include="Assets\Script\Lobby\MapCatalog.cs" />
     <Compile Include="Assets\Script\Inventory\ItemDatabase.cs" />
     <Compile Include="Assets\Script\Game\Items\PropSpawnPoint.cs" />
     <Compile Include="Assets\Script\Firebase\SessionManager.cs" />

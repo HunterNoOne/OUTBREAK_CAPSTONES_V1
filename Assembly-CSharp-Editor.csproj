@@ -83,7 +83,6 @@
     <Compile Include="Assets\Editor\UIBuilders\QuizReviewLobbySetup.cs" />
     <Compile Include="Assets\Editor\UIBuilders\SurvivorVictoryPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ElectricPistolSetupEditor.cs" />
-    <Compile Include="Assets\Editor\UIBuilders\SetupShopCharacterTemplateUI.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InteractionUISetup.cs" />
     <Compile Include="Assets\Editor\Windows\PowerAndActsSetupWizard.cs" />
     <Compile Include="Assets\Editor\Migration\GenerateCircuitLevelsEditor.cs" />
@@ -133,6 +132,7 @@
     <Compile Include="Assets\Editor\CustomInspectors\CameraSlimeAssetCheck.cs" />
     <Compile Include="Assets\Editor\Utilities\WinUILayoutPolishTool.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\MinimapInspectorEditor.cs" />
+    <Compile Include="Assets\Editor\Tools\SyncMapsFromWebTool.cs" />
     <Compile Include="Assets\Editor\UIBuilders\CreateCharacterSelectModalUI.cs" />
     <Compile Include="Assets\Editor\UIBuilders\QuizUISetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\FixAndLinkBioDoorsEditor.cs" />
@@ -150,6 +150,7 @@
     <Compile Include="Assets\Editor\GameplayBuilders\Mg4FormulaItemsBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\NicknamePrefabBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\InfectedV2AnimationSetup.cs" />
+    <Compile Include="Assets\Editor\Tools\CreateShopMapCardPrefabTool.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\TC09_MatchFlowIdempotencyTests.cs" />
     <Compile Include="Assets\Editor\Windows\ItemDatabaseEditorWindow.cs" />
     <Compile Include="Assets\Editor\Windows\MapEditorTools.cs" />

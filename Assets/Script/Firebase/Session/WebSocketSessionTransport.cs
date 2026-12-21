@@ -21,6 +21,7 @@ public sealed class WebSocketSessionTransport : ISessionTransport
     }
 
     public event Action<string, string> OnKicked;
+    public static event Action OnShopCatalogUpdated;
 
     private readonly ExponentialBackoffPolicy _backoff;
     private readonly object _socketLock = new object();
@@ -156,6 +157,12 @@ public sealed class WebSocketSessionTransport : ISessionTransport
             {
                 OnKicked?.Invoke(msg.reason ?? string.Empty, msg.message ?? string.Empty);
                 return true;
+            }
+            if (msg != null && string.Equals(msg.type, "shop_catalog_updated", StringComparison.OrdinalIgnoreCase))
+            {
+                Debug.Log("[WebSocketSessionTransport] Received shop_catalog_updated push from server!");
+                OnShopCatalogUpdated?.Invoke();
+                return false;
             }
         }
         catch (Exception ex)

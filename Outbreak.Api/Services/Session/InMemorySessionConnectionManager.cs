@@ -60,6 +60,31 @@ public sealed class InMemorySessionConnectionManager : ISessionConnectionManager
         await SendKickAndCloseAsync(connection.Socket, reason, message, ct);
     }
 
+    public async Task BroadcastAsync(string type, string message, CancellationToken ct = default)
+    {
+        string payload = JsonSerializer.Serialize(new { type, message });
+        byte[] bytes = Encoding.UTF8.GetBytes(payload);
+        var segment = new ArraySegment<byte>(bytes);
+        int sent = 0;
+
+        foreach (var kvp in _connections)
+        {
+            var socket = kvp.Value.Socket;
+            if (socket.State != WebSocketState.Open) continue;
+            try
+            {
+                await socket.SendAsync(segment, WebSocketMessageType.Text, endOfMessage: true, ct);
+                sent++;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "[SessionWS] Broadcast failed for uid={Uid}", kvp.Key);
+            }
+        }
+
+        _logger.LogInformation("[SessionWS] Broadcast '{Type}' to {Sent}/{Total} connected clients.", type, sent, _connections.Count);
+    }
+
     public bool IsOnline(string uid)
     {
         return _connections.TryGetValue(uid, out var connection)

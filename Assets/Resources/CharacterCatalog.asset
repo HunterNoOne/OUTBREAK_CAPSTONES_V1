@@ -19,16 +19,21 @@ MonoBehaviour:
       stats and roles remain unchanged.
     price: 0
     unlockedByDefault: 1
+    prefabKey: Player_V2
+    thumbnailUrl: 
     thumbnail: {fileID: 21300000, guid: 9e86d21264110f842b0e6c475cba2e7b, type: 3}
     matchPrefab:
       RawGuidValue: 6f484c446c6e291478678d86571d757a
     lobbyVisualPrefab: {fileID: 3885332549029374771, guid: 6f484c446c6e291478678d86571d757a, type: 3}
-  - characterId: scientist
-    displayName: SCIENTIST
-    description: Field research specialist. Unlock in the Shop or Wardrobe for 2,000 Coins.
+  - characterId: player_v2_2
+    displayName: Shyer
+    description: "\u0110\u1EB7c nhi\u1EC7m m\u1EB7c \u0111\u1ECBnh c\u1EE7a \u0111\u1ED9i
+      ph\u1EA3n \u1EE9ng nhanh."
     price: 2000
     unlockedByDefault: 0
-    thumbnail: {fileID: 21300000, guid: 9194703bb31d68c4ebdba34e8e92a5fc, type: 3}
+    prefabKey: Player_V2_2
+    thumbnailUrl: https://res.cloudinary.com/dhr6ofgvp/image/upload/v1797777123/outbreak/characters/jsylbx86z3ortqavcsqm.png
+    thumbnail: {fileID: 0}
     matchPrefab:
       RawGuidValue: 572439b3d7b46fb47a7b1ea6a1298439
     lobbyVisualPrefab: {fileID: 3885332549029374771, guid: 572439b3d7b46fb47a7b1ea6a1298439, type: 3}

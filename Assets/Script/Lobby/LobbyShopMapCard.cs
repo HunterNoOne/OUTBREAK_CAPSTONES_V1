@@ -47,6 +47,20 @@ namespace OUTBREAK.Lobby
 
         public int MapIndex => mapIndex;
 
+        public void Setup(int id, string serverTitle, int serverPrice)
+        {
+            mapIndex = id;
+            ApplyServerCatalog(serverTitle, serverPrice);
+        }
+
+        public void SetThumbnail(Sprite sprite)
+        {
+            if (imgThumbnail != null && sprite != null)
+            {
+                imgThumbnail.sprite = sprite;
+            }
+        }
+
         public void ApplyServerCatalog(string serverTitle, int serverPrice)
         {
             if (!string.IsNullOrWhiteSpace(serverTitle))
