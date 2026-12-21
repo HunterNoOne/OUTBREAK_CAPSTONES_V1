@@ -69,7 +69,15 @@ public sealed class MemorySessionCache : ISessionCache
     {
         DocumentSnapshot snap = await db.Collection("users").Document(uid).GetSnapshotAsync(ct);
         if (!snap.Exists)
-            return null;
+        {
+            var linkedSnap = await db.Collection("users")
+                .WhereEqualTo("linkedGoogleUid", uid)
+                .Limit(1)
+                .GetSnapshotAsync(ct);
+            if (linkedSnap.Count == 0)
+                return null;
+            snap = linkedSnap.Documents[0];
+        }
 
         string activeSessionId = snap.TryGetValue<string>("activeSessionId", out var sid) && sid is not null
             ? sid

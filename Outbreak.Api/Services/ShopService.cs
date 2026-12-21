@@ -14,6 +14,9 @@ public sealed class ShopService : IShopService
 
     private readonly FirestoreDb _db;
     private readonly ILogger<ShopService> _logger;
+    private static List<ShopMapItemDto>? _cachedMaps;
+    private static List<ShopCharacterItemDto>? _cachedCharacters;
+    private static readonly object _cacheLock = new();
 
     public ShopService(FirestoreDb db, ILogger<ShopService> logger)
     {
@@ -29,16 +32,23 @@ public sealed class ShopService : IShopService
 
     public async Task<List<ShopMapItemDto>> GetAllMapsAsync(CancellationToken ct = default)
     {
-        var snap = await _db.Collection("shop_items").GetSnapshotAsync(ct);
-        if (snap.Count == 0)
-            return DefaultCatalog.Values.OrderBy(m => m.MapId).ToList();
+        lock (_cacheLock)
+        {
+            if (_cachedMaps != null) return new List<ShopMapItemDto>(_cachedMaps);
+        }
 
-        return snap.Documents
-            .Select(MapShopItem)
-            .Where(m => m != null)
-            .Cast<ShopMapItemDto>()
-            .OrderBy(m => m.MapId)
-            .ToList();
+        var snap = await _db.Collection("shop_items").GetSnapshotAsync(ct);
+        var list = snap.Count == 0
+            ? DefaultCatalog.Values.OrderBy(m => m.MapId).ToList()
+            : snap.Documents
+                .Select(MapShopItem)
+                .Where(m => m != null)
+                .Cast<ShopMapItemDto>()
+                .OrderBy(m => m.MapId)
+                .ToList();
+
+        lock (_cacheLock) { _cachedMaps = list; }
+        return new List<ShopMapItemDto>(list);
     }
 
     public async Task<ShopMapItemDto?> GetMapByIdAsync(int mapId, CancellationToken ct = default)
@@ -60,16 +70,19 @@ public sealed class ShopService : IShopService
             return (false, $"Map ID {request.MapId} already exists.", null);
 
         var trimmedName = request.Name.Trim();
+        var thumbUrl = (request.ThumbnailUrl ?? string.Empty).Trim();
         await docRef.SetAsync(new Dictionary<string, object>
         {
             ["mapId"] = request.MapId,
             ["name"] = trimmedName,
             ["price"] = request.Price,
             ["isActive"] = request.IsActive,
+            ["thumbnailUrl"] = thumbUrl,
             ["updatedAt"] = Timestamp.GetCurrentTimestamp()
         }, cancellationToken: ct);
 
-        return (true, null, new ShopMapItemDto(request.MapId, trimmedName, request.Price, request.IsActive));
+        lock (_cacheLock) { _cachedMaps = null; }
+        return (true, null, new ShopMapItemDto(request.MapId, trimmedName, request.Price, request.IsActive, thumbUrl));
     }
 
     public async Task<ShopMapItemDto> UpdateMapAsync(
@@ -78,21 +91,25 @@ public sealed class ShopService : IShopService
         CancellationToken ct = default)
     {
         var trimmedName = request.Name.Trim();
+        var thumbUrl = (request.ThumbnailUrl ?? string.Empty).Trim();
         await _db.Collection("shop_items").Document(mapId.ToString()).SetAsync(new Dictionary<string, object>
         {
             ["mapId"] = mapId,
             ["name"] = trimmedName,
             ["price"] = request.Price,
             ["isActive"] = request.IsActive,
+            ["thumbnailUrl"] = thumbUrl,
             ["updatedAt"] = Timestamp.GetCurrentTimestamp()
         }, SetOptions.MergeAll, ct);
 
-        return new ShopMapItemDto(mapId, trimmedName, request.Price, request.IsActive);
+        lock (_cacheLock) { _cachedMaps = null; }
+        return new ShopMapItemDto(mapId, trimmedName, request.Price, request.IsActive, thumbUrl);
     }
 
     public async Task DeleteMapAsync(int mapId, CancellationToken ct = default)
     {
         await _db.Collection("shop_items").Document(mapId.ToString()).DeleteAsync(cancellationToken: ct);
+        lock (_cacheLock) { _cachedMaps = null; }
     }
 
     public async Task<PurchaseMapResponse> PurchaseMapAsync(
@@ -107,14 +124,14 @@ public sealed class ShopService : IShopService
         if (mapItem.Price <= 0)
             return new PurchaseMapResponse(false, $"Map ID {mapId} is already free.", 0, new List<int>());
 
-        DocumentReference userRef = _db.Collection("users").Document(uid);
+        DocumentReference userRef = await ResolveUserDocRefAsync(uid, ct);
         DocumentReference txRef = _db.Collection("shop_transactions").Document();
 
         var result = await _db.RunTransactionAsync(async transaction =>
         {
             DocumentSnapshot snap = await transaction.GetSnapshotAsync(userRef, ct);
             if (!snap.Exists)
-                throw new InvalidOperationException("User profile not found.");
+                return new PurchaseMapResponse(false, "User profile not found. Please log in again.", 0, new List<int>());
 
             int currentCoins = ReadInt(snap, "coins", 1000);
             string username = snap.TryGetValue<string>("username", out var uname) && !string.IsNullOrWhiteSpace(uname)
@@ -179,16 +196,23 @@ public sealed class ShopService : IShopService
 
     public async Task<List<ShopCharacterItemDto>> GetAllCharactersAsync(CancellationToken ct = default)
     {
-        var snap = await _db.Collection("shop_characters").GetSnapshotAsync(ct);
-        if (snap.Count == 0)
-            return new List<ShopCharacterItemDto>();
+        lock (_cacheLock)
+        {
+            if (_cachedCharacters != null) return new List<ShopCharacterItemDto>(_cachedCharacters);
+        }
 
-        return snap.Documents
-            .Select(MapShopCharacterItem)
-            .Where(c => c != null)
-            .Cast<ShopCharacterItemDto>()
-            .OrderBy(c => c.Price)
-            .ToList();
+        var snap = await _db.Collection("shop_characters").GetSnapshotAsync(ct);
+        var list = snap.Count == 0
+            ? new List<ShopCharacterItemDto>()
+            : snap.Documents
+                .Select(MapShopCharacterItem)
+                .Where(c => c != null)
+                .Cast<ShopCharacterItemDto>()
+                .OrderBy(c => c.Price)
+                .ToList();
+
+        lock (_cacheLock) { _cachedCharacters = list; }
+        return new List<ShopCharacterItemDto>(list);
     }
 
     public async Task<(bool Created, string? Error, ShopCharacterItemDto? Item)> CreateCharacterAsync(
@@ -221,6 +245,7 @@ public sealed class ShopService : IShopService
             ["updatedAt"] = Timestamp.GetCurrentTimestamp()
         }, cancellationToken: ct);
 
+        lock (_cacheLock) { _cachedCharacters = null; }
         return (true, null, new ShopCharacterItemDto(normalizedId, trimmedName, request.Price, request.IsActive, prefabKey, thumbUrl, desc));
     }
 
@@ -247,6 +272,7 @@ public sealed class ShopService : IShopService
             ["updatedAt"] = Timestamp.GetCurrentTimestamp()
         }, SetOptions.MergeAll, ct);
 
+        lock (_cacheLock) { _cachedCharacters = null; }
         return new ShopCharacterItemDto(normalizedId, trimmedName, request.Price, request.IsActive, prefabKey, thumbUrl, desc);
     }
 
@@ -254,6 +280,7 @@ public sealed class ShopService : IShopService
     {
         string normalizedId = (characterId ?? string.Empty).Trim().ToLowerInvariant();
         await _db.Collection("shop_characters").Document(normalizedId).DeleteAsync(cancellationToken: ct);
+        lock (_cacheLock) { _cachedCharacters = null; }
     }
 
     public async Task<PurchaseCharacterResponse> PurchaseCharacterAsync(
@@ -272,22 +299,19 @@ public sealed class ShopService : IShopService
         if (charItem.Price <= 0)
             return new PurchaseCharacterResponse(false, $"Character '{charItem.Name}' is already free.", 0, new List<string> { normalizedId });
 
-        DocumentReference userRef = _db.Collection("users").Document(uid);
+        DocumentReference userRef = await ResolveUserDocRefAsync(uid, ct);
         DocumentReference txRef = _db.Collection("shop_transactions").Document();
 
         var result = await _db.RunTransactionAsync(async transaction =>
         {
             DocumentSnapshot snap = await transaction.GetSnapshotAsync(userRef, ct);
-            if (!snap.Exists)
-                throw new InvalidOperationException("User profile not found.");
-
-            int currentCoins = ReadInt(snap, "coins", 1000);
-            string username = snap.TryGetValue<string>("username", out var uname) && !string.IsNullOrWhiteSpace(uname)
+            int currentCoins = snap.Exists ? ReadInt(snap, "coins", 1000) : 1000;
+            string username = snap.Exists && snap.TryGetValue<string>("username", out var uname) && !string.IsNullOrWhiteSpace(uname)
                 ? uname
                 : uid;
 
             var unlockedChars = new List<string> { "kane" };
-            if (snap.TryGetValue<List<object>>("unlockedCharacters", out var existing) && existing != null)
+            if (snap.Exists && snap.TryGetValue<List<object>>("unlockedCharacters", out var existing) && existing != null)
             {
                 foreach (var obj in existing)
                 {
@@ -306,12 +330,14 @@ public sealed class ShopService : IShopService
             int newCoins = currentCoins - charItem.Price;
             unlockedChars.Add(normalizedId);
 
-            transaction.Update(userRef, new Dictionary<string, object>
+            transaction.Set(userRef, new Dictionary<string, object>
             {
+                ["uid"] = uid,
+                ["username"] = username,
                 ["coins"] = newCoins,
                 ["unlockedCharacters"] = unlockedChars,
                 ["updatedAt"] = Timestamp.GetCurrentTimestamp()
-            });
+            }, SetOptions.MergeAll);
 
             transaction.Set(txRef, new Dictionary<string, object>
             {
@@ -338,6 +364,25 @@ public sealed class ShopService : IShopService
         }
 
         return result;
+    }
+
+    private async Task<DocumentReference> ResolveUserDocRefAsync(string uid, CancellationToken ct)
+    {
+        var directRef = _db.Collection("users").Document(uid);
+        var directSnap = await directRef.GetSnapshotAsync(ct);
+        if (directSnap.Exists) return directRef;
+
+        var linkedSnap = await _db.Collection("users")
+            .WhereEqualTo("linkedGoogleUid", uid)
+            .Limit(1)
+            .GetSnapshotAsync(ct);
+
+        if (linkedSnap.Count > 0)
+        {
+            return linkedSnap.Documents[0].Reference;
+        }
+
+        return directRef;
     }
 
     private async Task<ShopCharacterItemDto?> GetCharacterByIdAsync(string characterId, CancellationToken ct)
@@ -408,7 +453,8 @@ public sealed class ShopService : IShopService
         string name = doc.TryGetValue<string>("name", out var n) ? n : $"Map {mapId + 1}";
         int price = ReadInt(doc, "price", 0);
         bool isActive = !doc.ContainsField("isActive") || doc.GetValue<bool>("isActive");
-        return new ShopMapItemDto(mapId, name, price, isActive);
+        string thumbUrl = doc.TryGetValue<string>("thumbnailUrl", out var tu) ? tu ?? string.Empty : string.Empty;
+        return new ShopMapItemDto(mapId, name, price, isActive, thumbUrl);
     }
 
     private static ShopTransactionDto MapTransaction(DocumentSnapshot doc)

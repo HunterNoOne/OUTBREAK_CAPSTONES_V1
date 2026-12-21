@@ -1,6 +1,6 @@
 namespace Outbreak.Api.DTOs.Shop;
 
-public record ShopMapItemDto(int MapId, string Name, int Price, bool IsActive = true);
+public record ShopMapItemDto(int MapId, string Name, int Price, bool IsActive = true, string ThumbnailUrl = "");
 
 public record PurchaseMapRequest(int MapId);
 
@@ -22,9 +22,9 @@ public record ShopTransactionsSummaryDto(
     int TotalRevenueCoins,
     List<ShopTransactionDto> Items);
 
-public record CreateShopMapRequest(int MapId, string Name, int Price, bool IsActive = true);
+public record CreateShopMapRequest(int MapId, string Name, int Price, bool IsActive = true, string ThumbnailUrl = "");
 
-public record UpdateShopMapRequest(string Name, int Price, bool IsActive);
+public record UpdateShopMapRequest(string Name, int Price, bool IsActive, string ThumbnailUrl = "");
 
 public record ShopCharacterItemDto(
     string CharacterId,

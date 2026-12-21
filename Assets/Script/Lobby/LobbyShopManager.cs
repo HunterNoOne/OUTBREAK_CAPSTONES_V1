@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using OUTBREAK.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace OUTBREAK.Lobby
@@ -38,7 +39,9 @@ namespace OUTBREAK.Lobby
         [Header("Card Container")]
         [SerializeField] private Transform cardContainer;
         [SerializeField] private LobbyShopMapCard map2Card;
-        [SerializeField] private LobbyShopCharacterCard characterCardTemplate;
+        [SerializeField] private LobbyShopMapCard mapCardPrefab;
+        [FormerlySerializedAs("characterCardTemplate")]
+        [SerializeField] private LobbyShopCharacterCard characterCardPrefab;
         [SerializeField] private TextMeshProUGUI txtShopStatus;
 
         [Header("Shop Tabs")]
@@ -57,10 +60,10 @@ namespace OUTBREAK.Lobby
         private readonly List<LobbyShopCharacterCard> spawnedCharacterCards = new List<LobbyShopCharacterCard>();
         private Coroutine activeAnimation;
         private Coroutine feedbackCoroutine;
+        private volatile bool pendingRemoteCatalogRefresh;
         private bool isExplicitlyOpened = false;
         private bool isBound = false;
         private bool isPurchasing = false;
-        private Vector3 initialShopCardScale = Vector3.one;
 
         public bool IsShopOpen => gameObject.activeSelf && shopCard != null && shopCard.gameObject.activeSelf;
         public bool IsPurchasing => isPurchasing;
@@ -71,7 +74,6 @@ namespace OUTBREAK.Lobby
         {
             Instance = this;
             AutoBind();
-            if (shopCard != null) initialShopCardScale = shopCard.localScale;
             EnsureCanvasGroup();
         }
 
@@ -92,6 +94,8 @@ namespace OUTBREAK.Lobby
             RefreshAllCards();
             if (Application.isPlaying)
             {
+                WebSocketSessionTransport.OnShopCatalogUpdated -= HandleRemoteCatalogUpdated;
+                WebSocketSessionTransport.OnShopCatalogUpdated += HandleRemoteCatalogUpdated;
                 StartCoroutine(SyncShopCatalogFromServer());
                 StartCoroutine(SyncCharacterCatalogFromServer());
             }
@@ -111,16 +115,47 @@ namespace OUTBREAK.Lobby
             var catalog = JsonUtility.FromJson<ShopMapListWrapper>(wrapped);
             if (catalog?.items == null) yield break;
 
+            var localMapCatalog = MapCatalog.Instance;
+            var activePaidMapIds = new HashSet<int>();
+
+            foreach (var item in catalog.items)
+            {
+                if (item == null) continue;
+
+                var localMapDef = localMapCatalog != null
+                    ? localMapCatalog.UpsertRuntimeMap(item.mapId, item.name, item.price, item.thumbnailUrl)
+                    : null;
+
+                if (item.price <= 0) continue;
+                activePaidMapIds.Add(item.mapId);
+
+                LobbyShopMapCard targetCard = shopCards.Find(c => c != null && c.MapIndex == item.mapId);
+                if (targetCard != null)
+                {
+                    targetCard.gameObject.SetActive(true);
+                    targetCard.ApplyServerCatalog(item.name, item.price);
+                    if (localMapDef?.PreviewImage != null) targetCard.SetThumbnail(localMapDef.PreviewImage);
+                }
+                else if (mapCardPrefab != null && cardContainer != null)
+                {
+                    targetCard = Instantiate(mapCardPrefab, cardContainer);
+                    targetCard.gameObject.SetActive(true);
+                    targetCard.Setup(item.mapId, item.name, item.price);
+                    if (localMapDef?.PreviewImage != null) targetCard.SetThumbnail(localMapDef.PreviewImage);
+                    shopCards.Add(targetCard);
+                }
+
+                if (targetCard != null && !string.IsNullOrWhiteSpace(item.thumbnailUrl))
+                {
+                    StartCoroutine(LoadMapThumbnailCoroutine(item.thumbnailUrl, localMapDef, targetCard));
+                }
+            }
+
             foreach (var card in shopCards)
             {
-                if (card == null) continue;
-                foreach (var item in catalog.items)
+                if (card != null && !activePaidMapIds.Contains(card.MapIndex))
                 {
-                    if (item.mapId == card.MapIndex)
-                    {
-                        card.ApplyServerCatalog(item.name, item.price);
-                        break;
-                    }
+                    card.gameObject.SetActive(false);
                 }
             }
         }
@@ -138,6 +173,26 @@ namespace OUTBREAK.Lobby
             public string name;
             public int price;
             public bool isActive;
+            public string thumbnailUrl;
+        }
+
+        private IEnumerator LoadMapThumbnailCoroutine(string rawUrl, MapInfo mapDef, LobbyShopMapCard card)
+        {
+            string fullUrl = rawUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                ? rawUrl
+                : $"{ApiManager.Instance.GetBaseUrl().TrimEnd('/')}/{rawUrl.TrimStart('/')}";
+
+            using var req = UnityEngine.Networking.UnityWebRequestTexture.GetTexture(fullUrl);
+            req.timeout = 8;
+            yield return req.SendWebRequest();
+
+            if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success) yield break;
+            var tex = UnityEngine.Networking.DownloadHandlerTexture.GetContent(req);
+            if (tex == null) yield break;
+
+            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+            if (mapDef != null) mapDef.PreviewImage = sprite;
+            if (card != null) card.SetThumbnail(sprite);
         }
 
         private IEnumerator SyncCharacterCatalogFromServer()
@@ -155,6 +210,7 @@ namespace OUTBREAK.Lobby
             if (catalogData?.items == null) yield break;
 
             var localCatalog = OUTBREAK.Character.CharacterCatalog.Instance;
+            var activePaidCharIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var item in catalogData.items)
             {
@@ -173,19 +229,21 @@ namespace OUTBREAK.Lobby
                 LobbyShopCharacterCard targetCard = null;
                 if (item.price > 0)
                 {
+                    activePaidCharIds.Add(item.characterId);
                     targetCard = spawnedCharacterCards.Find(c =>
                         c != null && string.Equals(c.CharacterId, item.characterId, StringComparison.OrdinalIgnoreCase));
 
                     if (targetCard != null)
                     {
+                        targetCard.gameObject.SetActive(true);
                         targetCard.Setup(item.characterId, item.name, item.price, localDef?.thumbnail);
                     }
-                    else if (characterCardTemplate != null)
+                    else if (characterCardPrefab != null)
                     {
                         Transform targetParent = charactersTabContent != null ? charactersTabContent.transform : cardContainer;
                         if (targetParent != null)
                         {
-                            targetCard = Instantiate(characterCardTemplate, targetParent);
+                            targetCard = Instantiate(characterCardPrefab, targetParent);
                             targetCard.gameObject.SetActive(true);
                             targetCard.Setup(item.characterId, item.name, item.price, localDef?.thumbnail);
                             spawnedCharacterCards.Add(targetCard);
@@ -196,6 +254,14 @@ namespace OUTBREAK.Lobby
                 if (!string.IsNullOrWhiteSpace(item.thumbnailUrl))
                 {
                     StartCoroutine(LoadCharacterThumbnailCoroutine(item.thumbnailUrl, localDef, targetCard));
+                }
+            }
+
+            foreach (var card in spawnedCharacterCards)
+            {
+                if (card != null && !activePaidCharIds.Contains(card.CharacterId))
+                {
+                    card.gameObject.SetActive(false);
                 }
             }
         }
@@ -248,7 +314,13 @@ namespace OUTBREAK.Lobby
 
         private void OnDisable()
         {
+            WebSocketSessionTransport.OnShopCatalogUpdated -= HandleRemoteCatalogUpdated;
             UnbindListeners();
+        }
+
+        private void HandleRemoteCatalogUpdated()
+        {
+            pendingRemoteCatalogRefresh = true;
         }
 
         public void SelectTab(int tabIndex)
@@ -273,6 +345,13 @@ namespace OUTBREAK.Lobby
 
         private void Update()
         {
+            if (pendingRemoteCatalogRefresh)
+            {
+                pendingRemoteCatalogRefresh = false;
+                StartCoroutine(SyncShopCatalogFromServer());
+                StartCoroutine(SyncCharacterCatalogFromServer());
+            }
+
             if (!IsShopOpen || isPurchasing) return;
 
 #if ENABLE_INPUT_SYSTEM
@@ -337,7 +416,6 @@ namespace OUTBREAK.Lobby
             if (shopCard != null)
             {
                 shopCard.gameObject.SetActive(true);
-                shopCard.localScale = initialShopCardScale;
                 for (int i = 0; i < shopCard.childCount; i++)
                 {
                     shopCard.GetChild(i).gameObject.SetActive(true);
@@ -568,7 +646,6 @@ namespace OUTBREAK.Lobby
         {
             if (shopCard != null)
             {
-                shopCard.localScale = Vector3.one;
                 shopCard.gameObject.SetActive(false);
             }
 
@@ -595,8 +672,7 @@ namespace OUTBREAK.Lobby
             const float duration = 0.15f;
             float elapsed = 0f;
 
-            shopCard.localScale = Vector3.one * 0.95f;
-            if (shopCanvasGroup != null) shopCanvasGroup.alpha = 0.5f;
+            if (shopCanvasGroup != null) shopCanvasGroup.alpha = 0f;
 
             while (elapsed < duration)
             {
@@ -604,12 +680,10 @@ namespace OUTBREAK.Lobby
                 float t = Mathf.Clamp01(elapsed / duration);
                 float ease = 1f - Mathf.Pow(1f - t, 3);
 
-                shopCard.localScale = Vector3.LerpUnclamped(Vector3.one * 0.95f, Vector3.one, ease);
-                if (shopCanvasGroup != null) shopCanvasGroup.alpha = Mathf.Lerp(0.5f, 1f, ease);
+                if (shopCanvasGroup != null) shopCanvasGroup.alpha = Mathf.Lerp(0f, 1f, ease);
                 yield return null;
             }
 
-            shopCard.localScale = Vector3.one;
             if (shopCanvasGroup != null) shopCanvasGroup.alpha = 1f;
             activeAnimation = null;
         }
@@ -627,7 +701,6 @@ namespace OUTBREAK.Lobby
                 float t = Mathf.Clamp01(elapsed / duration);
                 float ease = t * t;
 
-                if (shopCard != null) shopCard.localScale = Vector3.LerpUnclamped(Vector3.one, Vector3.one * 0.95f, ease);
                 if (shopCanvasGroup != null) shopCanvasGroup.alpha = Mathf.Lerp(1f, 0f, ease);
                 yield return null;
             }
@@ -697,20 +770,30 @@ namespace OUTBREAK.Lobby
                 return;
             }
 
-            if (Instance != null && ApiManager.Instance != null && !string.IsNullOrWhiteSpace(GameSession.FirebaseIdToken))
+            if (ApiManager.Instance != null && !string.IsNullOrWhiteSpace(GameSession.FirebaseIdToken))
             {
-                Instance.StartCoroutine(Instance.PurchaseCharacterViaServerCoroutine(normalized, price, onComplete));
+                MonoBehaviour runner = (Instance != null && Instance.gameObject.activeInHierarchy)
+                    ? (MonoBehaviour)Instance
+                    : ApiManager.Instance;
+                runner.StartCoroutine(PurchaseCharacterViaServerCoroutine(normalized, price, onComplete));
                 return;
             }
 
             SetCoins(currentCoins - price);
             SetCharacterOwnedLocal(normalized);
+            Instance?.UpdateBalanceUI();
+            Instance?.ShowFeedback("Character Unlocked!", ColorSuccess);
             onComplete?.Invoke(true, "Purchase successful.");
         }
 
-        private IEnumerator PurchaseCharacterViaServerCoroutine(string characterId, int price, Action<bool, string> onComplete)
+        private static IEnumerator PurchaseCharacterViaServerCoroutine(string characterId, int price, Action<bool, string> onComplete)
         {
-            isPurchasing = true;
+            if (Instance != null)
+            {
+                Instance.isPurchasing = true;
+                Instance.ShowFeedback("Processing transaction...", ColorPending, 10f);
+            }
+
             string url = $"{ApiManager.Instance.GetBaseUrl()}/api/shop/purchase-character";
             string json = $"{{\"characterId\":\"{characterId}\"}}";
             byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(json);
@@ -723,7 +806,7 @@ namespace OUTBREAK.Lobby
             req.timeout = 10;
 
             yield return req.SendWebRequest();
-            isPurchasing = false;
+            if (Instance != null) Instance.isPurchasing = false;
 
             if (req.result == UnityEngine.Networking.UnityWebRequest.Result.Success)
             {
@@ -732,13 +815,17 @@ namespace OUTBREAK.Lobby
                 {
                     SetCoins(res.coins);
                     SetCharacterOwnedLocal(characterId);
-                    UpdateBalanceUI();
+                    Instance?.UpdateBalanceUI();
+                    Instance?.ShowFeedback("Character Unlocked!", ColorSuccess);
                     onComplete?.Invoke(true, "Purchase successful.");
                     yield break;
                 }
             }
 
-            string err = !string.IsNullOrWhiteSpace(req.error) ? req.error : "Transaction failed.";
+            string serverBody = req.downloadHandler != null ? req.downloadHandler.text : string.Empty;
+            string err = !string.IsNullOrWhiteSpace(serverBody) ? serverBody : (!string.IsNullOrWhiteSpace(req.error) ? req.error : "Transaction failed.");
+            Debug.LogWarning($"[LobbyShopManager] Failed to purchase character '{characterId}' (HTTP {req.responseCode}): {err}");
+            Instance?.ShowFeedback("Purchase Failed", ColorError);
             onComplete?.Invoke(false, err);
         }
 

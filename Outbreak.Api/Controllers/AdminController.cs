@@ -86,8 +86,15 @@ public class AdminController : ControllerBase
             if (aiConfigSnap.TryGetValue<int>("aiChancePercent", out var ac)) aiChance = ac;
         }
 
-        // Thống kê tỉ lệ thắng các phe
+        // Thống kê tỉ lệ thắng các phe & số trận 7 ngày gần nhất (UTC+7)
         int survivorWins = 0, infectedWins = 0, dcaWins = 0;
+        DateTime vnToday = DateTime.UtcNow.AddHours(7).Date;
+        var dailyCounts = new Dictionary<DateTime, int>();
+        for (int i = 6; i >= 0; i--)
+        {
+            dailyCounts[vnToday.AddDays(-i)] = 0;
+        }
+
         foreach (var doc in matchesSnap.Documents)
         {
             if (doc.TryGetValue<string>("winningFaction", out var win))
@@ -96,7 +103,26 @@ public class AdminController : ControllerBase
                 else if (win.Equals("Infected", StringComparison.OrdinalIgnoreCase)) infectedWins++;
                 else if (win.Equals("DCA", StringComparison.OrdinalIgnoreCase)) dcaWins++;
             }
+
+            DateTime? matchUtc = null;
+            if (doc.TryGetValue<Timestamp>("createdAt", out var tsCreated)) matchUtc = tsCreated.ToDateTime();
+            else if (doc.TryGetValue<Timestamp>("endedAt", out var tsEnded)) matchUtc = tsEnded.ToDateTime();
+            else if (doc.TryGetValue<Timestamp>("playedAt", out var tsPlayed)) matchUtc = tsPlayed.ToDateTime();
+
+            if (matchUtc.HasValue)
+            {
+                DateTime matchVnDate = matchUtc.Value.AddHours(7).Date;
+                if (dailyCounts.ContainsKey(matchVnDate))
+                {
+                    dailyCounts[matchVnDate]++;
+                }
+            }
         }
+
+        var matchesByDay = dailyCounts
+            .OrderBy(kv => kv.Key)
+            .Select(kv => new { day = kv.Key.ToString("dd/MM"), count = kv.Value })
+            .ToList();
 
         return Ok(new
         {
@@ -114,7 +140,8 @@ public class AdminController : ControllerBase
                 survivor = survivorWins,
                 infected = infectedWins,
                 dca      = dcaWins
-            }
+            },
+            matchesByDay
         });
     }
 
@@ -236,6 +263,97 @@ public class AdminController : ControllerBase
 
         return Ok(new { message = request.IsBanned ? "User account has been banned." : "User account has been unbanned." });
     }
+
+    [HttpPut("users/{uid}")]
+    [Authorize(Roles = "admin,Admin")]
+    public async Task<IActionResult> UpdateUser(string uid, [FromBody] UpdateAdminUserRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Username))
+            return BadRequest(new { error = "Username is required." });
+        if (request.Coins < 0)
+            return BadRequest(new { error = "Coins cannot be negative." });
+        if (request.Role is not ("Admin" or "Manager" or "Player"))
+            return BadRequest(new { error = "Role must be Admin, Manager, or Player." });
+
+        var docRef = _db.Collection("users").Document(uid);
+        var snap = await docRef.GetSnapshotAsync();
+        if (!snap.Exists)
+            return NotFound(new { error = "User not found." });
+
+        var updates = new Dictionary<string, object>
+        {
+            ["username"] = request.Username.Trim(),
+            ["coins"] = request.Coins,
+            ["role"] = request.Role,
+            ["isBanned"] = request.IsBanned,
+            ["updatedAt"] = Timestamp.GetCurrentTimestamp()
+        };
+
+        if (request.IsBanned)
+        {
+            updates["activeSessionId"] = "";
+        }
+
+        await docRef.UpdateAsync(updates);
+        _sessionCache.Invalidate(uid);
+
+        if (request.IsBanned)
+        {
+            await _sessionConnections.KickAsync(uid, "banned", "Tài khoản của bạn đã bị khóa.");
+        }
+
+        try
+        {
+            var claims = new Dictionary<string, object> { { "role", request.Role.ToLower() } };
+            await FirebaseAdmin.Auth.FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
+            await FirebaseAdmin.Auth.FirebaseAuth.DefaultInstance.UpdateUserAsync(
+                new FirebaseAdmin.Auth.UserRecordArgs
+                {
+                    Uid = uid,
+                    DisplayName = request.Username.Trim(),
+                    Disabled = request.IsBanned
+                });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Could not sync user {Uid} update to Firebase Auth: {Message}", uid, ex.Message);
+        }
+
+        _logger.LogInformation("[Admin] Updated user {Uid}: username={Username}, coins={Coins}, role={Role}, isBanned={IsBanned}",
+            uid, request.Username.Trim(), request.Coins, request.Role, request.IsBanned);
+
+        return Ok(new
+        {
+            uid,
+            username = request.Username.Trim(),
+            coins = request.Coins,
+            role = request.Role,
+            isBanned = request.IsBanned
+        });
+    }
+
+    [HttpDelete("users/{uid}")]
+    [Authorize(Roles = "admin,Admin")]
+    public async Task<IActionResult> DeleteUser(string uid)
+    {
+        string? currentUid = User.FindFirst("user_id")?.Value ?? User.FindFirst("sub")?.Value;
+        if (!string.IsNullOrEmpty(currentUid) && string.Equals(currentUid, uid, StringComparison.Ordinal))
+            return BadRequest(new { error = "Cannot delete your own admin account." });
+
+        var docRef = _db.Collection("users").Document(uid);
+        var snap = await docRef.GetSnapshotAsync();
+        if (!snap.Exists)
+            return NotFound(new { error = "User not found." });
+
+        await docRef.DeleteAsync();
+        _sessionCache.Invalidate(uid);
+        await _sessionConnections.KickAsync(uid, "banned", "Tài khoản của bạn đã bị xóa bởi quản trị viên.");
+
+        _logger.LogInformation("[Admin] Deleted user {Uid} from Firestore.", uid);
+        return Ok(new { message = $"User {uid} deleted." });
+    }
+
+    public record UpdateAdminUserRequest(string Username, int Coins, string Role, bool IsBanned);
 
     // ══════════════════════════════════════════════════════════════════════
     // 3. AI SYSTEM CONFIGURATION & QUIZ POOL

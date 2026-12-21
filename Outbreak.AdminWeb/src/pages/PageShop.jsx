@@ -13,7 +13,7 @@ export default function PageShop() {
   const [reconcilingId, setReconcilingId] = useState(null);
   const [reconcilingAll, setReconcilingAll] = useState(false);
   const [savingCharId, setSavingCharId] = useState(null);
-  const [newMap, setNewMap] = useState({ mapId: '', name: '', price: 1000, isActive: true });
+  const [newMap, setNewMap] = useState({ mapId: '', name: '', price: 1000, thumbnailUrl: '', isActive: true });
   const [newChar, setNewChar] = useState({
     characterId: '',
     name: '',
@@ -27,6 +27,7 @@ export default function PageShop() {
   const [creating, setCreating] = useState(false);
   const [creatingChar, setCreatingChar] = useState(false);
   const [editingChar, setEditingChar] = useState(null);
+  const [editingMap, setEditingMap] = useState(null);
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = 'success') => {
@@ -61,17 +62,62 @@ export default function PageShop() {
     setItems(prev => prev.map(item => (item.mapId === mapId ? { ...item, [field]: value } : item)));
   };
 
+  const handleUploadMapThumb = async (file, isEditingModal = false) => {
+    if (!file) return;
+    setUploadingThumb(true);
+    try {
+      const res = await adminApi.uploadCharacterThumbnail(file);
+      if (res?.url) {
+        if (isEditingModal) {
+          setEditingMap(prev => (prev ? { ...prev, thumbnailUrl: res.url } : prev));
+        } else {
+          setNewMap(prev => ({ ...prev, thumbnailUrl: res.url }));
+        }
+        showToast('Upload ảnh Map thành công!');
+      }
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Upload ảnh Map thất bại', 'error');
+    } finally {
+      setUploadingThumb(false);
+    }
+  };
+
+  const handleSaveMapModal = async () => {
+    if (!editingMap || !editingMap.name.trim()) {
+      showToast('Tên Map không được để trống', 'error');
+      return;
+    }
+    setSavingId(editingMap.mapId);
+    try {
+      await adminApi.updateShopItem(editingMap.mapId, {
+        name: editingMap.name.trim(),
+        price: Number(editingMap.price) || 0,
+        thumbnailUrl: (editingMap.thumbnailUrl || '').trim(),
+        isActive: Boolean(editingMap.isActive),
+      });
+      setEditingMap(null);
+      await loadAll();
+      showToast('Đã cập nhật thông tin Map!');
+    } catch {
+      showToast('Lưu cấu hình Map thất bại', 'error');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const handleSave = async (item) => {
     setSavingId(item.mapId);
     try {
       await adminApi.updateShopItem(item.mapId, {
         name: item.name,
         price: Number(item.price) || 0,
+        thumbnailUrl: (item.thumbnailUrl || '').trim(),
         isActive: Boolean(item.isActive),
       });
       await loadAll();
+      showToast('Đã lưu cấu hình Map!');
     } catch {
-      alert('Lưu cấu hình Map thất bại');
+      showToast('Lưu cấu hình Map thất bại', 'error');
     } finally {
       setSavingId(null);
     }
@@ -79,7 +125,7 @@ export default function PageShop() {
 
   const handleCreate = async () => {
     if (newMap.mapId === '' || !newMap.name.trim()) {
-      alert('Vui lòng nhập Map ID và Tên Map');
+      showToast('Vui lòng nhập Map ID và Tên Map', 'error');
       return;
     }
     setCreating(true);
@@ -88,12 +134,14 @@ export default function PageShop() {
         mapId: Number(newMap.mapId),
         name: newMap.name.trim(),
         price: Number(newMap.price) || 0,
+        thumbnailUrl: (newMap.thumbnailUrl || '').trim(),
         isActive: Boolean(newMap.isActive),
       });
-      setNewMap({ mapId: '', name: '', price: 1000, isActive: true });
+      setNewMap({ mapId: '', name: '', price: 1000, thumbnailUrl: '', isActive: true });
       await loadAll();
+      showToast('Đã thêm Map mới vào Shop!');
     } catch (err) {
-      alert(err?.response?.data?.error || 'Thêm Map thất bại');
+      showToast(err?.response?.data?.error || 'Thêm Map thất bại', 'error');
     } finally {
       setCreating(false);
     }
@@ -291,14 +339,14 @@ export default function PageShop() {
         <div className="card-glow">
           <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
             <Receipt size={14} className="text-violet-400" />
-            Tổng lượt mua Map
+            Tổng lượt mua Shop
           </div>
           <p className="text-2xl font-bold text-violet-300">{txData.totalTransactions ?? 0}</p>
         </div>
         <div className="card-glow">
           <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
             <Coins size={14} className="text-amber-400" />
-            Doanh thu Map (Coins)
+            Doanh thu Shop (Coins)
           </div>
           <p className="text-2xl font-bold text-amber-400">{(txData.totalRevenueCoins ?? 0).toLocaleString()}</p>
         </div>
@@ -586,6 +634,22 @@ export default function PageShop() {
             />
             Bán
           </label>
+          <input
+            type="text"
+            placeholder="Link Ảnh Map hoặc bấm Upload"
+            className="input md:col-span-8 text-sm"
+            value={newMap.thumbnailUrl}
+            onChange={e => setNewMap(prev => ({ ...prev, thumbnailUrl: e.target.value }))}
+          />
+          <label className="btn-ghost md:col-span-2 text-xs py-2 text-center cursor-pointer">
+            {uploadingThumb ? 'Đang tải...' : 'Upload Ảnh'}
+            <input
+              type="file"
+              accept=".png,.jpg,.jpeg,.webp"
+              className="hidden"
+              onChange={e => handleUploadMapThumb(e.target.files?.[0], false)}
+            />
+          </label>
           <div className="md:col-span-2 flex justify-end">
             <button onClick={handleCreate} disabled={creating} className="btn-primary flex items-center gap-1.5 text-xs px-3 py-2">
               <Plus size={13} />
@@ -593,7 +657,141 @@ export default function PageShop() {
             </button>
           </div>
         </div>
+
+        {items.length > 0 && (
+          <div className="pt-2 space-y-2">
+            {items.map(item => (
+              <div key={item.mapId} className="flex flex-wrap md:flex-nowrap items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800 hover:border-cyan-500/40 transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
+                    {item.thumbnailUrl ? (
+                      <img src={item.thumbnailUrl} alt={item.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <ImageIcon size={18} className="text-slate-500" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-slate-100 text-sm truncate">{item.name}</span>
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-400">#{item.mapId}</span>
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${item.isActive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-700 text-slate-400'}`}>
+                        {item.isActive ? 'Đang bán' : 'Đang ẩn'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-sm font-bold text-amber-400">{(item.price ?? 0).toLocaleString()} Coins</span>
+                  <button
+                    onClick={() => setEditingMap({ ...item })}
+                    className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5"
+                  >
+                    <Edit3 size={13} />
+                    Sửa
+                  </button>
+                  <button
+                    onClick={() => handleDelete(item.mapId)}
+                    className="btn-ghost text-xs px-2.5 py-1.5 text-rose-400 hover:text-rose-300"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
+
+      {editingMap && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-slate-900 border border-cyan-500/40 rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-100">Chỉnh Sửa Map</h3>
+                <p className="text-xs font-mono text-cyan-400">Map ID: #{editingMap.mapId}</p>
+              </div>
+              <button onClick={() => setEditingMap(null)} className="text-slate-400 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
+                {editingMap.thumbnailUrl ? (
+                  <img src={editingMap.thumbnailUrl} alt={editingMap.name} className="w-full h-full object-cover" />
+                ) : (
+                  <ImageIcon size={24} className="text-slate-500" />
+                )}
+              </div>
+              <div className="flex-1 space-y-2">
+                <input
+                  type="text"
+                  placeholder="Link ảnh Cloudinary hoặc URL ngoài"
+                  className="input w-full text-xs"
+                  value={editingMap.thumbnailUrl || ''}
+                  onChange={e => setEditingMap(prev => ({ ...prev, thumbnailUrl: e.target.value }))}
+                />
+                <label className="btn-ghost inline-flex items-center gap-1.5 text-xs px-3 py-1.5 cursor-pointer">
+                  <Upload size={13} />
+                  {uploadingThumb ? 'Đang upload...' : 'Upload Ảnh Mới (Cloudinary)'}
+                  <input
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp"
+                    className="hidden"
+                    onChange={e => handleUploadMapThumb(e.target.files?.[0], true)}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">Tên Map</label>
+                <input
+                  type="text"
+                  className="input w-full text-sm"
+                  value={editingMap.name || ''}
+                  onChange={e => setEditingMap(prev => ({ ...prev, name: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-slate-400 block mb-1">Giá (Coins)</label>
+                <input
+                  type="number"
+                  min={0}
+                  className="input w-full text-sm"
+                  value={editingMap.price ?? 0}
+                  onChange={e => setEditingMap(prev => ({ ...prev, price: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editingMap.isActive)}
+                onChange={e => setEditingMap(prev => ({ ...prev, isActive: e.target.checked }))}
+              />
+              Đang mở bán trong Shop
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button onClick={() => setEditingMap(null)} className="btn-ghost text-xs px-4 py-2">
+                Hủy
+              </button>
+              <button
+                onClick={handleSaveMapModal}
+                disabled={savingId === editingMap.mapId}
+                className="btn-primary text-xs px-5 py-2 flex items-center gap-1.5"
+              >
+                <Save size={14} />
+                {savingId === editingMap.mapId ? 'Đang lưu...' : 'Lưu Thay Đổi'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="card-glow space-y-3">
         <h3 className="font-semibold text-slate-200 flex items-center gap-2">
@@ -664,7 +862,7 @@ export default function PageShop() {
               <thead className="text-slate-400 border-b border-slate-700/60">
                 <tr>
                   <th className="py-2 pr-3">Người chơi</th>
-                  <th className="py-2 px-2">Map</th>
+                  <th className="py-2 px-2">Vật phẩm</th>
                   <th className="py-2 px-2 text-right">Giá</th>
                   <th className="py-2 px-2 text-right">Số dư (Trước → Sau)</th>
                   <th className="py-2 pl-2 text-right">Thời gian</th>

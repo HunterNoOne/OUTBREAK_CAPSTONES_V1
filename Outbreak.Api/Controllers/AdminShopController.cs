@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Outbreak.Api.DTOs.Shop;
 using Outbreak.Api.Services;
+using Outbreak.Api.Services.Session;
 
 namespace Outbreak.Api.Controllers;
 
@@ -13,11 +14,13 @@ public class AdminShopController : ControllerBase
 {
     private readonly IShopService _shopService;
     private readonly IPayOsService _payOsService;
+    private readonly ISessionConnectionManager _connections;
 
-    public AdminShopController(IShopService shopService, IPayOsService payOsService)
+    public AdminShopController(IShopService shopService, IPayOsService payOsService, ISessionConnectionManager connections)
     {
         _shopService = shopService;
         _payOsService = payOsService;
+        _connections = connections;
     }
 
     [HttpGet("items")]
@@ -47,6 +50,7 @@ public class AdminShopController : ControllerBase
         if (!created)
             return Conflict(new { error });
 
+        await _connections.BroadcastAsync("shop_catalog_updated", "Map added.", ct);
         return CreatedAtAction(nameof(GetItem), new { mapId = item!.MapId }, item);
     }
 
@@ -58,6 +62,7 @@ public class AdminShopController : ControllerBase
         if (request.Price < 0) return BadRequest(new { error = "Price cannot be negative." });
 
         var updated = await _shopService.UpdateMapAsync(mapId, request, ct);
+        await _connections.BroadcastAsync("shop_catalog_updated", "Map updated.", ct);
         return Ok(updated);
     }
 
@@ -65,6 +70,7 @@ public class AdminShopController : ControllerBase
     public async Task<IActionResult> DeleteItem(int mapId, CancellationToken ct)
     {
         await _shopService.DeleteMapAsync(mapId, ct);
+        await _connections.BroadcastAsync("shop_catalog_updated", "Map deleted.", ct);
         return Ok(new { message = $"Map ID {mapId} deleted." });
     }
 
@@ -85,6 +91,7 @@ public class AdminShopController : ControllerBase
         if (!created)
             return Conflict(new { error });
 
+        await _connections.BroadcastAsync("shop_catalog_updated", "Character added.", ct);
         return Ok(item);
     }
 
@@ -96,6 +103,7 @@ public class AdminShopController : ControllerBase
         if (request.Price < 0) return BadRequest(new { error = "Price cannot be negative." });
 
         var updated = await _shopService.UpdateCharacterAsync(characterId, request, ct);
+        await _connections.BroadcastAsync("shop_catalog_updated", "Character updated.", ct);
         return Ok(updated);
     }
 
@@ -103,6 +111,7 @@ public class AdminShopController : ControllerBase
     public async Task<IActionResult> DeleteCharacter(string characterId, CancellationToken ct)
     {
         await _shopService.DeleteCharacterAsync(characterId, ct);
+        await _connections.BroadcastAsync("shop_catalog_updated", "Character deleted.", ct);
         return Ok(new { message = $"Character '{characterId}' deleted." });
     }
 

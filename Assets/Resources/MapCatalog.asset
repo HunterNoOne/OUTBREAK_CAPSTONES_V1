@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fed109d619223b642b499cef8b7456cd, type: 3}
+  m_Name: MapCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.Lobby.MapCatalog
+  maps:
+  - MapId: 0
+    MapName: 'Map 1: Research Lab & Evacuation (Dat 1 V3)'
+    Price: 0
+    UnlockedByDefault: 1
+    ScenePath: Assets/Scenes/Trieu/V3/Map_bio_1_V4.unity
+    ThumbnailUrl: 
+    Description: 'Complete merged build: Blender NV8 Mixing Station, Vaccine Syringe,
+      2 Helipads (Alpha/Beta) & Act 4 Evacuation System.'
+    ThemeColor: {r: 0.15, g: 0.4, b: 0.7, a: 1}
+    PreviewImage: {fileID: 0}
+  - MapId: 1
+    MapName: 'Map 2: Forest'
+    Price: 1000
+    UnlockedByDefault: 0
+    ScenePath: Assets/Scenes/Khoa/Map_Forest.unity
+    ThumbnailUrl: 
+    Description: Emergency quarantine zone in the forest.
+    ThemeColor: {r: 0.2, g: 0.45, b: 0.65, a: 1}
+    PreviewImage: {fileID: 0}
