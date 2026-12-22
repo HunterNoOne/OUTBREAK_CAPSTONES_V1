@@ -141,3 +141,6 @@ Outbreak.Api.Tests/TestResults/
 
 # Agent local config
 .agents/
+
+# Tree-shaken unused assets backup
+/_UnusedBackup/

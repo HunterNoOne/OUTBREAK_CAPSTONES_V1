@@ -92,6 +92,8 @@ public sealed class InfectedAbilitySlotUI : MonoBehaviour
     }
 
     private string _readout;
+    private int _lastDisplayedTenths = -1;
+    private string _lastCooldownText;
     private bool _upgradeHint;
     private GameObject _upgradeRoot;
     private Button _upgradeButton;
@@ -206,9 +208,33 @@ public sealed class InfectedAbilitySlotUI : MonoBehaviour
             cooldownShade.gameObject.SetActive(_shownRemaining > 0.05f);
         }
         if (cooldownText != null)
-            cooldownText.text = !string.IsNullOrEmpty(_readout)
-                ? _readout
-                : (_shownRemaining > 0.05f ? $"{_shownRemaining:0.0}s" : string.Empty);
+        {
+            if (!string.IsNullOrEmpty(_readout))
+            {
+                if (_lastCooldownText != _readout)
+                {
+                    _lastCooldownText = _readout;
+                    _lastDisplayedTenths = -1;
+                    cooldownText.text = _readout;
+                }
+            }
+            else if (_shownRemaining > 0.05f)
+            {
+                int tenths = Mathf.RoundToInt(_shownRemaining * 10f);
+                if (tenths != _lastDisplayedTenths)
+                {
+                    _lastDisplayedTenths = tenths;
+                    _lastCooldownText = $"{tenths * 0.1f:0.0}s";
+                    cooldownText.text = _lastCooldownText;
+                }
+            }
+            else if (_lastCooldownText != string.Empty)
+            {
+                _lastDisplayedTenths = -1;
+                _lastCooldownText = string.Empty;
+                cooldownText.text = string.Empty;
+            }
+        }
         if (activeBar == null)
             return;
         activeBar.anchorMax = new Vector2(Mathf.Clamp01(_activeFraction), 0f);

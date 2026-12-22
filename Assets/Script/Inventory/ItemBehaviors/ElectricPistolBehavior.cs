@@ -14,6 +14,13 @@ namespace Outbreak.Inventory.ItemBehaviors
         public const float CooldownSeconds = 1.0f;
 
         private static readonly Dictionary<int, float> _nextFireTimes = new Dictionary<int, float>();
+        private static readonly RaycastHit[] _sphereCastBuffer = new RaycastHit[32];
+
+        private sealed class RaycastHitDistanceComparer : IComparer<RaycastHit>
+        {
+            public static readonly RaycastHitDistanceComparer Instance = new RaycastHitDistanceComparer();
+            public int Compare(RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance);
+        }
 
         public bool Execute(GameObject user, ItemData itemData)
         {
@@ -69,10 +76,14 @@ namespace Outbreak.Inventory.ItemBehaviors
                     origin = pCam.Camera.transform.position;
                     forward = pCam.Camera.transform.forward;
                 }
-                else if (Camera.main != null && Camera.main.gameObject.activeInHierarchy)
+                else
                 {
-                    origin = Camera.main.transform.position;
-                    forward = Camera.main.transform.forward;
+                    Camera mainCam = Camera.main;
+                    if (mainCam != null && mainCam.gameObject.activeInHierarchy)
+                    {
+                        origin = mainCam.transform.position;
+                        forward = mainCam.transform.forward;
+                    }
                 }
             }
 
@@ -80,11 +91,13 @@ namespace Outbreak.Inventory.ItemBehaviors
             Vector3 impactNormal = -forward;
             bool hitInfected = false;
 
-            RaycastHit[] hits = Physics.SphereCastAll(origin, 0.55f, forward, FireRange, ~0, QueryTriggerInteraction.Collide);
-            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            int hitCount = Physics.SphereCastNonAlloc(origin, 0.55f, forward, _sphereCastBuffer, FireRange, ~0, QueryTriggerInteraction.Collide);
+            if (hitCount > 1)
+                System.Array.Sort(_sphereCastBuffer, 0, hitCount, RaycastHitDistanceComparer.Instance);
 
-            foreach (var h in hits)
+            for (int i = 0; i < hitCount; i++)
             {
+                var h = _sphereCastBuffer[i];
                 if (h.collider == null) continue;
 
                 if (h.collider.transform.IsChildOf(user.transform) || h.collider.gameObject == user)
@@ -134,6 +147,9 @@ namespace Outbreak.Inventory.ItemBehaviors
                     }
                 }
             }
+
+            if (hitCount > 0)
+                System.Array.Clear(_sphereCastBuffer, 0, hitCount);
 
             Vector3 muzzlePoint = origin + forward * 0.45f;
             if (pCam != null && pCam.Camera != null)

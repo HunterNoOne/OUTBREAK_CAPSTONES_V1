@@ -34,6 +34,9 @@ namespace Outbreak.UI
         private PlayerState _localPlayer;
         private PlayerController _localPlayerController;
         private float _nextPlayerSearch;
+        private Camera _cachedCamera;
+        private string _lastLabel;
+        private int _lastDistanceMeters = -1;
 
         public static TaskWaypointMarker EnsureInstance()
         {
@@ -113,7 +116,11 @@ namespace Outbreak.UI
             pinService.RefreshPinStatus();
 
             TaskPinTarget target = pinService.PinnedTarget;
-            Camera cam = Camera.main;
+            if (_cachedCamera == null || !_cachedCamera.isActiveAndEnabled)
+            {
+                _cachedCamera = Camera.main;
+            }
+            Camera cam = _cachedCamera;
             if (target == null
                 || target.TargetTransform == null
                 || (_localPlayer != null && _localPlayer.IsInfected)
@@ -256,13 +263,22 @@ namespace Outbreak.UI
         {
             if (labelText != null)
             {
-                labelText.text = label;
+                if (_lastLabel != label)
+                {
+                    _lastLabel = label;
+                    labelText.text = label;
+                }
                 labelText.color = color;
             }
 
             if (distanceText != null)
             {
-                distanceText.text = $"{Mathf.RoundToInt(distance)}m";
+                int distMeters = Mathf.RoundToInt(distance);
+                if (distMeters != _lastDistanceMeters)
+                {
+                    _lastDistanceMeters = distMeters;
+                    distanceText.text = $"{distMeters}m";
+                }
             }
 
             if (iconImage != null) iconImage.color = color;

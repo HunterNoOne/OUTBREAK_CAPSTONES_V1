@@ -21,7 +21,13 @@ namespace Outbreak.Game
         public static EvacuationHelipad GetHelipad(int index)
         {
             if (index < 0) return null;
-            return AllHelipads.Find(h => h != null && h.helipadIndex == index);
+            for (int i = 0; i < AllHelipads.Count; i++)
+            {
+                var h = AllHelipads[i];
+                if (h != null && h.helipadIndex == index)
+                    return h;
+            }
+            return null;
         }
 
         [Header("Helipad Identifiers")]
@@ -198,7 +204,7 @@ namespace Outbreak.Game
             bool vaccineFound = false;
             bool infectedFound = false;
 
-            var allPlayers = FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
+            var allPlayers = PlayerState.AllPlayers;
             foreach (var ps in allPlayers)
             {
                 if (ps == null || ps.gameObject == null || !ps.gameObject.activeInHierarchy) continue;
@@ -243,7 +249,7 @@ namespace Outbreak.Game
             bool hasGroundVaccine = false;
             bool hasLivingSurvivor = false;
 
-            var allPlayers = FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
+            var allPlayers = PlayerState.AllPlayers;
             foreach (var ps in allPlayers)
             {
                 if (IsLivingSurvivorOrDCA(ps) && IsPositionInCircularZone(ps.transform.position))
@@ -294,7 +300,7 @@ namespace Outbreak.Game
         {
             if (targetPlayerRef == Fusion.PlayerRef.None) return false;
 
-            var allPlayers = FindObjectsByType<PlayerState>(FindObjectsSortMode.None);
+            var allPlayers = PlayerState.AllPlayers;
             foreach (var ps in allPlayers)
             {
                 if (ps != null && ps.Object != null && ps.Object.IsValid)

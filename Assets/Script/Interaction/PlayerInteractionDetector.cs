@@ -37,11 +37,17 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
     private static readonly RaycastHit[] _raycastHitBuffer = new RaycastHit[32];
     private static readonly Collider[] _overlapColliderBuffer = new Collider[32];
+    private static readonly List<Collider> _colliderScratch = new List<Collider>(8);
 
     private PlayerController playerController;
     private InfectedController infectedController;
+    private PlayerState _cachedPlayerState;
+    private InfectedSabotage _cachedInfectedSabotage;
     private IInteractable currentInteractable;
     private Camera _cachedCam;
+    private NetworkString<_32> _lastCheckedHeldItemId;
+    private bool _hasCheckedHeldItemId;
+    private bool _lastHeldItemIsTablet;
 
     private float currentHoldTimer = 0f;
     private bool isHolding = false;
@@ -60,6 +66,8 @@ public class PlayerInteractionDetector : NetworkBehaviour
     {
         playerController = GetComponent<PlayerController>();
         infectedController = GetComponent<InfectedController>();
+        _cachedPlayerState = GetComponent<PlayerState>();
+        _cachedInfectedSabotage = GetComponent<InfectedSabotage>();
     }
 
     private void OnDisable()
@@ -170,11 +178,21 @@ public class PlayerInteractionDetector : NetworkBehaviour
         if (slot < 0 || slot >= InventoryManager.INVENTORY_SIZE) return false;
 
         var held = inv.Items[slot];
-        if (held.IsEmpty) return false;
+        if (held.IsEmpty)
+        {
+            _hasCheckedHeldItemId = false;
+            return false;
+        }
 
+        if (_hasCheckedHeldItemId && held.ItemId == _lastCheckedHeldItemId)
+            return _lastHeldItemIsTablet;
+
+        _lastCheckedHeldItemId = held.ItemId;
+        _hasCheckedHeldItemId = true;
         string itemId = held.ItemId.ToString();
-        return string.Equals(itemId, "item_dca_tablet", StringComparison.OrdinalIgnoreCase)
+        _lastHeldItemIsTablet = string.Equals(itemId, "item_dca_tablet", StringComparison.OrdinalIgnoreCase)
             || string.Equals(itemId, EvacQuizTabletBehavior.DefaultItemId, StringComparison.OrdinalIgnoreCase);
+        return _lastHeldItemIsTablet;
     }
 
     private void SuppressWorldInteractionWhileHoldingTablet()
@@ -435,27 +453,37 @@ public class PlayerInteractionDetector : NetworkBehaviour
         if (interactable is FuelGeneratorInteractable && infectedController != null)
             maxDist = Mathf.Max(maxDist, 4.5f);
 
-        Collider[] colliders = comp.GetComponentsInChildren<Collider>();
-        if (colliders != null && colliders.Length > 0)
+        _colliderScratch.Clear();
+        comp.GetComponentsInChildren(_colliderScratch);
+        if (_colliderScratch.Count > 0)
         {
             float minDist = float.MaxValue;
-            foreach (var c in colliders)
+            for (int i = 0; i < _colliderScratch.Count; i++)
             {
+                var c = _colliderScratch[i];
                 if (c == null || !c.enabled) continue;
                 Vector3 closest = (c is MeshCollider mc && !mc.convex)
                     ? c.bounds.ClosestPoint(playerPos)
                     : c.ClosestPoint(playerPos);
                 minDist = Mathf.Min(minDist, Vector3.Distance(closest, playerPos));
             }
+            _colliderScratch.Clear();
             if (minDist <= maxDist) return true;
         }
 
         return Vector3.Distance(comp.transform.position, playerPos) <= maxDist;
     }
 
+    private PlayerState GetCachedPlayerState()
+    {
+        if (_cachedPlayerState == null)
+            _cachedPlayerState = GetComponent<PlayerState>();
+        return _cachedPlayerState ?? PlayerState.FindLocalPlayer();
+    }
+
     private bool ShouldIgnoreInteractable(IInteractable interactable)
     {
-        PlayerState playerState = GetComponent<PlayerState>() ?? PlayerState.FindLocalPlayer();
+        PlayerState playerState = GetCachedPlayerState();
 
         if (playerState != null && playerState.IsInfected)
         {
@@ -547,7 +575,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
                         GetInfectedSwinger()?.RequestHoldSwing(generator.Object);
 
                     if (currentInteractable is CameraRepairInteraction or ITransformerBioLeakInteractable)
-                        GetComponent<PlayerState>()?.SetRepairingMachine(true);
+                        GetCachedPlayerState()?.SetRepairingMachine(true);
                 }
 
                 currentHoldTimer += dt;
@@ -626,7 +654,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
 
         if (interactable is FuelGeneratorInteractable generator)
         {
-            PlayerState state = GetComponent<PlayerState>() ?? PlayerState.FindLocalPlayer();
+            PlayerState state = GetCachedPlayerState();
             bool isInfected = infectedController != null || (state != null && state.IsInfected);
             return (!isInfected && generator.IsBroken) ? "P" : "E";
         }
@@ -663,7 +691,7 @@ public class PlayerInteractionDetector : NetworkBehaviour
                 rescue.RPC_StopRescuing(Runner.LocalPlayer);
 
             if (currentInteractable is CameraRepairInteraction or ITransformerBioLeakInteractable)
-                GetComponent<PlayerState>()?.SetRepairingMachine(false);
+                GetCachedPlayerState()?.SetRepairingMachine(false);
 
             if (!isCompleted)
                 currentInteractable.OnCancelInteract(playerController);
@@ -678,9 +706,9 @@ public class PlayerInteractionDetector : NetworkBehaviour
     private InfectedSabotage GetInfectedSwinger()
     {
         if (Object == null || !Object.IsValid) return null;
-        PlayerState state = GetComponent<PlayerState>();
+        PlayerState state = _cachedPlayerState != null ? _cachedPlayerState : (_cachedPlayerState = GetComponent<PlayerState>());
         if (state == null || !state.IsInfected) return null;
-        InfectedSabotage sabotage = GetComponent<InfectedSabotage>();
+        InfectedSabotage sabotage = _cachedInfectedSabotage != null ? _cachedInfectedSabotage : (_cachedInfectedSabotage = GetComponent<InfectedSabotage>());
         return sabotage != null && sabotage.Object != null && sabotage.Object.IsValid ? sabotage : null;
     }
 

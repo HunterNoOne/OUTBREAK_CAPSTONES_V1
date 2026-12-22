@@ -38,6 +38,7 @@ namespace Outbreak.Audio
         private AudioClip _currentTargetClip;
         private float _fadeProgress = 1f;
         private float _pollTimer;
+        private Camera _cachedCamera;
 
         public AudioClip UiButtonClick => uiButtonClick;
         public AudioClip UiButtonHover => uiButtonHover;
@@ -122,7 +123,11 @@ namespace Outbreak.Audio
 
         private AudioClip ResolveAmbientClipForCurrentPosition()
         {
-            Camera cam = Camera.main;
+            if (_cachedCamera == null || !_cachedCamera.isActiveAndEnabled)
+            {
+                _cachedCamera = Camera.main;
+            }
+            Camera cam = _cachedCamera;
             if (cam != null && MinimapController.Instance != null)
             {
                 string roomId = MinimapController.Instance.GetRoomIdFromPosition(cam.transform.position);

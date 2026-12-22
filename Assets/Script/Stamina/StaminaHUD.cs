@@ -65,6 +65,12 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
     private int _lastStaminaInt = -999;
     private int _lastMaxStaminaInt = -999;
+    private int _lastInfectedStamInt = -999;
+    private int _lastInfectedMaxStamInt = -999;
+    private string _cachedInfectedStamText;
+    private string _lastStateText;
+    private bool _hasAppliedRoleSkin;
+    private bool _lastAppliedInfected;
     private OUTBREAK.Core.PlayerRole? _lastRole = null;
     private Outbreak.UI.InventoryUIManager _cachedInventoryUI;
     private bool _lastInventoryVisibility = false;
@@ -81,6 +87,9 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
     private void ApplyRoleSkin(bool infected)
     {
+        if (_hasAppliedRoleSkin && _lastAppliedInfected == infected && (!infected || _infectedSkin != null))
+            return;
+
         if (infected && _infectedSkin == null)
         {
             if (infectedSkinPrefab == null) return;
@@ -96,7 +105,10 @@ public sealed partial class StaminaHUD : MonoBehaviour
             rect.localScale = new Vector3(0.92f, 0.78f, 1f);
         }
         if (_infectedSkin == null) return;
-        _infectedSkin.gameObject.SetActive(infected);
+        _hasAppliedRoleSkin = true;
+        _lastAppliedInfected = infected;
+        if (_infectedSkin.gameObject.activeSelf != infected)
+            _infectedSkin.gameObject.SetActive(infected);
         PlaceCardForRole(infected);
         if (_survivorGraphics != null)
         {
@@ -336,7 +348,15 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
         if (UsesInfectedSkin)
         {
-            _infectedSkin.Refresh(displayedFill, $"{Mathf.CeilToInt(source.CurrentStamina)} / {Mathf.CeilToInt(source.MaxStamina)}",
+            int curInf = Mathf.CeilToInt(source.CurrentStamina);
+            int maxInf = Mathf.CeilToInt(source.MaxStamina);
+            if (curInf != _lastInfectedStamInt || maxInf != _lastInfectedMaxStamInt || _cachedInfectedStamText == null)
+            {
+                _lastInfectedStamInt = curInf;
+                _lastInfectedMaxStamInt = maxInf;
+                _cachedInfectedStamText = $"{curInf} / {maxInf}";
+            }
+            _infectedSkin.Refresh(displayedFill, _cachedInfectedStamText,
                 GetStateLabel(), source.IsExhausted, source.IsRunning);
         }
 
@@ -354,7 +374,12 @@ public sealed partial class StaminaHUD : MonoBehaviour
 
         if (stateText != null && stateText.gameObject.activeSelf)
         {
-            stateText.text = GetStateLabel();
+            string stateLabel = GetStateLabel();
+            if (!string.Equals(_lastStateText, stateLabel, System.StringComparison.Ordinal))
+            {
+                _lastStateText = stateLabel;
+                stateText.text = stateLabel;
+            }
             stateText.color = GetStateColor();
         }
     }

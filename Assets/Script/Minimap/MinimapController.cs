@@ -75,7 +75,9 @@ namespace Outbreak.Minimap
         private Coroutine _taskManagerBindCoroutine;
         private TaskManager _taskManager;
         private Transform _cachedPlayerTransform;
+        private Camera _cachedMainCamera;
         private float _roomScanTimer = 0f;
+        private static readonly WaitForSeconds Wait03Seconds = new WaitForSeconds(0.3f);
 
         public bool IsMapOpen => _isMapOpen;
         public bool KeepLastRoomInCorridor { get => keepLastRoomInCorridor; set => keepLastRoomInCorridor = value; }
@@ -400,9 +402,12 @@ namespace Outbreak.Minimap
             }
 
             // 4. Fallback theo Camera chính nếu ở góc nhìn thứ nhất
-            if (Camera.main != null)
+            Camera mainCam = _cachedMainCamera != null && _cachedMainCamera.isActiveAndEnabled
+                ? _cachedMainCamera
+                : (_cachedMainCamera = Camera.main);
+            if (mainCam != null)
             {
-                return Camera.main.transform;
+                return mainCam.transform;
             }
 
             return null;
@@ -465,7 +470,7 @@ namespace Outbreak.Minimap
         {
             while (TaskManager.Instance == null)
             {
-                yield return new WaitForSeconds(0.3f);
+                yield return Wait03Seconds;
             }
 
             _taskManager = TaskManager.Instance;
@@ -686,9 +691,10 @@ namespace Outbreak.Minimap
         {
             if (showTasksForInfected) return true;
 
-            var allStates = FindObjectsByType<OUTBREAK.Game.PlayerState>(FindObjectsSortMode.None);
-            foreach (var state in allStates)
+            var allStates = OUTBREAK.Game.PlayerState.AllPlayers;
+            for (int i = 0; i < allStates.Count; i++)
             {
+                var state = allStates[i];
                 if (state == null) continue;
                 var pc = state.GetComponent<PlayerController>();
                 if (pc != null && pc.Object != null && pc.Object.IsValid && pc.HasInputAuthority)

@@ -42,6 +42,7 @@ namespace OUTBREAK.UI
         private int _frameCount = 0;
         private float _timePassed = 0f;
         private bool _isVisible = true;
+        private int _lastDisplayedFps = -1;
 
         public bool IsVisible => _isVisible;
 
@@ -103,8 +104,9 @@ namespace OUTBREAK.UI
                 float fps = _frameCount / _timePassed;
                 int fpsInt = Mathf.RoundToInt(fps);
 
-                if (fpsText != null)
+                if (fpsText != null && fpsInt != _lastDisplayedFps)
                 {
+                    _lastDisplayedFps = fpsInt;
                     fpsText.text = $"{fpsInt} FPS";
                     fpsText.color = fpsInt >= 50 ? colorGood : (fpsInt >= 30 ? colorWarning : colorCritical);
                 }

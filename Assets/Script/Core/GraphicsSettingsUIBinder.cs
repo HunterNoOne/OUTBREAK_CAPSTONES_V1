@@ -169,7 +169,7 @@ namespace OUTBREAK.Core
             infoText.text = "<b>GRAPHIC PROFILES & CURRENT DISPLAY:</b>\n" +
                             $"• <b>FPS:</b> <color=#00FFCC>{fpsStr}</color> | <b>V-Sync:</b> <color={(vsyncOn ? "#00FFCC>ON" : "#FFCC00>OFF")}</color> | <b>Preset:</b> <color=#00FFCC>{presetStr}</color>\n" +
                             $"• <b>Display:</b> {Screen.width}x{Screen.height} @ {Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value)}Hz ({displayModeStr})\n" +
-                            $"• <b>Details:</b> Shadow: {QualitySettings.shadowDistance}m ({QualitySettings.shadowCascades} cascades) | ANISO: {texStr} | LOD: {QualitySettings.lodBias:F1}x | AA: {GraphicsQualityManager.CurrentAntiAliasing}";
+                            $"• <b>Details:</b> Scale: {GraphicsQualityManager.CurrentRenderScalePercent:F0}% | Shadow: {QualitySettings.shadowDistance}m ({QualitySettings.shadowCascades} cascades) | Tex: {texStr} | LOD: {QualitySettings.lodBias:F1}x | AA: {GraphicsQualityManager.CurrentAntiAliasing}";
         }
 
         private void HandleVSyncChanged(bool isOn)

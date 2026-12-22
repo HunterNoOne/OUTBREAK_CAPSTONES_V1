@@ -336,26 +336,45 @@ namespace Outbreak.Interaction
                 Outbreak.Game.NoiseManager.Instance?.MakeNoise(transform.position, noiseRadius, Outbreak.Game.NoiseType.DoorInteract, sourcePlayer);
         }
 
+        private static readonly RaycastHit[] _aimRaycastBuffer = new RaycastHit[16];
+        private Camera _cachedMainCamera;
+        private Collider _cachedRootCollider;
+        private Renderer _cachedChildRenderer;
+        private bool _cachedComponentsResolved;
+
         private bool IsAimingAtTopHalf(PlayerController player)
         {
-            Camera cam = Camera.main;
+            Camera cam = _cachedMainCamera != null && _cachedMainCamera.isActiveAndEnabled
+                ? _cachedMainCamera
+                : (_cachedMainCamera = Camera.main);
             if (cam != null)
             {
-                Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-                Collider col = GetComponent<Collider>();
-                if (col != null && col.Raycast(ray, out RaycastHit hit, 6f))
-                    return hit.point.y >= col.bounds.center.y;
-
-                RaycastHit[] hits = Physics.RaycastAll(ray, 6f);
-                foreach (var h in hits)
+                if (!_cachedComponentsResolved)
                 {
-                    if (h.transform.IsChildOf(transform) || h.transform == transform)
+                    _cachedComponentsResolved = true;
+                    _cachedRootCollider = GetComponent<Collider>();
+                    _cachedChildRenderer = GetComponentInChildren<Renderer>();
+                }
+
+                Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+                if (_cachedRootCollider != null && _cachedRootCollider.Raycast(ray, out RaycastHit hit, 6f))
+                    return hit.point.y >= _cachedRootCollider.bounds.center.y;
+
+                int hitCount = Physics.RaycastNonAlloc(ray, _aimRaycastBuffer, 6f);
+                bool result = true;
+                for (int i = 0; i < hitCount; i++)
+                {
+                    var h = _aimRaycastBuffer[i];
+                    if (h.transform != null && (h.transform.IsChildOf(transform) || h.transform == transform))
                     {
-                        Renderer r = GetComponentInChildren<Renderer>();
-                        float centerY = r != null ? r.bounds.center.y : transform.position.y;
-                        return h.point.y >= centerY;
+                        float centerY = _cachedChildRenderer != null ? _cachedChildRenderer.bounds.center.y : transform.position.y;
+                        result = h.point.y >= centerY;
+                        break;
                     }
                 }
+                if (hitCount > 0)
+                    System.Array.Clear(_aimRaycastBuffer, 0, hitCount);
+                return result;
             }
             return true;
         }

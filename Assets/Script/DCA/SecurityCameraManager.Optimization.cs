@@ -29,6 +29,7 @@ public partial class SecurityCameraManager
 
     private int _worldTvRoundRobinIndex = 0;
     private int _gridRoundRobinIndex = 0;
+    private Camera _cachedFallbackMainCamera;
 
     /// <summary>
     /// Vòng lặp điều phối render CCTV thông minh tại LateUpdate (sau khi camera người chơi đã cập nhật vị trí).
@@ -165,7 +166,9 @@ public partial class SecurityCameraManager
         if (localPlayerActualCamera != null && localPlayerActualCamera.gameObject.activeInHierarchy)
             return localPlayerActualCamera;
 
-        return Camera.main;
+        if (_cachedFallbackMainCamera == null || !_cachedFallbackMainCamera.isActiveAndEnabled)
+            _cachedFallbackMainCamera = Camera.main;
+        return _cachedFallbackMainCamera;
     }
 
     /// <summary>

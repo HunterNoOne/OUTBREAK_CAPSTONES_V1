@@ -38,7 +38,9 @@ namespace OUTBREAK.Lobby
 
         private bool isHost = true;
         private bool isStarting = false;
-        private float pollTimer = 0f;
+        private float _nextPollTime = 0f;
+        private LobbyMapModule _cachedMapModule;
+        private readonly List<PlayerRef> _activePlayersBuffer = new List<PlayerRef>(8);
         private Coroutine warningFeedbackCoroutine;
         private Coroutine syncReadyCoroutine;
 
@@ -71,9 +73,8 @@ namespace OUTBREAK.Lobby
         {
             if (isStarting) return;
 
-            pollTimer += Time.deltaTime;
-            if (pollTimer < 0.3f) return;
-            pollTimer = 0f;
+            if (Time.unscaledTime < _nextPollTime) return;
+            _nextPollTime = Time.unscaledTime + 0.3f;
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net != null && net.runner != null && net.runner.IsRunning)
@@ -108,7 +109,9 @@ namespace OUTBREAK.Lobby
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             if (net == null || net.runner == null || !net.runner.IsRunning) return true;
 
-            var activePlayers = new List<PlayerRef>(net.runner.ActivePlayers);
+            _activePlayersBuffer.Clear();
+            _activePlayersBuffer.AddRange(net.runner.ActivePlayers);
+            var activePlayers = _activePlayersBuffer;
             PlayerRef localHost = net.runner.LocalPlayer;
             var lobby3DList = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
             var pcList = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
@@ -309,22 +312,26 @@ namespace OUTBREAK.Lobby
                 btnAction.gameObject.SetActive(true);
 
             bool allClientsReady = !isHost || AreAllClientsReady();
-            var mapModule = FindAnyObjectByType<LobbyMapModule>();
-            bool isMap2Locked = (mapModule != null ? mapModule.SelectedMapIndex : 0) == 1 && !LobbyShopManager.IsMapPurchased(1);
+            if (_cachedMapModule == null) _cachedMapModule = FindAnyObjectByType<LobbyMapModule>();
+            bool isMap2Locked = (_cachedMapModule != null ? _cachedMapModule.SelectedMapIndex : 0) == 1 && !LobbyShopManager.IsMapPurchased(1);
 
             if (btnAction != null)
                 btnAction.interactable = !isStarting && (!isHost || allClientsReady);
 
             if (txtActionLabel != null)
             {
+                string desiredLabel;
                 if (isStarting)
-                    txtActionLabel.text = "LOADING MATCH...";
+                    desiredLabel = "LOADING MATCH...";
                 else if (isHost)
-                    txtActionLabel.text = isMap2Locked
+                    desiredLabel = isMap2Locked
                         ? "MAP 2 LOCKED (NOT BOUGHT YET)"
                         : (allClientsReady ? "START MATCH" : "WAITING PLAYER READY...");
                 else
-                    txtActionLabel.text = IsClientReady ? "CANCEL" : "READY";
+                    desiredLabel = IsClientReady ? "CANCEL" : "READY";
+
+                if (txtActionLabel.text != desiredLabel)
+                    txtActionLabel.text = desiredLabel;
             }
 
             if (imgBackground != null)
