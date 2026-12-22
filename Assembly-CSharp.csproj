@@ -99,6 +99,7 @@
     <Compile Include="Assets\Script\Minimap\MinimapTaskMarker.cs" />
     <Compile Include="Assets\Script\_Legacy\UserProfileHUD.cs" />
     <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
+    <Compile Include="Assets\Script\Lobby\Shop\UnityWebShopApiClient.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.VisualState.cs" />
     <Compile Include="Assets\Script\UI\StatusBuffSlotUI.cs" />
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\CircuitMinigameManager.cs" />
@@ -217,6 +218,7 @@
     <Compile Include="Assets\Script\Core\AudioSettingsController.cs" />
     <Compile Include="Assets\Script\Character\CharacterCatalog.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\RadarBehavior.cs" />
+    <Compile Include="Assets\Script\Lobby\Shop\PlayerPrefsShopStorage.cs" />
     <Compile Include="Assets\Script\DCA\BioAutoDoorButton.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\SkewTextExample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\WarpTextExample.cs" />
@@ -252,6 +254,7 @@
     <Compile Include="Assets\Script\Tasks\WireTask\WireTaskManager.cs" />
     <Compile Include="Assets\Script\UI\InfectedEvolutionHUD.cs" />
     <Compile Include="Assets\Script\DCA\AutoDoorController.cs" />
+    <Compile Include="Assets\Script\Lobby\Shop\IShopApiClient.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
     <Compile Include="Assets\Script\Game\StatusTier.cs" />
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\Core\CircuitCellData.cs" />
@@ -260,6 +263,7 @@
     <Compile Include="Assets\Script\PlayerController.RoleVisual.cs" />
     <Compile Include="Assets\Script\Tasks\DrainCleanTask\DrainCleanTaskUI.cs" />
     <Compile Include="Assets\Script\DCA\DCAMiniMapController.cs" />
+    <Compile Include="Assets\Script\Lobby\Shop\ShopPurchaseService.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_Regression_FootprintPlacementPhysics.cs" />
     <Compile Include="Assets\Script\UI\InfectedCameraHintHUD.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC07_1_CircuitPuzzleLogic.cs" />
@@ -273,6 +277,7 @@
     <Compile Include="Assets\Script\_Legacy\InfectedCombat.cs" />
     <Compile Include="Assets\Script\Game\FootprintPlacement.cs" />
     <Compile Include="Assets\Script\Interaction\InteractableOutline.cs" />
+    <Compile Include="Assets\Script\Lobby\Shop\ShopCatalogPresenter.cs" />
     <Compile Include="Assets\Script\Tasks\GeneratorPuzzle\PipeTile.cs" />
     <Compile Include="Assets\Script\Audio\PlayerFootstepAudio.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
@@ -394,6 +399,7 @@
     <Compile Include="Assets\Script\NPC\StunVFX.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.cs" />
     <Compile Include="Assets\Script\Game\InfectedAbilityController.Vfx.cs" />
+    <Compile Include="Assets\Script\Lobby\Shop\IShopStorage.cs" />
     <Compile Include="Assets\Script\Game\Classroom\ClassroomUIController.cs" />
     <Compile Include="Assets\Script\Interaction\Implementations\ItemDispenserInteractable.cs" />
     <Compile Include="Assets\Script\Lobby\MapCatalog.cs" />
@@ -467,6 +473,7 @@
     <Compile Include="Assets\Script\Crafting\CraftingRecipe.cs" />
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\Core\CircuitConnectivitySolver.cs" />
     <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
+    <Compile Include="Assets\Script\Lobby\Shop\ShopModels.cs" />
     <Compile Include="Assets\Script\UI\MatchSummaryFormatter.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingEvents.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyHeaderModule.cs" />

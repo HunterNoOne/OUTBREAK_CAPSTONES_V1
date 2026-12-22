@@ -141,7 +141,8 @@ public class AuthService : IAuthService
                 "Player",
                 false,
                 1000,
-                new List<int> { 0 });
+                new List<int> { 0 },
+                new List<string> { "kane" });
 
             _logger.LogInformation("Registered new user uid={Uid}, email={Email}", uid, email);
 
@@ -485,6 +486,17 @@ public class AuthService : IAuthService
             ? um
             : new List<int> { 0 };
 
+        var unlockedCharacters = new List<string> { "kane" };
+        if (snap.TryGetValue<List<object>>("unlockedCharacters", out var rawChars) && rawChars != null)
+        {
+            foreach (var obj in rawChars)
+            {
+                string id = obj?.ToString()?.Trim().ToLowerInvariant() ?? string.Empty;
+                if (!string.IsNullOrEmpty(id) && !unlockedCharacters.Contains(id))
+                    unlockedCharacters.Add(id);
+            }
+        }
+
         string email = snap.TryGetValue<string>("email", out var em) ? em ?? "" : "";
         await SyncRoleCustomClaimAsync(claimUid, role, email);
 
@@ -498,7 +510,8 @@ public class AuthService : IAuthService
             role,
             isBanned,
             coins,
-            unlockedMaps
+            unlockedMaps,
+            unlockedCharacters
         );
     }
 

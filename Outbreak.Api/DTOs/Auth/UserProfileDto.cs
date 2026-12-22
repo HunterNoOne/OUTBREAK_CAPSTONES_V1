@@ -11,5 +11,6 @@ public record UserProfileDto(
     string Role = "Player",
     bool IsBanned = false,
     int Coins = 1000,
-    List<int>? UnlockedMaps = null
+    List<int>? UnlockedMaps = null,
+    List<string>? UnlockedCharacters = null
 );
