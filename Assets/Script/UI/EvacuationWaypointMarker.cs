@@ -26,6 +26,10 @@ namespace Outbreak.UI
         [SerializeField] private Color colorBoarding = new Color(0f, 0.85f, 1f, 1f);
         [SerializeField] private Color colorInfected = new Color(1f, 0.22f, 0.22f, 1f);
 
+        private Camera _cachedCamera;
+        private string _lastLabel;
+        private int _lastDistanceMeters = -1;
+
         private void Awake()
         {
             if (markerRoot == null) markerRoot = transform as RectTransform;
@@ -50,7 +54,11 @@ namespace Outbreak.UI
             }
 
             EvacuationHelipad helipad = EvacuationHelipad.GetHelipad(tm.SelectedHelipadIndex);
-            Camera cam = Camera.main;
+            if (_cachedCamera == null || !_cachedCamera.isActiveAndEnabled)
+            {
+                _cachedCamera = Camera.main;
+            }
+            Camera cam = _cachedCamera;
             if (helipad == null || cam == null || markerRoot == null)
             {
                 Hide();
@@ -166,13 +174,22 @@ namespace Outbreak.UI
 
             if (labelText != null)
             {
-                labelText.text = label;
+                if (_lastLabel != label)
+                {
+                    _lastLabel = label;
+                    labelText.text = label;
+                }
                 labelText.color = color;
             }
 
             if (distanceText != null)
             {
-                distanceText.text = $"{Mathf.RoundToInt(distance)}m";
+                int distMeters = Mathf.RoundToInt(distance);
+                if (distMeters != _lastDistanceMeters)
+                {
+                    _lastDistanceMeters = distMeters;
+                    distanceText.text = $"{distMeters}m";
+                }
             }
 
             if (iconImage != null) iconImage.color = color;

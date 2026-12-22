@@ -43,6 +43,13 @@ namespace Outbreak.UI
         private float _nextPlayerSearch = 0f;
         private float _blinkTimer = 0f;
         private bool _helipadChoiceSent = false;
+        private int _lastChoiceSec = -1;
+        private int _lastDefenseSec = -1;
+        private int _lastDefenseMode = -1;
+        private int _lastBoardingSec = -1;
+        private string _lastPhaseTitle;
+        private string _lastStatusBadge;
+        private string _lastTimerText;
 
         /// <summary>
         /// Đảm bảo luôn có 1 instance EvacuationHUD trong Scene (tìm sẵn hoặc nạp từ Resources/UI/EvacuationHUD).
@@ -182,10 +189,13 @@ namespace Outbreak.UI
                 return;
             }
 
-            Canvas currentCanvas = GetComponentInParent<Canvas>();
-            if (currentCanvas == null || currentCanvas.renderMode == RenderMode.WorldSpace)
+            if (_dedicatedCanvas == null || transform.parent != _dedicatedCanvas.transform)
             {
-                EnsureScreenCanvas();
+                Canvas currentCanvas = GetComponentInParent<Canvas>();
+                if (currentCanvas == null || currentCanvas.renderMode == RenderMode.WorldSpace)
+                {
+                    EnsureScreenCanvas();
+                }
             }
 
             UpdateHUDDisplays(tm);
@@ -206,6 +216,37 @@ namespace Outbreak.UI
             }
         }
 
+        private void SetPhaseTitle(string value)
+        {
+            if (textPhaseTitle != null && _lastPhaseTitle != value)
+            {
+                _lastPhaseTitle = value;
+                textPhaseTitle.text = value;
+            }
+        }
+
+        private void SetStatusBadge(string value, Color color)
+        {
+            if (textStatusBadge == null) return;
+            if (_lastStatusBadge != value)
+            {
+                _lastStatusBadge = value;
+                textStatusBadge.text = value;
+            }
+            textStatusBadge.color = color;
+        }
+
+        private void SetTimerCountdown(string value, Color color)
+        {
+            if (textTimerCountdown == null) return;
+            if (_lastTimerText != value)
+            {
+                _lastTimerText = value;
+                textTimerCountdown.text = value;
+            }
+            textTimerCountdown.color = color;
+        }
+
         private void UpdateHUDDisplays(TaskManager tm)
         {
             string padName = tm.SelectedHelipadIndex == 0 ? "ALPHA (WEST GATE)" : 
@@ -219,30 +260,43 @@ namespace Outbreak.UI
             switch (tm.CurrentEvacState)
             {
                 case EvacSubState.ChoosingHelipad:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "EVOCATION PHASE · DESIGNATION OF LANDING POINT";
-                    bool hasDCAInRoom = PlayerState.AllPlayers.Exists(p => p != null && p.IsDCA);
+                    SetPhaseTitle("EVOCATION PHASE · DESIGNATION OF LANDING POINT");
+                    bool hasDCAInRoom = false;
+                    var allPlayers = PlayerState.AllPlayers;
+                    for (int i = 0; i < allPlayers.Count; i++)
+                    {
+                        if (allPlayers[i] != null && allPlayers[i].IsDCA)
+                        {
+                            hasDCAInRoom = true;
+                            break;
+                        }
+                    }
                     bool isLocalDCA = _localPlayer != null && _localPlayer.IsDCA;
                     bool isFallbackChooser = !hasDCAInRoom && _localPlayer != null && !_localPlayer.IsInfected;
-                    if (textStatusBadge != null)
+                    if (hasDCAInRoom && isLocalDCA)
                     {
-                        if (hasDCAInRoom && isLocalDCA)
-                        {
-                            textStatusBadge.text = "DCA PLEASE ACCESS DEVICE TO SELECT A REGION";
-                        }
-                        else if (isFallbackChooser)
-                        {
-                            textStatusBadge.text = "[Z]: ALPHA BEACH | [X]: BETA BEACH";
-                        }
-                        else
-                        {
-                            textStatusBadge.text = "WAITING FOR DCA TO ACCESS THE ZONE SELECTION DEVICE...";
-                        }
-                        textStatusBadge.color = colorWaitingVaccine;
+                        SetStatusBadge("DCA PLEASE ACCESS DEVICE TO SELECT A REGION", colorWaitingVaccine);
+                    }
+                    else if (isFallbackChooser)
+                    {
+                        SetStatusBadge("[Z]: ALPHA BEACH | [X]: BETA BEACH", colorWaitingVaccine);
+                    }
+                    else
+                    {
+                        SetStatusBadge("WAITING FOR DCA TO ACCESS THE ZONE SELECTION DEVICE...", colorWaitingVaccine);
                     }
                     if (textTimerCountdown != null)
                     {
-                        textTimerCountdown.text = $"{Mathf.CeilToInt(tm.EvacChoiceTimer)}s";
-                        textTimerCountdown.color = colorWaitingVaccine;
+                        int choiceSec = Mathf.CeilToInt(tm.EvacChoiceTimer);
+                        if (choiceSec != _lastChoiceSec)
+                        {
+                            _lastChoiceSec = choiceSec;
+                            SetTimerCountdown($"{choiceSec}s", colorWaitingVaccine);
+                        }
+                        else
+                        {
+                            textTimerCountdown.color = colorWaitingVaccine;
+                        }
                     }
                     if (sliderDefenseProgress != null) sliderDefenseProgress.value = 0f;
 
@@ -270,71 +324,64 @@ namespace Outbreak.UI
                     break;
 
                 case EvacSubState.InboundToHelipad:
-                    if (textPhaseTitle != null) textPhaseTitle.text = $"EVACUATION PHASE · HELIPAD {padName}";
-                    if (textStatusBadge != null)
-                    {
-                        textStatusBadge.text = "BRING THE VACCINE TO THE HELIPAD TO CALL THE HELI!";
-                        textStatusBadge.color = colorWaitingVaccine;
-                    }
-                    if (textTimerCountdown != null)
-                    {
-                        textTimerCountdown.text = "WAITING VACCHINE";
-                        textTimerCountdown.color = colorWaitingVaccine;
-                    }
+                    SetPhaseTitle($"EVACUATION PHASE · HELIPAD {padName}");
+                    SetStatusBadge("BRING THE VACCINE TO THE HELIPAD TO CALL THE HELI!", colorWaitingVaccine);
+                    SetTimerCountdown("WAITING VACCHINE", colorWaitingVaccine);
                     if (sliderDefenseProgress != null) sliderDefenseProgress.value = 0f;
                     break;
 
                 case EvacSubState.DefendingZone:
-                    if (textPhaseTitle != null) textPhaseTitle.text = $"DEFEDING HELIPAD · {padName}";
+                    SetPhaseTitle($"DEFEDING HELIPAD · {padName}");
 
-                    float defenseTime = tm.EvacDefenseTimer;
-                    int min = Mathf.FloorToInt(defenseTime / 60f);
-                    int sec = Mathf.FloorToInt(defenseTime % 60f);
-                    string timerStr = $"{min:D2}:{sec:D2}";
+                    int totalSec = Mathf.Max(0, Mathf.FloorToInt(tm.EvacDefenseTimer));
+                    int defenseMode = !tm.IsVaccineInZone ? 1 : (tm.IsEvacContested ? 2 : 0);
 
-                    if (!tm.IsVaccineInZone)
+                    if (defenseMode == 1)
                     {
                         // Vaccine bị rơi ra ngoài
                         _blinkTimer += Time.deltaTime * 5f;
                         Color blinkColor = (Mathf.Sin(_blinkTimer) > 0f) ? colorContested : Color.white;
-                        if (textStatusBadge != null)
+                        SetStatusBadge("[!] VACCINE OUTSIDE LANDING ZONE! TIMER PAUSED", blinkColor);
+                        if (totalSec != _lastDefenseSec || defenseMode != _lastDefenseMode)
                         {
-                            textStatusBadge.text = "[!] VACCINE OUTSIDE LANDING ZONE! TIMER PAUSED";
-                            textStatusBadge.color = blinkColor;
+                            _lastDefenseSec = totalSec;
+                            _lastDefenseMode = defenseMode;
+                            SetTimerCountdown($"{totalSec / 60:D2}:{totalSec % 60:D2} (PAUSED)", colorContested);
                         }
-                        if (textTimerCountdown != null)
+                        else if (textTimerCountdown != null)
                         {
-                            textTimerCountdown.text = $"{timerStr} (PAUSED)";
                             textTimerCountdown.color = colorContested;
                         }
                     }
-                    else if (tm.IsEvacContested)
+                    else if (defenseMode == 2)
                     {
                         // Có quái Infected đột nhập
                         _blinkTimer += Time.deltaTime * 6f;
                         Color blinkColor = (Mathf.Sin(_blinkTimer) > 0f) ? colorContested : Color.white;
-                        if (textStatusBadge != null)
+                        SetStatusBadge("[!] AREA CONTESTED! ELIMINATE THE INFECTED", blinkColor);
+                        if (totalSec != _lastDefenseSec || defenseMode != _lastDefenseMode)
                         {
-                            textStatusBadge.text = "[!] AREA CONTESTED! ELIMINATE THE INFECTED";
-                            textStatusBadge.color = blinkColor;
+                            _lastDefenseSec = totalSec;
+                            _lastDefenseMode = defenseMode;
+                            SetTimerCountdown($"{totalSec / 60:D2}:{totalSec % 60:D2} (CONTESTED)", colorContested);
                         }
-                        if (textTimerCountdown != null)
+                        else if (textTimerCountdown != null)
                         {
-                            textTimerCountdown.text = $"{timerStr} (CONTESTED)";
                             textTimerCountdown.color = colorContested;
                         }
                     }
                     else
                     {
                         // Phòng thủ an toàn
-                        if (textStatusBadge != null)
+                        SetStatusBadge("PROTECTING THE VACCINE (HELICOPTER INBOUND)", colorDefending);
+                        if (totalSec != _lastDefenseSec || defenseMode != _lastDefenseMode)
                         {
-                            textStatusBadge.text = "PROTECTING THE VACCINE (HELICOPTER INBOUND)";
-                            textStatusBadge.color = colorDefending;
+                            _lastDefenseSec = totalSec;
+                            _lastDefenseMode = defenseMode;
+                            SetTimerCountdown($"{totalSec / 60:D2}:{totalSec % 60:D2}", colorDefending);
                         }
-                        if (textTimerCountdown != null)
+                        else if (textTimerCountdown != null)
                         {
-                            textTimerCountdown.text = timerStr;
                             textTimerCountdown.color = colorDefending;
                         }
                     }
@@ -350,38 +397,33 @@ namespace Outbreak.UI
                     break;
 
                 case EvacSubState.BoardingWindow:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "HELICOPTER HAS LANDED! GET ON THE HELI!";
-                    if (textStatusBadge != null)
-                    {
-                        textStatusBadge.text = "[URGENT] FULL TEAM HOLDS THE VACCINE. GET ON THE HELI NOW!";
-                        textStatusBadge.color = colorBoarding;
-                    }
+                    SetPhaseTitle("HELICOPTER HAS LANDED! GET ON THE HELI!");
+                    SetStatusBadge("[URGENT] FULL TEAM HOLDS THE VACCINE. GET ON THE HELI NOW!", colorBoarding);
                     if (textTimerCountdown != null)
                     {
                         int boardingSec = Mathf.CeilToInt(tm.EvacBoardingTimer);
-                        textTimerCountdown.text = $"00:{boardingSec:D2}";
-                        textTimerCountdown.color = colorBoarding;
+                        if (boardingSec != _lastBoardingSec)
+                        {
+                            _lastBoardingSec = boardingSec;
+                            SetTimerCountdown($"00:{boardingSec:D2}", colorBoarding);
+                        }
+                        else
+                        {
+                            textTimerCountdown.color = colorBoarding;
+                        }
                     }
                     if (sliderDefenseProgress != null) sliderDefenseProgress.value = 1f;
                     if (fillProgressImage != null) fillProgressImage.color = colorBoarding;
                     break;
 
                 case EvacSubState.EvacSuccess:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "SUCCESSFUL!";
-                    if (textStatusBadge != null)
-                    {
-                        textStatusBadge.text = "[WIN] THE WHOLE TEAM WAS SAVED WITH THE VACCINE!";
-                        textStatusBadge.color = colorDefending;
-                    }
+                    SetPhaseTitle("SUCCESSFUL!");
+                    SetStatusBadge("[WIN] THE WHOLE TEAM WAS SAVED WITH THE VACCINE!", colorDefending);
                     break;
 
                 case EvacSubState.EvacFailed:
-                    if (textPhaseTitle != null) textPhaseTitle.text = "FAILED!";
-                    if (textStatusBadge != null)
-                    {
-                        textStatusBadge.text = "[FAIL] THE EPIDEMIC HAS COVER THE FACILITY!";
-                        textStatusBadge.color = colorContested;
-                    }
+                    SetPhaseTitle("FAILED!");
+                    SetStatusBadge("[FAIL] THE EPIDEMIC HAS COVER THE FACILITY!", colorContested);
                     break;
             }
         }

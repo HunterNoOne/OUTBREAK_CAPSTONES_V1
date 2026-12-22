@@ -23,16 +23,15 @@ namespace OUTBREAK.Lobby
             if (readyPulse == null) readyPulse = GetComponentInChildren<UIReadyPulseEffect>(true);
         }
 
-        private float syncTimer = 0f;
+        private float _nextSyncTime = 0f;
 
         private void Update()
         {
             if (playerNames == null || playerNames.Count == 0) return;
 
-            syncTimer += Time.deltaTime;
-            if (syncTimer >= 0.5f)
+            if (Time.unscaledTime >= _nextSyncTime)
             {
-                syncTimer = 0f;
+                _nextSyncTime = Time.unscaledTime + 0.5f;
                 SyncNetworkPlayers();
             }
         }
@@ -46,7 +45,11 @@ namespace OUTBREAK.Lobby
             {
                 if (i < activeLobbyPlayers.Length && !string.IsNullOrEmpty(activeLobbyPlayers[i].PlayerName))
                 {
-                    playerNames[i].text = activeLobbyPlayers[i].PlayerName;
+                    string playerName = activeLobbyPlayers[i].PlayerName;
+                    if (playerNames[i] != null && playerNames[i].text != playerName)
+                    {
+                        playerNames[i].text = playerName;
+                    }
                 }
             }
         }

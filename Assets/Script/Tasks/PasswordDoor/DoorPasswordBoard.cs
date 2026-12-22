@@ -178,6 +178,13 @@ namespace Outbreak.PasswordDoor
 
     public static class KeypadButtonScanner
     {
+        private static readonly RaycastHit[] _hitBuffer = new RaycastHit[32];
+        private sealed class HitDistanceComparer : System.Collections.Generic.IComparer<RaycastHit>
+        {
+            public static readonly HitDistanceComparer Instance = new HitDistanceComparer();
+            public int Compare(RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance);
+        }
+
         public static string ScanHoveredButton(Transform keypadRoot, PlayerController player, float maxDistance)
         {
             if (player == null || keypadRoot == null) return null;
@@ -186,15 +193,17 @@ namespace Outbreak.PasswordDoor
             if (playerCamera == null) return null;
 
             Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            RaycastHit[] hits = Physics.RaycastAll(ray, maxDistance + 2f);
-            if (hits == null || hits.Length == 0) return null;
+            int hitCount = Physics.RaycastNonAlloc(ray, _hitBuffer, maxDistance + 2f);
+            if (hitCount == 0) return null;
 
-            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            if (hitCount > 1)
+                System.Array.Sort(_hitBuffer, 0, hitCount, HitDistanceComparer.Instance);
 
             Transform playerTransform = player.transform;
-            for (int i = 0; i < hits.Length; i++)
+            string result = null;
+            for (int i = 0; i < hitCount; i++)
             {
-                RaycastHit hit = hits[i];
+                RaycastHit hit = _hitBuffer[i];
                 if (hit.collider == null || hit.collider.isTrigger) continue;
                 if (hit.transform == playerTransform || hit.transform.IsChildOf(playerTransform)) continue;
 
@@ -206,13 +215,15 @@ namespace Outbreak.PasswordDoor
                         string buttonId = ExtractButtonId(hitName);
                         if (!string.IsNullOrEmpty(buttonId))
                         {
-                            return buttonId;
+                            result = buttonId;
+                            break;
                         }
                     }
                 }
             }
 
-            return null;
+            System.Array.Clear(_hitBuffer, 0, hitCount);
+            return result;
         }
 
         public static string ExtractButtonId(string name)
@@ -239,8 +250,8 @@ namespace Outbreak.PasswordDoor
         {
             var pc = player.GetComponent<PlayerCamera>();
             if (pc != null && pc.Camera != null) return pc.Camera;
-            if (Camera.main != null) return Camera.main;
-            return null;
+            Camera mainCam = Camera.main;
+            return mainCam;
         }
     }
 

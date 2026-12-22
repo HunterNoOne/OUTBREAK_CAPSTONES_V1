@@ -23,6 +23,7 @@ namespace OUTBREAK.UI
 
         private Transform _labelRoot;
         private TextMeshProUGUI _tmp;
+        private Camera _cachedCamera;
 
         private void Awake()
         {
@@ -45,7 +46,11 @@ namespace OUTBREAK.UI
             float bobY = bobAmplitude > 0f ? Mathf.Sin(Time.time * bobSpeed) * bobAmplitude : 0f;
             _labelRoot.localPosition = localOffset + new Vector3(0f, bobY, 0f);
 
-            Camera cam = Camera.main;
+            if (_cachedCamera == null || !_cachedCamera.isActiveAndEnabled)
+            {
+                _cachedCamera = Camera.main;
+            }
+            Camera cam = _cachedCamera;
             if (cam == null) return;
 
             if (maxVisibleDistance > 0f)

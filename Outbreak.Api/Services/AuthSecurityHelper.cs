@@ -150,6 +150,7 @@ public static partial class AuthSecurityHelper
             ["avatarUrl"]       = resolvedAvatar,
             ["coins"]           = 1000,
             ["unlockedMaps"]    = new List<int> { 0 },
+            ["unlockedCharacters"] = new List<string> { "kane" },
             ["totalMatches"]    = 0,
             ["totalWins"]       = 0,
             ["role"]            = "Player",

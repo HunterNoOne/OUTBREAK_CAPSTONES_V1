@@ -510,36 +510,48 @@ public class NPCRobot : MonoBehaviour
             cooldownTextMeshPro = GetComponentInChildren<TextMeshPro>(true);
     }
 
+    private Camera _cachedMainCamera;
+    private int _lastCooldownSeconds = -1;
+    private string _cachedCooldownText;
+
     private void UpdateCooldownTextDisplay()
     {
         if (IsInCooldown)
         {
             int remainingSeconds = Mathf.CeilToInt(RemainingCooldown);
-            string displayText = $"{remainingSeconds}s";
+            bool textChanged = remainingSeconds != _lastCooldownSeconds || _cachedCooldownText == null;
+            if (textChanged)
+            {
+                _lastCooldownSeconds = remainingSeconds;
+                _cachedCooldownText = $"{remainingSeconds}s";
+            }
 
             if (cooldownTextMesh != null)
             {
                 if (!cooldownTextMesh.gameObject.activeSelf) cooldownTextMesh.gameObject.SetActive(true);
-                cooldownTextMesh.text = displayText;
+                if (textChanged) cooldownTextMesh.text = _cachedCooldownText;
                 BillboardObject(cooldownTextMesh.transform);
             }
 
             if (cooldownTextMeshPro != null)
             {
                 if (!cooldownTextMeshPro.gameObject.activeSelf) cooldownTextMeshPro.gameObject.SetActive(true);
-                cooldownTextMeshPro.text = displayText;
+                if (textChanged) cooldownTextMeshPro.text = _cachedCooldownText;
                 BillboardObject(cooldownTextMeshPro.transform);
             }
         }
         else
         {
+            _lastCooldownSeconds = -1;
             HideCooldownText();
         }
     }
 
     private void BillboardObject(Transform t)
     {
-        Camera mainCam = Camera.main;
+        Camera mainCam = _cachedMainCamera != null && _cachedMainCamera.isActiveAndEnabled
+            ? _cachedMainCamera
+            : (_cachedMainCamera = Camera.main);
         if (mainCam != null && t != null)
         {
             t.rotation = Quaternion.LookRotation(t.position - mainCam.transform.position);

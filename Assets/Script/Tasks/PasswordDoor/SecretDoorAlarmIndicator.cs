@@ -47,8 +47,10 @@ namespace Outbreak.PasswordDoor
         {
             // Kiểm tra xem Local Player có phải là Infected không
             PlayerState localPlayer = null;
-            foreach (var ps in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
+            var allPlayers = PlayerState.AllPlayers;
+            for (int i = 0; i < allPlayers.Count; i++)
             {
+                var ps = allPlayers[i];
                 if (ps != null && ps.Object != null && ps.Object.IsValid && ps.HasInputAuthority)
                 {
                     localPlayer = ps;
@@ -105,12 +107,15 @@ namespace Outbreak.PasswordDoor
             Debug.Log($"<color=red>[Infected Alert] Còi báo động Kho Mật hú! Thấy vị trí cửa trong {duration} giây!</color>");
 
             float timer = duration;
+            Camera mainCam = Camera.main;
             while (timer > 0f)
             {
-                if (_activeMarker != null && Camera.main != null)
+                if (mainCam == null || !mainCam.isActiveAndEnabled)
+                    mainCam = Camera.main;
+                if (_activeMarker != null && mainCam != null)
                 {
                     // Hướng marker về phía camera người chơi (Billboard)
-                    _activeMarker.transform.rotation = Quaternion.LookRotation(_activeMarker.transform.position - Camera.main.transform.position);
+                    _activeMarker.transform.rotation = Quaternion.LookRotation(_activeMarker.transform.position - mainCam.transform.position);
                 }
 
                 timer -= Time.deltaTime;

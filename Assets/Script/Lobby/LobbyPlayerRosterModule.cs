@@ -25,14 +25,14 @@ namespace OUTBREAK.Lobby
         [SerializeField] private List<PlayerSlotUI> playerSlots = new List<PlayerSlotUI>();
         [SerializeField] private Sprite defaultAvatarSprite;
 
-        private float pollTimer = 0f;
+        private float _nextPollTime = 0f;
+        private readonly List<PlayerRef> _activePlayersBuffer = new List<PlayerRef>(8);
 
         private void Update()
         {
-            pollTimer += Time.deltaTime;
-            if (pollTimer >= 0.5f)
+            if (Time.unscaledTime >= _nextPollTime)
             {
-                pollTimer = 0f;
+                _nextPollTime = Time.unscaledTime + 0.5f;
                 RefreshRoster();
             }
         }
@@ -61,7 +61,9 @@ namespace OUTBREAK.Lobby
 
             var lobby3DList = FindObjectsByType<LobbyPlayer3D>(FindObjectsSortMode.None);
             var pcList = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-            var activePlayers = new List<PlayerRef>(runner.ActivePlayers);
+            _activePlayersBuffer.Clear();
+            _activePlayersBuffer.AddRange(runner.ActivePlayers);
+            var activePlayers = _activePlayersBuffer;
 
             PlayerRef hostRef = runner.IsServer ? runner.LocalPlayer : PlayerRef.None;
             if (hostRef == PlayerRef.None && activePlayers.Count > 0)
@@ -132,7 +134,7 @@ namespace OUTBREAK.Lobby
 
                 if (slot.txtPlayerName != null)
                 {
-                    slot.txtPlayerName.text = name;
+                    if (slot.txtPlayerName.text != name) slot.txtPlayerName.text = name;
                     slot.txtPlayerName.color = Color.white;
                 }
                 if (slot.badgeHost != null) slot.badgeHost.SetActive(isThisHost);
@@ -151,14 +153,8 @@ namespace OUTBREAK.Lobby
                 if (slot.txtStatus != null)
                 {
                     slot.txtStatus.gameObject.SetActive(true);
-                    if (isReady)
-                    {
-                        slot.txtStatus.text = "<color=#00FF88>READY</color>";
-                    }
-                    else
-                    {
-                        slot.txtStatus.text = "<color=#FFD700>NOT READY YET</color>";
-                    }
+                    string statusText = isReady ? "<color=#00FF88>READY</color>" : "<color=#FFD700>NOT READY YET</color>";
+                    if (slot.txtStatus.text != statusText) slot.txtStatus.text = statusText;
                 }
 
                 if (slot.imgAvatar != null)
@@ -190,12 +186,12 @@ namespace OUTBREAK.Lobby
                 var slot = playerSlots[i];
                 if (slot.txtPlayerName != null)
                 {
-                    slot.txtPlayerName.text = "WAITING...";
+                    if (slot.txtPlayerName.text != "WAITING...") slot.txtPlayerName.text = "WAITING...";
                     slot.txtPlayerName.color = new Color(0.7f, 0.7f, 0.7f, 0.5f);
                 }
                 if (slot.txtStatus != null)
                 {
-                    slot.txtStatus.text = "";
+                    if (slot.txtStatus.text != "") slot.txtStatus.text = "";
                     slot.txtStatus.gameObject.SetActive(false);
                 }
                 if (slot.imgAvatar != null)

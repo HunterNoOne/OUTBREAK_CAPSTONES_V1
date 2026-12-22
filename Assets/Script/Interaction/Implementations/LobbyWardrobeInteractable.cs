@@ -13,6 +13,8 @@ namespace OUTBREAK.Interaction
         [SerializeField] private float fallbackInteractRadius = 3.2f;
 
         private PlayerController _cachedLocalPlayer;
+        private Camera _cachedMainCamera;
+        private float _nextModalSearchTime;
 
         public InteractType InteractionType => InteractType.Instant;
         public float HoldDuration => 0f;
@@ -89,13 +91,22 @@ namespace OUTBREAK.Interaction
                 }
             }
 
-            return Camera.main != null ? Camera.main.transform : null;
+            Camera mainCam = _cachedMainCamera != null && _cachedMainCamera.isActiveAndEnabled
+                ? _cachedMainCamera
+                : (_cachedMainCamera = Camera.main);
+            return mainCam != null ? mainCam.transform : null;
         }
 
         private LobbyCharacterSelectModal ResolveModal()
         {
             if (characterSelectModal != null) return characterSelectModal;
-            if (LobbyCharacterSelectModal.Instance != null) return LobbyCharacterSelectModal.Instance;
+            if (LobbyCharacterSelectModal.Instance != null)
+            {
+                characterSelectModal = LobbyCharacterSelectModal.Instance;
+                return characterSelectModal;
+            }
+            if (Time.unscaledTime < _nextModalSearchTime) return null;
+            _nextModalSearchTime = Time.unscaledTime + 1.0f;
             characterSelectModal = FindAnyObjectByType<LobbyCharacterSelectModal>(FindObjectsInactive.Include);
             return characterSelectModal;
         }

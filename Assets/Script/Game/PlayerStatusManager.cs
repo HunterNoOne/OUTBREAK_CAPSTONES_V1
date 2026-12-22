@@ -21,12 +21,34 @@ namespace OUTBREAK.Game
         // Event để UI lắng nghe khi danh sách Buff/Debuff thay đổi
         public System.Action<List<StatusData>> OnActiveStatusesChanged;
         
+        private static readonly NetworkString<_32> EmptyStatusId = default;
+
         private ChangeDetector _changeDetector;
         private float _coughTimer = 0f;
+        private Camera _cachedMainCamera;
+        private PlayerCamera _cachedPlayerCamera;
+        private OUTBREAK.Game.PlayerState _cachedPlayerState;
+        private PlayerStamina _cachedPlayerStamina;
+        private AudioSource _cachedAudioSource;
+        private bool _hasFever;
+        private bool _hasCachedFever;
+        private readonly Dictionary<string, StatusData> _statusLookup = new Dictionary<string, StatusData>();
+        private int _statusLookupSourceCount = -1;
+        private readonly List<StatusData> _notifyScratch = new List<StatusData>(8);
+
+        private void Awake()
+        {
+            _cachedPlayerCamera = GetComponent<PlayerCamera>();
+            _cachedPlayerState = GetComponent<OUTBREAK.Game.PlayerState>();
+            _cachedPlayerStamina = GetComponent<PlayerStamina>();
+            _cachedAudioSource = GetComponent<AudioSource>();
+        }
 
         public override void Spawned()
         {
             _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
+            _hasFever = HasStatusId("fever");
+            _hasCachedFever = true;
             // Cập nhật UI lần đầu khi vừa spawn
             NotifyUI();
         }
@@ -37,6 +59,8 @@ namespace OUTBREAK.Game
             {
                 if (change == nameof(ActiveStatuses))
                 {
+                    _hasFever = HasStatusId("fever");
+                    _hasCachedFever = true;
                     NotifyUI();
                 }
             }
@@ -44,14 +68,21 @@ namespace OUTBREAK.Game
             // Hiệu ứng chóng mặt (Fever) cho người chơi local (InputAuthority)
             if (HasInputAuthority)
             {
-                Camera mainCam = Camera.main;
+                Camera mainCam = _cachedMainCamera != null && _cachedMainCamera.isActiveAndEnabled
+                    ? _cachedMainCamera
+                    : (_cachedMainCamera = Camera.main);
                 if (mainCam != null)
                 {
-                    PlayerCamera pCam = GetComponent<PlayerCamera>();
-                    if (HasStatusId("fever"))
+                    PlayerCamera pCam = _cachedPlayerCamera != null ? _cachedPlayerCamera : (_cachedPlayerCamera = GetComponent<PlayerCamera>());
+                    if (!_hasCachedFever)
+                    {
+                        _hasFever = HasStatusId("fever");
+                        _hasCachedFever = true;
+                    }
+                    if (_hasFever)
                     {
                         // Lắc nhẹ Camera (FOV hoặc Rotation) để tạo cảm giác chóng mặt
-                        float wobbleFOV = Mathf.Sin(Time.time * 3f) * 2f; 
+                        float wobbleFOV = Mathf.Sin(Time.time * 3f) * 2f;
                         if (pCam != null) pCam.AdditionalFOV = wobbleFOV;
                         else mainCam.fieldOfView = Mathf.Lerp(mainCam.fieldOfView, 60f + wobbleFOV, Time.deltaTime * 5f);
                     }
@@ -65,30 +96,49 @@ namespace OUTBREAK.Game
             }
         }
 
+        private StatusData FindStatusData(string statusId)
+        {
+            if (string.IsNullOrEmpty(statusId) || allStatuses == null) return null;
+            if (_statusLookupSourceCount != allStatuses.Count)
+            {
+                _statusLookup.Clear();
+                for (int i = 0; i < allStatuses.Count; i++)
+                {
+                    var item = allStatuses[i];
+                    if (item != null && !string.IsNullOrEmpty(item.statusId) && !_statusLookup.ContainsKey(item.statusId))
+                        _statusLookup.Add(item.statusId, item);
+                }
+                _statusLookupSourceCount = allStatuses.Count;
+            }
+            return _statusLookup.TryGetValue(statusId, out var found) ? found : null;
+        }
+
         private void NotifyUI()
         {
             if (OnActiveStatusesChanged == null) return;
-            
-            List<StatusData> currentList = new List<StatusData>();
+
+            _notifyScratch.Clear();
             for (int i = 0; i < ActiveStatuses.Length; i++)
             {
+                if (ActiveStatuses[i] == EmptyStatusId) continue;
                 string sId = ActiveStatuses[i].ToString();
                 if (!string.IsNullOrEmpty(sId))
                 {
-                    var data = allStatuses.Find(x => x.statusId == sId);
-                    if (data != null) currentList.Add(data);
+                    var data = FindStatusData(sId);
+                    if (data != null) _notifyScratch.Add(data);
                 }
             }
-            OnActiveStatusesChanged.Invoke(currentList);
+            OnActiveStatusesChanged.Invoke(_notifyScratch);
         }
 
         public bool HasStatusId(string partialId)
         {
-            string lowerPartial = partialId.ToLower();
+            if (string.IsNullOrEmpty(partialId)) return false;
             for (int i = 0; i < ActiveStatuses.Length; i++)
             {
+                if (ActiveStatuses[i] == EmptyStatusId) continue;
                 string sId = ActiveStatuses[i].ToString();
-                if (!string.IsNullOrEmpty(sId) && sId.ToLower().Contains(lowerPartial))
+                if (!string.IsNullOrEmpty(sId) && sId.IndexOf(partialId, System.StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     return true;
                 }
@@ -150,10 +200,11 @@ namespace OUTBREAK.Game
             if (!HasStateAuthority) return;
             for (int i = 0; i < ActiveStatuses.Length; i++)
             {
+                if (ActiveStatuses[i] == EmptyStatusId) continue;
                 string sId = ActiveStatuses[i].ToString();
                 if (!string.IsNullOrEmpty(sId))
                 {
-                    var data = allStatuses.Find(x => x.statusId == sId);
+                    var data = FindStatusData(sId);
                     if (data != null && data.type == StatusType.Debuff)
                     {
                         ActiveStatuses.Set(i, "");
@@ -166,17 +217,18 @@ namespace OUTBREAK.Game
         public void RPC_PlayStatusSound(NetworkString<_32> statusId)
         {
             string sId = statusId.ToString();
-            var data = allStatuses.Find(x => x.statusId == sId);
+            var data = FindStatusData(sId);
             if (data != null && data.sfxClip != null)
             {
-                var audioSource = GetComponent<AudioSource>();
-                if (audioSource == null)
+                if (_cachedAudioSource == null)
+                    _cachedAudioSource = GetComponent<AudioSource>();
+                if (_cachedAudioSource == null)
                 {
-                    audioSource = gameObject.AddComponent<AudioSource>();
-                    audioSource.spatialBlend = 1f; // Âm thanh 3D (để người khác nghe thấy từ xa)
-                    audioSource.maxDistance = 20f;
+                    _cachedAudioSource = gameObject.AddComponent<AudioSource>();
+                    _cachedAudioSource.spatialBlend = 1f; // Âm thanh 3D (để người khác nghe thấy từ xa)
+                    _cachedAudioSource.maxDistance = 20f;
                 }
-                audioSource.PlayOneShot(data.sfxClip);
+                _cachedAudioSource.PlayOneShot(data.sfxClip);
             }
         }
 
@@ -185,16 +237,17 @@ namespace OUTBREAK.Game
             if (!HasStateAuthority) return;
 
             // Lấy component PlayerState có sẵn của bạn để trừ máu/hồi máu
-            var playerState = GetComponent<OUTBREAK.Game.PlayerState>();
+            var playerState = _cachedPlayerState != null ? _cachedPlayerState : (_cachedPlayerState = GetComponent<OUTBREAK.Game.PlayerState>());
             if (playerState == null) return;
 
             for (int i = 0; i < ActiveStatuses.Length; i++)
             {
+                if (ActiveStatuses[i] == EmptyStatusId) continue;
                 string sId = ActiveStatuses[i].ToString();
                 if (string.IsNullOrEmpty(sId)) continue;
 
                 // Tìm data của status này
-                var data = allStatuses.Find(x => x.statusId == sId);
+                var data = FindStatusData(sId);
                 if (data != null)
                 {
                     // 1. Logic Tăng/Giảm Máu liên tục (Hoạt động dựa trên valuePerSecond)
@@ -213,9 +266,7 @@ namespace OUTBREAK.Game
                     }
 
                     // 2. Logic đặc biệt hardcode cho 4 loại Status
-                    string idLower = data.statusId.ToLower();
-
-                    if (idLower.Contains("coughing"))
+                    if (data.statusId.IndexOf("coughing", System.StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         _coughTimer -= Runner.DeltaTime;
                         if (_coughTimer <= 0)
@@ -232,16 +283,16 @@ namespace OUTBREAK.Game
                             // if (noiseHUD != null) noiseHUD.RegisterNoise(transform.position, 10f);
                         }
                     }
-                    else if (idLower.Contains("adrenaline"))
+                    else if (data.statusId.IndexOf("adrenaline", System.StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         // Hồi thể lực liên tục (Stamina) để người chơi có thể chạy không ngừng
-                        var stamina = GetComponent<PlayerStamina>();
+                        var stamina = _cachedPlayerStamina != null ? _cachedPlayerStamina : (_cachedPlayerStamina = GetComponent<PlayerStamina>());
                         if (stamina != null)
                         {
                             stamina.RestoreStamina(25f * Runner.DeltaTime); // Hồi 25 stamina mỗi giây
                         }
                     }
-                    else if (idLower.Contains("immunity"))
+                    else if (data.statusId.IndexOf("immunity", System.StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         // Tăng đề kháng: Từ từ giảm % lây nhiễm/sát thương (Kháng vi-rút)
                         playerState.DamagePercentage = Mathf.Max(0, playerState.DamagePercentage - 1f * Runner.DeltaTime);
@@ -249,7 +300,7 @@ namespace OUTBREAK.Game
                         // Cũng có thể ép thanh Kích Động (Frenzy) giảm xuống
                         playerState.FrenzyMeter = Mathf.Max(0, playerState.FrenzyMeter - 5f * Runner.DeltaTime);
                     }
-                    else if (idLower.Contains("fever"))
+                    else if (data.statusId.IndexOf("fever", System.StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         // Bệnh sốt: Rút máu và tăng thanh Kích động (Frenzy)
                         // (Việc rút máu có thể đã chạy ở phần valuePerSecond phía trên, ở đây làm thêm hiệu ứng phụ)

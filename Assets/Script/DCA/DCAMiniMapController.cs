@@ -39,6 +39,8 @@ namespace OUTBREAK.DCA
             public Button button;
             public TextMeshProUGUI label;
             public Image background;
+            public int lastVisualState = -1; // 0=open, 1=locked, 2=cooldown
+            public int lastDisplayedSeconds = -1;
 
             public bool IsClosed => doors.Count > 0 && doors[0].IsClosed;
             public float RemainingLockdownTime => doors.Count > 0 ? doors[0].RemainingLockdownTime : 0f;
@@ -47,6 +49,14 @@ namespace OUTBREAK.DCA
         }
 
         private List<RoomUIEntry> roomUIEntries = new List<RoomUIEntry>();
+        private int _lastPowerCooldownSeconds = -1;
+        private bool _hasPowerStatusCache;
+        private bool _lastPowerOverloadState;
+        private bool _lastPowerOnCooldown;
+
+        private static readonly Color DoorLockedColor = new Color(0.85f, 0.2f, 0.2f, 0.9f);
+        private static readonly Color DoorCooldownColor = new Color(0.85f, 0.65f, 0.15f, 0.9f);
+        private static readonly Color DoorReadyColor = new Color(0.16f, 0.61f, 0.56f, 0.9f);
 
         private void Start()
         {
@@ -68,24 +78,30 @@ namespace OUTBREAK.DCA
             if (currentPowerCooldown > 0f)
             {
                 currentPowerCooldown -= Time.deltaTime;
-                if (textPowerStatus != null)
+                int roundedSec = Mathf.Max(0, Mathf.RoundToInt(currentPowerCooldown));
+                if (!_hasPowerStatusCache || !_lastPowerOnCooldown || _lastPowerCooldownSeconds != roundedSec)
                 {
-                    textPowerStatus.text = $"POWER GRID: COOLDOWN ({currentPowerCooldown:F0}s)";
-                }
-                if (btnToggleEmergencyPower != null)
-                {
-                    btnToggleEmergencyPower.interactable = false;
+                    _hasPowerStatusCache = true;
+                    _lastPowerOnCooldown = true;
+                    _lastPowerCooldownSeconds = roundedSec;
+                    if (textPowerStatus != null)
+                        textPowerStatus.text = $"POWER GRID: COOLDOWN ({roundedSec}s)";
+                    if (btnToggleEmergencyPower != null)
+                        btnToggleEmergencyPower.interactable = false;
                 }
             }
             else
             {
-                if (btnToggleEmergencyPower != null)
+                if (!_hasPowerStatusCache || _lastPowerOnCooldown || _lastPowerOverloadState != isPowerOverloadActive)
                 {
-                    btnToggleEmergencyPower.interactable = true;
-                }
-                if (textPowerStatus != null)
-                {
-                    textPowerStatus.text = isPowerOverloadActive ? "POWER GRID: ALERT ACTIVE" : "POWER GRID: NORMAL";
+                    _hasPowerStatusCache = true;
+                    _lastPowerOnCooldown = false;
+                    _lastPowerOverloadState = isPowerOverloadActive;
+                    _lastPowerCooldownSeconds = -1;
+                    if (btnToggleEmergencyPower != null)
+                        btnToggleEmergencyPower.interactable = true;
+                    if (textPowerStatus != null)
+                        textPowerStatus.text = isPowerOverloadActive ? "POWER GRID: ALERT ACTIVE" : "POWER GRID: NORMAL";
                 }
             }
         }
@@ -183,33 +199,48 @@ namespace OUTBREAK.DCA
 
         private void UpdateAllDoorButtons()
         {
-            foreach (var entry in roomUIEntries)
+            for (int i = 0; i < roomUIEntries.Count; i++)
             {
+                var entry = roomUIEntries[i];
                 if (entry == null || entry.doors.Count == 0) continue;
 
                 if (entry.IsClosed)
                 {
-                    // Đang đóng: Màu Đỏ, đếm ngược 45s
-                    if (entry.label != null)
-                        entry.label.text = $"[LOCKED 45s] {entry.roomName} ({entry.RemainingLockdownTime:F0}s)";
-                    if (entry.background != null)
-                        entry.background.color = new Color(0.85f, 0.2f, 0.2f, 0.9f); // Đỏ
+                    int sec = Mathf.Max(0, Mathf.RoundToInt(entry.RemainingLockdownTime));
+                    if (entry.lastVisualState != 1 || entry.lastDisplayedSeconds != sec)
+                    {
+                        entry.lastVisualState = 1;
+                        entry.lastDisplayedSeconds = sec;
+                        if (entry.label != null)
+                            entry.label.text = $"[LOCKED 45s] {entry.roomName} ({sec}s)";
+                        if (entry.background != null)
+                            entry.background.color = DoorLockedColor;
+                    }
                 }
                 else if (entry.RemainingCooldown > 0f)
                 {
-                    // Đang hồi chiêu: Màu Vàng
-                    if (entry.label != null)
-                        entry.label.text = $"[COOLDOWN] {entry.roomName} ({entry.RemainingCooldown:F0}s)";
-                    if (entry.background != null)
-                        entry.background.color = new Color(0.85f, 0.65f, 0.15f, 0.9f); // Vàng
+                    int sec = Mathf.Max(0, Mathf.RoundToInt(entry.RemainingCooldown));
+                    if (entry.lastVisualState != 2 || entry.lastDisplayedSeconds != sec)
+                    {
+                        entry.lastVisualState = 2;
+                        entry.lastDisplayedSeconds = sec;
+                        if (entry.label != null)
+                            entry.label.text = $"[COOLDOWN] {entry.roomName} ({sec}s)";
+                        if (entry.background != null)
+                            entry.background.color = DoorCooldownColor;
+                    }
                 }
                 else
                 {
-                    // Sẵn sàng: Màu Xanh Cyan/Teal
-                    if (entry.label != null)
-                        entry.label.text = $"[OPEN - READY] {entry.roomName}";
-                    if (entry.background != null)
-                        entry.background.color = new Color(0.16f, 0.61f, 0.56f, 0.9f); // DCA Teal
+                    if (entry.lastVisualState != 0)
+                    {
+                        entry.lastVisualState = 0;
+                        entry.lastDisplayedSeconds = -1;
+                        if (entry.label != null)
+                            entry.label.text = $"[OPEN - READY] {entry.roomName}";
+                        if (entry.background != null)
+                            entry.background.color = DoorReadyColor;
+                    }
                 }
             }
         }

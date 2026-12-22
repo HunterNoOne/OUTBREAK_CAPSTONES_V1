@@ -687,16 +687,20 @@ public class NPCCubePatrol : MonoBehaviour
     /// Tìm vị trí nấp sau một vật cản (tường, thùng, chướng ngại vật) sao cho
     /// người chơi không thể nhìn thấy NPC (Line of Sight bị che khuất).
     /// </summary>
+    private readonly Collider[] _coverOverlapBuffer = new Collider[32];
+
     private bool TryFindCoverPoint(Vector3 playerPos, out Vector3 bestCoverPos)
     {
         bestCoverPos = Vector3.zero;
-        Collider[] nearbyCols = Physics.OverlapSphere(transform.position, coverSearchRadius, obstacleLayer);
+        int colCount = Physics.OverlapSphereNonAlloc(transform.position, coverSearchRadius, _coverOverlapBuffer, obstacleLayer);
 
         float bestScore = float.MinValue;
         bool found = false;
 
-        foreach (var col in nearbyCols)
+        for (int i = 0; i < colCount; i++)
         {
+            var col = _coverOverlapBuffer[i];
+            if (col == null) continue;
             // Bỏ qua chính bản thân NPC và người chơi
             if (col.gameObject == gameObject) continue;
             if (col.transform.IsChildOf(transform)) continue;
@@ -735,6 +739,9 @@ public class NPCCubePatrol : MonoBehaviour
                 }
             }
         }
+
+        if (colCount > 0)
+            System.Array.Clear(_coverOverlapBuffer, 0, colCount);
 
         return found;
     }

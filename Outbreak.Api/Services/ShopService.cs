@@ -330,14 +330,17 @@ public sealed class ShopService : IShopService
             int newCoins = currentCoins - charItem.Price;
             unlockedChars.Add(normalizedId);
 
-            transaction.Set(userRef, new Dictionary<string, object>
+            var userUpdate = new Dictionary<string, object>
             {
-                ["uid"] = uid,
                 ["username"] = username,
                 ["coins"] = newCoins,
                 ["unlockedCharacters"] = unlockedChars,
                 ["updatedAt"] = Timestamp.GetCurrentTimestamp()
-            }, SetOptions.MergeAll);
+            };
+            if (!snap.Exists)
+                userUpdate["uid"] = uid;
+
+            transaction.Set(userRef, userUpdate, SetOptions.MergeAll);
 
             transaction.Set(txRef, new Dictionary<string, object>
             {

@@ -6,14 +6,18 @@ public sealed partial class StaminaHUD
 {
     private float _displayedHealth = 1f;
     private int _lastHealthInt = -999;
+    private PlayerState _cachedAbilityOwner;
+    private InfectedAbilityController _cachedInfectedAbility;
+    private float _lastFrenzyNormalized = -1f;
 
     private void RefreshHealthBar(bool immediate)
     {
         bool valid = playerState != null && playerState.Object != null && playerState.Object.IsValid
             && playerState.IsNetworkReady;
         bool infected = valid && playerState.IsInfected;
-        if (healthRoot != null)
-            healthRoot.SetActive(valid && !infected);
+        bool showHealthRoot = valid && !infected;
+        if (healthRoot != null && healthRoot.activeSelf != showHealthRoot)
+            healthRoot.SetActive(showHealthRoot);
         if (!valid)
             return;
 
@@ -27,8 +31,12 @@ public sealed partial class StaminaHUD
                 : Mathf.MoveTowards(_displayedHealth, infectedTarget, Time.unscaledDeltaTime * fillAnimationSpeed);
             if (UsesInfectedSkin)
             {
-                bool raging = playerState.GetComponent<InfectedAbilityController>() is InfectedAbilityController outbreak
-                    && outbreak.IsOutbreakActive;
+                if (_cachedAbilityOwner != playerState)
+                {
+                    _cachedAbilityOwner = playerState;
+                    _cachedInfectedAbility = playerState.GetComponent<InfectedAbilityController>();
+                }
+                bool raging = _cachedInfectedAbility != null && _cachedInfectedAbility.IsOutbreakActive;
                 _infectedSkin.RefreshHealth(_displayedHealth, current, maximum, playerState.IsIncapacitated, raging);
             }
             return;
@@ -97,13 +105,21 @@ public sealed partial class StaminaHUD
         float normalized = playerState != null ? Mathf.Clamp01(playerState.FrenzyMeter / 100f) : 0f;
         bool show = normalized > 0.001f;
 
-        if (frenzyBackgroundImage != null)
+        if (frenzyBackgroundImage != null && frenzyBackgroundImage.gameObject.activeSelf != show)
             frenzyBackgroundImage.gameObject.SetActive(show);
 
-        if (!show) return;
+        if (!show)
+        {
+            _lastFrenzyNormalized = 0f;
+            return;
+        }
 
-        RectTransform fillRT = frenzyFillImage.rectTransform;
-        fillRT.anchorMax = new Vector2(normalized, 1f);
+        if (Mathf.Abs(normalized - _lastFrenzyNormalized) > 0.0005f)
+        {
+            _lastFrenzyNormalized = normalized;
+            RectTransform fillRT = frenzyFillImage.rectTransform;
+            fillRT.anchorMax = new Vector2(normalized, 1f);
+        }
 
         Color color = frenzyColor;
         if (normalized >= 0.85f)

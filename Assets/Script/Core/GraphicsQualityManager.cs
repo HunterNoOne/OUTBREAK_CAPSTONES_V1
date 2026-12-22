@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
@@ -55,8 +56,11 @@ namespace OUTBREAK.Core
         public static AnisotropicFiltering CurrentAniso { get; private set; } = AnisotropicFiltering.Enable;
         public static LODDetailLevel CurrentLODDetail { get; private set; } = LODDetailLevel.Medium;
         public static AntiAliasingMode CurrentAntiAliasing { get; private set; } = AntiAliasingMode.FXAA;
+        public static float CurrentRenderScalePercent { get; private set; } = 100f;
 
         private static bool _sceneHookRegistered;
+        private static bool _dynamicResScalerRegistered;
+        private static readonly Dictionary<int, float> _originalFarClipPlanes = new Dictionary<int, float>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void InitializeGraphicsQuality()
@@ -66,7 +70,17 @@ namespace OUTBREAK.Core
                 SceneManager.sceneLoaded += OnSceneLoaded;
                 _sceneHookRegistered = true;
             }
+            EnsureDynamicResScalerRegistered();
             ApplySettingsFromPrefs();
+        }
+
+        private static void EnsureDynamicResScalerRegistered()
+        {
+            if (_dynamicResScalerRegistered) return;
+            DynamicResolutionHandler.SetDynamicResScaler(
+                () => CurrentRenderScalePercent,
+                DynamicResScalePolicyType.ReturnsPercentage);
+            _dynamicResScalerRegistered = true;
         }
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -110,6 +124,7 @@ namespace OUTBREAK.Core
 
         public static void ApplyPreset(GraphicsPreset preset, bool savePrefs = true)
         {
+            EnsureDynamicResScalerRegistered();
             CurrentPreset = preset;
             ApplyQualityLevelForPreset(preset);
 
@@ -126,6 +141,7 @@ namespace OUTBREAK.Core
                     CurrentAniso = AnisotropicFiltering.Disable;
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
                     CurrentAntiAliasing = AntiAliasingMode.None;
+                    CurrentRenderScalePercent = 65f;
                     break;
 
                 case GraphicsPreset.Low:
@@ -139,6 +155,7 @@ namespace OUTBREAK.Core
                     CurrentAniso = AnisotropicFiltering.Disable;
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
                     CurrentAntiAliasing = AntiAliasingMode.None;
+                    CurrentRenderScalePercent = 80f;
                     break;
 
                 case GraphicsPreset.Medium:
@@ -152,6 +169,7 @@ namespace OUTBREAK.Core
                     CurrentAniso = AnisotropicFiltering.Enable;
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
                     CurrentAntiAliasing = AntiAliasingMode.FXAA;
+                    CurrentRenderScalePercent = 100f;
                     break;
 
                 case GraphicsPreset.High:
@@ -165,6 +183,7 @@ namespace OUTBREAK.Core
                     CurrentAniso = AnisotropicFiltering.ForceEnable;
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
                     CurrentAntiAliasing = AntiAliasingMode.TAA;
+                    CurrentRenderScalePercent = 100f;
                     break;
 
                 case GraphicsPreset.VeryHigh:
@@ -178,6 +197,7 @@ namespace OUTBREAK.Core
                     CurrentAniso = AnisotropicFiltering.ForceEnable;
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
                     CurrentAntiAliasing = AntiAliasingMode.SMAA;
+                    CurrentRenderScalePercent = 100f;
                     break;
 
                 case GraphicsPreset.Custom:
@@ -194,11 +214,14 @@ namespace OUTBREAK.Core
 
         public static void ApplyCustomSettings(float shadowDistance, ShadowQualityLevel shadowQuality, int textureQuality, float lodBias, AnisotropicFiltering aniso, AntiAliasingMode aa, bool savePrefs = true)
         {
+            EnsureDynamicResScalerRegistered();
             CurrentPreset = GraphicsPreset.Custom;
             CurrentShadowQuality = shadowQuality;
             CurrentTextureQuality = Mathf.Clamp(textureQuality, 0, 2);
             CurrentAniso = aniso;
             CurrentAntiAliasing = aa;
+
+            ApplyQualityLevelForShadowQuality(shadowQuality);
 
             QualitySettings.shadowDistance = Mathf.Clamp(shadowDistance, 10f, 120f);
             QualitySettings.shadowCascades = shadowQuality switch
@@ -215,12 +238,37 @@ namespace OUTBREAK.Core
             else CurrentLODDetail = LODDetailLevel.High;
 
             QualitySettings.anisotropicFiltering = aniso;
+
+            if (shadowQuality == ShadowQualityLevel.Low && CurrentTextureQuality >= 2)
+                CurrentRenderScalePercent = 75f;
+            else if (shadowQuality == ShadowQualityLevel.Low && CurrentTextureQuality >= 1)
+                CurrentRenderScalePercent = 85f;
+            else
+                CurrentRenderScalePercent = 100f;
+
             ApplyHDRPVisualsToScene();
 
             if (savePrefs)
             {
                 SaveCurrentPrefs(GraphicsPreset.Custom);
             }
+        }
+
+        private static void ApplyQualityLevelForShadowQuality(ShadowQualityLevel shadowQuality)
+        {
+            if (QualitySettings.names == null || QualitySettings.names.Length == 0)
+                return;
+
+            int targetLevel = shadowQuality switch
+            {
+                ShadowQualityLevel.Low => 0,
+                ShadowQualityLevel.Medium => 1,
+                _ => 2
+            };
+
+            targetLevel = Mathf.Clamp(targetLevel, 0, QualitySettings.names.Length - 1);
+            if (QualitySettings.GetQualityLevel() != targetLevel)
+                QualitySettings.SetQualityLevel(targetLevel, applyExpensiveChanges: true);
         }
 
         private static void ApplyQualityLevelForPreset(GraphicsPreset preset)
@@ -260,10 +308,23 @@ namespace OUTBREAK.Core
 
         private static void ApplyCameraFrameSettings()
         {
-            bool enableSSAO = CurrentPreset >= GraphicsPreset.Medium;
-            bool enableSSR = CurrentPreset >= GraphicsPreset.Medium;
-            bool enableContactShadows = CurrentPreset >= GraphicsPreset.High;
-            bool enableBloom = CurrentPreset >= GraphicsPreset.Low;
+            bool isCustom = CurrentPreset == GraphicsPreset.Custom;
+            bool enableSSAO = isCustom
+                ? CurrentShadowQuality >= ShadowQualityLevel.Medium
+                : CurrentPreset >= GraphicsPreset.Medium;
+            bool enableSSR = isCustom
+                ? (CurrentShadowQuality >= ShadowQualityLevel.Medium && CurrentLODDetail >= LODDetailLevel.Medium)
+                : CurrentPreset >= GraphicsPreset.Medium;
+            bool enableContactShadows = isCustom
+                ? CurrentShadowQuality >= ShadowQualityLevel.High
+                : CurrentPreset >= GraphicsPreset.High;
+            bool enableBloom = isCustom
+                ? (CurrentShadowQuality >= ShadowQualityLevel.Medium || CurrentLODDetail >= LODDetailLevel.Medium)
+                : CurrentPreset >= GraphicsPreset.Low;
+
+            bool allowDynamicRes = CurrentRenderScalePercent < 99.5f;
+            float maxFarClip = GetMaxFarClipForCurrentSettings();
+            int uiLayerMask = LayerMask.GetMask("UI");
 
             var cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var cam in cameras)
@@ -285,7 +346,44 @@ namespace OUTBREAK.Core
 
                 hdData.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.Bloom] = true;
                 hdData.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.Bloom, enableBloom);
+
+                bool isUiOnlyCamera = uiLayerMask != 0 && (cam.cullingMask & ~uiLayerMask) == 0;
+                if (isUiOnlyCamera || cam.targetTexture != null)
+                    continue;
+
+                hdData.allowDynamicResolution = allowDynamicRes;
+
+                int camId = cam.GetInstanceID();
+                if (!_originalFarClipPlanes.TryGetValue(camId, out float originalFarClip))
+                {
+                    originalFarClip = cam.farClipPlane;
+                    _originalFarClipPlanes[camId] = originalFarClip;
+                }
+
+                float targetFarClip = float.IsPositiveInfinity(maxFarClip)
+                    ? originalFarClip
+                    : Mathf.Min(originalFarClip, maxFarClip);
+
+                if (!Mathf.Approximately(cam.farClipPlane, targetFarClip))
+                    cam.farClipPlane = targetFarClip;
             }
+        }
+
+        private static float GetMaxFarClipForCurrentSettings()
+        {
+            return CurrentPreset switch
+            {
+                GraphicsPreset.VeryLow => 180f,
+                GraphicsPreset.Low => 250f,
+                GraphicsPreset.Medium => 400f,
+                GraphicsPreset.Custom => CurrentLODDetail switch
+                {
+                    LODDetailLevel.Low => 250f,
+                    LODDetailLevel.Medium => 400f,
+                    _ => float.PositiveInfinity
+                },
+                _ => float.PositiveInfinity
+            };
         }
 
         private static void ApplyVolumeShadowSettings()

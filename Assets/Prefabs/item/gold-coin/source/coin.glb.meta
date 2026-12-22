@@ -17,7 +17,7 @@ ScriptedImporter:
     textureCountBefore: 0
     textureCountAfter: 0
   _maximumLod: 300
-  _readWriteEnabled: 1
+  _readWriteEnabled: 0
   _generateColliders: 0
   _addColliders: 0
   _swapUvs: 0
@@ -36,11 +36,11 @@ ScriptedImporter:
   _animationLoopPose: 0
   _animationLoopSettingsPerClip: 0
   _importMaterials: 1
-  _enableGpuInstancing: 0
-  _texturesReadWriteEnabled: 1
+  _enableGpuInstancing: 1
+  _texturesReadWriteEnabled: 0
   _generateMipMaps: 1
   _useSceneNameIdentifier: 1
-  _textureCompression: -50
+  _textureCompression: 50
   _gltfAsset: '<b>Generator: </b>Khronos glTF Blender I/O v1.6.16
 
     <b>Version:

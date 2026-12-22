@@ -48,6 +48,7 @@ public class InfectedCameraHintHUD : MonoBehaviour
     private float _nextStatusRefresh;
     private TMP_FontAsset _font;
     private HintMode _mode;
+    private Camera _cachedCamera;
 
     private void Awake()
     {
@@ -69,7 +70,11 @@ public class InfectedCameraHintHUD : MonoBehaviour
     private void LateUpdate()
     {
         SecurityCameraManager manager = SecurityCameraManager.Instance;
-        Camera view = Camera.main;
+        if (_cachedCamera == null || !_cachedCamera.isActiveAndEnabled)
+        {
+            _cachedCamera = Camera.main;
+        }
+        Camera view = _cachedCamera;
         _mode = ResolveMode();
         bool show = manager != null && view != null && _mode != HintMode.None
             && Cursor.lockState == CursorLockMode.Locked; // Đang mở menu/bảng thì ẩn

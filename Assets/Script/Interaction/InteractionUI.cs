@@ -48,10 +48,25 @@ namespace Outbreak.Interaction
 
         private GameObject radialRoot;
         private GameObject ringBackgroundObj;
+        private RectTransform _rootRect;
         private RectTransform radialRect;
         private LayoutElement radialLayoutElement;
         private RectTransform keycapRect;
         private TextMeshProUGUI keyLabel;
+
+        // Dirty-state caches to prevent per-frame Canvas/Layout rebuilds and TMP mesh regeneration
+        private bool _isPromptVisible;
+        private string _lastRawPromptText;
+        private bool _lastShowProgress;
+        private bool _lastCanPress = true;
+        private string _lastKey = "E";
+        private bool _hasCrosshairState;
+        private bool _lastCrosshairInteractable;
+        private bool _lastCrosshairHidden;
+        private bool _filledImageConfigured;
+        private int _lastProgressPct = -1;
+        private static bool _lobbySceneCacheInitialized;
+        private static bool _cachedIsLobbyScene;
 
         private static Sprite _cachedCircleSprite;
         private static Sprite _cachedHollowRingSprite;
@@ -173,7 +188,8 @@ namespace Outbreak.Interaction
             }
 
             rootContainer.name = "Panel_InteractionPrompt";
-            RectTransform rootRect = rootContainer.GetComponent<RectTransform>();
+            _rootRect = rootContainer.GetComponent<RectTransform>();
+            RectTransform rootRect = _rootRect;
             CenterRect(rootRect, rootRect.sizeDelta, new Vector2(0f, -120f));
 
             CanvasGroup rootCg = GetOrAddComponent<CanvasGroup>(rootContainer);
@@ -260,17 +276,29 @@ namespace Outbreak.Interaction
 
         public void SetCrosshairState(bool isInteractable)
         {
-            if (ShouldHideCrosshair())
+            bool hidden = ShouldHideCrosshair();
+            if (hidden)
             {
-                if (crosshairImage != null && crosshairImage.gameObject != null)
-                    crosshairImage.gameObject.SetActive(false);
+                if (!_hasCrosshairState || !_lastCrosshairHidden)
+                {
+                    _hasCrosshairState = true;
+                    _lastCrosshairHidden = true;
+                    if (crosshairImage != null && crosshairImage.gameObject != null && crosshairImage.gameObject.activeSelf)
+                        crosshairImage.gameObject.SetActive(false);
+                }
                 return;
             }
+
+            if (_hasCrosshairState && !_lastCrosshairHidden && _lastCrosshairInteractable == isInteractable && crosshairImage != null)
+                return;
 
             EnsureCrosshairConfigured();
 
             if (crosshairImage != null)
             {
+                _hasCrosshairState = true;
+                _lastCrosshairHidden = false;
+                _lastCrosshairInteractable = isInteractable;
                 crosshairImage.color = isInteractable ? interactableCrosshairColor : normalCrosshairColor;
                 float scale = isInteractable ? crosshairHighlightScale : 1f;
                 crosshairImage.transform.localScale = new Vector3(scale, scale, 1f);
@@ -280,22 +308,48 @@ namespace Outbreak.Interaction
         public void ShowPrompt(string text, bool showProgress = false, float initialProgress = 0f, bool canPress = true, string key = "E")
         {
             SetCrosshairState(true);
+
+            bool stateChanged = !_isPromptVisible
+                || _lastShowProgress != showProgress
+                || _lastCanPress != canPress
+                || !string.Equals(_lastKey, key, StringComparison.Ordinal)
+                || !string.Equals(_lastRawPromptText, text, StringComparison.Ordinal);
+
+            if (!stateChanged)
+            {
+                if (showProgress && progressFillImage != null)
+                {
+                    float clamped = Mathf.Clamp01(initialProgress);
+                    if (!Mathf.Approximately(progressFillImage.fillAmount, clamped))
+                        progressFillImage.fillAmount = clamped;
+                }
+                return;
+            }
+
+            _isPromptVisible = true;
+            _lastRawPromptText = text;
+            _lastShowProgress = showProgress;
+            _lastCanPress = canPress;
+            _lastKey = key;
+            _lastProgressPct = -1;
+
             SetKeyState(canPress, key);
 
             if (rootContainer != null)
             {
-                rootContainer.SetActive(true);
-                RectTransform rootRect = rootContainer.GetComponent<RectTransform>();
-                if (rootRect != null) rootRect.anchoredPosition = new Vector2(0f, -120f);
+                if (!rootContainer.activeSelf) rootContainer.SetActive(true);
+                if (_rootRect == null) _rootRect = rootContainer.GetComponent<RectTransform>();
+                if (_rootRect != null) _rootRect.anchoredPosition = new Vector2(0f, -120f);
             }
 
             if (promptText != null) promptText.text = FormatInteractionText(text);
-            if (radialRoot != null) radialRoot.SetActive(true);
-            if (ringBackgroundObj != null) ringBackgroundObj.SetActive(showProgress);
+            if (radialRoot != null && !radialRoot.activeSelf) radialRoot.SetActive(true);
+            if (ringBackgroundObj != null && ringBackgroundObj.activeSelf != showProgress) ringBackgroundObj.SetActive(showProgress);
 
             if (progressFillImage != null)
             {
-                progressFillImage.gameObject.SetActive(showProgress);
+                if (progressFillImage.gameObject.activeSelf != showProgress)
+                    progressFillImage.gameObject.SetActive(showProgress);
                 EnsureFilledImageConfigured();
                 progressFillImage.fillAmount = Mathf.Clamp01(initialProgress);
             }
@@ -312,7 +366,8 @@ namespace Outbreak.Interaction
             if (rootContainer != null)
             {
                 Canvas.ForceUpdateCanvases();
-                LayoutRebuilder.ForceRebuildLayoutImmediate(rootContainer.GetComponent<RectTransform>());
+                if (_rootRect == null) _rootRect = rootContainer.GetComponent<RectTransform>();
+                if (_rootRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(_rootRect);
             }
         }
 
@@ -321,6 +376,7 @@ namespace Outbreak.Interaction
             if (ringBackgroundObj != null && !ringBackgroundObj.activeSelf)
                 ringBackgroundObj.SetActive(true);
 
+            float clamped = Mathf.Clamp01(progress);
             if (progressFillImage != null)
             {
                 if (!progressFillImage.gameObject.activeSelf)
@@ -330,31 +386,40 @@ namespace Outbreak.Interaction
                     if (keycapRect != null) keycapRect.sizeDelta = new Vector2(28f, 28f);
                 }
                 EnsureFilledImageConfigured();
-                progressFillImage.fillAmount = Mathf.Clamp01(progress);
+                if (!Mathf.Approximately(progressFillImage.fillAmount, clamped))
+                    progressFillImage.fillAmount = clamped;
             }
 
             if (promptText != null && !string.IsNullOrEmpty(promptText.text))
             {
-                int pct = Mathf.RoundToInt(progress * 100f);
-                if (ColoredPercentRegex.IsMatch(promptText.text))
-                    promptText.text = ColoredPercentRegex.Replace(promptText.text, $"(<color=#00F5FF>{pct}%</color>)");
+                int pct = Mathf.RoundToInt(clamped * 100f);
+                if (pct != _lastProgressPct)
+                {
+                    _lastProgressPct = pct;
+                    if (ColoredPercentRegex.IsMatch(promptText.text))
+                        promptText.text = ColoredPercentRegex.Replace(promptText.text, $"(<color=#00F5FF>{pct}%</color>)");
+                }
             }
         }
 
         public void Hide()
         {
+            _isPromptVisible = false;
+            _lastRawPromptText = null;
+            _lastProgressPct = -1;
+
             SetKeyState(true);
-            if (rootContainer != null) rootContainer.SetActive(false);
-            if (ringBackgroundObj != null) ringBackgroundObj.SetActive(false);
+            if (rootContainer != null && rootContainer.activeSelf) rootContainer.SetActive(false);
+            if (ringBackgroundObj != null && ringBackgroundObj.activeSelf) ringBackgroundObj.SetActive(false);
 
             if (progressFillImage != null)
             {
-                progressFillImage.gameObject.SetActive(false);
+                if (progressFillImage.gameObject.activeSelf) progressFillImage.gameObject.SetActive(false);
                 progressFillImage.fillAmount = 0f;
             }
 
-            if (SceneManager.GetActiveScene().name.Contains("Lobby")
-                && crosshairImage != null && crosshairImage.gameObject != null)
+            if (IsInLobbyScene()
+                && crosshairImage != null && crosshairImage.gameObject != null && crosshairImage.gameObject.activeSelf)
             {
                 crosshairImage.gameObject.SetActive(false);
             }
@@ -563,14 +628,28 @@ namespace Outbreak.Interaction
             }
         }
 
+        private static bool IsInLobbyScene()
+        {
+            if (!_lobbySceneCacheInitialized)
+            {
+                _lobbySceneCacheInitialized = true;
+                _cachedIsLobbyScene = SceneManager.GetActiveScene().name.Contains("Lobby");
+                SceneManager.sceneLoaded += (scene, mode) =>
+                {
+                    _cachedIsLobbyScene = scene.name.Contains("Lobby");
+                };
+            }
+            return _cachedIsLobbyScene;
+        }
+
         private static bool ShouldHideCrosshair()
         {
-            return SceneManager.GetActiveScene().name.Contains("Lobby") || GamePauseUI.IsGamePaused;
+            return IsInLobbyScene() || GamePauseUI.IsGamePaused;
         }
 
         private void EnsureFilledImageConfigured()
         {
-            if (progressFillImage == null) return;
+            if (progressFillImage == null || _filledImageConfigured) return;
 
             if (progressFillImage.sprite == null)
                 progressFillImage.sprite = GetOrCreateHollowRingSprite(128, 62f, 44f, 1.5f);
@@ -580,6 +659,7 @@ namespace Outbreak.Interaction
             progressFillImage.fillOrigin = (int)Image.Origin360.Top;
             progressFillImage.fillClockwise = true;
             progressFillImage.color = CyanNeon;
+            _filledImageConfigured = true;
         }
 
         private static string FormatInteractionText(string text)
