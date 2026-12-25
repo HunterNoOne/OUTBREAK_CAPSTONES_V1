@@ -148,7 +148,7 @@ public static partial class AuthSecurityHelper
             ["username"]        = safeUsername,
             ["email"]           = NormalizeEmail(email),
             ["avatarUrl"]       = resolvedAvatar,
-            ["coins"]           = 1000,
+            ["coins"]           = 0,
             ["unlockedMaps"]    = new List<int> { 0 },
             ["unlockedCharacters"] = new List<string> { "kane" },
             ["totalMatches"]    = 0,

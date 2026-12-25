@@ -193,7 +193,7 @@ namespace OUTBREAK.Lobby
                 await net.ShutdownRunnerSafe();
             }
             string loginScene = FirebaseAuthManager.ResolveLoginSceneName();
-            UnityEngine.SceneManagement.SceneManager.LoadScene(loginScene);
+            OUTBREAK.Game.LoadingScreenManager.LoadSceneAsyncSafe(loginScene);
         }
     }
 }

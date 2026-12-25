@@ -140,7 +140,7 @@ public class AuthService : IAuthService
                 sessionId,
                 "Player",
                 false,
-                1000,
+                0,
                 new List<int> { 0 },
                 new List<string> { "kane" });
 
@@ -481,7 +481,7 @@ public class AuthService : IAuthService
     {
         string role = snap.TryGetValue<string>("role", out var r) && !string.IsNullOrWhiteSpace(r) ? r : "Player";
         bool isBanned = snap.TryGetValue<bool>("isBanned", out var b) && b;
-        int coins = snap.TryGetValue<int>("coins", out var c) ? c : 1000;
+        int coins = snap.TryGetValue<int>("coins", out var c) ? c : 0;
         List<int> unlockedMaps = snap.TryGetValue<List<int>>("unlockedMaps", out var um) && um != null
             ? um
             : new List<int> { 0 };

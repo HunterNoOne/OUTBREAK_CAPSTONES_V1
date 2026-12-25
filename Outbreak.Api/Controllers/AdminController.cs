@@ -180,7 +180,7 @@ public class AdminController : ControllerBase
                 username    = username,
                 email       = email,
                 avatarUrl   = doc.TryGetValue<string>("avatarUrl", out var a) ? a : "",
-                coins        = ReadInt(doc, "coins", 1000),
+                coins        = ReadInt(doc, "coins", 0),
                 totalMatches = ReadInt(doc, "totalMatches", 0),
                 totalWins    = ReadInt(doc, "totalWins", 0),
                 role        = userRole,

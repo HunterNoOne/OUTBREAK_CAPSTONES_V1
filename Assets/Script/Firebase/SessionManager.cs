@@ -230,6 +230,6 @@ public class SessionManager : MonoBehaviour
 
         string targetScene = FirebaseAuthManager.ResolveLoginSceneName(loginSceneName);
         Debug.Log($"[SessionManager] Loading {targetScene} scene...");
-        SceneManager.LoadScene(targetScene);
+        OUTBREAK.Game.LoadingScreenManager.LoadSceneAsyncSafe(targetScene);
     }
 }

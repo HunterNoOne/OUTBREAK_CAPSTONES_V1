@@ -133,7 +133,7 @@ public sealed class ShopService : IShopService
             if (!snap.Exists)
                 return new PurchaseMapResponse(false, "User profile not found. Please log in again.", 0, new List<int>());
 
-            int currentCoins = ReadInt(snap, "coins", 1000);
+            int currentCoins = ReadInt(snap, "coins", 0);
             string username = snap.TryGetValue<string>("username", out var uname) && !string.IsNullOrWhiteSpace(uname)
                 ? uname
                 : uid;
@@ -305,7 +305,7 @@ public sealed class ShopService : IShopService
         var result = await _db.RunTransactionAsync(async transaction =>
         {
             DocumentSnapshot snap = await transaction.GetSnapshotAsync(userRef, ct);
-            int currentCoins = snap.Exists ? ReadInt(snap, "coins", 1000) : 1000;
+            int currentCoins = snap.Exists ? ReadInt(snap, "coins", 0) : 0;
             string username = snap.Exists && snap.TryGetValue<string>("username", out var uname) && !string.IsNullOrWhiteSpace(uname)
                 ? uname
                 : uid;

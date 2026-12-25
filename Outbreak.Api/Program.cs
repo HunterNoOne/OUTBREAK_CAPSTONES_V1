@@ -6,6 +6,7 @@ using Outbreak.Api.Services;
 using Outbreak.Api.Services.Session;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -128,20 +129,47 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
+static string ResolveClientRateLimitKey(HttpContext httpContext)
+{
+    if (httpContext.Request.Headers.TryGetValue("CF-Connecting-IP", out var cfIp) &&
+        !string.IsNullOrWhiteSpace(cfIp))
+    {
+        return cfIp.ToString().Trim();
+    }
+
+    if (httpContext.Request.Headers.TryGetValue("X-Forwarded-For", out var xff) &&
+        !string.IsNullOrWhiteSpace(xff))
+    {
+        var firstIp = xff.ToString().Split(',')[0].Trim();
+        if (!string.IsNullOrEmpty(firstIp))
+            return firstIp;
+    }
+
+    return httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+}
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = async (context, cancellationToken) =>
     {
+        context.HttpContext.Response.Headers.RetryAfter = "15";
         context.HttpContext.Response.ContentType = "application/json";
         await context.HttpContext.Response.WriteAsJsonAsync(
-            new { error = "Quá nhiều yêu cầu. Vui lòng thử lại sau." },
+            new { error = "Quá nhiều yêu cầu. Vui lòng thử lại sau ít giây." },
             cancellationToken);
     };
 
     options.AddPolicy("auth-otp", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: ResolveClientRateLimitKey(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
@@ -151,10 +179,10 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy("auth-general", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            partitionKey: ResolveClientRateLimitKey(httpContext),
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 20,
+                PermitLimit = 30,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
@@ -184,6 +212,8 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 app.UseCors("AllowAdminWeb");
 
@@ -236,6 +266,15 @@ app.UseStaticFiles(new StaticFileOptions
 });
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapGet("/api/health", () => Results.Ok(new
+{
+    status = "ok",
+    service = "outbreak-api",
+    utc = DateTime.UtcNow
+})).DisableRateLimiting();
+
+app.MapMethods("/api/health", new[] { "HEAD" }, () => Results.Ok()).DisableRateLimiting();
 
 app.MapControllers();
 

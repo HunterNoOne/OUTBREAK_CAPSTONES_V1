@@ -1,0 +1,170 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.17">
+  <diagram id="backend-warmup-auth-seq" name="Backend Cold-Start Warmup &amp; Auth Flow">
+    <mxGraphModel dx="1300" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Participants -->
+        <mxCell id="p_player" value="player" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="65" y="30" width="30" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="p_login_ui" value="loginUI:LoginUIController" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;size=40;" vertex="1" parent="1">
+          <mxGeometry x="180" y="40" width="165" height="660" as="geometry" />
+        </mxCell>
+        <mxCell id="p_auth_mgr" value="authMgr:FirebaseAuthManager" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;size=40;" vertex="1" parent="1">
+          <mxGeometry x="405" y="40" width="185" height="660" as="geometry" />
+        </mxCell>
+        <mxCell id="p_api_mgr" value="apiMgr:ApiManager" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;size=40;" vertex="1" parent="1">
+          <mxGeometry x="650" y="40" width="150" height="660" as="geometry" />
+        </mxCell>
+        <mxCell id="p_health" value="api:OutbreakApi" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;size=40;" vertex="1" parent="1">
+          <mxGeometry x="875" y="40" width="150" height="660" as="geometry" />
+        </mxCell>
+        <mxCell id="p_cf" value=":CloudflareRenderProxy" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1145" y="30" width="30" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Actor Lifelines -->
+        <mxCell id="l_player" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;dashPattern=6 6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="80" y="105" as="sourcePoint" />
+            <mxPoint x="80" y="700" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="l_cf" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;dashPattern=6 6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1160" y="105" as="sourcePoint" />
+            <mxPoint x="1160" y="700" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Activation Bars -->
+        <mxCell id="a_player" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="75" y="125" width="10" height="535" as="geometry" />
+        </mxCell>
+        <mxCell id="a_ui" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="257" y="130" width="10" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="a_api_warm" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="720" y="160" width="10" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="a_cf_warm" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1155" y="185" width="10" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="a_health" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="945" y="215" width="10" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="a_auth" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="492" y="365" width="10" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="a_api_post" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="720" y="395" width="10" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="a_api_self" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="725" y="425" width="10" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="a_api_backend" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="945" y="485" width="10" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- Messages -->
+        <mxCell id="m1" value="1: OpenLoginScene()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="85" y="135" as="sourcePoint" />
+            <mxPoint x="257" y="135" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="2: ready:=WarmUpBackendAsync()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="267" y="165" as="sourcePoint" />
+            <mxPoint x="720" y="165" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="3: GET /api/health (single-flight, 55s timeout)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="730" y="190" as="sourcePoint" />
+            <mxPoint x="1155" y="190" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="4: Wake container &amp; forward GET /api/health" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1155" y="225" as="sourcePoint" />
+            <mxPoint x="955" y="225" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m5" value="5: 200 OK {status:&quot;ok&quot;} (No RateLimit)" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="955" y="265" as="sourcePoint" />
+            <mxPoint x="1155" y="265" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m6" value="6: 200 OK" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1155" y="295" as="sourcePoint" />
+            <mxPoint x="730" y="295" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m7" value="7: ready=true (cache 300s)" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="720" y="325" as="sourcePoint" />
+            <mxPoint x="267" y="325" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="m8" value="8: Click Login / Google Login" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="85" y="355" as="sourcePoint" />
+            <mxPoint x="257" y="355" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="9: LoginWithGoogle() / LoginWithEmail()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="267" y="370" as="sourcePoint" />
+            <mxPoint x="492" y="370" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m10" value="10: SendJsonPostAsync(url, body)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="502" y="400" as="sourcePoint" />
+            <mxPoint x="720" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m11" value="11: Await in-flight WarmUp &amp; check CF 429 cooldown" style="edgeStyle=orthogonalEdgeStyle;html=1;align=left;spacingLeft=6;endArrow=block;endFill=1;rounded=0;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="730" y="418" as="sourcePoint" />
+            <mxPoint x="735" y="445" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="765" y="418" />
+              <mxPoint x="765" y="445" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m12" value="12: POST /api/auth/google (X-Forwarded-For IP rate-limit)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="730" y="490" as="sourcePoint" />
+            <mxPoint x="945" y="490" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m13" value="13: 200 OK UserProfileDto(coins, unlockedMaps, unlockedCharacters)" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="945" y="565" as="sourcePoint" />
+            <mxPoint x="730" y="565" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m14" value="14: (success, profile)" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="720" y="600" as="sourcePoint" />
+            <mxPoint x="502" y="600" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="m15" value="15: OnLoginSuccess(profile)" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;strokeColor=#000000;fontColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="492" y="630" as="sourcePoint" />
+            <mxPoint x="267" y="630" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

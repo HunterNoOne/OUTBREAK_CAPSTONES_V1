@@ -209,7 +209,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                 Debug.Log($"[NetWorkManager] Đang chuyển về Scene Sảnh an toàn: '{safeLobbyScene}' (từ scene '{activeScene}')...");
                 try
                 {
-                    UnityEngine.SceneManagement.SceneManager.LoadScene(safeLobbyScene);
+                    OUTBREAK.Game.LoadingScreenManager.LoadSceneAsyncSafe(safeLobbyScene);
                 }
                 catch (Exception ex)
                 {
@@ -375,8 +375,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         runner.ProvideInput = true;
         runner.AddCallbacks(this);
 
-        // Gắn NetworkSceneManagerDefault trực tiếp lên RunnerSession để đảm bảo dọn sạch khi kết thúc phiên
-        runnerObj.AddComponent<NetworkSceneManagerDefault>();
+        // Gắn OutbreakNetworkSceneManager trực tiếp lên RunnerSession để báo tiến độ tải thực tế & dọn sạch khi kết thúc phiên
+        runnerObj.AddComponent<OUTBREAK.Game.OutbreakNetworkSceneManager>();
 
         // Xóa component NetworkSceneManagerDefault cũ trên NetWorkManager singleton nếu còn sót
         var oldSm = GetComponent<NetworkSceneManagerDefault>();
@@ -685,7 +685,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         string safeLobbyScene = ResolveSafeLobbyScene();
         if (!activeScene.Contains("Lobby", StringComparison.OrdinalIgnoreCase) && !activeScene.Equals(safeLobbyScene, StringComparison.OrdinalIgnoreCase))
         {
-            UnityEngine.SceneManagement.SceneManager.LoadScene(safeLobbyScene);
+            OUTBREAK.Game.LoadingScreenManager.LoadSceneAsyncSafe(safeLobbyScene);
         }
     }
 
@@ -738,8 +738,20 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         // Trong Lobby: Cho phép di chuyển nếu đã vào phòng
         bool isInRoomLobby = (OUTBREAK.Lobby.LobbyCoordinator.Instance != null && OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom);
         bool isLobbyBlocked = isLobbyScene && (!isInRoomLobby || isTypingInInput);
-        if (isLobbyBlocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen || QuizUIController.IsQuizOpen || OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen)
+        bool isPreMatchLocked = !isLobbyScene && Outbreak.Game.MatchFlowManager.IsMovementLockedGlobally();
+        if (isLobbyBlocked || isPreMatchLocked || OUTBREAK.UI.GamePauseUI.IsGamePaused || Outbreak.UI.InventoryUIManager.IsBagOpen || Outbreak.Crafting.CraftingUI.IsOpen || QuizUIController.IsQuizOpen || OUTBREAK.DCA.DCATabletScreenController.IsTabletOpen)
         {
+            // Vẫn gửi Yaw/Pitch của camera để người chơi xoay chuột quan sát trong lúc Briefing
+            if (PlayerCamera.CurrentYaws.TryGetValue(runner, out float lockedYaw))
+                data.Yaw = lockedYaw;
+            else
+                data.Yaw = PlayerCamera.CurrentYaw;
+
+            if (PlayerCamera.CurrentPitchs.TryGetValue(runner, out float lockedPitch))
+                data.Pitch = lockedPitch;
+            else
+                data.Pitch = PlayerCamera.CurrentPitch;
+
             _pendingInfectedButtons = 0;
             input.Set(data);
             return;
@@ -909,13 +921,24 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         Debug.Log($"[NetWorkManager] OnSceneLoadDone: {currentScene} (IsServer: {runner.IsServer})");
         OUTBREAK.Core.OutbreakLog.NetworkSceneLoadDone(currentScene, runner != null && runner.IsServer);
 
-        // Hide loading screen smoothly
-        OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.5f);
-
         bool isLobby = IsLobbyScene(currentScene);
         if (isLobby)
         {
             ResetMatchStateForLobby();
+            // Về Lobby không có MatchFlowManager load barrier → tắt loading screen ngay sau khi scene xong
+            OUTBREAK.Game.LoadingScreenManager.Instance?.SetProgress(1f, "Lobby ready!");
+            OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.25f, ignoreMinDisplayTime: true);
+        }
+        else
+        {
+            // Vào Gameplay map: giữ màn hình Loading mở ở mức 75% để MatchFlowManager chạy warm-up & đồng bộ Host-Client
+            OUTBREAK.Game.LoadingScreenManager.Instance?.SetProgress(0.75f, "Spawning players & initializing match...");
+
+            // Fallback an toàn: nếu map test không đặt MatchFlowManager thì vẫn tắt Loading sau 1.2s
+            if (Outbreak.Game.MatchFlowManager.Instance == null && FindFirstObjectByType<Outbreak.Game.MatchFlowManager>() == null)
+            {
+                OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.8f);
+            }
         }
 
         // Spawn player characters if we are Server/Host (cho cả Game và Lobby)
@@ -975,7 +998,15 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         OUTBREAK.Core.OutbreakLog.NetworkSceneLoadStart(currentScene);
 
-        OUTBREAK.Game.LoadingScreenManager.Instance?.ShowLoading("Entering Match...", "Preparing the combat zone and synchronizing Role positions.");
+        // OutbreakNetworkSceneManager.LoadSceneCoroutine đã gọi ShowLoading với đúng tên Scene đích;
+        // chỉ gọi fallback nếu chưa hiển thị.
+        var loading = OUTBREAK.Game.LoadingScreenManager.GetOrCreate();
+        if (loading != null && !loading.IsLoading)
+        {
+            string target = OUTBREAK.Game.OutbreakNetworkSceneManager.LastTargetSceneName;
+            var (title, desc) = OUTBREAK.Game.LoadingScreenManager.ResolveSceneLoadingCopy(target);
+            loading.ShowLoading(title, desc, useRealProgress: true);
+        }
     }
 }
 

@@ -150,7 +150,7 @@ public class SeedController : ControllerBase
                 ["username"]    = u.username,
                 ["email"]       = u.email,
                 ["avatarUrl"]   = u.avatarUrl,
-                ["coins"]        = 1000,
+                ["coins"]        = 0,
                 ["totalMatches"] = 0,
                 ["totalWins"]    = 0,
                 ["provider"]    = u.provider,

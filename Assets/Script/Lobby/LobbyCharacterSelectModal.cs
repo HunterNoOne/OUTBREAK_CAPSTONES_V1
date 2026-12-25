@@ -55,6 +55,8 @@ namespace OUTBREAK.Lobby
         private Coroutine _toastCoroutine;
         private bool _isInitialized;
         private PlayerInputLockScope _inputLockScope;
+        private PlayerController _lockedPlayer;
+        private string _equippedIdOnOpen;
 
         private void Awake()
         {
@@ -105,6 +107,7 @@ namespace OUTBREAK.Lobby
             InteractionUI.Instance?.Hide();
             AcquireInputLock();
 
+            _equippedIdOnOpen = PlayerProfileManager.GetSelectedCharacterId();
             if (txtToast != null) txtToast.gameObject.SetActive(false);
 
             RefreshUI();
@@ -118,26 +121,67 @@ namespace OUTBREAK.Lobby
             if (_studio != null) _studio.Clear();
             RestoreUnderlyingLobbyUI();
             ReleaseInputLock();
+
+            if (Application.isPlaying)
+            {
+                string currentEquippedId = PlayerProfileManager.GetSelectedCharacterId();
+                if (!string.IsNullOrEmpty(currentEquippedId) &&
+                    !string.Equals(currentEquippedId, _equippedIdOnOpen, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    ApplyPendingCharacterSwap(currentEquippedId);
+                }
+            }
+        }
+
+        private static void ApplyPendingCharacterSwap(string characterId)
+        {
+            LobbyPlayer3D.SyncLocalCharacterToNetwork(characterId);
+
+            if (NetWorkManager.Instance == null || NetWorkManager.Instance.runner == null || !NetWorkManager.Instance.runner.IsRunning)
+                return;
+
+            if (NetWorkManager.Instance.runner.IsServer)
+            {
+                NetWorkManager.Instance.RespawnPlayerWithCharacter(NetWorkManager.Instance.runner.LocalPlayer, characterId);
+            }
+            else
+            {
+                var players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+                foreach (var pc in players)
+                {
+                    if (pc != null && pc.Object != null && pc.Object.IsValid && pc.HasInputAuthority)
+                    {
+                        pc.RpcRequestCharacterChange(characterId);
+                        break;
+                    }
+                }
+            }
         }
 
         private void AcquireInputLock()
         {
             ReleaseInputLock();
-            PlayerController localPlayer = null;
+            PlayerController localPlayer = FindLocalPlayerController();
+            _lockedPlayer = localPlayer;
+            _inputLockScope = new PlayerInputLockScope(localPlayer, lockMovement: true);
+        }
+
+        private static PlayerController FindLocalPlayerController()
+        {
             var players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
             for (int i = 0; i < players.Length; i++)
             {
                 if (players[i] != null && (players[i].HasInputAuthority || players[i].Object == null || !players[i].Object.IsValid))
                 {
-                    localPlayer = players[i];
-                    break;
+                    return players[i];
                 }
             }
-            _inputLockScope = new PlayerInputLockScope(localPlayer, lockMovement: true);
+            return null;
         }
 
         private void ReleaseInputLock()
         {
+            _lockedPlayer = null;
             if (_inputLockScope != null)
             {
                 _inputLockScope.Dispose();
@@ -147,6 +191,17 @@ namespace OUTBREAK.Lobby
 
         private void Update()
         {
+            // If the local PlayerController was respawned (e.g. after Equip), re-acquire input lock on the new instance
+            // so it doesn't fight with the modal over Cursor.lockState every frame.
+            if (_lockedPlayer == null || !_lockedPlayer.gameObject.activeInHierarchy)
+            {
+                PlayerController currentLocal = FindLocalPlayerController();
+                if (currentLocal != null && currentLocal != _lockedPlayer)
+                {
+                    AcquireInputLock();
+                }
+            }
+
             if (Cursor.lockState != CursorLockMode.None || !Cursor.visible)
             {
                 Cursor.lockState = CursorLockMode.None;
@@ -325,32 +380,10 @@ namespace OUTBREAK.Lobby
             }
 
             PlayerProfileManager.SetSelectedCharacterId(_selectedDefinition.characterId);
-            LobbyPlayer3D.SyncLocalCharacterToNetwork(_selectedDefinition.characterId);
-
-            if (NetWorkManager.Instance != null && NetWorkManager.Instance.runner != null && NetWorkManager.Instance.runner.IsRunning)
-            {
-                if (NetWorkManager.Instance.runner.IsServer)
-                {
-                    NetWorkManager.Instance.RespawnPlayerWithCharacter(NetWorkManager.Instance.runner.LocalPlayer, _selectedDefinition.characterId);
-                    AcquireInputLock();
-                }
-                else
-                {
-                    var players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
-                    foreach (var pc in players)
-                    {
-                        if (pc != null && pc.Object != null && pc.Object.IsValid && pc.HasInputAuthority)
-                        {
-                            pc.RpcRequestCharacterChange(_selectedDefinition.characterId);
-                            break;
-                        }
-                    }
-                }
-            }
 
             UpdateDetailPanel();
             UpdateCardStates();
-            ShowToast($"EQUIPPED: {_selectedDefinition.displayName.ToUpperInvariant()}");
+            ShowToast($"EQUIPPED: {_selectedDefinition.displayName.ToUpperInvariant()} (CLOSE TO APPLY)");
         }
 
         private void UpdateDetailPanel()

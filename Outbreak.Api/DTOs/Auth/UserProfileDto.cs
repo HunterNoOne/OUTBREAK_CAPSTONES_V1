@@ -10,7 +10,7 @@ public record UserProfileDto(
     string SessionId = "",
     string Role = "Player",
     bool IsBanned = false,
-    int Coins = 1000,
+    int Coins = 0,
     List<int>? UnlockedMaps = null,
     List<string>? UnlockedCharacters = null
 );

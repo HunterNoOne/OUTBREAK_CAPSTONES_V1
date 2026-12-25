@@ -1,16 +1,21 @@
+using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace OUTBREAK.Game
 {
     /// <summary>
-    /// Manages the full-screen animated Loading Screen during scene transitions.
-    /// Enforces a minimum display time so the screen never disappears too quickly.
+    /// Manages the full-screen animated Loading Screen during scene transitions and multiplayer sync.
+    /// Zero runtime UI construction: loads the pre-authored Prefab at Resources/UI/LoadingScreenCanvas.
+    /// Disables Update() automatically while idle to incur zero per-frame overhead during gameplay.
     /// </summary>
     public class LoadingScreenManager : MonoBehaviour
     {
+        public const string DefaultPrefabResourcePath = "UI/LoadingScreenCanvas";
+
         public static LoadingScreenManager Instance { get; private set; }
 
         [Header("UI Components")]
@@ -22,9 +27,10 @@ namespace OUTBREAK.Game
         [SerializeField] private Slider progressBar;
 
         [Header("Timing")]
-        [SerializeField] private float fadeInDuration  = 0.4f;
-        [SerializeField] private float fadeOutDuration = 0.6f;
-        [SerializeField] private float minDisplayTime  = 2.5f; // Minimum seconds the screen stays fully visible
+        [SerializeField] private float fadeInDuration  = 0.3f;
+        [SerializeField] private float fadeOutDuration = 0.5f;
+        [SerializeField] private float minDisplayTime  = 1.2f;
+        [SerializeField] private float progressSmoothSpeed = 3.5f;
 
         private static readonly string[] Tips = new[]
         {
@@ -38,8 +44,42 @@ namespace OUTBREAK.Game
         };
 
         private Coroutine _fadeCoroutine;
-        private bool _isLoading = false;
-        private float _showTime = 0f;
+        private Coroutine _asyncSceneCoroutine;
+        private bool _isLoading;
+        private bool _useRealProgress;
+        private float _targetProgress;
+        private float _displayedProgress;
+        private float _showTime;
+        private int _lastReportedPercent = -1;
+
+        public bool IsLoading => _isLoading;
+
+        /// <summary>
+        /// Returns the active LoadingScreenManager or instantiates the pre-authored Prefab from
+        /// <c>Assets/Resources/UI/LoadingScreenCanvas.prefab</c>. Never builds UI objects in code.
+        /// </summary>
+        public static LoadingScreenManager GetOrCreate()
+        {
+            if (Instance != null) return Instance;
+
+            var existing = FindFirstObjectByType<LoadingScreenManager>(FindObjectsInactive.Include);
+            if (existing != null)
+            {
+                Instance = existing;
+                return existing;
+            }
+
+            var prefab = Resources.Load<LoadingScreenManager>(DefaultPrefabResourcePath);
+            if (prefab == null)
+            {
+                Debug.LogWarning(
+                    $"[LoadingScreenManager] Prefab not found at 'Resources/{DefaultPrefabResourcePath}'. " +
+                    "Use menu 'Outbreak/UI Builders/Save Loading Screen Prefab' or drag LoadingScreenCanvas into Assets/Resources/UI/.");
+                return null;
+            }
+
+            return Instantiate(prefab);
+        }
 
         private void Awake()
         {
@@ -51,25 +91,11 @@ namespace OUTBREAK.Game
 
             Instance = this;
 
-            // FIX: Không được DontDestroyOnLoad(transform.root.gameObject) vì transform.root có thể là [NEW]_Canvas_Lobby!
-            // Việc mang toàn bộ [NEW]_Canvas_Lobby sang Scene Game sẽ khiến UI Lobby đè lên game.
-            // Giải pháp: Tách LoadingScreen ra một Canvas độc lập ở Root, rồi mới DontDestroyOnLoad.
+            // Prefab is expected to be a root Canvas; detach cleanly if nested inside another Canvas.
             if (transform.parent != null)
-            {
-                var standaloneCanvas = new GameObject("[LoadingScreen_Canvas]");
-                var c = standaloneCanvas.AddComponent<Canvas>();
-                c.renderMode = RenderMode.ScreenSpaceOverlay;
-                c.sortingOrder = 9999;
-                standaloneCanvas.AddComponent<CanvasScaler>();
-                standaloneCanvas.AddComponent<GraphicRaycaster>();
+                transform.SetParent(null, false);
 
-                transform.SetParent(standaloneCanvas.transform, false);
-                DontDestroyOnLoad(standaloneCanvas);
-            }
-            else
-            {
-                DontDestroyOnLoad(gameObject);
-            }
+            DontDestroyOnLoad(gameObject);
 
             if (canvasGroup == null)
                 canvasGroup = GetComponentInChildren<CanvasGroup>(true);
@@ -77,39 +103,73 @@ namespace OUTBREAK.Game
             if (canvasGroup != null)
             {
                 canvasGroup.alpha = 0f;
-                canvasGroup.gameObject.SetActive(false);
+                canvasGroup.interactable = false;
                 canvasGroup.blocksRaycasts = false;
+                // Only deactivate a child panel — never deactivate the GameObject hosting LoadingScreenManager
+                // or StartCoroutine() calls on this component will fail!
+                if (canvasGroup.gameObject != gameObject)
+                    canvasGroup.gameObject.SetActive(false);
             }
+
+            // Idle optimization: no Update() ticks while hidden.
+            enabled = false;
         }
 
         private void Update()
         {
-            if (_isLoading && spinnerIcon != null)
+            if (!_isLoading)
             {
-                spinnerIcon.Rotate(0f, 0f, -280f * Time.unscaledDeltaTime);
+                enabled = false;
+                return;
             }
 
-            // Animate progress bar slowly while loading
-            if (_isLoading && progressBar != null && progressBar.value < 0.85f)
+            if (spinnerIcon != null)
+                spinnerIcon.Rotate(0f, 0f, -280f * Time.unscaledDeltaTime);
+
+            if (progressBar != null)
             {
-                progressBar.value = Mathf.MoveTowards(progressBar.value, 0.85f, 0.12f * Time.unscaledDeltaTime);
+                if (_useRealProgress)
+                {
+                    if (!Mathf.Approximately(_displayedProgress, _targetProgress))
+                    {
+                        _displayedProgress = Mathf.MoveTowards(
+                            _displayedProgress,
+                            _targetProgress,
+                            progressSmoothSpeed * Time.unscaledDeltaTime);
+                        progressBar.value = _displayedProgress;
+                    }
+                }
+                else if (progressBar.value < 0.85f)
+                {
+                    progressBar.value = Mathf.MoveTowards(progressBar.value, 0.85f, 0.12f * Time.unscaledDeltaTime);
+                    _displayedProgress = progressBar.value;
+                }
             }
         }
 
-        public void ShowLoading(string mapTitle = "Loading Map...", string description = "")
+        public void ShowLoading(string mapTitle = "Loading...", string description = "", bool useRealProgress = false)
         {
+            if (!gameObject.activeSelf)
+                gameObject.SetActive(true);
+
             _isLoading = true;
-            _showTime  = Time.unscaledTime;
+            _useRealProgress = useRealProgress;
+            _targetProgress = 0f;
+            _displayedProgress = 0f;
+            _lastReportedPercent = -1;
+            _showTime = Time.unscaledTime;
+            enabled = true;
 
             if (canvasGroup != null)
             {
-                canvasGroup.gameObject.SetActive(true);
+                if (canvasGroup.gameObject != gameObject)
+                    canvasGroup.gameObject.SetActive(true);
                 canvasGroup.blocksRaycasts = true;
             }
 
             if (txtMapTitle != null)       txtMapTitle.text       = mapTitle;
             if (txtMapDescription != null) txtMapDescription.text = description;
-            if (txtTip != null)            txtTip.text            = Tips[Random.Range(0, Tips.Length)];
+            if (txtTip != null)            txtTip.text            = Tips[UnityEngine.Random.Range(0, Tips.Length)];
             if (progressBar != null)       progressBar.value      = 0f;
 
             if (_fadeCoroutine != null) StopCoroutine(_fadeCoroutine);
@@ -117,46 +177,154 @@ namespace OUTBREAK.Game
         }
 
         /// <summary>
-        /// Request hiding. If minimum display time hasn't elapsed yet, waits until it has.
+        /// Updates the real progress target (monotonically increasing during a loading cycle)
+        /// and optionally updates the status/description text.
         /// </summary>
-        public void HideLoading(float extraDelay = 0f)
+        public void SetProgress(float normalizedProgress, string statusText = null)
+        {
+            if (!_isLoading) return;
+            _useRealProgress = true;
+            _targetProgress = Mathf.Max(_targetProgress, Mathf.Clamp01(normalizedProgress));
+
+            if (!string.IsNullOrEmpty(statusText) && txtMapDescription != null)
+                txtMapDescription.text = statusText;
+        }
+
+        /// <summary>
+        /// Zero-GC helper for scene loading progress: only formats/updates text when integer % changes.
+        /// </summary>
+        public void SetSceneLoadProgress(float rawUnityProgress, float maxBarFraction, string statusPrefix)
+        {
+            if (!_isLoading) return;
+
+            float normalized = Mathf.Clamp01(rawUnityProgress / 0.9f);
+            _useRealProgress = true;
+            _targetProgress = Mathf.Max(_targetProgress, normalized * maxBarFraction);
+
+            int pct = Mathf.RoundToInt(normalized * 100f);
+            if (pct != _lastReportedPercent)
+            {
+                _lastReportedPercent = pct;
+                if (txtMapDescription != null)
+                    txtMapDescription.text = $"{statusPrefix} ({pct}%)";
+            }
+        }
+
+        public void SetStatus(string statusText)
+        {
+            if (!_isLoading || txtMapDescription == null || string.IsNullOrEmpty(statusText)) return;
+            txtMapDescription.text = statusText;
+        }
+
+        /// <summary>
+        /// Loads a single Unity scene asynchronously with real progress (0% -> 90% load, 90% -> 100% settle).
+        /// Falls back safely to direct SceneManager.LoadSceneAsync if the Prefab is missing.
+        /// </summary>
+        public static void LoadSceneAsyncSafe(string sceneName, string title = null, string description = null, float settleSeconds = 0.25f)
+        {
+            if (string.IsNullOrWhiteSpace(sceneName)) return;
+
+            if (string.IsNullOrEmpty(title) || string.IsNullOrEmpty(description))
+            {
+                var resolved = ResolveSceneLoadingCopy(sceneName);
+                if (string.IsNullOrEmpty(title)) title = resolved.Title;
+                if (string.IsNullOrEmpty(description)) description = resolved.Description;
+            }
+
+            var mgr = GetOrCreate();
+            if (mgr != null)
+                mgr.LoadSceneAsyncWithLoading(sceneName, title, description, settleSeconds);
+            else
+                SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+        }
+
+        public void LoadSceneAsyncWithLoading(string sceneName, string title, string description, float settleSeconds = 0.25f)
+        {
+            if (string.IsNullOrWhiteSpace(sceneName)) return;
+            if (!gameObject.activeSelf)
+                gameObject.SetActive(true);
+            if (_asyncSceneCoroutine != null) StopCoroutine(_asyncSceneCoroutine);
+            _asyncSceneCoroutine = StartCoroutine(LoadSceneAsyncRoutine(sceneName, title, description, settleSeconds));
+        }
+
+        private IEnumerator LoadSceneAsyncRoutine(string sceneName, string title, string description, float settleSeconds)
+        {
+            ShowLoading(title, description, useRealProgress: true);
+            yield return new WaitForSecondsRealtime(Mathf.Min(fadeInDuration, 0.25f));
+
+            AsyncOperation op = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+            if (op == null)
+            {
+                Debug.LogError($"[LoadingScreenManager] SceneManager.LoadSceneAsync('{sceneName}') returned null.");
+                HideLoading(0f, ignoreMinDisplayTime: true);
+                _asyncSceneCoroutine = null;
+                yield break;
+            }
+
+            while (!op.isDone)
+            {
+                SetSceneLoadProgress(op.progress, 0.90f, description);
+                yield return null;
+            }
+
+            SetProgress(0.95f, "Finalizing...");
+            if (settleSeconds > 0f)
+                yield return new WaitForSecondsRealtime(settleSeconds);
+
+            SetProgress(1f, "Ready!");
+            HideLoading(0f, ignoreMinDisplayTime: true);
+            _asyncSceneCoroutine = null;
+        }
+
+        public void HideLoading(float extraDelay = 0f, bool ignoreMinDisplayTime = false)
         {
             if (!_isLoading) return;
 
             if (_fadeCoroutine != null) StopCoroutine(_fadeCoroutine);
-            _fadeCoroutine = StartCoroutine(HideRoutine(extraDelay));
+            _fadeCoroutine = StartCoroutine(HideRoutine(extraDelay, ignoreMinDisplayTime));
         }
 
-        private IEnumerator HideRoutine(float extraDelay)
+        private IEnumerator HideRoutine(float extraDelay, bool ignoreMinDisplayTime)
         {
-            // Fill progress bar to 100% quickly
+            _targetProgress = 1f;
             if (progressBar != null)
             {
                 float start = progressBar.value;
                 float elapsed = 0f;
-                while (elapsed < 0.4f)
+                while (elapsed < 0.3f)
                 {
                     elapsed += Time.unscaledDeltaTime;
-                    progressBar.value = Mathf.Lerp(start, 1f, elapsed / 0.4f);
+                    progressBar.value = Mathf.Lerp(start, 1f, elapsed / 0.3f);
                     yield return null;
                 }
                 progressBar.value = 1f;
             }
 
-            // Enforce minimum display time
-            float timeSinceShow  = Time.unscaledTime - _showTime;
-            float remainingWait  = Mathf.Max(0f, minDisplayTime - timeSinceShow) + extraDelay;
-            if (remainingWait > 0f)
-                yield return new WaitForSecondsRealtime(remainingWait);
+            if (!ignoreMinDisplayTime)
+            {
+                float timeSinceShow = Time.unscaledTime - _showTime;
+                float remainingWait = Mathf.Max(0f, minDisplayTime - timeSinceShow) + extraDelay;
+                if (remainingWait > 0f)
+                    yield return new WaitForSecondsRealtime(remainingWait);
+            }
+            else if (extraDelay > 0f)
+            {
+                yield return new WaitForSecondsRealtime(extraDelay);
+            }
 
-            // Fade out
             yield return FadeCanvasGroup(0f, fadeOutDuration);
 
             _isLoading = false;
+            _useRealProgress = false;
+            _lastReportedPercent = -1;
+            enabled = false;
+
             if (canvasGroup != null)
             {
-                canvasGroup.gameObject.SetActive(false);
+                canvasGroup.interactable = false;
                 canvasGroup.blocksRaycasts = false;
+                if (canvasGroup.gameObject != gameObject)
+                    canvasGroup.gameObject.SetActive(false);
             }
         }
 
@@ -175,6 +343,26 @@ namespace OUTBREAK.Game
             }
 
             canvasGroup.alpha = targetAlpha;
+        }
+
+        public static (string Title, string Description) ResolveSceneLoadingCopy(string sceneName)
+        {
+            if (string.IsNullOrWhiteSpace(sceneName))
+                return ("Loading...", "Preparing environment...");
+
+            if (sceneName.IndexOf("Lobby", StringComparison.OrdinalIgnoreCase) >= 0)
+                return ("Returning to Lobby...", "Loading lobby and synchronizing profile...");
+
+            if (sceneName.IndexOf("Login", StringComparison.OrdinalIgnoreCase) >= 0)
+                return ("Signing Out...", "Returning to login screen...");
+
+            if (sceneName.IndexOf("Map_bio", StringComparison.OrdinalIgnoreCase) >= 0)
+                return ("Map 1: Medical Facility", "Loading bio-containment facility...");
+
+            if (sceneName.IndexOf("Forest", StringComparison.OrdinalIgnoreCase) >= 0)
+                return ("Map 2: The Forest", "Loading quarantine forest...");
+
+            return ($"Loading {sceneName}...", "Preparing the combat zone...");
         }
     }
 }

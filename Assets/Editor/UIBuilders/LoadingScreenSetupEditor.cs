@@ -81,5 +81,27 @@ public class LoadingScreenSetupEditor
         
         Debug.Log("<color=green>Đã tạo thành công Loading Screen Canvas! Hãy kiểm tra Hierarchy.</color>");
     }
+
+    [MenuItem("Outbreak/UI Builders/Save Loading Screen Prefab (Resources)", false, 21)]
+    public static void SaveLoadingScreenPrefab()
+    {
+        var manager = Object.FindFirstObjectByType<LoadingScreenManager>(FindObjectsInactive.Include);
+        if (manager == null)
+        {
+            Debug.LogWarning("[LoadingScreenSetupEditor] Không tìm thấy LoadingScreenManager trong Scene hiện tại. Hãy mở Trieu_Lobby_V3 hoặc chạy 'Setup Loading Screen UI' trước.");
+            return;
+        }
+
+        const string folder = "Assets/Resources/UI";
+        if (!AssetDatabase.IsValidFolder("Assets/Resources"))
+            AssetDatabase.CreateFolder("Assets", "Resources");
+        if (!AssetDatabase.IsValidFolder(folder))
+            AssetDatabase.CreateFolder("Assets/Resources", "UI");
+
+        string prefabPath = $"{folder}/LoadingScreenCanvas.prefab";
+        PrefabUtility.SaveAsPrefabAsset(manager.gameObject, prefabPath);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"<color=#00FFA3>[LoadingScreenSetupEditor] Đã lưu Prefab chuẩn tại: {prefabPath}</color>");
+    }
 }
 #endif

@@ -348,6 +348,7 @@
     <Compile Include="Assets\Script\UI\SurvivorVictoryUI.cs" />
     <Compile Include="Assets\Polytope Studio\Lowpoly_Demos\Environment_Free\Helpers\PT_PlayerMovement.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_TC07_1_GeneratorProgression.cs" />
+    <Compile Include="Assets\Script\Game\OutbreakNetworkSceneManager.cs" />
     <Compile Include="Assets\Script\Infected\InfectedAnimatorResolver.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyRoomActionsModule.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Exposure.cs" />

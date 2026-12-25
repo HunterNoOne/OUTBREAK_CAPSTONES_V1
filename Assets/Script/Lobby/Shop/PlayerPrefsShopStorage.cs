@@ -10,7 +10,7 @@ namespace OUTBREAK.Lobby.Shop
     {
         private readonly int _defaultStartingCoins;
 
-        public PlayerPrefsShopStorage(int defaultStartingCoins = 1000)
+        public PlayerPrefsShopStorage(int defaultStartingCoins = 0)
         {
             _defaultStartingCoins = defaultStartingCoins;
         }

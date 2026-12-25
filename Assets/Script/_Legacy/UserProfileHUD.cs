@@ -102,7 +102,7 @@ public class UserProfileHUD : MonoBehaviour
         else
         {
             if (eloRatingText != null)
-                eloRatingText.text = "Coins: 1,000";
+                eloRatingText.text = "Coins: 0";
         }
     }
 

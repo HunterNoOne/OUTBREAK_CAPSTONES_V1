@@ -177,6 +177,15 @@ public class FirebaseAuthManager : MonoBehaviour
                     OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message) ? message : "Tài khoản này đã bị khóa.");
                     return;
                 }
+
+                long statusCode = ApiManager.Instance.LastAuthStatusCode;
+                if (statusCode == 429 || statusCode == 502 || statusCode == 503 || statusCode == 504)
+                {
+                    OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message)
+                        ? message
+                        : "Máy chủ đang khởi động hoặc giới hạn truy cập (429). Vui lòng đợi vài giây rồi đăng nhập lại.");
+                    return;
+                }
             }
 
             if (_firebaseReady && _auth != null)
@@ -287,6 +296,15 @@ public class FirebaseAuthManager : MonoBehaviour
                 {
                     try { _auth?.SignOut(); } catch { }
                     OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message) ? message : "Tài khoản này đã bị khóa.");
+                    return;
+                }
+
+                long googleStatusCode = ApiManager.Instance.LastAuthStatusCode;
+                if (googleStatusCode == 429 || googleStatusCode == 502 || googleStatusCode == 503 || googleStatusCode == 504)
+                {
+                    OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message)
+                        ? message
+                        : "Máy chủ đang khởi động hoặc giới hạn truy cập (429). Vui lòng đợi vài giây rồi thử lại.");
                     return;
                 }
             }
