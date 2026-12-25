@@ -7,7 +7,7 @@ public class MatchHistoryService : IMatchHistoryService
 {
     private const string MatchCollection = "match_history";
     private const string UserCollection = "users";
-    private const int DefaultCoins = 1000;
+    private const int DefaultCoins = 0;
     private const int MinLimit = 1;
     private const int MaxPlayerLimit = 50;
     private const int MaxAdminLimit = 200;

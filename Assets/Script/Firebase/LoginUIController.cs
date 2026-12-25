@@ -96,6 +96,7 @@ public class LoginUIController : MonoBehaviour
         FirebaseAuthManager.OnPasswordResetSuccess    += HandlePasswordResetSuccess;
         FirebaseAuthManager.OnPasswordResetFailed     += HandleForgotAuthFailed;
         SessionManager.OnSessionKicked                += HandleSessionKicked;
+        ApiManager.OnBackendStatusHint                += HandleBackendStatusHint;
     }
 
     private void OnDisable()
@@ -111,6 +112,7 @@ public class LoginUIController : MonoBehaviour
         FirebaseAuthManager.OnPasswordResetSuccess    -= HandlePasswordResetSuccess;
         FirebaseAuthManager.OnPasswordResetFailed     -= HandleForgotAuthFailed;
         SessionManager.OnSessionKicked                -= HandleSessionKicked;
+        ApiManager.OnBackendStatusHint                -= HandleBackendStatusHint;
     }
 
     public void UpdateLoginEmailPlaceholder()
@@ -248,6 +250,12 @@ public class LoginUIController : MonoBehaviour
     {
         SetStatus(reason, Color.red);
         SetButtonsInteractable(true);
+    }
+
+    private void HandleBackendStatusHint(string hint)
+    {
+        if (string.IsNullOrWhiteSpace(hint)) return;
+        SetStatus(hint, ColorInfo);
     }
 
     private void OnLoginSubmitClicked()
@@ -505,7 +513,10 @@ public class LoginUIController : MonoBehaviour
         yield return new WaitForSeconds(delay);
         string target = ResolveNextSceneName();
         Debug.Log($"[LoginUIController] Changing scene '{target}'...");
-        SceneManager.LoadScene(target);
+        OUTBREAK.Game.LoadingScreenManager.LoadSceneAsyncSafe(
+            target,
+            "Entering Lobby...",
+            "Loading lobby and synchronizing account...");
     }
 
     private IEnumerator AutoWarmUpBackendRoutine()
@@ -513,9 +524,20 @@ public class LoginUIController : MonoBehaviour
         yield return new WaitForSeconds(0.2f);
         if (ApiManager.Instance != null)
         {
+            if (ApiManager.Instance.IsBackendRecentlyReady())
+                yield break;
+
             var task = ApiManager.Instance.WarmUpBackendAsync();
             while (!task.IsCompleted) yield return null;
-            Debug.Log($"[LoginUIController] Backend warm-up complete: Ready={task.Result}");
+
+            bool ready = !task.IsFaulted && !task.IsCanceled && task.Result;
+            Debug.Log($"[LoginUIController] Backend warm-up complete: Ready={ready}");
+            if (ready && statusText != null &&
+                (statusText.text.StartsWith("Waking up", StringComparison.OrdinalIgnoreCase) ||
+                 statusText.text.StartsWith("Server is", StringComparison.OrdinalIgnoreCase)))
+            {
+                SetStatus("Server ready.", ColorSuccess);
+            }
         }
     }
 

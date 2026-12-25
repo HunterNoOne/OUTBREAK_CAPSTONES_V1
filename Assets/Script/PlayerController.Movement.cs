@@ -15,8 +15,12 @@ public partial class PlayerController
 
         if (!HasStateAuthority) return;
 
-        // Nếu đang bị choáng (Knockback), không nhận input di chuyển
+        // Nếu đang bị choáng (Knockback) hoặc đang ở giai đoạn Loading/Briefing đầu trận, khóa di chuyển
         bool isStunned = _stunTimeRemaining > 0f;
+        bool isPreMatchLocked = Outbreak.Game.MatchFlowManager.Instance != null
+            && Outbreak.Game.MatchFlowManager.Instance.Object != null
+            && Outbreak.Game.MatchFlowManager.Instance.Object.IsValid
+            && Outbreak.Game.MatchFlowManager.Instance.IsPreMatchMovementLocked;
         
         bool isIncapacitated = false;
         bool crawlBlockedByTier = false;
@@ -47,7 +51,7 @@ public partial class PlayerController
             : (_cachedInfectedAbilityController = (_playerState != null ? _playerState.GetComponent<InfectedAbilityController>() : null));
         bool outbreakWindup = outbreak != null && outbreak.IsOutbreakWindingUp;
         bool outbreakActive = outbreak != null && outbreak.IsOutbreakActive;
-        Vector2 moveInput = isStunned || crawlBlocked || outbreakWindup || infectedJumpLocked
+        Vector2 moveInput = isStunned || isPreMatchLocked || crawlBlocked || outbreakWindup || infectedJumpLocked
             ? Vector2.zero
             : inputData.Move;
         bool isMoving = moveInput.sqrMagnitude > 0.001f;
@@ -86,7 +90,7 @@ public partial class PlayerController
         bool jumpPressedThisTick = (bool)inputData.Jump && !_jumpInputHeld;
         _jumpInputHeld = inputData.Jump;
 
-        if (jumpPressedThisTick && isGrounded && !IsSeated && !isStunned && !isIncapacitated
+        if (jumpPressedThisTick && isGrounded && !IsSeated && !isStunned && !isPreMatchLocked && !isIncapacitated
             && !jumpBlockedByTier && !outbreakWindup)
         {
             bool isInfectedRole = _playerState != null

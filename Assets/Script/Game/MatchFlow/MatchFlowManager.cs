@@ -91,6 +91,12 @@ namespace Outbreak.Game
         [Tooltip("Số giây trở về Lobby sau khi trận kết thúc")]
         [SerializeField] private float returnToLobbyDelay = 8f;
 
+        [Header("Load Synchronization Barrier")]
+        [Tooltip("Thời gian tối đa (giây) Host chờ tất cả Client tải xong map trước khi tự động bắt đầu trận.")]
+        [SerializeField] private float loadSyncTimeoutSeconds = 25f;
+        [Tooltip("Thời gian warm-up (giây) trên từng máy sau khi spawn nhân vật/camera để ổn định FPS HDRP trước khi báo Ready.")]
+        [SerializeField] private float localWarmupSeconds = 1.2f;
+
         [Header("Match History")]
         [SerializeField] private string mapId;
         [SerializeField] private string mapName;
@@ -120,6 +126,10 @@ namespace Outbreak.Game
         [Networked] public int PhaseIndex { get; private set; }
         [Networked] public TickTimer BriefingTimer { get; private set; }
         [Networked] public TickTimer MatchTimer { get; private set; }
+        [Networked] public TickTimer LoadSyncTimer { get; private set; }
+        [Networked] public NetworkBool AllPlayersLoaded { get; private set; }
+        [Networked] public int ReadyPlayerCount { get; private set; }
+        [Networked] public int ExpectedPlayerCount { get; private set; }
         [Networked] public float ExtractionProgress { get; private set; }
         [Networked] public NetworkBool IsOvertime { get; private set; }
         [Networked] public MatchResult Result { get; private set; }
@@ -149,7 +159,26 @@ namespace Outbreak.Game
             Runner != null && MatchTimer.IsRunning ? Mathf.Max(0f, MatchTimer.RemainingTime(Runner) ?? 0f) : matchDurationSeconds;
 
         public float RemainingBriefingSeconds =>
-            Runner != null && BriefingTimer.IsRunning ? Mathf.Max(0f, BriefingTimer.RemainingTime(Runner) ?? 0f) : 0f;
+            Runner != null && AllPlayersLoaded && BriefingTimer.IsRunning
+                ? Mathf.Max(0f, BriefingTimer.RemainingTime(Runner) ?? 0f)
+                : briefingSeconds;
+
+        /// <summary>
+        /// True khi trận đấu đang ở giai đoạn khóa di chuyển/hành động (đang chờ đồng bộ tải map hoặc đang Briefing).
+        /// Người chơi vẫn có thể xoay chuột nhìn xung quanh để quan sát vị trí & đọc mục tiêu.
+        /// </summary>
+        public bool IsPreMatchMovementLocked => !AllPlayersLoaded || State == MatchState.Briefing;
+
+        public static bool IsMovementLockedGlobally()
+        {
+            if (LoadingScreenManager.Instance != null && LoadingScreenManager.Instance.IsLoading)
+                return true;
+
+            if (Instance != null && Instance.Object != null && Instance.Object.IsValid)
+                return Instance.IsPreMatchMovementLocked;
+
+            return false;
+        }
 
         private ChangeDetector _changeDetector;
         private float _survivorCheckTimer;
@@ -159,6 +188,10 @@ namespace Outbreak.Game
         private Vector3 _lastCompletedTaskPosition;
         private readonly HashSet<PlayerRef> _convertedSurvivors = new HashSet<PlayerRef>();
         private readonly HashSet<PlayerRef> _startingSurvivors = new HashSet<PlayerRef>();
+        private readonly HashSet<PlayerRef> _readyPlayers = new HashSet<PlayerRef>();
+        private bool _localReadyReported;
+        private bool _localLoadingHidden;
+        private Coroutine _localWarmupCoroutine;
 
         private void Awake()
         {
@@ -177,18 +210,119 @@ namespace Outbreak.Game
         public override void Spawned()
         {
             _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
+            _localReadyReported = false;
+            _localLoadingHidden = false;
 
             if (HasStateAuthority)
             {
+                _readyPlayers.Clear();
                 State = MatchState.Briefing;
                 PhaseIndex = -1;
                 Result = MatchResult.None;
                 EndReason = MatchEndReason.None;
-                BriefingTimer = TickTimer.CreateFromSeconds(Runner, briefingSeconds);
+                AllPlayersLoaded = false;
+                ExpectedPlayerCount = Mathf.Max(1, Runner.ActivePlayers.Count());
+                ReadyPlayerCount = 0;
+                LoadSyncTimer = TickTimer.CreateFromSeconds(Runner, loadSyncTimeoutSeconds);
+                BriefingTimer = TickTimer.None;
             }
 
             _lastStateLocal = State;
             OnFlowChanged?.Invoke();
+
+            if (_localWarmupCoroutine != null) StopCoroutine(_localWarmupCoroutine);
+            _localWarmupCoroutine = StartCoroutine(LocalWarmupAndReportReadyRoutine());
+        }
+
+        private System.Collections.IEnumerator LocalWarmupAndReportReadyRoutine()
+        {
+            var loading = LoadingScreenManager.Instance;
+            loading?.SetProgress(0.76f, "Initializing player & camera...");
+
+            // Stage 2a (76% -> 82%): Wait until LocalPlayer has spawned and is network-ready
+            float waitElapsed = 0f;
+            const float maxSpawnWait = 10f;
+            while (waitElapsed < maxSpawnWait)
+            {
+                PlayerState local = PlayerState.FindLocalPlayer(Runner);
+                if (local != null && local.IsNetworkReady)
+                    break;
+
+                waitElapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(waitElapsed / 2.5f);
+                loading?.SetProgress(Mathf.Lerp(0.76f, 0.82f, t), "Synchronizing player state...");
+                yield return null;
+            }
+
+            // Stage 2b (82% -> 90%): HDRP / shader / FPS warm-up stabilization
+            float warmupDuration = Mathf.Max(0.2f, localWarmupSeconds);
+            float warmupElapsed = 0f;
+            while (warmupElapsed < warmupDuration)
+            {
+                warmupElapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(warmupElapsed / warmupDuration);
+                loading?.SetProgress(Mathf.Lerp(0.82f, 0.90f, t), "Stabilizing map & shaders...");
+                yield return null;
+            }
+
+            if (!_localReadyReported && Object != null && Object.IsValid && Runner != null)
+            {
+                _localReadyReported = true;
+                loading?.SetProgress(0.92f, BuildWaitingStatusText());
+
+                if (HasStateAuthority)
+                    MarkPlayerReadyServer(Runner.LocalPlayer);
+                else
+                    RPC_ReportClientLoadReady(Runner.LocalPlayer);
+            }
+
+            _localWarmupCoroutine = null;
+        }
+
+        private string BuildWaitingStatusText()
+        {
+            int ready = Mathf.Max(1, ReadyPlayerCount);
+            int expected = Mathf.Max(ready, ExpectedPlayerCount);
+            return $"Waiting for players ({ready}/{expected})...";
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ReportClientLoadReady(PlayerRef player)
+        {
+            MarkPlayerReadyServer(player);
+        }
+
+        private void MarkPlayerReadyServer(PlayerRef player)
+        {
+            if (!HasStateAuthority || AllPlayersLoaded) return;
+
+            _readyPlayers.Add(player);
+            RefreshLoadSyncCountsServer();
+        }
+
+        private void RefreshLoadSyncCountsServer()
+        {
+            if (!HasStateAuthority || AllPlayersLoaded) return;
+
+            var activeSet = new HashSet<PlayerRef>(Runner.ActivePlayers);
+            _readyPlayers.RemoveWhere(p => !activeSet.Contains(p));
+
+            ExpectedPlayerCount = Mathf.Max(1, activeSet.Count);
+            ReadyPlayerCount = _readyPlayers.Count;
+
+            if (ReadyPlayerCount >= ExpectedPlayerCount)
+            {
+                CompleteLoadSyncServer("All players ready");
+            }
+        }
+
+        private void CompleteLoadSyncServer(string reason)
+        {
+            if (!HasStateAuthority || AllPlayersLoaded) return;
+
+            AllPlayersLoaded = true;
+            BriefingTimer = TickTimer.CreateFromSeconds(Runner, briefingSeconds);
+            Debug.Log($"[MatchFlow] Load Sync complete ({reason}: {ReadyPlayerCount}/{ExpectedPlayerCount}). Starting Briefing ({briefingSeconds}s).");
         }
 
         public override void FixedUpdateNetwork()
@@ -216,6 +350,16 @@ namespace Outbreak.Game
 
         private void TickBriefing()
         {
+            if (!AllPlayersLoaded)
+            {
+                RefreshLoadSyncCountsServer();
+                if (!AllPlayersLoaded && LoadSyncTimer.Expired(Runner))
+                {
+                    CompleteLoadSyncServer("Timeout reached");
+                }
+                return;
+            }
+
             if (!BriefingTimer.Expired(Runner)) return;
             if (TaskManager.Instance == null || !TaskManager.Instance.TasksIndexed) return;
 
@@ -423,10 +567,31 @@ namespace Outbreak.Game
             if (_changeDetector == null) return;
 
             bool flowChanged = false;
+            bool loadSyncChanged = false;
             foreach (string change in _changeDetector.DetectChanges(this))
             {
                 if (change == nameof(State) || change == nameof(PhaseIndex))
                     flowChanged = true;
+                if (change == nameof(AllPlayersLoaded) || change == nameof(ReadyPlayerCount) || change == nameof(ExpectedPlayerCount))
+                    loadSyncChanged = true;
+            }
+
+            if (loadSyncChanged || (AllPlayersLoaded && !_localLoadingHidden))
+            {
+                if (AllPlayersLoaded && !_localLoadingHidden)
+                {
+                    _localLoadingHidden = true;
+                    LoadingScreenManager.Instance?.SetProgress(1f, "All players ready! Entering match...");
+                    LoadingScreenManager.Instance?.HideLoading(0f, ignoreMinDisplayTime: true);
+                    flowChanged = true;
+                }
+                else if (!AllPlayersLoaded && _localReadyReported)
+                {
+                    float ratio = ExpectedPlayerCount > 0 ? (float)ReadyPlayerCount / ExpectedPlayerCount : 0f;
+                    LoadingScreenManager.Instance?.SetProgress(
+                        Mathf.Lerp(0.90f, 0.99f, ratio),
+                        BuildWaitingStatusText());
+                }
             }
 
             if (!flowChanged) return;

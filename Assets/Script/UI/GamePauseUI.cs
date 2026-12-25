@@ -254,7 +254,7 @@ namespace OUTBREAK.UI
             else
             {
                 string targetScene = Application.CanStreamedLevelBeLoaded("Trieu_Lobby_V3") ? "Trieu_Lobby_V3" : "Dat_Lobby";
-                UnityEngine.SceneManagement.SceneManager.LoadScene(targetScene);
+                OUTBREAK.Game.LoadingScreenManager.LoadSceneAsyncSafe(targetScene);
             }
         }
 

@@ -70,7 +70,7 @@ public class AuthSecurityHelperTests
         Assert.Equal("AgentZero", doc["username"]);
         Assert.Equal("agentzero@outbreak.local", doc["email"]);
         Assert.Contains("dicebear.com", (string)doc["avatarUrl"]);
-        Assert.Equal(1000, doc["coins"]);
+        Assert.Equal(0, doc["coins"]);
         Assert.Equal(new List<int> { 0 }, doc["unlockedMaps"]);
         Assert.Equal(0, doc["totalMatches"]);
         Assert.Equal(0, doc["totalWins"]);

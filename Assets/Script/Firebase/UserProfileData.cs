@@ -12,7 +12,7 @@ public class UserProfileData
     public string sessionId;
     public string role;
     public bool isBanned;
-    public int coins = 1000;
+    public int coins = 0;
     public List<int> unlockedMaps = new List<int> { 0 };
     public List<string> unlockedCharacters = new List<string> { "kane" };
 }

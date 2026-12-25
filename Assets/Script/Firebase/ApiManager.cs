@@ -7,9 +7,20 @@ using UnityEngine.Networking;
 
 public partial class ApiManager : MonoBehaviour
 {
-    private const int AuthRequestTimeoutSeconds = 20;
+    private const int AuthRequestTimeoutSeconds = 45;
+    private const int WarmUpRequestTimeoutSeconds = 55;
+    private const int MaxTransientRetries = 2;
+    private const double ReadyCacheTtlSeconds = 300.0; // 5 minutes before Render free tier sleeps (15 min)
+    private const double CloudflareCooldownSeconds = 20.0;
+
+    public static event Action<string> OnBackendStatusHint;
 
     private static readonly string[] ErrorJsonKeys = { "error", "message", "detail", "title" };
+
+    private Task<bool> _activeWarmUpTask;
+    private string _warmedBaseUrl;
+    private DateTime _lastBackendReadyUtc = DateTime.MinValue;
+    private DateTime _cloudflareCooldownUntilUtc = DateTime.MinValue;
 
     [Serializable] private class LoginRequestData { public string email; public string password; }
     [Serializable] private class IdTokenRequestData { public string idToken; }
@@ -55,32 +66,125 @@ public partial class ApiManager : MonoBehaviour
     }
 
     public long LastAuthStatusCode { get; private set; }
+    public bool IsBackendWarmingUp => _activeWarmUpTask != null && !_activeWarmUpTask.IsCompleted;
 
     public string GetBaseUrl() => BackendConfig.ActiveBaseUrl;
 
-    public async Task<bool> WarmUpBackendAsync()
+    public bool IsBackendRecentlyReady()
     {
-        string url = GetBaseUrl();
-        try
-        {
-            Debug.Log($"[ApiManager] Warming up backend at {url}...");
-            using UnityWebRequest req = UnityWebRequest.Get(url);
-            req.timeout = 25;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            req.certificateHandler = new AcceptAllCertificates();
-#endif
-            var op = req.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
+        string baseUrl = GetBaseUrl();
+        if (IsLocalUrl(baseUrl))
+            return true;
 
-            bool ready = req.result == UnityWebRequest.Result.Success || req.responseCode > 0;
-            Debug.Log($"[ApiManager] Backend warmup finished. Ready={ready}, Code={req.responseCode}");
-            return ready;
-        }
-        catch (Exception ex)
+        return string.Equals(_warmedBaseUrl, baseUrl, StringComparison.OrdinalIgnoreCase) &&
+               (DateTime.UtcNow - _lastBackendReadyUtc).TotalSeconds < ReadyCacheTtlSeconds;
+    }
+
+    /// <summary>
+    /// Single-flight backend warm-up: concurrent callers share the exact same wake-up request
+    /// instead of firing parallel bursts that trigger Render/Cloudflare 429 Too Many Requests.
+    /// </summary>
+    public Task<bool> WarmUpBackendAsync()
+    {
+        string baseUrl = GetBaseUrl();
+        if (IsBackendRecentlyReady())
+            return Task.FromResult(true);
+
+        if (DateTime.UtcNow < _cloudflareCooldownUntilUtc)
         {
-            Debug.LogWarning($"[ApiManager] Backend warmup exception: {ex.Message}");
-            return false;
+            double waitSec = Math.Ceiling((_cloudflareCooldownUntilUtc - DateTime.UtcNow).TotalSeconds);
+            Debug.LogWarning($"[ApiManager] Skipping warm-up during Cloudflare 429 cooldown ({waitSec}s remaining).");
+            return Task.FromResult(false);
         }
+
+        if (_activeWarmUpTask != null && !_activeWarmUpTask.IsCompleted)
+            return _activeWarmUpTask;
+
+        _activeWarmUpTask = ExecuteWarmUpCoreAsync(baseUrl);
+        return _activeWarmUpTask;
+    }
+
+    private async Task<bool> ExecuteWarmUpCoreAsync(string baseUrl)
+    {
+        // Probe lightweight /api/health first; fall back to /swagger/v1/swagger.json if older deploy lacks /api/health
+        string healthUrl = $"{baseUrl}/api/health";
+        int[] retryDelaysMs = { 4000, 8000 };
+
+        for (int attempt = 0; attempt <= retryDelaysMs.Length; attempt++)
+        {
+            try
+            {
+                if (attempt == 0)
+                {
+                    Debug.Log($"[ApiManager] Warming up backend at {healthUrl}...");
+                    OnBackendStatusHint?.Invoke("Waking up game server (first launch may take ~30-45s)...");
+                }
+                else
+                {
+                    Debug.Log($"[ApiManager] Warm-up retry {attempt}/{retryDelaysMs.Length} at {healthUrl}...");
+                    OnBackendStatusHint?.Invoke($"Server is still starting up... retrying ({attempt}/{retryDelaysMs.Length})");
+                }
+
+                using UnityWebRequest req = UnityWebRequest.Get(healthUrl);
+                req.timeout = WarmUpRequestTimeoutSeconds;
+                req.SetRequestHeader("Accept", "application/json");
+                req.SetRequestHeader("Cache-Control", "no-cache");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                req.certificateHandler = new AcceptAllCertificates();
+#endif
+                var op = req.SendWebRequest();
+                while (!op.isDone) await Task.Yield();
+
+                long code = req.responseCode;
+                string body = req.downloadHandler?.text ?? "";
+
+                if (IsCloudflareChallengeHtml(body, code))
+                {
+                    _cloudflareCooldownUntilUtc = DateTime.UtcNow.AddSeconds(CloudflareCooldownSeconds);
+                    Debug.LogWarning($"[ApiManager] Cloudflare challenge/rate-limit ({code}) during warm-up. Entering {CloudflareCooldownSeconds}s cooldown without spamming retries.");
+                    OnBackendStatusHint?.Invoke("Server protection throttled requests (429). Please wait ~20s before retrying.");
+                    return false;
+                }
+
+                // 200 OK (/api/health exists) or 404 JSON/empty from Kestrel (older deploy without /api/health is still awake!)
+                if (code == 200 || code == 204 || code == 404)
+                {
+                    MarkBackendReady(baseUrl);
+                    Debug.Log($"[ApiManager] Backend is awake and ready (HTTP {code}).");
+                    return true;
+                }
+
+                bool transient = code == 0 || code == 429 || code == 502 || code == 503 || code == 504;
+                if (!transient || attempt >= retryDelaysMs.Length)
+                {
+                    Debug.LogWarning($"[ApiManager] Backend warm-up ended unready (Code={code}, Error={req.error}).");
+                    return false;
+                }
+
+                int delayMs = ParseRetryAfterMs(req.GetResponseHeader("Retry-After"), retryDelaysMs[attempt]);
+                await DelayUnscaledAsync(delayMs);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[ApiManager] Backend warm-up exception: {ex.Message}");
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private void MarkBackendReady(string baseUrl)
+    {
+        _warmedBaseUrl = baseUrl;
+        _lastBackendReadyUtc = DateTime.UtcNow;
+    }
+
+    private static bool IsLocalUrl(string url)
+    {
+        if (string.IsNullOrEmpty(url)) return false;
+        return url.IndexOf("localhost", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               url.IndexOf("127.0.0.1", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     public async Task<(bool success, string message, UserProfileData profile)> PostLoginAsync(string email, string password)
@@ -296,7 +400,10 @@ public partial class ApiManager : MonoBehaviour
         LastAuthStatusCode = code;
         if (!ok)
         {
-            Debug.LogError($"[ApiManager] POST {url} failed ({code}): {err}\n{responseText}");
+            string logDetail = IsHtmlPayload(responseText)
+                ? "[HTML challenge/gateway page omitted]"
+                : responseText;
+            Debug.LogError($"[ApiManager] POST {url} failed ({code}): {err}\n{logDetail}");
             return (false, err, null);
         }
 
@@ -326,40 +433,145 @@ public partial class ApiManager : MonoBehaviour
     private async Task<(bool ok, long code, string body, string error)> SendJsonPostAsync(
         string url, string jsonBody, string bearerToken = null, bool includeSessionHeaders = false)
     {
-        Debug.Log($"[ApiManager] POST {url}");
-
-        using UnityWebRequest req = new UnityWebRequest(url, "POST");
-        req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(jsonBody));
-        req.downloadHandler = new DownloadHandlerBuffer();
-        req.SetRequestHeader("Content-Type", "application/json");
-
-        if (!string.IsNullOrEmpty(bearerToken))
-            req.SetRequestHeader("Authorization", $"Bearer {bearerToken}");
-
-        if (includeSessionHeaders && GameSession.CurrentUser != null)
+        // If a cold-start warm-up is already in flight, wait for it instead of sending a parallel POST burst
+        if (_activeWarmUpTask != null && !_activeWarmUpTask.IsCompleted)
         {
-            if (!string.IsNullOrEmpty(GameSession.CurrentUser.uid))
-                req.SetRequestHeader("X-User-Uid", GameSession.CurrentUser.uid);
-            if (!string.IsNullOrEmpty(GameSession.CurrentUser.sessionId))
-                req.SetRequestHeader("X-Session-Id", GameSession.CurrentUser.sessionId);
+            Debug.Log($"[ApiManager] Waiting for in-flight backend warm-up before POST {url}...");
+            OnBackendStatusHint?.Invoke("Waiting for server to finish waking up...");
+            await _activeWarmUpTask;
         }
 
-        req.timeout = AuthRequestTimeoutSeconds;
+        if (DateTime.UtcNow < _cloudflareCooldownUntilUtc)
+        {
+            int waitSeconds = Mathf.Max(1, Mathf.CeilToInt((float)(_cloudflareCooldownUntilUtc - DateTime.UtcNow).TotalSeconds));
+            return (false, 429, "", $"Máy chủ đang bận hoặc giới hạn truy cập (429). Vui lòng đợi {waitSeconds} giây rồi thử lại.");
+        }
+
+        int[] backoffDelaysMs = { 3500, 7500 };
+        string baseUrl = GetBaseUrl();
+
+        for (int attempt = 0; attempt <= MaxTransientRetries; attempt++)
+        {
+            if (attempt > 0)
+            {
+                Debug.Log($"[ApiManager] Retrying POST {url} (attempt {attempt}/{MaxTransientRetries})...");
+                OnBackendStatusHint?.Invoke($"Server is waking up... retrying ({attempt}/{MaxTransientRetries})");
+            }
+            else
+            {
+                Debug.Log($"[ApiManager] POST {url}");
+            }
+
+            using UnityWebRequest req = new UnityWebRequest(url, "POST");
+            req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(jsonBody));
+            req.downloadHandler = new DownloadHandlerBuffer();
+            req.SetRequestHeader("Content-Type", "application/json");
+            req.SetRequestHeader("Accept", "application/json");
+
+            if (!string.IsNullOrEmpty(bearerToken))
+                req.SetRequestHeader("Authorization", $"Bearer {bearerToken}");
+
+            if (includeSessionHeaders && GameSession.CurrentUser != null)
+            {
+                if (!string.IsNullOrEmpty(GameSession.CurrentUser.uid))
+                    req.SetRequestHeader("X-User-Uid", GameSession.CurrentUser.uid);
+                if (!string.IsNullOrEmpty(GameSession.CurrentUser.sessionId))
+                    req.SetRequestHeader("X-Session-Id", GameSession.CurrentUser.sessionId);
+            }
+
+            req.timeout = AuthRequestTimeoutSeconds;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        req.certificateHandler = new AcceptAllCertificates();
+            req.certificateHandler = new AcceptAllCertificates();
 #endif
 
-        var op = req.SendWebRequest();
-        while (!op.isDone) await Task.Yield();
+            var op = req.SendWebRequest();
+            while (!op.isDone) await Task.Yield();
 
-        string responseText = req.downloadHandler?.text ?? "";
-        if (req.result != UnityWebRequest.Result.Success)
-        {
-            string err = ExtractErrorMessage(responseText, req.error);
-            return (false, req.responseCode, responseText, err);
+            long code = req.responseCode;
+            string responseText = req.downloadHandler?.text ?? "";
+
+            if (req.result == UnityWebRequest.Result.Success)
+            {
+                MarkBackendReady(baseUrl);
+                return (true, code, responseText, null);
+            }
+
+            // If Cloudflare serves an HTML challenge page, do NOT auto-retry (retrying immediately extends the IP block)
+            if (IsCloudflareChallengeHtml(responseText, code))
+            {
+                _cloudflareCooldownUntilUtc = DateTime.UtcNow.AddSeconds(CloudflareCooldownSeconds);
+                const string cfMsg = "Kết nối bị Cloudflare/Render giới hạn tạm thời (429). Vui lòng đợi khoảng 20 giây (hoặc tắt VPN/WARP) rồi thử lại.";
+                return (false, code, responseText, cfMsg);
+            }
+
+            bool isTransientColdStart = code == 0 || code == 429 || code == 502 || code == 503 || code == 504;
+            if (isTransientColdStart && attempt < MaxTransientRetries)
+            {
+                int delayMs = ParseRetryAfterMs(req.GetResponseHeader("Retry-After"), backoffDelaysMs[Mathf.Min(attempt, backoffDelaysMs.Length - 1)]);
+                Debug.LogWarning($"[ApiManager] Transient HTTP {code} on POST {url}. Backing off {delayMs}ms before retry...");
+                await DelayUnscaledAsync(delayMs);
+                continue;
+            }
+
+            if (code >= 400 && code < 500 && code != 429)
+            {
+                // A normal 400/401/403 from our API still proves the backend container is awake
+                MarkBackendReady(baseUrl);
+            }
+
+            string err = ExtractErrorMessage(responseText, FormatCleanHttpError(code, req.error));
+            return (false, code, responseText, err);
         }
 
-        return (true, req.responseCode, responseText, null);
+        return (false, 503, "", "Máy chủ đang khởi động. Vui lòng thử lại sau ít giây.");
+    }
+
+    private static bool IsHtmlPayload(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        string trimmed = text.TrimStart();
+        return trimmed.StartsWith("<!DOCTYPE html", StringComparison.OrdinalIgnoreCase) ||
+               trimmed.StartsWith("<html", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsCloudflareChallengeHtml(string text, long statusCode)
+    {
+        if (!IsHtmlPayload(text)) return false;
+        return statusCode == 429 ||
+               statusCode == 403 ||
+               statusCode == 503 ||
+               text.IndexOf("challenges.cloudflare.com", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               text.IndexOf("_cf_chl_opt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               text.IndexOf("Just a moment...", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private static string FormatCleanHttpError(long statusCode, string rawError)
+    {
+        if (statusCode == 429)
+            return "Quá nhiều yêu cầu (429). Vui lòng đợi ít giây rồi thử lại.";
+        if (statusCode == 502 || statusCode == 503 || statusCode == 504)
+            return "Máy chủ đang khởi động lại (Cold Start). Vui lòng thử lại sau vài giây.";
+        if (statusCode == 0)
+            return "Không thể kết nối tới máy chủ hoặc máy chủ đang thức dậy. Vui lòng thử lại.";
+        return !string.IsNullOrWhiteSpace(rawError) ? rawError : $"HTTP {statusCode}";
+    }
+
+    private static int ParseRetryAfterMs(string retryAfterHeader, int fallbackMs)
+    {
+        if (!string.IsNullOrWhiteSpace(retryAfterHeader) &&
+            int.TryParse(retryAfterHeader.Trim(), out int seconds) &&
+            seconds > 0)
+        {
+            return Mathf.Clamp(seconds * 1000, 1000, 20000);
+        }
+        return fallbackMs;
+    }
+
+    private static async Task DelayUnscaledAsync(int milliseconds)
+    {
+        float target = Time.realtimeSinceStartup + (milliseconds / 1000f);
+        while (Time.realtimeSinceStartup < target)
+            await Task.Yield();
     }
 
     private static string ExtractErrorMessage(string json, string defaultError)

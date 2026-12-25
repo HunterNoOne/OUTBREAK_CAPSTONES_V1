@@ -18,7 +18,7 @@ namespace OUTBREAK.Lobby
     {
         public static LobbyShopManager Instance { get; private set; }
 
-        public const int DEFAULT_STARTING_COINS = 1000;
+        public const int DEFAULT_STARTING_COINS = 0;
         public const int MAP2_DEFAULT_PRICE = 1000;
         public const int MAP2_INDEX = 1;
 
