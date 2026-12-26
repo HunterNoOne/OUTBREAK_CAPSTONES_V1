@@ -526,7 +526,7 @@ public class AuthService : IAuthService
         string normalized = AuthSecurityHelper.NormalizeUsername(username);
         DocumentReference userRef = await UserIdentityResolver.ResolveUserDocRefAsync(_firestoreDb, uid);
         DocumentSnapshot snap = await userRef.GetSnapshotAsync();
-        if (!snap.Exists) return (false, StatusCodes.Status404NotFound, "Không tìm thấy tài khoản.", null);
+        if (!snap.Exists) return (false, StatusCodes.Status404NotFound, "Account not found.", null);
 
         string oldUsername = snap.TryGetValue<string>("username", out var oldU) ? oldU ?? "" : "";
         if (!await UsernameReservation.TryReserveAsync(_firestoreDb, userRef.Id, normalized, oldUsername))
@@ -542,7 +542,7 @@ public class AuthService : IAuthService
         try { await FirebaseAuth.DefaultInstance.UpdateUserAsync(new UserRecordArgs { Uid = userRef.Id, DisplayName = normalized }); }
         catch { }
 
-        return (true, StatusCodes.Status200OK, "Cập nhật tên hiển thị thành công.", normalized);
+        return (true, StatusCodes.Status200OK, "Username updated successfully.", normalized);
     }
 
     private sealed record VerifiedIdentity(string Uid, string Email, string DisplayName, string PhotoUrl, bool EmailVerified);

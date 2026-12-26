@@ -123,17 +123,17 @@ public static partial class AuthSecurityHelper
         string normalized = NormalizeUsername(username);
         if (string.IsNullOrEmpty(normalized))
             return required
-                ? (false, "Tên hiển thị không được để trống.")
+                ? (false, "Username cannot be empty.")
                 : (true, string.Empty);
 
         if (normalized.Length < MinUsernameLength || normalized.Length > MaxUsernameLength)
-            return (false, $"Tên hiển thị phải từ {MinUsernameLength} đến {MaxUsernameLength} ký tự.");
+            return (false, $"Username must be between {MinUsernameLength} and {MaxUsernameLength} characters.");
 
         if (!UsernameAllowedRegex().IsMatch(normalized))
-            return (false, "Tên hiển thị chỉ được chứa chữ cái không dấu, số, khoảng trắng, '_' hoặc '-'.");
+            return (false, "Username may only contain letters (a-z), numbers, spaces, '_' or '-'.");
 
         if (ReservedUsernames.Contains(normalized))
-            return (false, "Tên hiển thị này đã được hệ thống giữ lại, vui lòng chọn tên khác.");
+            return (false, "This username is reserved. Please choose another.");
 
         return (true, string.Empty);
     }

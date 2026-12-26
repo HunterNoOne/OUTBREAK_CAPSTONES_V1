@@ -10,7 +10,7 @@ namespace Outbreak.Api.Services;
 public static class UsernameReservation
 {
     public const string Collection = "usernames";
-    public const string DuplicateMessage = "Tên hiển thị đã được sử dụng. Vui lòng chọn tên khác.";
+    public const string DuplicateMessage = "Username is already taken. Please choose another.";
 
     public static async Task<bool> IsAvailableAsync(
         FirestoreDb db,
