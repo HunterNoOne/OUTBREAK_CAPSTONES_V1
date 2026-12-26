@@ -6,7 +6,8 @@ namespace OUTBREAK.Core
     {
         Local = 0,
         Production = 1,
-        Custom = 2
+        Custom = 2,
+        Development = 3
     }
 
     [CreateAssetMenu(fileName = "BackendConfig", menuName = "OUTBREAK/Backend Config")]
@@ -15,6 +16,7 @@ namespace OUTBREAK.Core
         [SerializeField] private BackendEnvironment environment = BackendEnvironment.Local;
         [SerializeField] private string localBaseUrl = "http://localhost:5126";
         [SerializeField] private string productionBaseUrl = "https://outbreak-api.onrender.com";
+        [SerializeField] private string developmentBaseUrl = "https://outbreak-capstones-v1-dev.onrender.com";
         [SerializeField] private string customBaseUrl = "";
 
         private static BackendConfig _cached;
@@ -32,6 +34,7 @@ namespace OUTBREAK.Core
                 string rawUrl = environment switch
                 {
                     BackendEnvironment.Production => productionBaseUrl,
+                    BackendEnvironment.Development => developmentBaseUrl,
                     BackendEnvironment.Custom => string.IsNullOrWhiteSpace(customBaseUrl) ? localBaseUrl : customBaseUrl,
                     _ => localBaseUrl
                 };

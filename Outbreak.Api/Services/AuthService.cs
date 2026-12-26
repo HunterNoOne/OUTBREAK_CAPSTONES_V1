@@ -374,7 +374,7 @@ public class AuthService : IAuthService
             }
 
             isNewUser = false;
-            await docRef.UpdateAsync(BuildSessionUpdate(newSessionId, photoUrl));
+            await docRef.UpdateAsync(BuildSessionUpdate(uid, newSessionId, photoUrl));
             _logger.LogInformation("Updated user uid={Uid} with new activeSessionId={SessionId}", uid, newSessionId);
         }
 
@@ -394,40 +394,53 @@ public class AuthService : IAuthService
         _logger.LogInformation("LoginWithGoogle: uid={Uid}, email={Email}", identity.Uid, identity.Email);
 
         string newSessionId = Guid.NewGuid().ToString("N");
-        DocumentReference targetDocRef = _firestoreDb.Collection("users").Document(identity.Uid);
-        DocumentSnapshot  directSnap   = await targetDocRef.GetSnapshotAsync();
+        // Canonical resolution order:
+        // 1) Direct doc users/{googleUid}
+        // 2) Existing doc previously linked via linkedGoogleUid == googleUid
+        // 3) Existing doc matching verified email (writes linkedGoogleUid = googleUid)
+        // 4) Create new doc users/{googleUid}
+        DocumentReference targetDocRef = _firestoreDb.Collection(UserIdentityResolver.UsersCollection).Document(identity.Uid);
+        DocumentSnapshot? existingSnap = await targetDocRef.GetSnapshotAsync();
+        if (!existingSnap.Exists)
+            existingSnap = await UserIdentityResolver.FindLinkedUserSnapshotAsync(_firestoreDb, identity.Uid);
 
         bool isNewUser = false;
+        string? newLinkedGoogleUid = null;
 
-        if (directSnap.Exists)
+        if (existingSnap is { Exists: true })
         {
-            if (directSnap.TryGetValue<bool>("isBanned", out var directBanned) && directBanned)
+            if (existingSnap.TryGetValue<bool>("isBanned", out var existingBanned) && existingBanned)
             {
-                _logger.LogWarning("LoginWithGoogle blocked for banned user uid={Uid}", identity.Uid);
+                _logger.LogWarning("LoginWithGoogle blocked for banned user doc={DocId}, googleUid={Uid}", existingSnap.Id, identity.Uid);
                 throw new AccountBannedException();
             }
 
-            await targetDocRef.UpdateAsync(BuildSessionUpdate(newSessionId, identity.PhotoUrl));
+            targetDocRef = existingSnap.Reference;
+            await targetDocRef.UpdateAsync(BuildSessionUpdate(existingSnap.Id, newSessionId, identity.PhotoUrl));
         }
         else if (!string.IsNullOrEmpty(identity.Email) && identity.EmailVerified)
         {
-            QuerySnapshot emailQuery = await _firestoreDb.Collection("users")
+            QuerySnapshot emailQuery = await _firestoreDb.Collection(UserIdentityResolver.UsersCollection)
                 .WhereEqualTo("email", identity.Email)
                 .Limit(1)
                 .GetSnapshotAsync();
 
             if (emailQuery.Count > 0)
             {
-                DocumentSnapshot existingDoc = emailQuery.Documents[0];
-                if (existingDoc.TryGetValue<bool>("isBanned", out var linkedBanned) && linkedBanned)
+                DocumentSnapshot emailDoc = emailQuery.Documents[0];
+                if (emailDoc.TryGetValue<bool>("isBanned", out var linkedBanned) && linkedBanned)
                 {
-                    _logger.LogWarning("LoginWithGoogle blocked for banned linked user doc={DocId}, email={Email}", existingDoc.Id, identity.Email);
+                    _logger.LogWarning("LoginWithGoogle blocked for banned linked user doc={DocId}, email={Email}", emailDoc.Id, identity.Email);
                     throw new AccountBannedException();
                 }
 
-                targetDocRef = existingDoc.Reference;
-                await targetDocRef.UpdateAsync(BuildSessionUpdate(newSessionId, identity.PhotoUrl, identity.Uid));
-                _logger.LogInformation("Linked Google login for email={Email} to existing doc={DocId}", identity.Email, existingDoc.Id);
+                targetDocRef = emailDoc.Reference;
+                newLinkedGoogleUid = string.Equals(emailDoc.Id, identity.Uid, StringComparison.Ordinal) ? null : identity.Uid;
+                await targetDocRef.UpdateAsync(BuildSessionUpdate(emailDoc.Id, newSessionId, identity.PhotoUrl, newLinkedGoogleUid));
+                if (newLinkedGoogleUid != null)
+                    UserIdentityResolver.CacheLink(newLinkedGoogleUid, emailDoc.Id);
+                _logger.LogInformation("Linked Google login googleUid={GoogleUid} to primary uid={PrimaryUid} (email={Email})",
+                    identity.Uid, emailDoc.Id, identity.Email);
             }
             else
             {
@@ -459,15 +472,16 @@ public class AuthService : IAuthService
 
     private sealed record VerifiedIdentity(string Uid, string Email, string DisplayName, string PhotoUrl, bool EmailVerified);
 
-    private static Dictionary<string, object> BuildSessionUpdate(string sessionId, string photoUrl, string? linkedGoogleUid = null)
+    private static Dictionary<string, object> BuildSessionUpdate(string primaryUid, string sessionId, string photoUrl, string? linkedGoogleUid = null)
     {
         var updates = new Dictionary<string, object>
         {
-            ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
-            ["activeSessionId"] = sessionId,
+            [UserIdentityResolver.UidField] = primaryUid,
+            ["lastLoginAt"]                = Timestamp.GetCurrentTimestamp(),
+            ["activeSessionId"]            = sessionId,
         };
-        if (!string.IsNullOrEmpty(linkedGoogleUid))
-            updates["linkedGoogleUid"] = linkedGoogleUid;
+        if (!string.IsNullOrEmpty(linkedGoogleUid) && !string.Equals(linkedGoogleUid, primaryUid, StringComparison.Ordinal))
+            updates[UserIdentityResolver.LinkedGoogleUidField] = linkedGoogleUid;
         if (!string.IsNullOrEmpty(photoUrl))
             updates["avatarUrl"] = photoUrl;
         return updates;
@@ -497,14 +511,19 @@ public class AuthService : IAuthService
             }
         }
 
+        string uid = UserIdentityResolver.ReadUid(snap);
         string email = snap.TryGetValue<string>("email", out var em) ? em ?? "" : "";
+        string username = snap.TryGetValue<string>("username", out var un) && !string.IsNullOrWhiteSpace(un)
+            ? un
+            : AuthSecurityHelper.DeriveUsername(email);
+        string avatarUrl = snap.TryGetValue<string>("avatarUrl", out var av) ? av ?? "" : "";
         await SyncRoleCustomClaimAsync(claimUid, role, email);
 
         return new UserProfileDto(
-            snap.GetValue<string>("uid"),
-            snap.GetValue<string>("username"),
-            snap.GetValue<string>("email"),
-            snap.GetValue<string>("avatarUrl"),
+            uid,
+            username,
+            email,
+            avatarUrl,
             isNewUser,
             sessionId,
             role,

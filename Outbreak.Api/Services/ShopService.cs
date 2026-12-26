@@ -369,24 +369,8 @@ public sealed class ShopService : IShopService
         return result;
     }
 
-    private async Task<DocumentReference> ResolveUserDocRefAsync(string uid, CancellationToken ct)
-    {
-        var directRef = _db.Collection("users").Document(uid);
-        var directSnap = await directRef.GetSnapshotAsync(ct);
-        if (directSnap.Exists) return directRef;
-
-        var linkedSnap = await _db.Collection("users")
-            .WhereEqualTo("linkedGoogleUid", uid)
-            .Limit(1)
-            .GetSnapshotAsync(ct);
-
-        if (linkedSnap.Count > 0)
-        {
-            return linkedSnap.Documents[0].Reference;
-        }
-
-        return directRef;
-    }
+    private Task<DocumentReference> ResolveUserDocRefAsync(string uid, CancellationToken ct)
+        => UserIdentityResolver.ResolveUserDocRefAsync(_db, uid, ct);
 
     private async Task<ShopCharacterItemDto?> GetCharacterByIdAsync(string characterId, CancellationToken ct)
     {

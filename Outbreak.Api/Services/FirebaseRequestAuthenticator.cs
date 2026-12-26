@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using FirebaseAdmin.Auth;
 using Google.Cloud.Firestore;
 using Outbreak.Api.Services.Session;
@@ -8,10 +7,6 @@ namespace Outbreak.Api.Services;
 public class FirebaseRequestAuthenticator : IRequestAuthenticator
 {
     private const string BearerPrefix = "Bearer ";
-    private const string UserCollection = "users";
-
-    // linkedGoogleUid -> primary uid (immutable once linked)
-    private static readonly ConcurrentDictionary<string, string> LinkedUidCache = new();
 
     private readonly ISessionCache _sessionCache;
     private readonly FirestoreDb _db;
@@ -62,7 +57,7 @@ public class FirebaseRequestAuthenticator : IRequestAuthenticator
         try
         {
             FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(header[BearerPrefix.Length..].Trim());
-            string uid = await ResolvePrimaryUidAsync(decoded.Uid);
+            string uid = await UserIdentityResolver.ResolvePrimaryUidAsync(_db, decoded.Uid, request.HttpContext.RequestAborted);
             UserSessionState? state = await _sessionCache.GetAsync(uid, request.HttpContext.RequestAborted);
             if (state is { IsBanned: true })
             {
@@ -77,18 +72,5 @@ public class FirebaseRequestAuthenticator : IRequestAuthenticator
             _logger.LogDebug("Firebase token verify failed: {Message}", ex.Message);
             return null;
         }
-    }
-
-    private async Task<string> ResolvePrimaryUidAsync(string uid)
-    {
-        if (LinkedUidCache.TryGetValue(uid, out string? cached)) return cached;
-
-        CollectionReference users = _db.Collection(UserCollection);
-        if ((await users.Document(uid).GetSnapshotAsync()).Exists) return uid;
-
-        QuerySnapshot linked = await users.WhereEqualTo("linkedGoogleUid", uid).Limit(1).GetSnapshotAsync();
-        if (linked.Count == 0) return uid;
-
-        return LinkedUidCache[uid] = linked.Documents[0].Id;
     }
 }

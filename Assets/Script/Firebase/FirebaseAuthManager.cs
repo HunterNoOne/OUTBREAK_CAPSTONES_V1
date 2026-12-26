@@ -136,10 +136,6 @@ public class FirebaseAuthManager : MonoBehaviour
             string targetAccount = !string.IsNullOrEmpty(mappedPrimary) ? mappedPrimary : emailOrUsername;
             string email = targetAccount.Contains("@") ? targetAccount : $"{targetAccount.ToLower()}@outbreak.local";
 
-            string fallbackUsername = PlayerPrefs.GetString(PrefLinkedUsernamePrefix + inputKey, "");
-            if (string.IsNullOrEmpty(fallbackUsername))
-                fallbackUsername = emailOrUsername.Contains("@") ? emailOrUsername.Split('@')[0] : emailOrUsername;
-
             Debug.Log($"[FirebaseAuthManager] Logging in: {emailOrUsername} -> {email}");
 
             if (ApiManager.Instance != null)
@@ -179,54 +175,13 @@ public class FirebaseAuthManager : MonoBehaviour
                 }
 
                 long statusCode = ApiManager.Instance.LastAuthStatusCode;
-                if (statusCode == 429 || statusCode == 502 || statusCode == 503 || statusCode == 504)
-                {
-                    OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message)
-                        ? message
-                        : "Máy chủ đang khởi động hoặc giới hạn truy cập (429). Vui lòng đợi vài giây rồi đăng nhập lại.");
-                    return;
-                }
+                OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message)
+                    ? message
+                    : $"Login failed (HTTP {statusCode}). Please try again.");
+                return;
             }
 
-            if (_firebaseReady && _auth != null)
-            {
-                try
-                {
-                    AuthResult result = await _auth.SignInWithEmailAndPasswordAsync(email, password);
-                    string idToken = await result.User.TokenAsync(forceRefresh: false);
-
-                    string displayName = !string.IsNullOrWhiteSpace(result.User.DisplayName)
-                        ? result.User.DisplayName
-                        : fallbackUsername;
-
-                    var fallbackProfile = new UserProfileData
-                    {
-                        uid = result.User.UserId,
-                        username = displayName,
-                        email = result.User.Email ?? email,
-                        avatarUrl = result.User.PhotoUrl != null ? result.User.PhotoUrl.ToString() : "",
-                        isNewUser = false,
-                        sessionId = "fallback_" + Guid.NewGuid().ToString("N").Substring(0, 8)
-                    };
-
-                    PlayerProfileManager.SetNickname(displayName);
-                    CacheLinkedProviders(result.User);
-
-                    GameSession.CurrentUser = fallbackProfile;
-                    GameSession.FirebaseIdToken = idToken;
-                    OnLoginSuccess?.Invoke(fallbackProfile);
-                }
-                catch (FirebaseException ex)
-                {
-                    string msg = FriendlyError(ex);
-                    Debug.LogWarning($"[FirebaseAuthManager] Login failed: {msg}");
-                    OnLoginFailed?.Invoke(msg);
-                }
-            }
-            else
-            {
-                OnLoginFailed?.Invoke("Unable to connect to authentication server. Please try again later.");
-            }
+            OnLoginFailed?.Invoke("Unable to connect to authentication server. Please try again later.");
         }
         catch (Exception ex)
         {
@@ -287,7 +242,8 @@ public class FirebaseAuthManager : MonoBehaviour
                     PlayerProfileManager.SetNickname(existingNick);
 
                     GameSession.CurrentUser = profile;
-                    GameSession.FirebaseIdToken = firebaseIdToken;
+                    // Only store a real Firebase ID token; a raw Google OIDC token is rejected by Bearer auth.
+                    GameSession.FirebaseIdToken = firebaseUser != null ? firebaseIdToken : null;
                     OnLoginSuccess?.Invoke(profile);
                     return;
                 }
@@ -299,36 +255,14 @@ public class FirebaseAuthManager : MonoBehaviour
                     return;
                 }
 
-                long googleStatusCode = ApiManager.Instance.LastAuthStatusCode;
-                if (googleStatusCode == 429 || googleStatusCode == 502 || googleStatusCode == 503 || googleStatusCode == 504)
-                {
-                    OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message)
-                        ? message
-                        : "Máy chủ đang khởi động hoặc giới hạn truy cập (429). Vui lòng đợi vài giây rồi thử lại.");
-                    return;
-                }
+                try { _auth?.SignOut(); } catch { }
+                OnLoginFailed?.Invoke(!string.IsNullOrWhiteSpace(message)
+                    ? message
+                    : $"Google Sign-In failed (HTTP {ApiManager.Instance.LastAuthStatusCode}). Please try again.");
+                return;
             }
 
-            string finalUid = firebaseUser != null ? firebaseUser.UserId : "google_user_" + Guid.NewGuid().ToString("N").Substring(0, 10);
-            string finalEmail = firebaseUser != null && !string.IsNullOrEmpty(firebaseUser.Email) ? firebaseUser.Email : "google_player@outbreak.game";
-            string finalAvatar = firebaseUser != null && firebaseUser.PhotoUrl != null ? firebaseUser.PhotoUrl.ToString() : "";
-            string finalUsername = ResolveUsernameForUser(firebaseUser, finalEmail.Contains("@") ? finalEmail.Split('@')[0] : "GooglePlayer");
-
-            PlayerProfileManager.SetNickname(finalUsername);
-
-            var fallbackProfile = new UserProfileData
-            {
-                uid = finalUid,
-                username = finalUsername,
-                email = finalEmail,
-                avatarUrl = finalAvatar,
-                isNewUser = false,
-                sessionId = "fallback_gg_" + Guid.NewGuid().ToString("N").Substring(0, 8)
-            };
-
-            GameSession.CurrentUser = fallbackProfile;
-            GameSession.FirebaseIdToken = firebaseIdToken;
-            OnLoginSuccess?.Invoke(fallbackProfile);
+            OnLoginFailed?.Invoke("Unable to connect to authentication server. Please try again later.");
         }
         catch (Exception ex)
         {

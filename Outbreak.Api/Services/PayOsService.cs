@@ -428,19 +428,8 @@ public sealed class PayOsService : IPayOsService
         return new AdminPaymentSummaryDto(all.Count, paidOrders, totalRevenueVnd, recent);
     }
 
-    private async Task<DocumentReference> ResolveUserDocRefAsync(string uid, CancellationToken ct)
-    {
-        var directRef = _db.Collection("users").Document(uid);
-        var directSnap = await directRef.GetSnapshotAsync(ct);
-        if (directSnap.Exists) return directRef;
-
-        var linkedQuery = await _db.Collection("users")
-            .WhereEqualTo("linkedGoogleUid", uid)
-            .Limit(1)
-            .GetSnapshotAsync(ct);
-
-        return linkedQuery.Count > 0 ? linkedQuery.Documents[0].Reference : directRef;
-    }
+    private Task<DocumentReference> ResolveUserDocRefAsync(string uid, CancellationToken ct)
+        => UserIdentityResolver.ResolveUserDocRefAsync(_db, uid, ct);
 
     private async Task<string> ResolveUsernameAsync(string uid, CancellationToken ct)
     {
