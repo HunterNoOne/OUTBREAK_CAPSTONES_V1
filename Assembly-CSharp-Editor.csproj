@@ -99,10 +99,12 @@
     <Compile Include="Assets\Script\Editor\HeldItemCardBuilderEditor.cs" />
     <Compile Include="Assets\Script\UI\Editor\TaskListUISetup.cs" />
     <Compile Include="Assets\Editor\UIBuilders\TacticalPlayerHUDBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\RoleGuideBuilder.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\TC06_RoleAssignmentTests.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskSceneInstaller.cs" />
     <Compile Include="Assets\Editor\CustomInspectors\SingleDrawerInteractableEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ArmorySliderAnimatorBuilder.cs" />
+    <Compile Include="Assets\Editor\Utilities\IconConverterWindow.cs" />
     <Compile Include="Assets\Editor\TransferShopToTrieuV3.cs" />
     <Compile Include="Assets\Editor\UIBuilders\FormulaOverlayUIBuilder.cs" />
     <Compile Include="Assets\Polytope Studio\Editor\FixPolytopeHDRPMaterials.cs" />
@@ -135,6 +137,7 @@
     <Compile Include="Assets\Editor\CustomInspectors\MinimapInspectorEditor.cs" />
     <Compile Include="Assets\Editor\Tools\SyncMapsFromWebTool.cs" />
     <Compile Include="Assets\Editor\UIBuilders\CreateCharacterSelectModalUI.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\TutorialBookCanvasBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\QuizUISetup.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\FixAndLinkBioDoorsEditor.cs" />
     <Compile Include="Assets\Script\Editor\AutoSnapToFloor.cs" />
@@ -166,6 +169,7 @@
     <Compile Include="Assets\Script\Editor\CreateGlovePickupPrefab.cs" />
     <Compile Include="Assets\Editor\UIBuilders\WinScreenPrefabBuilder.cs" />
     <Compile Include="Assets\Editor\Migration\SetupFootstepAudioEditor.cs" />
+    <Compile Include="Assets\Editor\Utilities\PrefabIconGeneratorWindow.cs" />
     <Compile Include="Assets\Editor\Utilities\FixVietnameseFont.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\TC07_CircuitMinigameTests.cs" />
     <Compile Include="Assets\Editor\Windows\NPCEditorMenu.cs" />

@@ -122,7 +122,7 @@ public class SessionManagementTests
         {
             ["uid-1"] = new("sess-1", false)
         });
-        var authenticator = new FirebaseRequestAuthenticator(fakeCache, NullLogger<FirebaseRequestAuthenticator>.Instance);
+        var authenticator = new FirebaseRequestAuthenticator(fakeCache, null!, NullLogger<FirebaseRequestAuthenticator>.Instance);
 
         var context = new DefaultHttpContext();
         context.Request.Headers["X-User-Uid"] = "uid-1";
@@ -140,7 +140,7 @@ public class SessionManagementTests
             ["uid-1"] = new("sess-current", false),
             ["uid-banned"] = new("sess-banned", true)
         });
-        var authenticator = new FirebaseRequestAuthenticator(fakeCache, NullLogger<FirebaseRequestAuthenticator>.Instance);
+        var authenticator = new FirebaseRequestAuthenticator(fakeCache, null!, NullLogger<FirebaseRequestAuthenticator>.Instance);
 
         var mismatchContext = new DefaultHttpContext();
         mismatchContext.Request.Headers["X-User-Uid"] = "uid-1";

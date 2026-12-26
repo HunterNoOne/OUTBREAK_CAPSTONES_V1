@@ -36097,6 +36097,7 @@ MonoBehaviour:
   fadeInDuration: 0.4
   fadeOutDuration: 0.6
   minDisplayTime: 2.5
+  progressSmoothSpeed: 3.5
 --- !u!225 &1588809770
 CanvasGroup:
   m_ObjectHideFlags: 0

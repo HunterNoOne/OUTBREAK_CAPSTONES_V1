@@ -78,21 +78,15 @@ public class PlayerMatchHistoryResponse
 
 public partial class ApiManager
 {
-    private const int MatchRequestTimeoutSeconds = 15;
+    private const int MatchRequestTimeoutSeconds = 45;
+    private static readonly int[] MatchRetryDelaysMs = { 2500, 5000 };
 
     public async Task<SubmitMatchResponseData> PostMatchHistoryAsync(SubmitMatchRequestData payload)
     {
         if (payload == null) return null;
 
-        string url = $"{GetBaseUrl()}/api/matches";
         byte[] body = Encoding.UTF8.GetBytes(JsonUtility.ToJson(payload));
-
-        using var req = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST);
-        req.uploadHandler = new UploadHandlerRaw(body);
-        req.downloadHandler = new DownloadHandlerBuffer();
-        req.SetRequestHeader("Content-Type", "application/json");
-
-        string text = await SendMatchRequestAsync(req);
+        string text = await SendMatchRequestAsync($"{GetBaseUrl()}/api/matches", UnityWebRequest.kHttpVerbPOST, body);
         if (text == null) return null;
 
         var response = JsonUtility.FromJson<SubmitMatchResponseData>(text);
@@ -105,36 +99,44 @@ public partial class ApiManager
     {
         string url = $"{GetBaseUrl()}/api/matches/me?limit={Mathf.Clamp(limit, 1, 50)}";
 
-        using var req = UnityWebRequest.Get(url);
-
-        string text = await SendMatchRequestAsync(req);
+        string text = await SendMatchRequestAsync(url, UnityWebRequest.kHttpVerbGET, null);
         return text == null ? null : JsonUtility.FromJson<PlayerMatchHistoryResponse>(text);
     }
 
-    private static async Task<string> SendMatchRequestAsync(UnityWebRequest req)
+    private async Task<string> SendMatchRequestAsync(string url, string method, byte[] body)
     {
-        ApplyMatchAuthHeaders(req);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        req.certificateHandler = new AcceptAllCertificates();
-#endif
-        req.timeout = MatchRequestTimeoutSeconds;
+        if (_activeWarmUpTask != null && !_activeWarmUpTask.IsCompleted)
+            await _activeWarmUpTask;
 
-        try
+        for (int attempt = 0; ; attempt++)
         {
+            using var req = new UnityWebRequest(url, method) { downloadHandler = new DownloadHandlerBuffer() };
+            if (body != null)
+            {
+                req.uploadHandler = new UploadHandlerRaw(body);
+                req.SetRequestHeader("Content-Type", "application/json");
+            }
+            ApplyMatchAuthHeaders(req);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            req.certificateHandler = new AcceptAllCertificates();
+#endif
+            req.timeout = MatchRequestTimeoutSeconds;
+
             var op = req.SendWebRequest();
             while (!op.isDone) await Task.Yield();
 
             if (req.result == UnityWebRequest.Result.Success)
                 return req.downloadHandler.text;
 
-            Debug.LogWarning($"[ApiManager] {req.method} {req.url} failed ({req.responseCode}): {req.error}");
-        }
-        catch (Exception ex)
-        {
-            Debug.LogWarning($"[ApiManager] {req.method} {req.url} exception: {ex.Message}");
-        }
+            long code = req.responseCode;
+            Debug.LogWarning($"[ApiManager] {method} {url} failed ({code}): {req.error}\n{req.downloadHandler.text}");
 
-        return null;
+            bool transient = code == 0 || code == 429 || code >= 502 && code <= 504;
+            if (!transient || attempt >= MatchRetryDelaysMs.Length)
+                return null;
+
+            await DelayUnscaledAsync(MatchRetryDelaysMs[attempt]);
+        }
     }
 
     private static void ApplyMatchAuthHeaders(UnityWebRequest req)

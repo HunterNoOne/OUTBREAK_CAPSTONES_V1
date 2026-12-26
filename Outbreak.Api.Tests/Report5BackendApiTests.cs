@@ -68,7 +68,7 @@ public class Report5BackendApiTests
     };
 
     private static FirebaseRequestAuthenticator RealAuthenticator() =>
-        new(null!, NullLogger<FirebaseRequestAuthenticator>.Instance);
+        new(null!, null!, NullLogger<FirebaseRequestAuthenticator>.Instance);
 
     [Fact]
     public async Task TC11_1_MissingAuthorizationHeader_YieldsNoUid() =>

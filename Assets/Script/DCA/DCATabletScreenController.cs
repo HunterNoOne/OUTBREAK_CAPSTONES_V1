@@ -246,11 +246,52 @@ namespace OUTBREAK.DCA
             _evacuationView?.BindButtons();
         }
 
-        private static void BindButton(Button button, UnityEngine.Events.UnityAction action)
+        private void BindButton(Button button, UnityEngine.Events.UnityAction action)
         {
             if (button == null || action == null) return;
             button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(PlayBeep);
             button.onClick.AddListener(action);
+        }
+
+        [Header("Tablet Audio")]
+        [SerializeField] private AudioSource tabletAudioSource;
+        [SerializeField] private AudioClip beepClip;
+        [SerializeField] private AudioClip confirmClip;
+
+        public void PlayBeep()
+        {
+            if (beepClip == null)
+            {
+                Debug.LogWarning("[DCATablet] beepClip chưa được gán trong Inspector!");
+                return;
+            }
+            EnsureTabletAudioSource();
+            tabletAudioSource.PlayOneShot(beepClip, 1f);
+        }
+
+        public void PlayConfirm()
+        {
+            if (confirmClip == null)
+            {
+                Debug.LogWarning("[DCATablet] confirmClip chưa được gán trong Inspector!");
+                return;
+            }
+            EnsureTabletAudioSource();
+            tabletAudioSource.PlayOneShot(confirmClip, 1f);
+        }
+
+        private void EnsureTabletAudioSource()
+        {
+            if (tabletAudioSource == null)
+            {
+                tabletAudioSource = GetComponent<AudioSource>();
+                if (tabletAudioSource == null)
+                    tabletAudioSource = gameObject.AddComponent<AudioSource>();
+            }
+            tabletAudioSource.playOnAwake = false;
+            tabletAudioSource.spatialBlend = 0f;
+            tabletAudioSource.mute = false;
         }
 
         private void OnDisable()
