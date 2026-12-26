@@ -301,6 +301,15 @@ public class AdminController : ControllerBase
         {
             await _sessionConnections.KickAsync(uid, "banned", "Tài khoản của bạn đã bị khóa.");
         }
+        else
+        {
+            await _sessionConnections.SendToUserAsync(uid, new
+            {
+                type = "coins_updated",
+                coins = request.Coins,
+                source = "admin"
+            });
+        }
 
         try
         {

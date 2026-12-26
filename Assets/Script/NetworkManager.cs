@@ -206,6 +206,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
             if (!activeScene.Contains("Lobby", StringComparison.OrdinalIgnoreCase) && !activeScene.Equals(safeLobbyScene, StringComparison.OrdinalIgnoreCase))
             {
+                OUTBREAK.Lobby.LobbyUIManager.ReturnedFromGame = true;
                 Debug.Log($"[NetWorkManager] Đang chuyển về Scene Sảnh an toàn: '{safeLobbyScene}' (từ scene '{activeScene}')...");
                 try
                 {

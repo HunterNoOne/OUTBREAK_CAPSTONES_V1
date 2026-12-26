@@ -12,12 +12,14 @@ namespace OUTBREAK.Lobby.Shop
     /// </summary>
     public sealed class UnityWebShopApiClient : IShopApiClient
     {
+        [Serializable]
+        private class PurchaseCharacterRequestBody
+        {
+            public string characterId;
+        }
+
         public bool HasServerAuth =>
-            ApiManager.Instance != null &&
-            (!string.IsNullOrWhiteSpace(GameSession.FirebaseIdToken) ||
-             (GameSession.CurrentUser != null &&
-              !string.IsNullOrWhiteSpace(GameSession.CurrentUser.uid) &&
-              !string.IsNullOrWhiteSpace(GameSession.CurrentUser.sessionId)));
+            ApiManager.Instance != null && ApiManager.HasValidServerSession;
 
         public IEnumerator FetchActiveMaps(Action<ShopMapServerItem[]> onSuccess)
         {
@@ -25,7 +27,7 @@ namespace OUTBREAK.Lobby.Shop
 
             string url = $"{ApiManager.Instance.GetBaseUrl()}/api/shop/maps";
             using var req = UnityWebRequest.Get(url);
-            req.timeout = 8;
+            ApiManager.ApplyAuthAndCertConfig(req, 15, includeAuth: false);
             yield return req.SendWebRequest();
 
             if (req.result != UnityWebRequest.Result.Success) yield break;
@@ -42,7 +44,7 @@ namespace OUTBREAK.Lobby.Shop
 
             string url = $"{ApiManager.Instance.GetBaseUrl()}/api/shop/characters";
             using var req = UnityWebRequest.Get(url);
-            req.timeout = 8;
+            ApiManager.ApplyAuthAndCertConfig(req, 15, includeAuth: false);
             yield return req.SendWebRequest();
 
             if (req.result != UnityWebRequest.Result.Success) yield break;
@@ -62,7 +64,7 @@ namespace OUTBREAK.Lobby.Shop
                 : $"{ApiManager.Instance.GetBaseUrl().TrimEnd('/')}/{rawUrl.TrimStart('/')}";
 
             using var req = UnityWebRequestTexture.GetTexture(fullUrl);
-            req.timeout = 8;
+            ApiManager.ApplyAuthAndCertConfig(req, 15, includeAuth: false);
             yield return req.SendWebRequest();
 
             if (req.result != UnityWebRequest.Result.Success)
@@ -86,16 +88,18 @@ namespace OUTBREAK.Lobby.Shop
                 yield break;
             }
 
+            var tokenTask = ApiManager.Instance.EnsureFreshIdTokenAsync();
+            while (!tokenTask.IsCompleted) yield return null;
+
             string url = $"{ApiManager.Instance.GetBaseUrl()}/api/shop/purchase-character";
-            string json = $"{{\"characterId\":\"{characterId}\"}}";
+            string json = JsonUtility.ToJson(new PurchaseCharacterRequestBody { characterId = characterId });
             byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
 
             using var req = new UnityWebRequest(url, "POST");
             req.uploadHandler = new UploadHandlerRaw(bodyRaw);
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
-            AttachAuthHeaders(req);
-            req.timeout = 10;
+            ApiManager.ApplyAuthAndCertConfig(req, 20, includeAuth: true);
 
             yield return req.SendWebRequest();
 
@@ -203,20 +207,6 @@ namespace OUTBREAK.Lobby.Shop
                 string err = string.IsNullOrEmpty(res?.error) ? "Transaction Unsuccessfully" : res.error;
                 Debug.LogWarning($"[UnityWebShopApiClient] Failed to purchase map {mapIndex}: {err}");
                 onComplete?.Invoke(new ShopPurchaseResult(false, err, 0));
-            }
-        }
-
-        private static void AttachAuthHeaders(UnityWebRequest req)
-        {
-            if (!string.IsNullOrWhiteSpace(GameSession.FirebaseIdToken))
-                req.SetRequestHeader("Authorization", "Bearer " + GameSession.FirebaseIdToken);
-
-            if (GameSession.CurrentUser != null)
-            {
-                if (!string.IsNullOrWhiteSpace(GameSession.CurrentUser.uid))
-                    req.SetRequestHeader("X-User-Uid", GameSession.CurrentUser.uid);
-                if (!string.IsNullOrWhiteSpace(GameSession.CurrentUser.sessionId))
-                    req.SetRequestHeader("X-Session-Id", GameSession.CurrentUser.sessionId);
             }
         }
     }

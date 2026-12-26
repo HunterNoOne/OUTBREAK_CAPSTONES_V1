@@ -110,17 +110,14 @@ public partial class ApiManager
 
         for (int attempt = 0; ; attempt++)
         {
+            await EnsureFreshIdTokenAsync(forceRefresh: false);
             using var req = new UnityWebRequest(url, method) { downloadHandler = new DownloadHandlerBuffer() };
             if (body != null)
             {
                 req.uploadHandler = new UploadHandlerRaw(body);
                 req.SetRequestHeader("Content-Type", "application/json");
             }
-            ApplyMatchAuthHeaders(req);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            req.certificateHandler = new AcceptAllCertificates();
-#endif
-            req.timeout = MatchRequestTimeoutSeconds;
+            ApplyAuthAndCertConfig(req, MatchRequestTimeoutSeconds, includeAuth: true);
 
             var op = req.SendWebRequest();
             while (!op.isDone) await Task.Yield();
@@ -131,26 +128,17 @@ public partial class ApiManager
             long code = req.responseCode;
             Debug.LogWarning($"[ApiManager] {method} {url} failed ({code}): {req.error}\n{req.downloadHandler.text}");
 
+            if (code == 401 && attempt == 0)
+            {
+                await EnsureFreshIdTokenAsync(forceRefresh: true);
+                continue;
+            }
+
             bool transient = code == 0 || code == 429 || code >= 502 && code <= 504;
             if (!transient || attempt >= MatchRetryDelaysMs.Length)
                 return null;
 
             await DelayUnscaledAsync(MatchRetryDelaysMs[attempt]);
         }
-    }
-
-    private static void ApplyMatchAuthHeaders(UnityWebRequest req)
-    {
-        UserProfileData user = GameSession.CurrentUser;
-        if (user != null)
-        {
-            if (!string.IsNullOrEmpty(user.uid))
-                req.SetRequestHeader("X-User-Uid", user.uid);
-            if (!string.IsNullOrEmpty(user.sessionId))
-                req.SetRequestHeader("X-Session-Id", user.sessionId);
-        }
-
-        if (!string.IsNullOrEmpty(GameSession.FirebaseIdToken))
-            req.SetRequestHeader("Authorization", $"Bearer {GameSession.FirebaseIdToken}");
     }
 }

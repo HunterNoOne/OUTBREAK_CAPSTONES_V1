@@ -98,17 +98,19 @@ namespace OUTBREAK.Lobby
 
         private IEnumerator FetchHistoryCoroutine()
         {
-            if (ApiManager.Instance == null || string.IsNullOrWhiteSpace(GameSession.FirebaseIdToken))
+            if (ApiManager.Instance == null || !ApiManager.HasValidServerSession)
             {
                 _allItems.Clear();
                 RenderList();
                 yield break;
             }
 
+            var tokenTask = ApiManager.Instance.EnsureFreshIdTokenAsync();
+            while (!tokenTask.IsCompleted) yield return null;
+
             string url = $"{ApiManager.Instance.GetBaseUrl().TrimEnd('/')}/api/shop/account-history?limit=50";
             using var req = UnityWebRequest.Get(url);
-            req.SetRequestHeader("Authorization", "Bearer " + GameSession.FirebaseIdToken);
-            req.timeout = 8;
+            ApiManager.ApplyAuthAndCertConfig(req, 15, includeAuth: true);
 
             yield return req.SendWebRequest();
 

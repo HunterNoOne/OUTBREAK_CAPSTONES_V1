@@ -39,6 +39,19 @@ public class FakeAuthService : IAuthService
         Users[user.Email] = user;
     }
 
+    public Task<UserProfileDto?> GetProfileAsync(string uid)
+    {
+        foreach (var user in Users.Values)
+        {
+            if (user.Uid == uid)
+                return Task.FromResult<UserProfileDto?>(new UserProfileDto(
+                    user.Uid, user.Username, user.Email,
+                    AuthSecurityHelper.BuildDefaultAvatarUrl(user.Username),
+                    false, user.ActiveSessionId, user.Role, user.IsBanned));
+        }
+        return Task.FromResult<UserProfileDto?>(null);
+    }
+
     public Task<(bool Success, string Message)> SendRegisterOtpAsync(RegisterSendOtpRequest request)
     {
         string email = AuthSecurityHelper.NormalizeEmail(request.Email);

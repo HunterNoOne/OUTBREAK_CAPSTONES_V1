@@ -470,6 +470,17 @@ public class AuthService : IAuthService
         return await BuildUserProfileFromSnapshotAsync(finalSnap, identity.Uid, isNewUser, newSessionId);
     }
 
+    public async Task<UserProfileDto?> GetProfileAsync(string uid)
+    {
+        if (string.IsNullOrWhiteSpace(uid)) return null;
+        DocumentReference userRef = await UserIdentityResolver.ResolveUserDocRefAsync(_firestoreDb, uid);
+        DocumentSnapshot snap = await userRef.GetSnapshotAsync();
+        if (!snap.Exists) return null;
+
+        string sessionId = snap.TryGetValue<string>("activeSessionId", out var sid) ? sid ?? "" : "";
+        return await BuildUserProfileFromSnapshotAsync(snap, snap.Id, isNewUser: false, sessionId);
+    }
+
     private sealed record VerifiedIdentity(string Uid, string Email, string DisplayName, string PhotoUrl, bool EmailVerified);
 
     private static Dictionary<string, object> BuildSessionUpdate(string primaryUid, string sessionId, string photoUrl, string? linkedGoogleUid = null)

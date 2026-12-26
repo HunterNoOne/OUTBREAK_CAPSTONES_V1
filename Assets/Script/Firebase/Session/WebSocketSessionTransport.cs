@@ -18,10 +18,14 @@ public sealed class WebSocketSessionTransport : ISessionTransport
         public string type;
         public string reason;
         public string message;
+        public int coins = -1;
+        public string source;
+        public long orderCode;
     }
 
     public event Action<string, string> OnKicked;
     public static event Action OnShopCatalogUpdated;
+    public static event Action<int, string, long> OnCoinsUpdated;
 
     private readonly ExponentialBackoffPolicy _backoff;
     private readonly object _socketLock = new object();
@@ -162,6 +166,12 @@ public sealed class WebSocketSessionTransport : ISessionTransport
             {
                 Debug.Log("[WebSocketSessionTransport] Received shop_catalog_updated push from server!");
                 OnShopCatalogUpdated?.Invoke();
+                return false;
+            }
+            if (msg != null && string.Equals(msg.type, "coins_updated", StringComparison.OrdinalIgnoreCase) && msg.coins >= 0)
+            {
+                Debug.Log($"[WebSocketSessionTransport] Received coins_updated push: {msg.coins} (source={msg.source}, order={msg.orderCode})");
+                OnCoinsUpdated?.Invoke(msg.coins, msg.source ?? string.Empty, msg.orderCode);
                 return false;
             }
         }

@@ -49,6 +49,7 @@ public partial class ApiManager
 {
     public async Task<CreatePayOsLinkResponseData> CreatePayOsLinkAsync(string packageId)
     {
+        await EnsureFreshIdTokenAsync();
         string url = $"{GetBaseUrl()}/api/payments/payos/create-link";
         string body = JsonUtility.ToJson(new CreatePayOsLinkRequestData { packageId = packageId });
 
@@ -56,11 +57,7 @@ public partial class ApiManager
         req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
         req.downloadHandler = new DownloadHandlerBuffer();
         req.SetRequestHeader("Content-Type", "application/json");
-        AttachPaymentAuthHeaders(req);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        req.certificateHandler = new AcceptAllCertificates();
-#endif
-        req.timeout = 15;
+        ApplyAuthAndCertConfig(req, 15, includeAuth: true);
 
         var op = req.SendWebRequest();
         while (!op.isDone) await Task.Yield();
@@ -74,13 +71,10 @@ public partial class ApiManager
 
     public async Task<PayOsOrderStatusData> GetPayOsOrderStatusAsync(long orderCode)
     {
+        await EnsureFreshIdTokenAsync();
         string url = $"{GetBaseUrl()}/api/payments/payos/{orderCode}/status";
         using var req = UnityWebRequest.Get(url);
-        AttachPaymentAuthHeaders(req);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        req.certificateHandler = new AcceptAllCertificates();
-#endif
-        req.timeout = 10;
+        ApplyAuthAndCertConfig(req, 10, includeAuth: true);
 
         var op = req.SendWebRequest();
         while (!op.isDone) await Task.Yield();
@@ -89,17 +83,5 @@ public partial class ApiManager
             return JsonUtility.FromJson<PayOsOrderStatusData>(req.downloadHandler.text);
 
         return null;
-    }
-
-    private static void AttachPaymentAuthHeaders(UnityWebRequest req)
-    {
-        if (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.uid))
-            req.SetRequestHeader("X-User-Uid", GameSession.CurrentUser.uid);
-
-        if (!string.IsNullOrEmpty(GameSession.SessionId))
-            req.SetRequestHeader("X-Session-Id", GameSession.SessionId);
-
-        if (!string.IsNullOrEmpty(GameSession.FirebaseIdToken))
-            req.SetRequestHeader("Authorization", $"Bearer {GameSession.FirebaseIdToken}");
     }
 }

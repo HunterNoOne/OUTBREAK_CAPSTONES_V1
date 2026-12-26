@@ -67,6 +67,9 @@ namespace OUTBREAK.Lobby
         public bool IsHost { get; private set; } = true;
         public string CurrentRoomCode { get; private set; } = "";
 
+        private volatile bool _hasPendingWsCoins;
+        private int _pendingWsCoins;
+
         public bool IsSettingsModalOpen => settingsModal != null && settingsModal.gameObject.activeSelf;
         public bool IsShopModalOpen => shopModal != null && shopModal.gameObject.activeSelf;
         public bool IsHistoryModalOpen => historyModal != null && historyModal.IsHistoryModalOpen;
@@ -83,7 +86,7 @@ namespace OUTBREAK.Lobby
 
         private void Start()
         {
-            CheckReturnedFromGame();
+            CheckReturnedFromGame(forceRefresh: true);
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             bool alreadyConnected = net != null && net.runner != null && net.runner.IsRunning && !string.IsNullOrEmpty(net.runner.SessionInfo.Name);
@@ -105,10 +108,12 @@ namespace OUTBREAK.Lobby
             PlayerProfileManager.OnNicknameChanged += HandleNicknameChanged;
             LobbyShopManager.OnCoinsChanged -= HandleCoinsChanged;
             LobbyShopManager.OnCoinsChanged += HandleCoinsChanged;
+            WebSocketSessionTransport.OnCoinsUpdated -= HandleWsCoinsUpdated;
+            WebSocketSessionTransport.OnCoinsUpdated += HandleWsCoinsUpdated;
 
             BindUserProfileClick();
             UpdateAccountProfile();
-            CheckReturnedFromGame();
+            CheckReturnedFromGame(forceRefresh: false);
 
             if (roomActionsModule == null)
                 roomActionsModule = GetComponentInChildren<LobbyRoomActionsModule>(true);
@@ -133,6 +138,7 @@ namespace OUTBREAK.Lobby
         {
             PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
             LobbyShopManager.OnCoinsChanged -= HandleCoinsChanged;
+            WebSocketSessionTransport.OnCoinsUpdated -= HandleWsCoinsUpdated;
 
             if (btnProfileCard != null)
                 btnProfileCard.onClick.RemoveListener(HandleNicknameClicked);
@@ -150,6 +156,13 @@ namespace OUTBREAK.Lobby
 
         private void Update()
         {
+            if (_hasPendingWsCoins)
+            {
+                _hasPendingWsCoins = false;
+                LobbyShopManager.SetCoins(_pendingWsCoins);
+                UpdateCurrencyBadge();
+            }
+
             if (!IsInRoom) return;
 
             rosterPollTimer += Time.deltaTime;
@@ -418,15 +431,21 @@ namespace OUTBREAK.Lobby
         {
             try
             {
-                string uid = GameSession.CurrentUser?.uid;
-                if (ApiManager.Instance != null && !string.IsNullOrEmpty(uid) && !uid.StartsWith("guest_", StringComparison.OrdinalIgnoreCase))
+                if (ApiManager.Instance == null || !ApiManager.HasValidServerSession) return;
+
+                var profile = await ApiManager.Instance.GetMyProfileAsync();
+                if (profile != null)
                 {
-                    var response = await ApiManager.Instance.GetMyMatchHistoryAsync(1);
-                    if (response != null && response.currentCoins >= 0)
-                    {
-                        LobbyShopManager.SetCoins(response.currentCoins);
-                        UpdateCurrencyBadge();
-                    }
+                    LobbyShopManager.SetCoins(profile.coins);
+                    UpdateAccountProfile();
+                    return;
+                }
+
+                var response = await ApiManager.Instance.GetMyMatchHistoryAsync(1);
+                if (response != null && response.currentCoins >= 0)
+                {
+                    LobbyShopManager.SetCoins(response.currentCoins);
+                    UpdateCurrencyBadge();
                 }
             }
             catch (Exception ex)
@@ -540,12 +559,18 @@ namespace OUTBREAK.Lobby
                 Debug.LogError("[LobbyCoordinator] LobbySettingsModal not found.");
         }
 
-        private void CheckReturnedFromGame()
+        private void HandleWsCoinsUpdated(int coins, string source, long orderCode)
         {
-            if (!LobbyUIManager.ReturnedFromGame) return;
+            _pendingWsCoins = coins;
+            _hasPendingWsCoins = true;
+        }
 
-            LobbyUIManager.ReturnedFromGame = false;
-            RefreshCoinsSilentlyFromBackend();
+        private void CheckReturnedFromGame(bool forceRefresh = false)
+        {
+            bool returned = LobbyUIManager.ReturnedFromGame;
+            if (returned) LobbyUIManager.ReturnedFromGame = false;
+            if (returned || forceRefresh)
+                RefreshCoinsSilentlyFromBackend();
         }
 
         private void SyncHostMapToClient()

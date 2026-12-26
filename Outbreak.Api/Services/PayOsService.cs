@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Google.Cloud.Firestore;
 using Outbreak.Api.DTOs.Payments;
+using Outbreak.Api.Services.Session;
 
 namespace Outbreak.Api.Services;
 
@@ -20,17 +21,20 @@ public sealed class PayOsService : IPayOsService
     private readonly HttpClient _httpClient;
     private readonly FirestoreDb _db;
     private readonly IConfiguration _config;
+    private readonly ISessionConnectionManager _sessionConnections;
     private readonly ILogger<PayOsService> _logger;
 
     public PayOsService(
         HttpClient httpClient,
         FirestoreDb db,
         IConfiguration config,
+        ISessionConnectionManager sessionConnections,
         ILogger<PayOsService> logger)
     {
         _httpClient = httpClient;
         _db = db;
         _config = config;
+        _sessionConnections = sessionConnections;
         _logger = logger;
     }
 
@@ -332,7 +336,8 @@ public sealed class PayOsService : IPayOsService
         // Resolve linked Google user doc BEFORE transaction (Firestore transactions cannot run queries)
         DocumentReference userRef = await ResolveUserDocRefAsync(preUid, ct);
 
-        return await _db.RunTransactionAsync(async transaction =>
+        int creditedBalance = 0;
+        var result = await _db.RunTransactionAsync(async transaction =>
         {
             DocumentSnapshot orderSnap = await transaction.GetSnapshotAsync(orderRef, ct);
             if (!orderSnap.Exists)
@@ -352,12 +357,12 @@ public sealed class PayOsService : IPayOsService
                 return (false, false, $"User {uid} not found.");
 
             int currentCoins = ReadInt(userSnap, "coins", 0);
-            int nextCoins = currentCoins + coinsToAdd;
+            creditedBalance = currentCoins + coinsToAdd;
             var now = Timestamp.GetCurrentTimestamp();
 
             transaction.Update(userRef, new Dictionary<string, object>
             {
-                ["coins"] = nextCoins,
+                ["coins"] = creditedBalance,
                 ["lastUpdated"] = now
             });
 
@@ -367,11 +372,19 @@ public sealed class PayOsService : IPayOsService
                 ["paidAt"] = now,
                 ["reconciledBy"] = source,
                 ["coinsBefore"] = currentCoins,
-                ["coinsAfter"] = nextCoins
+                ["coinsAfter"] = creditedBalance
             });
 
             return (true, true, $"Credited {coinsToAdd} coins to {uid} via {source}.");
         }, cancellationToken: ct);
+
+        if (result.Item2)
+        {
+            await _sessionConnections.SendToUserAsync(userRef.Id,
+                new { type = "coins_updated", coins = creditedBalance, source = "payos", orderCode }, ct);
+        }
+
+        return result;
     }
 
     public async Task<AdminPaymentSummaryDto> GetAdminOrdersAsync(int limit = 50, CancellationToken ct = default)
