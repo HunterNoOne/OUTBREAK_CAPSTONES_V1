@@ -16,10 +16,24 @@ public static partial class AuthSecurityHelper
     public const int MinPasswordLength    = 6;
     public const int MaxPasswordLength    = 128;
     public const int MinUsernameLength    = 3;
-    public const int MaxUsernameLength    = 32;
+    public const int MaxUsernameLength    = 20;
+
+    private static readonly HashSet<string> ReservedUsernames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "admin", "administrator", "system", "mod", "moderator", "gm", "outbreak", "guest", "support", "staff"
+    };
 
     [GeneratedRegex(@"^[a-zA-Z0-9_\- ]+$", RegexOptions.Compiled)]
     private static partial Regex UsernameAllowedRegex();
+
+    [GeneratedRegex(@"\s+", RegexOptions.Compiled)]
+    private static partial Regex MultiWhitespaceRegex();
+
+    public static string NormalizeUsername(string? username)
+        => MultiWhitespaceRegex().Replace((username ?? string.Empty).Trim(), " ");
+
+    public static string ToUsernameKey(string? username)
+        => NormalizeUsername(username).ToLowerInvariant();
 
     public static string NormalizeEmail(string? email)
         => (email ?? string.Empty).Trim().ToLowerInvariant();
@@ -104,19 +118,39 @@ public static partial class AuthSecurityHelper
         return (true, string.Empty);
     }
 
-    public static (bool IsValid, string ErrorMessage) ValidateOptionalUsername(string? username)
+    public static (bool IsValid, string ErrorMessage) ValidateUsername(string? username, bool required = true)
     {
-        if (string.IsNullOrWhiteSpace(username))
-            return (true, string.Empty);
+        string normalized = NormalizeUsername(username);
+        if (string.IsNullOrEmpty(normalized))
+            return required
+                ? (false, "Tên hiển thị không được để trống.")
+                : (true, string.Empty);
 
-        string trimmed = username.Trim();
-        if (trimmed.Length < MinUsernameLength || trimmed.Length > MaxUsernameLength)
+        if (normalized.Length < MinUsernameLength || normalized.Length > MaxUsernameLength)
             return (false, $"Tên hiển thị phải từ {MinUsernameLength} đến {MaxUsernameLength} ký tự.");
 
-        if (!UsernameAllowedRegex().IsMatch(trimmed))
+        if (!UsernameAllowedRegex().IsMatch(normalized))
             return (false, "Tên hiển thị chỉ được chứa chữ cái không dấu, số, khoảng trắng, '_' hoặc '-'.");
 
+        if (ReservedUsernames.Contains(normalized))
+            return (false, "Tên hiển thị này đã được hệ thống giữ lại, vui lòng chọn tên khác.");
+
         return (true, string.Empty);
+    }
+
+    public static (bool IsValid, string ErrorMessage) ValidateOptionalUsername(string? username)
+        => ValidateUsername(username, required: false);
+
+    public static string SanitizeUsernameSeed(string? rawSeed)
+    {
+        string raw = (rawSeed ?? string.Empty).Trim();
+        if (raw.Contains('@')) raw = raw[..raw.IndexOf('@')];
+        string cleaned = Regex.Replace(raw, @"[^a-zA-Z0-9_\- ]", "");
+        cleaned = NormalizeUsername(cleaned);
+        if (cleaned.Length > MaxUsernameLength) cleaned = cleaned[..MaxUsernameLength].Trim();
+        if (cleaned.Length < MinUsernameLength || ReservedUsernames.Contains(cleaned))
+            cleaned = "player";
+        return cleaned;
     }
 
     public static string DeriveUsername(string email)
@@ -136,7 +170,7 @@ public static partial class AuthSecurityHelper
         string activeSessionId,
         string provider)
     {
-        string safeUsername = string.IsNullOrWhiteSpace(username) ? DeriveUsername(email) : username.Trim();
+        string safeUsername = string.IsNullOrWhiteSpace(username) ? SanitizeUsernameSeed(email) : NormalizeUsername(username);
         string resolvedAvatar = string.IsNullOrWhiteSpace(avatarUrl)
             ? BuildDefaultAvatarUrl(safeUsername)
             : avatarUrl;
@@ -146,6 +180,7 @@ public static partial class AuthSecurityHelper
         {
             ["uid"]             = uid,
             ["username"]        = safeUsername,
+            ["usernameLower"]   = ToUsernameKey(safeUsername),
             ["email"]           = NormalizeEmail(email),
             ["avatarUrl"]       = resolvedAvatar,
             ["coins"]           = 0,

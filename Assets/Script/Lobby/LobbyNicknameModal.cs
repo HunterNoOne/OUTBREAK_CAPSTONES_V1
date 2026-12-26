@@ -128,8 +128,11 @@ namespace OUTBREAK.Lobby
             isExplicitlyOpened = false;
         }
 
-        public void OnConfirmClicked()
+        private bool _isSubmitting;
+
+        public async void OnConfirmClicked()
         {
+            if (_isSubmitting) return;
             string rawInput = inputNickname != null ? inputNickname.text : string.Empty;
 
             if (!PlayerProfileManager.ValidateNickname(rawInput, out string errorMsg))
@@ -138,15 +141,33 @@ namespace OUTBREAK.Lobby
                 return;
             }
 
-            string cleanName = rawInput.Trim();
-            PlayerProfileManager.SetNickname(cleanName);
+            string cleanName = PlayerProfileManager.NormalizeNickname(rawInput);
 
-            SyncWithNetworkLobby(cleanName);
-
-            if (LobbyCoordinator.Instance != null)
+            if (ApiManager.Instance != null && ApiManager.HasValidServerSession)
             {
-                LobbyCoordinator.Instance.UpdateAccountProfile();
+                _isSubmitting = true;
+                if (btnConfirm != null) btnConfirm.interactable = false;
+                try
+                {
+                    var (ok, err, savedName) = await ApiManager.Instance.PutUpdateUsernameAsync(cleanName);
+                    if (!ok)
+                    {
+                        ShowError(string.IsNullOrWhiteSpace(err) ? "Could not update nickname." : err);
+                        return;
+                    }
+                    if (!string.IsNullOrWhiteSpace(savedName)) cleanName = savedName;
+                }
+                finally
+                {
+                    _isSubmitting = false;
+                    if (btnConfirm != null) btnConfirm.interactable = true;
+                }
             }
+
+            PlayerProfileManager.SetNickname(cleanName);
+            SyncWithNetworkLobby(cleanName);
+            if (LobbyCoordinator.Instance != null)
+                LobbyCoordinator.Instance.UpdateAccountProfile();
 
             Close();
         }

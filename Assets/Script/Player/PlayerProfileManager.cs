@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace OUTBREAK
@@ -8,8 +10,19 @@ namespace OUTBREAK
         public const string PREF_PLAYER_NICKNAME = "OUTBREAK_PlayerNickname";
         public const string PREF_SELECTED_CHARACTER = "OUTBREAK_SelectedCharacterId";
         public const string DEFAULT_CHARACTER_ID = "kane";
-        public const int MIN_NICKNAME_LENGTH = 2;
-        public const int MAX_NICKNAME_LENGTH = 16;
+        public const int MIN_NICKNAME_LENGTH = 3;
+        public const int MAX_NICKNAME_LENGTH = 20;
+
+        private static readonly HashSet<string> ReservedUsernames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "admin", "administrator", "system", "mod", "moderator", "gm", "outbreak", "guest", "support", "staff"
+        };
+
+        private static readonly Regex AllowedUsernameRegex = new Regex(@"^[a-zA-Z0-9_\- ]+$", RegexOptions.Compiled);
+        private static readonly Regex MultiWhitespaceRegex = new Regex(@"\s+", RegexOptions.Compiled);
+
+        public static string NormalizeNickname(string name)
+            => MultiWhitespaceRegex.Replace((name ?? string.Empty).Trim(), " ");
 
         public static event Action<string> OnNicknameChanged;
         public static event Action<string> OnCharacterChanged;
@@ -69,32 +82,35 @@ namespace OUTBREAK
 
         public static bool ValidateNickname(string name, out string errorMessage)
         {
-            if (string.IsNullOrWhiteSpace(name))
+            string normalized = NormalizeNickname(name);
+            if (string.IsNullOrEmpty(normalized))
             {
                 errorMessage = "Nickname cannot be empty!";
                 return false;
             }
 
-            string trimmed = name.Trim();
-            if (trimmed.Length < MIN_NICKNAME_LENGTH)
+            if (normalized.Length < MIN_NICKNAME_LENGTH)
             {
                 errorMessage = $"Nickname must be at least {MIN_NICKNAME_LENGTH} characters!";
                 return false;
             }
 
-            if (trimmed.Length > MAX_NICKNAME_LENGTH)
+            if (normalized.Length > MAX_NICKNAME_LENGTH)
             {
                 errorMessage = $"Nickname cannot exceed {MAX_NICKNAME_LENGTH} characters!";
                 return false;
             }
 
-            foreach (char c in trimmed)
+            if (!AllowedUsernameRegex.IsMatch(normalized))
             {
-                if (!char.IsLetterOrDigit(c) && c != '_' && c != '-' && c != ' ')
-                {
-                    errorMessage = "Only letters, numbers, spaces, '_' or '-' are allowed!";
-                    return false;
-                }
+                errorMessage = "Only ASCII letters (a-z), numbers, spaces, '_' or '-' are allowed!";
+                return false;
+            }
+
+            if (ReservedUsernames.Contains(normalized))
+            {
+                errorMessage = "This nickname is reserved. Please choose another!";
+                return false;
             }
 
             errorMessage = string.Empty;

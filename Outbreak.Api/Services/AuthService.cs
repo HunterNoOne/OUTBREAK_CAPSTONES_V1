@@ -58,6 +58,10 @@ public class AuthService : IAuthService
         if (!usernameValid)
             return (false, usernameError);
 
+        if (!string.IsNullOrWhiteSpace(request.Username)
+            && !await UsernameReservation.IsAvailableAsync(_firestoreDb, request.Username))
+            return (false, UsernameReservation.DuplicateMessage);
+
         try
         {
             await FirebaseAuth.DefaultInstance.GetUserByEmailAsync(email);
@@ -104,14 +108,20 @@ public class AuthService : IAuthService
         if (!AuthSecurityHelper.IsValidOtpFormat(otp))
             return (false, "Mã OTP phải gồm 6 chữ số.", null);
 
+        string requestedUsername = AuthSecurityHelper.NormalizeUsername(request.Username);
+        bool hasRequestedUsername = !string.IsNullOrEmpty(requestedUsername);
+        if (hasRequestedUsername && !await UsernameReservation.IsAvailableAsync(_firestoreDb, requestedUsername))
+            return (false, UsernameReservation.DuplicateMessage, null);
+
         OtpVerificationResult verification = _otpStore.VerifyAndConsume(email, OtpPurpose.Register, otp);
         if (!verification.Success)
             return (false, verification.ErrorMessage, null);
 
-        string displayName = string.IsNullOrWhiteSpace(request.Username)
-            ? AuthSecurityHelper.DeriveUsername(email)
-            : request.Username.Trim();
+        string displayName = hasRequestedUsername
+            ? requestedUsername
+            : AuthSecurityHelper.SanitizeUsernameSeed(email);
 
+        string? reservedUid = null;
         try
         {
             UserRecord createdUser = await FirebaseAuth.DefaultInstance.CreateUserAsync(new UserRecordArgs
@@ -123,6 +133,22 @@ public class AuthService : IAuthService
             });
 
             string uid = createdUser.Uid;
+            reservedUid = uid;
+
+            if (hasRequestedUsername)
+            {
+                if (!await UsernameReservation.TryReserveAsync(_firestoreDb, uid, displayName))
+                {
+                    try { await FirebaseAuth.DefaultInstance.DeleteUserAsync(uid); } catch { }
+                    return (false, UsernameReservation.DuplicateMessage, null);
+                }
+            }
+            else
+            {
+                displayName = await UsernameReservation.ReserveUniqueFromSeedAsync(_firestoreDb, uid, email);
+                try { await FirebaseAuth.DefaultInstance.UpdateUserAsync(new UserRecordArgs { Uid = uid, DisplayName = displayName }); } catch { }
+            }
+
             string sessionId = Guid.NewGuid().ToString("N");
             var newUserDoc = AuthSecurityHelper.CreateDefaultUserDocument(
                 uid, displayName, email, null, sessionId, "password");
@@ -160,6 +186,11 @@ public class AuthService : IAuthService
         }
         catch (Exception ex)
         {
+            if (reservedUid != null)
+            {
+                try { await UsernameReservation.ReleaseAsync(_firestoreDb, reservedUid, displayName); } catch { }
+                try { await FirebaseAuth.DefaultInstance.DeleteUserAsync(reservedUid); } catch { }
+            }
             _logger.LogError(ex, "Unexpected error during ConfirmRegisterAsync for {Email}", email);
             return (false, "Đăng ký tài khoản thất bại. Vui lòng thử lại sau.", null);
         }
@@ -359,8 +390,10 @@ public class AuthService : IAuthService
         if (!snap.Exists)
         {
             isNewUser = true;
+            string uniqueName = await UsernameReservation.ReserveUniqueFromSeedAsync(
+                _firestoreDb, uid, !string.IsNullOrWhiteSpace(displayName) ? displayName : email);
             var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
-                uid, displayName, email, photoUrl, newSessionId, provider);
+                uid, uniqueName, email, photoUrl, newSessionId, provider);
 
             await docRef.SetAsync(newUser);
             _logger.LogInformation("Created new user profile uid={Uid} with sessionId={SessionId}", uid, newSessionId);
@@ -445,8 +478,10 @@ public class AuthService : IAuthService
             else
             {
                 isNewUser = true;
+                string uniqueName = await UsernameReservation.ReserveUniqueFromSeedAsync(
+                    _firestoreDb, identity.Uid, !string.IsNullOrWhiteSpace(identity.DisplayName) ? identity.DisplayName : identity.Email);
                 var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
-                    identity.Uid, identity.DisplayName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
+                    identity.Uid, uniqueName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
                 await targetDocRef.SetAsync(newUser);
                 _logger.LogInformation("Created new Google user profile uid={Uid}", identity.Uid);
             }
@@ -454,8 +489,10 @@ public class AuthService : IAuthService
         else
         {
             isNewUser = true;
+            string uniqueName = await UsernameReservation.ReserveUniqueFromSeedAsync(
+                _firestoreDb, identity.Uid, !string.IsNullOrWhiteSpace(identity.DisplayName) ? identity.DisplayName : identity.Email);
             var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
-                identity.Uid, identity.DisplayName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
+                identity.Uid, uniqueName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
             await targetDocRef.SetAsync(newUser);
         }
 
@@ -479,6 +516,33 @@ public class AuthService : IAuthService
 
         string sessionId = snap.TryGetValue<string>("activeSessionId", out var sid) ? sid ?? "" : "";
         return await BuildUserProfileFromSnapshotAsync(snap, snap.Id, isNewUser: false, sessionId);
+    }
+
+    public async Task<(bool Success, int StatusCode, string Message, string? Username)> UpdateUsernameAsync(string uid, string? username)
+    {
+        var (valid, err) = AuthSecurityHelper.ValidateUsername(username, required: true);
+        if (!valid) return (false, StatusCodes.Status400BadRequest, err, null);
+
+        string normalized = AuthSecurityHelper.NormalizeUsername(username);
+        DocumentReference userRef = await UserIdentityResolver.ResolveUserDocRefAsync(_firestoreDb, uid);
+        DocumentSnapshot snap = await userRef.GetSnapshotAsync();
+        if (!snap.Exists) return (false, StatusCodes.Status404NotFound, "Không tìm thấy tài khoản.", null);
+
+        string oldUsername = snap.TryGetValue<string>("username", out var oldU) ? oldU ?? "" : "";
+        if (!await UsernameReservation.TryReserveAsync(_firestoreDb, userRef.Id, normalized, oldUsername))
+            return (false, StatusCodes.Status409Conflict, UsernameReservation.DuplicateMessage, null);
+
+        await userRef.UpdateAsync(new Dictionary<string, object>
+        {
+            ["username"] = normalized,
+            ["usernameLower"] = AuthSecurityHelper.ToUsernameKey(normalized),
+            ["updatedAt"] = Timestamp.GetCurrentTimestamp()
+        });
+
+        try { await FirebaseAuth.DefaultInstance.UpdateUserAsync(new UserRecordArgs { Uid = userRef.Id, DisplayName = normalized }); }
+        catch { }
+
+        return (true, StatusCodes.Status200OK, "Cập nhật tên hiển thị thành công.", normalized);
     }
 
     private sealed record VerifiedIdentity(string Uid, string Email, string DisplayName, string PhotoUrl, bool EmailVerified);

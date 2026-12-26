@@ -108,6 +108,37 @@ public partial class ApiManager : MonoBehaviour
         return GameSession.FirebaseIdToken;
     }
 
+    [Serializable] private class UpdateProfileRequestData { public string username; }
+
+    public async Task<(bool success, string error, string username)> PutUpdateUsernameAsync(string username)
+    {
+        if (!HasValidServerSession) return (false, "Not logged in to server.", null);
+        await EnsureFreshIdTokenAsync();
+
+        string url = $"{GetBaseUrl()}/api/auth/profile";
+        byte[] body = Encoding.UTF8.GetBytes(JsonUtility.ToJson(new UpdateProfileRequestData { username = username ?? "" }));
+        using var req = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPUT)
+        {
+            uploadHandler = new UploadHandlerRaw(body),
+            downloadHandler = new DownloadHandlerBuffer()
+        };
+        req.SetRequestHeader("Content-Type", "application/json");
+        ApplyAuthAndCertConfig(req, 20, includeAuth: true);
+
+        var op = req.SendWebRequest();
+        while (!op.isDone) await Task.Yield();
+
+        string text = req.downloadHandler?.text ?? "";
+        if (req.result == UnityWebRequest.Result.Success)
+        {
+            string saved = TryExtractJsonStringProperty(text, "username", out string u) && !string.IsNullOrWhiteSpace(u) ? u : username;
+            if (GameSession.CurrentUser != null) GameSession.CurrentUser.username = saved;
+            return (true, null, saved);
+        }
+
+        return (false, ExtractErrorMessage(text, FormatCleanHttpError(req.responseCode, req.error)), null);
+    }
+
     public async Task<UserProfileData> GetMyProfileAsync()
     {
         if (!HasValidServerSession) return null;

@@ -12,4 +12,5 @@ public interface IAuthService
     Task<UserProfileDto> VerifyAndUpsertAsync(string idToken);
     Task<UserProfileDto> LoginWithGoogleAsync(string idToken);
     Task<UserProfileDto?> GetProfileAsync(string uid);
+    Task<(bool Success, int StatusCode, string Message, string? Username)> UpdateUsernameAsync(string uid, string? username);
 }
