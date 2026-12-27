@@ -49,6 +49,12 @@ public partial class ApiManager
         public int count;
     }
 
+    [Serializable]
+    private class DocumentQuizErrorResponse
+    {
+        public string error;
+    }
+
     public async Task<(QuizSessionData session, string error)> PostGenerateQuizFromDocumentAsync(
         string subject, string documentText, string pdfBase64, int count = 12)
     {
@@ -85,7 +91,7 @@ public partial class ApiManager
             return (null, "Sign in required to save study quizzes.");
         if (req.responseCode == 400 && !string.IsNullOrWhiteSpace(req.downloadHandler?.text))
         {
-            var errObj = JsonUtility.FromJson<ErrorResponse>(req.downloadHandler.text);
+            var errObj = JsonUtility.FromJson<DocumentQuizErrorResponse>(req.downloadHandler.text);
             if (!string.IsNullOrWhiteSpace(errObj?.error))
                 return (null, errObj.error);
         }

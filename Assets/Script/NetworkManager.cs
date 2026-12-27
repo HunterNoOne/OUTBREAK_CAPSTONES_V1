@@ -461,9 +461,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         bool isLobby = IsLobbyScene(currentScene);
-        var (spawnPos, spawnRot) = (!isLobby && (currentScene.Contains("GameScene") || currentScene.Contains("Game")))
-            ? GetSpawnTransform(player)
-            : (new Vector3(0f, 1f, 0f), Quaternion.identity);
+        var (spawnPos, spawnRot) = isLobby
+            ? GetLobbySpawnTransform(player)
+            : GetSpawnTransform(player);
 
         OUTBREAK.Core.PlayerRole role = isLobby
             ? OUTBREAK.Core.PlayerRole.Survivor
@@ -471,9 +471,11 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         NetworkPrefabRef prefabToSpawn = ResolvePlayerPrefab(player, isLobby, role, out string resolvedCharId);
 
         NetworkObject spawnedPlayer = runner.Spawn(prefabToSpawn, spawnPos, spawnRot, player);
-        if (spawnedPlayer != null && spawnedPlayer.TryGetComponent<PlayerController>(out var spawnedPc))
+        if (spawnedPlayer != null)
         {
-            spawnedPc.SelectedCharacterId = resolvedCharId;
+            ApplySpawnTransform(spawnedPlayer, spawnPos, spawnRot);
+            if (spawnedPlayer.TryGetComponent<PlayerController>(out var spawnedPc))
+                spawnedPc.SelectedCharacterId = resolvedCharId;
         }
         Debug.Log($"[NetWorkManager] Đã spawn Player [{player}] (Role: {role}) tại {spawnPos} (Scene: {currentScene})");
     }
@@ -513,6 +515,51 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         return (fallbackPos, Quaternion.identity);
     }
 
+    private readonly Dictionary<PlayerRef, int> _lobbyPlayerSlots = new Dictionary<PlayerRef, int>();
+
+    private (Vector3 pos, Quaternion rot) GetLobbySpawnTransform(PlayerRef player)
+    {
+        var points = FindObjectsByType<OUTBREAK.Lobby.LobbySpawnPoint>(FindObjectsSortMode.None);
+        System.Array.Sort(points, (a, b) =>
+        {
+            int cmp = a.SlotIndex.CompareTo(b.SlotIndex);
+            return cmp != 0 ? cmp : string.CompareOrdinal(a.name, b.name);
+        });
+
+        if (!_lobbyPlayerSlots.TryGetValue(player, out int slot))
+        {
+            slot = 0;
+            while (_lobbyPlayerSlots.ContainsValue(slot)) slot++;
+            _lobbyPlayerSlots[player] = slot;
+        }
+
+        if (points.Length > 0)
+        {
+            var pt = points[slot % points.Length];
+            return (pt.transform.position + Vector3.up * 0.15f, pt.transform.rotation);
+        }
+
+        return (new Vector3((slot - 1.5f) * 1.8f, 1f, 0f), Quaternion.identity);
+    }
+
+    private static void ApplySpawnTransform(NetworkObject spawnedObj, Vector3 pos, Quaternion rot)
+    {
+        if (spawnedObj == null) return;
+        if (spawnedObj.TryGetComponent<NetworkCharacterController>(out var ncc))
+        {
+            ncc.Teleport(pos, rot);
+            return;
+        }
+        if (spawnedObj.TryGetComponent<CharacterController>(out var cc))
+        {
+            cc.enabled = false;
+            spawnedObj.transform.SetPositionAndRotation(pos, rot);
+            cc.enabled = true;
+            return;
+        }
+        spawnedObj.transform.SetPositionAndRotation(pos, rot);
+    }
+
     public void RespawnPlayerWithCharacter(PlayerRef player, string characterId)
     {
         OUTBREAK.Game.PlayerCharacterRegistry.SetCharacter(player, characterId);
@@ -528,8 +575,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
-        Vector3 spawnPos = new Vector3(0f, 1f, 0f);
-        Quaternion spawnRot = Quaternion.identity;
+        var (spawnPos, spawnRot) = GetLobbySpawnTransform(player);
 
         var existingPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
         foreach (var existing in existingPlayers)
@@ -545,9 +591,11 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         NetworkPrefabRef prefabToSpawn = ResolvePlayerPrefab(player, true, OUTBREAK.Core.PlayerRole.Survivor, out string resolvedCharId);
         NetworkObject respawned = runner.Spawn(prefabToSpawn, spawnPos, spawnRot, player);
-        if (respawned != null && respawned.TryGetComponent<PlayerController>(out var respawnedPc))
+        if (respawned != null)
         {
-            respawnedPc.SelectedCharacterId = resolvedCharId;
+            ApplySpawnTransform(respawned, spawnPos, spawnRot);
+            if (respawned.TryGetComponent<PlayerController>(out var respawnedPc))
+                respawnedPc.SelectedCharacterId = resolvedCharId;
         }
     }
 
@@ -593,6 +641,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnPlayerLeft(NetworkRunner runner, PlayerRef player)
     {
         Debug.Log($"[NetWorkManager] {player} Left session");
+        _lobbyPlayerSlots.Remove(player);
         bool isLocal = runner != null && runner.LocalPlayer == player;
         OUTBREAK.Core.OutbreakLog.NetworkPlayerLeft(player.ToString(), isLocal);
         OnPlayerLeftEvent?.Invoke(runner, player);
@@ -601,6 +650,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
         Debug.Log($"[NetWorkManager] OnShutdown: {shutdownReason}");
+        _lobbyPlayerSlots.Clear();
+        Time.timeScale = 1f;
         ResetMatchStateForLobby();
         ClearRunnerReference(runner);
         Cursor.lockState = CursorLockMode.None;
@@ -632,7 +683,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     {
         Debug.Log($"[NetWorkManager] OnDisconnectedFromServer: {reason}");
         OUTBREAK.Core.OutbreakLog.NetworkDisconnected(reason.ToString());
-        // Cleanup and scene transition are handled once in OnShutdown to avoid double-firing.
+        if (runner != null && runner.IsRunning && !_isDisconnecting)
+            _ = runner.Shutdown();
     }
 
     public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token)
@@ -900,7 +952,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
             foreach (PlayerRef player in runner.ActivePlayers)
             {
-                var (spawnPos, spawnRot) = GetSpawnTransform(player);
+                var (spawnPos, spawnRot) = isLobby
+            ? GetLobbySpawnTransform(player)
+            : GetSpawnTransform(player);
                 
                 OUTBREAK.Core.PlayerRole role = isLobby
                     ? OUTBREAK.Core.PlayerRole.Survivor
@@ -913,18 +967,8 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
                     spawnedPc.SelectedCharacterId = resolvedCharId;
                 }
 
-                // Ensure CharacterController is aligned with the spawn position
                 if (spawnedPlayer != null)
-                {
-                    var cc = spawnedPlayer.GetComponent<CharacterController>();
-                    if (cc != null)
-                    {
-                        cc.enabled = false;
-                        spawnedPlayer.transform.position = spawnPos;
-                        spawnedPlayer.transform.rotation = spawnRot;
-                        cc.enabled = true;
-                    }
-                }
+                    ApplySpawnTransform(spawnedPlayer, spawnPos, spawnRot);
 
                 Debug.Log($"[NetWorkManager] Player Spawned [{player}] (Role: {OUTBREAK.Game.PlayerRoleRegistry.GetRole(player)}) at {spawnPos}");
             }

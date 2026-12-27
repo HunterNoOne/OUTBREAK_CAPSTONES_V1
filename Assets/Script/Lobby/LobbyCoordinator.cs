@@ -166,16 +166,10 @@ namespace OUTBREAK.Lobby
             if (!IsInRoom) return;
 
             rosterPollTimer += Time.deltaTime;
-            if (!IsInRoom && panelPreRoom != null && panelPreRoom.activeSelf
-                && UnityEngine.InputSystem.Keyboard.current != null
+            if (UnityEngine.InputSystem.Keyboard.current != null
                 && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
-                if (mainMenu != null)
-                {
-                    panelPreRoom.SetActive(false);
-                    mainMenu.gameObject.SetActive(true);
-                }
+                HandleLobbyEscape();
             }
             if (rosterPollTimer < 0.5f) return;
             rosterPollTimer = 0f;
@@ -363,38 +357,48 @@ namespace OUTBREAK.Lobby
                 "The previous host has left the room.\nAutomatically transferring host privileges to you..."
             );
 
-            var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
-            int localPlayerId = (net != null && net.runner != null) ? net.runner.LocalPlayer.PlayerId : 0;
-            if (net != null) await net.ShutdownRunnerSafe();
-
-            // Stagger by PlayerId so remaining clients do not collide recreating the same room code.
-            int staggerMs = Mathf.Clamp(localPlayerId, 0, 10) * 400;
-            await Task.Delay(1000 + staggerMs);
-
-            if (this == null) return;
-
             bool success = false;
-            if (net != null && !string.IsNullOrEmpty(roomCode))
+            try
             {
-                net.StartHostWithCode(roomCode);
+                var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
+                int localPlayerId = (net != null && net.runner != null) ? net.runner.LocalPlayer.PlayerId : 0;
+                if (net != null) await net.ShutdownRunnerSafe();
 
-                float elapsed = 0f;
-                while (elapsed < 6f)
+                // Stagger by PlayerId so remaining clients do not collide recreating the same room code.
+                int staggerMs = Mathf.Clamp(localPlayerId, 0, 10) * 400;
+                await Task.Delay(1000 + staggerMs);
+
+                if (this == null) return;
+
+                if (net != null && !string.IsNullOrEmpty(roomCode))
                 {
-                    if (net.runner != null && net.runner.IsRunning && net.runner.IsServer)
+                    net.StartHostWithCode(roomCode);
+
+                    float elapsed = 0f;
+                    while (elapsed < 6f)
                     {
-                        success = true;
-                        break;
+                        if (net.runner != null && net.runner.IsRunning && net.runner.IsServer)
+                        {
+                            success = true;
+                            break;
+                        }
+                        await Task.Delay(100);
+                        if (this == null) return;
+                        elapsed += 0.1f;
                     }
-                    await Task.Delay(100);
-                    if (this == null) return;
-                    elapsed += 0.1f;
                 }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[LobbyCoordinator] Host migration error: {ex.Message}");
+            }
+            finally
+            {
+                LoadingScreenManager.Instance?.HideLoading();
+                isMigratingHost = false;
             }
 
             if (this == null) return;
-            LoadingScreenManager.Instance?.HideLoading();
-            isMigratingHost = false;
 
             if (success)
             {
@@ -595,6 +599,38 @@ namespace OUTBREAK.Lobby
         {
             Debug.Log($"<color=#00FF88>[LobbyCoordinator] Player {player.PlayerId} joined room.</color>");
             if (rosterModule != null) rosterModule.RefreshRoster();
+        }
+
+        private void HandleLobbyEscape()
+        {
+            if (IsSettingsModalOpen)
+            {
+                settingsModal.Close();
+                return;
+            }
+
+            if (!IsInRoom && panelPreRoom != null && panelPreRoom.activeSelf)
+            {
+                var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
+                if (mainMenu != null)
+                {
+                    panelPreRoom.SetActive(false);
+                    mainMenu.gameObject.SetActive(true);
+                }
+                return;
+            }
+
+            var modeSelect = FindFirstObjectByType<QuizBattle.QuizBattleModeSelectModal>(FindObjectsInactive.Include);
+            if (modeSelect != null && modeSelect.gameObject.activeInHierarchy) return;
+
+            var quizBattle = FindFirstObjectByType<QuizBattle.QuizBattleController>(FindObjectsInactive.Include);
+            if (quizBattle != null && quizBattle.gameObject.activeInHierarchy) return;
+
+            if (IsShopModalOpen || IsHistoryModalOpen || (nicknameModal != null && nicknameModal.gameObject.activeSelf))
+                return;
+
+            SetPanelsHiddenForModal(true);
+            HandleSettingsClicked();
         }
 
         private void HandleSettingsClicked()

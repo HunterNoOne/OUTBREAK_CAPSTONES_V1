@@ -42,7 +42,12 @@ namespace OUTBREAK.Lobby.QuizBattle
         public void OnSettings()
         {
             gameObject.SetActive(false);
-            if (settingsModal != null) settingsModal.SetActive(true);
+            var modal = settingsModal != null
+                ? settingsModal.GetComponent<LobbySettingsModal>()
+                : FindFirstObjectByType<LobbySettingsModal>(FindObjectsInactive.Include);
+
+            if (modal != null) modal.Open();
+            else if (settingsModal != null) settingsModal.SetActive(true);
             onSettingsClicked?.Invoke();
         }
 

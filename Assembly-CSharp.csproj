@@ -77,9 +77,9 @@
     <Compile Include="Assets\Script\NPC\NPCRobot.cs" />
     <Compile Include="Assets\Script\PlayerTalkingIndicator.cs" />
     <Compile Include="Assets\Script\NPC\NPCPatrolPath.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleDocumentUploadPanel.cs" />
     <Compile Include="Assets\Script\UI\StatusBuffHUD.cs" />
     <Compile Include="Assets\Script\UI\MinimapMapConfig.cs" />
-    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleDocumentUploadPanel.cs" />
     <Compile Include="Assets\Script\UI\ItemRadarScanner.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
     <Compile Include="Assets\Script\Game\VaccineSynthesisUiContext.cs" />
@@ -147,8 +147,8 @@
     <Compile Include="Assets\Script\UI\UICanvasStandardizer.cs" />
     <Compile Include="Assets\Script\NPC\NPCRobotManager.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
-    <Compile Include="Assets\Script\Lobby\AccountTransactionRowUI.cs" />
     <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleModeSelectModal.cs" />
+    <Compile Include="Assets\Script\Lobby\AccountTransactionRowUI.cs" />
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
     <Compile Include="Assets\Script\Tasks\CameraRepairTask\CameraRepairTaskManager.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />
@@ -397,6 +397,7 @@
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\UI\CircuitPieceSlotUI.cs" />
     <Compile Include="Assets\Script\DCA\Doors\Services\DoorCodeService.cs" />
     <Compile Include="Assets\Script\DCA\CameraLensSlime.cs" />
+    <Compile Include="Assets\Script\Lobby\LobbySpawnPoint.cs" />
     <Compile Include="Assets\Script\UI\TaskWaypointMarker.cs" />
     <Compile Include="Assets\Script\UI\FormulaOverlayMinigameUI.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\IItemBehavior.cs" />
