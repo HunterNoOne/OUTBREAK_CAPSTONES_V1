@@ -39,6 +39,43 @@ public class FakeAuthService : IAuthService
         Users[user.Email] = user;
     }
 
+    public Task<UserProfileDto?> GetProfileAsync(string uid)
+    {
+        foreach (var user in Users.Values)
+        {
+            if (user.Uid == uid)
+                return Task.FromResult<UserProfileDto?>(new UserProfileDto(
+                    user.Uid, user.Username, user.Email,
+                    AuthSecurityHelper.BuildDefaultAvatarUrl(user.Username),
+                    false, user.ActiveSessionId, user.Role, user.IsBanned));
+        }
+        return Task.FromResult<UserProfileDto?>(null);
+    }
+
+    public Task<(bool Success, int StatusCode, string Message, string? Username)> UpdateUsernameAsync(string uid, string? username)
+    {
+        var (valid, err) = AuthSecurityHelper.ValidateUsername(username, required: true);
+        if (!valid) return Task.FromResult<(bool, int, string, string?)>((false, 400, err, null));
+
+        string normalized = AuthSecurityHelper.NormalizeUsername(username);
+        string key = AuthSecurityHelper.ToUsernameKey(normalized);
+        foreach (var u in Users.Values)
+        {
+            if (u.Uid != uid && AuthSecurityHelper.ToUsernameKey(u.Username) == key)
+                return Task.FromResult<(bool, int, string, string?)>((false, 409, UsernameReservation.DuplicateMessage, null));
+        }
+
+        foreach (var u in Users.Values)
+        {
+            if (u.Uid == uid)
+            {
+                u.Username = normalized;
+                return Task.FromResult<(bool, int, string, string?)>((true, 200, "OK", normalized));
+            }
+        }
+        return Task.FromResult<(bool, int, string, string?)>((false, 404, "Not found", null));
+    }
+
     public Task<(bool Success, string Message)> SendRegisterOtpAsync(RegisterSendOtpRequest request)
     {
         string email = AuthSecurityHelper.NormalizeEmail(request.Email);

@@ -58,6 +58,10 @@ public class AuthService : IAuthService
         if (!usernameValid)
             return (false, usernameError);
 
+        if (!string.IsNullOrWhiteSpace(request.Username)
+            && !await UsernameReservation.IsAvailableAsync(_firestoreDb, request.Username))
+            return (false, UsernameReservation.DuplicateMessage);
+
         try
         {
             await FirebaseAuth.DefaultInstance.GetUserByEmailAsync(email);
@@ -104,14 +108,20 @@ public class AuthService : IAuthService
         if (!AuthSecurityHelper.IsValidOtpFormat(otp))
             return (false, "Mã OTP phải gồm 6 chữ số.", null);
 
+        string requestedUsername = AuthSecurityHelper.NormalizeUsername(request.Username);
+        bool hasRequestedUsername = !string.IsNullOrEmpty(requestedUsername);
+        if (hasRequestedUsername && !await UsernameReservation.IsAvailableAsync(_firestoreDb, requestedUsername))
+            return (false, UsernameReservation.DuplicateMessage, null);
+
         OtpVerificationResult verification = _otpStore.VerifyAndConsume(email, OtpPurpose.Register, otp);
         if (!verification.Success)
             return (false, verification.ErrorMessage, null);
 
-        string displayName = string.IsNullOrWhiteSpace(request.Username)
-            ? AuthSecurityHelper.DeriveUsername(email)
-            : request.Username.Trim();
+        string displayName = hasRequestedUsername
+            ? requestedUsername
+            : AuthSecurityHelper.SanitizeUsernameSeed(email);
 
+        string? reservedUid = null;
         try
         {
             UserRecord createdUser = await FirebaseAuth.DefaultInstance.CreateUserAsync(new UserRecordArgs
@@ -123,6 +133,22 @@ public class AuthService : IAuthService
             });
 
             string uid = createdUser.Uid;
+            reservedUid = uid;
+
+            if (hasRequestedUsername)
+            {
+                if (!await UsernameReservation.TryReserveAsync(_firestoreDb, uid, displayName))
+                {
+                    try { await FirebaseAuth.DefaultInstance.DeleteUserAsync(uid); } catch { }
+                    return (false, UsernameReservation.DuplicateMessage, null);
+                }
+            }
+            else
+            {
+                displayName = await UsernameReservation.ReserveUniqueFromSeedAsync(_firestoreDb, uid, email);
+                try { await FirebaseAuth.DefaultInstance.UpdateUserAsync(new UserRecordArgs { Uid = uid, DisplayName = displayName }); } catch { }
+            }
+
             string sessionId = Guid.NewGuid().ToString("N");
             var newUserDoc = AuthSecurityHelper.CreateDefaultUserDocument(
                 uid, displayName, email, null, sessionId, "password");
@@ -160,6 +186,11 @@ public class AuthService : IAuthService
         }
         catch (Exception ex)
         {
+            if (reservedUid != null)
+            {
+                try { await UsernameReservation.ReleaseAsync(_firestoreDb, reservedUid, displayName); } catch { }
+                try { await FirebaseAuth.DefaultInstance.DeleteUserAsync(reservedUid); } catch { }
+            }
             _logger.LogError(ex, "Unexpected error during ConfirmRegisterAsync for {Email}", email);
             return (false, "Đăng ký tài khoản thất bại. Vui lòng thử lại sau.", null);
         }
@@ -169,7 +200,7 @@ public class AuthService : IAuthService
     {
         string email = AuthSecurityHelper.NormalizeEmail(request.Email);
         if (!AuthSecurityHelper.IsValidEmail(email))
-            return (false, "Địa chỉ email không hợp lệ.");
+            return (false, "Invalid email address.");
 
         UserRecord userRecord;
         try
@@ -210,7 +241,7 @@ public class AuthService : IAuthService
     {
         string email = AuthSecurityHelper.NormalizeEmail(request.Email);
         if (!AuthSecurityHelper.IsValidEmail(email))
-            return (false, "Địa chỉ email không hợp lệ.");
+            return (false, "Invalid email address.");
 
         var (passwordValid, passwordError) = AuthSecurityHelper.ValidatePassword(request.NewPassword);
         if (!passwordValid)
@@ -274,11 +305,20 @@ public class AuthService : IAuthService
 
     public async Task<(bool Success, string Message, LoginResponse? Data)> LoginWithEmailPasswordAsync(LoginRequest request)
     {
-        string email    = request.Email?.Trim() ?? "";
-        string password = request.Password ?? "";
+        string loginInput = request.Email?.Trim() ?? "";
+        string password   = request.Password ?? "";
 
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            return (false, "Email và mật khẩu không được để trống.", null);
+        if (string.IsNullOrWhiteSpace(loginInput) || string.IsNullOrWhiteSpace(password))
+            return (false, "Email/username and password are required.", null);
+
+        string email = loginInput;
+        if (!email.Contains('@'))
+        {
+            string? resolvedEmail = await ResolveEmailByUsernameAsync(loginInput);
+            if (string.IsNullOrWhiteSpace(resolvedEmail))
+                return (false, "Account not found.", null);
+            email = resolvedEmail;
+        }
 
         string apiKey = _config["Firebase:ApiKey"] ?? Environment.GetEnvironmentVariable("FIREBASE_API_KEY") ?? "";
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -359,8 +399,10 @@ public class AuthService : IAuthService
         if (!snap.Exists)
         {
             isNewUser = true;
+            string uniqueName = await UsernameReservation.ReserveUniqueFromSeedAsync(
+                _firestoreDb, uid, !string.IsNullOrWhiteSpace(displayName) ? displayName : email);
             var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
-                uid, displayName, email, photoUrl, newSessionId, provider);
+                uid, uniqueName, email, photoUrl, newSessionId, provider);
 
             await docRef.SetAsync(newUser);
             _logger.LogInformation("Created new user profile uid={Uid} with sessionId={SessionId}", uid, newSessionId);
@@ -374,7 +416,7 @@ public class AuthService : IAuthService
             }
 
             isNewUser = false;
-            await docRef.UpdateAsync(BuildSessionUpdate(newSessionId, photoUrl));
+            await docRef.UpdateAsync(BuildSessionUpdate(uid, newSessionId, photoUrl));
             _logger.LogInformation("Updated user uid={Uid} with new activeSessionId={SessionId}", uid, newSessionId);
         }
 
@@ -394,46 +436,61 @@ public class AuthService : IAuthService
         _logger.LogInformation("LoginWithGoogle: uid={Uid}, email={Email}", identity.Uid, identity.Email);
 
         string newSessionId = Guid.NewGuid().ToString("N");
-        DocumentReference targetDocRef = _firestoreDb.Collection("users").Document(identity.Uid);
-        DocumentSnapshot  directSnap   = await targetDocRef.GetSnapshotAsync();
+        // Canonical resolution order:
+        // 1) Direct doc users/{googleUid}
+        // 2) Existing doc previously linked via linkedGoogleUid == googleUid
+        // 3) Existing doc matching verified email (writes linkedGoogleUid = googleUid)
+        // 4) Create new doc users/{googleUid}
+        DocumentReference targetDocRef = _firestoreDb.Collection(UserIdentityResolver.UsersCollection).Document(identity.Uid);
+        DocumentSnapshot? existingSnap = await targetDocRef.GetSnapshotAsync();
+        if (!existingSnap.Exists)
+            existingSnap = await UserIdentityResolver.FindLinkedUserSnapshotAsync(_firestoreDb, identity.Uid);
 
         bool isNewUser = false;
+        string? newLinkedGoogleUid = null;
 
-        if (directSnap.Exists)
+        if (existingSnap is { Exists: true })
         {
-            if (directSnap.TryGetValue<bool>("isBanned", out var directBanned) && directBanned)
+            if (existingSnap.TryGetValue<bool>("isBanned", out var existingBanned) && existingBanned)
             {
-                _logger.LogWarning("LoginWithGoogle blocked for banned user uid={Uid}", identity.Uid);
+                _logger.LogWarning("LoginWithGoogle blocked for banned user doc={DocId}, googleUid={Uid}", existingSnap.Id, identity.Uid);
                 throw new AccountBannedException();
             }
 
-            await targetDocRef.UpdateAsync(BuildSessionUpdate(newSessionId, identity.PhotoUrl));
+            targetDocRef = existingSnap.Reference;
+            await targetDocRef.UpdateAsync(BuildSessionUpdate(existingSnap.Id, newSessionId, identity.PhotoUrl));
         }
         else if (!string.IsNullOrEmpty(identity.Email) && identity.EmailVerified)
         {
-            QuerySnapshot emailQuery = await _firestoreDb.Collection("users")
+            QuerySnapshot emailQuery = await _firestoreDb.Collection(UserIdentityResolver.UsersCollection)
                 .WhereEqualTo("email", identity.Email)
                 .Limit(1)
                 .GetSnapshotAsync();
 
             if (emailQuery.Count > 0)
             {
-                DocumentSnapshot existingDoc = emailQuery.Documents[0];
-                if (existingDoc.TryGetValue<bool>("isBanned", out var linkedBanned) && linkedBanned)
+                DocumentSnapshot emailDoc = emailQuery.Documents[0];
+                if (emailDoc.TryGetValue<bool>("isBanned", out var linkedBanned) && linkedBanned)
                 {
-                    _logger.LogWarning("LoginWithGoogle blocked for banned linked user doc={DocId}, email={Email}", existingDoc.Id, identity.Email);
+                    _logger.LogWarning("LoginWithGoogle blocked for banned linked user doc={DocId}, email={Email}", emailDoc.Id, identity.Email);
                     throw new AccountBannedException();
                 }
 
-                targetDocRef = existingDoc.Reference;
-                await targetDocRef.UpdateAsync(BuildSessionUpdate(newSessionId, identity.PhotoUrl, identity.Uid));
-                _logger.LogInformation("Linked Google login for email={Email} to existing doc={DocId}", identity.Email, existingDoc.Id);
+                targetDocRef = emailDoc.Reference;
+                newLinkedGoogleUid = string.Equals(emailDoc.Id, identity.Uid, StringComparison.Ordinal) ? null : identity.Uid;
+                await targetDocRef.UpdateAsync(BuildSessionUpdate(emailDoc.Id, newSessionId, identity.PhotoUrl, newLinkedGoogleUid));
+                if (newLinkedGoogleUid != null)
+                    UserIdentityResolver.CacheLink(newLinkedGoogleUid, emailDoc.Id);
+                _logger.LogInformation("Linked Google login googleUid={GoogleUid} to primary uid={PrimaryUid} (email={Email})",
+                    identity.Uid, emailDoc.Id, identity.Email);
             }
             else
             {
                 isNewUser = true;
+                string uniqueName = await UsernameReservation.ReserveUniqueFromSeedAsync(
+                    _firestoreDb, identity.Uid, !string.IsNullOrWhiteSpace(identity.DisplayName) ? identity.DisplayName : identity.Email);
                 var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
-                    identity.Uid, identity.DisplayName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
+                    identity.Uid, uniqueName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
                 await targetDocRef.SetAsync(newUser);
                 _logger.LogInformation("Created new Google user profile uid={Uid}", identity.Uid);
             }
@@ -441,8 +498,10 @@ public class AuthService : IAuthService
         else
         {
             isNewUser = true;
+            string uniqueName = await UsernameReservation.ReserveUniqueFromSeedAsync(
+                _firestoreDb, identity.Uid, !string.IsNullOrWhiteSpace(identity.DisplayName) ? identity.DisplayName : identity.Email);
             var newUser = AuthSecurityHelper.CreateDefaultUserDocument(
-                identity.Uid, identity.DisplayName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
+                identity.Uid, uniqueName, identity.Email, identity.PhotoUrl, newSessionId, "google.com");
             await targetDocRef.SetAsync(newUser);
         }
 
@@ -457,17 +516,81 @@ public class AuthService : IAuthService
         return await BuildUserProfileFromSnapshotAsync(finalSnap, identity.Uid, isNewUser, newSessionId);
     }
 
+    public async Task<UserProfileDto?> GetProfileAsync(string uid)
+    {
+        if (string.IsNullOrWhiteSpace(uid)) return null;
+        DocumentReference userRef = await UserIdentityResolver.ResolveUserDocRefAsync(_firestoreDb, uid);
+        DocumentSnapshot snap = await userRef.GetSnapshotAsync();
+        if (!snap.Exists) return null;
+
+        string sessionId = snap.TryGetValue<string>("activeSessionId", out var sid) ? sid ?? "" : "";
+        return await BuildUserProfileFromSnapshotAsync(snap, snap.Id, isNewUser: false, sessionId);
+    }
+
+    public async Task<(bool Success, int StatusCode, string Message, string? Username)> UpdateUsernameAsync(string uid, string? username)
+    {
+        var (valid, err) = AuthSecurityHelper.ValidateUsername(username, required: true);
+        if (!valid) return (false, StatusCodes.Status400BadRequest, err, null);
+
+        string normalized = AuthSecurityHelper.NormalizeUsername(username);
+        DocumentReference userRef = await UserIdentityResolver.ResolveUserDocRefAsync(_firestoreDb, uid);
+        DocumentSnapshot snap = await userRef.GetSnapshotAsync();
+        if (!snap.Exists) return (false, StatusCodes.Status404NotFound, "Account not found.", null);
+
+        string oldUsername = snap.TryGetValue<string>("username", out var oldU) ? oldU ?? "" : "";
+        if (!await UsernameReservation.TryReserveAsync(_firestoreDb, userRef.Id, normalized, oldUsername))
+            return (false, StatusCodes.Status409Conflict, UsernameReservation.DuplicateMessage, null);
+
+        await userRef.UpdateAsync(new Dictionary<string, object>
+        {
+            ["username"] = normalized,
+            ["usernameLower"] = AuthSecurityHelper.ToUsernameKey(normalized),
+            ["updatedAt"] = Timestamp.GetCurrentTimestamp()
+        });
+
+        try { await FirebaseAuth.DefaultInstance.UpdateUserAsync(new UserRecordArgs { Uid = userRef.Id, DisplayName = normalized }); }
+        catch { }
+
+        return (true, StatusCodes.Status200OK, "Username updated successfully.", normalized);
+    }
+
+    private async Task<string?> ResolveEmailByUsernameAsync(string username)
+    {
+        string normalized = AuthSecurityHelper.NormalizeUsername(username);
+        string key = AuthSecurityHelper.ToUsernameKey(normalized);
+        if (string.IsNullOrEmpty(key)) return null;
+
+        DocumentSnapshot lockSnap = await _firestoreDb.Collection(UsernameReservation.Collection).Document(key).GetSnapshotAsync();
+        if (lockSnap.Exists && lockSnap.TryGetValue<string>("uid", out var uid) && !string.IsNullOrWhiteSpace(uid))
+        {
+            DocumentSnapshot userSnap = await _firestoreDb.Collection(UserIdentityResolver.UsersCollection).Document(uid).GetSnapshotAsync();
+            if (userSnap.Exists && userSnap.TryGetValue<string>("email", out var e) && !string.IsNullOrWhiteSpace(e))
+                return e;
+        }
+
+        foreach (var (field, value) in new[] { ("usernameLower", key), ("username", normalized) })
+        {
+            QuerySnapshot q = await _firestoreDb.Collection(UserIdentityResolver.UsersCollection)
+                .WhereEqualTo(field, value).Limit(1).GetSnapshotAsync();
+            if (q.Count > 0 && q.Documents[0].TryGetValue<string>("email", out var e) && !string.IsNullOrWhiteSpace(e))
+                return e;
+        }
+
+        return null;
+    }
+
     private sealed record VerifiedIdentity(string Uid, string Email, string DisplayName, string PhotoUrl, bool EmailVerified);
 
-    private static Dictionary<string, object> BuildSessionUpdate(string sessionId, string photoUrl, string? linkedGoogleUid = null)
+    private static Dictionary<string, object> BuildSessionUpdate(string primaryUid, string sessionId, string photoUrl, string? linkedGoogleUid = null)
     {
         var updates = new Dictionary<string, object>
         {
-            ["lastLoginAt"]     = Timestamp.GetCurrentTimestamp(),
-            ["activeSessionId"] = sessionId,
+            [UserIdentityResolver.UidField] = primaryUid,
+            ["lastLoginAt"]                = Timestamp.GetCurrentTimestamp(),
+            ["activeSessionId"]            = sessionId,
         };
-        if (!string.IsNullOrEmpty(linkedGoogleUid))
-            updates["linkedGoogleUid"] = linkedGoogleUid;
+        if (!string.IsNullOrEmpty(linkedGoogleUid) && !string.Equals(linkedGoogleUid, primaryUid, StringComparison.Ordinal))
+            updates[UserIdentityResolver.LinkedGoogleUidField] = linkedGoogleUid;
         if (!string.IsNullOrEmpty(photoUrl))
             updates["avatarUrl"] = photoUrl;
         return updates;
@@ -497,14 +620,19 @@ public class AuthService : IAuthService
             }
         }
 
+        string uid = UserIdentityResolver.ReadUid(snap);
         string email = snap.TryGetValue<string>("email", out var em) ? em ?? "" : "";
+        string username = snap.TryGetValue<string>("username", out var un) && !string.IsNullOrWhiteSpace(un)
+            ? un
+            : AuthSecurityHelper.DeriveUsername(email);
+        string avatarUrl = snap.TryGetValue<string>("avatarUrl", out var av) ? av ?? "" : "";
         await SyncRoleCustomClaimAsync(claimUid, role, email);
 
         return new UserProfileDto(
-            snap.GetValue<string>("uid"),
-            snap.GetValue<string>("username"),
-            snap.GetValue<string>("email"),
-            snap.GetValue<string>("avatarUrl"),
+            uid,
+            username,
+            email,
+            avatarUrl,
             isNewUser,
             sessionId,
             role,
@@ -517,38 +645,6 @@ public class AuthService : IAuthService
 
     private async Task<VerifiedIdentity> VerifyGoogleOrFirebaseTokenAsync(string idToken)
     {
-        string? configuredClientIds = _config["Google:ClientId"] ?? Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID");
-        string[] allowedAudiences = string.IsNullOrWhiteSpace(configuredClientIds)
-            ? Array.Empty<string>()
-            : configuredClientIds.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        if (allowedAudiences.Length > 0)
-        {
-            try
-            {
-                var settings = new Google.Apis.Auth.GoogleJsonWebSignature.ValidationSettings
-                {
-                    Audience = allowedAudiences
-                };
-                var payload = await Google.Apis.Auth.GoogleJsonWebSignature.ValidateAsync(idToken, settings);
-                string email = AuthSecurityHelper.NormalizeEmail(payload.Email);
-                string displayName = string.IsNullOrWhiteSpace(payload.Name)
-                    ? AuthSecurityHelper.DeriveUsername(email)
-                    : payload.Name.Trim();
-
-                _logger.LogInformation("Validated Google OpenID Connect Token: email={Email}, verified={Verified}", email, payload.EmailVerified);
-                return new VerifiedIdentity(payload.Subject, email, displayName, payload.Picture ?? "", payload.EmailVerified);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning("GoogleJsonWebSignature validation failed ({Msg}), attempting Firebase Token verification...", ex.Message);
-            }
-        }
-        else
-        {
-            _logger.LogWarning("Google:ClientId / GOOGLE_CLIENT_ID is not configured; skipping direct Google OIDC validation and using Firebase ID Token verification.");
-        }
-
         FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(idToken);
         string rawEmail = decoded.Claims.TryGetValue("email", out var e) ? e?.ToString() ?? "" : "";
         string normalizedEmail = AuthSecurityHelper.NormalizeEmail(rawEmail);

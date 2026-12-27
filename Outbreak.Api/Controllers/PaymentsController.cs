@@ -50,7 +50,7 @@ public class PaymentsController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "[Payments] Failed to create PayOS link for uid={Uid}", uid);
-            return StatusCode(StatusCodes.Status500InternalServerError, new { error = ex.Message });
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to create payment link." });
         }
     }
 

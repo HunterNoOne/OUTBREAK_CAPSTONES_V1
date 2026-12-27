@@ -196,14 +196,8 @@ namespace OUTBREAK.Lobby
 
         private void SyncCoins(int serverCoins)
         {
-            if (serverCoins < 0) return;
-
-            if (GameSession.CurrentUser != null)
-            {
-                GameSession.CurrentUser.coins = serverCoins;
-            }
-
-            LobbyShopManager.SetCoins(serverCoins);
+            if (serverCoins >= 0)
+                LobbyShopManager.SetCoins(serverCoins);
         }
 
         private bool IsGuestAccount()

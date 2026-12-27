@@ -34,11 +34,20 @@ public sealed class InMemorySessionConnectionManager : ISessionConnectionManager
 
         if (previous is not null && !ReferenceEquals(previous.Socket, socket))
         {
-            await SendKickAndCloseAsync(
-                previous.Socket,
-                "session_mismatch",
-                "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.",
-                ct);
+            if (string.Equals(previous.SessionId, sessionId, StringComparison.Ordinal))
+            {
+                try
+                {
+                    if (previous.Socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+                        await previous.Socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Replaced by reconnect", ct);
+                }
+                catch { }
+            }
+            else
+            {
+                await SendKickAndCloseAsync(previous.Socket, "session_mismatch",
+                    "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác.", ct);
+            }
         }
     }
 
@@ -58,6 +67,25 @@ public sealed class InMemorySessionConnectionManager : ISessionConnectionManager
             return;
 
         await SendKickAndCloseAsync(connection.Socket, reason, message, ct);
+    }
+
+    public async Task SendToUserAsync(string uid, object payload, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(uid) || !_connections.TryGetValue(uid, out var connection))
+            return;
+
+        if (connection.Socket.State != WebSocketState.Open)
+            return;
+
+        try
+        {
+            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(payload);
+            await connection.Socket.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, ct);
+        }
+        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException)
+        {
+            _logger.LogDebug("[SessionWS] SendToUserAsync failed for uid={Uid}: {Message}", uid, ex.Message);
+        }
     }
 
     public async Task BroadcastAsync(string type, string message, CancellationToken ct = default)

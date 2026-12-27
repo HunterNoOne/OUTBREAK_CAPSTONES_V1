@@ -1,5 +1,6 @@
 using Google.Cloud.Firestore;
 using Outbreak.Api.DTOs.Matches;
+using Outbreak.Api.Services.Session;
 
 namespace Outbreak.Api.Services;
 
@@ -13,11 +14,16 @@ public class MatchHistoryService : IMatchHistoryService
     private const int MaxAdminLimit = 200;
 
     private readonly FirestoreDb _db;
+    private readonly ISessionConnectionManager _sessionConnections;
     private readonly ILogger<MatchHistoryService> _logger;
 
-    public MatchHistoryService(FirestoreDb db, ILogger<MatchHistoryService> logger)
+    public MatchHistoryService(
+        FirestoreDb db,
+        ISessionConnectionManager sessionConnections,
+        ILogger<MatchHistoryService> logger)
     {
         _db = db;
+        _sessionConnections = sessionConnections;
         _logger = logger;
     }
 
@@ -30,8 +36,10 @@ public class MatchHistoryService : IMatchHistoryService
         DocumentReference matchRef = _db.Collection(MatchCollection).Document(matchId);
         List<string> participantUids = MatchRewardCalculator.GetParticipantUids(request.Players);
 
+        var coinUpdates = new List<(string Uid, int Coins, int Delta)>();
         var response = await _db.RunTransactionAsync(async transaction =>
         {
+            coinUpdates.Clear();
             DocumentSnapshot existing = await transaction.GetSnapshotAsync(matchRef);
             if (existing.Exists)
             {
@@ -43,9 +51,25 @@ public class MatchHistoryService : IMatchHistoryService
 
             transaction.Create(matchRef, BuildMatchDocument(matchId, submittedByUid, request, participantUids, awards));
             ApplyUserUpdates(transaction, awards, users);
+            foreach (PlayerAward award in awards.Where(a => a.RewardsUser && a.Coins > 0))
+                coinUpdates.Add((award.Uid, ReadUserInt(users[award.Uid], "coins", DefaultCoins) + award.Coins, award.Coins));
 
             return new SubmitMatchResponse(true, false, matchId, awards.Count(a => a.RewardsUser), "Match saved.");
         });
+
+        if (!response.AlreadySaved)
+        {
+            foreach (var update in coinUpdates)
+            {
+                await _sessionConnections.SendToUserAsync(update.Uid, new
+                {
+                    type = "coins_updated",
+                    coins = update.Coins,
+                    delta = update.Delta,
+                    source = "match"
+                });
+            }
+        }
 
         _logger.LogInformation("[Matches] Match {MatchId} submitted by {Uid}. AlreadySaved={AlreadySaved}",
             matchId, submittedByUid, response.AlreadySaved);

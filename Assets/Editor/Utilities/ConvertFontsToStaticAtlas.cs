@@ -13,7 +13,6 @@ namespace Outbreak.EditorTools
     /// "The image data of Texture 'SVN-Avo_Bold_SDF Atlas' has an unexpected size (expected 1048576, got 1)"
     /// và ngăn chặn Unity tự ý ghi đè dữ liệu font thô vào file .asset khi chạy test game.
     /// </summary>
-    [InitializeOnLoad]
     public static class ConvertFontsToStaticAtlas
     {
         public const string FULL_VIETNAMESE_CHARACTERS =
@@ -38,6 +37,7 @@ namespace Outbreak.EditorTools
         private const string SVN_AVO_SDF_PATH = "Assets/Fonts/SVN-Avo_Bold_SDF.asset";
         private const string NUNITO_SDF_PATH = "Assets/Fonts/Nunito-VariableFont_wght SDF.asset";
         private const string LUCKIEST_SDF_PATH = "Assets/Fonts/LuckiestGuy-Regular SDF.asset";
+        private const string ROBOTO_SDF_PATH = "Assets/TextMesh Pro/Examples & Extras/Resources/Fonts & Materials/Roboto-Bold SDF.asset";
         private const string LIBERATION_SDF_PATH = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset";
 
         static ConvertFontsToStaticAtlas()
@@ -82,6 +82,7 @@ namespace Outbreak.EditorTools
             ConvertFontAssetToStatic(SVN_AVO_SDF_PATH);
             ConvertFontAssetToStatic(NUNITO_SDF_PATH);
             ConvertFontAssetToStatic(LUCKIEST_SDF_PATH);
+            ConvertFontAssetToStatic(ROBOTO_SDF_PATH);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("<color=#00FFA3>[OUTBREAK] ĐÃ HOÀN TẤT CHUYỂN TOÀN BỘ FONT SANG STATIC ATLAS!</color>");
@@ -109,7 +110,8 @@ namespace Outbreak.EditorTools
 
             try
             {
-                fontAsset.TryAddCharacters(FULL_VIETNAMESE_CHARACTERS);
+                if (!fontAsset.TryAddCharacters(FULL_VIETNAMESE_CHARACTERS, out string missing) && !string.IsNullOrEmpty(missing))
+                    Debug.LogWarning($"[OUTBREAK] '{fontAsset.name}' thiếu glyph (cần fallback font): {missing}");
             }
             catch (Exception ex)
             {

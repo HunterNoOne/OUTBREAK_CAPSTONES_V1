@@ -14,10 +14,28 @@ namespace OUTBREAK.UI
         private void Start()
         {
             var btn = GetComponent<Button>();
-            if (btn != null)
+            if (btn != null && !HasPersistentToggleListener(btn))
             {
+                btn.onClick.RemoveListener(ToggleVisibility);
                 btn.onClick.AddListener(ToggleVisibility);
             }
+
+            if (targetPasswordField != null)
+                _isShowingPassword = targetPasswordField.contentType != TMP_InputField.ContentType.Password;
+        }
+
+        private bool HasPersistentToggleListener(Button btn)
+        {
+            int count = btn.onClick.GetPersistentEventCount();
+            for (int i = 0; i < count; i++)
+            {
+                if (btn.onClick.GetPersistentTarget(i) == this &&
+                    btn.onClick.GetPersistentMethodName(i) == nameof(ToggleVisibility))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public void SetTarget(TMP_InputField field, Image icon)

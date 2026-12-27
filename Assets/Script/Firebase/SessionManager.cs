@@ -122,9 +122,6 @@ public class SessionManager : MonoBehaviour
         string uid = GameSession.CurrentUser.uid;
         string sessionId = GameSession.SessionId;
 
-        if (ShouldSkipMonitoring(uid, sessionId))
-            return;
-
         EnsureTransport();
 
         string wsUrl = BuildWebSocketUrl(uid, sessionId);
@@ -184,14 +181,6 @@ public class SessionManager : MonoBehaviour
                 : DefaultKickedMessage;
 
         _kickQueue.Enqueue(kickMessage);
-    }
-
-    private static bool ShouldSkipMonitoring(string uid, string sessionId)
-    {
-        return (!string.IsNullOrEmpty(uid) &&
-                (uid.StartsWith("dev_") || uid.StartsWith("offline_") || uid.StartsWith("fallback_") || uid.StartsWith("direct_")))
-            || (!string.IsNullOrEmpty(sessionId) &&
-                (sessionId.StartsWith("direct_") || sessionId.StartsWith("fallback_") || sessionId.StartsWith("offline_") || sessionId.StartsWith("dev_")));
     }
 
     private static string BuildWebSocketUrl(string uid, string sessionId)

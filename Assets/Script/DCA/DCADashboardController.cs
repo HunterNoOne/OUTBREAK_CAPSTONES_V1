@@ -97,30 +97,35 @@ namespace OUTBREAK.DCA
             {
                 btnSecurityCamera.onClick.RemoveListener(OnBtnSecurityCameraClicked);
                 btnSecurityCamera.onClick.AddListener(OnBtnSecurityCameraClicked);
+                btnSecurityCamera.onClick.AddListener(PlayBeep);
             }
 
             if (btnMiniMap != null)
             {
                 btnMiniMap.onClick.RemoveListener(OnBtnMiniMapClicked);
                 btnMiniMap.onClick.AddListener(OnBtnMiniMapClicked);
+                btnMiniMap.onClick.AddListener(PlayBeep);
             }
 
             if (btnGeneratorStatus != null)
             {
                 btnGeneratorStatus.onClick.RemoveListener(OnBtnGeneratorStatusClicked);
                 btnGeneratorStatus.onClick.AddListener(OnBtnGeneratorStatusClicked);
+                btnGeneratorStatus.onClick.AddListener(PlayBeep);
             }
 
             if (btnCloseDashboard != null)
             {
                 btnCloseDashboard.onClick.RemoveListener(CloseDashboard);
                 btnCloseDashboard.onClick.AddListener(CloseDashboard);
+                btnCloseDashboard.onClick.AddListener(PlayBeep);
             }
 
             if (btnBioRadar != null)
             {
                 btnBioRadar.onClick.RemoveListener(OnBtnBioRadarClicked);
                 btnBioRadar.onClick.AddListener(OnBtnBioRadarClicked);
+                btnBioRadar.onClick.AddListener(PlayBeep);
             }
 
             if (textRoleBadge != null)
@@ -128,6 +133,7 @@ namespace OUTBREAK.DCA
 
             // Mặc định hiển thị tab MiniMap khi mở dashboard
             ShowView(DashboardView.MiniMap);
+            EnsureTabletAudio();
         }
 
         private void AutoAssignReferences()
@@ -317,6 +323,7 @@ namespace OUTBREAK.DCA
             }
 
             ShowAlert("DCA DASHBOARD: Click any door or tab to interact.");
+            PlayConfirm();
             Debug.Log("[DCADashboard] Đã mở DCA Tactical Dashboard (Phím C).");
         }
 
@@ -349,6 +356,41 @@ namespace OUTBREAK.DCA
                 singleDashboardPanel.SetActive(show);
             }
         }
+
+        #region Tablet Audio
+        [Header("Tablet Audio")]
+        [SerializeField] private AudioSource tabletAudioSource;
+        [SerializeField] private AudioClip beepClip;
+        [SerializeField] private AudioClip confirmClip;
+
+        private void EnsureTabletAudio()
+        {
+            if (tabletAudioSource == null)
+            {
+                tabletAudioSource = GetComponent<AudioSource>();
+                if (tabletAudioSource == null)
+                {
+                    tabletAudioSource = gameObject.AddComponent<AudioSource>();
+                    tabletAudioSource.playOnAwake = false;
+                    tabletAudioSource.spatialBlend = 0f;
+                }
+            }
+        }
+
+        public void PlayBeep()
+        {
+            EnsureTabletAudio();
+            if (tabletAudioSource != null && beepClip != null)
+                tabletAudioSource.PlayOneShot(beepClip);
+        }
+
+        public void PlayConfirm()
+        {
+            EnsureTabletAudio();
+            if (tabletAudioSource != null && confirmClip != null)
+                tabletAudioSource.PlayOneShot(confirmClip);
+        }
+        #endregion
 
         #region Navigation Buttons & Sub-Views
 

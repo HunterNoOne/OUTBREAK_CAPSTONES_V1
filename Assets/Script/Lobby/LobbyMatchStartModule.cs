@@ -21,8 +21,8 @@ namespace OUTBREAK.Lobby
 
         private static readonly string[] FallbackMapScenePaths =
         {
-            "Assets/Scenes/Dat 1/V3/Map_bio_1_V3.unity",
-            "Assets/Scenes/Trieu/V3/Map_bio_1_V3.unity"
+            "Assets/Scenes/Trieu/V3/Map_bio_1_V4.unity",
+            "Assets/Scenes/Khoa/Map_Forest.unity"
         };
 
         [Header("UI Controls")]
@@ -32,7 +32,7 @@ namespace OUTBREAK.Lobby
 
         [Header("Scene Indices")]
         [SerializeField] private int sceneIndexMap1 = 2;
-        [SerializeField] private int sceneIndexMap2 = 2;
+        [SerializeField] private int sceneIndexMap2 = 3;
 
         public bool IsClientReady { get; private set; } = false;
 
@@ -418,32 +418,11 @@ namespace OUTBREAK.Lobby
                 ? SceneUtility.GetBuildIndexByScenePath(scenePath)
                 : -1;
 
-            if (targetSceneIndex < 0)
-            {
-                foreach (string fallbackPath in FallbackMapScenePaths)
-                {
-                    targetSceneIndex = SceneUtility.GetBuildIndexByScenePath(fallbackPath);
-                    if (targetSceneIndex >= 0) break;
-                }
-            }
+            if (targetSceneIndex < 0 && selectedMap >= 0 && selectedMap < FallbackMapScenePaths.Length)
+                targetSceneIndex = SceneUtility.GetBuildIndexByScenePath(FallbackMapScenePaths[selectedMap]);
 
             if (targetSceneIndex < 0)
                 targetSceneIndex = (selectedMap == 1) ? sceneIndexMap2 : sceneIndexMap1;
-
-            if (targetSceneIndex < 0)
-            {
-                int sceneCount = SceneManager.sceneCountInBuildSettings;
-                for (int i = 0; i < sceneCount; i++)
-                {
-                    string path = SceneUtility.GetScenePathByBuildIndex(i);
-                    if (path.Contains("Map_bio_1_V3") || path.Contains("Map_bio"))
-                    {
-                        targetSceneIndex = i;
-                        break;
-                    }
-                }
-                if (targetSceneIndex < 0) targetSceneIndex = 1;
-            }
 
             return targetSceneIndex;
         }

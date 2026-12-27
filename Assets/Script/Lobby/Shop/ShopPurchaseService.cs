@@ -63,31 +63,28 @@ namespace OUTBREAK.Lobby.Shop
                 return false;
             }
 
-            if (_apiClient.HasServerAuth)
+            if (!_apiClient.HasServerAuth)
             {
-                SetPurchasing(true);
-                _apiClient.PurchaseMap(mapIndex, result =>
-                {
-                    SetPurchasing(false);
-                    if (result.Success)
-                    {
-                        _storage.SetMapOwned(mapIndex);
-                        SetCoins(result.RemainingCoins);
-                        OnMapPurchased?.Invoke(mapIndex);
-                        OnFeedback?.Invoke("Map Unlocked Successfully", true);
-                    }
-                    else
-                    {
-                        OnFeedback?.Invoke(result.Message, false);
-                    }
-                });
-                return true;
+                OnFeedback?.Invoke("Please log in to connect to the server.", false);
+                return false;
             }
 
-            SetCoins(currentCoins - price);
-            _storage.SetMapOwned(mapIndex);
-            OnMapPurchased?.Invoke(mapIndex);
-            OnFeedback?.Invoke("Map Unlocked Successfully", true);
+            SetPurchasing(true);
+            _apiClient.PurchaseMap(mapIndex, result =>
+            {
+                SetPurchasing(false);
+                if (result.Success)
+                {
+                    _storage.SetMapOwned(mapIndex);
+                    SetCoins(result.RemainingCoins);
+                    OnMapPurchased?.Invoke(mapIndex);
+                    OnFeedback?.Invoke("Map Unlocked Successfully", true);
+                }
+                else
+                {
+                    OnFeedback?.Invoke(result.Message, false);
+                }
+            });
             return true;
         }
 
@@ -117,32 +114,30 @@ namespace OUTBREAK.Lobby.Shop
                 return;
             }
 
-            if (_apiClient.HasServerAuth && coroutineRunner != null)
+            if (!_apiClient.HasServerAuth || coroutineRunner == null)
             {
-                SetPurchasing(true);
-                coroutineRunner.StartCoroutine(_apiClient.PurchaseCharacter(normalized, result =>
-                {
-                    SetPurchasing(false);
-                    if (result.Success)
-                    {
-                        SetCoins(result.RemainingCoins);
-                        SetCharacterOwnedLocal(normalized);
-                        OnFeedback?.Invoke("Character Unlocked!", true);
-                        onComplete?.Invoke(true, result.Message);
-                    }
-                    else
-                    {
-                        OnFeedback?.Invoke("Purchase Failed", false);
-                        onComplete?.Invoke(false, result.Message);
-                    }
-                }));
+                OnFeedback?.Invoke("Please log in to connect to the server.", false);
+                onComplete?.Invoke(false, "Not authenticated with server.");
                 return;
             }
 
-            SetCoins(currentCoins - price);
-            SetCharacterOwnedLocal(normalized);
-            OnFeedback?.Invoke("Character Unlocked!", true);
-            onComplete?.Invoke(true, "Purchase successful.");
+            SetPurchasing(true);
+            coroutineRunner.StartCoroutine(_apiClient.PurchaseCharacter(normalized, result =>
+            {
+                SetPurchasing(false);
+                if (result.Success)
+                {
+                    SetCoins(result.RemainingCoins);
+                    SetCharacterOwnedLocal(normalized);
+                    OnFeedback?.Invoke("Character Unlocked!", true);
+                    onComplete?.Invoke(true, result.Message);
+                }
+                else
+                {
+                    OnFeedback?.Invoke("Purchase Failed", false);
+                    onComplete?.Invoke(false, result.Message);
+                }
+            }));
         }
 
         private void SetPurchasing(bool value)

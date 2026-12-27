@@ -55,22 +55,20 @@ public class ShopController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "[Shop] Error purchasing character {CharacterId} for user {Uid}", request.CharacterId, uid);
-            return StatusCode(StatusCodes.Status500InternalServerError, new { error = $"Failed to process purchase: {ex.Message}" });
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to process purchase." });
         }
     }
 
     [HttpGet("history")]
     public async Task<IActionResult> GetPurchaseHistory(
-        [FromQuery] string? uid = null,
         [FromQuery] int limit = 30,
         CancellationToken ct = default)
     {
-        string? resolvedUid = await _authenticator.AuthenticateAsync(Request);
-        if (string.IsNullOrWhiteSpace(resolvedUid)) resolvedUid = uid;
-        if (string.IsNullOrWhiteSpace(resolvedUid))
+        string? uid = await _authenticator.AuthenticateAsync(Request);
+        if (string.IsNullOrWhiteSpace(uid))
             return Unauthorized(new { error = "Invalid or expired session/token." });
 
-        var history = await _shopService.GetUserHistoryAsync(resolvedUid, limit, ct);
+        var history = await _shopService.GetUserHistoryAsync(uid, limit, ct);
         return Ok(history);
     }
 
@@ -105,7 +103,7 @@ public class ShopController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "[Shop] Error purchasing map {MapId} for user {Uid}", request.MapId, uid);
-            return StatusCode(StatusCodes.Status500InternalServerError, new { error = $"Failed to process purchase: {ex.Message}" });
+            return StatusCode(StatusCodes.Status500InternalServerError, new { error = "Failed to process purchase." });
         }
     }
 }

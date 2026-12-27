@@ -22,25 +22,6 @@ public class AdminController : ControllerBase
     private readonly ISessionConnectionManager _sessionConnections;
     private readonly ILogger<AdminController> _logger;
 
-    [HttpGet("debug-set-admin/{uid}")]
-    [Authorize(Roles = "admin,Admin")]
-    public async Task<IActionResult> DebugSetAdmin(string uid)
-    {
-        if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != "Development")
-            return NotFound(new { error = "Endpoint chỉ khả dụng trong môi trường Development." });
-
-        // Set Role Firestore
-        await _db.Collection("users").Document(uid).SetAsync(
-            new Dictionary<string, object> { ["role"] = "Admin" }, 
-            SetOptions.MergeAll);
-            
-        // Set Custom Claim Firebase
-        var claims = new Dictionary<string, object> { { "role", "admin" } };
-        await FirebaseAdmin.Auth.FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
-        
-        return Ok($"Đã cấp quyền Admin thành công cho UID: {uid}. VUI LÒNG ĐĂNG XUẤT VÀ ĐĂNG NHẬP LẠI TRÊN WEB ĐỂ NHẬN TOKEN MỚI!");
-    }
-
     public AdminController(
         FirestoreDb db,
         IAiQuizService ai,
@@ -268,21 +249,28 @@ public class AdminController : ControllerBase
     [Authorize(Roles = "admin,Admin")]
     public async Task<IActionResult> UpdateUser(string uid, [FromBody] UpdateAdminUserRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Username))
-            return BadRequest(new { error = "Username is required." });
+        var (usernameValid, usernameError) = AuthSecurityHelper.ValidateUsername(request.Username, required: true);
+        if (!usernameValid)
+            return BadRequest(new { error = usernameError });
         if (request.Coins < 0)
             return BadRequest(new { error = "Coins cannot be negative." });
         if (request.Role is not ("Admin" or "Manager" or "Player"))
             return BadRequest(new { error = "Role must be Admin, Manager, or Player." });
 
+        string cleanUsername = AuthSecurityHelper.NormalizeUsername(request.Username);
         var docRef = _db.Collection("users").Document(uid);
         var snap = await docRef.GetSnapshotAsync();
         if (!snap.Exists)
             return NotFound(new { error = "User not found." });
 
+        string oldUsername = snap.TryGetValue<string>("username", out var oldU) ? oldU ?? "" : "";
+        if (!await UsernameReservation.TryReserveAsync(_db, uid, cleanUsername, oldUsername))
+            return Conflict(new { error = UsernameReservation.DuplicateMessage });
+
         var updates = new Dictionary<string, object>
         {
-            ["username"] = request.Username.Trim(),
+            ["username"] = cleanUsername,
+            ["usernameLower"] = AuthSecurityHelper.ToUsernameKey(cleanUsername),
             ["coins"] = request.Coins,
             ["role"] = request.Role,
             ["isBanned"] = request.IsBanned,
@@ -300,6 +288,15 @@ public class AdminController : ControllerBase
         if (request.IsBanned)
         {
             await _sessionConnections.KickAsync(uid, "banned", "Tài khoản của bạn đã bị khóa.");
+        }
+        else
+        {
+            await _sessionConnections.SendToUserAsync(uid, new
+            {
+                type = "coins_updated",
+                coins = request.Coins,
+                source = "admin"
+            });
         }
 
         try
@@ -345,7 +342,9 @@ public class AdminController : ControllerBase
         if (!snap.Exists)
             return NotFound(new { error = "User not found." });
 
+        string oldUsername = snap.TryGetValue<string>("username", out var oldU) ? oldU ?? "" : "";
         await docRef.DeleteAsync();
+        await UsernameReservation.ReleaseAsync(_db, uid, oldUsername);
         _sessionCache.Invalidate(uid);
         await _sessionConnections.KickAsync(uid, "banned", "Tài khoản của bạn đã bị xóa bởi quản trị viên.");
 

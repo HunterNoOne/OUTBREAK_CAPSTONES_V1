@@ -46,45 +46,38 @@ public class EducationalController : ControllerBase
         if (request.Answers is null or { Length: 0 })
             return BadRequest(new { error = "Answers list cannot be empty." });
 
-        var resolvedUid = await ResolveUidAsync(request.Uid);
+        // Never trust request.Uid; unauthenticated callers still get graded without persisting stats.
+        string? authenticatedUid = await _authenticator.AuthenticateAsync(Request);
         _logger.LogInformation("[Educational] SubmitQuiz uid={Uid} answerCount={Count}",
-            resolvedUid, request.Answers.Length);
+            authenticatedUid, request.Answers.Length);
 
-        var result = await _service.SubmitAsync(request, resolvedUid);
+        var result = await _service.SubmitAsync(request, authenticatedUid);
         return Ok(result);
     }
 
     [HttpGet("stats")]
     [ProducesResponseType(typeof(UserQuizStatsDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetUserStats([FromQuery] string? uid = null)
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetUserStats()
     {
-        var resolvedUid = await ResolveUidAsync(uid);
-        if (string.IsNullOrWhiteSpace(resolvedUid))
-            return BadRequest(new { error = "User uid or valid authentication is required." });
+        string? uid = await _authenticator.AuthenticateAsync(Request);
+        if (string.IsNullOrWhiteSpace(uid))
+            return Unauthorized(new { error = "Invalid or expired session/token." });
 
-        var stats = await _service.GetUserStatsAsync(resolvedUid);
+        var stats = await _service.GetUserStatsAsync(uid);
         return Ok(stats);
     }
 
     [HttpGet("quiz/review")]
     [ProducesResponseType(typeof(QuizSessionDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetReviewSession(
-        [FromQuery] string? uid = null,
-        [FromQuery] int count = 10)
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetReviewSession([FromQuery] int count = 10)
     {
-        var resolvedUid = await ResolveUidAsync(uid);
-        if (string.IsNullOrWhiteSpace(resolvedUid))
-            return BadRequest(new { error = "User uid or valid authentication is required." });
+        string? uid = await _authenticator.AuthenticateAsync(Request);
+        if (string.IsNullOrWhiteSpace(uid))
+            return Unauthorized(new { error = "Invalid or expired session/token." });
 
-        var session = await _service.GetReviewSessionAsync(resolvedUid, count);
+        var session = await _service.GetReviewSessionAsync(uid, count);
         return Ok(session);
-    }
-
-    private async Task<string?> ResolveUidAsync(string? fallbackUid)
-    {
-        var authenticatedUid = await _authenticator.AuthenticateAsync(Request);
-        return !string.IsNullOrWhiteSpace(authenticatedUid) ? authenticatedUid : fallbackUid;
     }
 }

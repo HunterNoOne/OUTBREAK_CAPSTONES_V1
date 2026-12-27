@@ -1,4 +1,5 @@
 using FirebaseAdmin.Auth;
+using Google.Cloud.Firestore;
 using Outbreak.Api.Services.Session;
 
 namespace Outbreak.Api.Services;
@@ -8,13 +9,16 @@ public class FirebaseRequestAuthenticator : IRequestAuthenticator
     private const string BearerPrefix = "Bearer ";
 
     private readonly ISessionCache _sessionCache;
+    private readonly FirestoreDb _db;
     private readonly ILogger<FirebaseRequestAuthenticator> _logger;
 
     public FirebaseRequestAuthenticator(
         ISessionCache sessionCache,
+        FirestoreDb db,
         ILogger<FirebaseRequestAuthenticator> logger)
     {
         _sessionCache = sessionCache;
+        _db = db;
         _logger = logger;
     }
 
@@ -53,14 +57,15 @@ public class FirebaseRequestAuthenticator : IRequestAuthenticator
         try
         {
             FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(header[BearerPrefix.Length..].Trim());
-            UserSessionState? state = await _sessionCache.GetAsync(decoded.Uid, request.HttpContext.RequestAborted);
+            string uid = await UserIdentityResolver.ResolvePrimaryUidAsync(_db, decoded.Uid, request.HttpContext.RequestAborted);
+            UserSessionState? state = await _sessionCache.GetAsync(uid, request.HttpContext.RequestAborted);
             if (state is { IsBanned: true })
             {
-                _logger.LogWarning("Rejected bearer auth for banned user uid={Uid}", decoded.Uid);
+                _logger.LogWarning("Rejected bearer auth for banned user uid={Uid}", uid);
                 return null;
             }
 
-            return decoded.Uid;
+            return uid;
         }
         catch (Exception ex)
         {

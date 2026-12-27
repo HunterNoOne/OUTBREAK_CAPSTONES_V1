@@ -548,7 +548,7 @@ public class PlayerCamera : NetworkBehaviour
             _isCursorFreeToggled = !_isCursorFreeToggled;
         }
 
-        if (_isCursorFreeToggled)
+        if (_isCursorFreeToggled || OUTBREAK.Core.CursorFocusManager.IsAnyModalOpen)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible   = true;

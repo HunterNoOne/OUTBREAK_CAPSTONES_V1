@@ -63,12 +63,115 @@ public partial class ApiManager : MonoBehaviour
         _instance = this;
         transform.SetParent(null); // must be root before DontDestroyOnLoad
         DontDestroyOnLoad(gameObject);
+        _ = PreloadQuizSessionAsync();
+    }
+
+    private void OnApplicationQuit() => ReleasePreloadedQuizCache();
+    private void OnDestroy()
+    {
+        if (_instance == this) ReleasePreloadedQuizCache();
     }
 
     public long LastAuthStatusCode { get; private set; }
     public bool IsBackendWarmingUp => _activeWarmUpTask != null && !_activeWarmUpTask.IsCompleted;
 
     public string GetBaseUrl() => BackendConfig.ActiveBaseUrl;
+
+    public static bool HasValidServerSession =>
+        GameSession.CurrentUser != null &&
+        !string.IsNullOrEmpty(GameSession.CurrentUser.uid) &&
+        (!string.IsNullOrEmpty(GameSession.CurrentUser.sessionId) || !string.IsNullOrEmpty(GameSession.FirebaseIdToken));
+
+    public static void ApplyAuthAndCertConfig(UnityWebRequest req, int timeoutSeconds = 30, bool includeAuth = true)
+    {
+        if (req == null) return;
+        req.timeout = timeoutSeconds;
+        req.SetRequestHeader("Accept", "application/json");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        req.certificateHandler = new AcceptAllCertificates();
+#endif
+        if (!includeAuth) return;
+        var user = GameSession.CurrentUser;
+        if (!string.IsNullOrEmpty(user?.uid)) req.SetRequestHeader("X-User-Uid", user.uid);
+        if (!string.IsNullOrEmpty(user?.sessionId)) req.SetRequestHeader("X-Session-Id", user.sessionId);
+        if (!string.IsNullOrEmpty(GameSession.FirebaseIdToken))
+            req.SetRequestHeader("Authorization", $"Bearer {GameSession.FirebaseIdToken}");
+    }
+
+    public async Task<string> EnsureFreshIdTokenAsync(bool forceRefresh = false)
+    {
+        bool stale = string.IsNullOrEmpty(GameSession.FirebaseIdToken) ||
+                     (DateTime.UtcNow - GameSession.TokenUpdatedAtUtc).TotalMinutes >= 50.0;
+        var fbUser = FirebaseAuthManager.Instance?.CurrentUser;
+        if ((!forceRefresh && !stale) || fbUser == null || fbUser.UserId != GameSession.CurrentUser?.uid)
+            return GameSession.FirebaseIdToken;
+
+        try
+        {
+            string fresh = await fbUser.TokenAsync(forceRefresh);
+            if (!string.IsNullOrEmpty(fresh)) GameSession.FirebaseIdToken = fresh;
+        }
+        catch (Exception ex) { Debug.LogWarning($"[ApiManager] Token refresh failed: {ex.Message}"); }
+        return GameSession.FirebaseIdToken;
+    }
+
+    [Serializable] private class UpdateProfileRequestData { public string username; }
+
+    public async Task<(bool success, string error, string username)> PutUpdateUsernameAsync(string username)
+    {
+        if (!HasValidServerSession) return (false, "Not logged in to server.", null);
+        await EnsureFreshIdTokenAsync();
+
+        string url = $"{GetBaseUrl()}/api/auth/profile";
+        byte[] body = Encoding.UTF8.GetBytes(JsonUtility.ToJson(new UpdateProfileRequestData { username = username ?? "" }));
+        using var req = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPUT)
+        {
+            uploadHandler = new UploadHandlerRaw(body),
+            downloadHandler = new DownloadHandlerBuffer()
+        };
+        req.SetRequestHeader("Content-Type", "application/json");
+        ApplyAuthAndCertConfig(req, 20, includeAuth: true);
+
+        var op = req.SendWebRequest();
+        while (!op.isDone) await Task.Yield();
+
+        string text = req.downloadHandler?.text ?? "";
+        if (req.result == UnityWebRequest.Result.Success)
+        {
+            string saved = TryExtractJsonStringProperty(text, "username", out string u) && !string.IsNullOrWhiteSpace(u) ? u : username;
+            if (GameSession.CurrentUser != null) GameSession.CurrentUser.username = saved;
+            return (true, null, saved);
+        }
+
+        return (false, ExtractErrorMessage(text, FormatCleanHttpError(req.responseCode, req.error)), null);
+    }
+
+    public async Task<UserProfileData> GetMyProfileAsync()
+    {
+        if (!HasValidServerSession) return null;
+        if (_activeWarmUpTask != null && !_activeWarmUpTask.IsCompleted) await _activeWarmUpTask;
+
+        string url = $"{GetBaseUrl()}/api/auth/me";
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            await EnsureFreshIdTokenAsync(forceRefresh: attempt > 0);
+            using var req = UnityWebRequest.Get(url);
+            ApplyAuthAndCertConfig(req, 20, includeAuth: true);
+            var op = req.SendWebRequest();
+            while (!op.isDone) await Task.Yield();
+
+            if (req.result == UnityWebRequest.Result.Success)
+            {
+                var profile = JsonUtility.FromJson<UserProfileData>(req.downloadHandler.text);
+                if (profile == null || string.IsNullOrEmpty(profile.uid)) return null;
+                if (string.IsNullOrEmpty(profile.sessionId) && GameSession.CurrentUser != null)
+                    profile.sessionId = GameSession.CurrentUser.sessionId;
+                return GameSession.CurrentUser = profile;
+            }
+            if (req.responseCode != 401) return null;
+        }
+        return null;
+    }
 
     public bool IsBackendRecentlyReady()
     {
@@ -205,20 +308,7 @@ public partial class ApiManager : MonoBehaviour
             LoginResponseData loginData = JsonUtility.FromJson<LoginResponseData>(responseText);
             UserProfileData profile = loginData?.ResolvedProfile;
             if (profile == null || string.IsNullOrEmpty(profile.uid))
-            {
-                UserProfileData directProfile = JsonUtility.FromJson<UserProfileData>(responseText);
-                if (directProfile != null && !string.IsNullOrEmpty(directProfile.uid))
-                {
-                    if (directProfile.isBanned)
-                    {
-                        Debug.LogWarning($"[ApiManager] Login blocked: uid={directProfile.uid} is banned.");
-                        return (false, "Tài khoản này đã bị khóa.", null);
-                    }
-                    GameSession.CurrentUser = directProfile;
-                    return (true, "Login successful!", directProfile);
-                }
                 return (false, "Invalid data response from server.", null);
-            }
 
             if (profile.isBanned)
             {
@@ -370,10 +460,10 @@ public partial class ApiManager : MonoBehaviour
 
     public async Task<PurchaseMapResponseData> PurchaseMapAsync(int mapId)
     {
-        string idToken = GameSession.FirebaseIdToken;
-        if (string.IsNullOrEmpty(idToken))
-            return new PurchaseMapResponseData { success = false, error = "Not logged in or missing auth token." };
+        if (!HasValidServerSession)
+            return new PurchaseMapResponseData { success = false, error = "Not logged in to server." };
 
+        string idToken = await EnsureFreshIdTokenAsync();
         string url = $"{GetBaseUrl()}/api/shop/purchase-map";
         string body = JsonUtility.ToJson(new PurchaseMapRequestData { mapId = mapId });
 

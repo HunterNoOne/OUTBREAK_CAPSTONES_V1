@@ -67,6 +67,9 @@ namespace OUTBREAK.Lobby
         public bool IsHost { get; private set; } = true;
         public string CurrentRoomCode { get; private set; } = "";
 
+        private volatile bool _hasPendingWsCoins;
+        private int _pendingWsCoins;
+
         public bool IsSettingsModalOpen => settingsModal != null && settingsModal.gameObject.activeSelf;
         public bool IsShopModalOpen => shopModal != null && shopModal.gameObject.activeSelf;
         public bool IsHistoryModalOpen => historyModal != null && historyModal.IsHistoryModalOpen;
@@ -83,7 +86,7 @@ namespace OUTBREAK.Lobby
 
         private void Start()
         {
-            CheckReturnedFromGame();
+            CheckReturnedFromGame(forceRefresh: true);
 
             var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
             bool alreadyConnected = net != null && net.runner != null && net.runner.IsRunning && !string.IsNullOrEmpty(net.runner.SessionInfo.Name);
@@ -105,10 +108,12 @@ namespace OUTBREAK.Lobby
             PlayerProfileManager.OnNicknameChanged += HandleNicknameChanged;
             LobbyShopManager.OnCoinsChanged -= HandleCoinsChanged;
             LobbyShopManager.OnCoinsChanged += HandleCoinsChanged;
+            WebSocketSessionTransport.OnCoinsUpdated -= HandleWsCoinsUpdated;
+            WebSocketSessionTransport.OnCoinsUpdated += HandleWsCoinsUpdated;
 
             BindUserProfileClick();
             UpdateAccountProfile();
-            CheckReturnedFromGame();
+            CheckReturnedFromGame(forceRefresh: false);
 
             if (roomActionsModule == null)
                 roomActionsModule = GetComponentInChildren<LobbyRoomActionsModule>(true);
@@ -133,6 +138,7 @@ namespace OUTBREAK.Lobby
         {
             PlayerProfileManager.OnNicknameChanged -= HandleNicknameChanged;
             LobbyShopManager.OnCoinsChanged -= HandleCoinsChanged;
+            WebSocketSessionTransport.OnCoinsUpdated -= HandleWsCoinsUpdated;
 
             if (btnProfileCard != null)
                 btnProfileCard.onClick.RemoveListener(HandleNicknameClicked);
@@ -150,9 +156,27 @@ namespace OUTBREAK.Lobby
 
         private void Update()
         {
+            if (_hasPendingWsCoins)
+            {
+                _hasPendingWsCoins = false;
+                LobbyShopManager.SetCoins(_pendingWsCoins);
+                UpdateCurrencyBadge();
+            }
+
             if (!IsInRoom) return;
 
             rosterPollTimer += Time.deltaTime;
+            if (!IsInRoom && panelPreRoom != null && panelPreRoom.activeSelf
+                && UnityEngine.InputSystem.Keyboard.current != null
+                && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
+                if (mainMenu != null)
+                {
+                    panelPreRoom.SetActive(false);
+                    mainMenu.gameObject.SetActive(true);
+                }
+            }
             if (rosterPollTimer < 0.5f) return;
             rosterPollTimer = 0f;
 
@@ -171,8 +195,31 @@ namespace OUTBREAK.Lobby
 
         public void SetPanelsHiddenForModal(bool hidden)
         {
-            if (panelPreRoom != null) panelPreRoom.SetActive(!hidden && !IsInRoom);
-            if (panelInRoom != null) panelInRoom.SetActive(!hidden && IsInRoom);
+            var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
+            var modeSelect = FindFirstObjectByType<QuizBattle.QuizBattleModeSelectModal>(FindObjectsInactive.Include);
+
+            if (hidden)
+            {
+                if (mainMenu != null) mainMenu.gameObject.SetActive(false);
+                if (modeSelect != null) modeSelect.gameObject.SetActive(false);
+                if (panelPreRoom != null) panelPreRoom.SetActive(false);
+                if (panelInRoom != null) panelInRoom.SetActive(false);
+                return;
+            }
+
+            if (IsInRoom)
+            {
+                if (panelInRoom != null) panelInRoom.SetActive(true);
+            }
+            else if (mainMenu != null)
+            {
+                mainMenu.gameObject.SetActive(true);
+                if (panelPreRoom != null) panelPreRoom.SetActive(false);
+            }
+            else if (panelPreRoom != null)
+            {
+                panelPreRoom.SetActive(true);
+            }
         }
 
         [ContextMenu("Auto Setup All Modules")]
@@ -214,7 +261,28 @@ namespace OUTBREAK.Lobby
             IsHost = isHost;
             CurrentRoomCode = roomCode;
 
-            if (panelPreRoom != null) panelPreRoom.SetActive(!inRoom);
+            var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
+            var modeSelect = FindFirstObjectByType<QuizBattle.QuizBattleModeSelectModal>(FindObjectsInactive.Include);
+
+            if (inRoom)
+            {
+                if (mainMenu != null) mainMenu.gameObject.SetActive(false);
+                if (modeSelect != null) modeSelect.gameObject.SetActive(false);
+                if (panelPreRoom != null) panelPreRoom.SetActive(false);
+            }
+            else
+            {
+                if (mainMenu != null)
+                {
+                    mainMenu.gameObject.SetActive(true);
+                    if (modeSelect != null) modeSelect.gameObject.SetActive(false);
+                    if (panelPreRoom != null) panelPreRoom.SetActive(false);
+                }
+                else if (panelPreRoom != null)
+                {
+                    panelPreRoom.SetActive(true);
+                }
+            }
             if (panelInRoom != null) panelInRoom.SetActive(inRoom);
 
             if (panelRoomActions != null && panelRoomActions != panelPreRoom)
@@ -418,15 +486,13 @@ namespace OUTBREAK.Lobby
         {
             try
             {
-                string uid = GameSession.CurrentUser?.uid;
-                if (ApiManager.Instance != null && !string.IsNullOrEmpty(uid) && !uid.StartsWith("guest_", StringComparison.OrdinalIgnoreCase))
+                if (ApiManager.Instance == null || !ApiManager.HasValidServerSession) return;
+
+                var profile = await ApiManager.Instance.GetMyProfileAsync();
+                if (profile != null)
                 {
-                    var response = await ApiManager.Instance.GetMyMatchHistoryAsync(1);
-                    if (response != null && response.currentCoins >= 0)
-                    {
-                        LobbyShopManager.SetCoins(response.currentCoins);
-                        UpdateCurrencyBadge();
-                    }
+                    LobbyShopManager.SetCoins(profile.coins);
+                    UpdateAccountProfile();
                 }
             }
             catch (Exception ex)
@@ -540,12 +606,18 @@ namespace OUTBREAK.Lobby
                 Debug.LogError("[LobbyCoordinator] LobbySettingsModal not found.");
         }
 
-        private void CheckReturnedFromGame()
+        private void HandleWsCoinsUpdated(int coins, string source, long orderCode)
         {
-            if (!LobbyUIManager.ReturnedFromGame) return;
+            _pendingWsCoins = coins;
+            _hasPendingWsCoins = true;
+        }
 
-            LobbyUIManager.ReturnedFromGame = false;
-            RefreshCoinsSilentlyFromBackend();
+        private void CheckReturnedFromGame(bool forceRefresh = false)
+        {
+            bool returned = LobbyUIManager.ReturnedFromGame;
+            if (returned) LobbyUIManager.ReturnedFromGame = false;
+            if (returned || forceRefresh)
+                RefreshCoinsSilentlyFromBackend();
         }
 
         private void SyncHostMapToClient()

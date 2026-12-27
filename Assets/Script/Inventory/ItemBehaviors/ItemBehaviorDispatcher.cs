@@ -30,6 +30,7 @@ namespace Outbreak.Inventory.ItemBehaviors
             Register(new Mg4FormulaFragmentBehavior(3, Outbreak.Game.Mg4FormulaItems.Frag3));
             Register(new Mg4FormulaDocumentBehavior());
             Register(new EvacQuizTabletBehavior());
+            Register(new RoleHandbookBehavior());
         }
 
         public static void Register(IItemBehavior behavior)
@@ -50,7 +51,8 @@ namespace Outbreak.Inventory.ItemBehaviors
                     || behavior is ElectricPistolBehavior
                     || behavior is Mg4FormulaFragmentBehavior
                     || behavior is Mg4FormulaDocumentBehavior
-                    || behavior is EvacQuizTabletBehavior)
+                    || behavior is EvacQuizTabletBehavior
+                    || behavior is RoleHandbookBehavior)
                 {
                     shouldConsume = false;
                 }

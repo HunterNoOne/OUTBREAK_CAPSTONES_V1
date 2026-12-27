@@ -171,7 +171,6 @@ public class SecurityAuthorizationTests
     }
 
     [Theory]
-    [InlineData(nameof(AdminController.DebugSetAdmin))]
     [InlineData(nameof(AdminController.ToggleUserBan))]
     [InlineData(nameof(AdminController.UpdateAiConfig))]
     [InlineData(nameof(AdminController.GenerateBatchQuestions))]

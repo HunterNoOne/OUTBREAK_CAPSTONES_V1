@@ -9,17 +9,9 @@ namespace OUTBREAK.Editor
     /// Công cụ Editor hỗ trợ căn chỉnh chuẩn hóa Form_Register và Placeholder Form_Login trực tiếp trong Scene.
     /// Giúp người chơi có thể chỉnh sửa trực quan trên Inspector mà không bị lệch ngoài viền.
     /// </summary>
-    [InitializeOnLoad]
+    // Manual menu tool only — do NOT auto-run on sceneOpened/domain reload (it dirties scenes on open).
     public static class LoginUIAlignmentFixer
     {
-        static LoginUIAlignmentFixer()
-        {
-            EditorSceneManager.sceneOpened += (sc, mode) =>
-            {
-                EditorApplication.delayCall += () => ApplyFixToActiveScene(false);
-            };
-        }
-
         [MenuItem("Outbreak/UI Builders/Align Register Form UI", false, 10)]
         public static void FixCurrentOpenScene()
         {
@@ -30,15 +22,6 @@ namespace OUTBREAK.Editor
         public static void ChangeLoginPlaceholderMenu()
         {
             ApplyFixToActiveScene(true);
-        }
-
-        [InitializeOnLoadMethod]
-        private static void OnProjectLoaded()
-        {
-            EditorApplication.delayCall += () =>
-            {
-                ApplyFixToActiveScene(false);
-            };
         }
 
         public static void ApplyFixToActiveScene(bool logSuccess = false)
@@ -121,13 +104,7 @@ namespace OUTBREAK.Editor
                     regRT.pivot = new Vector2(0.5f, 0.5f);
                 }
 
-                // Tắt Input_RegEmail
-                Transform emailTr = formRegTr.Find("Input_RegEmail");
-                if (emailTr != null)
-                {
-                    Undo.RecordObject(emailTr.gameObject, "Disable Input_RegEmail");
-                    emailTr.gameObject.SetActive(false);
-                }
+                // Giữ nguyên trạng thái hiển thị của Input_RegEmail (bắt buộc để nhận OTP)
 
                 // Căn chỉnh Input_RegUsername
                 Transform userTr = formRegTr.Find("Input_RegUsername");

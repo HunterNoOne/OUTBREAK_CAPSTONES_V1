@@ -9,7 +9,7 @@ public sealed class ShopService : IShopService
     {
         [0] = new ShopMapItemDto(0, "Map 1: Medical Facility", 0, true),
         [1] = new ShopMapItemDto(1, "Map 2: The Forest", 1000, true),
-        [2] = new ShopMapItemDto(2, "Map 3: Research Institute", 1500, true),
+        [2] = new ShopMapItemDto(2, "Map 3: Research Institute", 1500, false),
     };
 
     private readonly FirestoreDb _db;
@@ -369,24 +369,8 @@ public sealed class ShopService : IShopService
         return result;
     }
 
-    private async Task<DocumentReference> ResolveUserDocRefAsync(string uid, CancellationToken ct)
-    {
-        var directRef = _db.Collection("users").Document(uid);
-        var directSnap = await directRef.GetSnapshotAsync(ct);
-        if (directSnap.Exists) return directRef;
-
-        var linkedSnap = await _db.Collection("users")
-            .WhereEqualTo("linkedGoogleUid", uid)
-            .Limit(1)
-            .GetSnapshotAsync(ct);
-
-        if (linkedSnap.Count > 0)
-        {
-            return linkedSnap.Documents[0].Reference;
-        }
-
-        return directRef;
-    }
+    private Task<DocumentReference> ResolveUserDocRefAsync(string uid, CancellationToken ct)
+        => UserIdentityResolver.ResolveUserDocRefAsync(_db, uid, ct);
 
     private async Task<ShopCharacterItemDto?> GetCharacterByIdAsync(string characterId, CancellationToken ct)
     {

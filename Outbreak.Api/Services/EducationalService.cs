@@ -68,28 +68,17 @@ public sealed class EducationalService
             }
         }
 
-        // 2. Nếu không gọi AI (90% các lần) hoặc AI lỗi -> Dùng kho Firestore đã fetch
-        if (questions is null or { Length: 0 })
+        // 2. Nếu không gọi AI hoặc AI lỗi -> Dùng kho Firestore đã fetch (không trộn câu hỏi hardcoded fallback)
+        if (questions is null or { Length: 0 } && pool.Length > 0)
         {
-            if (pool.Length >= SessionSize)
-            {
-                _logger.LogInformation("[Educational] Using Firestore pool ({Count} questions available - 0 tokens used).", pool.Length);
-                questions = pool.OrderBy(_ => rng.Next()).Take(SessionSize).ToArray();
-            }
-            else if (pool.Length > 0)
-            {
-                // Kho có ít câu (< 10) -> Bù thêm bằng offline fallback cho đủ 10 câu
-                var fallback = GetOfflineFallback();
-                var combined = pool.Concat(fallback.Where(f => !pool.Any(p => p.Question == f.Question))).ToList();
-                questions = combined.OrderBy(_ => rng.Next()).Take(SessionSize).ToArray();
-            }
+            _logger.LogInformation("[Educational] Using Firestore pool ({Count} questions available).", pool.Length);
+            questions = pool.OrderBy(_ => rng.Next()).Take(SessionSize).ToArray();
         }
 
-        // 3. Fallback cuối cùng -> Hardcoded 10 câu (đảm bảo 100% không crash)
         if (questions is null or { Length: 0 })
         {
-            _logger.LogWarning("[Educational] All sources empty – using offline fallback.");
-            questions = GetOfflineFallback();
+            _logger.LogWarning("[Educational] No quiz questions available in AI or Firestore pool.");
+            return new QuizSessionDto(sessionId, Array.Empty<QuizQuestionDto>(), aiGenerated);
         }
 
         var shuffled = questions.OrderBy(_ => rng.Next()).Take(SessionSize).ToArray();
@@ -531,66 +520,4 @@ public sealed class EducationalService
             _logger.LogWarning(ex, "[Educational] Failed to persist AI questions – non-critical.");
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Offline Fallback (10 câu hardcoded tiếng Việt)
-    // ─────────────────────────────────────────────────────────────────────────
-    private static QuizQuestionDto[] GetOfflineFallback() => new[]
-    {
-        new QuizQuestionDto("off_001",
-            "Hành động nào giúp ngăn ngừa lây lan virus qua đường hô hấp hiệu quả nhất?",
-            ["A. Đeo khẩu trang đúng cách", "B. Tập thể dục nhiều hơn", "C. Uống nước đá", "D. Ở nơi đông người"],
-            0, "Đeo khẩu trang đúng cách ngăn giọt bắn mang mầm bệnh phát tán ra môi trường.", "prevention"),
-
-        new QuizQuestionDto("off_002",
-            "Truy vết tiếp xúc (Contact Tracing) là gì?",
-            ["A. Tìm kiếm người bị nhiễm bệnh", "B. Theo dõi những người đã tiếp xúc với ca nhiễm",
-             "C. Xây dựng bệnh viện dã chiến", "D. Phân phát vắc-xin"],
-            1, "Truy vết tiếp xúc giúp xác định và cách ly sớm những người có nguy cơ lây nhiễm.", "contact_tracing"),
-
-        new QuizQuestionDto("off_003",
-            "Nên rửa tay trong bao lâu để loại bỏ virus hiệu quả?",
-            ["A. 5 giây", "B. 10 giây", "C. 20 giây", "D. 60 giây"],
-            2, "Rửa tay ít nhất 20 giây với xà phòng loại bỏ phần lớn mầm bệnh trên tay.", "prevention"),
-
-        new QuizQuestionDto("off_004",
-            "Vắc-xin bảo vệ cơ thể bằng cách nào?",
-            ["A. Tiêu diệt virus trực tiếp", "B. Huấn luyện hệ miễn dịch nhận biết mầm bệnh",
-             "C. Ngăn virus xâm nhập vào cơ thể", "D. Tăng cường vitamin tổng hợp"],
-            1, "Vắc-xin kích thích hệ miễn dịch tạo kháng thể, giúp cơ thể nhận diện và chống lại mầm bệnh.", "vaccination"),
-
-        new QuizQuestionDto("off_005",
-            "Chỉ số R0 (R-nought) trong dịch tễ học có nghĩa là gì?",
-            ["A. Tỉ lệ tử vong của bệnh", "B. Số người trung bình bị lây từ 1 ca nhiễm",
-             "C. Thời gian hồi phục trung bình", "D. Nồng độ virus trong không khí"],
-            1, "R0 thể hiện khả năng lây lan: R0 > 1 nghĩa là dịch bệnh đang bùng phát.", "epidemiology"),
-
-        new QuizQuestionDto("off_006",
-            "Sự khác biệt chính giữa 'Cách ly' (Quarantine) và 'Phong tỏa' (Isolation) là gì?",
-            ["A. Không có sự khác biệt", "B. Cách ly dành cho người tiếp xúc, phong tỏa dành cho người đã nhiễm",
-             "C. Phong tỏa dành cho người tiếp xúc, cách ly dành cho người đã nhiễm", "D. Cách ly ngắn hơn phong tỏa"],
-            1, "Cách ly áp dụng cho người có nguy cơ phơi nhiễm; phong tỏa áp dụng cho người đã xác nhận nhiễm bệnh.", "quarantine"),
-
-        new QuizQuestionDto("off_007",
-            "Miễn dịch cộng đồng (Herd Immunity) đạt được khi nào?",
-            ["A. Khi 10% dân số được tiêm phòng", "B. Khi toàn bộ dân số nhiễm bệnh",
-             "C. Khi đủ tỉ lệ dân số có miễn dịch (60-90%) để ngăn dịch lây lan rộng", "D. Khi bệnh viện không còn bệnh nhân"],
-            2, "Miễn dịch cộng đồng bảo vệ cả những người chưa được tiêm hoặc không thể tiêm vắc-xin.", "vaccination"),
-
-        new QuizQuestionDto("off_008",
-            "Giai đoạn nào trong ứng phó dịch bệnh quan trọng nhất để hạn chế quy mô bùng phát?",
-            ["A. Giai đoạn Hồi phục", "B. Giai đoạn Giảm nhẹ", "C. Giai đoạn Phát hiện & Khoanh vùng sớm", "D. Giai đoạn Tái thiết"],
-            2, "Phát hiện sớm và khoanh vùng nhanh là cách hiệu quả nhất để kiểm soát dịch trước khi bùng phát diện rộng.", "epidemic_response"),
-
-        new QuizQuestionDto("off_009",
-            "Virus KHÔNG có khả năng nào sau đây?",
-            ["A. Lây truyền từ người sang người", "B. Tự sinh sản ngoài cơ thể vật chủ",
-             "C. Gây đột biến gen", "D. Kích hoạt phản ứng viêm"],
-            1, "Virus cần tế bào sống của vật chủ để nhân lên; bên ngoài cơ thể chúng không thể tự tái tạo.", "epidemiology"),
-
-        new QuizQuestionDto("off_010",
-            "Can thiệp y tế sớm trong giai đoạn đầu bùng phát có thể giảm tỉ lệ tử vong xuống khoảng bao nhiêu?",
-            ["A. Khoảng 5%", "B. Khoảng 10%", "C. Khoảng 25%", "D. Lên đến 50%"],
-            3, "Nghiên cứu cho thấy ứng phó y tế nhanh chóng trong giai đoạn đầu có thể giảm tỉ lệ tử vong lên đến 50% với một số bệnh.", "epidemic_response"),
-    };
 }

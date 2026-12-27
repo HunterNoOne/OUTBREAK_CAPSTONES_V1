@@ -259,6 +259,7 @@ namespace OUTBREAK.Lobby
 
             gameObject.SetActive(false);
             if (dimBackground != null) dimBackground.SetActive(false);
+            LobbyCoordinator.Instance?.SetPanelsHiddenForModal(false);
         }
 
         public void OnApplyDisplayClicked() => _displayController?.ApplyDisplayChange();

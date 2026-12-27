@@ -137,6 +137,48 @@ public class AuthController : ControllerBase
         }
     }
 
+    [HttpGet("me")]
+    [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetMe([FromServices] IRequestAuthenticator authenticator)
+    {
+        string? uid = await authenticator.AuthenticateAsync(Request);
+        if (string.IsNullOrEmpty(uid))
+            return Unauthorized(new { error = "Invalid or expired session/token." });
+
+        UserProfileDto? profile = await _authService.GetProfileAsync(uid);
+        if (profile == null)
+            return NotFound(new { error = "User profile not found." });
+
+        if (profile.IsBanned)
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = AccountBannedException.DefaultMessage });
+
+        return Ok(profile);
+    }
+
+    public record UpdateProfileRequest(string Username);
+
+    [HttpPut("profile")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateProfile(
+        [FromBody] UpdateProfileRequest request,
+        [FromServices] IRequestAuthenticator authenticator)
+    {
+        string? uid = await authenticator.AuthenticateAsync(Request);
+        if (string.IsNullOrEmpty(uid))
+            return Unauthorized(new { error = "Invalid or expired session/token." });
+
+        var (ok, statusCode, message, username) = await _authService.UpdateUsernameAsync(uid, request?.Username);
+        if (!ok)
+            return StatusCode(statusCode, new { error = message });
+
+        return Ok(new { success = true, username, message });
+    }
+
     [HttpPost("google")]
     [EnableRateLimiting("auth-general")]
     [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]

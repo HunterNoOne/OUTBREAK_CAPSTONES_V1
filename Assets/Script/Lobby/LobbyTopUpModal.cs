@@ -52,6 +52,9 @@ namespace OUTBREAK.Lobby
         private string _activeCheckoutUrl;
         private Coroutine _pollCoroutine;
         private bool _isBusy;
+        private volatile bool _hasPendingWsPaid;
+        private int _pendingWsCoins;
+        private long _pendingWsOrderCode;
 
         private void Awake()
         {
@@ -65,6 +68,38 @@ namespace OUTBREAK.Lobby
             if (btnChangePackage != null) btnChangePackage.onClick.AddListener(BackToConfirmView);
 
             if (modalRoot != null) modalRoot.SetActive(false);
+        }
+
+        private void OnEnable()
+        {
+            WebSocketSessionTransport.OnCoinsUpdated -= HandleWsCoinsUpdated;
+            WebSocketSessionTransport.OnCoinsUpdated += HandleWsCoinsUpdated;
+        }
+
+        private void OnDisable()
+        {
+            WebSocketSessionTransport.OnCoinsUpdated -= HandleWsCoinsUpdated;
+        }
+
+        private void Update()
+        {
+            if (!_hasPendingWsPaid) return;
+            _hasPendingWsPaid = false;
+
+            RefreshHeaderBalance();
+            if (modalRoot != null && modalRoot.activeSelf && _pendingWsOrderCode > 0 && _pendingWsOrderCode == _activeOrderCode)
+            {
+                StopPolling();
+                SetStatus($"Payment confirmed! Balance: {_pendingWsCoins:N0} Coins.");
+            }
+        }
+
+        private void HandleWsCoinsUpdated(int coins, string source, long orderCode)
+        {
+            if (!string.Equals(source, "payos", System.StringComparison.OrdinalIgnoreCase)) return;
+            _pendingWsCoins = coins;
+            _pendingWsOrderCode = orderCode;
+            _hasPendingWsPaid = true;
         }
 
         public void OpenModal()
@@ -193,7 +228,8 @@ namespace OUTBREAK.Lobby
 
         private IEnumerator PollOrderStatusCoroutine(long orderCode)
         {
-            var wait = new WaitForSeconds(3f);
+            // Hybrid fallback: real-time updates arrive via WebSocket `coins_updated`; poll every 9s only as backup.
+            var wait = new WaitForSeconds(9f);
             while (modalRoot != null && modalRoot.activeSelf && _activeOrderCode == orderCode)
             {
                 yield return wait;
@@ -203,14 +239,24 @@ namespace OUTBREAK.Lobby
                 while (!task.IsCompleted) yield return null;
 
                 var status = task.Result;
-                if (status != null && string.Equals(status.status, "PAID", System.StringComparison.OrdinalIgnoreCase))
-                {
-                    if (GameSession.CurrentUser != null)
-                        GameSession.CurrentUser.coins = status.currentCoins;
+                if (status == null) continue;
 
+                if (string.Equals(status.status, "PAID", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    LobbyShopManager.SetCoins(status.currentCoins);
+                    LobbyShopManager.RefreshCurrencyBadgeDirectly();
                     RefreshHeaderBalance();
-                    LobbyShopManager.Instance?.UpdateBalanceUI();
                     SetStatus($"Payment confirmed! +{status.coins:N0} Coins added. Balance: {status.currentCoins:N0} Coins.");
+                    _pollCoroutine = null;
+                    yield break;
+                }
+
+                if (string.Equals(status.status, "EXPIRED", System.StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(status.status, "CANCELLED", System.StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(status.status, "CANCELED", System.StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(status.status, "FAILED", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    SetStatus("Order expired or cancelled. Please create a new QR.");
                     _pollCoroutine = null;
                     yield break;
                 }
