@@ -520,4 +520,84 @@ public sealed class EducationalService
             _logger.LogWarning(ex, "[Educational] Failed to persist AI questions – non-critical.");
         }
     }
+
+    private const int MaxUserStudyQuestionsPerSubject = 50;
+
+    public async Task SaveUserStudyQuestionsAsync(
+        string uid, string subject, QuizQuestionDto[] questions, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(uid) || questions.Length == 0) return;
+        try
+        {
+            var col = _db.Collection("users").Document(uid).Collection("study_quizzes");
+            var existingSnap = await col.WhereEqualTo("subject", subject).GetSnapshotAsync(ct);
+
+            var existingDocs = existingSnap.Documents
+                .OrderBy(d => d.TryGetValue("createdAt", out Timestamp ts) ? ts.ToDateTime() : DateTime.MinValue)
+                .ToList();
+
+            var toSave = questions.Take(MaxUserStudyQuestionsPerSubject).ToArray();
+            int overflow = (existingDocs.Count + toSave.Length) - MaxUserStudyQuestionsPerSubject;
+
+            var batch = _db.StartBatch();
+            for (int i = 0; i < overflow && i < existingDocs.Count; i++)
+                batch.Delete(existingDocs[i].Reference);
+
+            foreach (var q in toSave)
+            {
+                string docId = $"study_{subject}_{Guid.NewGuid():N}"[..28];
+                batch.Set(col.Document(docId), new Dictionary<string, object>
+                {
+                    ["contentId"]    = docId,
+                    ["subject"]      = subject,
+                    ["category"]     = subject,
+                    ["question"]     = q.Question,
+                    ["options"]      = q.Options.ToList(),
+                    ["correctIndex"] = q.CorrectIndex,
+                    ["explanation"]  = q.Explanation,
+                    ["createdAt"]    = Timestamp.GetCurrentTimestamp()
+                });
+            }
+            await batch.CommitAsync(ct);
+            _logger.LogInformation("[Educational] Saved {Count} private study questions for uid={Uid} subject={Subject} (trimmed {Trimmed})",
+                toSave.Length, uid, subject, Math.Max(0, overflow));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Educational] Failed saving private study questions for uid={Uid}", uid);
+        }
+    }
+
+    public async Task<QuizSessionDto> GetUserStudySessionAsync(
+        string uid, string subject, int count = 20, CancellationToken ct = default)
+    {
+        string sessionId = $"study_{subject}_{Guid.NewGuid():N}";
+        try
+        {
+            var snap = await _db.Collection("users").Document(uid).Collection("study_quizzes")
+                .WhereEqualTo("subject", subject)
+                .Limit(50)
+                .GetSnapshotAsync(ct);
+
+            var list = new List<QuizQuestionDto>();
+            foreach (var doc in snap.Documents)
+            {
+                if (!doc.Exists) continue;
+                string qText = doc.TryGetValue("question", out string qVal) ? qVal : string.Empty;
+                var opts = doc.TryGetValue("options", out List<string> oVal) ? oVal.ToArray() : Array.Empty<string>();
+                int cIdx = doc.TryGetValue("correctIndex", out int ciVal) ? ciVal : 0;
+                string exp = doc.TryGetValue("explanation", out string eVal) ? eVal : string.Empty;
+                if (string.IsNullOrWhiteSpace(qText) || opts.Length < 2) continue;
+                list.Add(new QuizQuestionDto(doc.Id, qText, opts, cIdx, exp, subject));
+            }
+
+            var shuffled = list.OrderBy(_ => Random.Shared.Next()).Take(count).ToArray();
+            return new QuizSessionDto(sessionId, shuffled, AiGenerated: true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Educational] Failed loading private study questions for uid={Uid}", uid);
+            return new QuizSessionDto(sessionId, Array.Empty<QuizQuestionDto>(), AiGenerated: false);
+        }
+    }
 }

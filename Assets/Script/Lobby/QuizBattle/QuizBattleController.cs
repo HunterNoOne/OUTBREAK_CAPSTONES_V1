@@ -258,6 +258,38 @@ namespace OUTBREAK.Lobby.QuizBattle
             await BeginMatchAsync(isPvp: false);
         }
 
+        public void StartCustomBotMatch(QuizSessionData customSession, int botDifficulty)
+        {
+            if (customSession?.questions == null || customSession.questions.Length == 0) return;
+            _botDifficulty = Mathf.Clamp(botDifficulty, 0, 2);
+            _session = customSession;
+            _shuffledDeck.Clear();
+            _shuffledDeck.AddRange(customSession.questions);
+            ShuffleDeck();
+            _questionCursor = 0;
+
+            IsPvpMode = false;
+            Self.Reset();
+            Opponent.Reset();
+            _units.Clear();
+            _selfQueue.Clear();
+            _oppQueue.Clear();
+            _selfTrainTimer = 0f;
+            _oppTrainTimer = 0f;
+            _answeredQuestions.Clear();
+            _selectedAnswers.Clear();
+            _currentQuestion = null;
+            _matchTimer = QuizBattleRules.MatchDurationSeconds;
+            _botThinkTimer = 2.5f;
+            IsMatchActive = true;
+            EmitStationState(QuizStationState.PlayingBot);
+
+            SetView(setup: false, battle: true, result: false);
+            if (questionPopup != null) questionPopup.SetActive(false);
+            SetStatus($"AI Study Match ready ({customSession.questions.Length} questions)! Catch cards & defeat the Bot!");
+            RefreshBattleUI();
+        }
+
         public async Task StartPvpMatchAsync() => await BeginMatchAsync(isPvp: true);
 
         public void TogglePvpReady()
@@ -781,6 +813,11 @@ namespace OUTBREAK.Lobby.QuizBattle
             _units.Clear();
             SetView(setup: true, battle: false, result: false);
             SetStatus("Choose Bot difficulty or 1v1 PvP.");
+        }
+
+        public void SetSetupViewVisible(bool visible)
+        {
+            if (setupView != null) setupView.SetActive(visible);
         }
 
         private void SetView(bool setup, bool battle, bool result)

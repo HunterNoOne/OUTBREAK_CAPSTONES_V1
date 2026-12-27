@@ -7,6 +7,6 @@ namespace Outbreak.Api.Services;
 /// </summary>
 public interface IAiQuizService
 {
-
     Task<QuizQuestionDto[]?> GenerateQuestionsAsync(int count = 10, string? category = null, CancellationToken ct = default);
+    Task<QuizQuestionDto[]?> GenerateFromDocumentAsync(string? documentText, string? pdfBase64, string subject = "health", int count = 12, CancellationToken ct = default);
 }

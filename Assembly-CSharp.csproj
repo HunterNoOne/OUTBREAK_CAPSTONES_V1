@@ -79,6 +79,7 @@
     <Compile Include="Assets\Script\NPC\NPCPatrolPath.cs" />
     <Compile Include="Assets\Script\UI\StatusBuffHUD.cs" />
     <Compile Include="Assets\Script\UI\MinimapMapConfig.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleDocumentUploadPanel.cs" />
     <Compile Include="Assets\Script\UI\ItemRadarScanner.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextSelector_A.cs" />
     <Compile Include="Assets\Script\Game\VaccineSynthesisUiContext.cs" />

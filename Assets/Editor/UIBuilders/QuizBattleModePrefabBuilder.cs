@@ -13,6 +13,7 @@ namespace OUTBREAK.Editor.UIBuilders
     {
         private const string MainMenuPrefabPath = "Assets/Prefabs/UI/Panel_MainMenu.prefab";
         private const string ModePrefabPath = "Assets/Prefabs/UI/Panel_PlayModeSelect.prefab";
+        private const string AiDocPrefabPath = "Assets/Prefabs/UI/Panel_AiDocumentQuiz.prefab";
         private const string QuizBattlePrefabPath = "Assets/Prefabs/UI/Panel_QuizBattle.prefab";
         private const string StandaloneScenePath = "Assets/Scenes/Scene_QuizBattle.unity";
 
@@ -151,6 +152,145 @@ namespace OUTBREAK.Editor.UIBuilders
             Object.DestroyImmediate(root);
             AssetDatabase.Refresh();
             Debug.Log($"<color=#00FFA3>[QuizBattleModePrefabBuilder] Created {ModePrefabPath}</color>");
+        }
+
+        [MenuItem("Outbreak/UI Builders/Create AI Document Quiz Prefab")]
+        public static void CreateAiDocumentQuizPrefab()
+        {
+            var robotoFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/Roboto-Bold SDF.asset");
+            var sprCyan = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset UI/Main/Main/Button/Button_Cyan.png");
+            var sprOrange = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset UI/Main/Main/Button/Button_Orange.png");
+
+            var root = new GameObject("Panel_AiDocumentQuiz", typeof(RectTransform), typeof(Image));
+            Stretch(root.GetComponent<RectTransform>());
+            root.GetComponent<Image>().color = new Color(0.02f, 0.04f, 0.08f, 0.92f);
+
+            var panel = root.AddComponent<QuizBattleDocumentUploadPanel>();
+
+            var card = new GameObject("Card", typeof(RectTransform), typeof(Image));
+            card.transform.SetParent(root.transform, false);
+            card.GetComponent<RectTransform>().sizeDelta = new Vector2(980f, 650f);
+            card.GetComponent<Image>().color = new Color(0.05f, 0.09f, 0.14f, 0.98f);
+
+            var title = CreateText("Txt_Title", card.transform, "AI DOCUMENT QUIZ (SOLO VS BOT)", robotoFont, 24f, new Color(0f, 0.92f, 1f));
+            title.rectTransform.anchorMin = new Vector2(0f, 1f);
+            title.rectTransform.anchorMax = new Vector2(1f, 1f);
+            title.rectTransform.pivot = new Vector2(0.5f, 1f);
+            title.rectTransform.anchoredPosition = new Vector2(0f, -16f);
+            title.rectTransform.sizeDelta = new Vector2(0f, 36f);
+
+            // Browse + Clear + Play Saved + File Status row
+            var fileRow = new GameObject("FileRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            fileRow.transform.SetParent(card.transform, false);
+            var frRt = fileRow.GetComponent<RectTransform>();
+            frRt.anchorMin = new Vector2(0.04f, 0.81f);
+            frRt.anchorMax = new Vector2(0.96f, 0.89f);
+            frRt.offsetMin = Vector2.zero;
+            frRt.offsetMax = Vector2.zero;
+            var frLayout = fileRow.GetComponent<HorizontalLayoutGroup>();
+            frLayout.spacing = 12f;
+            frLayout.childControlWidth = true;
+            frLayout.childControlHeight = true;
+            frLayout.childForceExpandWidth = true;
+            frLayout.childForceExpandHeight = true;
+
+            var btnBrowse = CreateCompactButton("Btn_Browse", fileRow.transform, "CHOOSE .PDF / .TXT", robotoFont, 15f, sprCyan, new Color(0f, 0.72f, 0.88f));
+            var btnClear = CreateCompactButton("Btn_Clear", fileRow.transform, "CLEAR", robotoFont, 15f, sprOrange, new Color(0.50f, 0.20f, 0.22f));
+            var btnPlaySaved = CreateCompactButton("Btn_PlaySaved", fileRow.transform, "PLAY SAVED BANK", robotoFont, 15f, sprCyan, new Color(0.12f, 0.55f, 0.45f));
+            var txtFile = CreateText("Txt_FileStatus", fileRow.transform, "No file selected", robotoFont, 14f, new Color(0.8f, 0.9f, 1f));
+
+            // Multi-line InputField
+            var inputGo = new GameObject("Input_DocumentText", typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
+            inputGo.transform.SetParent(card.transform, false);
+            var inRt = inputGo.GetComponent<RectTransform>();
+            inRt.anchorMin = new Vector2(0.04f, 0.26f);
+            inRt.anchorMax = new Vector2(0.96f, 0.78f);
+            inRt.offsetMin = Vector2.zero;
+            inRt.offsetMax = Vector2.zero;
+            inputGo.GetComponent<Image>().color = new Color(0.08f, 0.13f, 0.20f, 1f);
+
+            var textArea = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
+            textArea.transform.SetParent(inputGo.transform, false);
+            var taRt = textArea.GetComponent<RectTransform>();
+            taRt.anchorMin = new Vector2(0.02f, 0.04f);
+            taRt.anchorMax = new Vector2(0.98f, 0.96f);
+            taRt.offsetMin = Vector2.zero;
+            taRt.offsetMax = Vector2.zero;
+
+            var inputTxt = CreateText("Text", textArea.transform, string.Empty, robotoFont, 15f, Color.white);
+            inputTxt.alignment = TextAlignmentOptions.TopLeft;
+            Stretch(inputTxt.rectTransform);
+
+            var placeholder = CreateText("Placeholder", textArea.transform, "Paste your study notes here (or click CHOOSE .PDF / .TXT above)...", robotoFont, 15f, new Color(0.55f, 0.65f, 0.75f, 0.7f));
+            placeholder.alignment = TextAlignmentOptions.TopLeft;
+            Stretch(placeholder.rectTransform);
+
+            var inputField = inputGo.GetComponent<TMP_InputField>();
+            inputField.textViewport = taRt;
+            inputField.textComponent = inputTxt;
+            inputField.placeholder = placeholder;
+            inputField.lineType = TMP_InputField.LineType.MultiLineNewline;
+
+            // Status
+            var txtStatus = CreateText("Txt_Status", card.transform, "Paste notes or select a file, then choose Bot difficulty.", robotoFont, 14f, new Color(1f, 0.88f, 0.35f));
+            txtStatus.rectTransform.anchorMin = new Vector2(0.04f, 0.17f);
+            txtStatus.rectTransform.anchorMax = new Vector2(0.96f, 0.24f);
+            txtStatus.rectTransform.offsetMin = Vector2.zero;
+            txtStatus.rectTransform.offsetMax = Vector2.zero;
+
+            // Bottom Generate buttons + Close
+            var botRow = new GameObject("BotRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            botRow.transform.SetParent(card.transform, false);
+            var brRt = botRow.GetComponent<RectTransform>();
+            brRt.anchorMin = new Vector2(0.04f, 0.04f);
+            brRt.anchorMax = new Vector2(0.96f, 0.14f);
+            brRt.offsetMin = Vector2.zero;
+            brRt.offsetMax = Vector2.zero;
+            var brLayout = botRow.GetComponent<HorizontalLayoutGroup>();
+            brLayout.spacing = 14f;
+            brLayout.childControlWidth = true;
+            brLayout.childControlHeight = true;
+            brLayout.childForceExpandWidth = true;
+            brLayout.childForceExpandHeight = true;
+
+            var btnEasy = CreateCompactButton("Btn_AI_Easy", botRow.transform, "AI VS BOT (EASY)", robotoFont, 16f, sprCyan, new Color(0.1f, 0.72f, 0.55f));
+            var btnMed = CreateCompactButton("Btn_AI_Medium", botRow.transform, "AI VS BOT (MEDIUM)", robotoFont, 16f, sprCyan, new Color(0f, 0.75f, 0.95f));
+            var btnHard = CreateCompactButton("Btn_AI_Hard", botRow.transform, "AI VS BOT (HARD)", robotoFont, 16f, sprOrange, new Color(0.92f, 0.45f, 0.15f));
+            var btnClose = CreateCompactButton("Btn_Close", botRow.transform, "CLOSE", robotoFont, 16f, sprOrange, new Color(0.50f, 0.18f, 0.22f));
+
+            var so = new SerializedObject(panel);
+            so.FindProperty("inputDocumentText").objectReferenceValue = inputField;
+            so.FindProperty("txtFileStatus").objectReferenceValue = txtFile;
+            so.FindProperty("txtStatus").objectReferenceValue = txtStatus;
+            so.FindProperty("btnBrowseFile").objectReferenceValue = btnBrowse;
+            so.FindProperty("btnClearFile").objectReferenceValue = btnClear;
+            so.FindProperty("btnPlaySaved").objectReferenceValue = btnPlaySaved;
+            so.FindProperty("btnGenerateEasy").objectReferenceValue = btnEasy;
+            so.FindProperty("btnGenerateMedium").objectReferenceValue = btnMed;
+            so.FindProperty("btnGenerateHard").objectReferenceValue = btnHard;
+            so.FindProperty("btnClose").objectReferenceValue = btnClose;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(root, AiDocPrefabPath);
+            Object.DestroyImmediate(root);
+            AssetDatabase.Refresh();
+            Debug.Log($"<color=#00FFA3>[QuizBattleModePrefabBuilder] Created {AiDocPrefabPath}</color>");
+        }
+
+        private static Button CreateCompactButton(
+            string name, Transform parent, string label, TMP_FontAsset font, float fontSize, Sprite sprite, Color tint)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.type = sprite != null ? Image.Type.Sliced : Image.Type.Simple;
+            img.color = tint;
+
+            var txt = CreateText("Label", go.transform, label, font, fontSize, Color.white);
+            txt.textWrappingMode = TextWrappingModes.NoWrap;
+            Stretch(txt.rectTransform);
+            return go.GetComponent<Button>();
         }
 
         [MenuItem("Outbreak/UI Builders/Create Standalone QuizBattle Scene")]

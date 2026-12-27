@@ -315,6 +315,98 @@ public sealed class GeminiAiQuizService : IAiQuizService
         }
     }
 
+    public async Task<QuizQuestionDto[]?> GenerateFromDocumentAsync(
+        string? documentText,
+        string? pdfBase64,
+        string subject = "health",
+        int count = 12,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(_apiKey))
+        {
+            _logger.LogWarning("[AiQuiz] GEMINI_API_KEY not configured for document quiz.");
+            return null;
+        }
+
+        string subjectLabel = subject switch
+        {
+            "it" => "Information Technology / Computer Science (CNTT)",
+            "english" => "English Language Learning (Tiếng Anh)",
+            _ => "Daily Life & Public Health (Sinh hoạt & Y tế)"
+        };
+
+        count = Math.Clamp(count, 5, 20);
+        string prompt = $"""
+            You are an educational quiz generator specializing in {subjectLabel}.
+            Read the provided study material carefully and generate exactly {count} multiple-choice quiz questions based ONLY on its content.
+            Match the language of the study material (Vietnamese if the material is Vietnamese, English if English).
+
+            Strict requirements:
+            1. Return ONLY a valid, complete JSON array with NO markdown, NO code fences, and NO surrounding text.
+            2. Generate exactly {count} questions.
+            3. Each item must follow this schema:
+               - "contentId": string (e.g. "doc_{subject}_001")
+               - "question": string (concise question)
+               - "correctAnswer": string (the exact correct answer)
+               - "distractors": array of exactly 3 plausible incorrect options
+               - "explanation": string (1 short sentence under 25 words)
+               - "category": string ("{subject}")
+            4. Do NOT use A/B/C/D prefixes in answers.
+            """;
+
+        var parts = new List<object> { new { text = prompt } };
+        if (!string.IsNullOrWhiteSpace(pdfBase64))
+        {
+            parts.Add(new { inline_data = new { mime_type = "application/pdf", data = pdfBase64.Trim() } });
+        }
+        else if (!string.IsNullOrWhiteSpace(documentText))
+        {
+            string trimmed = documentText.Length > 24000 ? documentText[..24000] : documentText;
+            parts.Add(new { text = $"STUDY MATERIAL:\n{trimmed}" });
+        }
+        else
+        {
+            return null;
+        }
+
+        var requestBody = new
+        {
+            contents = new[] { new { parts = parts.ToArray() } },
+            generationConfig = new
+            {
+                temperature = 0.7,
+                maxOutputTokens = 8192,
+                responseMimeType = "application/json"
+            }
+        };
+
+        var url = $"{_baseUrl}{GeminiModelPath}";
+        var req = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json")
+        };
+        req.Headers.Add("x-goog-api-key", _apiKey);
+
+        try
+        {
+            using var resp = await _http.SendAsync(req, ct);
+            if (!resp.IsSuccessStatusCode)
+            {
+                var err = await resp.Content.ReadAsStringAsync(ct);
+                _logger.LogError("[AiQuiz] Document Gemini error {Code}: {Body}", resp.StatusCode, err);
+                return null;
+            }
+
+            var rawBody = await resp.Content.ReadAsStringAsync(ct);
+            return ParseGeminiResponse(rawBody);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[AiQuiz] Failed generating quiz from document.");
+            return null;
+        }
+    }
+
     // ── Parse Gemini response wrapper ─────────────────────────────────────────
     private QuizQuestionDto[]? ParseGeminiResponse(string rawBody)
     {
