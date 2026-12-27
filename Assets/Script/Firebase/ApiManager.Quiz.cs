@@ -67,7 +67,7 @@ public partial class ApiManager
         req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
         req.downloadHandler = new DownloadHandlerBuffer();
         req.SetRequestHeader("Content-Type", "application/json");
-        ApplyAuthAndCertConfig(req, 45, includeAuth: true);
+        ApplyAuthAndCertConfig(req, 90, includeAuth: true);
 
         var op = req.SendWebRequest();
         while (!op.isDone) await Task.Yield();

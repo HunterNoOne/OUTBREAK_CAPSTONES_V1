@@ -375,8 +375,9 @@ public sealed class GeminiAiQuizService : IAiQuizService
             generationConfig = new
             {
                 temperature = 0.7,
-                maxOutputTokens = 8192,
-                responseMimeType = "application/json"
+                maxOutputTokens = 4096,
+                responseMimeType = "application/json",
+                thinkingConfig = new { thinkingBudget = 0 }
             }
         };
 
