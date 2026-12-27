@@ -19,7 +19,6 @@ public class LobbyQuizReviewController : MonoBehaviour
     [SerializeField] private TMP_Text wrongCountText;
     [SerializeField] private TMP_Text categoryBreakdownText;
     [SerializeField] private TMP_Text statusText;
-    [SerializeField] private Button startPracticeButton;
     [SerializeField] private Button startReviewButton;
     [SerializeField] private Button refreshStatsButton;
 
@@ -38,14 +37,12 @@ public class LobbyQuizReviewController : MonoBehaviour
     private QuizSessionData _activeSession;
     private int[] _selectedIndexes;
     private int _currentIndex;
-    private bool _isReviewMode;
     private bool _isBusy;
 
     private void Awake()
     {
         if (openButton != null) openButton.onClick.AddListener(OpenModal);
         if (closeButton != null) closeButton.onClick.AddListener(CloseModal);
-        if (startPracticeButton != null) startPracticeButton.onClick.AddListener(OnStartPracticeClicked);
         if (startReviewButton != null) startReviewButton.onClick.AddListener(OnStartReviewClicked);
         if (refreshStatsButton != null) refreshStatsButton.onClick.AddListener(OnRefreshStatsClicked);
         if (backToStatsButton != null) backToStatsButton.onClick.AddListener(OnRefreshStatsClicked);
@@ -77,8 +74,6 @@ public class LobbyQuizReviewController : MonoBehaviour
     }
 
     private void OnRefreshStatsClicked() => _ = LoadStatsAsync();
-
-    private void OnStartPracticeClicked() => _ = StartPracticeAsync();
 
     private void OnStartReviewClicked() => _ = StartReviewAsync();
 
@@ -121,36 +116,6 @@ public class LobbyQuizReviewController : MonoBehaviour
         }
     }
 
-    private async Task StartPracticeAsync()
-    {
-        if (_isBusy) return;
-        _isBusy = true;
-        SetStatus("Loading practice quiz...");
-
-        try
-        {
-            var api = ApiManager.Instance;
-            if (api == null)
-            {
-                SetStatus("ApiManager not found.");
-                return;
-            }
-
-            var session = await api.GetQuizSessionAsync(string.Empty, true, 10);
-            if (session == null || session.questions == null || session.questions.Length == 0)
-            {
-                SetStatus("No practice questions available right now.");
-                return;
-            }
-
-            BeginSession(session, isReviewMode: false);
-        }
-        finally
-        {
-            _isBusy = false;
-        }
-    }
-
     private async Task StartReviewAsync()
     {
         if (_isBusy) return;
@@ -174,7 +139,7 @@ public class LobbyQuizReviewController : MonoBehaviour
                 return;
             }
 
-            BeginSession(session, isReviewMode: true);
+            BeginSession(session);
         }
         finally
         {
@@ -182,10 +147,9 @@ public class LobbyQuizReviewController : MonoBehaviour
         }
     }
 
-    private void BeginSession(QuizSessionData session, bool isReviewMode)
+    private void BeginSession(QuizSessionData session)
     {
         _activeSession = session;
-        _isReviewMode = isReviewMode;
         _selectedIndexes = new int[session.questions.Length];
         Array.Fill(_selectedIndexes, -1);
         _currentIndex = 0;
@@ -250,11 +214,9 @@ public class LobbyQuizReviewController : MonoBehaviour
             ShowOnly(resultView);
             if (resultSummaryText != null && response != null)
             {
-                resultSummaryText.text = _isReviewMode
-                    ? $"Review Complete: {response.correctCount}/{response.totalCount} correct.\n" +
-                      "Correctly answered questions have been cleared from your review list."
-                    : $"Practice Complete: {response.correctCount}/{response.totalCount} correct.\n" +
-                      "Your accuracy stats and missed questions list have been updated.";
+                resultSummaryText.text =
+                    $"Review Complete: {response.correctCount}/{response.totalCount} correct.\n" +
+                    "Correctly answered questions have been cleared from your review list.";
             }
         }
         finally

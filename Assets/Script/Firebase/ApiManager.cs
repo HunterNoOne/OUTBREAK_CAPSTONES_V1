@@ -63,6 +63,13 @@ public partial class ApiManager : MonoBehaviour
         _instance = this;
         transform.SetParent(null); // must be root before DontDestroyOnLoad
         DontDestroyOnLoad(gameObject);
+        _ = PreloadQuizSessionAsync();
+    }
+
+    private void OnApplicationQuit() => ReleasePreloadedQuizCache();
+    private void OnDestroy()
+    {
+        if (_instance == this) ReleasePreloadedQuizCache();
     }
 
     public long LastAuthStatusCode { get; private set; }
@@ -301,20 +308,7 @@ public partial class ApiManager : MonoBehaviour
             LoginResponseData loginData = JsonUtility.FromJson<LoginResponseData>(responseText);
             UserProfileData profile = loginData?.ResolvedProfile;
             if (profile == null || string.IsNullOrEmpty(profile.uid))
-            {
-                UserProfileData directProfile = JsonUtility.FromJson<UserProfileData>(responseText);
-                if (directProfile != null && !string.IsNullOrEmpty(directProfile.uid))
-                {
-                    if (directProfile.isBanned)
-                    {
-                        Debug.LogWarning($"[ApiManager] Login blocked: uid={directProfile.uid} is banned.");
-                        return (false, "Tài khoản này đã bị khóa.", null);
-                    }
-                    GameSession.CurrentUser = directProfile;
-                    return (true, "Login successful!", directProfile);
-                }
                 return (false, "Invalid data response from server.", null);
-            }
 
             if (profile.isBanned)
             {

@@ -6,23 +6,70 @@ using UnityEngine.Networking;
 
 public partial class ApiManager
 {
+    private const int QuizRequestTimeoutSeconds = 20;
+    private QuizSessionData _preloadedQuizSession;
+    private Task<QuizSessionData> _preloadQuizTask;
+
+    public void ReleasePreloadedQuizCache()
+    {
+        _preloadedQuizSession = null;
+        _preloadQuizTask = null;
+    }
+
+    /// <summary>
+    /// Preloads Firestore quiz questions (useAi=false, 0 AI tokens) into RAM on game launch.
+    /// Released automatically in OnApplicationQuit / OnDestroy.
+    /// </summary>
+    public Task<QuizSessionData> PreloadQuizSessionAsync(int count = 30)
+    {
+        if (_preloadedQuizSession?.questions != null && _preloadedQuizSession.questions.Length > 0)
+            return Task.FromResult(_preloadedQuizSession);
+
+        if (_preloadQuizTask != null && !_preloadQuizTask.IsCompleted)
+            return _preloadQuizTask;
+
+        _preloadQuizTask = FetchAndCacheQuizAsync(count);
+        return _preloadQuizTask;
+    }
+
+    private async Task<QuizSessionData> FetchAndCacheQuizAsync(int count)
+    {
+        var session = await FetchQuizSessionCoreAsync(string.Empty, useAi: false, count: count);
+        if (session?.questions != null && session.questions.Length > 0)
+            _preloadedQuizSession = session;
+        return session;
+    }
+
     public async Task<QuizSessionData> GetQuizSessionAsync(string category = "", bool useAi = true, int count = 10)
+    {
+        if (string.IsNullOrWhiteSpace(category))
+        {
+            if (_preloadedQuizSession?.questions != null && _preloadedQuizSession.questions.Length > 0)
+                return _preloadedQuizSession;
+
+            if (_preloadQuizTask != null && !_preloadQuizTask.IsCompleted)
+            {
+                var preloaded = await _preloadQuizTask;
+                if (preloaded?.questions != null && preloaded.questions.Length > 0)
+                    return preloaded;
+            }
+        }
+
+        return await FetchQuizSessionCoreAsync(category, useAi, count);
+    }
+
+    private async Task<QuizSessionData> FetchQuizSessionCoreAsync(string category, bool useAi, int count)
     {
         int safeCount = Mathf.Max(1, count);
         var url = $"{GetBaseUrl()}/api/educational/quiz/session?count={safeCount}&useAi={useAi.ToString().ToLower()}";
         if (!string.IsNullOrWhiteSpace(category))
             url += $"&category={UnityWebRequest.EscapeURL(category)}";
 
-        Debug.Log($"[ApiManager] GET {url}");
-
-        using var req = UnityWebRequest.Get(url);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        req.certificateHandler = new AcceptAllCertificates();
-#endif
-        req.timeout = 10;
-
-        try
+        for (int attempt = 0; attempt < 2; attempt++)
         {
+            using var req = UnityWebRequest.Get(url);
+            ApplyAuthAndCertConfig(req, QuizRequestTimeoutSeconds, includeAuth: false);
+
             var op = req.SendWebRequest();
             while (!op.isDone) await Task.Yield();
 
@@ -30,20 +77,18 @@ public partial class ApiManager
             {
                 var session = JsonUtility.FromJson<QuizSessionData>(req.downloadHandler.text);
                 if (session?.questions != null && session.questions.Length > 0)
-                {
-                    Debug.Log($"[ApiManager] Quiz session fetched: {session.questions.Length} questions (AI={session.aiGenerated}).");
                     return session;
-                }
+                return null;
             }
 
-            Debug.LogWarning($"[ApiManager] Quiz API failed ({req.responseCode}) – using offline fallback.");
-        }
-        catch (Exception ex)
-        {
-            Debug.LogWarning($"[ApiManager] Quiz API exception: {ex.Message} – using offline fallback.");
+            long code = req.responseCode;
+            bool transient = code == 0 || code == 429 || (code >= 502 && code <= 504);
+            Debug.LogWarning($"[ApiManager] Quiz API failed ({code}) attempt {attempt + 1}/2: {req.error}");
+            if (!transient || attempt == 1) break;
+            await DelayUnscaledAsync(2000);
         }
 
-        return GetOfflineQuizSession();
+        return null;
     }
 
     public async Task<QuizSubmitResponse> SubmitQuizAsync(
@@ -67,52 +112,42 @@ public partial class ApiManager
 
         Debug.Log($"[ApiManager] POST {url}");
 
-        using var req = new UnityWebRequest(url, "POST");
-        req.uploadHandler   = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(body));
-        req.downloadHandler = new DownloadHandlerBuffer();
-        req.SetRequestHeader("Content-Type", "application/json");
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        req.certificateHandler = new AcceptAllCertificates();
-#endif
-        req.timeout = 10;
-
-        try
+        for (int attempt = 0; attempt < 2; attempt++)
         {
+            using var req = new UnityWebRequest(url, "POST");
+            req.uploadHandler   = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
+            req.downloadHandler = new DownloadHandlerBuffer();
+            req.SetRequestHeader("Content-Type", "application/json");
+            ApplyAuthAndCertConfig(req, QuizRequestTimeoutSeconds, includeAuth: HasValidServerSession);
+
             var op = req.SendWebRequest();
             while (!op.isDone) await Task.Yield();
 
             if (req.result == UnityWebRequest.Result.Success)
             {
                 var result = JsonUtility.FromJson<QuizSubmitResponse>(req.downloadHandler.text);
-                if (result != null)
-                {
-                    Debug.Log($"[ApiManager] Quiz submit: {result.correctCount}/{result.totalCount} Passed={result.passed}");
-                    return result;
-                }
+                if (result != null) return result;
+                return null;
             }
 
-            Debug.LogWarning($"[ApiManager] Quiz submit API failed – using offline grading.");
-        }
-        catch (Exception ex)
-        {
-            Debug.LogWarning($"[ApiManager] Quiz submit exception: {ex.Message} – using offline grading.");
+            long code = req.responseCode;
+            bool transient = code == 0 || code == 429 || (code >= 502 && code <= 504);
+            Debug.LogWarning($"[ApiManager] Quiz submit API failed ({code}) attempt {attempt + 1}/2: {req.error}");
+            if (!transient || attempt == 1) break;
+            await DelayUnscaledAsync(2000);
         }
 
-        return GradeOffline(questions, selectedIndexes);
+        return null;
     }
 
     public async Task<UserQuizStatsData> GetUserQuizStatsAsync()
     {
-        string uid = GameSession.CurrentUser != null ? GameSession.CurrentUser.uid : string.Empty;
-        if (string.IsNullOrWhiteSpace(uid))
+        if (!HasValidServerSession)
             return null;
 
-        string url = $"{GetBaseUrl()}/api/educational/stats?uid={UnityWebRequest.EscapeURL(uid)}";
+        string url = $"{GetBaseUrl()}/api/educational/stats";
         using var req = UnityWebRequest.Get(url);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        req.certificateHandler = new AcceptAllCertificates();
-#endif
-        req.timeout = 10;
+        ApplyAuthAndCertConfig(req, 10, includeAuth: true);
 
         try
         {
@@ -132,17 +167,13 @@ public partial class ApiManager
 
     public async Task<QuizSessionData> GetReviewQuizSessionAsync(int count = 10)
     {
-        string uid = GameSession.CurrentUser != null ? GameSession.CurrentUser.uid : string.Empty;
-        if (string.IsNullOrWhiteSpace(uid))
+        if (!HasValidServerSession)
             return new QuizSessionData { sessionId = string.Empty, questions = Array.Empty<QuizQuestionData>(), aiGenerated = false };
 
         int safeCount = Mathf.Clamp(count, 1, 20);
-        string url = $"{GetBaseUrl()}/api/educational/quiz/review?uid={UnityWebRequest.EscapeURL(uid)}&count={safeCount}";
+        string url = $"{GetBaseUrl()}/api/educational/quiz/review?count={safeCount}";
         using var req = UnityWebRequest.Get(url);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        req.certificateHandler = new AcceptAllCertificates();
-#endif
-        req.timeout = 10;
+        ApplyAuthAndCertConfig(req, 10, includeAuth: true);
 
         try
         {
@@ -165,89 +196,6 @@ public partial class ApiManager
         }
 
         return new QuizSessionData { sessionId = string.Empty, questions = Array.Empty<QuizQuestionData>(), aiGenerated = false };
-    }
-
-    public static QuizSessionData GetOfflineQuizSession()
-    {
-        return new QuizSessionData
-        {
-            sessionId   = "offline_" + System.DateTime.UtcNow.Ticks,
-            aiGenerated = false,
-            questions   = new[]
-            {
-                Q("off_001",
-                  "Which action most effectively prevents respiratory virus transmission?",
-                  new[]{"A. Wearing a mask properly","B. Exercising more","C. Drinking iced water","D. Staying in crowded places"},
-                  0, "Wearing a mask properly blocks infectious respiratory droplets.", "prevention"),
-                Q("off_002",
-                  "What is Contact Tracing?",
-                  new[]{"A. Finding infected patients","B. Tracking people exposed to an infected case","C. Building field hospitals","D. Distributing vaccines"},
-                  1, "Contact tracing identifies and quarantines at-risk contacts early.", "contact_tracing"),
-                Q("off_003",
-                  "How long should you wash your hands to effectively remove viruses?",
-                  new[]{"A. 5 seconds","B. 10 seconds","C. 20 seconds","D. 60 seconds"},
-                  2, "Washing hands for at least 20 seconds removes most pathogens.", "prevention"),
-                Q("off_004",
-                  "How do vaccines protect the body?",
-                  new[]{"A. Killing viruses directly","B. Training the immune system","C. Blocking viral entry","D. Boosting vitamins"},
-                  1, "Vaccines stimulate the immune system to produce antibodies.", "vaccination"),
-                Q("off_005",
-                  "What does the R0 value mean in epidemiology?",
-                  new[]{"A. Mortality rate","B. Average number of people infected by 1 case","C. Recovery time","D. Viral load"},
-                  1, "R0 > 1 means the outbreak is expanding.", "epidemiology"),
-                Q("off_006",
-                  "What is the difference between Quarantine and Isolation?",
-                  new[]{"A. No difference","B. Quarantine is for exposed contacts; isolation is for confirmed cases","C. The opposite of B","D. Quarantine is shorter"},
-                  1, "Quarantine: at-risk exposure. Isolation: confirmed infection.", "quarantine"),
-                Q("off_007",
-                  "When is herd immunity achieved?",
-                  new[]{"A. 10% of population vaccinated","B. Entire population infected","C. 60–90% of population immune","D. No patients remaining"},
-                  2, "Herd immunity helps protect unvaccinated individuals as well.", "vaccination"),
-                Q("off_008",
-                  "Which phase is most critical for limiting an outbreak's scale?",
-                  new[]{"A. Recovery","B. Mitigation","C. Early detection & containment","D. Reconstruction"},
-                  2, "Early detection and rapid containment are most effective.", "epidemic_response"),
-                Q("off_009",
-                  "Which of the following can a virus NOT do?",
-                  new[]{"A. Spread person-to-person","B. Reproduce on its own outside a host","C. Cause genetic mutations","D. Trigger inflammation"},
-                  1, "Viruses require living host cells to replicate.", "epidemiology"),
-                Q("off_010",
-                  "Roughly how much can early medical intervention reduce mortality?",
-                  new[]{"A. 5%","B. 10%","C. 25%","D. 50%"},
-                  3, "Rapid medical response can reduce mortality by up to 50%.", "epidemic_response"),
-            }
-        };
-    }
-
-    private static QuizQuestionData Q(string id, string q, string[] opts, int ci, string exp, string cat)
-        => new QuizQuestionData { contentId = id, question = q, options = opts, correctIndex = ci, explanation = exp, category = cat };
-
-    public static QuizSubmitResponse GradeOffline(QuizQuestionData[] questions, int[] selected)
-    {
-        int correct = 0;
-        var details = new System.Collections.Generic.List<QuizAnswerResultData>();
-        for (int i = 0; i < questions.Length; i++)
-        {
-            bool ok = selected[i] == questions[i].correctIndex;
-            if (ok) correct++;
-            details.Add(new QuizAnswerResultData
-            {
-                contentId    = questions[i].contentId,
-                isCorrect    = ok,
-                correctIndex = questions[i].correctIndex,
-                selectedIndex= selected[i],
-                explanation  = questions[i].explanation
-            });
-        }
-        bool passed = correct >= 8;
-        return new QuizSubmitResponse
-        {
-            correctCount      = correct,
-            totalCount        = questions.Length,
-            passed            = passed,
-            skillPointAwarded = passed,
-            details           = details.ToArray()
-        };
     }
 }
 

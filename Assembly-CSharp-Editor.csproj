@@ -116,6 +116,7 @@
     <Compile Include="Assets\Editor\UIBuilders\MinimapSetupEditor.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\EvacuationSystemBuilder.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\ChemicalTaskAutoRebuild.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\QuizBattleModePrefabBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\InfectedHudPreview.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\SetupDiseaseTierProfile.cs" />
     <Compile Include="Assets\Editor\GameplayBuilders\PhialMg4FlowVerifier.cs" />
@@ -173,6 +174,7 @@
     <Compile Include="Assets\Editor\Utilities\FixVietnameseFont.cs" />
     <Compile Include="Assets\Editor\Tests\Report5\TC07_CircuitMinigameTests.cs" />
     <Compile Include="Assets\Editor\Windows\NPCEditorMenu.cs" />
+    <Compile Include="Assets\Editor\UIBuilders\QuizBattleUIBuilder.cs" />
     <Compile Include="Assets\Editor\UIBuilders\VoiceHUDSetupEditor.cs" />
     <Compile Include="Assets\Editor\UIBuilders\LoginUIAlignmentFixer.cs" />
     <Compile Include="Assets\Editor\UIBuilders\TacticalMinimapBuilderEditor.cs" />

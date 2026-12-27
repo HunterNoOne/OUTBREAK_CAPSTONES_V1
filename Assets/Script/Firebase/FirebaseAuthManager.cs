@@ -133,23 +133,22 @@ public class FirebaseAuthManager : MonoBehaviour
 
             string inputKey = emailOrUsername.ToLower();
             string mappedPrimary = PlayerPrefs.GetString(PrefLinkedPrimaryPrefix + inputKey, "");
-            string targetAccount = !string.IsNullOrEmpty(mappedPrimary) ? mappedPrimary : emailOrUsername;
-            string email = targetAccount.Contains("@") ? targetAccount : $"{targetAccount.ToLower()}@outbreak.local";
+            string loginIdentifier = !string.IsNullOrEmpty(mappedPrimary) ? mappedPrimary : emailOrUsername;
 
-            Debug.Log($"[FirebaseAuthManager] Logging in: {emailOrUsername} -> {email}");
+            Debug.Log($"[FirebaseAuthManager] Logging in: {loginIdentifier}");
 
             if (ApiManager.Instance != null)
             {
-                var (success, message, profile) = await ApiManager.Instance.PostLoginAsync(email, password);
+                var (success, message, profile) = await ApiManager.Instance.PostLoginAsync(loginIdentifier, password);
                 if (success && profile != null)
                 {
                     PlayerProfileManager.SetNickname(profile.username);
 
-                    if (_firebaseReady && _auth != null)
+                    if (_firebaseReady && _auth != null && !string.IsNullOrWhiteSpace(profile.email))
                     {
                         try
                         {
-                            AuthResult res = await _auth.SignInWithEmailAndPasswordAsync(email, password);
+                            AuthResult res = await _auth.SignInWithEmailAndPasswordAsync(profile.email, password);
                             if (res.User != null)
                             {
                                 if (string.IsNullOrEmpty(res.User.DisplayName))

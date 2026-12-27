@@ -22,25 +22,6 @@ public class AdminController : ControllerBase
     private readonly ISessionConnectionManager _sessionConnections;
     private readonly ILogger<AdminController> _logger;
 
-    [HttpGet("debug-set-admin/{uid}")]
-    [Authorize(Roles = "admin,Admin")]
-    public async Task<IActionResult> DebugSetAdmin(string uid)
-    {
-        if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") != "Development")
-            return NotFound(new { error = "Endpoint chỉ khả dụng trong môi trường Development." });
-
-        // Set Role Firestore
-        await _db.Collection("users").Document(uid).SetAsync(
-            new Dictionary<string, object> { ["role"] = "Admin" }, 
-            SetOptions.MergeAll);
-            
-        // Set Custom Claim Firebase
-        var claims = new Dictionary<string, object> { { "role", "admin" } };
-        await FirebaseAdmin.Auth.FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(uid, claims);
-        
-        return Ok($"Đã cấp quyền Admin thành công cho UID: {uid}. VUI LÒNG ĐĂNG XUẤT VÀ ĐĂNG NHẬP LẠI TRÊN WEB ĐỂ NHẬN TOKEN MỚI!");
-    }
-
     public AdminController(
         FirestoreDb db,
         IAiQuizService ai,

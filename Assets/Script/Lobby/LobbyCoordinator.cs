@@ -166,6 +166,17 @@ namespace OUTBREAK.Lobby
             if (!IsInRoom) return;
 
             rosterPollTimer += Time.deltaTime;
+            if (!IsInRoom && panelPreRoom != null && panelPreRoom.activeSelf
+                && UnityEngine.InputSystem.Keyboard.current != null
+                && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
+                if (mainMenu != null)
+                {
+                    panelPreRoom.SetActive(false);
+                    mainMenu.gameObject.SetActive(true);
+                }
+            }
             if (rosterPollTimer < 0.5f) return;
             rosterPollTimer = 0f;
 
@@ -184,8 +195,31 @@ namespace OUTBREAK.Lobby
 
         public void SetPanelsHiddenForModal(bool hidden)
         {
-            if (panelPreRoom != null) panelPreRoom.SetActive(!hidden && !IsInRoom);
-            if (panelInRoom != null) panelInRoom.SetActive(!hidden && IsInRoom);
+            var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
+            var modeSelect = FindFirstObjectByType<QuizBattle.QuizBattleModeSelectModal>(FindObjectsInactive.Include);
+
+            if (hidden)
+            {
+                if (mainMenu != null) mainMenu.gameObject.SetActive(false);
+                if (modeSelect != null) modeSelect.gameObject.SetActive(false);
+                if (panelPreRoom != null) panelPreRoom.SetActive(false);
+                if (panelInRoom != null) panelInRoom.SetActive(false);
+                return;
+            }
+
+            if (IsInRoom)
+            {
+                if (panelInRoom != null) panelInRoom.SetActive(true);
+            }
+            else if (mainMenu != null)
+            {
+                mainMenu.gameObject.SetActive(true);
+                if (panelPreRoom != null) panelPreRoom.SetActive(false);
+            }
+            else if (panelPreRoom != null)
+            {
+                panelPreRoom.SetActive(true);
+            }
         }
 
         [ContextMenu("Auto Setup All Modules")]
@@ -227,7 +261,28 @@ namespace OUTBREAK.Lobby
             IsHost = isHost;
             CurrentRoomCode = roomCode;
 
-            if (panelPreRoom != null) panelPreRoom.SetActive(!inRoom);
+            var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
+            var modeSelect = FindFirstObjectByType<QuizBattle.QuizBattleModeSelectModal>(FindObjectsInactive.Include);
+
+            if (inRoom)
+            {
+                if (mainMenu != null) mainMenu.gameObject.SetActive(false);
+                if (modeSelect != null) modeSelect.gameObject.SetActive(false);
+                if (panelPreRoom != null) panelPreRoom.SetActive(false);
+            }
+            else
+            {
+                if (mainMenu != null)
+                {
+                    mainMenu.gameObject.SetActive(true);
+                    if (modeSelect != null) modeSelect.gameObject.SetActive(false);
+                    if (panelPreRoom != null) panelPreRoom.SetActive(false);
+                }
+                else if (panelPreRoom != null)
+                {
+                    panelPreRoom.SetActive(true);
+                }
+            }
             if (panelInRoom != null) panelInRoom.SetActive(inRoom);
 
             if (panelRoomActions != null && panelRoomActions != panelPreRoom)
@@ -438,14 +493,6 @@ namespace OUTBREAK.Lobby
                 {
                     LobbyShopManager.SetCoins(profile.coins);
                     UpdateAccountProfile();
-                    return;
-                }
-
-                var response = await ApiManager.Instance.GetMyMatchHistoryAsync(1);
-                if (response != null && response.currentCoins >= 0)
-                {
-                    LobbyShopManager.SetCoins(response.currentCoins);
-                    UpdateCurrencyBadge();
                 }
             }
             catch (Exception ex)

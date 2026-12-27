@@ -200,7 +200,7 @@ public class AuthService : IAuthService
     {
         string email = AuthSecurityHelper.NormalizeEmail(request.Email);
         if (!AuthSecurityHelper.IsValidEmail(email))
-            return (false, "Địa chỉ email không hợp lệ.");
+            return (false, "Invalid email address.");
 
         UserRecord userRecord;
         try
@@ -241,7 +241,7 @@ public class AuthService : IAuthService
     {
         string email = AuthSecurityHelper.NormalizeEmail(request.Email);
         if (!AuthSecurityHelper.IsValidEmail(email))
-            return (false, "Địa chỉ email không hợp lệ.");
+            return (false, "Invalid email address.");
 
         var (passwordValid, passwordError) = AuthSecurityHelper.ValidatePassword(request.NewPassword);
         if (!passwordValid)
@@ -305,11 +305,20 @@ public class AuthService : IAuthService
 
     public async Task<(bool Success, string Message, LoginResponse? Data)> LoginWithEmailPasswordAsync(LoginRequest request)
     {
-        string email    = request.Email?.Trim() ?? "";
-        string password = request.Password ?? "";
+        string loginInput = request.Email?.Trim() ?? "";
+        string password   = request.Password ?? "";
 
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            return (false, "Email và mật khẩu không được để trống.", null);
+        if (string.IsNullOrWhiteSpace(loginInput) || string.IsNullOrWhiteSpace(password))
+            return (false, "Email/username and password are required.", null);
+
+        string email = loginInput;
+        if (!email.Contains('@'))
+        {
+            string? resolvedEmail = await ResolveEmailByUsernameAsync(loginInput);
+            if (string.IsNullOrWhiteSpace(resolvedEmail))
+                return (false, "Account not found.", null);
+            email = resolvedEmail;
+        }
 
         string apiKey = _config["Firebase:ApiKey"] ?? Environment.GetEnvironmentVariable("FIREBASE_API_KEY") ?? "";
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -545,6 +554,31 @@ public class AuthService : IAuthService
         return (true, StatusCodes.Status200OK, "Username updated successfully.", normalized);
     }
 
+    private async Task<string?> ResolveEmailByUsernameAsync(string username)
+    {
+        string normalized = AuthSecurityHelper.NormalizeUsername(username);
+        string key = AuthSecurityHelper.ToUsernameKey(normalized);
+        if (string.IsNullOrEmpty(key)) return null;
+
+        DocumentSnapshot lockSnap = await _firestoreDb.Collection(UsernameReservation.Collection).Document(key).GetSnapshotAsync();
+        if (lockSnap.Exists && lockSnap.TryGetValue<string>("uid", out var uid) && !string.IsNullOrWhiteSpace(uid))
+        {
+            DocumentSnapshot userSnap = await _firestoreDb.Collection(UserIdentityResolver.UsersCollection).Document(uid).GetSnapshotAsync();
+            if (userSnap.Exists && userSnap.TryGetValue<string>("email", out var e) && !string.IsNullOrWhiteSpace(e))
+                return e;
+        }
+
+        foreach (var (field, value) in new[] { ("usernameLower", key), ("username", normalized) })
+        {
+            QuerySnapshot q = await _firestoreDb.Collection(UserIdentityResolver.UsersCollection)
+                .WhereEqualTo(field, value).Limit(1).GetSnapshotAsync();
+            if (q.Count > 0 && q.Documents[0].TryGetValue<string>("email", out var e) && !string.IsNullOrWhiteSpace(e))
+                return e;
+        }
+
+        return null;
+    }
+
     private sealed record VerifiedIdentity(string Uid, string Email, string DisplayName, string PhotoUrl, bool EmailVerified);
 
     private static Dictionary<string, object> BuildSessionUpdate(string primaryUid, string sessionId, string photoUrl, string? linkedGoogleUid = null)
@@ -611,38 +645,6 @@ public class AuthService : IAuthService
 
     private async Task<VerifiedIdentity> VerifyGoogleOrFirebaseTokenAsync(string idToken)
     {
-        string? configuredClientIds = _config["Google:ClientId"] ?? Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID");
-        string[] allowedAudiences = string.IsNullOrWhiteSpace(configuredClientIds)
-            ? Array.Empty<string>()
-            : configuredClientIds.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        if (allowedAudiences.Length > 0)
-        {
-            try
-            {
-                var settings = new Google.Apis.Auth.GoogleJsonWebSignature.ValidationSettings
-                {
-                    Audience = allowedAudiences
-                };
-                var payload = await Google.Apis.Auth.GoogleJsonWebSignature.ValidateAsync(idToken, settings);
-                string email = AuthSecurityHelper.NormalizeEmail(payload.Email);
-                string displayName = string.IsNullOrWhiteSpace(payload.Name)
-                    ? AuthSecurityHelper.DeriveUsername(email)
-                    : payload.Name.Trim();
-
-                _logger.LogInformation("Validated Google OpenID Connect Token: email={Email}, verified={Verified}", email, payload.EmailVerified);
-                return new VerifiedIdentity(payload.Subject, email, displayName, payload.Picture ?? "", payload.EmailVerified);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning("GoogleJsonWebSignature validation failed ({Msg}), attempting Firebase Token verification...", ex.Message);
-            }
-        }
-        else
-        {
-            _logger.LogWarning("Google:ClientId / GOOGLE_CLIENT_ID is not configured; skipping direct Google OIDC validation and using Firebase ID Token verification.");
-        }
-
         FirebaseToken decoded = await FirebaseAuth.DefaultInstance.VerifyIdTokenAsync(idToken);
         string rawEmail = decoded.Claims.TryGetValue("email", out var e) ? e?.ToString() ?? "" : "";
         string normalizedEmail = AuthSecurityHelper.NormalizeEmail(rawEmail);

@@ -90,6 +90,7 @@ namespace OUTBREAK.Lobby.Shop
                         return true;
                     }
                 }
+                return false;
             }
 
             return PlayerPrefs.GetInt(GetCharacterKey(normalized), 0) == 1;

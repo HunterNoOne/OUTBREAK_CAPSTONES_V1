@@ -9,7 +9,6 @@ namespace Outbreak.Interaction.Implementations
     {
         [Header("Rescue & Vaccine Settings")]
         [SerializeField] private float percentToReduceOnVaccineRevive = 70f;
-        [SerializeField] private float percentToReduceOnBasicRevive   = 30f;
         [SerializeField] private float percentToReduceOnCure          = 25f;
 
         [SerializeField] private float vaccineReviveHoldDuration      = 2.0f;

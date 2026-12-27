@@ -88,7 +88,7 @@ namespace Outbreak.Tutorial
 
         private static bool IsKeyPressed(Keyboard kb, Key key)
         {
-            return key != Key.None && (int)key < (int)Key.IMESelected && kb[key].wasPressedThisFrame;
+            return key != Key.None && (int)key <= Keyboard.KeyCount && kb[key].wasPressedThisFrame;
         }
 
         /// <summary>

@@ -101,6 +101,7 @@
     <Compile Include="Assets\Script\NPC\NPCCubeAttack.cs" />
     <Compile Include="Assets\Script\Lobby\Shop\UnityWebShopApiClient.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.VisualState.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleNetworkBridge.cs" />
     <Compile Include="Assets\Script\UI\StatusBuffSlotUI.cs" />
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\CircuitMinigameManager.cs" />
     <Compile Include="Assets\Script\Game\Items\ItemSpawnerSystem.cs" />
@@ -146,6 +147,7 @@
     <Compile Include="Assets\Script\NPC\NPCRobotManager.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Role.cs" />
     <Compile Include="Assets\Script\Lobby\AccountTransactionRowUI.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleModeSelectModal.cs" />
     <Compile Include="Assets\Script\Interaction\InteractionUI.cs" />
     <Compile Include="Assets\Script\Tasks\CameraRepairTask\CameraRepairTaskManager.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIManager.cs" />
@@ -175,6 +177,7 @@
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\SecondaryRegulatorCircuitInteractable.cs" />
     <Compile Include="Assets\Script\UI\PlayerStatusHUD.DiseaseLookup.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.SkillLoadout.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleWorldStatusLabel.cs" />
     <Compile Include="Assets\Script\Character\ShopCharacterOwnershipProvider.cs" />
     <Compile Include="Assets\Script\Game\VaccineSynthesisPod.cs" />
     <Compile Include="Assets\Script\Stamina\PlayerStamina.cs" />
@@ -285,6 +288,7 @@
     <Compile Include="Assets\Script\Tasks\GeneratorPuzzle\PipeTile.cs" />
     <Compile Include="Assets\Script\Audio\PlayerFootstepAudio.cs" />
     <Compile Include="Assets\Script\Lobby\MapSelectionUI.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleAudio.cs" />
     <Compile Include="Assets\Script\Firebase\FirebaseManager.cs" />
     <Compile Include="Assets\Script\Core\AccountSettingsController.cs" />
     <Compile Include="Assets\Script\_Legacy\InfectedInteractionDetector.cs" />
@@ -363,6 +367,7 @@
     <Compile Include="Assets\Script\NPC\AttackCube_FindingRandomPath.cs" />
     <Compile Include="Assets\Script\UI\ChemicalTaskUI.cs" />
     <Compile Include="Assets\Script\Tasks\WireTask\EBoxInteraction.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleVfx.cs" />
     <Compile Include="Assets\Script\QA\Harness\Scenarios\Scenario_Report5_ManualHardware.cs" />
     <Compile Include="Assets\Script\UI\WorldLocationLabel.cs" />
     <Compile Include="Assets\Script\Firebase\ApiManager.Matches.cs" />
@@ -394,6 +399,7 @@
     <Compile Include="Assets\Script\UI\TaskWaypointMarker.cs" />
     <Compile Include="Assets\Script\UI\FormulaOverlayMinigameUI.cs" />
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\IItemBehavior.cs" />
+    <Compile Include="Assets\Script\Interaction\Implementations\LobbyQuizBattleInteractable.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyShopCharacterCard.cs" />
     <Compile Include="Assets\Script\Inventory\PlayerHeldItemVisual.cs" />
     <Compile Include="Assets\Script\Tutorial\TutorialCatalogSO.cs" />
@@ -433,6 +439,7 @@
     <Compile Include="Assets\Script\Minimap\TaskPinTarget.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_PhoneNumberValidator.cs" />
     <Compile Include="Assets\Script\Game\QuizUIController.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\LobbyMainMenuPanel.cs" />
     <Compile Include="Assets\Script\Lobby\MatchHistoryRowView.cs" />
     <Compile Include="Assets\Script\Game\PlayerState.Combat.cs" />
     <Compile Include="Assets\Script\Tutorial\ResourcesTutorialImageLoader.cs" />
@@ -466,6 +473,8 @@
     <Compile Include="Assets\Script\DCA\Tablet\DCATabletSecurityCameraView.cs" />
     <Compile Include="Assets\Script\DCA\Tablet\DCATabletAnimator.cs" />
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\UI\CircuitDynamicBackgroundEffect.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleArenaVisuals.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleStandaloneManager.cs" />
     <Compile Include="Assets\Script\Minimap\MinimapController.cs" />
     <Compile Include="Assets\Script\Lobby\LobbyUIInteractivePresenter.cs" />
     <Compile Include="Assets\Script\Minimap\TaskPinService.cs" />
@@ -482,6 +491,7 @@
     <Compile Include="Assets\Script\Inventory\ItemBehaviors\SedativeBehavior.cs" />
     <Compile Include="Assets\Script\Interaction\NetworkInteractableObject.cs" />
     <Compile Include="Assets\Script\Crafting\CraftingRecipe.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleController.cs" />
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\Core\CircuitConnectivitySolver.cs" />
     <Compile Include="Assets\Script\Game\MapSpawnManager.cs" />
     <Compile Include="Assets\Script\Lobby\Shop\ShopModels.cs" />
@@ -495,6 +505,7 @@
     <Compile Include="Assets\Script\Tasks\CircuitMinigame\Core\CircuitEnums.cs" />
     <Compile Include="Assets\Script\Core\OutbreakLog.cs" />
     <Compile Include="Assets\Script\Game\Status\StatusData.cs" />
+    <Compile Include="Assets\Script\Lobby\QuizBattle\QuizBattleModels.cs" />
     <Compile Include="Assets\Script\UI\MinimapTacticalSidebar.cs" />
     <Compile Include="Assets\Script\Stamina\StaminaHUD.Layout.cs" />
     <Compile Include="Assets\Script\Game\RoomPowerZone.cs" />

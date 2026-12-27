@@ -232,71 +232,9 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
-        // Ưu tiên Dat01 (thư mục làm việc hoàn thiện) trước các bản khác.
-        string[] candidatePaths = new string[]
-        {
-            "Assets/Scenes/Dat/Dat01/" + lobbySceneName + ".unity",
-            "Assets/Scenes/Phuc/Phuc01/" + lobbySceneName + ".unity",
-            "Assets/Scenes/Phuc/" + lobbySceneName + ".unity",
-            "Assets/Scenes/Dat 1/V3/" + lobbySceneName + ".unity",
-            "Assets/Scenes/Dat/" + lobbySceneName + ".unity",
-            "Assets/Scenes/" + lobbySceneName + ".unity",
-            "Assets/Scenes/Lobby/" + lobbySceneName + ".unity",
-            "Assets/Scenes/Menu/" + lobbySceneName + ".unity",
-            "Assets/Scenes/Trieu/V3/" + lobbySceneName + ".unity",
-            "Assets/Scenes/Trieu/" + lobbySceneName + ".unity",
-            "Scenes/Trieu/" + lobbySceneName + ".unity",
-            "Scenes/" + lobbySceneName + ".unity",
-            lobbySceneName + ".unity",
-        };
-
-        int lobbyIndex = -1;
-        foreach (var path in candidatePaths)
-        {
-            int idx = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(path);
-            if (idx != -1)
-            {
-                lobbyIndex = idx;
-                Debug.Log($"[NetWorkManager] ReturnAllToLobby → {path} (build index {idx})");
-                break;
-            }
-        }
-
-        if (lobbyIndex == -1)
-        {
-            // Fallback: ưu tiên path có Dat01 hoặc Phuc01, rồi mới scene khác cùng tên.
-            int count = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
-            int fallbackAny = -1;
-            for (int i = 0; i < count; i++)
-            {
-                string path = UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i);
-                if (!path.Contains(lobbySceneName)) continue;
-                if (path.IndexOf("Dat01", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    lobbyIndex = i;
-                    Debug.Log($"[NetWorkManager] Fallback Dat01 '{lobbySceneName}' index {i}: {path}");
-                    break;
-                }
-                if (path.IndexOf("Phuc01", System.StringComparison.OrdinalIgnoreCase) >= 0 && lobbyIndex < 0)
-                {
-                    lobbyIndex = i;
-                    Debug.Log($"[NetWorkManager] Fallback Phuc01 '{lobbySceneName}' index {i}: {path}");
-                }
-                if (fallbackAny < 0) fallbackAny = i;
-            }
-            if (lobbyIndex == -1 && fallbackAny >= 0)
-            {
-                lobbyIndex = fallbackAny;
-                Debug.Log($"[NetWorkManager] Fallback '{lobbySceneName}' index {lobbyIndex}: " +
-                          UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(lobbyIndex));
-            }
-        }
-
-        if (lobbyIndex == -1)
-        {
-            Debug.LogError($"[NetWorkManager] Kh\u00f4ng t\u00ecm th\u1ea5y scene '{lobbySceneName}' trong Build Settings! Ki\u1ec3m tra l\u1ea1i t\u00ean v\u00e0 \u0111\u01b0\u1eddng d\u1eabn.");
-            return;
-        }
+        string lobbyPath = $"Assets/Scenes/Trieu/V3/{lobbySceneName}.unity";
+        int lobbyIndex = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(lobbyPath);
+        if (lobbyIndex < 0) lobbyIndex = 1;
 
         Debug.Log($"[NetWorkManager] Host đang chuyển tất cả players về Lobby (scene index {lobbyIndex})...");
 

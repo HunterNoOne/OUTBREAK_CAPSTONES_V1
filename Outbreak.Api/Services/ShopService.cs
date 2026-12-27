@@ -9,7 +9,7 @@ public sealed class ShopService : IShopService
     {
         [0] = new ShopMapItemDto(0, "Map 1: Medical Facility", 0, true),
         [1] = new ShopMapItemDto(1, "Map 2: The Forest", 1000, true),
-        [2] = new ShopMapItemDto(2, "Map 3: Research Institute", 1500, true),
+        [2] = new ShopMapItemDto(2, "Map 3: Research Institute", 1500, false),
     };
 
     private readonly FirestoreDb _db;

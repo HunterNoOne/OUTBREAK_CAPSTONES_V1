@@ -67,41 +67,16 @@ namespace Outbreak.Game
         {
             get
             {
-                EnsureEvacQuizPoolFallback();
                 return _evacQuizPool.Count;
             }
         }
 
         public QuizQuestionData GetEvacQuizQuestion(int submissionIndex)
         {
-            EnsureEvacQuizPoolFallback();
             if (_evacQuizPool.Count == 0) return null;
 
             int safeIndex = ((submissionIndex % _evacQuizPool.Count) + _evacQuizPool.Count) % _evacQuizPool.Count;
-            var q = _evacQuizPool[safeIndex];
-            if (q != null) return q;
-
-            // Trường hợp hiếm khi Client đang nhận RPC giữa chừng: fallback câu offline tương ứng
-            var offline = ApiManager.GetOfflineQuizSession()?.questions;
-            if (offline != null && offline.Length > 0)
-            {
-                return offline[safeIndex % offline.Length];
-            }
-
-            return null;
-        }
-
-        private void EnsureEvacQuizPoolFallback()
-        {
-            if (_evacQuizPool.Count > 0) return;
-
-            var offline = ApiManager.GetOfflineQuizSession();
-            if (offline?.questions == null) return;
-
-            foreach (var q in offline.questions)
-            {
-                if (q != null) _evacQuizPool.Add(q);
-            }
+            return _evacQuizPool[safeIndex];
         }
 
         private IEnumerator PreloadEvacQuizPoolRoutine()
@@ -127,11 +102,6 @@ namespace Outbreak.Game
                 }
             }
 
-            if (session == null || session.questions == null || session.questions.Length == 0)
-            {
-                session = ApiManager.GetOfflineQuizSession();
-            }
-
             _evacQuizPool.Clear();
             if (session?.questions != null)
             {
@@ -141,7 +111,6 @@ namespace Outbreak.Game
                 }
             }
 
-            EnsureEvacQuizPoolFallback();
             _evacQuizPoolReady = true;
             Debug.Log($"<color=#00FFA3>[TaskManager] Preloaded {_evacQuizPool.Count} Evacuation Quiz questions (AI={session != null && session.aiGenerated}).</color>");
 

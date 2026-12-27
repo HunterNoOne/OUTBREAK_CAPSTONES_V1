@@ -149,19 +149,8 @@ namespace OUTBREAK
 
         private static void EnsureGameSessionUsername(string username)
         {
-            if (GameSession.CurrentUser == null)
-            {
-                GameSession.CurrentUser = new UserProfileData
-                {
-                    username = username,
-                    email = "guest@outbreak.local",
-                    role = "Player"
-                };
-            }
-            else
-            {
+            if (GameSession.CurrentUser != null && !string.IsNullOrEmpty(GameSession.CurrentUser.uid))
                 GameSession.CurrentUser.username = username;
-            }
         }
     }
 }

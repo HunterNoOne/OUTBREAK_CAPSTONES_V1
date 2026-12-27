@@ -330,14 +330,14 @@ public class QuizUIController : MonoBehaviour
         
         _session = ApiManager.Instance != null
             ? await ApiManager.Instance.GetQuizSessionAsync(category)
-            : ApiManager.GetOfflineQuizSession();
+            : null;
 
         if (this == null || !gameObject.activeInHierarchy || !IsQuizOpen || _isTabletSession) return;
 
         if (_session == null || _session.questions == null || _session.questions.Length == 0)
         {
-            Debug.LogError("[QuizUI] Không lấy được bộ câu hỏi Quiz từ API hoặc Offline.");
-            OnCloseQuiz();
+            Debug.LogWarning("[QuizUI] Cannot load quiz questions from server.");
+            if (txtQuestion != null) txtQuestion.text = "Cannot connect to server. Close and try again.";
             return;
         }
 
@@ -620,21 +620,25 @@ public class QuizUIController : MonoBehaviour
             return;
         }
 
-        // Gửi bài nộp lên server (fallback offline nếu ApiManager.Instance == null)
-        QuizSubmitResponse result;
-        if (ApiManager.Instance != null)
-        {
-            result = await ApiManager.Instance.SubmitQuizAsync(
+        // Gửi bài nộp lên server (không chấm offline để tránh lách/gian lận)
+        QuizSubmitResponse result = ApiManager.Instance != null
+            ? await ApiManager.Instance.SubmitQuizAsync(
                 _session != null ? _session.sessionId : string.Empty,
                 _questions,
-                _selectedIndexes);
-        }
-        else
-        {
-            result = ApiManager.GradeOffline(_questions, _selectedIndexes);
-        }
+                _selectedIndexes)
+            : null;
 
         if (this == null || !gameObject.activeInHierarchy) return;
+        if (result == null)
+        {
+            Debug.LogWarning("[QuizUI] Failed to submit quiz to server.");
+            panelQuiz.SetActive(false);
+            panelFeedback.SetActive(false);
+            panelResult.SetActive(true);
+            if (txtResultTitle != null) txtResultTitle.text = "CONNECTION LOST";
+            if (txtResultScore != null) txtResultScore.text = "Could not submit answers. Please try again.";
+            return;
+        }
 
         // Hiện màn hình kết quả
         panelQuiz.SetActive(false);

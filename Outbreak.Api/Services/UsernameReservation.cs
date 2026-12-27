@@ -5,7 +5,6 @@ namespace Outbreak.Api.Services;
 
 /// <summary>
 /// Atomic username reservation backed by Firestore collection `usernames/{usernameLower}`.
-/// Also checks legacy `users` docs that predate the `usernameLower` field.
 /// </summary>
 public static class UsernameReservation
 {
@@ -18,21 +17,14 @@ public static class UsernameReservation
         string? excludeUid = null,
         CancellationToken ct = default)
     {
-        string normalized = AuthSecurityHelper.NormalizeUsername(username);
-        string key = AuthSecurityHelper.ToUsernameKey(normalized);
+        string key = AuthSecurityHelper.ToUsernameKey(username);
         if (string.IsNullOrEmpty(key)) return false;
 
         DocumentSnapshot lockSnap = await db.Collection(Collection).Document(key).GetSnapshotAsync(ct);
-        if (lockSnap.Exists)
-        {
-            string owner = lockSnap.TryGetValue<string>("uid", out var u) ? u ?? "" : "";
-            return !string.IsNullOrEmpty(excludeUid) && string.Equals(owner, excludeUid, StringComparison.Ordinal);
-        }
+        if (!lockSnap.Exists) return true;
 
-        // Legacy fallback for user docs created before `usernames` collection / `usernameLower` field.
-        if (await HasOtherUserAsync(db, "usernameLower", key, excludeUid, ct)) return false;
-        if (await HasOtherUserAsync(db, "username", normalized, excludeUid, ct)) return false;
-        return true;
+        string owner = lockSnap.TryGetValue<string>("uid", out var u) ? u ?? "" : "";
+        return !string.IsNullOrEmpty(excludeUid) && string.Equals(owner, excludeUid, StringComparison.Ordinal);
     }
 
     public static async Task<bool> TryReserveAsync(
@@ -46,10 +38,6 @@ public static class UsernameReservation
         string newKey = AuthSecurityHelper.ToUsernameKey(normalized);
         string oldKey = AuthSecurityHelper.ToUsernameKey(oldUsername);
         if (string.IsNullOrEmpty(uid) || string.IsNullOrEmpty(newKey)) return false;
-
-        // Firestore transactions cannot run queries, so verify legacy user docs before entering the transaction.
-        if (await HasOtherUserAsync(db, "usernameLower", newKey, uid, ct)) return false;
-        if (await HasOtherUserAsync(db, "username", normalized, uid, ct)) return false;
 
         CollectionReference locks = db.Collection(Collection);
         DocumentReference newRef = locks.Document(newKey);
@@ -118,20 +106,5 @@ public static class UsernameReservation
         string fallback = "player_" + Guid.NewGuid().ToString("N")[..8];
         await TryReserveAsync(db, uid, fallback, ct: ct);
         return fallback;
-    }
-
-    private static async Task<bool> HasOtherUserAsync(
-        FirestoreDb db,
-        string field,
-        string value,
-        string? excludeUid,
-        CancellationToken ct)
-    {
-        QuerySnapshot query = await db.Collection(UserIdentityResolver.UsersCollection)
-            .WhereEqualTo(field, value)
-            .Limit(2)
-            .GetSnapshotAsync(ct);
-
-        return query.Documents.Any(d => string.IsNullOrEmpty(excludeUid) || d.Id != excludeUid);
     }
 }
