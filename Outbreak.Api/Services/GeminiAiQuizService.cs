@@ -376,36 +376,49 @@ public sealed class GeminiAiQuizService : IAiQuizService
             {
                 temperature = 0.7,
                 maxOutputTokens = 4096,
-                responseMimeType = "application/json",
-                thinkingConfig = new { thinkingBudget = 0 }
+                responseMimeType = "application/json"
             }
         };
 
-        var url = $"{_baseUrl}{GeminiModelPath}";
-        var req = new HttpRequestMessage(HttpMethod.Post, url)
-        {
-            Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json")
-        };
-        req.Headers.Add("x-goog-api-key", _apiKey);
+        string[] modelPaths = { "/v1beta/models/gemini-3.5-flash-lite:generateContent", GeminiModelPath };
+        string jsonPayload = JsonSerializer.Serialize(requestBody);
 
-        try
+        foreach (var path in modelPaths)
         {
-            using var resp = await _http.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode)
+            var req = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}{path}")
             {
+                Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json")
+            };
+            req.Headers.Add("x-goog-api-key", _apiKey);
+
+            try
+            {
+                using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                attemptCts.CancelAfter(TimeSpan.FromSeconds(25));
+                using var resp = await _http.SendAsync(req, attemptCts.Token);
+                if (resp.IsSuccessStatusCode)
+                {
+                    var rawBody = await resp.Content.ReadAsStringAsync(ct);
+                    return ParseGeminiResponse(rawBody);
+                }
+
                 var err = await resp.Content.ReadAsStringAsync(ct);
-                _logger.LogError("[AiQuiz] Document Gemini error {Code}: {Body}", resp.StatusCode, err);
+                _logger.LogWarning("[AiQuiz] Document Gemini error {Code} on {Path}: {Body}", resp.StatusCode, path, err);
+                if ((int)resp.StatusCode != 503 && (int)resp.StatusCode != 429)
+                    return null;
+            }
+            catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+            {
+                _logger.LogWarning("[AiQuiz] Document Gemini timed out (25s) on {Path}, trying fallback...", path);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[AiQuiz] Failed generating quiz from document on {Path}.", path);
                 return null;
             }
+        }
 
-            var rawBody = await resp.Content.ReadAsStringAsync(ct);
-            return ParseGeminiResponse(rawBody);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[AiQuiz] Failed generating quiz from document.");
-            return null;
-        }
+        return null;
     }
 
     // ── Parse Gemini response wrapper ─────────────────────────────────────────
