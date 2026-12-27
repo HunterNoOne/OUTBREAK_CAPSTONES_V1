@@ -70,7 +70,16 @@ public class EducationalController : ControllerBase
 
         string subject = NormalizeStudySubject(request.Subject);
         int count = Math.Clamp(request.Count, 5, 20);
-        var questions = await _aiQuiz.GenerateFromDocumentAsync(request.DocumentText, request.PdfBase64, subject, count, ct);
+        var (questions, rejectionReason) = await _aiQuiz.GenerateFromDocumentAsync(request.DocumentText, request.PdfBase64, subject, count, ct);
+
+        if (!string.IsNullOrEmpty(rejectionReason))
+        {
+            string msg = rejectionReason == "OFF_TOPIC"
+                ? "Document does not match the selected subject (IT / English / Health)."
+                : "Document contains inappropriate or unsafe content.";
+            return BadRequest(new { error = msg, code = rejectionReason });
+        }
+
         if (questions is null or { Length: 0 })
             return StatusCode(StatusCodes.Status502BadGateway, new { error = "AI could not generate questions from this document." });
 

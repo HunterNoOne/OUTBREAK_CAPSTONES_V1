@@ -81,7 +81,15 @@ public partial class ApiManager
         }
 
         Debug.LogWarning($"[ApiManager] PostGenerateQuizFromDocumentAsync failed ({req.responseCode}): {req.downloadHandler?.text}");
-        return (null, req.responseCode == 401 ? "Sign in required to save study quizzes." : $"Server error ({req.responseCode}): {req.error}");
+        if (req.responseCode == 401)
+            return (null, "Sign in required to save study quizzes.");
+        if (req.responseCode == 400 && !string.IsNullOrWhiteSpace(req.downloadHandler?.text))
+        {
+            var errObj = JsonUtility.FromJson<ErrorResponse>(req.downloadHandler.text);
+            if (!string.IsNullOrWhiteSpace(errObj?.error))
+                return (null, errObj.error);
+        }
+        return (null, $"Server error ({req.responseCode}): {req.error}");
     }
 
     public async Task<(QuizSessionData session, string error)> GetMyStudyQuizAsync(string subject, int count = 20)

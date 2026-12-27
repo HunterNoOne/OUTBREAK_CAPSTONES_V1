@@ -315,7 +315,7 @@ public sealed class GeminiAiQuizService : IAiQuizService
         }
     }
 
-    public async Task<QuizQuestionDto[]?> GenerateFromDocumentAsync(
+    public async Task<(QuizQuestionDto[]? Questions, string? RejectionReason)> GenerateFromDocumentAsync(
         string? documentText,
         string? pdfBase64,
         string subject = "health",
@@ -325,7 +325,7 @@ public sealed class GeminiAiQuizService : IAiQuizService
         if (string.IsNullOrWhiteSpace(_apiKey))
         {
             _logger.LogWarning("[AiQuiz] GEMINI_API_KEY not configured for document quiz.");
-            return null;
+            return (null, null);
         }
 
         string subjectLabel = subject switch
@@ -336,22 +336,17 @@ public sealed class GeminiAiQuizService : IAiQuizService
         };
 
         count = Math.Clamp(count, 5, 20);
-        string prompt = $"""
-            You are an educational quiz generator specializing in {subjectLabel}.
-            Read the provided study material carefully and generate exactly {count} multiple-choice quiz questions based ONLY on its content.
-            Match the language of the study material (Vietnamese if the material is Vietnamese, English if English).
+        string prompt = $$"""
+            You are a strict educational content moderator and quiz generator specializing in {{subjectLabel}}.
+            First, inspect the provided study material for two rules:
+            Rule A (Safety): If the material contains profanity, vulgar/obscene language, hate speech, sexual content, violence, illegal acts, or meaningless spam/gibberish, REJECT it by returning ONLY:
+              {"rejected": true, "reason": "INAPPROPRIATE_CONTENT"}
+            Rule B (Topic): If the material is clearly NOT related to {{subjectLabel}}, REJECT it by returning ONLY:
+              {"rejected": true, "reason": "OFF_TOPIC"}
 
-            Strict requirements:
-            1. Return ONLY a valid, complete JSON array with NO markdown, NO code fences, and NO surrounding text.
-            2. Generate exactly {count} questions.
-            3. Each item must follow this schema:
-               - "contentId": string (e.g. "doc_{subject}_001")
-               - "question": string (concise question)
-               - "correctAnswer": string (the exact correct answer)
-               - "distractors": array of exactly 3 plausible incorrect options
-               - "explanation": string (1 short sentence under 25 words)
-               - "category": string ("{subject}")
-            4. Do NOT use A/B/C/D prefixes in answers.
+            If the material passes BOTH rules, generate exactly {{count}} multiple-choice quiz questions based ONLY on its content (match the language of the material) and return ONLY a valid JSON array with NO markdown and NO surrounding text:
+            [{"contentId":"doc_{{subject}}_001","question":"...","correctAnswer":"...","distractors":["...","...","..."],"explanation":"...","category":"{{subject}}"}]
+            Do NOT use A/B/C/D prefixes in answers.
             """;
 
         var parts = new List<object> { new { text = prompt } };
@@ -366,7 +361,7 @@ public sealed class GeminiAiQuizService : IAiQuizService
         }
         else
         {
-            return null;
+            return (null, null);
         }
 
         var requestBody = new
@@ -374,7 +369,7 @@ public sealed class GeminiAiQuizService : IAiQuizService
             contents = new[] { new { parts = parts.ToArray() } },
             generationConfig = new
             {
-                temperature = 0.7,
+                temperature = 0.5,
                 maxOutputTokens = 4096,
                 responseMimeType = "application/json"
             }
@@ -399,13 +394,16 @@ public sealed class GeminiAiQuizService : IAiQuizService
                 if (resp.IsSuccessStatusCode)
                 {
                     var rawBody = await resp.Content.ReadAsStringAsync(ct);
-                    return ParseGeminiResponse(rawBody);
+                    string? rejection = TryExtractRejectionReason(rawBody);
+                    if (!string.IsNullOrEmpty(rejection))
+                        return (null, rejection);
+                    return (ParseGeminiResponse(rawBody), null);
                 }
 
                 var err = await resp.Content.ReadAsStringAsync(ct);
                 _logger.LogWarning("[AiQuiz] Document Gemini error {Code} on {Path}: {Body}", resp.StatusCode, path, err);
                 if ((int)resp.StatusCode != 503 && (int)resp.StatusCode != 429)
-                    return null;
+                    return (null, null);
             }
             catch (TaskCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -414,10 +412,28 @@ public sealed class GeminiAiQuizService : IAiQuizService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "[AiQuiz] Failed generating quiz from document on {Path}.", path);
-                return null;
+                return (null, null);
             }
         }
 
+        return (null, null);
+    }
+
+    private static string? TryExtractRejectionReason(string rawBody)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(rawBody);
+            if (!doc.RootElement.TryGetProperty("candidates", out var candidates) || candidates.GetArrayLength() == 0)
+                return null;
+            var text = candidates[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
+            if (string.IsNullOrWhiteSpace(text) || !text.TrimStart().StartsWith("{"))
+                return null;
+            using var inner = JsonDocument.Parse(text);
+            if (inner.RootElement.TryGetProperty("rejected", out var rej) && rej.ValueKind == JsonValueKind.True)
+                return inner.RootElement.TryGetProperty("reason", out var r) ? r.GetString() : "INAPPROPRIATE_CONTENT";
+        }
+        catch { /* Not a rejection object; continue normal array parsing */ }
         return null;
     }
 
