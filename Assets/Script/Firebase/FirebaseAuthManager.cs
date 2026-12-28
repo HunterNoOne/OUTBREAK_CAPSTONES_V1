@@ -492,13 +492,6 @@ public class FirebaseAuthManager : MonoBehaviour
         }
     }
 
-    private void AbortRegistration(string errorMessage)
-    {
-        _auth?.SignOut();
-        GameSession.Clear();
-        OnRegisterFailed?.Invoke(errorMessage);
-    }
-
     private void HandleOutbreakLogLogin(UserProfileData profile)
     {
         if (profile != null)

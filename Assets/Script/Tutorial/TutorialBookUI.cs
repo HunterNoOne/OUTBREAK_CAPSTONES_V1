@@ -125,8 +125,6 @@ namespace Outbreak.Tutorial
                 Close();
         }
 
-        private void LateUpdate() { }
-
         public void Toggle()
         {
             if (rootPanel == null) return;

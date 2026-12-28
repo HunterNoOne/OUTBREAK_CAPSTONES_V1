@@ -555,19 +555,6 @@ public class LoginUIController : MonoBehaviour
         toggle.SetTarget(field, toggleBtn.GetComponent<Image>());
     }
 
-    private static void AlignTopCenterRect(Component comp, float yPos, float height)
-    {
-        if (comp == null) return;
-        var rt = comp.GetComponent<RectTransform>();
-        if (rt == null || rt.sizeDelta.x <= 450f) return;
-
-        rt.anchorMin = new Vector2(0.5f, 1f);
-        rt.anchorMax = new Vector2(0.5f, 1f);
-        rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, yPos);
-        rt.sizeDelta = new Vector2(420f, height);
-    }
-
 #if UNITY_EDITOR
     private void OnValidate() => UpdateLoginEmailPlaceholder();
     private void Reset() => AutoWireReferences();

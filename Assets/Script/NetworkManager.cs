@@ -35,6 +35,35 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     private bool _isStartingSession;
     private bool _isDisconnecting;
 
+    // Pending disconnect notice shown as a modal when returning to Lobby
+    private static bool _hasPendingDisconnectNotice;
+    private static string _pendingDisconnectTitle;
+    private static string _pendingDisconnectMessage;
+
+    public static void SetPendingDisconnectNotice(string title, string message)
+    {
+        _hasPendingDisconnectNotice = true;
+        _pendingDisconnectTitle = title;
+        _pendingDisconnectMessage = message;
+    }
+
+    public static bool ConsumePendingDisconnectNotice(out string title, out string message)
+    {
+        if (!_hasPendingDisconnectNotice)
+        {
+            title = null;
+            message = null;
+            return false;
+        }
+
+        _hasPendingDisconnectNotice = false;
+        title = _pendingDisconnectTitle;
+        message = _pendingDisconnectMessage;
+        _pendingDisconnectTitle = null;
+        _pendingDisconnectMessage = null;
+        return true;
+    }
+
     private float _gKeyHoldTimer = -1f;
     private bool _pendingDrop = false;
     private bool _pendingThrow = false;
@@ -650,7 +679,25 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
     public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
     {
         Debug.Log($"[NetWorkManager] OnShutdown: {shutdownReason}");
+
+        // Snapshot runner info BEFORE ClearRunnerReference destroys it
+        bool wasServer = runner != null && runner.IsServer;
+        int localPlayerId = (runner != null && runner.LocalPlayer.IsValid) ? runner.LocalPlayer.PlayerId : -1;
+        var activePlayerIds = new List<int>();
+        if (runner != null)
+        {
+            try
+            {
+                foreach (var p in runner.ActivePlayers)
+                {
+                    if (p.IsValid) activePlayerIds.Add(p.PlayerId);
+                }
+            }
+            catch { /* runner may already be partially torn down */ }
+        }
+
         _lobbyPlayerSlots.Clear();
+        _isStartingSession = false;
         Time.timeScale = 1f;
         ResetMatchStateForLobby();
         ClearRunnerReference(runner);
@@ -659,12 +706,13 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         PlayerCamera.RestoreSceneCamera();
         PlayerCamera.ClearRunnerCache(runner);
+
         if (OUTBREAK.Lobby.LobbyCoordinator.Instance != null)
         {
             OUTBREAK.Lobby.LobbyCoordinator.Instance.EnsureSceneCameraActive();
             if (OUTBREAK.Lobby.LobbyCoordinator.Instance.IsInRoom && !OUTBREAK.Lobby.LobbyCoordinator.Instance.IsHost)
             {
-                OUTBREAK.Lobby.LobbyCoordinator.Instance.HandleHostDisconnected();
+                OUTBREAK.Lobby.LobbyCoordinator.Instance.HandleHostDisconnected(localPlayerId, activePlayerIds);
                 return;
             }
         }
@@ -675,7 +723,20 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
         string safeLobbyScene = ResolveSafeLobbyScene();
         if (!activeScene.Contains("Lobby", StringComparison.OrdinalIgnoreCase) && !activeScene.Equals(safeLobbyScene, StringComparison.OrdinalIgnoreCase))
         {
+            if (!wasServer)
+            {
+                SetPendingDisconnectNotice(
+                    "MẤT KẾT NỐI VỚI HOST",
+                    "Host đã ngắt kết nối giữa trận đấu.\nBạn đã được đưa về màn hình chính Lobby."
+                );
+            }
+            OUTBREAK.Lobby.LobbyUIManager.ReturnedFromGame = true;
             OUTBREAK.Game.LoadingScreenManager.LoadSceneAsyncSafe(safeLobbyScene);
+        }
+        else
+        {
+            // Already in Lobby scene: ensure loading screen is not stuck
+            OUTBREAK.Game.LoadingScreenManager.Instance?.HideLoading(0.15f, ignoreMinDisplayTime: true);
         }
     }
 

@@ -492,37 +492,6 @@ namespace OUTBREAK.Game
                 RefreshOutbreakSlowResist();
         }
 
-        private void ScanForScentTarget()
-        {
-            RPC_PlayAbilityAnimation(0);
-
-            PlayerState nearest = null;
-            float nearestSqrDistance = scentRadius * scentRadius;
-            foreach (PlayerState candidate in FindObjectsByType<PlayerState>(FindObjectsSortMode.None))
-            {
-                if (!IsScentTarget(candidate)) continue;
-
-                float sqrDistance = (candidate.transform.position - transform.position).sqrMagnitude;
-                if (sqrDistance > nearestSqrDistance) continue;
-
-                nearest = candidate;
-                nearestSqrDistance = sqrDistance;
-            }
-
-            if (nearest == null || nearest.Object == null)
-            {
-                TrackedTarget = PlayerRef.None;
-                TrackTimer = default;
-                ScentRevealTimer = default;
-                RPC_NotifyScentMiss();
-                return;
-            }
-
-            ScentRevealTimer = TickTimer.CreateFromSeconds(Runner, scentRevealDuration);
-            TrackedTarget = nearest.Object.InputAuthority;
-            TrackTimer = TickTimer.CreateFromSeconds(Runner, scentTrackDuration);
-        }
-
         [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
         private void RPC_NotifyScentMiss()
         {

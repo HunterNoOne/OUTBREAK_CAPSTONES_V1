@@ -99,6 +99,13 @@ namespace OUTBREAK.Lobby
             else
             {
                 SetLobbyState(false, "OUT-2026", true);
+                LoadingScreenManager.Instance?.HideLoading(0.25f, ignoreMinDisplayTime: true);
+                RestoreLobbySceneCamera();
+
+                if (NetWorkManager.ConsumePendingDisconnectNotice(out string noticeTitle, out string noticeMessage))
+                {
+                    ShowDisconnectNoticeModal(noticeTitle, noticeMessage);
+                }
             }
         }
 
@@ -344,47 +351,88 @@ namespace OUTBREAK.Lobby
             Debug.Log("<color=#00FFA3>[LobbyCoordinator] Left room cleanly.</color>");
         }
 
-        public async void HandleHostDisconnected()
+        public async void HandleHostDisconnected(int localPlayerId = -1, System.Collections.Generic.List<int> activePlayerIds = null)
         {
             if (isLeavingRoomIntentionally || !IsInRoom || IsHost || isMigratingHost) return;
 
             isMigratingHost = true;
             string roomCode = CurrentRoomCode;
-            Debug.Log($"<color=#FFD700>[LobbyCoordinator] Host disconnected. Migrating room {roomCode}...</color>");
+            int savedMapIndex = mapModule != null ? mapModule.SelectedMapIndex : 0;
+            Debug.Log($"<color=#FFD700>[LobbyCoordinator] Host disconnected. Migrating room {roomCode} (localId={localPlayerId}, savedMap={savedMapIndex})...</color>");
+
+            // Elect the client with the lowest PlayerId among remaining clients as the new Host.
+            bool shouldBecomeHost = true;
+            int joinerRank = 0;
+            if (localPlayerId >= 0 && activePlayerIds != null && activePlayerIds.Count > 1)
+            {
+                var sorted = new System.Collections.Generic.List<int>();
+                foreach (int id in activePlayerIds)
+                {
+                    if (!sorted.Contains(id)) sorted.Add(id);
+                }
+                sorted.Sort();
+
+                int myIndex = sorted.IndexOf(localPlayerId);
+                if (myIndex > 0)
+                {
+                    shouldBecomeHost = false;
+                    joinerRank = myIndex;
+                }
+            }
 
             LoadingScreenManager.Instance?.ShowLoading(
                 "Host Migration",
-                "The previous host has left the room.\nAutomatically transferring host privileges to you..."
+                shouldBecomeHost
+                    ? "Host đã rời phòng.\nĐang tự động chuyển quyền Host cho bạn..."
+                    : "Host đã rời phòng.\nĐang tự động kết nối lại với Host mới..."
             );
 
             bool success = false;
+            bool becameHost = false;
             try
             {
                 var net = NetWorkManager.Instance ?? FindAnyObjectByType<NetWorkManager>();
-                int localPlayerId = (net != null && net.runner != null) ? net.runner.LocalPlayer.PlayerId : 0;
                 if (net != null) await net.ShutdownRunnerSafe();
 
-                // Stagger by PlayerId so remaining clients do not collide recreating the same room code.
-                int staggerMs = Mathf.Clamp(localPlayerId, 0, 10) * 400;
-                await Task.Delay(1000 + staggerMs);
+                // Clean up leftover networked player objects from the old session
+                DestroyAll<LobbyPlayer3D>();
+                DestroyAll<PlayerController>();
 
                 if (this == null) return;
 
                 if (net != null && !string.IsNullOrEmpty(roomCode))
                 {
-                    net.StartHostWithCode(roomCode);
-
-                    float elapsed = 0f;
-                    while (elapsed < 6f)
+                    if (shouldBecomeHost)
                     {
-                        if (net.runner != null && net.runner.IsRunning && net.runner.IsServer)
-                        {
-                            success = true;
-                            break;
-                        }
-                        await Task.Delay(100);
+                        await Task.Delay(800);
                         if (this == null) return;
-                        elapsed += 0.1f;
+
+                        success = await TryStartHostAsync(net, roomCode, timeoutSeconds: 6f);
+                        if (success)
+                        {
+                            becameHost = true;
+                        }
+                        else
+                        {
+                            // Fallback: another client may have already recreated the room
+                            Debug.LogWarning($"[LobbyCoordinator] Host creation failed for {roomCode}, trying to join as client...");
+                            success = await TryJoinRoomWithRetriesAsync(net, roomCode, maxAttempts: 2);
+                        }
+                    }
+                    else
+                    {
+                        // Wait for the elected new Host to recreate the room
+                        await Task.Delay(1800 + Mathf.Clamp(joinerRank, 1, 6) * 350);
+                        if (this == null) return;
+
+                        success = await TryJoinRoomWithRetriesAsync(net, roomCode, maxAttempts: 3);
+                        if (!success)
+                        {
+                            // Fallback: elected host may also have disconnected
+                            Debug.LogWarning($"[LobbyCoordinator] Join retries failed for {roomCode}, attempting to become Host...");
+                            success = await TryStartHostAsync(net, roomCode, timeoutSeconds: 6f);
+                            becameHost = success;
+                        }
                     }
                 }
             }
@@ -394,7 +442,7 @@ namespace OUTBREAK.Lobby
             }
             finally
             {
-                LoadingScreenManager.Instance?.HideLoading();
+                LoadingScreenManager.Instance?.HideLoading(0.2f, ignoreMinDisplayTime: true);
                 isMigratingHost = false;
             }
 
@@ -402,16 +450,115 @@ namespace OUTBREAK.Lobby
 
             if (success)
             {
-                Debug.Log($"<color=#00FF88>[LobbyCoordinator] Host migration succeeded for room {roomCode}.</color>");
-                SetLobbyState(true, roomCode, isHost: true);
-                if (matchStartModule != null) matchStartModule.SetHostState(true);
-                if (mapModule != null) mapModule.SetHostState(true);
+                Debug.Log($"<color=#00FF88>[LobbyCoordinator] Host migration succeeded for room {roomCode} (isHost={becameHost}).</color>");
+                SetLobbyState(true, roomCode, isHost: becameHost);
+                if (matchStartModule != null) matchStartModule.SetHostState(becameHost);
+                if (mapModule != null) mapModule.SetHostState(becameHost);
                 if (rosterModule != null) rosterModule.RefreshRoster();
+
+                if (becameHost && mapModule != null)
+                {
+                    ApplyPreservedMapSelectionAsync(savedMapIndex);
+                }
             }
             else
             {
                 Debug.LogWarning($"[LobbyCoordinator] Host migration failed for room {roomCode}. Returning to lobby.");
                 SetLobbyState(false, "");
+                if (roomActionsModule != null) roomActionsModule.ResetActionsUI();
+                RestoreLobbySceneCamera();
+                ShowDisconnectNoticeModal(
+                    "HOST ĐÃ RỜI PHÒNG",
+                    "Host trước đó đã ngắt kết nối và không thể chuyển quyền Host.\nBạn đã được đưa về màn hình chính Lobby."
+                );
+            }
+        }
+
+        private async Task<bool> TryStartHostAsync(NetWorkManager net, string roomCode, float timeoutSeconds)
+        {
+            net.StartHostWithCode(roomCode);
+            float elapsed = 0f;
+            while (elapsed < timeoutSeconds)
+            {
+                if (net.runner != null && net.runner.IsRunning && net.runner.IsServer)
+                    return true;
+                await Task.Delay(100);
+                if (this == null) return false;
+                elapsed += 0.1f;
+            }
+            return false;
+        }
+
+        private async Task<bool> TryJoinRoomWithRetriesAsync(NetWorkManager net, string roomCode, int maxAttempts)
+        {
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                if (this == null) return false;
+                net.JoinRoomWithCode(roomCode);
+
+                float elapsed = 0f;
+                while (elapsed < 4.5f)
+                {
+                    if (net.runner != null && net.runner.IsRunning && !net.runner.IsServer)
+                        return true;
+                    await Task.Delay(100);
+                    if (this == null) return false;
+                    elapsed += 0.1f;
+                }
+
+                if (attempt < maxAttempts)
+                {
+                    await Task.Delay(1000);
+                }
+            }
+            return false;
+        }
+
+        private async void ApplyPreservedMapSelectionAsync(int savedMapIndex)
+        {
+            if (mapModule == null) return;
+            mapModule.SetMapIndex(savedMapIndex);
+
+            // Wait briefly for the new Host's PlayerController / LobbyPlayer3D to spawn, then sync map
+            for (int i = 0; i < 20; i++)
+            {
+                await Task.Delay(150);
+                if (this == null || !IsInRoom || !IsHost) return;
+
+                bool synced = false;
+                var hostPlayer = LobbyPlayer3D.GetHostPlayer();
+                if (hostPlayer != null)
+                {
+                    hostPlayer.SelectedMapIndex = savedMapIndex;
+                    hostPlayer.RpcSyncSelectedMap(savedMapIndex);
+                    synced = true;
+                }
+
+                var pcs = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+                if (pcs != null)
+                {
+                    foreach (var pc in pcs)
+                    {
+                        if (pc != null && pc.Object != null && pc.Object.HasStateAuthority)
+                        {
+                            pc.SelectedMapIndex = savedMapIndex;
+                            pc.RPC_SetSelectedMap(savedMapIndex);
+                            synced = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (synced) return;
+            }
+        }
+
+        public void ShowDisconnectNoticeModal(string title, string message)
+        {
+            var modal = LobbyDisconnectNoticeModal.GetOrCreate(transform);
+            if (modal != null)
+            {
+                modal.Show(title, message);
             }
         }
 

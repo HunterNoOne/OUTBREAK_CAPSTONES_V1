@@ -338,25 +338,6 @@ namespace OUTBREAK.Game
             if (_outbreakVisual != null) Destroy(_outbreakVisual);
             InfectedOutbreakShell.SetShown(gameObject, false);
         }
-        private void SpawnIncubationZone()
-        {
-            if (_activeZone != null)
-                Destroy(_activeZone.gameObject);
-
-            GameObject zoneObject = new GameObject("[Infected Incubation Zone - Authority]");
-            SceneManager.MoveGameObjectToScene(zoneObject, gameObject.scene);
-            zoneObject.transform.position = transform.position;
-            _activeZone = zoneObject.AddComponent<InfectionZoneRuntime>();
-            _activeZone.Initialize(
-                this,
-                incubationZoneRadius,
-                incubationZoneDuration,
-                incubationContactTime,
-                incubationDuration,
-                exhaustionDuration);
-
-            RPC_PlayIncubationZone(transform.position, incubationZoneRadius, incubationZoneDuration);
-        }
 
         private void BeginOutbreakWindup()
         {
