@@ -54,11 +54,15 @@ namespace OUTBREAK.Game
 
         [Header("Incubation Zone - Passive")]
         [SerializeField, Min(1f)] private float incubationInterval = 20f;
+#pragma warning disable CS0414
         [SerializeField, Min(0.5f)] private float incubationZoneDuration = 10f;
+#pragma warning restore CS0414
         [SerializeField, Min(0.5f)] private float incubationZoneRadius = 3f;
+#pragma warning disable CS0414
         [SerializeField, Min(0.1f)] private float incubationContactTime = 1f;
         [SerializeField, Min(0.1f)] private float incubationDuration = 3f;
         [SerializeField, Min(0.1f)] private float exhaustionDuration = 8f;
+#pragma warning restore CS0414
 
         [Header("Paralysis Strike - Key 3, then Left Click")]
         [SerializeField, Min(0f)] private float paralysisBonusDamage = 5f;

@@ -682,7 +682,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
 
         // Snapshot runner info BEFORE ClearRunnerReference destroys it
         bool wasServer = runner != null && runner.IsServer;
-        int localPlayerId = (runner != null && runner.LocalPlayer.IsValid) ? runner.LocalPlayer.PlayerId : -1;
+        int localPlayerId = (runner != null && !runner.LocalPlayer.IsNone) ? runner.LocalPlayer.PlayerId : -1;
         var activePlayerIds = new List<int>();
         if (runner != null)
         {
@@ -690,7 +690,7 @@ public class NetWorkManager : MonoBehaviour, INetworkRunnerCallbacks
             {
                 foreach (var p in runner.ActivePlayers)
                 {
-                    if (p.IsValid) activePlayerIds.Add(p.PlayerId);
+                    if (!p.IsNone) activePlayerIds.Add(p.PlayerId);
                 }
             }
             catch { /* runner may already be partially torn down */ }
