@@ -44,8 +44,9 @@ namespace Outbreak.UI
         private System.Action _onSolved;
         private bool _completed;
 
-        private static readonly Color ColorStatusDefault = new Color(0.68f, 0.78f, 0.86f, 1f);
-        private static readonly Color ColorStatusComplete = new Color(0.15f, 0.88f, 0.62f, 1f);
+        private static readonly Color ColorStatusDefault = new Color32(0xE8, 0xE4, 0xD8, 0xFF); // UI_Kit #E8E4D8
+        private static readonly Color ColorStatusComplete = new Color32(0x5B, 0xAA, 0x5A, 0xFF); // UI_Kit #5BAA5A
+        private readonly List<Canvas> _hiddenCanvases = new List<Canvas>();
 
         public static FormulaOverlayMinigameUI Open(
             InventoryManager inventory,
@@ -132,6 +133,40 @@ namespace Outbreak.UI
             _layer3Drag = AttachDragger(layer3Rect);
         }
 
+        private void OnDisable()
+        {
+            RestoreHiddenHUDs();
+        }
+
+        private void HideOtherHUDsExceptVitals()
+        {
+            RestoreHiddenHUDs();
+            var allCanvases = FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (var c in allCanvases)
+            {
+                if (c == null || !c.enabled || c == _canvas) continue;
+                if (c.renderMode == RenderMode.WorldSpace) continue;
+
+                string n = c.name.ToLowerInvariant();
+                if (n.Contains("stamina") || n.Contains("health") || n.Contains("vital") ||
+                    n.Contains("playerstatus") || n.Contains("playercondition") || n.Contains("stun"))
+                    continue;
+
+                c.enabled = false;
+                _hiddenCanvases.Add(c);
+            }
+        }
+
+        private void RestoreHiddenHUDs()
+        {
+            for (int i = 0; i < _hiddenCanvases.Count; i++)
+            {
+                if (_hiddenCanvases[i] != null)
+                    _hiddenCanvases[i].enabled = true;
+            }
+            _hiddenCanvases.Clear();
+        }
+
         private OverlayLayerDragger AttachDragger(RectTransform target)
         {
             if (target == null) return null;
@@ -189,6 +224,7 @@ namespace Outbreak.UI
             System.Action onSolved = null)
         {
             EnsureInitialized();
+            HideOtherHUDsExceptVitals();
 
             _inventory = inventory;
             _onSolved = onSolved;
@@ -225,6 +261,7 @@ namespace Outbreak.UI
         public void ShowAssembled(ChemicalMixingStation station)
         {
             EnsureInitialized();
+            HideOtherHUDsExceptVitals();
 
             _inventory = null;
             _onSolved = null;
@@ -262,6 +299,7 @@ namespace Outbreak.UI
         public void ShowPartial(ChemicalMixingStation station, int layerMask, int totalLayers = 3)
         {
             EnsureInitialized();
+            HideOtherHUDsExceptVitals();
 
             _inventory = null;
             _onSolved = null;
@@ -354,6 +392,7 @@ namespace Outbreak.UI
 
         public void Close()
         {
+            RestoreHiddenHUDs();
             if (!IsOpen) return;
 
             IsOpen = false;

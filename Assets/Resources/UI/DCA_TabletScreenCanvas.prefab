@@ -60,14 +60,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.95}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 87ac05c1a1154fc0950403e1ebcecd46, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -96,7 +96,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.96, g: 0.96, b: 0.96, a: 1}
@@ -106,10 +106,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -188,15 +188,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: ROBOT CONTROL
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -361,15 +361,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: === NPC_ROBOT DISPATCH PANEL ===
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -491,14 +491,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.95}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 87ac05c1a1154fc0950403e1ebcecd46, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -527,7 +527,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.96, g: 0.96, b: 0.96, a: 1}
@@ -537,10 +537,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -619,15 +619,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: EVACUATION
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -750,15 +750,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.04, g: 0.08, b: 0.13, a: 0.94}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 85002ddf0735c864aac95e21fac17192, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -834,15 +834,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: SELECT EVACUATION ZONE
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294963200
-  m_fontColor: {r: 0, g: 0.94, b: 1, a: 1}
+  m_fontColor: {r: 0.8784314, g: 0.65882355, b: 0.18039216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -964,14 +964,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0.85, b: 1, a: 0.95}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 87ac05c1a1154fc0950403e1ebcecd46, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1000,7 +1000,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.92, g: 0.98, b: 1, a: 1}
@@ -1010,10 +1010,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -1092,15 +1092,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: A
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1222,14 +1222,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.72, b: 0.15, a: 0.95}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 87ac05c1a1154fc0950403e1ebcecd46, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1258,7 +1258,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 1, g: 0.96, b: 0.85, a: 1}
@@ -1268,10 +1268,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -1350,15 +1350,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: B
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1521,15 +1521,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.06, g: 0.11, b: 0.16, a: 0.96}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: a276e2c02a48c08408f7752556fa8091, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -1677,15 +1677,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: CAM 01
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294965959
-  m_fontColor: {r: 0.78, g: 0.98, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1807,15 +1807,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.06, g: 0.11, b: 0.16, a: 0.96}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: a276e2c02a48c08408f7752556fa8091, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -1963,15 +1963,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: CAM 02
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294965959
-  m_fontColor: {r: 0.78, g: 0.98, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2093,15 +2093,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.06, g: 0.11, b: 0.16, a: 0.96}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: a276e2c02a48c08408f7752556fa8091, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -2249,15 +2249,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: CAM 03
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294965959
-  m_fontColor: {r: 0.78, g: 0.98, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2379,15 +2379,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.06, g: 0.11, b: 0.16, a: 0.96}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: a276e2c02a48c08408f7752556fa8091, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -2535,15 +2535,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: CAM 04
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294965959
-  m_fontColor: {r: 0.78, g: 0.98, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2665,15 +2665,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.06, g: 0.11, b: 0.16, a: 0.96}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: a276e2c02a48c08408f7752556fa8091, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -2821,15 +2821,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: CAM 05
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294965959
-  m_fontColor: {r: 0.78, g: 0.98, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2951,15 +2951,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.06, g: 0.11, b: 0.16, a: 0.96}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: a276e2c02a48c08408f7752556fa8091, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -3107,15 +3107,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: CAM 06
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294965959
-  m_fontColor: {r: 0.78, g: 0.98, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3244,15 +3244,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281479730
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3381,15 +3381,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: BIO-RADAR
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3518,15 +3518,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: CAMERA CCTV
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3655,8 +3655,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: '"POWER GRID: OPERATING NORMALLY"'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -3775,7 +3775,6 @@ GameObject:
   - component: {fileID: 3015556778212398066}
   - component: {fileID: 8135855010106114154}
   - component: {fileID: 1745455528090712051}
-  - component: {fileID: 2046155860800150150}
   m_Layer: 5
   m_Name: Btn_BioDoor_HUB
   m_TagString: Untagged
@@ -3839,10 +3838,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -3899,8 +3898,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 444140203, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -3909,21 +3908,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2046155860800150150
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1024185926439554650}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &1109370340723348259
 GameObject:
   m_ObjectHideFlags: 0
@@ -3937,7 +3921,6 @@ GameObject:
   - component: {fileID: 7671296071293019740}
   - component: {fileID: 797168379172400274}
   - component: {fileID: 8213550264722963539}
-  - component: {fileID: -4932422992774230786}
   m_Layer: 5
   m_Name: Btn_BioDoor_EQUIPMENT
   m_TagString: Untagged
@@ -4001,10 +3984,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: e63d08b2503f96d4bac6889ac8aef5a5, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 003d01d30468c3c42a7672a353fa7a2a, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: e63d08b2503f96d4bac6889ac8aef5a5, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -4056,8 +4039,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -89451955, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: e63d08b2503f96d4bac6889ac8aef5a5, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -4066,21 +4049,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &-4932422992774230786
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1109370340723348259}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &1910795292149091840
 GameObject:
   m_ObjectHideFlags: 0
@@ -4163,7 +4131,6 @@ GameObject:
   - component: {fileID: 5541154114206950763}
   - component: {fileID: 836963481189619071}
   - component: {fileID: 4105230697856867747}
-  - component: {fileID: 460298964446285049}
   m_Layer: 5
   m_Name: Btn_BioDoor_QUARANTINE
   m_TagString: Untagged
@@ -4229,10 +4196,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -4284,8 +4251,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 1144893709, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -4294,21 +4261,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &460298964446285049
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2111749992206303984}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &2218166555524285250
 GameObject:
   m_ObjectHideFlags: 0
@@ -4455,15 +4407,15 @@ MonoBehaviour:
 
 '
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4585,14 +4537,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0.04617977, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 87ac05c1a1154fc0950403e1ebcecd46, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -4621,7 +4573,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
@@ -4631,10 +4583,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -4659,7 +4611,6 @@ GameObject:
   - component: {fileID: 7964771637364444951}
   - component: {fileID: 7254623681328426040}
   - component: {fileID: 4339474122677909986}
-  - component: {fileID: 7686638626318253297}
   m_Layer: 5
   m_Name: Btn_BioDoor_GEN_AUTX
   m_TagString: Untagged
@@ -4723,10 +4674,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -4777,8 +4728,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1879306838, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -4787,21 +4738,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &7686638626318253297
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2783595496309879282}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &2906056048899550204
 GameObject:
   m_ObjectHideFlags: 0
@@ -4869,15 +4805,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: DCA TACTICAL COMMAND DASHBOARD
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5070,7 +5006,6 @@ GameObject:
   - component: {fileID: 8327634838713151556}
   - component: {fileID: 8246767676779086232}
   - component: {fileID: 4049816084932399228}
-  - component: {fileID: -8531898889916719830}
   m_Layer: 5
   m_Name: Btn_BioDoor_SECURITY
   m_TagString: Untagged
@@ -5134,10 +5069,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -5188,8 +5123,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -128010294, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -5198,21 +5133,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &-8531898889916719830
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3076587501219504603}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &3085270998005480747
 GameObject:
   m_ObjectHideFlags: 0
@@ -5363,7 +5283,6 @@ GameObject:
   - component: {fileID: 124685803660185884}
   - component: {fileID: 7556763654458692471}
   - component: {fileID: 8646763886409028785}
-  - component: {fileID: 8342159571938056296}
   m_Layer: 5
   m_Name: Btn_BioDoor_TECHNOLOGY
   m_TagString: Untagged
@@ -5428,10 +5347,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -5482,8 +5401,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -711632983, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -5492,21 +5411,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &8342159571938056296
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3237933220040979026}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &3328671250846400636
 GameObject:
   m_ObjectHideFlags: 0
@@ -5520,7 +5424,6 @@ GameObject:
   - component: {fileID: 4636983080981585101}
   - component: {fileID: 330439482487947678}
   - component: {fileID: 1706805609769621974}
-  - component: {fileID: -2093137297013417017}
   m_Layer: 5
   m_Name: Btn_BioDoor_ARMORY
   m_TagString: Untagged
@@ -5584,10 +5487,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -5637,8 +5540,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -711632983, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -5647,21 +5550,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &-2093137297013417017
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3328671250846400636}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &3687290776100354818
 GameObject:
   m_ObjectHideFlags: 0
@@ -5950,14 +5838,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0.04617977, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 7866d40cf82d43bb99df0ee86e9b3a20, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5986,7 +5874,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
@@ -5996,10 +5884,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -6078,7 +5966,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 7866d40cf82d43bb99df0ee86e9b3a20, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6107,7 +5995,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 0.9584744, g: 1, b: 0, a: 1}
     m_HighlightedColor: {r: 0.7169812, g: 0.63612443, b: 0.006763861, a: 1}
@@ -6117,10 +6005,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -6145,7 +6033,6 @@ GameObject:
   - component: {fileID: 1362497525154708675}
   - component: {fileID: 6888222561265371449}
   - component: {fileID: 4222368366307852332}
-  - component: {fileID: -2878173782475343802}
   m_Layer: 5
   m_Name: Btn_BioDoor_BIOLOGY
   m_TagString: Untagged
@@ -6209,10 +6096,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -6263,8 +6150,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1298478634, guid: 5febf33fa81208a4da4efb6a8d7099f2, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -6273,21 +6160,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &-2878173782475343802
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4230664357289462578}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &4348929792351751875
 GameObject:
   m_ObjectHideFlags: 0
@@ -6348,16 +6220,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.85, g: 0.22, b: 0.22, a: 0.96}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 1b42689ad46b4b8ead3fe1387b92c297, type: 3}
-  m_Type: 1
-  m_PreserveAspect: 0
+  m_Sprite: {fileID: 21300000, guid: 52db0f7bb6e32be4f9de8b5e5427f500, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -6510,7 +6382,6 @@ GameObject:
   - component: {fileID: 5643769716646882633}
   - component: {fileID: 4425608079653677976}
   - component: {fileID: 3369304380071501780}
-  - component: {fileID: 2404603544256619919}
   m_Layer: 5
   m_Name: Btn_BioDoor_STORAGE
   m_TagString: Untagged
@@ -6574,10 +6445,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -6628,8 +6499,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -128010294, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -6638,21 +6509,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2404603544256619919
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4878547883532881901}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &5037144430875131956
 GameObject:
   m_ObjectHideFlags: 0
@@ -6720,15 +6576,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: System Ready
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -6857,15 +6713,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: MACHINERY STATUS
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7271,15 +7127,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: MAP & DOORS
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7410,15 +7266,15 @@ MonoBehaviour:
 
 '
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7493,7 +7349,6 @@ GameObject:
   - component: {fileID: 8508802310083733710}
   - component: {fileID: 6844896508362104850}
   - component: {fileID: 5665522587590222361}
-  - component: {fileID: 6155130609501288003}
   m_Layer: 5
   m_Name: Btn_BioDoor_MEDICAL
   m_TagString: Untagged
@@ -7557,10 +7412,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -7612,8 +7467,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 1860792150, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -7622,21 +7477,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &6155130609501288003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5931547463304226134}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &5958183539621829752
 GameObject:
   m_ObjectHideFlags: 0
@@ -7650,7 +7490,6 @@ GameObject:
   - component: {fileID: 196096988320949119}
   - component: {fileID: 6344213389649203987}
   - component: {fileID: 3133808372359994020}
-  - component: {fileID: -7636059827945975139}
   m_Layer: 5
   m_Name: Btn_BioDoor_POI_BETA
   m_TagString: Untagged
@@ -7714,10 +7553,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -7767,8 +7606,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -621720101, guid: 39c3ec70cdce94a4caad1cde31121c7f, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -7777,21 +7616,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &-7636059827945975139
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5958183539621829752}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &6496482287375023245
 GameObject:
   m_ObjectHideFlags: 0
@@ -7852,14 +7676,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0.04617977, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 7866d40cf82d43bb99df0ee86e9b3a20, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7888,7 +7712,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
@@ -7898,10 +7722,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -7926,7 +7750,6 @@ GameObject:
   - component: {fileID: 1050427170049544238}
   - component: {fileID: 6454608141038476628}
   - component: {fileID: 434315613859836621}
-  - component: {fileID: 2241886108334297148}
   m_Layer: 5
   m_Name: Btn_BioDoor_GEN_MAIN
   m_TagString: Untagged
@@ -7990,10 +7813,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -8043,8 +7866,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 1767146823, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -8053,21 +7876,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &2241886108334297148
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6518313913142487341}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &6551706183602007581
 GameObject:
   m_ObjectHideFlags: 0
@@ -8081,7 +7889,6 @@ GameObject:
   - component: {fileID: 4993946567621700010}
   - component: {fileID: 3414240900203609213}
   - component: {fileID: 1509960016881011569}
-  - component: {fileID: 460435000066457455}
   m_Layer: 5
   m_Name: Btn_BioDoor_SECRETLAB
   m_TagString: Untagged
@@ -8145,10 +7952,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -8198,8 +8005,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 2127503766, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -8208,21 +8015,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &460435000066457455
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6551706183602007581}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &6560462031744271574
 GameObject:
   m_ObjectHideFlags: 0
@@ -8347,7 +8139,6 @@ GameObject:
   - component: {fileID: 8015694581765689009}
   - component: {fileID: 9067847100201459881}
   - component: {fileID: 6697748909352769591}
-  - component: {fileID: 1183597641155046515}
   m_Layer: 5
   m_Name: Btn_BioDoor_SUPPLY
   m_TagString: Untagged
@@ -8411,10 +8202,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -8465,8 +8256,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -128010294, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -8475,21 +8266,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &1183597641155046515
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7217581596488284950}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &7665846065467378219
 GameObject:
   m_ObjectHideFlags: 0
@@ -8557,15 +8333,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: '"BIO-RADAR: READY"'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: f53d800b2b6f1fe4685b1be7c08b7f99, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: f53d800b2b6f1fe4685b1be7c08b7f99, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8736,14 +8512,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.03529412, g: 0.1137255, b: 0.20392159, a: 0.98}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 85002ddf0735c864aac95e21fac17192, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -8778,7 +8554,6 @@ GameObject:
   - component: {fileID: 7008547604432659005}
   - component: {fileID: 7610782579825588010}
   - component: {fileID: 7051383646607454476}
-  - component: {fileID: 1870283559847513437}
   m_Layer: 5
   m_Name: Btn_BioDoor_MAINRESEARCH
   m_TagString: Untagged
@@ -8842,10 +8617,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -8897,8 +8672,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1854932133, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -8907,21 +8682,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &1870283559847513437
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7720083855942936234}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &8264894590078522792
 GameObject:
   m_ObjectHideFlags: 0
@@ -8935,7 +8695,6 @@ GameObject:
   - component: {fileID: 2583046445190302043}
   - component: {fileID: 4599722513426629745}
   - component: {fileID: 2856723279896858480}
-  - component: {fileID: -7451911655559300842}
   m_Layer: 5
   m_Name: Btn_BioDoor_POI_ALPHA
   m_TagString: Untagged
@@ -8999,10 +8758,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -9055,8 +8814,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1712089395, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -9065,21 +8824,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &-7451911655559300842
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8264894590078522792}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &8637701625490935895
 GameObject:
   m_ObjectHideFlags: 0
@@ -9093,7 +8837,6 @@ GameObject:
   - component: {fileID: 9105154546907725542}
   - component: {fileID: 5230273518495710583}
   - component: {fileID: 842465557938890291}
-  - component: {fileID: 4817787185399640137}
   m_Layer: 5
   m_Name: Btn_BioDoor_WORKSHOP
   m_TagString: Untagged
@@ -9157,10 +8900,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 0}
-    m_PressedSprite: {fileID: 0}
-    m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_HighlightedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -9212,8 +8955,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 1860792150, guid: b8d25b049c9e5e510651ef79023ef202, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -9222,21 +8965,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &4817787185399640137
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8637701625490935895}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.95, b: 1, a: 1}
-  m_EffectDistance: {x: 2, y: 2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &9041485542736734200
 GameObject:
   m_ObjectHideFlags: 0

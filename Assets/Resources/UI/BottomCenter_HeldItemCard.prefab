@@ -87,7 +87,6 @@ GameObject:
   - component: {fileID: 224002}
   - component: {fileID: 222002}
   - component: {fileID: 114002}
-  - component: {fileID: 114003}
   m_Layer: 0
   m_Name: CardBackground
   m_TagString: Untagged
@@ -135,14 +134,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.039215688, g: 0.05882353, b: 0.09411765, a: 0.88}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 87ac05c1a1154fc0950403e1ebcecd46, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 24ee65277943ac54eb783d9e869b8173, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -152,21 +151,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &114003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 100002}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
-  m_EffectColor: {r: 0, g: 0.9607843, b: 1, a: 0.9}
-  m_EffectDistance: {x: 1, y: -1}
-  m_UseGraphicAlpha: 1
 --- !u!1 &100003
 GameObject:
   m_ObjectHideFlags: 0
@@ -480,15 +464,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: Defensive Wooden Bat
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -617,8 +601,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <color=#FF9F43>[LMB] Attack / Swing</color>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -754,15 +738,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: Melee weapon. Stuns Infected and consumes 35 Stamina.
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
-  m_sharedMaterial: {fileID: -865201095233347725, guid: 4511620b377db9249840e4cac9929a1e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  m_sharedMaterial: {fileID: 2641991275446778043, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.79607844, g: 0.8352941, b: 0.88235295, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

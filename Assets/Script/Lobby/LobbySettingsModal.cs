@@ -67,12 +67,24 @@ namespace OUTBREAK.Lobby
 
         private Coroutine activeAnimation;
         private bool isExplicitlyOpened;
+        private Vector3 _baseDialogScale = Vector3.one;
+        private bool _baseScaleCaptured;
 
         private void Awake()
         {
             Instance = this;
+            CaptureBaseDialogScale();
             InitializeSubControllers();
             LoadAndApplySettings();
+        }
+
+        private void CaptureBaseDialogScale()
+        {
+            if (!_baseScaleCaptured && dialogCard != null && dialogCard.localScale != Vector3.zero)
+            {
+                _baseDialogScale = dialogCard.localScale;
+                _baseScaleCaptured = true;
+            }
         }
 
         private void Start()
@@ -205,7 +217,7 @@ namespace OUTBREAK.Lobby
             if (dialogCard != null)
             {
                 dialogCard.gameObject.SetActive(true);
-                dialogCard.localScale = Vector3.one;
+                dialogCard.localScale = _baseDialogScale;
             }
 
             if (dialogCanvasGroup != null)
@@ -254,7 +266,7 @@ namespace OUTBREAK.Lobby
                 activeAnimation = null;
             }
 
-            if (dialogCard != null) dialogCard.localScale = Vector3.one;
+            if (dialogCard != null) dialogCard.localScale = _baseDialogScale;
             if (dialogCanvasGroup != null) dialogCanvasGroup.alpha = 1f;
 
             gameObject.SetActive(false);
@@ -366,7 +378,8 @@ namespace OUTBREAK.Lobby
             const float duration = 0.14f;
             float elapsed = 0f;
 
-            dialogCard.localScale = Vector3.one * 0.95f;
+            CaptureBaseDialogScale();
+            dialogCard.localScale = _baseDialogScale * 0.95f;
             if (dialogCanvasGroup != null) dialogCanvasGroup.alpha = 0.5f;
 
             while (elapsed < duration)
@@ -375,12 +388,12 @@ namespace OUTBREAK.Lobby
                 float t = Mathf.Clamp01(elapsed / duration);
                 float smoothT = Mathf.Sin(t * Mathf.PI * 0.5f);
 
-                dialogCard.localScale = Vector3.LerpUnclamped(Vector3.one * 0.95f, Vector3.one, smoothT);
+                dialogCard.localScale = Vector3.LerpUnclamped(_baseDialogScale * 0.95f, _baseDialogScale, smoothT);
                 if (dialogCanvasGroup != null) dialogCanvasGroup.alpha = Mathf.Lerp(0.5f, 1f, smoothT);
                 yield return null;
             }
 
-            dialogCard.localScale = Vector3.one;
+            dialogCard.localScale = _baseDialogScale;
             if (dialogCanvasGroup != null)
             {
                 dialogCanvasGroup.alpha = 1f;

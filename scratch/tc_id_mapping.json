@@ -1,0 +1,1396 @@
+{
+  "total_rows": 152,
+  "old_to_new": {
+    "TC-01.3": "TC-01.1",
+    "TC-01.4": "TC-01.2",
+    "TC-01.5": "TC-01.3",
+    "TC-01.6": "TC-01.4",
+    "TC-01.7": "TC-01.5",
+    "TC-01.8": "TC-01.6",
+    "TC-01.9": "TC-01.7",
+    "TC-02.3": "TC-02.1",
+    "TC-02.4": "TC-02.2",
+    "TC-02.5": "TC-02.3",
+    "TC-02.6": "TC-02.4",
+    "TC-02.7": "TC-02.5",
+    "TC-02.8": "TC-02.6",
+    "TC-02.9": "TC-02.7",
+    "TC-03.3": "TC-03.1",
+    "TC-03.4": "TC-03.2",
+    "TC-03.5": "TC-03.3",
+    "TC-03.6": "TC-03.4",
+    "TC-03.7": "TC-03.5",
+    "TC-03.8": "TC-03.6",
+    "TC-03.9": "TC-03.7",
+    "TC-04.4": "TC-04.1",
+    "TC-04.5": "TC-04.2",
+    "TC-04.6": "TC-04.3",
+    "TC-04.7": "TC-04.4",
+    "TC-04.8": "TC-04.5",
+    "TC-04.9": "TC-04.6",
+    "TC-04.10": "TC-04.7",
+    "TC-05.6": "TC-05.1",
+    "TC-05.7": "TC-05.2",
+    "TC-05.8": "TC-05.3",
+    "TC-05.9": "TC-05.4",
+    "TC-05.10": "TC-05.5",
+    "TC-05.11": "TC-05.6",
+    "TC-05.12": "TC-05.7",
+    "TC-06.5": "TC-06.1",
+    "TC-06.6": "TC-06.2",
+    "TC-06.7": "TC-06.3",
+    "TC-02.2": "TC-06.4",
+    "TC-03.2": "TC-06.5",
+    "TC-01.1": "TC-06.6",
+    "TC-06.3": "TC-06.7",
+    "TC-07.10": "TC-07.1",
+    "TC-07.11": "TC-07.2",
+    "TC-07.12": "TC-07.3",
+    "TC-07.13": "TC-07.4",
+    "TC-07.14": "TC-07.5",
+    "TC-07.1": "TC-07.6",
+    "TC-07.5": "TC-07.7",
+    "TC-07.7": "TC-07.8",
+    "TC-07.8": "TC-07.9",
+    "TC-07.9": "TC-07.10",
+    "TC-07.15": "TC-07.11",
+    "TC-07.16": "TC-07.12",
+    "TC-07.3": "TC-07.13",
+    "TC-07.17": "TC-07.14",
+    "TC-05.3": "TC-08.1",
+    "TC-05.4": "TC-08.2",
+    "TC-05.5": "TC-08.3",
+    "TC-08.2": "TC-08.4",
+    "TC-08.5": "TC-08.5",
+    "TC-08.1": "TC-08.6",
+    "TC-04.1": "TC-08.7",
+    "TC-08.6": "TC-08.8",
+    "TC-08.7": "TC-08.9",
+    "TC-08.8": "TC-08.10",
+    "TC-08.3": "TC-08.11",
+    "TC-08.9": "TC-08.12",
+    "TC-08.10": "TC-08.13",
+    "TC-08.11": "TC-08.14",
+    "TC-09.5": "TC-09.1",
+    "TC-09.6": "TC-09.2",
+    "TC-09.7": "TC-09.3",
+    "TC-09.8": "TC-09.4",
+    "TC-09.9": "TC-09.5",
+    "TC-09.1": "TC-09.6",
+    "TC-09.2": "TC-09.7",
+    "TC-10.3": "TC-10.1",
+    "TC-10.4": "TC-10.2",
+    "TC-10.5": "TC-10.3",
+    "TC-10.6": "TC-10.4",
+    "TC-10.7": "TC-10.5",
+    "TC-05.1": "TC-10.6",
+    "TC-10.1": "TC-10.7",
+    "TC-11.4": "TC-11.1",
+    "TC-11.5": "TC-11.2",
+    "TC-11.10": "TC-11.3",
+    "TC-11.1": "TC-11.4",
+    "TC-11.11": "TC-11.5",
+    "TC-11.12": "TC-11.6",
+    "TC-11.7": "TC-11.7",
+    "TC-12.3": "TC-11.8",
+    "TC-12.4": "TC-11.9",
+    "TC-12.5": "TC-11.10",
+    "TC-11.2": "TC-11.11",
+    "TC-12.6": "TC-11.12",
+    "TC-12.2": "TC-11.13",
+    "TC-12.7": "TC-11.14",
+    "TC-15.2": "TC-12.1",
+    "TC-15.3": "TC-12.2",
+    "TC-15.4": "TC-12.3",
+    "TC-15.8": "TC-12.4",
+    "TC-15.9": "TC-12.5",
+    "TC-15.10": "TC-12.6",
+    "TC-15.11": "TC-12.7",
+    "TC-15.5": "TC-13.1",
+    "TC-15.6": "TC-13.2",
+    "TC-15.7": "TC-13.3",
+    "TC-15.12": "TC-13.4",
+    "TC-15.13": "TC-13.5",
+    "TC-15.1": "TC-13.6",
+    "TC-15.14": "TC-13.7",
+    "TC-14.2": "TC-14.1",
+    "TC-14.3": "TC-14.2",
+    "TC-14.4": "TC-14.3",
+    "TC-14.5": "TC-14.4",
+    "TC-14.6": "TC-14.5",
+    "TC-14.1": "TC-14.6",
+    "TC-14.7": "TC-14.7",
+    "TC-16.3": "TC-15.1",
+    "TC-16.4": "TC-15.2",
+    "TC-16.5": "TC-15.3",
+    "TC-16.6": "TC-15.4",
+    "TC-16.7": "TC-15.5",
+    "TC-16.1": "TC-15.6",
+    "TC-16.2": "TC-15.7",
+    "TC-E2E.01": "TC-16.1",
+    "TC-E2E.02": "TC-16.2",
+    "TC-17.1": "TC-17.1",
+    "TC-17.2": "TC-17.2",
+    "TC-17.3": "TC-17.3",
+    "TC-17.4": "TC-17.4",
+    "TC-17.5": "TC-17.5",
+    "TC-17.6": "TC-17.6",
+    "TC-17.7": "TC-17.7",
+    "TC-17.8": "TC-17.8",
+    "TC-17.9": "TC-17.9",
+    "TC-17.10": "TC-17.10",
+    "TC-17.11": "TC-17.11",
+    "TC-17.12": "TC-17.12",
+    "TC-17.13": "TC-17.13",
+    "TC-17.14": "TC-17.14",
+    "TC-17.15": "TC-17.15",
+    "TC-17.16": "TC-17.16",
+    "TC-06.4": "TC-18.1",
+    "TC-18.1": "TC-18.2",
+    "TC-01.2": "TC-18.3",
+    "TC-18.2": "TC-18.4",
+    "TC-10.2": "TC-18.5",
+    "TC-11.3": "TC-18.6",
+    "TC-18.3": "TC-18.7",
+    "TC-18.4": "TC-18.8"
+  },
+  "legacy_phantom_fixes": {
+    "TC-07.4": "TC-01.2",
+    "TC-07.6": "TC-09.6",
+    "TC-13.1": "TC-05.6"
+  },
+  "docx_range_rewrites": {
+    "TC-E2E.01, TC-01.1..TC-04.10, TC-05.1..TC-05.5, TC-06.3..TC-10.7, TC-16.1..TC-16.7, TC-17.1..TC-17.11": "TC-16.1, TC-01.1..TC-04.7, TC-06.1..TC-10.7, TC-15.1..TC-15.7, TC-17.1..TC-17.11",
+    "TC-E2E.02, TC-05.6..TC-05.12, TC-11.1..TC-15.14, TC-17.12..TC-17.16": "TC-16.2, TC-05.1..TC-05.7, TC-11.1..TC-14.7, TC-17.12..TC-17.16",
+    "TC-11.1, TC-11.4, TC-11.5, TC-11.7, TC-17.12..TC-17.14, TC-18.4": "TC-11.1, TC-11.2, TC-11.4, TC-11.7, TC-17.12..TC-17.14, TC-18.8",
+    "TC-08.10, TC-11.2, TC-11.3, TC-12.2, TC-15.1..TC-15.14": "TC-08.13, TC-11.11, TC-11.13, TC-12.1..TC-13.7, TC-18.6",
+    "TC-01.1, TC-02.2, TC-03.2, TC-06.5..TC-06.7; UT-F11": "TC-06.1..TC-06.6; UT-F11",
+    "TC-05.1, TC-10.1, TC-10.5, TC-17.1..TC-17.3; UT-F06": "TC-10.3, TC-10.6, TC-10.7, TC-17.1..TC-17.3; UT-F06",
+    "TC-01.3..TC-04.10, TC-07.1, TC-17.7; UT-F01, UT-F02, UT-F03": "TC-01.1..TC-04.7, TC-07.6, TC-17.7; UT-F01, UT-F02, UT-F03",
+    "TC-07.1, TC-07.5, TC-07.10..TC-07.12, TC-07.14, TC-17.8; UT-F12": "TC-07.1..TC-07.3, TC-07.5..TC-07.7, TC-17.8; UT-F12",
+    "TC-07.3, TC-07.7..TC-07.9, TC-07.15, TC-07.17, TC-17.9; UT-F04": "TC-07.8..TC-07.11, TC-07.13, TC-07.14, TC-17.9; UT-F04",
+    "TC-05.6..TC-05.9, TC-05.11, TC-17.15; UT-F13": "TC-05.1..TC-05.4, TC-05.6, TC-17.15; UT-F13",
+    "TC-15.1, TC-15.5..TC-15.7, TC-15.12; UT-F15": "TC-13.1..TC-13.4, TC-13.6; UT-F15",
+    "Table 2.4 - Complete Register of Committed Test Cases (TC-01.1 to TC-18.4 & TC-E2E.01..02)": "Table 2.4 - Complete Register of Committed Test Cases (TC-01.1 to TC-18.8)",
+    "TC-01.3..01.5, TC-02.3..02.5, TC-03.3..03.5, TC-04.4..04.6": "TC-01.1..TC-01.3, TC-02.1..TC-02.3, TC-03.1..TC-03.3, TC-04.1..TC-04.3",
+    "TC-10.7, TC-17.1..17.4, TC-17.11": "TC-10.5, TC-17.1..TC-17.4, TC-17.11"
+  },
+  "rows": [
+    {
+      "row": 6,
+      "covers": "F-01",
+      "level": "Component",
+      "old_id": "TC-01.3",
+      "new_id": "TC-01.1",
+      "description": "Fuel generator 1st & 2nd coal canister insertion extends timer +180s"
+    },
+    {
+      "row": 7,
+      "covers": "F-01",
+      "level": "Component",
+      "old_id": "TC-01.4",
+      "new_id": "TC-01.2",
+      "description": "Fuel generator 3rd coal canister boundary completes Act 1 quest"
+    },
+    {
+      "row": 8,
+      "covers": "F-01",
+      "level": "Component",
+      "old_id": "TC-01.5",
+      "new_id": "TC-01.3",
+      "description": "Fuel generator rejects top-up when >80% fuel timer remains"
+    },
+    {
+      "row": 9,
+      "covers": "F-01",
+      "level": "Integration",
+      "old_id": "TC-01.6",
+      "new_id": "TC-01.4",
+      "description": "Fuel generator RPC_SubmitFuel rejects player lacking item_energy"
+    },
+    {
+      "row": 10,
+      "covers": "F-01",
+      "level": "Integration",
+      "old_id": "TC-01.7",
+      "new_id": "TC-01.5",
+      "description": "Fuel generator RPC_SabotageByInfected rejected during 60s repair cooldown"
+    },
+    {
+      "row": 11,
+      "covers": "F-01",
+      "level": "System",
+      "old_id": "TC-01.8",
+      "new_id": "TC-01.6",
+      "description": "Survivor fuels coal generator with 3 canisters to restore facility power"
+    },
+    {
+      "row": 12,
+      "covers": "F-01",
+      "level": "System",
+      "old_id": "TC-01.9",
+      "new_id": "TC-01.7",
+      "description": "Infected sabotages running coal generator (120s broken) & Survivor repairs"
+    },
+    {
+      "row": 13,
+      "covers": "F-02",
+      "level": "Component",
+      "old_id": "TC-02.3",
+      "new_id": "TC-02.1",
+      "description": "Transformer 1 CompleteCurrentStage advances Routing -> Voltage -> Frequency"
+    },
+    {
+      "row": 14,
+      "covers": "F-02",
+      "level": "Component",
+      "old_id": "TC-02.4",
+      "new_id": "TC-02.2",
+      "description": "Transformer 1 final Frequency stage boundary fires OnPuzzleCompleted"
+    },
+    {
+      "row": 15,
+      "covers": "F-02",
+      "level": "Component",
+      "old_id": "TC-02.5",
+      "new_id": "TC-02.3",
+      "description": "Transformer 1 FailPuzzle resets stage to Routing and increments fail counter"
+    },
+    {
+      "row": 16,
+      "covers": "F-02",
+      "level": "Integration",
+      "old_id": "TC-02.6",
+      "new_id": "TC-02.4",
+      "description": "Transformer 1 rejects stage completion when puzzle already Completed"
+    },
+    {
+      "row": 17,
+      "covers": "F-02",
+      "level": "Integration",
+      "old_id": "TC-02.7",
+      "new_id": "TC-02.5",
+      "description": "Transformer 1 blocks Infected actor from opening Survivor calibration UI"
+    },
+    {
+      "row": 18,
+      "covers": "F-02",
+      "level": "System",
+      "old_id": "TC-02.8",
+      "new_id": "TC-02.6",
+      "description": "Survivor completes 3-stage Transformer 1 calibration end-to-end"
+    },
+    {
+      "row": 19,
+      "covers": "F-02",
+      "level": "System",
+      "old_id": "TC-02.9",
+      "new_id": "TC-02.7",
+      "description": "Infected proximity (<7m) triggers emergency abort on open Transformer 1 UI"
+    },
+    {
+      "row": 20,
+      "covers": "F-03",
+      "level": "Component",
+      "old_id": "TC-03.3",
+      "new_id": "TC-03.1",
+      "description": "Transformer 2 stage progression preserves intermediate Voltage milestone"
+    },
+    {
+      "row": 21,
+      "covers": "F-03",
+      "level": "Component",
+      "old_id": "TC-03.4",
+      "new_id": "TC-03.2",
+      "description": "Transformer 2 ESC manual exit closes UI without penalty explosion"
+    },
+    {
+      "row": 22,
+      "covers": "F-03",
+      "level": "Component",
+      "old_id": "TC-03.5",
+      "new_id": "TC-03.3",
+      "description": "Transformer 2 7.0m danger-radius boundary triggers forced abort"
+    },
+    {
+      "row": 23,
+      "covers": "F-03",
+      "level": "Integration",
+      "old_id": "TC-03.6",
+      "new_id": "TC-03.4",
+      "description": "Transformer 2 NetworkSessionMutex rejects concurrent 2nd Survivor access"
+    },
+    {
+      "row": 24,
+      "covers": "F-03",
+      "level": "Integration",
+      "old_id": "TC-03.7",
+      "new_id": "TC-03.5",
+      "description": "Transformer 2 rejects calibration interaction from incapacitated Survivor"
+    },
+    {
+      "row": 25,
+      "covers": "F-03",
+      "level": "System",
+      "old_id": "TC-03.8",
+      "new_id": "TC-03.6",
+      "description": "Survivor calibrates Transformer 2 to bring secondary substation online"
+    },
+    {
+      "row": 26,
+      "covers": "F-03",
+      "level": "System",
+      "old_id": "TC-03.9",
+      "new_id": "TC-03.7",
+      "description": "Survivor aborts Transformer 2 mid-calibration and resumes to completion"
+    },
+    {
+      "row": 27,
+      "covers": "F-04",
+      "level": "Component",
+      "old_id": "TC-04.4",
+      "new_id": "TC-04.1",
+      "description": "E-Box CircuitBitmask CW/CCW rotation and 180-degree Straight symmetry"
+    },
+    {
+      "row": 28,
+      "covers": "F-04",
+      "level": "Component",
+      "old_id": "TC-04.5",
+      "new_id": "TC-04.2",
+      "description": "E-Box CircuitConnectivitySolver BFS detects Completed vs Disconnected"
+    },
+    {
+      "row": 29,
+      "covers": "F-04",
+      "level": "Component",
+      "old_id": "TC-04.6",
+      "new_id": "TC-04.3",
+      "description": "E-Box solver detects ConnectedWrongVoltage and Overloaded boundaries"
+    },
+    {
+      "row": 30,
+      "covers": "F-04",
+      "level": "Integration",
+      "old_id": "TC-04.7",
+      "new_id": "TC-04.4",
+      "description": "TaskManager.CanInfectedCutEBox rejects sabotage during 45s EBoxCutCooldown"
+    },
+    {
+      "row": 31,
+      "covers": "F-04",
+      "level": "Integration",
+      "old_id": "TC-04.8",
+      "new_id": "TC-04.5",
+      "description": "TaskManager.RPC_RequestEBoxCut rejects Survivor or out-of-reach caller"
+    },
+    {
+      "row": 32,
+      "covers": "F-04",
+      "level": "System",
+      "old_id": "TC-04.9",
+      "new_id": "TC-04.6",
+      "description": "Survivor solves E-Box wire board to restore room power zone"
+    },
+    {
+      "row": 33,
+      "covers": "F-04",
+      "level": "System",
+      "old_id": "TC-04.10",
+      "new_id": "TC-04.7",
+      "description": "Infected severs repaired E-Box wires (3 swings, 2.7s) reopening task"
+    },
+    {
+      "row": 34,
+      "covers": "F-05",
+      "level": "Component",
+      "old_id": "TC-05.6",
+      "new_id": "TC-05.1",
+      "description": "BioAutoDoorController seals powered bulkhead door for 45s on DCA command"
+    },
+    {
+      "row": 35,
+      "covers": "F-05",
+      "level": "Component",
+      "old_id": "TC-05.7",
+      "new_id": "TC-05.2",
+      "description": "BioAutoDoorController rejects DCA lockdown during room power outage"
+    },
+    {
+      "row": 36,
+      "covers": "F-05",
+      "level": "Component",
+      "old_id": "TC-05.8",
+      "new_id": "TC-05.3",
+      "description": "BioAutoDoorController enforces 15s hydraulic cooldown boundary after reopen"
+    },
+    {
+      "row": 37,
+      "covers": "F-05",
+      "level": "Integration",
+      "old_id": "TC-05.9",
+      "new_id": "TC-05.4",
+      "description": "DCA door RPC & evacuation helipad choice rejected for non-DCA / wrong phase"
+    },
+    {
+      "row": 38,
+      "covers": "F-05",
+      "level": "Integration",
+      "old_id": "TC-05.10",
+      "new_id": "TC-05.5",
+      "description": "Camera slime sabotage rejected while camera already blinded or on cooldown"
+    },
+    {
+      "row": 39,
+      "covers": "F-05",
+      "level": "System",
+      "old_id": "TC-05.11",
+      "new_id": "TC-05.6",
+      "description": "DCA Operator switches CCTV feeds and locks corridor door to block Infected"
+    },
+    {
+      "row": 40,
+      "covers": "F-05",
+      "level": "System",
+      "old_id": "TC-05.12",
+      "new_id": "TC-05.7",
+      "description": "Infected blinds CCTV camera with slime and Survivor cleans camera lens"
+    },
+    {
+      "row": 41,
+      "covers": "F-06",
+      "level": "Component",
+      "old_id": "TC-06.5",
+      "new_id": "TC-06.1",
+      "description": "Room code validator & generator enforce valid alphanumeric format"
+    },
+    {
+      "row": 42,
+      "covers": "F-06",
+      "level": "Component",
+      "old_id": "TC-06.6",
+      "new_id": "TC-06.2",
+      "description": "RoleAssigner deterministically allocates 1 DCA + 1 Infected + (N-2) Survivors"
+    },
+    {
+      "row": 43,
+      "covers": "F-06",
+      "level": "Component",
+      "old_id": "TC-06.7",
+      "new_id": "TC-06.3",
+      "description": "Room capacity boundary blocks 5th player when maxPlayers=4 room is full"
+    },
+    {
+      "row": 44,
+      "covers": "F-06",
+      "level": "Integration",
+      "old_id": "TC-02.2",
+      "new_id": "TC-06.4",
+      "description": "JoinRoom rejects non-existent room code ('NON999') without session crash"
+    },
+    {
+      "row": 45,
+      "covers": "F-06",
+      "level": "Integration",
+      "old_id": "TC-03.2",
+      "new_id": "TC-06.5",
+      "description": "StartMatch locked when <100% clients Ready or called by non-Host"
+    },
+    {
+      "row": 46,
+      "covers": "F-06",
+      "level": "System",
+      "old_id": "TC-01.1",
+      "new_id": "TC-06.6",
+      "description": "Host initializes Photon Fusion room, clients join & load match scene"
+    },
+    {
+      "row": 47,
+      "covers": "F-06",
+      "level": "System",
+      "old_id": "TC-06.3",
+      "new_id": "TC-06.7",
+      "description": "MapSpawnManager disperses Survivor spawns within spread radius without overlap"
+    },
+    {
+      "row": 48,
+      "covers": "F-07A",
+      "level": "Component",
+      "old_id": "TC-07.10",
+      "new_id": "TC-07.1",
+      "description": "KeypadMathChallenge advances Rounds 1->2->3 on consecutive correct answers"
+    },
+    {
+      "row": 49,
+      "covers": "F-07A",
+      "level": "Component",
+      "old_id": "TC-07.11",
+      "new_id": "TC-07.2",
+      "description": "KeypadMathChallenge 3rd wrong answer triggers 10s lockout & Round 1 reset"
+    },
+    {
+      "row": 50,
+      "covers": "F-07A",
+      "level": "Component",
+      "old_id": "TC-07.12",
+      "new_id": "TC-07.3",
+      "description": "KeypadMathChallenge TickLockout expires cleanly at 10.0s without softlock"
+    },
+    {
+      "row": 51,
+      "covers": "F-07A",
+      "level": "Integration",
+      "old_id": "TC-07.13",
+      "new_id": "TC-07.4",
+      "description": "CircuitConnectivitySolver rejects out-of-bounds source/target cell indices"
+    },
+    {
+      "row": 52,
+      "covers": "F-07A",
+      "level": "Integration",
+      "old_id": "TC-07.14",
+      "new_id": "TC-07.5",
+      "description": "Password-protected BioAutoDoor remains locked when facility power is restored"
+    },
+    {
+      "row": 53,
+      "covers": "F-07A",
+      "level": "System",
+      "old_id": "TC-07.1",
+      "new_id": "TC-07.6",
+      "description": "Survivor completes Phase 1 power grid and unlocks Phase 2 Vault Keypad"
+    },
+    {
+      "row": 54,
+      "covers": "F-07A",
+      "level": "System",
+      "old_id": "TC-07.5",
+      "new_id": "TC-07.7",
+      "description": "Survivor triggers 10s Vault Keypad lockout on wrong input, waits, and unlocks"
+    },
+    {
+      "row": 55,
+      "covers": "F-07B",
+      "level": "Component",
+      "old_id": "TC-07.7",
+      "new_id": "TC-07.8",
+      "description": "VaccineSynthesisPuzzle.Pour conserves total liquid volume across vials A/B/C"
+    },
+    {
+      "row": 56,
+      "covers": "F-07B",
+      "level": "Component",
+      "old_id": "TC-07.8",
+      "new_id": "TC-07.9",
+      "description": "VaccineSynthesisPuzzle.SolveVial BFS finds shortest path to 2L in Vial C"
+    },
+    {
+      "row": 57,
+      "covers": "F-07B",
+      "level": "Component",
+      "old_id": "TC-07.9",
+      "new_id": "TC-07.10",
+      "description": "VaccineSynthesisPuzzle.IsWithinThermalBounds enforces [0, 80] C boundaries"
+    },
+    {
+      "row": 58,
+      "covers": "F-07B",
+      "level": "Integration",
+      "old_id": "TC-07.15",
+      "new_id": "TC-07.11",
+      "description": "VaccineSynthesisPuzzle rejects self-pour, empty vial pour & impossible targetC > capC"
+    },
+    {
+      "row": 59,
+      "covers": "F-07B",
+      "level": "Integration",
+      "old_id": "TC-07.16",
+      "new_id": "TC-07.12",
+      "description": "EvacuationHelipad.IsVaccineItemId rejects non-master vaccine items"
+    },
+    {
+      "row": 60,
+      "covers": "F-07B",
+      "level": "System",
+      "old_id": "TC-07.3",
+      "new_id": "TC-07.13",
+      "description": "Survivor solves vial measurement & thermal balance to synthesize Master Vaccine"
+    },
+    {
+      "row": 61,
+      "covers": "F-07B",
+      "level": "System",
+      "old_id": "TC-07.17",
+      "new_id": "TC-07.14",
+      "description": "Infected thermal sabotage shifts MG4 temperature vector & Survivor recalibrates"
+    },
+    {
+      "row": 62,
+      "covers": "F-08A",
+      "level": "Component",
+      "old_id": "TC-05.3",
+      "new_id": "TC-08.1",
+      "description": "PlayerStamina drains 20/s during sprint, triggers Exhausted at 0, locks below 20"
+    },
+    {
+      "row": 63,
+      "covers": "F-08A",
+      "level": "Component",
+      "old_id": "TC-05.4",
+      "new_id": "TC-08.2",
+      "description": "InventoryManager enforces 5-slot hotbar & 17-slot total capacity boundaries"
+    },
+    {
+      "row": 64,
+      "covers": "F-08A",
+      "level": "Component",
+      "old_id": "TC-05.5",
+      "new_id": "TC-08.3",
+      "description": "ElectricPistolBehavior enforces 4.0s stun, 25m range & 1.0s fire cooldown"
+    },
+    {
+      "row": 65,
+      "covers": "F-08A",
+      "level": "Integration",
+      "old_id": "TC-08.2",
+      "new_id": "TC-08.4",
+      "description": "ItemPickupInteractable blocks Infected role and full-inventory Survivors"
+    },
+    {
+      "row": 66,
+      "covers": "F-08A",
+      "level": "Integration",
+      "old_id": "TC-08.5",
+      "new_id": "TC-08.5",
+      "description": "ElectricPistolBehavior rejects firing at 0% battery and drains 100%->0% on shot"
+    },
+    {
+      "row": 67,
+      "covers": "F-08A",
+      "level": "System",
+      "old_id": "TC-08.1",
+      "new_id": "TC-08.6",
+      "description": "Survivor picks up 2x Medical Bandage and consumes to heal 60%->20% damage"
+    },
+    {
+      "row": 68,
+      "covers": "F-08A",
+      "level": "System",
+      "old_id": "TC-04.1",
+      "new_id": "TC-08.7",
+      "description": "Survivor & Infected kinematic locomotion speeds and world wall/floor collision"
+    },
+    {
+      "row": 69,
+      "covers": "F-08B",
+      "level": "Component",
+      "old_id": "TC-08.6",
+      "new_id": "TC-08.8",
+      "description": "Authority pickup lock awards item to first verified request timestamp only"
+    },
+    {
+      "row": 70,
+      "covers": "F-08B",
+      "level": "Component",
+      "old_id": "TC-08.7",
+      "new_id": "TC-08.9",
+      "description": "Spawn weight distribution normalizes positive weights and skips zero-weight items"
+    },
+    {
+      "row": 71,
+      "covers": "F-08B",
+      "level": "Component",
+      "old_id": "TC-08.8",
+      "new_id": "TC-08.10",
+      "description": "ItemPickupInteractable void-recovery snaps items below Y=-15m back to floor"
+    },
+    {
+      "row": 72,
+      "covers": "F-08B",
+      "level": "Integration",
+      "old_id": "TC-08.3",
+      "new_id": "TC-08.11",
+      "description": "Same-tick concurrent OnInteract on live NetworkObject (exposes DEF-MAJ-01)"
+    },
+    {
+      "row": 73,
+      "covers": "F-08B",
+      "level": "Integration",
+      "old_id": "TC-08.9",
+      "new_id": "TC-08.12",
+      "description": "Non-authority client cannot directly mutate InventoryManager NetworkArray"
+    },
+    {
+      "row": 74,
+      "covers": "F-08B",
+      "level": "System",
+      "old_id": "TC-08.10",
+      "new_id": "TC-08.13",
+      "description": "Host loads dynamic item spawn config from GET /api/admin/game/items on match start"
+    },
+    {
+      "row": 75,
+      "covers": "F-08B",
+      "level": "System",
+      "old_id": "TC-08.11",
+      "new_id": "TC-08.14",
+      "description": "Host falls back to bundled ScriptableObject spawn table when API is unreachable"
+    },
+    {
+      "row": 76,
+      "covers": "F-09",
+      "level": "Component",
+      "old_id": "TC-09.5",
+      "new_id": "TC-09.1",
+      "description": "EvacuationHelipad circular 7.0m radius & 3.5m height tolerance boundaries"
+    },
+    {
+      "row": 77,
+      "covers": "F-09",
+      "level": "Component",
+      "old_id": "TC-09.6",
+      "new_id": "TC-09.2",
+      "description": "MatchFlowManager EndMatch idempotency preserves first winning outcome"
+    },
+    {
+      "row": 78,
+      "covers": "F-09",
+      "level": "Component",
+      "old_id": "TC-09.7",
+      "new_id": "TC-09.3",
+      "description": "MatchResult and MatchEndReason network byte encodings match protocol"
+    },
+    {
+      "row": 79,
+      "covers": "F-09",
+      "level": "Integration",
+      "old_id": "TC-09.8",
+      "new_id": "TC-09.4",
+      "description": "TaskManager.SetSelectedHelipad rejects second helipad change once locked"
+    },
+    {
+      "row": 80,
+      "covers": "F-09",
+      "level": "Integration",
+      "old_id": "TC-09.9",
+      "new_id": "TC-09.5",
+      "description": "Evacuation defense timer pauses immediately when Master Vaccine leaves 7m zone"
+    },
+    {
+      "row": 81,
+      "covers": "F-09",
+      "level": "System",
+      "old_id": "TC-09.1",
+      "new_id": "TC-09.6",
+      "description": "Survivors defend helipad / extraction zone with Master Vaccine to ContainmentWin"
+    },
+    {
+      "row": 82,
+      "covers": "F-09",
+      "level": "System",
+      "old_id": "TC-09.2",
+      "new_id": "TC-09.7",
+      "description": "Match ends in OutbreakWin on all Survivors down or 900s match timer expiry"
+    },
+    {
+      "row": 83,
+      "covers": "F-10",
+      "level": "Component",
+      "old_id": "TC-10.3",
+      "new_id": "TC-10.1",
+      "description": "Disconnect & incapacitation failsafe drops carried Master Vaccine to valid floor"
+    },
+    {
+      "row": 84,
+      "covers": "F-10",
+      "level": "Component",
+      "old_id": "TC-10.4",
+      "new_id": "TC-10.2",
+      "description": "Acoustic NoiseManager distance attenuation formula clamps Intensity in [0,1]"
+    },
+    {
+      "row": 85,
+      "covers": "F-10",
+      "level": "Component",
+      "old_id": "TC-10.5",
+      "new_id": "TC-10.3",
+      "description": "RescueInteractable hold duration selects 5.0s basic revive vs 2.0s vaccine revive"
+    },
+    {
+      "row": 86,
+      "covers": "F-10",
+      "level": "Integration",
+      "old_id": "TC-10.6",
+      "new_id": "TC-10.4",
+      "description": "NoiseManager suppresses self-generated Infected noise & invalid <=0 radius"
+    },
+    {
+      "row": 87,
+      "covers": "F-10",
+      "level": "Integration",
+      "old_id": "TC-10.7",
+      "new_id": "TC-10.5",
+      "description": "PlayerState.Revive ignored when target is not Incapacitated or lacks authority"
+    },
+    {
+      "row": 88,
+      "covers": "F-10",
+      "level": "System",
+      "old_id": "TC-05.1",
+      "new_id": "TC-10.6",
+      "description": "Lethal viral damage triggers 30s Incapacitated state and teammate revives"
+    },
+    {
+      "row": 89,
+      "covers": "F-10",
+      "level": "System",
+      "old_id": "TC-10.1",
+      "new_id": "TC-10.7",
+      "description": "Unrevived Survivor converts into Infected; abrupt client/Host disconnect handled"
+    },
+    {
+      "row": 90,
+      "covers": "F-11A",
+      "level": "Component",
+      "old_id": "TC-11.4",
+      "new_id": "TC-11.1",
+      "description": "MemoryOtpStore issues 6-digit OTP, verifies constant-time, and consumes once"
+    },
+    {
+      "row": 91,
+      "covers": "F-11A",
+      "level": "Component",
+      "old_id": "TC-11.5",
+      "new_id": "TC-11.2",
+      "description": "MemoryOtpStore enforces 60s resend cooldown, 5-min TTL & 5-attempt brute-force lock"
+    },
+    {
+      "row": 92,
+      "covers": "F-11A",
+      "level": "Component",
+      "old_id": "TC-11.10",
+      "new_id": "TC-11.3",
+      "description": "AuthSecurityHelper validates email format, password [6..128], and username regex"
+    },
+    {
+      "row": 93,
+      "covers": "F-11A",
+      "level": "Integration",
+      "old_id": "TC-11.1",
+      "new_id": "TC-11.4",
+      "description": "Protected API endpoints reject missing, forged, banned, or stale-session tokens"
+    },
+    {
+      "row": 94,
+      "covers": "F-11A",
+      "level": "Integration",
+      "old_id": "TC-11.11",
+      "new_id": "TC-11.5",
+      "description": "Admin user-ban and Sentry log endpoints reject non-admin player role (HTTP 403)"
+    },
+    {
+      "row": 95,
+      "covers": "F-11A",
+      "level": "System",
+      "old_id": "TC-11.12",
+      "new_id": "TC-11.6",
+      "description": "User completes 2-step Email OTP registration and logs in to Main Menu"
+    },
+    {
+      "row": 96,
+      "covers": "F-11A",
+      "level": "System",
+      "old_id": "TC-11.7",
+      "new_id": "TC-11.7",
+      "description": "Login on Device B invalidates Device A activeSessionId and pushes WS kick"
+    },
+    {
+      "row": 97,
+      "covers": "F-11B",
+      "level": "Component",
+      "old_id": "TC-12.3",
+      "new_id": "TC-11.8",
+      "description": "MatchSubmissionValidator checks duration [0..1500s], matchId, and <=32 players"
+    },
+    {
+      "row": 98,
+      "covers": "F-11B",
+      "level": "Component",
+      "old_id": "TC-12.4",
+      "new_id": "TC-11.9",
+      "description": "MatchRewardCalculator awards 10 coins on Won and normalizes faction aliases"
+    },
+    {
+      "row": 99,
+      "covers": "F-11B",
+      "level": "Component",
+      "old_id": "TC-12.5",
+      "new_id": "TC-11.10",
+      "description": "GetParticipantUids filters guest accounts and deduplicates registered UIDs"
+    },
+    {
+      "row": 100,
+      "covers": "F-11B",
+      "level": "Integration",
+      "old_id": "TC-11.2",
+      "new_id": "TC-11.11",
+      "description": "Admin item config write endpoints reject anonymous/player callers while public GET works"
+    },
+    {
+      "row": 101,
+      "covers": "F-11B",
+      "level": "Integration",
+      "old_id": "TC-12.6",
+      "new_id": "TC-11.12",
+      "description": "POST /api/matches rejects unauthenticated submission and malformed match payload"
+    },
+    {
+      "row": 102,
+      "covers": "F-11B",
+      "level": "System",
+      "old_id": "TC-12.2",
+      "new_id": "TC-11.13",
+      "description": "Host persists completed match telemetry and Admin views match & Sentry logs"
+    },
+    {
+      "row": 103,
+      "covers": "F-11B",
+      "level": "System",
+      "old_id": "TC-12.7",
+      "new_id": "TC-11.14",
+      "description": "Match result client retries 3 times (1s->2s->4s) during transient API outage"
+    },
+    {
+      "row": 104,
+      "covers": "F-12",
+      "level": "Component",
+      "old_id": "TC-15.2",
+      "new_id": "TC-12.1",
+      "description": "PayOsSignatureHelper verifies sorted key=value HMAC-SHA256 webhook signature"
+    },
+    {
+      "row": 105,
+      "covers": "F-12",
+      "level": "Component",
+      "old_id": "TC-15.3",
+      "new_id": "TC-12.2",
+      "description": "PayOS PAID webhook idempotency prevents double coin credit on duplicate delivery"
+    },
+    {
+      "row": 106,
+      "covers": "F-12",
+      "level": "Component",
+      "old_id": "TC-15.4",
+      "new_id": "TC-12.3",
+      "description": "PayOS link creation enforces 5-minute TTL expiry and rejects unknown package ID"
+    },
+    {
+      "row": 107,
+      "covers": "F-12",
+      "level": "Integration",
+      "old_id": "TC-15.8",
+      "new_id": "TC-12.4",
+      "description": "PayOS webhook rejects forged HMAC-SHA256 signature with HTTP 400 and zero mutation"
+    },
+    {
+      "row": 108,
+      "covers": "F-12",
+      "level": "Integration",
+      "old_id": "TC-15.9",
+      "new_id": "TC-12.5",
+      "description": "Payment history & order status endpoints isolate user ownership & enforce Admin RBAC"
+    },
+    {
+      "row": 109,
+      "covers": "F-12",
+      "level": "System",
+      "old_id": "TC-15.10",
+      "new_id": "TC-12.6",
+      "description": "Player creates PayOS top-up link, webhook confirms PAID, and coins update live"
+    },
+    {
+      "row": 110,
+      "covers": "F-12",
+      "level": "System",
+      "old_id": "TC-15.11",
+      "new_id": "TC-12.7",
+      "description": "Admin reconciles delayed non-PAID PayOS order via Admin Portal reconciliation API"
+    },
+    {
+      "row": 111,
+      "covers": "F-13",
+      "level": "Component",
+      "old_id": "TC-15.5",
+      "new_id": "TC-13.1",
+      "description": "ShopController normalizes characterId (' ARIA '->'aria') & unlocks atomically"
+    },
+    {
+      "row": 112,
+      "covers": "F-13",
+      "level": "Component",
+      "old_id": "TC-15.6",
+      "new_id": "TC-13.2",
+      "description": "ShopPurchaseService & API block starter 'kane', duplicate items & concurrent clicks"
+    },
+    {
+      "row": 113,
+      "covers": "F-13",
+      "level": "Component",
+      "old_id": "TC-15.7",
+      "new_id": "TC-13.3",
+      "description": "Shop purchase enforces exact coin balance boundary (coins == price vs coins == price-1)"
+    },
+    {
+      "row": 114,
+      "covers": "F-13",
+      "level": "Integration",
+      "old_id": "TC-15.12",
+      "new_id": "TC-13.4",
+      "description": "Shop purchase & history endpoints return HTTP 401 for unauthenticated callers"
+    },
+    {
+      "row": 115,
+      "covers": "F-13",
+      "level": "Integration",
+      "old_id": "TC-15.13",
+      "new_id": "TC-13.5",
+      "description": "Admin thumbnail upload enforces 5 MB file size limit & role authorization"
+    },
+    {
+      "row": 116,
+      "covers": "F-13",
+      "level": "System",
+      "old_id": "TC-15.1",
+      "new_id": "TC-13.6",
+      "description": "Player browses Lobby Shop and unlocks character 'aria' and Map 2 using coins"
+    },
+    {
+      "row": 117,
+      "covers": "F-13",
+      "level": "System",
+      "old_id": "TC-15.14",
+      "new_id": "TC-13.7",
+      "description": "Admin updates shop catalog and connected game clients receive live WebSocket refresh"
+    },
+    {
+      "row": 118,
+      "covers": "F-14",
+      "level": "Component",
+      "old_id": "TC-14.2",
+      "new_id": "TC-14.1",
+      "description": "GeminiAiQuizService parses 4-option JSON and preserves answer across Fisher-Yates shuffle"
+    },
+    {
+      "row": 119,
+      "covers": "F-14",
+      "level": "Component",
+      "old_id": "TC-14.3",
+      "new_id": "TC-14.2",
+      "description": "GeminiAiQuizService deduplicates Vietnamese diacritic stems at Jaccard >= 0.70 boundary"
+    },
+    {
+      "row": 120,
+      "covers": "F-14",
+      "level": "Component",
+      "old_id": "TC-14.4",
+      "new_id": "TC-14.3",
+      "description": "TaskManager.GetEvacQuizQuestion wraps submissionIndex modulo 30-question pool"
+    },
+    {
+      "row": 121,
+      "covers": "F-14",
+      "level": "Integration",
+      "old_id": "TC-14.5",
+      "new_id": "TC-14.4",
+      "description": "EducationalController rejects >5 MB study PDF and OFF_TOPIC / INAPPROPRIATE content"
+    },
+    {
+      "row": 122,
+      "covers": "F-14",
+      "level": "Integration",
+      "old_id": "TC-14.6",
+      "new_id": "TC-14.5",
+      "description": "TaskManager.RPC_SubmitQuizAnswer rejects out-of-order replay & non-holder callers"
+    },
+    {
+      "row": 123,
+      "covers": "F-14",
+      "level": "System",
+      "old_id": "TC-14.1",
+      "new_id": "TC-14.6",
+      "description": "Survivor uses Knowledge Terminal & Evacuation Quiz Tablet (-10s/+10s defense timer)"
+    },
+    {
+      "row": 124,
+      "covers": "F-14",
+      "level": "System",
+      "old_id": "TC-14.7",
+      "new_id": "TC-14.7",
+      "description": "GeminiAiQuizService falls back to pre-seeded pool when Gemini API returns 503/timeout"
+    },
+    {
+      "row": 125,
+      "covers": "F-15",
+      "level": "Component",
+      "old_id": "TC-16.3",
+      "new_id": "TC-15.1",
+      "description": "QuizBattleRules & Controller award BP/XP with streak multiplier on 15s quiz cards"
+    },
+    {
+      "row": 126,
+      "covers": "F-15",
+      "level": "Component",
+      "old_id": "TC-16.4",
+      "new_id": "TC-15.2",
+      "description": "QuizBattleController enforces MaxTrainingQueue=5, MaxUnitsPerSide=8 & turret<=age"
+    },
+    {
+      "row": 127,
+      "covers": "F-15",
+      "level": "Component",
+      "old_id": "TC-16.5",
+      "new_id": "TC-15.3",
+      "description": "QuizBattleDocumentUploadPanel client file-extension whitelist check (exposes DEF-MAJ-02)"
+    },
+    {
+      "row": 128,
+      "covers": "F-15",
+      "level": "Integration",
+      "old_id": "TC-16.6",
+      "new_id": "TC-15.4",
+      "description": "Study document quiz generation endpoint rejects unauthenticated requests (HTTP 401)"
+    },
+    {
+      "row": 129,
+      "covers": "F-15",
+      "level": "Integration",
+      "old_id": "TC-16.7",
+      "new_id": "TC-15.5",
+      "description": "QuizBattle 1v1 PvP room caps matchmaking at 2 players & syncs combat actions"
+    },
+    {
+      "row": 130,
+      "covers": "F-15",
+      "level": "System",
+      "old_id": "TC-16.1",
+      "new_id": "TC-15.6",
+      "description": "Player launches 2D Quiz Battle vs Bot, deploys units, evolves age & destroys enemy base"
+    },
+    {
+      "row": 131,
+      "covers": "F-15",
+      "level": "System",
+      "old_id": "TC-16.2",
+      "new_id": "TC-15.7",
+      "description": "Player uploads study document in Quiz Battle (>5MB rejected; .exe logged DEF-MAJ-02)"
+    },
+    {
+      "row": 132,
+      "covers": "WF-01",
+      "level": "System",
+      "old_id": "TC-E2E.01",
+      "new_id": "TC-16.1",
+      "description": "End-to-End WF-01 Full Match Lifecycle: Role Assign -> Puzzles/Sabotage -> Extraction Win"
+    },
+    {
+      "row": 133,
+      "covers": "WF-02",
+      "level": "System",
+      "old_id": "TC-E2E.02",
+      "new_id": "TC-16.2",
+      "description": "End-to-End WF-02 Account, Tactical Access, Economy & Telemetry Lifecycle"
+    },
+    {
+      "row": 134,
+      "covers": "TR-01",
+      "level": "Integration",
+      "old_id": "TC-17.1",
+      "new_id": "TC-17.1",
+      "description": "TR-01 Survivor: Alive -> Incapacitated at 100% viral damage (30s timer); ignored if already down"
+    },
+    {
+      "row": 135,
+      "covers": "TR-02",
+      "level": "Integration",
+      "old_id": "TC-17.2",
+      "new_id": "TC-17.2",
+      "description": "TR-02 Survivor: Incapacitated -> Alive on Revive(70%); rejected when already Alive"
+    },
+    {
+      "row": 136,
+      "covers": "TR-03",
+      "level": "Integration",
+      "old_id": "TC-17.3",
+      "new_id": "TC-17.3",
+      "description": "TR-03 Survivor: Incapacitated -> Infected role on 30s expiry; irreversible conversion"
+    },
+    {
+      "row": 137,
+      "covers": "TR-04",
+      "level": "Integration",
+      "old_id": "TC-17.4",
+      "new_id": "TC-17.4",
+      "description": "TR-04 VaccineCarrier: Alive -> Incapacitated forcibly drops Master Vaccine to floor"
+    },
+    {
+      "row": 138,
+      "covers": "TR-05",
+      "level": "Integration",
+      "old_id": "TC-17.5",
+      "new_id": "TC-17.5",
+      "description": "TR-05 HelipadZone: Inbound/Defending -> Contested flag when Infected enters 7m zone"
+    },
+    {
+      "row": 139,
+      "covers": "TR-06",
+      "level": "Integration",
+      "old_id": "TC-17.6",
+      "new_id": "TC-17.6",
+      "description": "TR-06 HelipadZone: Contested -> Clear when Infected exits & pause when Vaccine leaves; double-clear no-op"
+    },
+    {
+      "row": 140,
+      "covers": "TR-07",
+      "level": "Integration",
+      "old_id": "TC-17.7",
+      "new_id": "TC-17.7",
+      "description": "TR-07 MatchAct: Act1_Power -> Act2_Labs only when all mandatory power tasks complete"
+    },
+    {
+      "row": 141,
+      "covers": "TR-08",
+      "level": "Integration",
+      "old_id": "TC-17.8",
+      "new_id": "TC-17.8",
+      "description": "TR-08 MatchAct: Act2_Labs -> Act3_Vaccine after Cold Storage, Docs & 3-round Vault Keypad"
+    },
+    {
+      "row": 142,
+      "covers": "TR-09",
+      "level": "Integration",
+      "old_id": "TC-17.9",
+      "new_id": "TC-17.9",
+      "description": "TR-09 MatchAct: Act3_Vaccine -> Evacuation (ChoosingHelipad 30s) upon Master Vaccine synthesis"
+    },
+    {
+      "row": 143,
+      "covers": "TR-10",
+      "level": "Integration",
+      "old_id": "TC-17.10",
+      "new_id": "TC-17.10",
+      "description": "TR-10 Match: Extraction/Boarding -> Ended (ContainmentWin); late OutbreakWin call rejected"
+    },
+    {
+      "row": 144,
+      "covers": "TR-11",
+      "level": "Integration",
+      "old_id": "TC-17.11",
+      "new_id": "TC-17.11",
+      "description": "TR-11 Match: Playing -> Ended (OutbreakWin) on AllSurvivorsDown or TimeUp; terminal state locked"
+    },
+    {
+      "row": 145,
+      "covers": "TR-12",
+      "level": "Integration",
+      "old_id": "TC-17.12",
+      "new_id": "TC-17.12",
+      "description": "TR-12 OtpRecord: Issued -> Consumed on valid verify; Consumed -> Consumed replay rejected"
+    },
+    {
+      "row": 146,
+      "covers": "TR-13",
+      "level": "Integration",
+      "old_id": "TC-17.13",
+      "new_id": "TC-17.13",
+      "description": "TR-13 OtpRecord: Issued -> Expired (5m TTL) and Issued -> Invalidated (5 wrong tries)"
+    },
+    {
+      "row": 147,
+      "covers": "TR-14",
+      "level": "Integration",
+      "old_id": "TC-17.14",
+      "new_id": "TC-17.14",
+      "description": "TR-14 UserSession: Active(sess-1) -> Invalidated on Device B login; stale sess-1 rejected (401)"
+    },
+    {
+      "row": 148,
+      "covers": "TR-15",
+      "level": "Integration",
+      "old_id": "TC-17.15",
+      "new_id": "TC-17.15",
+      "description": "TR-15 BioAutoDoor: Open -> Closed(45s) -> Cooldown(15s) -> Open; forbidden closed/unpowered lock rejected"
+    },
+    {
+      "row": 149,
+      "covers": "TR-16",
+      "level": "Integration",
+      "old_id": "TC-17.16",
+      "new_id": "TC-17.16",
+      "description": "TR-16 PaymentOrder: PENDING -> PAID / EXPIRED / CANCELLED; forbidden terminal transitions rejected"
+    },
+    {
+      "row": 150,
+      "covers": "NFR-01",
+      "level": "System",
+      "old_id": "TC-06.4",
+      "new_id": "TC-18.1",
+      "description": "NFR-01 Frame rate stability on GTX 1050 Ti / i5-8400 / 8GB RAM baseline (>=60 Avg, >=45 1% Low)"
+    },
+    {
+      "row": 151,
+      "covers": "NFR-02",
+      "level": "System",
+      "old_id": "TC-18.1",
+      "new_id": "TC-18.2",
+      "description": "NFR-02 Deterministic 60 ticks/s simulation consistency across full match session"
+    },
+    {
+      "row": 152,
+      "covers": "NFR-03",
+      "level": "System",
+      "old_id": "TC-01.2",
+      "new_id": "TC-18.3",
+      "description": "NFR-03 Round-trip network latency <= 100 ms per client on Singapore Relay"
+    },
+    {
+      "row": 153,
+      "covers": "NFR-04",
+      "level": "System",
+      "old_id": "TC-18.2",
+      "new_id": "TC-18.4",
+      "description": "NFR-04 Per-client network bandwidth <= 80 KB/s during 4-6 player match"
+    },
+    {
+      "row": 154,
+      "covers": "NFR-05",
+      "level": "System",
+      "old_id": "TC-10.2",
+      "new_id": "TC-18.5",
+      "description": "NFR-05 Host migration / session failover recovery within <= 5.0 seconds"
+    },
+    {
+      "row": 155,
+      "covers": "NFR-06",
+      "level": "System",
+      "old_id": "TC-11.3",
+      "new_id": "TC-18.6",
+      "description": "NFR-06 Match result persistence 100% delivered within 3 exponential-backoff retries"
+    },
+    {
+      "row": 156,
+      "covers": "NFR-07",
+      "level": "System",
+      "old_id": "TC-18.3",
+      "new_id": "TC-18.7",
+      "description": "NFR-07 100% unauthorized client [Networked] mutations blocked/rolled back within 1 tick"
+    },
+    {
+      "row": 157,
+      "covers": "NFR-08",
+      "level": "System",
+      "old_id": "TC-18.4",
+      "new_id": "TC-18.8",
+      "description": "NFR-08 100% protected REST endpoints return HTTP 401 without valid Firebase Bearer/Session"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+using OUTBREAK.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -20,6 +21,7 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         [Header("Visual Elements")]
         public Image pipeImage;
         private Transform visualContainer;
+        private Image kitPipeImage;
         private Image armUp;
         private Image armRight;
         private Image armDown;
@@ -194,6 +196,15 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         {
             EnsureVisuals();
 
+            var theme = OutbreakUITheme.Load();
+            if (theme != null && theme.pipeStraightOff != null && visualContainer != null)
+            {
+                if (TryApplyKitPipeVisual(theme))
+                    return;
+            }
+
+            if (kitPipeImage != null) kitPipeImage.gameObject.SetActive(false);
+
             // Xác định màu
             Color mainColor = defaultColor;
             if (isPowered) mainColor = poweredColor;
@@ -262,6 +273,106 @@ namespace Outbreak.Interaction.GeneratorPuzzle
         {
             isPowered = powered;
             UpdateVisual();
+        }
+
+        private bool TryApplyKitPipeVisual(OutbreakUITheme theme)
+        {
+            Sprite spr = null;
+            float angleZ = 0f;
+
+            if (isStartPoint && theme.pipeIn != null)
+            {
+                // 0 deg = down
+                spr = theme.pipeIn;
+                if (exitDown) angleZ = 0f;
+                else if (exitRight) angleZ = 90f;
+                else if (exitUp) angleZ = 180f;
+                else if (exitLeft) angleZ = -90f;
+            }
+            else if (isEndPoint && theme.pipeOut != null)
+            {
+                // 0 deg = up
+                spr = theme.pipeOut;
+                if (exitUp) angleZ = 0f;
+                else if (exitRight) angleZ = -90f;
+                else if (exitDown) angleZ = 180f;
+                else if (exitLeft) angleZ = 90f;
+            }
+            else
+            {
+                int exits = (exitUp ? 1 : 0) + (exitRight ? 1 : 0) + (exitDown ? 1 : 0) + (exitLeft ? 1 : 0);
+                if (exits == 2)
+                {
+                    if (exitLeft && exitRight)
+                    {
+                        spr = isPowered ? theme.pipeStraightOn : theme.pipeStraightOff;
+                        angleZ = 0f;
+                    }
+                    else if (exitUp && exitDown)
+                    {
+                        spr = isPowered ? theme.pipeStraightOn : theme.pipeStraightOff;
+                        angleZ = 90f;
+                    }
+                    else
+                    {
+                        // Elbow 0 deg = right-down
+                        spr = isPowered ? theme.pipeElbowOn : theme.pipeElbowOff;
+                        if (exitRight && exitDown) angleZ = 0f;
+                        else if (exitUp && exitRight) angleZ = 90f;
+                        else if (exitLeft && exitUp) angleZ = 180f;
+                        else if (exitDown && exitLeft) angleZ = -90f;
+                    }
+                }
+                else if (exits == 3)
+                {
+                    // Tee 0 deg = left-right-up (!exitDown)
+                    spr = isPowered ? theme.pipeTeeOn : theme.pipeTeeOff;
+                    if (!exitDown) angleZ = 0f;
+                    else if (!exitLeft) angleZ = -90f;
+                    else if (!exitUp) angleZ = 180f;
+                    else if (!exitRight) angleZ = 90f;
+                }
+            }
+
+            if (spr == null) return false;
+
+            if (kitPipeImage == null)
+            {
+                Transform existing = visualContainer.Find("KitPipeSprite");
+                GameObject go = existing != null ? existing.gameObject : new GameObject("KitPipeSprite", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(visualContainer, false);
+                var rt = go.GetComponent<RectTransform>();
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+                kitPipeImage = go.GetComponent<Image>();
+                kitPipeImage.raycastTarget = false;
+            }
+
+            kitPipeImage.gameObject.SetActive(true);
+            kitPipeImage.sprite = spr;
+            kitPipeImage.type = Image.Type.Simple;
+            kitPipeImage.preserveAspect = false;
+            kitPipeImage.color = Color.white;
+            kitPipeImage.rectTransform.localEulerAngles = new Vector3(0f, 0f, angleZ);
+
+            // Hide legacy blocky rectangles & legacy text
+            if (armUp != null) armUp.gameObject.SetActive(false);
+            if (armRight != null) armRight.gameObject.SetActive(false);
+            if (armDown != null) armDown.gameObject.SetActive(false);
+            if (armLeft != null) armLeft.gameObject.SetActive(false);
+            if (centerNode != null) centerNode.gameObject.SetActive(false);
+            if (markerText != null) markerText.gameObject.SetActive(false);
+
+            if (pipeImage != null && theme.tile != null)
+            {
+                pipeImage.sprite = theme.tile;
+                pipeImage.type = Image.Type.Sliced;
+                pipeImage.color = Color.white;
+            }
+
+            return true;
         }
     }
 }

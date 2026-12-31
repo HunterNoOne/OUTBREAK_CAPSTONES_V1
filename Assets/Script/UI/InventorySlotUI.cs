@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
 using Outbreak.Inventory;
+using OUTBREAK.UI;
 
 namespace Outbreak.UI
 {
@@ -40,12 +41,12 @@ namespace Outbreak.UI
         private ItemData _currentData;
         public ItemData CurrentData => _currentData;
 
-        // Design System Palette Tokens
-        private static readonly Color TokenTextPrimary   = new Color(0.863f, 0.898f, 0.922f, 1.00f); // #DCE5EB
-        private static readonly Color TokenTextSecondary = new Color(0.518f, 0.573f, 0.651f, 1.00f); // #8492A6
-        private static readonly Color TokenAccentActive  = new Color(0.145f, 0.851f, 0.804f, 1.00f); // #25D9CD
-        private static readonly Color TokenBorderDefault = new Color(0.118f, 0.161f, 0.231f, 0.40f); // #1E293B (40%)
-        private static readonly Color TokenBorderEmpty   = new Color(0.118f, 0.161f, 0.231f, 0.15f); // #1E293B (15%)
+        // Design System Palette Tokens (UI_Kit)
+        private static readonly Color TokenTextPrimary   = new Color32(0xE8, 0xE4, 0xD8, 0xFF); // #E8E4D8
+        private static readonly Color TokenTextSecondary = new Color32(0x9A, 0xA0, 0xA6, 0xFF); // #9AA0A6
+        private static readonly Color TokenAccentActive  = new Color32(0xE0, 0xA8, 0x2E, 0xFF); // #E0A82E Amber
+        private static readonly Color TokenBorderDefault = new Color(0f, 0f, 0f, 0f);
+        private static readonly Color TokenBorderEmpty   = new Color(0f, 0f, 0f, 0f);
 
         private bool _isSelected = false;
         private bool _isHovered = false;
@@ -54,17 +55,24 @@ namespace Outbreak.UI
         {
             EnsureSlotVisualElements();
 
-            // Tự động gán Sprite kính mờ Sci-Fi chuẩn nếu Inspector chưa gán
+            // Load UI_Kit slot sprites from OutbreakUITheme
+            var theme = OutbreakUITheme.Load();
+            if (theme != null)
+            {
+                if (theme.slot != null) sprNormal = theme.slot;
+                if (theme.slotSelected != null)
+                {
+                    sprSelected = theme.slotSelected;
+                    sprHover = theme.slotSelected;
+                }
+            }
             if (sprNormal == null) sprNormal = Resources.Load<Sprite>("UI/spr_panel_slot_slate");
             if (sprSelected == null) sprSelected = Resources.Load<Sprite>("UI/spr_panel_slot_cyan");
             if (sprHover == null) sprHover = Resources.Load<Sprite>("UI/spr_panel_slot_orange");
 
-            // Chuyển Outline sang viền mảnh 1px chuẩn Design System
+            // Disable legacy Outline glow so UI_Kit 9-slice slot border stays clean
             var outline = GetComponent<Outline>();
-            if (outline == null) outline = gameObject.AddComponent<Outline>();
-            outline.enabled = true;
-            outline.effectDistance = new Vector2(1f, -1f);
-            outline.effectColor = TokenBorderEmpty;
+            if (outline != null) outline.enabled = false;
 
             // Ẩn text tên đồ in đè lên icon (tên đồ sẽ hiện rõ ràng ở Tooltip khi hover chuột)
             if (slotNameText != null)

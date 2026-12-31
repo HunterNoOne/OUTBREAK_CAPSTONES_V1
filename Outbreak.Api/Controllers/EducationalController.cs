@@ -10,18 +10,15 @@ namespace Outbreak.Api.Controllers;
 public class EducationalController : ControllerBase
 {
     private readonly EducationalService _service;
-    private readonly IAiQuizService _aiQuiz;
     private readonly IRequestAuthenticator _authenticator;
     private readonly ILogger<EducationalController> _logger;
 
     public EducationalController(
         EducationalService service,
-        IAiQuizService aiQuiz,
         IRequestAuthenticator authenticator,
         ILogger<EducationalController> logger)
     {
         _service = service;
-        _aiQuiz = aiQuiz;
         _authenticator = authenticator;
         _logger = logger;
     }
@@ -38,68 +35,6 @@ public class EducationalController : ControllerBase
             category, count, useAi);
 
         var session = await _service.GetSessionAsync(category, useAi);
-        return Ok(session);
-    }
-
-    public sealed record DocumentQuizRequest(string? Subject, string? DocumentText, string? PdfBase64, int Count = 12);
-
-    private static string NormalizeStudySubject(string? raw) => (raw ?? string.Empty).Trim().ToLowerInvariant() switch
-    {
-        "it" or "cntt" => "it",
-        "english" or "en" => "english",
-        _ => "health"
-    };
-
-    [HttpPost("quiz/from-document")]
-    [ProducesResponseType(typeof(QuizSessionDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GenerateQuizFromDocument([FromBody] DocumentQuizRequest request, CancellationToken ct)
-    {
-        string? uid = await _authenticator.AuthenticateAsync(Request);
-        if (string.IsNullOrWhiteSpace(uid))
-            return Unauthorized(new { error = "Sign in required to save personal study quizzes." });
-
-        bool hasText = !string.IsNullOrWhiteSpace(request.DocumentText);
-        bool hasPdf = !string.IsNullOrWhiteSpace(request.PdfBase64);
-        if (!hasText && !hasPdf)
-            return BadRequest(new { error = "Please provide document text or a PDF file." });
-
-        if (hasPdf && request.PdfBase64!.Length > 7_000_000) // ~5 MB binary
-            return BadRequest(new { error = "PDF file is too large (max 5 MB)." });
-
-        string subject = NormalizeStudySubject(request.Subject);
-        int count = Math.Clamp(request.Count, 5, 20);
-        var (questions, rejectionReason) = await _aiQuiz.GenerateFromDocumentAsync(request.DocumentText, request.PdfBase64, subject, count, ct);
-
-        if (!string.IsNullOrEmpty(rejectionReason))
-        {
-            string msg = rejectionReason == "OFF_TOPIC"
-                ? "Document does not match the selected subject (IT / English / Health)."
-                : "Document contains inappropriate or unsafe content.";
-            return BadRequest(new { error = msg, code = rejectionReason });
-        }
-
-        if (questions is null or { Length: 0 })
-            return StatusCode(StatusCodes.Status502BadGateway, new { error = "AI could not generate questions from this document." });
-
-        await _service.SaveUserStudyQuestionsAsync(uid, subject, questions, ct);
-
-        string sessionId = $"doc_{subject}_{Guid.NewGuid():N}";
-        return Ok(new QuizSessionDto(sessionId, questions, AiGenerated: true));
-    }
-
-    [HttpGet("quiz/my-study")]
-    [ProducesResponseType(typeof(QuizSessionDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetMyStudyQuiz([FromQuery] string? subject = "health", [FromQuery] int count = 20, CancellationToken ct = default)
-    {
-        string? uid = await _authenticator.AuthenticateAsync(Request);
-        if (string.IsNullOrWhiteSpace(uid))
-            return Unauthorized(new { error = "Sign in required to load personal study quizzes." });
-
-        string normalized = NormalizeStudySubject(subject);
-        var session = await _service.GetUserStudySessionAsync(uid, normalized, Math.Clamp(count, 1, 30), ct);
         return Ok(session);
     }
 

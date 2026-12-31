@@ -313,7 +313,7 @@ public partial class ApiManager : MonoBehaviour
             if (profile.isBanned)
             {
                 Debug.LogWarning($"[ApiManager] Login blocked: uid={profile.uid} is banned.");
-                return (false, "Tài khoản này đã bị khóa.", null);
+                return (false, "Your account has been banned", null);
             }
             GameSession.CurrentUser = profile;
             GameSession.FirebaseIdToken = loginData.idToken;

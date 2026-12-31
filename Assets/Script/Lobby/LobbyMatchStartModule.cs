@@ -326,7 +326,7 @@ namespace OUTBREAK.Lobby
                 else if (isHost)
                     desiredLabel = isMap2Locked
                         ? "MAP 2 LOCKED (NOT BOUGHT YET)"
-                        : (allClientsReady ? "START MATCH" : "WAITING PLAYER READY...");
+                        : (allClientsReady ? "START" : "WAITING PLAYER READY...");
                 else
                     desiredLabel = IsClientReady ? "CANCEL" : "READY";
 

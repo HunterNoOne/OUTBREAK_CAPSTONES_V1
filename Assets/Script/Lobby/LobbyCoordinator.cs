@@ -194,15 +194,26 @@ namespace OUTBREAK.Lobby
                    || IsHistoryModalOpen;
         }
 
+        public void ShowPreRoomPanel()
+        {
+            if (panelPreRoom != null) panelPreRoom.SetActive(true);
+        }
+
+        public void ReturnToMainMenu()
+        {
+            if (IsInRoom) return;
+            var mainMenu = FindFirstObjectByType<LobbyMainMenuPanel>(FindObjectsInactive.Include);
+            if (mainMenu == null) return;
+            if (panelPreRoom != null) panelPreRoom.SetActive(false);
+            mainMenu.gameObject.SetActive(true);
+        }
+
         public void SetPanelsHiddenForModal(bool hidden)
         {
-            var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
-            var modeSelect = FindFirstObjectByType<QuizBattle.QuizBattleModeSelectModal>(FindObjectsInactive.Include);
-
+            var mainMenu = FindFirstObjectByType<LobbyMainMenuPanel>(FindObjectsInactive.Include);
             if (hidden)
             {
                 if (mainMenu != null) mainMenu.gameObject.SetActive(false);
-                if (modeSelect != null) modeSelect.gameObject.SetActive(false);
                 if (panelPreRoom != null) panelPreRoom.SetActive(false);
                 if (panelInRoom != null) panelInRoom.SetActive(false);
                 return;
@@ -262,27 +273,20 @@ namespace OUTBREAK.Lobby
             IsHost = isHost;
             CurrentRoomCode = roomCode;
 
-            var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
-            var modeSelect = FindFirstObjectByType<QuizBattle.QuizBattleModeSelectModal>(FindObjectsInactive.Include);
-
+            var mainMenu = FindFirstObjectByType<LobbyMainMenuPanel>(FindObjectsInactive.Include);
             if (inRoom)
             {
                 if (mainMenu != null) mainMenu.gameObject.SetActive(false);
-                if (modeSelect != null) modeSelect.gameObject.SetActive(false);
                 if (panelPreRoom != null) panelPreRoom.SetActive(false);
             }
-            else
+            else if (mainMenu != null)
             {
-                if (mainMenu != null)
-                {
-                    mainMenu.gameObject.SetActive(true);
-                    if (modeSelect != null) modeSelect.gameObject.SetActive(false);
-                    if (panelPreRoom != null) panelPreRoom.SetActive(false);
-                }
-                else if (panelPreRoom != null)
-                {
-                    panelPreRoom.SetActive(true);
-                }
+                mainMenu.gameObject.SetActive(true);
+                if (panelPreRoom != null) panelPreRoom.SetActive(false);
+            }
+            else if (panelPreRoom != null)
+            {
+                panelPreRoom.SetActive(true);
             }
             if (panelInRoom != null) panelInRoom.SetActive(inRoom);
 
@@ -758,7 +762,7 @@ namespace OUTBREAK.Lobby
 
             if (!IsInRoom && panelPreRoom != null && panelPreRoom.activeSelf)
             {
-                var mainMenu = FindFirstObjectByType<QuizBattle.LobbyMainMenuPanel>(FindObjectsInactive.Include);
+                var mainMenu = FindFirstObjectByType<LobbyMainMenuPanel>(FindObjectsInactive.Include);
                 if (mainMenu != null)
                 {
                     panelPreRoom.SetActive(false);
@@ -766,12 +770,6 @@ namespace OUTBREAK.Lobby
                 }
                 return;
             }
-
-            var modeSelect = FindFirstObjectByType<QuizBattle.QuizBattleModeSelectModal>(FindObjectsInactive.Include);
-            if (modeSelect != null && modeSelect.gameObject.activeInHierarchy) return;
-
-            var quizBattle = FindFirstObjectByType<QuizBattle.QuizBattleController>(FindObjectsInactive.Include);
-            if (quizBattle != null && quizBattle.gameObject.activeInHierarchy) return;
 
             if (IsShopModalOpen || IsHistoryModalOpen || (nicknameModal != null && nicknameModal.gameObject.activeSelf))
                 return;

@@ -1,3 +1,4 @@
+using OUTBREAK.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -79,8 +80,8 @@ namespace Outbreak.Game
         private Button _resetThermalButton;
         private Button _repairSabotageButton;
 
-        private static readonly Color LiquidOrange = new Color(0.87f, 0.53f, 0.22f, 1f);
-        private static readonly Color LiquidReadyGreen = new Color(0.16f, 0.68f, 0.50f, 1f);
+        private static readonly Color LiquidOrange = new Color32(0xE0, 0xA8, 0x2E, 0xFF); // UI_Kit Amber #E0A82E
+        private static readonly Color LiquidReadyGreen = new Color32(0x5B, 0xAA, 0x5A, 0xFF); // UI_Kit Green #5BAA5A
         private static readonly Color BorderDefault = new Color(0.28f, 0.32f, 0.34f, 1f);
         private static readonly Color BorderSelected = new Color(0.08f, 0.62f, 0.52f, 1f);
         private static readonly Color HighRed = new Color(0.84f, 0.27f, 0.25f, 1f);
@@ -102,8 +103,11 @@ namespace Outbreak.Game
             EnsureMg4Layout();
         }
 
+        private readonly System.Collections.Generic.List<Canvas> _hiddenCanvases = new System.Collections.Generic.List<Canvas>();
+
         private void OnDisable()
         {
+            RestoreHiddenHUDs();
             if (_paperCardRoot != null) _paperCardRoot.SetActive(false);
         }
 
@@ -150,6 +154,181 @@ namespace Outbreak.Game
 
             BuildDynamicPaperCard(panel);
             BuildMg4SynthesisView(panel);
+            ApplyOutbreakUIKitTheme(panel);
+        }
+
+        private void ApplyOutbreakUIKitTheme(Transform panel)
+        {
+            var theme = OutbreakUITheme.Load();
+            if (theme == null || panel == null) return;
+
+            var panelImg = panel.GetComponent<Image>();
+            if (panelImg != null && theme.panel != null)
+            {
+                panelImg.sprite = theme.panel;
+                panelImg.type = Image.Type.Sliced;
+                panelImg.color = Color.white;
+            }
+
+            foreach (var outline in panel.GetComponentsInChildren<Outline>(true))
+            {
+                outline.enabled = false;
+            }
+
+            foreach (var btn in panel.GetComponentsInChildren<Button>(true))
+            {
+                if (btn == null) continue;
+                var img = btn.GetComponent<Image>();
+                if (img == null) continue;
+
+                string n = btn.name.ToLowerInvariant();
+                string lbl = btn.GetComponentInChildren<TextMeshProUGUI>(true)?.text?.ToLowerInvariant() ?? "";
+                if (n.Contains("vial") && !n.Contains("reset") && !n.Contains("insert")) continue;
+
+                if (btn == closeButton || n.Contains("close") || lbl.Contains("close"))
+                {
+                    theme.ApplyDangerButton(btn, img);
+                    foreach (var t in btn.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    {
+                        t.gameObject.SetActive(true);
+                        if (string.IsNullOrWhiteSpace(t.text)) t.text = "CLOSE (ESC)";
+                        t.font = theme.fontHeading;
+                        t.fontStyle = FontStyles.Bold;
+                        t.color = theme.colorText;
+                    }
+                }
+                else if (n.Contains("reset") || lbl.Contains("reset"))
+                {
+                    theme.ApplyNormalButton(btn, img);
+                    foreach (var t in btn.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    {
+                        t.font = theme.fontHeading;
+                        t.fontStyle = FontStyles.Bold;
+                        t.color = theme.colorText;
+                    }
+                }
+                else
+                {
+                    theme.ApplyPrimaryButton(btn, img);
+                    foreach (var t in btn.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    {
+                        t.font = theme.fontHeading;
+                        t.fontStyle = FontStyles.Bold;
+                        t.color = theme.colorTextDark;
+                    }
+                }
+            }
+
+            // Style the 3 lab vials as recessed dark tubes (screen.png) + crisp ml labels
+            if (_vialBorderImages != null)
+            {
+                for (int i = 0; i < _vialBorderImages.Length; i++)
+                {
+                    if (_vialBorderImages[i] != null && theme.screen != null)
+                    {
+                        _vialBorderImages[i].sprite = theme.screen;
+                        _vialBorderImages[i].type = Image.Type.Sliced;
+                        _vialBorderImages[i].color = Color.white;
+                    }
+                    if (_vialFillImages != null && i < _vialFillImages.Length && _vialFillImages[i] != null && theme.barFillStamina != null)
+                    {
+                        _vialFillImages[i].sprite = theme.barFillStamina;
+                        _vialFillImages[i].type = Image.Type.Sliced;
+                    }
+                }
+            }
+            if (_vialVolumeTexts != null)
+            {
+                for (int i = 0; i < _vialVolumeTexts.Length; i++)
+                {
+                    if (_vialVolumeTexts[i] != null)
+                    {
+                        _vialVolumeTexts[i].font = theme.fontHeading;
+                        _vialVolumeTexts[i].fontStyle = FontStyles.Bold;
+                        _vialVolumeTexts[i].color = theme.colorPrimary;
+                    }
+                }
+            }
+
+            foreach (var img in panel.GetComponentsInChildren<Image>(true))
+            {
+                if (img == null || img.transform == panel) continue;
+                if (img.GetComponent<Button>() != null) continue;
+                string n = img.name.ToLowerInvariant();
+                if (n.Contains("liquid") || n.Contains("fill")) continue;
+
+                // Bright cream/white paper cards -> dark UI_Kit screen/card
+                if (img.color.a > 0.5f && img.color.r > 0.7f && img.color.g > 0.7f && img.color.b > 0.6f)
+                {
+                    Sprite target = (n.Contains("hint") || n.Contains("clue") || n.Contains("scroll"))
+                        ? theme.screen
+                        : theme.card;
+                    if (target != null)
+                    {
+                        img.sprite = target;
+                        img.type = Image.Type.Sliced;
+                        img.color = Color.white;
+                    }
+                }
+            }
+
+            foreach (var tmp in panel.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                if (tmp == null) continue;
+                if (tmp.GetComponentInParent<Button>() != null) continue;
+
+                string txt = (tmp.text ?? "").ToLowerInvariant();
+                if (tmp == titleText || txt.Contains("mg4") || txt.Contains("puzzle"))
+                {
+                    tmp.font = theme.fontHeading;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.color = theme.colorPrimary;
+                }
+                else if (tmp == statusText || txt.Contains("step "))
+                {
+                    tmp.font = theme.fontHeading;
+                    tmp.color = theme.colorText;
+                }
+                else
+                {
+                    tmp.font = theme.fontBody;
+                    if (tmp.color.r < 0.55f && tmp.color.g < 0.55f && tmp.color.b < 0.55f)
+                    {
+                        tmp.color = theme.colorText;
+                    }
+                }
+            }
+        }
+
+        private void HideOtherHUDsExceptVitals()
+        {
+            RestoreHiddenHUDs();
+            Canvas myCanvas = GetComponentInParent<Canvas>();
+            var allCanvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            foreach (var c in allCanvases)
+            {
+                if (c == null || !c.enabled || c == myCanvas) continue;
+                if (c.renderMode == RenderMode.WorldSpace) continue;
+
+                string n = c.name.ToLowerInvariant();
+                // Keep Health & Stamina HUD visible
+                if (n.Contains("stamina") || n.Contains("health") || n.Contains("vital") ||
+                    n.Contains("playerstatus") || n.Contains("playercondition") || n.Contains("stun"))
+                    continue;
+
+                c.enabled = false;
+                _hiddenCanvases.Add(c);
+            }
+        }
+
+        private void RestoreHiddenHUDs()
+        {
+            for (int i = 0; i < _hiddenCanvases.Count; i++)
+            {
+                if (_hiddenCanvases[i] != null)
+                    _hiddenCanvases[i].enabled = true;
+            }
+            _hiddenCanvases.Clear();
         }
 
         private void BuildDynamicPaperCard(Transform panel)
@@ -538,6 +717,7 @@ namespace Outbreak.Game
             }
 
             if (formulaControls != null) formulaControls.SetActive(true);
+            HideOtherHUDsExceptVitals();
             if (collectPageButton != null)
             {
                 collectPageButton.gameObject.SetActive(canCollectPage);
@@ -568,6 +748,7 @@ namespace Outbreak.Game
             if (statusText != null) statusText.gameObject.SetActive(true);
             if (_paperCardRoot != null) _paperCardRoot.SetActive(false);
             if (formulaControls != null) formulaControls.SetActive(false);
+            HideOtherHUDsExceptVitals();
             if (stationControls != null) stationControls.SetActive(true);
             if (_mg4Root != null) _mg4Root.SetActive(true);
 
@@ -890,6 +1071,7 @@ namespace Outbreak.Game
 
         private void Close()
         {
+            RestoreHiddenHUDs();
             if (_station != null) _station.CloseLocal();
         }
     }

@@ -553,7 +553,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Hunt"
+  m_Text: Hunt
 --- !u!1 &910000000000200020
 GameObject:
   m_ObjectHideFlags: 0
@@ -1263,15 +1263,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.025, g: 0.035, b: 0.045, a: 0.86}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: 85002ddf0735c864aac95e21fac17192, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -1658,7 +1658,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "PARALYSIS"
+  m_Text: PARALYSIS
 --- !u!1 &3398123768659808713
 GameObject:
   m_ObjectHideFlags: 0
@@ -2257,8 +2257,8 @@ MonoBehaviour:
   outbreakEdges:
   - {fileID: 8294173650604913990}
   - {fileID: 8053425128899220331}
-  noticeText: {fileID: 0}
-  useManualLayout: 1
+  slotScale: 0.75
+  innateScale: 0.5
 --- !u!114 &910000000000300001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2429,7 +2429,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "SKILLS"
+  m_Text: SKILLS
 --- !u!1 &4569103709538027011
 GameObject:
   m_ObjectHideFlags: 0
@@ -2771,7 +2771,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "CONTAGION"
+  m_Text: CONTAGION
 --- !u!1 &5498051612224294071
 GameObject:
   m_ObjectHideFlags: 0
@@ -3230,7 +3230,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "OUTBREAK"
+  m_Text: OUTBREAK
 --- !u!1 &6920612009333125840
 GameObject:
   m_ObjectHideFlags: 0
@@ -4034,7 +4034,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "FEVER"
+  m_Text: FEVER
 --- !u!1 &8698343349213132382
 GameObject:
   m_ObjectHideFlags: 0

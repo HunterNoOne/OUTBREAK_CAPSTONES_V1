@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using Fusion;
 using OUTBREAK.Game;
 using Outbreak.Game;
+using OUTBREAK.UI;
 
 namespace Outbreak.UI
 {
@@ -38,12 +39,12 @@ namespace Outbreak.UI
         [Tooltip("Mặc định mở sẵn bảng nhiệm vụ khi bắt đầu trận đấu")]
         [SerializeField] private bool startExpanded = true;
 
-        // Design System Palette Tokens (Option A: Tactical Sci-Fi Glass)
-        private static readonly Color TokenPanelBg       = new Color(0.027f, 0.082f, 0.133f, 0.88f); // #071522 (Alpha 88%)
-        private static readonly Color TokenBorderDefault = new Color(0.220f, 0.741f, 0.973f, 0.45f); // #38BDF8 Neon Cyan (Alpha 45%)
-        private static readonly Color TokenTextPrimary   = new Color(0.941f, 0.961f, 0.980f, 1.00f); // Crisp Ice White #F1F5F9
-        private static readonly Color TokenTextSecondary = new Color(0.580f, 0.639f, 0.722f, 1.00f); // Slate Subdued #94A3B8
-        private static readonly Color TokenTacticalCyan  = new Color(0.220f, 0.741f, 0.973f, 1.00f); // #38BDF8 Neon Cyan
+        // Design System Palette Tokens (UI_Kit)
+        private static readonly Color TokenPanelBg       = new Color(1f, 1f, 1f, 0.94f);        // White tint for UI_Kit panel.png
+        private static readonly Color TokenBorderDefault = new Color(0f, 0f, 0f, 0f);
+        private static readonly Color TokenTextPrimary   = new Color32(0xE8, 0xE4, 0xD8, 0xFF); // #E8E4D8
+        private static readonly Color TokenTextSecondary = new Color32(0x9A, 0xA0, 0xA6, 0xFF); // #9AA0A6
+        private static readonly Color TokenTacticalCyan  = new Color32(0xE0, 0xA8, 0x2E, 0xFF); // #E0A82E Amber
 
         private Dictionary<GameTaskObject, TaskEntryUI> _entries = new Dictionary<GameTaskObject, TaskEntryUI>();
         private CanvasGroup _visibility;
@@ -77,10 +78,16 @@ namespace Outbreak.UI
                 drawerRectTransform.anchoredPosition = pos;
             }
 
-            // Áp dụng Design System cho Panel nền kính mờ #0B1118 (75%) + Viền mảnh 1px #1E293B (40%)
+            // Áp dụng UI_Kit panel.png từ OutbreakUITheme
+            var theme = OutbreakUITheme.Load();
             _panelBackground = GetComponent<Image>();
             if (_panelBackground != null)
             {
+                if (theme != null && theme.panel != null)
+                {
+                    _panelBackground.sprite = theme.panel;
+                    _panelBackground.type = Image.Type.Sliced;
+                }
                 _panelBackground.color = TokenPanelBg;
                 _panelBackground.raycastTarget = false;
             }
@@ -88,8 +95,7 @@ namespace Outbreak.UI
             var outline = GetComponent<Outline>();
             if (outline != null)
             {
-                outline.effectColor = TokenBorderDefault;
-                outline.effectDistance = new Vector2(1.5f, -1.5f);
+                outline.enabled = false;
             }
 
             // Tự động liên kết thanh tiến độ (Header_Divider) nếu chưa gán trên Inspector

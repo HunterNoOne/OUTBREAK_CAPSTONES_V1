@@ -265,7 +265,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "IDLE"
+  m_Text: IDLE
 --- !u!114 &8726353533852651020
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -429,6 +429,8 @@ MonoBehaviour:
   staminaValueText: {fileID: 7999726066015812853}
   stateText: {fileID: 3258796523219091566}
   healthFill: {fileID: 2868843894559114060}
+  healthFrame: {fileID: 0}
+  staminaFrame: {fileID: 0}
   healthValueText: {fileID: 7394288862975634452}
 --- !u!1 &4150282448711861633
 GameObject:
@@ -488,14 +490,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.78, g: 0.06, b: 0.12, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 5260115047605204120, guid: ffaf2dc97f07a5544a6d87aa6d9b81ef, type: 2}
+  m_Sprite: {fileID: 21300000, guid: 8f30a04e023e1064eb9afef4ca8dd60f, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -751,14 +753,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.48, b: 0.08, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 5260115047605204120, guid: ffaf2dc97f07a5544a6d87aa6d9b81ef, type: 2}
+  m_Sprite: {fileID: 21300000, guid: d62853c6135ebd54b856393d777b558c, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1

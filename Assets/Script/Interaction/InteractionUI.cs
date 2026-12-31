@@ -10,7 +10,7 @@ namespace Outbreak.Interaction
 {
     public class InteractionUI : MonoBehaviour
     {
-        private static readonly Color CyanNeon = new Color(0f, 0.96f, 1f, 1f);
+        private static readonly Color CyanNeon = new Color32(0xE0, 0xA8, 0x2E, 0xFF); // UI_Kit Primary Amber #E0A82E
         private static readonly Regex PlainPercentRegex = new Regex(@"\((\d+%)\)", RegexOptions.Compiled);
         private static readonly Regex ColoredPercentRegex = new Regex(@"\((?:<color=[^>]+>)?\d+%(?:</color>)?\)", RegexOptions.Compiled);
 
@@ -397,7 +397,7 @@ namespace Outbreak.Interaction
                 {
                     _lastProgressPct = pct;
                     if (ColoredPercentRegex.IsMatch(promptText.text))
-                        promptText.text = ColoredPercentRegex.Replace(promptText.text, $"(<color=#00F5FF>{pct}%</color>)");
+                        promptText.text = ColoredPercentRegex.Replace(promptText.text, $"(<color=#E0A82E>{pct}%</color>)");
                 }
             }
         }
@@ -498,13 +498,17 @@ namespace Outbreak.Interaction
             Image keycapImg = keycapT.GetComponent<Image>();
             if (_cachedKeycapBg == null)
             {
-                _cachedKeycapBg = CreateRoundedSprite(32, 6,
-                    new Color(0.043f, 0.165f, 0.220f, 0.95f),
-                    CyanNeon,
-                    1.2f);
+                var theme = OutbreakUITheme.Load();
+                _cachedKeycapBg = theme != null && theme.slotSelected != null
+                    ? theme.slotSelected
+                    : CreateRoundedSprite(32, 6,
+                        new Color32(0x22, 0x26, 0x2A, 0xF2),
+                        CyanNeon,
+                        1.2f);
             }
             keycapImg.sprite = _cachedKeycapBg;
             keycapImg.type = Image.Type.Sliced;
+            keycapImg.color = Color.white;
             keycapImg.raycastTarget = false;
 
             Transform kTxtT = keycapT.Find("Txt_Key");
@@ -553,13 +557,17 @@ namespace Outbreak.Interaction
             Image promptPanelImg = promptPanelT.GetComponent<Image>();
             if (_cachedPromptCardBg == null)
             {
-                _cachedPromptCardBg = CreateRoundedSprite(32, 8,
-                    new Color(0.031f, 0.086f, 0.133f, 0.85f),
-                    new Color(0f, 0.96f, 1f, 0.45f),
-                    1f);
+                var theme = OutbreakUITheme.Load();
+                _cachedPromptCardBg = theme != null && theme.screen != null
+                    ? theme.screen
+                    : CreateRoundedSprite(32, 8,
+                        new Color32(0x22, 0x26, 0x2A, 0xE6),
+                        new Color32(0xE0, 0xA8, 0x2E, 0x80),
+                        1f);
             }
             promptPanelImg.sprite = _cachedPromptCardBg;
             promptPanelImg.type = Image.Type.Sliced;
+            promptPanelImg.color = Color.white;
             promptPanelImg.raycastTarget = false;
 
             HorizontalLayoutGroup pPanelHlg = GetOrAddComponent<HorizontalLayoutGroup>(promptPanelT.gameObject);
@@ -678,7 +686,7 @@ namespace Outbreak.Interaction
                 if (idx >= 0)
                 {
                     string suffix = text.Substring(idx + keyword.Length).Trim();
-                    suffix = PlainPercentRegex.Replace(suffix, "(<color=#00F5FF>$1</color>)");
+                    suffix = PlainPercentRegex.Replace(suffix, "(<color=#E0A82E>$1</color>)");
                     return $"REPAIRING: STAGE {suffix}";
                 }
             }
@@ -687,7 +695,7 @@ namespace Outbreak.Interaction
                 text = text.Substring(4).Trim();
 
             if (PlainPercentRegex.IsMatch(text))
-                text = PlainPercentRegex.Replace(text, "(<color=#00F5FF>$1</color>)");
+                text = PlainPercentRegex.Replace(text, "(<color=#E0A82E>$1</color>)");
 
             // Strip emoji/symbols missing from the TMP font atlas.
             return text

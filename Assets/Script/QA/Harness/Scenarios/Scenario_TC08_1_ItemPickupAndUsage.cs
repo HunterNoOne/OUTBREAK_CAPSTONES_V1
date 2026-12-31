@@ -1,8 +1,11 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections;
+using Fusion;
 using Outbreak.Interaction;
 using Outbreak.Inventory;
+using OUTBREAK.Core;
 using OUTBREAK.Game;
+using OUTBREAK.QA.Harness.Multiplayer;
 using UnityEngine;
 
 namespace OUTBREAK.QA.Harness.Scenarios
@@ -10,44 +13,86 @@ namespace OUTBREAK.QA.Harness.Scenarios
     public class Scenario_TC08_1_ItemPickupAndUsage : ITestScenario
     {
         public string TcId => "TC-08.1";
-        public string ScenarioName => "Inventory pickup and consumption";
-        public string ExpectedResult => "Survivor nhặt vật phẩm vào Inventory thành công; dùng vật phẩm tiêu hao trừ số lượng chính xác.";
-        public float TimeoutSeconds => 5.0f;
+        public string ScenarioName => "Inventory Pickup and Consumable Usage (Real NetworkArray & UseItem)";
+        public string ExpectedResult => "Survivor picks up 2x item_medkit into real NetworkArray<InventoryItem>, and UseItem(slot) heals DamagePercentage by 40% while decrementing stack 2 -> 1 -> 0.";
+        public float TimeoutSeconds => 10.0f;
 
         public IEnumerator Execute(ScenarioExecutionContext context)
         {
-            context.LogAssertion("Bước 1: Khởi tạo Player giả lập với PlayerController...");
-            var playerGo = new GameObject("Test_Player_Survivor");
-            var playerCtrl = playerGo.AddComponent<PlayerController>();
+            if (!Application.isPlaying)
+            {
+                context.Block("InventoryManager NetworkArray requires PlayMode Fusion runner.");
+                yield break;
+            }
 
+            var fixtureGo = new GameObject("QA_Fixture_TC08_1");
+            var fixture = fixtureGo.AddComponent<FusionMultiplayerTestFixture>();
+            yield return fixture.SetupSingleHostSession("TC08_1_PICKUP");
+
+            if (!fixture.IsReady)
+            {
+                fixture.Cleanup();
+                Object.Destroy(fixtureGo);
+                context.Fail("Failed to start Fusion GameMode.Single runner for TC-08.1.");
+                yield break;
+            }
+
+            var db = ScriptableObject.CreateInstance<ItemDatabase>();
+            var medkitData = ScriptableObject.CreateInstance<ItemData>();
+            medkitData.itemId = "item_medkit";
+            medkitData.itemName = "Medical Bandage";
+            medkitData.maxStack = 5;
+            medkitData.itemType = ItemType.Consumable;
+            medkitData.actionType = ItemActionType.Consumable;
+            db.AddItem(medkitData);
+
+            var playerGo = new GameObject("Test_TC08_1_Survivor");
+            var playerNet = playerGo.AddComponent<NetworkObject>();
+            playerGo.AddComponent<PlayerStats>();
+            playerGo.AddComponent<PlayerStamina>();
+            var inv = playerGo.AddComponent<InventoryManager>();
+            inv.itemDatabase = db;
+            var ps = playerGo.AddComponent<PlayerState>();
+            var pc = playerGo.AddComponent<PlayerController>();
+
+            var itemGo = new GameObject("Test_TC08_1_MedkitPickup");
+            var itemNet = itemGo.AddComponent<NetworkObject>();
+            var pickup = itemGo.AddComponent<ItemPickupInteractable>();
+            pickup.InitFromInventory("item_medkit", 2, medkitData, 100f);
+
+            fixture.AttachRuntimeNetworkObjects(playerNet, itemNet);
             yield return null;
 
-            context.LogAssertion("Bước 2: Tạo ItemPickupInteractable ngoài thế giới...");
-            var itemGo = new GameObject("Test_Pickup_Medkit");
-            var pickup = itemGo.AddComponent<ItemPickupInteractable>();
+            ps.CurrentRole = PlayerRole.Survivor;
+            ps.ApplyDamageAndDisease(60f, DiseaseType.None); // Damaged to 60%
 
-            // Khởi tạo thông tin medkit
-            pickup.InitFromInventory("item_medkit", 2, null, 100f);
+            bool canInteract = pickup.CanInteract(pc);
+            pickup.OnInteract(pc);
+            yield return null;
 
-            context.LogAssertion($"Prompt tương tác: {pickup.GetInteractionPrompt(playerCtrl)}");
+            int countAfterPickup = inv.CountItem("item_medkit");
+            inv.HasItem("item_medkit", out int slotIdx);
+            bool usedFirst = slotIdx >= 0 && inv.UseItem(slotIdx);
+            int countAfterFirstUse = inv.CountItem("item_medkit");
+            float dmgAfterHeal = ps.DamagePercentage;
 
-            context.LogAssertion("Bước 3: Kiểm tra điều kiện nhặt vật phẩm offline...");
-            bool canInteract = pickup.CanInteract(playerCtrl);
-            context.LogAssertion($"CanInteract trả về: {canInteract}");
+            bool usedSecond = slotIdx >= 0 && inv.UseItem(slotIdx);
+            int countAfterSecondUse = inv.CountItem("item_medkit");
 
-            // Dọn dẹp tài nguyên an toàn
-            if (Application.isEditor)
+            fixture.Cleanup();
+            if (itemGo != null) Object.Destroy(itemGo);
+            Object.Destroy(playerGo);
+            Object.Destroy(fixtureGo);
+            Object.Destroy(medkitData);
+            Object.Destroy(db);
+
+            if (!canInteract || countAfterPickup != 2 || !usedFirst || countAfterFirstUse != 1 || dmgAfterHeal > 20.5f || !usedSecond || countAfterSecondUse != 0)
             {
-                Object.DestroyImmediate(playerGo);
-                if (itemGo != null) Object.DestroyImmediate(itemGo);
-            }
-            else
-            {
-                Object.Destroy(playerGo);
-                if (itemGo != null) Object.Destroy(itemGo);
+                context.Fail($"Pickup/consumption failed: canInteract={canInteract}, picked={countAfterPickup}, used1={usedFirst} (left={countAfterFirstUse}, dmg={dmgAfterHeal:F1}), used2={usedSecond} (left={countAfterSecondUse})");
+                yield break;
             }
 
-            context.Partial("Đã kiểm chứng prompt tương tác và logic CanInteract() offline; CHƯA kiểm chứng thay đổi số lượng kho đồ mạng NetworkArray (cần NetworkRunner StateAuthority).");
+            context.Pass("Real ItemPickupInteractable -> InventoryManager NetworkArray (x2) -> UseItem() healed 60%->20% and decremented stack 2->1->0.");
         }
     }
 }

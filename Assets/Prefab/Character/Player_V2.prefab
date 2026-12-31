@@ -93,7 +93,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1329099651994614575
 RectTransform:
   m_ObjectHideFlags: 0
@@ -414,6 +414,10 @@ MonoBehaviour:
   _AnimItemPose: 0
   _AnimIsAiming:
     _value: 0
+  _SelectedCharacterId:
+    _length: 0
+    _data:
+      Data: 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 --- !u!114 &2474560357959528427
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -770,7 +774,6 @@ MonoBehaviour:
   promptMessage: Interact
   maxInteractionDistance: 3
   percentToReduceOnVaccineRevive: 70
-  percentToReduceOnBasicRevive: 30
   percentToReduceOnCure: 25
   vaccineReviveHoldDuration: 2
   basicReviveHoldDuration: 5

@@ -80,10 +80,14 @@ namespace OUTBREAK.QA.Harness
             _scenarios.Add(new Scenario_TC07_1_GeneratorProgression());
             _scenarios.Add(new Scenario_TC07_1_CircuitPuzzleLogic());
             _scenarios.Add(new Scenario_TC07_3_VaccineSynthesisLogic());
+            _scenarios.Add(new Scenario_TC07_4_FuelGeneratorAndEBoxRealFlow());
+            _scenarios.Add(new Scenario_TC07_5_VaultKeypadLockoutFlow());
+            _scenarios.Add(new Scenario_TC07_6_HelipadEvacuationStateMachine());
             _scenarios.Add(new Scenario_TC08_1_ItemPickupAndUsage());
             _scenarios.Add(new Scenario_TC08_2_InventoryCapacityAndRole());
             _scenarios.Add(new Scenario_TC08_3_ConcurrentPickupAntiDuplication());
             _scenarios.Add(new Scenario_TC08_4_ItemUseSpamCooldown());
+            _scenarios.Add(new Scenario_TC08_5_ElectricPistolBatteryAndDischarge());
             _scenarios.Add(new Scenario_TC09_1_ContainmentWinCondition());
             _scenarios.Add(new Scenario_TC09_2_InfectionWinTransition());
             _scenarios.Add(new Scenario_TC09_3_MatchTimeoutTransition());
@@ -91,6 +95,10 @@ namespace OUTBREAK.QA.Harness
             _scenarios.Add(new Scenario_TC10_1_ClientDisconnectHandling());
             _scenarios.Add(new Scenario_TC10_2_HostMigrationSessionClose());
             _scenarios.Add(new Scenario_TC12_1_SabotageCooldown());
+            _scenarios.Add(new Scenario_TC13_1_DcaDoorAndTabletControl());
+            _scenarios.Add(new Scenario_TC13_2_NoisePropagationToInfected());
+            _scenarios.Add(new Scenario_TC14_1_InMatchKnowledgeAndEvacQuiz());
+            _scenarios.Add(new Scenario_TC15_1_LobbyShopCharacterAndMapFlow());
             _scenarios.Add(new Scenario_E2E_FullMatchFlow());
             _scenarios.Add(new Scenario_Regression_FootprintPlacementPhysics());
             _scenarios.Add(new Scenario_Regression_InfectedStaminaAndMovement());

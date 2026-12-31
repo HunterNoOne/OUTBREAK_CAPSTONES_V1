@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 055e6b11df0ee6343be05a80c2cd886f, type: 3}
+  m_Name: OutbreakUITheme
+  m_EditorClassIdentifier: Assembly-CSharp::OUTBREAK.UI.OutbreakUITheme
+  colorBackground: {r: 0.13333334, g: 0.14901961, b: 0.16470589, a: 1}
+  colorPanel: {r: 0.18039216, g: 0.2, b: 0.21960784, a: 1}
+  colorText: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
+  colorTextMuted: {r: 0.6039216, g: 0.627451, b: 0.6509804, a: 1}
+  colorTextDark: {r: 0.09411765, g: 0.105882354, b: 0.11764706, a: 1}
+  colorPrimary: {r: 0.8784314, g: 0.65882355, b: 0.18039216, a: 1}
+  colorGood: {r: 0.35686275, g: 0.6666667, b: 0.3529412, a: 1}
+  colorDanger: {r: 0.72156864, g: 0.22745098, b: 0.18039216, a: 1}
+  fontHeading: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  fontBody: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  fontLed: {fileID: 11400000, guid: bac89483fd10be54786f50ed5f9084c4, type: 2}
+  panel: {fileID: 21300000, guid: 85002ddf0735c864aac95e21fac17192, type: 3}
+  header: {fileID: 21300000, guid: 8847fe54893819d4cba3df4cb512e36e, type: 3}
+  screen: {fileID: 21300000, guid: 08350947269f8e44e8911e62eba3a01b, type: 3}
+  card: {fileID: 21300000, guid: 24ee65277943ac54eb783d9e869b8173, type: 3}
+  cardOn: {fileID: 21300000, guid: a8cbfb1cd5b0dbe439801949ff187181, type: 3}
+  tab: {fileID: 21300000, guid: 5c6eddc54722c5b4aac4abb00656d82b, type: 3}
+  tabSelected: {fileID: 21300000, guid: cda7d9d2169dfb04d88e675cc642b543, type: 3}
+  alert: {fileID: 21300000, guid: 9c59b8715e4dec14da4dc1a1c4afed8d, type: 3}
+  tile: {fileID: 21300000, guid: 5856c09f69ea4544ba1e906b60e6834c, type: 3}
+  slot: {fileID: 21300000, guid: a276e2c02a48c08408f7752556fa8091, type: 3}
+  slotSelected: {fileID: 21300000, guid: 1dfd829582d128d41852e2c4c23b9ed0, type: 3}
+  btnPrimary: {fileID: 21300000, guid: e63d08b2503f96d4bac6889ac8aef5a5, type: 3}
+  btnPrimaryPressed: {fileID: 21300000, guid: 003d01d30468c3c42a7672a353fa7a2a, type: 3}
+  btnNormal: {fileID: 21300000, guid: 15d6a6b4ada6fa64797c1a977259a9aa, type: 3}
+  btnNormalPressed: {fileID: 21300000, guid: 3e365a4f7e0970444aff5d548dfbc296, type: 3}
+  btnDanger: {fileID: 21300000, guid: a70f346130d1da649ba3d47ce5dbc87c, type: 3}
+  btnDangerPressed: {fileID: 21300000, guid: 7c94d9e582e9abb4cae355da8708890f, type: 3}
+  btnDisabled: {fileID: 21300000, guid: aa6bd5a8031976e44b09066ef10abb5a, type: 3}
+  btnClose: {fileID: 21300000, guid: 52db0f7bb6e32be4f9de8b5e5427f500, type: 3}
+  btnPlus: {fileID: 21300000, guid: 538bd7e31ce8233419da4c5abae26612, type: 3}
+  btnMinus: {fileID: 21300000, guid: 92c1e759b9506a544801d5c99ef40d58, type: 3}
+  btnNext: {fileID: 21300000, guid: 845c2c6b082809d48885bdbf449f4677, type: 3}
+  btnPrev: {fileID: 21300000, guid: 917c9a145ac9cad48b585069a4b0beda, type: 3}
+  barFrame: {fileID: 21300000, guid: 46523891b362ae84d9d57822adf63196, type: 3}
+  barFillHealth: {fileID: 21300000, guid: 8f30a04e023e1064eb9afef4ca8dd60f, type: 3}
+  barFillStamina: {fileID: 21300000, guid: d62853c6135ebd54b856393d777b558c, type: 3}
+  sliderTrack: {fileID: 21300000, guid: 839d43f02cf85f54a8e5acf566100dc7, type: 3}
+  sliderFill: {fileID: 21300000, guid: bc962fe0d092a6e48ba57f6a8aea23fc, type: 3}
+  sliderHandle: {fileID: 21300000, guid: 95833982e5ac89740a6596edee3a8646, type: 3}
+  iconBag: {fileID: 21300000, guid: 8f42e2e047abd824198fda11f5eda769, type: 3}
+  iconBolt: {fileID: 21300000, guid: 9810fe15c7d00274b9b730e1abb7e0e6, type: 3}
+  iconCart: {fileID: 21300000, guid: 9df1f5bbc6c945449a96a90080ae78f5, type: 3}
+  iconCheck: {fileID: 21300000, guid: 9a741f15fe9c77040b4634b679cd2f9c, type: 3}
+  iconClose: {fileID: 21300000, guid: ee3277ea44fb3d54fad56eba2a3ca6c2, type: 3}
+  iconCoin: {fileID: 21300000, guid: de6488fbcd4a5114c891a38c1acda514, type: 3}
+  iconDoc: {fileID: 21300000, guid: 31e960d33b30e1443885384614e939fa, type: 3}
+  iconGear: {fileID: 21300000, guid: 3b54b00cc753ed04c980fafb14fbb64b, type: 3}
+  iconHeart: {fileID: 21300000, guid: 4fb65d1983705454e9596d6cb85e0bca, type: 3}
+  iconLock: {fileID: 21300000, guid: 1304a62ee1fdb9e479c38d7d6978f7f2, type: 3}
+  iconMic: {fileID: 21300000, guid: 5f84d716031905f449801603cb0805e9, type: 3}
+  dot: {fileID: 21300000, guid: 076bd927d4470d241bfbdfab5aa8f011, type: 3}
+  dotOff: {fileID: 21300000, guid: 94d6ea4e29fcb1249b97cb2b7dc4ec16, type: 3}
+  ledOn: {fileID: 21300000, guid: 464635e65920aa549875b5d2d47b697d, type: 3}
+  ledOff: {fileID: 21300000, guid: 2d427a3a3538dc145a4c83ff759cd70a, type: 3}
+  ledError: {fileID: 21300000, guid: 1c4ec763b9cc416428d2f0f7ea92feaa, type: 3}
+  pipeStraightOff: {fileID: 21300000, guid: a325035e4181e31408777640ecea8c2a, type: 3}
+  pipeStraightOn: {fileID: 21300000, guid: a6ed908dcd334e546afd294c7f772ed0, type: 3}
+  pipeElbowOff: {fileID: 21300000, guid: 9f0515e8dc0fee84c9fad68cc7b271d4, type: 3}
+  pipeElbowOn: {fileID: 21300000, guid: fdbb0cb4b1df56e439f5fa5e5c8259d2, type: 3}
+  pipeTeeOff: {fileID: 21300000, guid: 60d2800a5ac6b2e49b11e9eb5318cd76, type: 3}
+  pipeTeeOn: {fileID: 21300000, guid: 49ddeec366d978543912bf1f9c3d3d17, type: 3}
+  pipeIn: {fileID: 21300000, guid: 8ae0590dd67321c49ae33c9baa782da1, type: 3}
+  pipeOut: {fileID: 21300000, guid: d5310ab622635ec47984e0b71b7005a6, type: 3}
