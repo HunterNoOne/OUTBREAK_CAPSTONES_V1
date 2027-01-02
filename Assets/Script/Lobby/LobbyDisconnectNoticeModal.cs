@@ -1,4 +1,5 @@
 using System;
+using OUTBREAK.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,6 +25,15 @@ namespace OUTBREAK.Lobby
         {
             var existing = FindFirstObjectByType<LobbyDisconnectNoticeModal>(FindObjectsInactive.Include);
             if (existing != null) return existing;
+
+            // Load Prefab from Resources/UI/LobbyDisconnectNoticeModal if present (editable in Unity Editor)
+            var prefab = Resources.Load<LobbyDisconnectNoticeModal>("UI/LobbyDisconnectNoticeModal");
+            if (prefab != null)
+            {
+                var inst = Instantiate(prefab);
+                inst.name = "LobbyDisconnectNoticeModal";
+                return inst;
+            }
 
             Canvas canvas = null;
             if (parentCanvas != null)
@@ -74,10 +84,18 @@ namespace OUTBREAK.Lobby
             _onClosed = onClosed;
 
             if (txtTitle != null)
-                txtTitle.text = string.IsNullOrEmpty(title) ? "THÔNG BÁO" : title;
+            {
+                bool isVi = string.IsNullOrEmpty(title) || title.Contains("MẤT KẾT NỐI") || title.Contains("THÔNG BÁO");
+                txtTitle.text = isVi ? "HOST DISCONNECTED" : title;
+            }
 
             if (txtMessage != null)
-                txtMessage.text = string.IsNullOrEmpty(message) ? "Host đã ngắt kết nối." : message;
+            {
+                bool isVi = string.IsNullOrEmpty(message) || message.Contains("Host đã ngắt kết nối");
+                txtMessage.text = isVi
+                    ? "The host disconnected during the match.\nYou have been returned to the Lobby."
+                    : message;
+            }
 
             gameObject.SetActive(true);
             if (rootPanel != null)
@@ -101,6 +119,8 @@ namespace OUTBREAK.Lobby
 
         private void BuildDefaultUI()
         {
+            var theme = OutbreakUITheme.Load();
+
             // Fullscreen dim overlay
             var overlayObj = new GameObject("DisconnectNoticeOverlay", typeof(RectTransform), typeof(Image));
             overlayObj.transform.SetParent(transform, false);
@@ -110,20 +130,29 @@ namespace OUTBREAK.Lobby
             overlayRect.offsetMin = Vector2.zero;
             overlayRect.offsetMax = Vector2.zero;
             var overlayImg = overlayObj.GetComponent<Image>();
-            overlayImg.color = new Color(0f, 0f, 0f, 0.72f);
+            overlayImg.color = new Color(0.08f, 0.09f, 0.10f, 0.78f);
             overlayImg.raycastTarget = true;
             rootPanel = overlayObj;
 
-            // Center card
+            // Center card (UI_Kit panel.png)
             var cardObj = new GameObject("Card", typeof(RectTransform), typeof(Image));
             cardObj.transform.SetParent(overlayObj.transform, false);
             var cardRect = cardObj.GetComponent<RectTransform>();
             cardRect.anchorMin = new Vector2(0.5f, 0.5f);
             cardRect.anchorMax = new Vector2(0.5f, 0.5f);
             cardRect.pivot = new Vector2(0.5f, 0.5f);
-            cardRect.sizeDelta = new Vector2(560f, 280f);
+            cardRect.sizeDelta = new Vector2(560f, 290f);
             var cardImg = cardObj.GetComponent<Image>();
-            cardImg.color = new Color(0.08f, 0.11f, 0.16f, 0.96f);
+            if (theme != null && theme.panel != null)
+            {
+                cardImg.sprite = theme.panel;
+                cardImg.type = Image.Type.Sliced;
+                cardImg.color = Color.white;
+            }
+            else
+            {
+                cardImg.color = new Color32(0x2E, 0x33, 0x38, 0xFF);
+            }
 
             // Title
             var titleObj = new GameObject("TxtTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -132,13 +161,14 @@ namespace OUTBREAK.Lobby
             titleRect.anchorMin = new Vector2(0f, 1f);
             titleRect.anchorMax = new Vector2(1f, 1f);
             titleRect.pivot = new Vector2(0.5f, 1f);
-            titleRect.anchoredPosition = new Vector2(0f, -26f);
+            titleRect.anchoredPosition = new Vector2(0f, -28f);
             titleRect.sizeDelta = new Vector2(-48f, 44f);
             txtTitle = titleObj.GetComponent<TextMeshProUGUI>();
-            txtTitle.fontSize = 26f;
+            if (theme != null && theme.fontHeading != null) txtTitle.font = theme.fontHeading;
+            txtTitle.fontSize = 28f;
             txtTitle.fontStyle = FontStyles.Bold;
             txtTitle.alignment = TextAlignmentOptions.Center;
-            txtTitle.color = new Color(1f, 0.42f, 0.36f, 1f);
+            txtTitle.color = theme != null ? theme.colorDanger : new Color32(0xB8, 0x3A, 0x2E, 0xFF);
 
             // Message
             var msgObj = new GameObject("TxtMessage", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -147,27 +177,35 @@ namespace OUTBREAK.Lobby
             msgRect.anchorMin = new Vector2(0f, 0.5f);
             msgRect.anchorMax = new Vector2(1f, 0.5f);
             msgRect.pivot = new Vector2(0.5f, 0.5f);
-            msgRect.anchoredPosition = new Vector2(0f, 4f);
-            msgRect.sizeDelta = new Vector2(-56f, 105f);
+            msgRect.anchoredPosition = new Vector2(0f, 6f);
+            msgRect.sizeDelta = new Vector2(-64f, 105f);
             txtMessage = msgObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.fontBody != null) txtMessage.font = theme.fontBody;
             txtMessage.fontSize = 20f;
             txtMessage.alignment = TextAlignmentOptions.Center;
-            txtMessage.color = new Color(0.9f, 0.94f, 0.98f, 1f);
+            txtMessage.color = theme != null ? theme.colorText : new Color32(0xE8, 0xE4, 0xD8, 0xFF);
             txtMessage.textWrappingMode = TextWrappingModes.Normal;
 
-            // OK Button
+            // OK Button (UI_Kit btn_primary)
             var btnObj = new GameObject("BtnOK", typeof(RectTransform), typeof(Image), typeof(Button));
             btnObj.transform.SetParent(cardObj.transform, false);
             var btnRect = btnObj.GetComponent<RectTransform>();
             btnRect.anchorMin = new Vector2(0.5f, 0f);
             btnRect.anchorMax = new Vector2(0.5f, 0f);
             btnRect.pivot = new Vector2(0.5f, 0f);
-            btnRect.anchoredPosition = new Vector2(0f, 26f);
-            btnRect.sizeDelta = new Vector2(180f, 46f);
+            btnRect.anchoredPosition = new Vector2(0f, 28f);
+            btnRect.sizeDelta = new Vector2(190f, 50f);
             var btnImg = btnObj.GetComponent<Image>();
-            btnImg.color = new Color(0.14f, 0.55f, 0.85f, 1f);
             btnOk = btnObj.GetComponent<Button>();
-            btnOk.targetGraphic = btnImg;
+            if (theme != null && theme.btnPrimary != null)
+            {
+                theme.ApplyPrimaryButton(btnOk, btnImg);
+            }
+            else
+            {
+                btnImg.color = new Color32(0xE0, 0xA8, 0x2E, 0xFF);
+                btnOk.targetGraphic = btnImg;
+            }
             btnOk.onClick.AddListener(Close);
 
             var btnTxtObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -175,9 +213,11 @@ namespace OUTBREAK.Lobby
             var btnTxtRect = btnTxtObj.GetComponent<RectTransform>();
             btnTxtRect.anchorMin = Vector2.zero;
             btnTxtRect.anchorMax = Vector2.one;
-            btnTxtRect.offsetMin = Vector2.zero;
+            btnTxtRect.offsetMin = new Vector2(0f, 2f);
             btnTxtRect.offsetMax = Vector2.zero;
             var btnTxt = btnTxtObj.GetComponent<TextMeshProUGUI>();
+            if (theme != null && theme.fontHeading != null) btnTxt.font = theme.fontHeading;
+            btnTxt.color = theme != null ? theme.colorTextDark : new Color32(0x18, 0x1B, 0x1E, 0xFF);
             btnTxt.text = "OK";
             btnTxt.fontSize = 20f;
             btnTxt.fontStyle = FontStyles.Bold;

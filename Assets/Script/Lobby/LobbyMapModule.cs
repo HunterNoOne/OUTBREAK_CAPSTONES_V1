@@ -1,4 +1,5 @@
 using System;
+using OUTBREAK.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -93,30 +94,37 @@ namespace OUTBREAK.Lobby
         public void UpdateVisuals()
         {
             bool isMap0 = SelectedMapIndex == 0;
+            var theme = OutbreakUITheme.Load();
 
             if (highlightLab != null) highlightLab.SetActive(isMap0);
             if (highlightSchool != null) highlightSchool.SetActive(!isMap0);
 
-            if (btnMapResearchLab != null)
-            {
-                var borderImg = btnMapResearchLab.GetComponent<Image>();
-                if (borderImg != null) borderImg.color = isMap0 ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(0.2f, 0.3f, 0.4f, 0.5f);
-            }
-            if (btnMapSchool != null)
-            {
-                var borderImg = btnMapSchool.GetComponent<Image>();
-                if (borderImg != null) borderImg.color = !isMap0 ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(0.2f, 0.3f, 0.4f, 0.5f);
-            }
+            ApplyMapCardState(btnMapResearchLab, isMap0, theme);
+            ApplyMapCardState(btnMapSchool, !isMap0, theme);
 
             if (badgeLab != null)
             {
                 var img = badgeLab.GetComponent<Image>();
-                if (img != null) img.color = isMap0 ? new Color(0.85f, 0.65f, 0.05f, 0.95f) : new Color(0.15f, 0.2f, 0.25f, 0.85f);
+                if (img != null)
+                {
+                    if (theme != null && theme.btnPrimary != null && theme.screen != null)
+                    {
+                        img.sprite = isMap0 ? theme.btnPrimary : theme.screen;
+                        img.type = Image.Type.Sliced;
+                        img.color = Color.white;
+                    }
+                    else
+                    {
+                        img.color = isMap0 ? new Color32(0xE0, 0xA8, 0x2E, 0xFF) : new Color32(0x22, 0x26, 0x2A, 0xE6);
+                    }
+                }
             }
             if (txtBadgeLab != null)
             {
-                txtBadgeLab.text = isMap0 ? "CHOSEN" : "CHOOSE";
-                txtBadgeLab.color = isMap0 ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
+                txtBadgeLab.text = isMap0 ? "SELECTED" : "SELECT";
+                txtBadgeLab.color = isMap0
+                    ? (theme != null ? theme.colorTextDark : new Color32(0x18, 0x1B, 0x1E, 0xFF))
+                    : (theme != null ? theme.colorTextMuted : new Color32(0x9A, 0xA0, 0xA6, 0xFF));
             }
 
             bool map2Purchased = LobbyShopManager.IsMapPurchased(1);
@@ -128,11 +136,23 @@ namespace OUTBREAK.Lobby
                 {
                     if (!map2Purchased)
                     {
-                        img.color = new Color(0.6f, 0.15f, 0.15f, 0.95f);
+                        if (theme != null && theme.btnDanger != null)
+                        {
+                            img.sprite = theme.btnDanger;
+                            img.type = Image.Type.Sliced;
+                            img.color = Color.white;
+                        }
+                        else img.color = new Color32(0xB8, 0x3A, 0x2E, 0xFF);
+                    }
+                    else if (theme != null && theme.btnPrimary != null && theme.screen != null)
+                    {
+                        img.sprite = !isMap0 ? theme.btnPrimary : theme.screen;
+                        img.type = Image.Type.Sliced;
+                        img.color = Color.white;
                     }
                     else
                     {
-                        img.color = !isMap0 ? new Color(0.85f, 0.65f, 0.05f, 0.95f) : new Color(0.15f, 0.2f, 0.25f, 0.85f);
+                        img.color = !isMap0 ? new Color32(0xE0, 0xA8, 0x2E, 0xFF) : new Color32(0x22, 0x26, 0x2A, 0xE6);
                     }
                 }
             }
@@ -140,13 +160,34 @@ namespace OUTBREAK.Lobby
             {
                 if (!map2Purchased)
                 {
-                    txtBadgeSchool.text = "NOT BOUGHT YET";
-                    txtBadgeSchool.color = new Color(1f, 0.7f, 0.7f, 1f);
+                    txtBadgeSchool.text = "LOCKED";
+                    txtBadgeSchool.color = theme != null ? theme.colorText : Color.white;
                 }
                 else
                 {
-                    txtBadgeSchool.text = !isMap0 ? "CHOSEN" : "CHOOSE";
-                    txtBadgeSchool.color = !isMap0 ? Color.white : new Color(0.7f, 0.8f, 0.9f, 0.85f);
+                    txtBadgeSchool.text = !isMap0 ? "SELECTED" : "SELECT";
+                    txtBadgeSchool.color = !isMap0
+                        ? (theme != null ? theme.colorTextDark : new Color32(0x18, 0x1B, 0x1E, 0xFF))
+                        : (theme != null ? theme.colorTextMuted : new Color32(0x9A, 0xA0, 0xA6, 0xFF));
+                }
+            }
+        }
+
+        private static void ApplyMapCardState(Button btn, bool selected, OutbreakUITheme theme)
+        {
+            if (btn == null) return;
+            var borderImg = btn.GetComponent<Image>();
+            if (borderImg != null)
+            {
+                if (theme != null && theme.slotSelected != null && theme.slot != null)
+                {
+                    borderImg.sprite = selected ? theme.slotSelected : theme.slot;
+                    borderImg.type = Image.Type.Sliced;
+                    borderImg.color = Color.white;
+                }
+                else
+                {
+                    borderImg.color = selected ? new Color32(0xE0, 0xA8, 0x2E, 0xFF) : new Color32(0x2E, 0x33, 0x38, 0xCC);
                 }
             }
         }

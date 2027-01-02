@@ -27,8 +27,7 @@ MonoBehaviour:
     lobbyVisualPrefab: {fileID: 3885332549029374771, guid: 6f484c446c6e291478678d86571d757a, type: 3}
   - characterId: player_v2_2
     displayName: Shyer
-    description: "\u0110\u1EB7c nhi\u1EC7m m\u1EB7c \u0111\u1ECBnh c\u1EE7a \u0111\u1ED9i
-      ph\u1EA3n \u1EE9ng nhanh."
+    description: The default operative for the rapid response team.
     price: 2000
     unlockedByDefault: 0
     prefabKey: Player_V2_2

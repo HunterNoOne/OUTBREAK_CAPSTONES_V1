@@ -8,12 +8,13 @@ namespace OUTBREAK.Lobby
 {
     public class LobbyCharacterCard : MonoBehaviour
     {
-        private static readonly Color ColorSelectedBg = new Color(0.06f, 0.28f, 0.38f, 0.96f);
-        private static readonly Color ColorDefaultBg = new Color(0.03f, 0.10f, 0.16f, 0.88f);
-        private static readonly Color ColorBadgeEquippedBg = new Color(0f, 1f, 0.64f, 1f);
-        private static readonly Color ColorBadgeOwnedBg = new Color(0.05f, 0.16f, 0.25f, 0.95f);
-        private static readonly Color ColorBadgeLockedBg = new Color(0.35f, 0.08f, 0.12f, 0.95f);
-        private static readonly Color ColorCyan = new Color(0f, 0.96f, 1f, 1f);
+        private static readonly Color ColorSelectedBg = new Color32(0x3C, 0x43, 0x4B, 0xFF);
+        private static readonly Color ColorDefaultBg = new Color32(0x28, 0x2D, 0x32, 0xF0);
+        private static readonly Color ColorBadgeEquippedBg = new Color32(0x1E, 0x38, 0x24, 0xFF);
+        private static readonly Color ColorBadgeOwnedBg = new Color32(0x22, 0x26, 0x2A, 0xFF);
+        private static readonly Color ColorBadgeLockedBg = new Color32(0x3B, 0x1D, 0x1B, 0xFF);
+        private static readonly Color ColorAmber = new Color32(0xE0, 0xA8, 0x2E, 0xFF);
+        private static readonly Color ColorGood = new Color32(0x6E, 0xD4, 0x6D, 0xFF);
 
         [SerializeField] private Button btnSelect;
         [SerializeField] private Image imgBorder;
@@ -90,12 +91,12 @@ namespace OUTBREAK.Lobby
                 else if (isEquipped)
                 {
                     txtBadge.text = "EQUIPPED";
-                    txtBadge.color = new Color(0.02f, 0.05f, 0.09f, 1f);
+                    txtBadge.color = ColorGood;
                 }
                 else
                 {
                     txtBadge.text = "OWNED";
-                    txtBadge.color = ColorCyan;
+                    txtBadge.color = ColorAmber;
                 }
             }
 

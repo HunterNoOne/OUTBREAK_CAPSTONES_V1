@@ -562,7 +562,12 @@ namespace OUTBREAK.Lobby
             var modal = LobbyDisconnectNoticeModal.GetOrCreate(transform);
             if (modal != null)
             {
-                modal.Show(title, message);
+                modal.Show(title, message, () =>
+                {
+                    if (panelPreRoom != null) panelPreRoom.SetActive(true);
+                    if (panelRoomActions != null) panelRoomActions.SetActive(true);
+                    if (roomActionsModule != null) roomActionsModule.ResetActionsUI();
+                });
             }
         }
 

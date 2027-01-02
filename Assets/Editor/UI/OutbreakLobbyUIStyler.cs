@@ -77,6 +77,100 @@ namespace OUTBREAK.Editor.UI
                       $"{styledSliders} sliders, {styledTexts} texts.");
         }
 
+        [MenuItem("Outbreak/UI Kit/15. Create DisconnectNotice Prefab (Editable)", false, 15)]
+        public static void CreateDisconnectNoticePrefab()
+        {
+            OutbreakUITheme theme = OutbreakUIKitImporter.CreateOrUpdateThemeAsset();
+            if (theme == null || theme.panel == null)
+            {
+                OutbreakUIKitImporter.ReimportKitAndBuildTheme();
+                theme = OutbreakUIKitImporter.CreateOrUpdateThemeAsset();
+            }
+
+            const string prefabPath = "Assets/Resources/UI/LobbyDisconnectNoticeModal.prefab";
+            var host = new GameObject("LobbyDisconnectNoticeModal", typeof(RectTransform));
+            var canvas = host.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 1000;
+            var scaler = host.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            host.AddComponent<GraphicRaycaster>();
+
+            var modal = host.AddComponent<OUTBREAK.Lobby.LobbyDisconnectNoticeModal>();
+
+            // Overlay
+            var overlay = new GameObject("DisconnectNoticeOverlay", typeof(RectTransform), typeof(Image));
+            overlay.transform.SetParent(host.transform, false);
+            var ovRt = overlay.GetComponent<RectTransform>();
+            ovRt.anchorMin = Vector2.zero; ovRt.anchorMax = Vector2.one;
+            ovRt.offsetMin = Vector2.zero; ovRt.offsetMax = Vector2.zero;
+            overlay.GetComponent<Image>().color = new Color(0.08f, 0.09f, 0.10f, 0.78f);
+
+            // Card
+            var card = new GameObject("Card", typeof(RectTransform), typeof(Image));
+            card.transform.SetParent(overlay.transform, false);
+            var cardRt = card.GetComponent<RectTransform>();
+            cardRt.anchorMin = cardRt.anchorMax = cardRt.pivot = new Vector2(0.5f, 0.5f);
+            cardRt.sizeDelta = new Vector2(560f, 290f);
+            var cardImg = card.GetComponent<Image>();
+            cardImg.sprite = theme.panel; cardImg.type = Image.Type.Sliced; cardImg.color = Color.white;
+
+            // Title
+            var titleObj = new GameObject("TxtTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
+            titleObj.transform.SetParent(card.transform, false);
+            var tRt = titleObj.GetComponent<RectTransform>();
+            tRt.anchorMin = new Vector2(0f, 1f); tRt.anchorMax = new Vector2(1f, 1f); tRt.pivot = new Vector2(0.5f, 1f);
+            tRt.anchoredPosition = new Vector2(0f, -28f); tRt.sizeDelta = new Vector2(-48f, 44f);
+            var txtTitle = titleObj.GetComponent<TextMeshProUGUI>();
+            txtTitle.font = theme.fontHeading; txtTitle.fontSize = 28f; txtTitle.fontStyle = FontStyles.Bold;
+            txtTitle.alignment = TextAlignmentOptions.Center; txtTitle.color = theme.colorDanger;
+            txtTitle.text = "HOST DISCONNECTED";
+
+            // Message
+            var msgObj = new GameObject("TxtMessage", typeof(RectTransform), typeof(TextMeshProUGUI));
+            msgObj.transform.SetParent(card.transform, false);
+            var mRt = msgObj.GetComponent<RectTransform>();
+            mRt.anchorMin = new Vector2(0f, 0.5f); mRt.anchorMax = new Vector2(1f, 0.5f); mRt.pivot = new Vector2(0.5f, 0.5f);
+            mRt.anchoredPosition = new Vector2(0f, 6f); mRt.sizeDelta = new Vector2(-64f, 105f);
+            var txtMsg = msgObj.GetComponent<TextMeshProUGUI>();
+            txtMsg.font = theme.fontBody; txtMsg.fontSize = 20f;
+            txtMsg.alignment = TextAlignmentOptions.Center; txtMsg.color = theme.colorText;
+            txtMsg.text = "The host disconnected during the match.\nYou have been returned to the Lobby.";
+
+            // OK Button
+            var btnObj = new GameObject("BtnOK", typeof(RectTransform), typeof(Image), typeof(Button));
+            btnObj.transform.SetParent(card.transform, false);
+            var bRt = btnObj.GetComponent<RectTransform>();
+            bRt.anchorMin = bRt.anchorMax = bRt.pivot = new Vector2(0.5f, 0f);
+            bRt.anchoredPosition = new Vector2(0f, 28f); bRt.sizeDelta = new Vector2(190f, 50f);
+            var btn = btnObj.GetComponent<Button>();
+            theme.ApplyPrimaryButton(btn, btnObj.GetComponent<Image>());
+
+            var lblObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            lblObj.transform.SetParent(btnObj.transform, false);
+            var lRt = lblObj.GetComponent<RectTransform>();
+            lRt.anchorMin = Vector2.zero; lRt.anchorMax = Vector2.one;
+            lRt.offsetMin = new Vector2(0f, 2f); lRt.offsetMax = Vector2.zero;
+            var lbl = lblObj.GetComponent<TextMeshProUGUI>();
+            lbl.font = theme.fontHeading; lbl.fontSize = 22f; lbl.fontStyle = FontStyles.Bold;
+            lbl.alignment = TextAlignmentOptions.Center; lbl.color = theme.colorTextDark;
+            lbl.text = "OK"; lbl.raycastTarget = false;
+
+            var so = new SerializedObject(modal);
+            so.FindProperty("rootPanel").objectReferenceValue = overlay;
+            so.FindProperty("txtTitle").objectReferenceValue = txtTitle;
+            so.FindProperty("txtMessage").objectReferenceValue = txtMsg;
+            so.FindProperty("btnOk").objectReferenceValue = btn;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(host, prefabPath);
+            UnityEngine.Object.DestroyImmediate(host);
+            AssetDatabase.Refresh();
+            Debug.Log($"[OutbreakLobbyUIStyler] Created editable Prefab at {prefabPath}!");
+        }
+
         private static void UpdateMainMenuPrefab(OutbreakUITheme theme)
         {
             if (!File.Exists(MainMenuPrefabPath)) return;
