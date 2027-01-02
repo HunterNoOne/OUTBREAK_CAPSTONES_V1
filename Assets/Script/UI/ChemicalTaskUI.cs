@@ -469,17 +469,6 @@ namespace Outbreak.Game
         {
             _mg4Root = CreateRect("MG4_SynthesisContainer", panel, Vector2.zero, new Vector2(1180f, 660f));
 
-            // 1. Khung Sổ Tay Gợi Ý (Pinned Formula Hints) ở phía trên
-            GameObject hintBox = CreateRect("PinnedHintsBar", _mg4Root.transform, new Vector2(0f, 272f), new Vector2(1160f, 108f));
-            hintBox.AddComponent<Image>().color = new Color(0.89f, 0.87f, 0.79f, 1f);
-            Outline hintOutline = hintBox.AddComponent<Outline>();
-            hintOutline.effectColor = new Color(0.12f, 0.35f, 0.32f, 0.8f);
-            hintOutline.effectDistance = new Vector2(2f, -2f);
-
-            _pinnedHintsText = CreateTmp("PinnedHintsText", hintBox.transform, Vector2.zero, new Vector2(1124f, 94f),
-                16.5f, new Color(0.08f, 0.17f, 0.16f, 1f), TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-            _pinnedHintsText.richText = true;
-
             // 2. Cột Trái: Câu đố 1 – Đong dung dịch (Bàn lab)
             GameObject leftCard = CreateRect("VialPuzzleCard", _mg4Root.transform, new Vector2(-295f, -42f), new Vector2(565f, 495f));
             _vialPuzzleCard = leftCard;

@@ -244,6 +244,283 @@ namespace OUTBREAK.Editor.UI
             Debug.Log("[OutbreakMinigameUIStyler] Styled FormulaOverlayMinigame with UI_Kit_3 in Editor! Press Ctrl+S.");
         }
 
+        [MenuItem("Outbreak/UI Kit/12. Style WireCanvas (UI_Kit_4)", false, 12)]
+        public static void StyleWireCanvas()
+        {
+            OutbreakUITheme theme = OutbreakUIKitImporter.CreateOrUpdateThemeAsset();
+            if (theme == null || theme.panel == null)
+            {
+                OutbreakUIKitImporter.ReimportKitAndBuildTheme();
+                theme = OutbreakUIKitImporter.CreateOrUpdateThemeAsset();
+            }
+
+            const string wirePrefabPath = "Assets/UI/WireCanvas.prefab";
+            int updated = 0;
+
+            // 1. Style Assets/UI/WireCanvas.prefab directly
+            if (System.IO.File.Exists(wirePrefabPath))
+            {
+                var prefabRoot = PrefabUtility.LoadPrefabContents(wirePrefabPath);
+                if (prefabRoot != null)
+                {
+                    try
+                    {
+                        var wireUI = prefabRoot.GetComponentInChildren<Outbreak.WireTask.WireTaskUI>(true);
+                        if (wireUI != null)
+                        {
+                            ApplyWireKit4(wireUI, theme);
+                            PrefabUtility.SaveAsPrefabAsset(prefabRoot, wirePrefabPath);
+                            updated++;
+                        }
+                    }
+                    finally
+                    {
+                        PrefabUtility.UnloadPrefabContents(prefabRoot);
+                    }
+                }
+            }
+
+            // 2. Also style any WireTaskUI instance in the active scene
+            var sceneWireUI = Object.FindFirstObjectByType<Outbreak.WireTask.WireTaskUI>(FindObjectsInactive.Include);
+            if (sceneWireUI != null)
+            {
+                Undo.RegisterFullObjectHierarchyUndo(sceneWireUI.gameObject, "Style WireCanvas (UI_Kit_4)");
+                ApplyWireKit4(sceneWireUI, theme);
+                EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+                updated++;
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[OutbreakMinigameUIStyler] Styled WireCanvas (UI_Kit_4) on {updated} target(s) (Prefab + Scene)!");
+        }
+
+        private static void ApplyWireKit4(Outbreak.WireTask.WireTaskUI wireUI, OutbreakUITheme theme)
+        {
+            const string wireKit = "Assets/UI/Kit/Wire/";
+            Sprite sprEbox   = AssetDatabase.LoadAssetAtPath<Sprite>(wireKit + "ebox_panel.png");
+            Sprite sprBody   = AssetDatabase.LoadAssetAtPath<Sprite>(wireKit + "cable_body.png");
+            Sprite sprSleeve = AssetDatabase.LoadAssetAtPath<Sprite>(wireKit + "cable_sleeve.png");
+            Sprite sprCopper = AssetDatabase.LoadAssetAtPath<Sprite>(wireKit + "cable_copper.png");
+
+            var so = new SerializedObject(wireUI);
+            var wirePanelObj = so.FindProperty("wirePanel")?.objectReferenceValue as GameObject;
+            var completedObj = so.FindProperty("completedPanel")?.objectReferenceValue as GameObject;
+            var closeBtn     = so.FindProperty("closeButton")?.objectReferenceValue as Button;
+            var titleTmp     = so.FindProperty("titleText")?.objectReferenceValue as TextMeshProUGUI;
+
+            // Remove legacy neon outlines
+            foreach (var outline in wireUI.GetComponentsInChildren<Outline>(true))
+                Object.DestroyImmediate(outline);
+
+            // 0. Standardize WireCanvas CanvasScaler to 1920x1080 (Match 0.5) so it never blows up
+            var scaler = wireUI.GetComponentInParent<CanvasScaler>();
+            if (scaler != null)
+            {
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                scaler.matchWidthOrHeight = 0.5f;
+            }
+
+            // 1. Main electrical box panel -> ebox_panel.png (centered 920x640, never stretched full screen)
+            if (wirePanelObj != null && sprEbox != null)
+            {
+                var rt = wirePanelObj.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    rt.anchorMin = new Vector2(0.5f, 0.5f);
+                    rt.anchorMax = new Vector2(0.5f, 0.5f);
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.anchoredPosition = Vector2.zero;
+                    rt.sizeDelta = new Vector2(1180f, 760f);
+                }
+
+                var img = wirePanelObj.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.sprite = sprEbox;
+                    img.type = Image.Type.Simple;
+                    img.preserveAspect = false;
+                    img.color = Color.white;
+                }
+            }
+
+            // 2. Completed overlay panel -> theme.panel
+            if (completedObj != null && theme.panel != null)
+            {
+                var img = completedObj.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.sprite = theme.panel;
+                    img.type = Image.Type.Sliced;
+                    img.color = Color.white;
+                }
+            }
+
+            // 3. Close button -> clean X icon (btn_close)
+            if (closeBtn != null && theme.btnClose != null)
+            {
+                var img = closeBtn.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.sprite = theme.btnClose;
+                    img.type = Image.Type.Simple;
+                    img.preserveAspect = true;
+                    img.color = Color.white;
+                }
+                foreach (var t in closeBtn.GetComponentsInChildren<TextMeshProUGUI>(true))
+                {
+                    t.text = "";
+                    t.gameObject.SetActive(false);
+                }
+            }
+
+            // 4. Hide redundant legacy backgrounds (InsideBox BG, E-Box BG) & style sleeves/lines cleanly
+            foreach (var img in wireUI.GetComponentsInChildren<Image>(true))
+            {
+                if (img == null) continue;
+                if (wirePanelObj != null && img.gameObject == wirePanelObj) continue;
+                if (completedObj != null && img.gameObject == completedObj) continue;
+                if (closeBtn != null && img.gameObject == closeBtn.gameObject) continue;
+
+                string n = img.name.ToLowerInvariant();
+
+                // DimBackground -> clean dark overlay, NOT ebox_panel
+                if (n.Contains("dimbackground"))
+                {
+                    img.sprite = null;
+                    img.color = new Color32(0x14, 0x17, 0x1A, 0xCC);
+                    continue;
+                }
+
+                // Hide redundant legacy tangled-wire photo & old white box
+                if (n.Contains("insidebox") || n.Contains("e-box"))
+                {
+                    img.gameObject.SetActive(false);
+                    continue;
+                }
+
+                if ((n.Contains("copper") || n.Contains("tip") || n.Contains("pin")) && sprCopper != null)
+                {
+                    img.sprite = sprCopper;
+                    img.type = Image.Type.Simple;
+                    img.preserveAspect = true;
+                    img.color = Color.white;
+                }
+                else if ((n.Contains("endpoint") || n.Contains("socket") || n.Contains("sleeve") || n.Contains("connector")) && sprSleeve != null)
+                {
+                    img.sprite = sprSleeve;
+                    img.type = Image.Type.Simple;
+                    img.preserveAspect = false;
+                    img.color = GetWireColorFromName(n, img.color);
+
+                    // Sleek proportions matching target design on 1920x1080
+                    var rt = img.rectTransform;
+                    rt.sizeDelta = new Vector2(120f, 66f);
+
+                    // Add copper tip sticking inward (right side for Endpoint, left side for Socket)
+                    if (sprCopper != null && (n.Contains("endpoint") || n.Contains("socket")))
+                    {
+                        bool isLeft = n.Contains("endpoint");
+                        Transform tipT = img.transform.Find("CopperTip");
+                        GameObject tipGo = tipT != null ? tipT.gameObject : new GameObject("CopperTip", typeof(RectTransform), typeof(Image));
+                        tipGo.transform.SetParent(img.transform, false);
+                        var tipRt = tipGo.GetComponent<RectTransform>();
+                        tipRt.anchorMin = isLeft ? new Vector2(1f, 0.5f) : new Vector2(0f, 0.5f);
+                        tipRt.anchorMax = tipRt.anchorMin;
+                        tipRt.pivot = isLeft ? new Vector2(0f, 0.5f) : new Vector2(1f, 0.5f);
+                        tipRt.anchoredPosition = Vector2.zero;
+                        tipRt.sizeDelta = new Vector2(32f, 42f);
+
+                        var tipImg = tipGo.GetComponent<Image>();
+                        tipImg.sprite = sprCopper;
+                        tipImg.type = Image.Type.Simple;
+                        tipImg.color = Color.white;
+                        tipImg.raycastTarget = false;
+                    }
+                }
+                else if ((n.Contains("dragline") || n.Contains("cable") || n.Contains("wire") || n.Contains("line")) && sprBody != null)
+                {
+                    img.sprite = sprBody;
+                    img.type = Image.Type.Sliced;
+                    if (img.transform.parent != null)
+                        img.color = GetWireColorFromName(img.transform.parent.name.ToLowerInvariant(), img.color);
+                }
+            }
+
+            // 4b. Space LeftSide / RightSide VerticalLayoutGroups neatly below top hazard stripe
+            foreach (var vlg in wireUI.GetComponentsInChildren<VerticalLayoutGroup>(true))
+            {
+                string vn = vlg.name.ToLowerInvariant();
+                if (vn.Contains("leftside") || vn.Contains("rightside"))
+                {
+                    vlg.padding = new RectOffset(0, 0, 96, 36);
+                    vlg.spacing = 38f;
+                    vlg.childAlignment = TextAnchor.MiddleCenter;
+                    vlg.childControlHeight = false;
+                    vlg.childForceExpandHeight = false;
+                }
+            }
+
+            // 4c. Set serialized color fields on WireConnector & WireSocket so they stay colored in Play Mode!
+            foreach (var conn in wireUI.GetComponentsInChildren<Outbreak.WireTask.WireConnector>(true))
+            {
+                Color c = GetWireColorFromName(conn.name.ToLowerInvariant(), Color.white);
+                var cso = new SerializedObject(conn);
+                SetColorProp(cso, "normalColor", c);
+                SetColorProp(cso, "hoverColor", Color.Lerp(c, Color.white, 0.2f));
+                SetColorProp(cso, "draggingColor", Color.Lerp(c, Color.white, 0.25f));
+                SetColorProp(cso, "connectedColor", c);
+                SetColorProp(cso, "dragLineColor", c);
+                cso.ApplyModifiedPropertiesWithoutUndo();
+            }
+            foreach (var sock in wireUI.GetComponentsInChildren<Outbreak.WireTask.WireSocket>(true))
+            {
+                Color c = GetWireColorFromName(sock.name.ToLowerInvariant(), Color.white);
+                var sso = new SerializedObject(sock);
+                SetColorProp(sso, "normalColor", c);
+                SetColorProp(sso, "connectedColor", c);
+                sso.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 5. Typography
+            foreach (var tmp in wireUI.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                if (tmp == null) continue;
+                if (closeBtn != null && tmp.transform.IsChildOf(closeBtn.transform)) continue;
+
+                if (tmp == titleTmp)
+                {
+                    tmp.font = theme.fontHeading;
+                    tmp.fontStyle = FontStyles.Bold;
+                    tmp.fontSize = 36f;
+                    tmp.color = theme.colorPrimary;
+                }
+                else
+                {
+                    tmp.font = theme.fontBody;
+                    tmp.color = theme.colorText;
+                }
+            }
+        }
+
+        private static void SetColorProp(SerializedObject so, string propName, Color value)
+        {
+            var prop = so.FindProperty(propName);
+            if (prop != null && prop.propertyType == SerializedPropertyType.Color)
+                prop.colorValue = value;
+        }
+
+        private static Color GetWireColorFromName(string lowerName, Color fallback)
+        {
+            if (lowerName.Contains("red"))    return new Color32(0xD9, 0x41, 0x36, 0xFF);
+            if (lowerName.Contains("yellow")) return new Color32(0xE0, 0xA8, 0x2E, 0xFF);
+            if (lowerName.Contains("blue"))   return new Color32(0x3B, 0x82, 0xC4, 0xFF);
+            if (lowerName.Contains("orange")) return new Color32(0xE0, 0x7A, 0x2E, 0xFF);
+            if (lowerName.Contains("green"))  return new Color32(0x5B, 0xAA, 0x5A, 0xFF);
+            return fallback;
+        }
+
         private static void ApplyChemicalTaskTheme(Transform root, OutbreakUITheme theme)
         {
             // 1. Style all Buttons cleanly first

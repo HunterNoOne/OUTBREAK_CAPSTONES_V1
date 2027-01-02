@@ -89,11 +89,17 @@ namespace Outbreak.CircuitMinigame
 
             HideAllTracksAndModules();
 
-            if (wireTrackImage != null && data.Type != CellType.Source && data.Type != CellType.Target)
+            // Always show wire track (including Source IN & Target OUT) so connection port direction is crystal clear
+            if (wireTrackImage != null && effectivePorts != 0)
             {
                 wireTrackImage.gameObject.SetActive(true);
                 wireTrackImage.sprite = CircuitProceduralTextures.GetWireSpriteForPorts(effectivePorts);
-                wireTrackImage.color = trackColor;
+                if (data.Type == CellType.Source)
+                    wireTrackImage.color = sourceColor;
+                else if (data.Type == CellType.Target)
+                    wireTrackImage.color = isOnActivePath ? activeNeonColor : targetColor;
+                else
+                    wireTrackImage.color = trackColor;
             }
 
             if (data.Type == CellType.Source)

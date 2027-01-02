@@ -61,13 +61,13 @@ public class QuizUIController : MonoBehaviour
     private const float TimerPerQuestion = 15f;
     private const int   PassThreshold  = 8;
 
-    // ── Colors (Post-apocalyptic Metro / Survival Vintage Style) ───────────
-    private static readonly Color32 ColorTimerGreen  = new Color32(78,  128,  78, 255); // Vintage Stamp Olive Green #4E804E
-    private static readonly Color32 ColorTimerYellow = new Color32(184, 134,  11, 255); // Aged Amber/Brass #B8860B
-    private static readonly Color32 ColorTimerRed    = new Color32(165,  42,  42, 255); // Rust/Dried Blood Red #A52A2A
-    private static readonly Color32 ColorBtnDefault  = new Color32(52,   43,  35, 230); // Weathered Dark Iron/Leather #342B23
-    private static readonly Color32 ColorBtnCorrect  = new Color32(46,  117,  59, 255); // Verified Military Green #2E753B
-    private static readonly Color32 ColorBtnWrong    = new Color32(153,  27,  27, 255); // Warning Stencil Crimson #991B1B
+    // ── Colors (UI_Kit Palette) ───────────
+    private static readonly Color32 ColorTimerGreen  = new Color32(0x5B, 0xAA, 0x5A, 255); // UI_Kit Good #5BAA5A
+    private static readonly Color32 ColorTimerYellow = new Color32(0xE0, 0xA8, 0x2E, 255); // UI_Kit Primary #E0A82E
+    private static readonly Color32 ColorTimerRed    = new Color32(0xB8, 0x3A, 0x2E, 255); // UI_Kit Danger #B83A2E
+    private static readonly Color32 ColorBtnDefault  = new Color32(0xFF, 0xFF, 0xFF, 255); // Clean white tint for btn_normal.png
+    private static readonly Color32 ColorBtnCorrect  = new Color32(0x5B, 0xAA, 0x5A, 255); // UI_Kit Good #5BAA5A
+    private static readonly Color32 ColorBtnWrong    = new Color32(0xB8, 0x3A, 0x2E, 255); // UI_Kit Danger #B83A2E
 
     // ────────────────────────────────────────────────────────────────────────
     // State

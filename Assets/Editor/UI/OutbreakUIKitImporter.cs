@@ -43,7 +43,7 @@ namespace OUTBREAK.Editor.UI
             // panel 24; btn_* 16; slot* 12; bar_frame 8
             // From UI_Kit_2/HUONG_DAN.txt:
             // tile/screen/header/tab/card/alert 12; slider_track 8
-            if (name == "panel" || name == "terminal_frame")
+            if (name == "panel" || name == "terminal_frame" || name == "ebox_panel")
                 return new Vector4(24, 24, 24, 24);
 
             if (name.StartsWith("btn_primary") || name.StartsWith("btn_normal") ||
@@ -55,7 +55,7 @@ namespace OUTBREAK.Editor.UI
                 name == "alert")
                 return new Vector4(12, 12, 12, 12);
 
-            if (name == "bar_frame" || name == "slider_track")
+            if (name == "bar_frame" || name == "slider_track" || name == "cable_body")
                 return new Vector4(8, 8, 8, 8);
 
             return Vector4.zero;

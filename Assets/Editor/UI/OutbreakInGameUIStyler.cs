@@ -44,8 +44,9 @@ namespace OUTBREAK.Editor.UI
                 {
                     string path = AssetDatabase.GUIDToAssetPath(guid);
                     if (string.IsNullOrEmpty(path)) continue;
-                    // Skip freshly built Login prefab and 3D character prefabs
+                    // Skip freshly built Login prefab, DCA Tablet (custom map buttons), and 3D character prefabs
                     if (path.Contains("/Login/")) continue;
+                    if (path.Contains("DCA_TabletScreenCanvas")) continue;
                     if (folder == "Assets/Prefab/Character/Infe" && !path.Contains("Canvas")) continue;
                     prefabPaths.Add(path);
                 }
@@ -139,6 +140,133 @@ namespace OUTBREAK.Editor.UI
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             Debug.Log($"[OutbreakInGameUIStyler] Group 3 done: styled {sceneCount} scene menus (Pause/Tutorial) & {prefabCount} prefabs (WinScreen/Settings/Loading). Press Ctrl+S!");
+        }
+
+        [MenuItem("Outbreak/UI Kit/13. Style DCA_TabletScreenCanvas (Keep View_Minimap)", false, 13)]
+        public static void StyleDCATabletKeepMinimap()
+        {
+            OutbreakUITheme theme = EnsureTheme();
+            if (theme == null) return;
+
+            const string dcaPrefabPath = "Assets/Resources/UI/DCA_TabletScreenCanvas.prefab";
+            if (!File.Exists(dcaPrefabPath))
+            {
+                Debug.LogWarning($"[OutbreakInGameUIStyler] Not found: {dcaPrefabPath}");
+                return;
+            }
+
+            var root = PrefabUtility.LoadPrefabContents(dcaPrefabPath);
+            if (root == null) return;
+
+            try
+            {
+                Transform viewMinimap = FindChildRecursive(root.transform, "View_Minimap");
+                // Temporarily detach View_Minimap so StyleInGameHierarchy never touches it or any Btn_BioDoor_*
+                Transform originalParent = null;
+                int originalSiblingIndex = 0;
+                if (viewMinimap != null)
+                {
+                    originalParent = viewMinimap.parent;
+                    originalSiblingIndex = viewMinimap.GetSiblingIndex();
+                    viewMinimap.SetParent(null, true);
+                }
+
+                try
+                {
+                    StyleInGameHierarchy(root.transform, theme);
+                }
+                finally
+                {
+                    if (viewMinimap != null && originalParent != null)
+                    {
+                        viewMinimap.SetParent(originalParent, true);
+                        viewMinimap.SetSiblingIndex(originalSiblingIndex);
+                    }
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(root, dcaPrefabPath);
+                Debug.Log("[OutbreakInGameUIStyler] Styled DCA_TabletScreenCanvas.prefab while preserving View_Minimap 100%!");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("Outbreak/UI Kit/14. Style QuizCanvas (Prefab)", false, 14)]
+        public static void StyleQuizCanvasPrefab()
+        {
+            OutbreakUITheme theme = EnsureTheme();
+            if (theme == null) return;
+
+            const string quizPrefabPath = "Assets/Resources/UI/QuizCanvas.prefab";
+            if (!File.Exists(quizPrefabPath))
+            {
+                Debug.LogWarning($"[OutbreakInGameUIStyler] Not found: {quizPrefabPath}");
+                return;
+            }
+
+            var root = PrefabUtility.LoadPrefabContents(quizPrefabPath);
+            if (root == null) return;
+            try
+            {
+                StyleInGameHierarchy(root.transform, theme);
+
+                // Fix dark ink texts from old light-paper Quiz theme so they pop on dark slate
+                foreach (var tmp in root.GetComponentsInChildren<TextMeshProUGUI>(true))
+                {
+                    if (tmp == null) continue;
+                    string n = tmp.name.ToLowerInvariant();
+
+                    if (n.Contains("title") || n.Contains("index") || n.Contains("questionindex") || n.Contains("timer"))
+                    {
+                        tmp.font = theme.fontHeading;
+                        tmp.fontStyle = FontStyles.Bold;
+                        tmp.color = theme.colorPrimary;
+                    }
+                    else if (tmp.color.r < 0.55f && tmp.color.g < 0.55f && tmp.color.b < 0.55f)
+                    {
+                        tmp.color = theme.colorText;
+                    }
+                    else if (n.Contains("question") || n.Contains("explanation") || n.Contains("advice") || n.Contains("score"))
+                    {
+                        tmp.color = theme.colorText;
+                    }
+                }
+
+                // Fix timer slider track to bar_frame
+                foreach (var slider in root.GetComponentsInChildren<Slider>(true))
+                {
+                    var bg = slider.transform.Find("Background")?.GetComponent<Image>();
+                    if (bg != null && theme.barFrame != null)
+                    {
+                        bg.sprite = theme.barFrame;
+                        bg.type = Image.Type.Sliced;
+                        bg.color = Color.white;
+                    }
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(root, quizPrefabPath);
+                AssetDatabase.SaveAssets();
+                Debug.Log("[OutbreakInGameUIStyler] Styled QuizCanvas.prefab with crisp light text & OutbreakUITheme!");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static Transform FindChildRecursive(Transform parent, string targetName)
+        {
+            foreach (Transform child in parent)
+            {
+                if (child.name == targetName) return child;
+                var found = FindChildRecursive(child, targetName);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private static bool StylePrefabAtPath(string path, OutbreakUITheme theme)
